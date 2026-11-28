@@ -28,6 +28,9 @@ export function wochenVersatz(jetzt: Date, datum: string): number {
   return Math.round((montag(new Date(datum + 'T12:00')).getTime() - montag(jetzt).getTime()) / (7 * 864e5));
 }
 
+/** 45 → „45 Min.“, 140 → „2 Std. 20 Min.“, 120 → „2 Std.“ */
+export const dauer = (m: number) => (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ''}`);
+
 export interface TagesStand { prozent: number; text: string; zustand: 'vorher' | 'laeuft' | 'vorbei' | 'frei' }
 
 /**
@@ -45,8 +48,10 @@ export function tagesStand(stunden: { beginn: string; ende: string; ausfall?: bo
   if (datum < heute) return { prozent: 100, text: spanne, zustand: 'vorbei' };
   if (datum > heute) return { prozent: 0, text: spanne, zustand: 'vorher' };
   const min = jetzt.getHours() * 60 + jetzt.getMinutes();
-  if (min < von) return { prozent: 0, text: `ab ${uhr(von)}`, zustand: 'vorher' };
-  if (min >= bis) return { prozent: 100, text: `Schluss seit ${uhr(bis)}`, zustand: 'vorbei' };
-  const rest = echt.filter((s) => minuten(s.ende) > min).length;
-  return { prozent: Math.round(((min - von) / (bis - von)) * 100), text: `noch ${rest} ${rest === 1 ? 'Stunde' : 'Stunden'}, bis ${uhr(bis)}`, zustand: 'laeuft' };
+  // Text oben (Feedback 28.11.): läuft eine Stunde, die Minuten bis Stundenende, sonst die Zeit bis Feierabend
+  const laeuft = echt.find((s) => minuten(s.beginn) <= min && min < minuten(s.ende));
+  if (min >= bis) return { prozent: 100, text: `Feierabend seit ${uhr(bis)}`, zustand: 'vorbei' };
+  const prozent = min < von ? 0 : Math.round(((min - von) / (bis - von)) * 100);
+  if (laeuft) return { prozent, text: `Stunde endet in ${minuten(laeuft.ende) - min} Min.`, zustand: 'laeuft' };
+  return { prozent, text: `Feierabend in ${dauer(bis - min)}`, zustand: min < von ? 'vorher' : 'laeuft' };
 }

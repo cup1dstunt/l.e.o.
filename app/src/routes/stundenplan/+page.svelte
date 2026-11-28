@@ -51,27 +51,6 @@
   const ausfaelle = $derived(new Set(d.einstellungen.untis?.ausfaelle ?? []));
 
   const stand = (t: { nr: number; datum: string }) => tagesStand(eintraege(t).map((s) => ({ ...s, ausfall: s.zustand === 'ausfall' })), t.datum, jetzt);
-  // Entwurf 28.11.2026: drei Konzepte für den Zeitverlauf im Wochenplan, umschaltbar (Konstantin wählt eins)
-  const KONZEPTE = [{ nr: 1, name: 'Kacheln verblassen' }, { nr: 2, name: 'Schleier über den Tag' }, { nr: 3, name: 'Leiste neben dem Tag' }] as const;
-  let konzept = $state(1);
-  try { const k = Number(page.url.searchParams.get('konzept') || localStorage.getItem('leo-wochenplan-konzept')); if (k >= 1 && k <= 3) konzept = k; } catch { /* egal */ }
-  $effect(() => { try { localStorage.setItem('leo-wochenplan-konzept', String(konzept)); } catch { /* egal */ } });
-  // Wie weit der heutige Tag im Raster ist (0–100 % der Zeilen), Zeilen gleich hoch gedacht:
-  // innerhalb einer Zeile linear von ihrem Beginn bis zum Beginn der nächsten (letzte Zeile: bis Ende der letzten Stunde)
-  const tagEnde = $derived(Math.max(0, ...d.stundenplan.map((s) => minuten(s.ende))));
-  const rasterPos = $derived.by(() => {
-    const n = zeiten.length;
-    if (!n) return 0;
-    for (let i = n - 1; i >= 0; i--) {
-      const a = minuten(zeiten[i]);
-      if (minJetzt < a) continue;
-      const b = i + 1 < n ? minuten(zeiten[i + 1]) : tagEnde;
-      return Math.min(100, ((i + Math.min(1, (minJetzt - a) / Math.max(1, b - a))) / n) * 100);
-    }
-    return 0;
-  });
-  const heuteSpalte = $derived(tage.findIndex((t) => t.datum === heute));
-  const uhrJetzt = $derived(`${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`);
   const LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
   const terminLink = (e: { href?: string; datum: string }, datum: string) => e.href ?? (kalenderAn ? `/kalender?tag=${datum}` : undefined);
 
@@ -124,10 +103,6 @@
   {#if !d.stundenplan.length}
     <section class="karte"><p>Noch kein Stundenplan. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> abgleichen.</p></section>
   {:else if ansicht === 'woche'}
-    <div class="konzepte zeile wrap" role="group" aria-label="Entwurf: Zeitverlauf">
-      <span class="klein leise">Entwurf Zeitverlauf:</span>
-      {#each KONZEPTE as k}<button class="pille" aria-pressed={konzept === k.nr} onclick={() => (konzept = k.nr)}>{k.nr} · {k.name}</button>{/each}
-    </div>
     <div class="rasterbox">
       <div class="raster" style:grid-template-rows="auto repeat({zeiten.length}, minmax(74px, auto))">
         <div style:grid-area="1 / 1"></div>
@@ -138,7 +113,7 @@
               <span class="wtag">{LANG[t.nr - 1]}</span>
               <span class="datum zahl">{t.kurz}</span>
             </button>
-            {#if st.zustand !== 'frei' && !(t.datum === heute && konzept !== 1)}
+            {#if st.zustand !== 'frei'}
               <span class="tagbalken {st.zustand}" title={st.text} role="progressbar" aria-label="Tagesverlauf {LANG[t.nr - 1]}" aria-valuenow={st.prozent} aria-valuemin={0} aria-valuemax={100}><span style:width="{st.prozent}%"></span></span>
             {/if}
             {#if t.datum === heute && st.zustand !== 'frei'}<span class="klein tagtext">{st.text}</span>{/if}
@@ -156,29 +131,16 @@
             {@const s = eintraege(t).find((x) => x.beginn === z)}
             {#if s}
               {@const k = kurs(s.kursId)!}
-              <a class="st {s.zustand} k{konzept}" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`} style:grid-area="{zi + 2} / {t.nr + 1}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+              <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`} style:grid-area="{zi + 2} / {t.nr + 1}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
                 <b>{k.klasse}</b><span>{k.fach}</span>
                 <span class="klein leise">{s.beginn}–{s.ende}{k.raum ? ` · ${k.raum}` : ''}</span>
                 {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{/if}
-                {#if s.zustand === 'jetzt' && konzept === 1}<span class="klein bis">noch {minuten(s.ende) - minJetzt} Min.</span>{/if}
               </a>
             {:else}
               <div class="zelle" class:heute={t.datum === heute} style:grid-area="{zi + 2} / {t.nr + 1}"></div>
             {/if}
           {/each}
         {/each}
-        {#if heuteSpalte >= 0 && zeiten.length && konzept === 2}
-          <!-- Konzept 2: ein Schleier legt sich von oben über den Tag, an der Kante die Uhrzeit -->
-          <div class="ueber" style:grid-area="2 / {heuteSpalte + 2} / span {zeiten.length} / span 1" aria-hidden="true">
-            <div class="schleier" style:height="{rasterPos}%">{#if rasterPos > 0 && rasterPos < 100}<span class="jetztmarke zahl">{uhrJetzt}</span>{/if}</div>
-          </div>
-        {/if}
-        {#if heuteSpalte >= 0 && zeiten.length && konzept === 3}
-          <!-- Konzept 3: eine Leiste neben dem heutigen Tag füllt sich von oben, ein Punkt zeigt jetzt -->
-          <div class="ueber" style:grid-area="2 / {heuteSpalte + 2} / span {zeiten.length} / span 1" aria-hidden="true">
-            <div class="leiste"><span style:height="{rasterPos}%"></span>{#if rasterPos > 0 && rasterPos < 100}<i style:top="{rasterPos}%" title={uhrJetzt}></i>{/if}</div>
-          </div>
-        {/if}
       </div>
     </div>
   {:else}
@@ -202,13 +164,12 @@
         {@const k = kurs(s.kursId)!}
         {@const vor = tagListe[i - 1]}
         {#if vor && minuten(s.beginn) - minuten(vor.ende) > 30}<div class="frei klein leise">Frei {vor.ende}–{s.beginn}</div>{/if}
-        <a class="st stk {s.zustand}" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`}>
+        <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`}>
           <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
           <span class="mitte">
             <b>{k.klasse}</b> {k.fach}<br />
             <span class="klein leise">{k.raum ? `Raum ${k.raum} · ` : ''}Schüler ({k.schueler.length}){s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
             {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}
-            {#if s.zustand === 'jetzt'}<span class="mini-balken"><span style:width="{fortschritt(s)}%"></span></span>{/if}
           </span>
           <span class="klein leise">{s.zustand === 'ausfall' ? '' : 'öffnen ›'}</span>
         </a>
@@ -275,28 +236,15 @@
   .st.jetzt .leise { color: var(--leo-auf-akzent); opacity: .8; }
   .st.vorbei { opacity: .6; }
   .st { position: relative; overflow: hidden; }
-  .bis { margin-top: 4px; font-weight: 600; }
-  /* Konzept 1: die laufende Kachel verblasst von links nach rechts, so weit die Stunde um ist */
-  .st.jetzt.k1::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: color-mix(in srgb, var(--leo-papier) 55%, transparent); transition: width .6s ease; pointer-events: none; }
-  .st.jetzt.k1::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; background: var(--leo-auf-akzent); opacity: .9; z-index: 1; }
-  /* Konzept 3: die laufende Kachel füllt sich von oben mit Petrol */
-  .st.jetzt.k3 { background: var(--leo-akzent-hell); color: var(--leo-tinte); border-color: var(--leo-akzent); }
-  .st.jetzt.k3 .leise { color: var(--leo-leise); opacity: 1; }
-  .st.jetzt.k3::after { content: ''; position: absolute; inset: 0 0 auto 0; height: var(--p); background: color-mix(in srgb, var(--leo-akzent) 30%, transparent); transition: height .6s ease; pointer-events: none; }
-  .ueber { position: relative; pointer-events: none; z-index: 2; }
-  /* Konzept 2 */
-  .schleier { position: absolute; left: -3px; right: -3px; top: 0; background: color-mix(in srgb, var(--leo-papier) 58%, transparent); border-bottom: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m) var(--leo-r-m) 0 0; transition: height .6s ease; }
-  .jetztmarke { position: absolute; right: 0; bottom: -11px; font-size: 11px; font-weight: 700; color: var(--leo-auf-akzent); background: var(--leo-akzent); border-radius: 9px; padding: 1px 7px; }
-  /* Konzept 3 */
-  .leiste { position: absolute; left: -6px; top: 0; bottom: 0; width: 4px; border-radius: 9px; background: color-mix(in srgb, var(--leo-akzent) 15%, transparent); }
-  .leiste span { position: absolute; left: 0; right: 0; top: 0; border-radius: 9px; background: var(--leo-akzent); transition: height .6s ease; }
-  .leiste i { position: absolute; left: -4px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--leo-akzent); box-shadow: 0 0 0 3px var(--leo-karte); }
-  .konzepte { gap: 6px; }
+  /* Laufende Stunde (Feedback 28.11.): hell in Petrol, verblasst von oben nach unten, so weit sie um ist.
+     Der verblasste Teil sieht aus wie die vergangenen Stunden. */
+  .st.jetzt { background: var(--leo-akzent-hell); color: var(--leo-tinte); border-color: var(--leo-akzent); }
+  .st.jetzt .leise { color: var(--leo-leise); opacity: 1; }
+  .st:not(.jetzt) { --p: 0%; }
+  .st.jetzt::after { content: ''; position: absolute; inset: 0 0 auto 0; height: var(--p); background: color-mix(in srgb, var(--leo-papier) 55%, transparent); border-bottom: 2px solid var(--leo-akzent); transition: height .6s ease; pointer-events: none; }
   .st.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
   .st.ausfall b { text-decoration: line-through; }
   .hinweis { color: var(--leo-warnung); font-weight: 600; }
-  .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; display: block; }
-  .mini-balken span { display: block; height: 100%; background: var(--leo-auf-akzent); }
   .liste { display: grid; gap: 8px; max-width: 620px; }
   .stk { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }
   .uhr { font-weight: 600; }

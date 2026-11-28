@@ -30,11 +30,12 @@ gleich('Versatz über Jahreswechsel', wochenVersatz(zeit('2026-12-31', 12), '202
 const fr = [{ beginn: '08:00', ende: '09:30' }, { beginn: '10:00', ende: '11:30' }];
 gleich('Balken vergangen', tagesStand(fr, '2026-11-26', zeit('2026-11-27', 9)).prozent, 100);
 gleich('Balken kommend', tagesStand(fr, '2026-11-30', zeit('2026-11-27', 9)), { prozent: 0, text: '08:00–11:30', zustand: 'vorher' });
-gleich('Balken vor Beginn', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 7)), { prozent: 0, text: 'ab 08:00', zustand: 'vorher' });
-gleich('Balken Mitte', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 9, 45)), { prozent: 50, text: 'noch 1 Stunde, bis 11:30', zustand: 'laeuft' });
-gleich('Balken Anfang', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 8, 21)).text, 'noch 2 Stunden, bis 11:30');
-gleich('Balken Schluss', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 12)), { prozent: 100, text: 'Schluss seit 11:30', zustand: 'vorbei' });
-gleich('Balken Ausfall zählt nicht', tagesStand([{ ...fr[0], ausfall: true }, fr[1]], '2026-11-27', zeit('2026-11-27', 9)).text, 'ab 10:00');
+gleich('vor Beginn: Feierabend', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 7)), { prozent: 0, text: 'Feierabend in 4 Std. 30 Min.', zustand: 'vorher' });
+gleich('Pause: Feierabend', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 9, 45)), { prozent: 50, text: 'Feierabend in 1 Std. 45 Min.', zustand: 'laeuft' });
+gleich('in der Stunde: Minuten', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 8, 21)).text, 'Stunde endet in 69 Min.');
+gleich('letzte Minuten', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 11, 5)).text, 'Stunde endet in 25 Min.');
+gleich('Schluss', tagesStand(fr, '2026-11-27', zeit('2026-11-27', 12)), { prozent: 100, text: 'Feierabend seit 11:30', zustand: 'vorbei' });
+gleich('Ausfall zählt nicht', tagesStand([{ ...fr[0], ausfall: true }, fr[1]], '2026-11-27', zeit('2026-11-27', 9)).text, 'Feierabend in 2 Std. 30 Min.');
 gleich('Balken frei', tagesStand([], '2026-11-27', zeit('2026-11-27', 9)).zustand, 'frei');
 
 // Klassen an Terminen: fremde Prüfung nur Klassenname, doppelte Klasse einmal
