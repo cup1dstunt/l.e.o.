@@ -581,7 +581,7 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
     const frisch = new Set([...k.schueler].map((x) => sid.get(x)).filter((x): x is string => !!x));
     if (!frisch.size) continue; // ohne Befund nichts wegnehmen
     const eigenes = (i: string) =>
-      Object.keys(kurs.zellen).some((z) => z.endsWith(':' + i)) ||
+      Object.keys(kurs.zellen ?? {}).some((z) => z.endsWith(':' + i)) ||
       Object.keys(kurs.endnoten ?? {}).includes(i) ||
       d.mitarbeit.some((m) => m.kursId === kurs.id && m.schuelerId === i) ||
       d.fehlzeiten.some((f) => f.kursId === kurs.id && f.schuelerId === i && f.quelle !== 'untis') ||
