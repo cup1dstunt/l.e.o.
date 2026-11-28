@@ -367,7 +367,8 @@ export interface Einstellungen {
   bausteine?: Baustein[]; // eigene Textbausteine (E110); fehlt = Startsatz aus bausteine.ts
   raster?: Raster[]; // eigene Kriterienraster (E110), Vorlagen liegen in raster.ts
   projektMail?: { betreff: string; text: string }; // eigene Vorlage der Rückmeldung zur Gruppenarbeit (E118)
-  ferien?: FreieZeit[]; // Ferien und Feiertage laut WebUntis (getHolidays)
+  ferien?: FreieZeit[]; // freie Tage laut WebUntis (getHolidays), ergänzen die Berliner Ferien (E130)
+  ferienBerlin?: { liste: FreieZeit[]; von: string; bis: string; abgerufen: string }; // Schulferien Berlin, zuletzt abgerufen (ferien.ts, E130)
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
@@ -389,7 +390,7 @@ export interface KalenderAbgleich {
   iservBenutzer?: string; // IServ-Benutzername für CalDAV (kann vom WebUntis-Namen abweichen)
   iservAn?: Record<string, boolean>; // je Kalender des Profils an/aus, fehlt = Standard des Profils
   iservStand?: Record<string, { abgerufen?: string; anzahl?: number; fehler?: string }>; // je Kalender
-  iservFerien?: FreieZeit[]; // Ferien und Feiertage aus dem IServ-Plugin (Ersatz, wenn WebUntis keine liefert)
+  iservFerien?: FreieZeit[]; // früher Ferien aus dem IServ-Plugin, seit E130 nicht mehr genutzt
 }
 
 /** Eigene Tischaufstellung, z. B. „Raum 204“; nur Tische, keine Schüler. */

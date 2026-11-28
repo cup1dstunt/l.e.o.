@@ -41,11 +41,7 @@ export const OSZ_LUS: Schulprofil = {
       rolle: 'termine', standard: true, caldav: '/caldav/{benutzer}/home',
       feed: { wo: 'IServ › Kalender › Verwalten › persönlicher Kalender › „Freigabe für alle Termine“' }
     },
-    {
-      id: 'ferien', name: 'Ferien und Feiertage', text: 'Plugin mit den Berliner Ferien und Feiertagen. Zählt in der Semesterplanung, wenn WebUntis keine Ferien liefert.',
-      rolle: 'ferien', standard: true,
-      feed: { wo: 'IServ › Kalender › Verwalten › Plugins › Ferien und Feiertage › „Freigabe für Termine aus diesem Plugin“ › Erstellen' }
-    },
+    // Ferien und Feiertage kommen nicht mehr aus IServ, L.E.O. liefert sie selbst (E130, ferien.ts)
     {
       id: 'aufgaben', name: 'Aufgaben', text: 'Plugin: Abgabetermine deiner Aufgaben aus dem IServ-Aufgabenmodul.',
       rolle: 'aufgaben', standard: false,

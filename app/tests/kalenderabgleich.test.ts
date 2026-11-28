@@ -136,7 +136,7 @@ gleich('Kalender ok', antwortPruefen(200, 'BEGIN:VCALENDAR\r\n'), '');
 
 // ---------- IServ fürs OSZ (E120): Schulprofil, CalDAV, Ferien-Plugin ----------
 const osz = schulprofil();
-gleich('Profil OSZ', [osz.iserv, osz.kalender.map((k) => k.id)], ['osz-lus.de', ['osz-info', 'persoenlich', 'ferien', 'aufgaben']]);
+gleich('Profil OSZ', [osz.iserv, osz.kalender.map((k) => k.id)], ['osz-lus.de', ['osz-info', 'persoenlich', 'aufgaben']]);
 gleich('OSZ-Info fester Pfad', caldavPfad(osz.kalender[0], 'Max.Muster'), '/caldav/lusadmin/osz-info');
 gleich('persönlich mit Benutzer', caldavPfad(osz.kalender[1], ' Max.Muster '), '/caldav/max.muster/home');
 gleich('persönlich ohne Benutzer', caldavPfad(osz.kalender[1], ''), '');
@@ -169,12 +169,13 @@ gleich('CalDAV ok', caldavPruefen(207, '<d:multistatus>'), '');
 gleich('CalDAV 207 ohne multistatus', caldavPruefen(207, '<html>').length > 0, true);
 const fer = alsFerien([{ titel: 'Weihnachtsferien', datum: '2026-12-21', bis: '2027-01-02' }, { titel: 'Konferenz', datum: '2026-12-01', beginn: '14:00' }, { titel: 'Weihnachtsferien', datum: '2026-12-21', bis: '2027-01-02' }, { titel: 'Frauentag', datum: '2027-03-08' }]);
 gleich('Ferien-Plugin', fer, [{ name: 'Weihnachtsferien', von: '2026-12-21', bis: '2027-01-02' }, { name: 'Frauentag', von: '2027-03-08', bis: '2027-03-08' }]);
-// Ferienquelle: WebUntis vor IServ vor Beispiel
-const dF: any = { einstellungen: { kalender: { iservFerien: fer } } };
-gleich('Ferien aus IServ', [freieZeiten(dF).quelle, freieZeiten(dF).liste.length], ['iserv', 2]);
-dF.einstellungen.ferien = [{ name: 'Herbstferien', von: '2026-10-19', bis: '2026-10-31' }];
-gleich('WebUntis geht vor', freieZeiten(dF).quelle, 'untis');
-gleich('sonst Beispiel', freieZeiten({ einstellungen: {} } as any).quelle, 'beispiel');
+// Ferienquelle seit E130: L.E.O. liefert Berlin selbst, IServ-Ferien zählen nicht mehr, WebUntis ergänzt nur
+const dF: any = { einstellungen: { kalender: { iservFerien: [{ name: 'Falsch', von: '2026-11-11', bis: '2026-11-11' }] } } };
+gleich('Ferien von L.E.O.', freieZeiten(dF).quelle, 'berlin');
+gleich('IServ-Ferien zählen nicht', freieZeiten(dF).liste.some((f) => f.name === 'Falsch'), false);
+dF.einstellungen.ferien = [{ name: 'Herbstferien', von: '2026-10-19', bis: '2026-10-31' }, { name: 'Studientag', von: '2026-11-20', bis: '2026-11-20' }];
+gleich('WebUntis ergänzt nur Neues', freieZeiten(dF).liste.filter((f) => f.name === 'Herbstferien' && f.von === '2026-10-19').length, 1);
+gleich('Studientag aus WebUntis', freieZeiten(dF).untis, 1);
 // Je Kalender getrennt abgleichen: OSZ-Info leer lässt den persönlichen Kalender stehen
 const dK: any = { termine: [] };
 quelleAbgleichen(dK, 'iserv', [{ id: 'a', uid: 'a', titel: 'Privat', datum: '2026-12-01', art: 'sonstiges' }], 'persoenlich');
