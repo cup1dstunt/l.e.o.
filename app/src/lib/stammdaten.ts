@@ -9,7 +9,7 @@
 // gehört, und davon nur Name, Geburtsdatum, Geschlecht, Klasse, Nachteilsausgleich und die schulische Mailadresse.
 // Private Adressen, Anschrift, Telefon und alles andere werden nicht gespeichert (Konstantin 26.11.: Schulmail reicht).
 import type { Daten, Kurs, Schueler } from './typen.ts';
-import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile } from './untisimport.ts';
+import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile, exportVermerken } from './untisimport.ts';
 import { DOMAIN, adressVorschlag } from './nachschreiben.ts';
 
 export type Feld = 'nachname' | 'vorname' | 'geburt' | 'geschlecht' | 'klasse' | 'mail' | 'nta' | 'id';
@@ -182,6 +182,9 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
       if (!kurs.schueler.includes(s.id)) kurs.schueler.push(s.id);
     }
   }
+  // Export als vollständige Liste der Klasse vermerken (28.11.2026), siehe gehoertInKurs
+  const klassen = [...v.treffer.map((t) => t.zeile.klasse), ...v.neu.flatMap((g) => g.zeilen.map((z) => z.klasse))].filter(Boolean);
+  if (klassen.length) for (const k of d.kurse) if (k.untis) exportVermerken(k, klassen);
   return { zugeordnet: v.treffer.length, geburt, mail, neu };
 }
 
