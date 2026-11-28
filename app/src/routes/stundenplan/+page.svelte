@@ -1,7 +1,8 @@
 <script lang="ts">
   import { istAn } from '$lib/module';
   import { app } from '$lib/speicher.svelte';
-  import { minuten, WOCHENTAGE } from '$lib/hilfen';
+  import { minuten, WOCHENTAGE, echterPlan } from '$lib/hilfen';
+  import { stundenAdresse } from '$lib/stundenzeit';
   import type { Stunde } from '$lib/typen';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -33,7 +34,7 @@
   const minJetzt = $derived(jetzt.getHours() * 60 + jetzt.getMinutes());
 
   // Bezugstag: heute, solange heute noch Unterricht kommt, sonst der nächste Unterrichtstag
-  const start = bezugstag(d.stundenplan, new Date());
+  const start = bezugstag(echterPlan(d), new Date());
   const wtVon = (iso: string) => ((new Date(iso + 'T12:00').getDay() + 6) % 7) + 1;
   let woche = $state(wochenVersatz(new Date(), start.datum)); // Versatz in Wochen
   const montag = $derived(new Date(montagVon(jetzt).getTime() + woche * 7 * 864e5));
@@ -46,7 +47,7 @@
 
   let tag = $state(Math.min(5, wtVon(start.datum)));
 
-  const zeiten = $derived([...new Set(d.stundenplan.map((s) => s.beginn))].sort((a, b) => minuten(a) - minuten(b)));
+  const zeiten = $derived([...new Set(echterPlan(d).map((s) => s.beginn))].sort((a, b) => minuten(a) - minuten(b)));
   const kurs = (id: string) => d.kurse.find((k) => k.id === id);
   const ausfaelle = $derived(new Set(d.einstellungen.untis?.ausfaelle ?? []));
 
@@ -56,7 +57,7 @@
 
   type Eintrag = Stunde & { datum: string; zustand: '' | 'jetzt' | 'vorbei' | 'ausfall' };
   function eintraege(t: { nr: number; datum: string }): Eintrag[] {
-    return d.stundenplan
+    return echterPlan(d)
       .filter((s) => s.tag === t.nr && kurs(s.kursId))
       .sort((a, b) => minuten(a.beginn) - minuten(b.beginn))
       .map((s) => {
@@ -100,7 +101,7 @@
     {#if !amBezug}<button class="knopf leise" onclick={zuHeute}>{start.versetzt ? 'Nächster Unterrichtstag' : 'Heute'}</button>{/if}
   </div>
 
-  {#if !d.stundenplan.length}
+  {#if !echterPlan(d).length}
     <section class="karte"><p>Noch kein Stundenplan. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> abgleichen.</p></section>
   {:else if ansicht === 'woche'}
     <div class="rasterbox">
@@ -131,7 +132,7 @@
             {@const s = eintraege(t).find((x) => x.beginn === z)}
             {#if s}
               {@const k = kurs(s.kursId)!}
-              <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`} style:grid-area="{zi + 2} / {t.nr + 1}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+              <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)} style:grid-area="{zi + 2} / {t.nr + 1}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
                 <b>{k.klasse}</b><span>{k.fach}</span>
                 <span class="klein leise">{s.beginn}–{s.ende}{k.raum ? ` · ${k.raum}` : ''}</span>
                 {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{/if}
@@ -164,7 +165,7 @@
         {@const k = kurs(s.kursId)!}
         {@const vor = tagListe[i - 1]}
         {#if vor && minuten(s.beginn) - minuten(vor.ende) > 30}<div class="frei klein leise">Frei {vor.ende}–{s.beginn}</div>{/if}
-        <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : `/stunde/${k.id}`}>
+        <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)}>
           <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
           <span class="mitte">
             <b>{k.klasse}</b> {k.fach}<br />
