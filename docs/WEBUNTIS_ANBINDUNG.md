@@ -145,7 +145,7 @@ Weil das ein amtlicher Eintrag ist, gelten strenge Regeln:
 | **Live-Stunde** | Schüler, die in WebUntis für diese Stunde schon fehlen, sind vorbelegt (ausgegraut, antippbar zum Ändern). Weiterhin nur da/fehlt/Verspätung (E84). Stufe 2: Knopf „an WebUntis senden“ mit Rückmeldung je Schüler (3.4) |
 | **Notenbuch** | Klausur-Leistung: Wer am Termin laut WebUntis fehlte, bekommt in der Zelle „fehlt E“ oder „fehlt UE“ (F5). Was daraus für die Note folgt (Nachschreiben, 0 Punkte/6), entscheidet die Lehrkraft per Antippen, L.E.O. rechnet nichts automatisch ein |
 | **Schüleransicht** | Fehlzeiten-Kachel mit E/UE/offen, Monats- und Wochentagsmuster; Klick zeigt die einzelnen Stunden mit WebUntis-Stand (E89) |
-| **30-%-Regel** (E62, UPZ-5) | je Klasse und Fach: Fehlstunden (E und UE zusammen) geteilt durch **gehaltene** Stunden laut WebUntis im Halbjahr. Stufen 15/20/30 % als Farbe, ab 30 % Hinweis „N im Zeugnis, Zeugniskonferenz“. Rechenweg hinter Info-Knopf |
+| **30-%-Regel** (E62, UPZ-5) | je Klasse und Fach: Fehlstunden (E und UE zusammen) geteilt durch **gehaltene** Stunden laut WebUntis im Halbjahr (seit E129 aus den echten Terminen der Klasse: nur vorbei gegangene, nicht ausgefallene Stunden; Blockklassen und halbjährige Lernfelder nur in ihrem Zeitraum; dazu Spielraum bis 30 % auf alle geplanten Stunden). Stufen 15/20/30 % als Farbe, ab 30 % Hinweis „N im Zeugnis, Zeugniskonferenz“. Rechenweg hinter Info-Knopf |
 | **Verspätungen** | WebUntis-Verspätungen ergänzen die eigenen; Wochentagsanalyse nutzt beide, Quelle sichtbar |
 | **Semesterplanung** (PB16) | Blockzählung aus echtem Zeitraster, Ferien und Ausfällen statt Beispiel-Ferien |
 | **Stundenplan / Kalender** (PB13, PB14) | dieselben Stundendaten, nur andere Ansicht; kein zweiter Abruf |

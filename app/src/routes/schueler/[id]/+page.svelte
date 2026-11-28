@@ -3,7 +3,7 @@
   // Schülerkarte: jede Kennzahl ist eine Kachel, die ihre Herkunft öffnet (E89).
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
-  import { name, alter, fehlzeitenVon, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
+  import { name, alter, fehlzeitenVon, basisText, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
   import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel } from '$lib/rechnen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { mindestSmileys, einschaetzungVon } from '$lib/raster';
@@ -189,7 +189,7 @@
         {#if fz.tageOffen}<button class="kz" aria-expanded={fehlOffen === 'offen'} onclick={() => (fehlOffen = fehlOffen === 'offen' ? null : 'offen')}><b class="zahl">{fz.tageOffen}</b><span class="klein leise">Tage noch offen</span></button>{/if}
         <button class="kz" aria-expanded={fehlOffen === 'E'} onclick={() => (fehlOffen = fehlOffen === 'E' ? null : 'E')}><b class="zahl">{fz.tageE}</b><span class="klein leise">Tage entschuldigt</span></button>
         <button class="kz" aria-expanded={fehlOffen === 'UE'} onclick={() => (fehlOffen = fehlOffen === 'UE' ? null : 'UE')}><b class="zahl" class:warn={fz.tageUE > 0}>{fz.tageUE}</b><span class="klein leise">Tage unentschuldigt</span></button>
-        <button class="kz" aria-expanded={fehlOffen === 'alle'} onclick={() => (fehlOffen = fehlOffen === 'alle' ? null : 'alle')}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">{fz.stunden} von {kurs.stundenGehalten} Std.</span></button>
+        <button class="kz" aria-expanded={fehlOffen === 'alle'} onclick={() => (fehlOffen = fehlOffen === 'alle' ? null : 'alle')}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">{fz.stunden} von {fz.basis.gehalten} Std.</span></button>
         <button class="kz" aria-expanded={fehlOffen === 'spaet'} onclick={() => (fehlOffen = fehlOffen === 'spaet' ? null : 'spaet')}><b class="zahl">{verspaetungen.length}</b><span class="klein leise">Verspätungen · {minutenGesamt} min</span></button>
       </div>
       {#if meineFaelle.length && an('nachschreiben')}
@@ -215,6 +215,7 @@
         <div class="qv" style:width="{Math.min(1, fz.quote / 0.4) * 100}%" class:hoch={fz.quote > 0.3}></div>
         <span class="mark" style:left="50%">20 %</span><span class="mark" style:left="75%">30 %</span>
       </div>
+      <p class="klein leise">{basisText(d, fz)}</p>
       {#if fz.quote > 0.3}<p class="klein warn">Über 30 %: „N“ im Halbjahreszeugnis möglich, Zeugniskonferenz entscheidet (E62).</p>{/if}
       <div class="zeile">
         <p class="klein leise raum">Nach Wochentag</p>
