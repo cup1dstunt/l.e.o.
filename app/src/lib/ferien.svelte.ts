@@ -1,4 +1,4 @@
-// Abruf der Berliner Schulferien (E129): einmal im Monat im Hintergrund, kein Dialog, Fehler still.
+// Abruf der Berliner Schulferien (E130): einmal im Monat im Hintergrund, kein Dialog, Fehler still.
 // Erst direkt bei der OpenHolidays API, sonst über den Durchreicher /ferien/ des eigenen Servers (nginx, kein CORS-Problem).
 // Es gehen keine persönlichen Daten raus, nur Land, Bundesland und Zeitraum.
 import { app, speichern } from './speicher.svelte';

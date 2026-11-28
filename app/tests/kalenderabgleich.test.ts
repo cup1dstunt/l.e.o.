@@ -169,7 +169,7 @@ gleich('CalDAV ok', caldavPruefen(207, '<d:multistatus>'), '');
 gleich('CalDAV 207 ohne multistatus', caldavPruefen(207, '<html>').length > 0, true);
 const fer = alsFerien([{ titel: 'Weihnachtsferien', datum: '2026-12-21', bis: '2027-01-02' }, { titel: 'Konferenz', datum: '2026-12-01', beginn: '14:00' }, { titel: 'Weihnachtsferien', datum: '2026-12-21', bis: '2027-01-02' }, { titel: 'Frauentag', datum: '2027-03-08' }]);
 gleich('Ferien-Plugin', fer, [{ name: 'Weihnachtsferien', von: '2026-12-21', bis: '2027-01-02' }, { name: 'Frauentag', von: '2027-03-08', bis: '2027-03-08' }]);
-// Ferienquelle seit E129: L.E.O. liefert Berlin selbst, IServ-Ferien zählen nicht mehr, WebUntis ergänzt nur
+// Ferienquelle seit E130: L.E.O. liefert Berlin selbst, IServ-Ferien zählen nicht mehr, WebUntis ergänzt nur
 const dF: any = { einstellungen: { kalender: { iservFerien: [{ name: 'Falsch', von: '2026-11-11', bis: '2026-11-11' }] } } };
 gleich('Ferien von L.E.O.', freieZeiten(dF).quelle, 'berlin');
 gleich('IServ-Ferien zählen nicht', freieZeiten(dF).liste.some((f) => f.name === 'Falsch'), false);

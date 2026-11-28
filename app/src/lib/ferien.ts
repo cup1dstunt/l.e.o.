@@ -1,4 +1,4 @@
-// Ferien und Feiertage für Berlin liefert L.E.O. selbst (E129, Feedback 28.11.2026), ohne IServ.
+// Ferien und Feiertage für Berlin liefert L.E.O. selbst (E130, Feedback 28.11.2026), ohne IServ.
 // - Gesetzliche Feiertage Berlin werden berechnet (Ostern nach Gauß), für jedes Jahr, ohne Abruf.
 // - Schulferien und unterrichtsfreie Tage: eingebauter Stand (Ferienordnung Berlin bis 2029/30) und
 //   einmal im Monat ein Abruf bei der OpenHolidays API (öffentlich, ohne Anmeldung). Klappt der Abruf nicht,

@@ -1,13 +1,13 @@
 // Semesterplanung (PB16, E114): Wie viele Blöcke habe ich mit der Klasse im Halbjahr, und wie passen meine
 // Unterrichtsreihen hinein? Quelle der Termine ist WebUntis (echte Termine inkl. Blockwochen), sonst das Wochenmuster.
-// Ferien und Feiertage für Berlin liefert L.E.O. selbst (ferien.ts, E129). Unterrichtsfreie Termine
+// Ferien und Feiertage für Berlin liefert L.E.O. selbst (ferien.ts, E130). Unterrichtsfreie Termine
 // aus dem Kalender (Exkursion, Zeugniskonferenz) zählen als Ausfall.
 import type { Daten, FreieZeit, Kurs, Leistung, Reihe, Termin } from './typen.ts';
 import { isoDatum, minuten } from './hilfen.ts';
 import { freiBerlin } from './ferien.ts';
 
 /**
- * Ferien und Feiertage (E129): L.E.O. liefert Berlin selbst (ferien.ts: eingebauter Stand, monatlicher Abruf,
+ * Ferien und Feiertage (E130): L.E.O. liefert Berlin selbst (ferien.ts: eingebauter Stand, monatlicher Abruf,
  * berechnete Feiertage). Freie Tage der Schule aus WebUntis kommen dazu. IServ wird dafür nicht mehr gebraucht.
  */
 export function freieZeiten(d: Daten): { liste: FreieZeit[]; quelle: 'berlin'; abgerufen?: string; untis: number } {

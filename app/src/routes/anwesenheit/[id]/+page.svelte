@@ -2,7 +2,7 @@
   // Anwesenheit der Klasse (FB14): Verspätungen mit Wochentagsanalyse, Fehlzeiten je Schüler. Jede Kachel öffnet ihre Herkunft (E89).
   import { page } from '$app/state';
   import { app } from '$lib/speicher.svelte';
-  import { schuelerVon, kurznameIn, name, fehlzeitenVon, verspaetungenVon, verspaetungenNachWochentag, prozent, datumWt } from '$lib/hilfen';
+  import { schuelerVon, kurznameIn, name, fehlzeitenVon, stundenbasis, zeitraumText, spielraumKurz, verspaetungenVon, verspaetungenNachWochentag, prozent, datumWt } from '$lib/hilfen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import { fristAbgelaufen, quotenStufe, FRIST_TAGE } from '$lib/nachschreiben';
   import { heuteISO } from '$lib/hilfen';
@@ -57,7 +57,8 @@
     frist: fzZeilen.reduce((a, z) => a + z.ueberfaellig, 0)
   });
   const filtern = (f: typeof fzFilter) => (fzFilter = fzFilter === f ? '' : f);
-  const breite = (stunden: number) => `${Math.min(1, stunden / (kurs.stundenGehalten || 1) / 0.4) * 100}%`;
+  const basis = $derived(kurs ? stundenbasis(d, kurs) : { gehalten: 0, beendet: false, quelle: 'abgleich' as const });
+  const breite = (stunden: number) => `${Math.min(1, stunden / (basis.gehalten || 1) / 0.4) * 100}%`;
   const detail = $derived(tagOffen !== null ? wt[tagOffen].eintraege : offen === 'alle' ? alle : []);
 </script>
 
@@ -67,7 +68,7 @@
   <KursKopf {kurs} aktiv="anwesenheit" />
   <div class="seite">
     <section class="karte breit">
-      <div class="zeile"><h2 class="raum">Fehlzeiten</h2><span class="klein leise">Basis {kurs.stundenGehalten} gehaltene Stunden · Verspätungen zählen nicht mit</span></div>
+      <div class="zeile"><h2 class="raum">Fehlzeiten</h2><span class="klein leise">{[zeitraumText(d, basis), basis.geplant ? `Basis ${basis.gehalten} von ${basis.geplant} geplanten Stunden` : `Basis ${basis.gehalten} gehaltene Stunden`].filter(Boolean).join(' · ')} · Verspätungen zählen nicht mit</span></div>
       <div class="kacheln">
         <button class="kz" aria-expanded={fzFilter === 'hoch'} onclick={() => filtern('hoch')}><b class="zahl" class:warn={fzZahl.hoch > 0}>{fzZahl.hoch}</b><span class="klein leise">über 30 %</span></button>
         <button class="kz" aria-expanded={fzFilter === 'mittel'} onclick={() => filtern('mittel')}><b class="zahl" class:gold={fzZahl.mittel > 0}>{fzZahl.mittel}</b><span class="klein leise">20 bis 30 %</span></button>
@@ -85,7 +86,7 @@
                 <span class="mk" style:left="50%"></span><span class="mk" style:left="75%"></span>
               </span>
               <b class="zahl fzq" class:warn={z.stufe === 'hoch'} class:gold={z.stufe === 'mittel'}>{z.fz.stunden ? prozent(z.fz.quote) : '·'}</b>
-              <span class="klein leise fzs">{z.fz.stunden} Std.{z.ueberfaellig ? ` · ${z.ueberfaellig} Frist vorbei` : ''}</span>
+              <span class="klein leise fzs">{z.fz.stunden} Std.{z.ueberfaellig ? ` · ${z.ueberfaellig} Frist vorbei` : ''}{spielraumKurz(z.fz) ? ` · ${spielraumKurz(z.fz)}` : ''}</span>
             </button>
             {#if fzOffen === z.s.id}
               <ul class="fl tage">
@@ -165,7 +166,7 @@
           {/each}
         </tbody>
       </table>
-      <p class="klein leise">Fehlzeit = Stunden laut WebUntis oder eigener Erfassung geteilt durch {kurs.stundenGehalten} gehaltene Stunden. Über 30 % ist rot (E62).</p>
+      <p class="klein leise">Fehlzeit = Stunden laut WebUntis oder eigener Erfassung geteilt durch {basis.gehalten} schon gehaltene Stunden dieser Klasse in diesem Fach (ohne Ausfälle, nur dieses Halbjahr). Blockklassen und halbjährige Lernfelder zählen nur ihren eigenen Zeitraum. Über 30 % ist rot (E62).</p>
     </section>
   </div>
 {/if}

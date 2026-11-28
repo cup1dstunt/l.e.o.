@@ -92,8 +92,13 @@
     if (!aktiv) return;
     const li = eingabeSpalten.indexOf(aktiv.l);
     const si = liste.indexOf(aktiv.s);
-    setzen(aktiv.l, aktiv.s, wert);
-    const f = feld(li, si + 1) ?? feld(li, si);
+    const { l, s } = aktiv;
+    if (!setzen(l, s, wert)) return;
+    // Das Feld zeigt den neuen Wert erst nach dem nächsten Zeichnen. Beim Weiterspringen löst der Fokuswechsel sofort
+    // `verlassen` aus, das den alten Feldinhalt zurückschrieb: Die Leiste trug so nie etwas ein (28.11.2026).
+    const jetzt = feld(li, si);
+    if (jetzt) jetzt.value = anzeige(zelle(l, s));
+    const f = feld(li, si + 1) ?? jetzt;
     f?.focus();
   }
   let sternText = $state('');

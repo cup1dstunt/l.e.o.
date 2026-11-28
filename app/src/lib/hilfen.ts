@@ -100,22 +100,102 @@ export function stundenHeute(d: Daten, jetzt = new Date()) {
   return { heute, laeuft, naechste, ausfallJetzt, min };
 }
 
-export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string) {
-  const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId);
+export type Stundenbasis = {
+  gehalten: number; // Unterrichtseinheiten, die schon vorbei sind (ohne Ausfälle)
+  geplant?: number; // alle Einheiten im Halbjahr laut WebUntis (ohne Ausfälle), nur mit echten Terminen
+  von?: string; // erste und letzte Stunde der Klasse im Halbjahr (Blockklassen, halbjährige Lernfelder)
+  bis?: string;
+  beendet: boolean; // keine Stunde mehr geplant
+  quelle: 'untis' | 'abgleich';
+};
+
+/**
+ * Nenner der Fehlzeitenquote (E129). Aus den echten WebUntis-Terminen der Klasse: nur Stunden im Halbjahr, nur
+ * nicht ausgefallene, und als gehalten nur, was schon vorbei ist. So stimmt die Quote auch für Blockklassen (BL), die
+ * nur einen Teil des Halbjahres da sind, und für Fächer oder Lernfelder, die nur ein halbes Halbjahr laufen: Sie haben
+ * nur in ihrem Zeitraum Termine. Ohne Termine (eigene Klasse, älterer Abgleich) gilt die Zahl vom letzten Abgleich.
+ */
+export function stundenbasis(d: Daten, kurs: Kurs, jetzt = new Date()): Stundenbasis {
+  if (!kurs.untisStunden?.length) return { gehalten: kurs.stundenGehalten || 0, beendet: false, quelle: 'abgleich' };
+  const hjVon = d.einstellungen?.untis?.halbjahrVon || '0000';
+  const hjBis = d.einstellungen?.untis?.halbjahrBis || '9999';
+  const ausfaelle = new Set(d.einstellungen?.untis?.ausfaelle ?? []);
+  const heute = isoDatum(jetzt);
+  const min = jetzt.getHours() * 60 + jetzt.getMinutes();
+  let gehalten = 0, geplant = 0, von = '', bis = '';
+  let offen = false;
+  for (const z of kurs.untisStunden) {
+    const [datum, beginn, ende] = z.split('|');
+    if (datum < hjVon || datum > hjBis || ausfaelle.has(`${kurs.id}|${datum}|${beginn}`)) continue;
+    const e = Math.max(1, Math.round((minuten(ende) - minuten(beginn)) / 45));
+    geplant += e;
+    if (!von || datum < von) von = datum;
+    if (!bis || datum > bis) bis = datum;
+    if (datum < heute || (datum === heute && minuten(ende) <= min)) gehalten += e;
+    else offen = true;
+  }
+  return { gehalten, geplant, von: von || undefined, bis: bis || undefined, beendet: geplant > 0 && !offen, quelle: 'untis' };
+}
+
+/** Ab wann „N“ droht: mehr als 30 % (E62). */
+export const FEHL_GRENZE = 0.3;
+
+export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetzt = new Date()) {
+  const kurs = d.kurse.find((k) => k.id === kursId)!;
+  // Nur das laufende Halbjahr: Eigene Einträge aus dem 1. Halbjahr gehören nicht in die Quote des 2. (E129)
+  const hjVon = d.einstellungen?.untis?.halbjahrVon || '0000';
+  const hjBis = d.einstellungen?.untis?.halbjahrBis || '9999';
+  const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId && f.datum >= hjVon && f.datum <= hjBis);
   // Hat WebUntis für den Tag einen Eintrag, gilt dieser; die eigene Erfassung zählt dann nicht doppelt
   const ausUntis = new Set(alle.filter((f) => f.quelle === 'untis').map((f) => f.datum));
   const liste = alle.filter((f) => f.quelle === 'untis' || !ausUntis.has(f.datum)).sort((a, b) => a.datum.localeCompare(b.datum));
-  const kurs = d.kurse.find((k) => k.id === kursId)!;
+  const basis = stundenbasis(d, kurs, jetzt);
   const stunden = liste.reduce((a, f) => a + f.stunden, 0);
-  const quote = kurs.stundenGehalten ? stunden / kurs.stundenGehalten : 0;
+  const quote = basis.gehalten ? Math.min(1, stunden / basis.gehalten) : 0;
+  // Mit dem ganzen Plan: höchstens so viele Fehlstunden gehen noch, ohne über 30 % zu kommen. Negativ = schon sicher drüber.
+  const erlaubt = basis.geplant ? Math.floor(basis.geplant * FEHL_GRENZE + 1e-9) : undefined;
   return {
     liste,
     tageE: new Set(liste.filter((f) => f.status === 'E').map((f) => f.datum)).size,
     tageUE: new Set(liste.filter((f) => f.status === 'UE').map((f) => f.datum)).size,
     tageOffen: new Set(liste.filter((f) => f.status === 'offen').map((f) => f.datum)).size,
     stunden,
-    quote
+    quote,
+    basis,
+    spielraum: erlaubt === undefined ? undefined : erlaubt - stunden,
+    /** Quote am Ende des Zeitraums, wenn ab jetzt nichts mehr fehlt (untere Grenze) */
+    quoteEnde: basis.geplant ? stunden / basis.geplant : undefined
   };
+}
+
+/** „Unterricht 24.08. bis 09.10. · Block beendet“, für Blockklassen und halbjährige Lernfelder. Leer, wenn der Zeitraum fast das ganze Halbjahr ist. */
+export function zeitraumText(d: Daten, b: Stundenbasis) {
+  if (!b.von || !b.bis) return '';
+  const hjVon = d.einstellungen?.untis?.halbjahrVon, hjBis = d.einstellungen?.untis?.halbjahrBis;
+  const tage = (a: string, z: string) => (new Date(z + 'T12:00').getTime() - new Date(a + 'T12:00').getTime()) / 864e5;
+  // Erste oder letzte Stunde mehr als drei Wochen vom Halbjahresrand weg: Die Klasse ist nur einen Teil des Halbjahres da
+  const teil = !!hjVon && !!hjBis && (tage(hjVon, b.von) > 21 || tage(b.bis, hjBis) > 21);
+  if (!teil && !b.beendet) return '';
+  const k = (x: string) => `${x.slice(8, 10)}.${x.slice(5, 7)}.`;
+  return `Unterricht ${k(b.von)} bis ${k(b.bis)}${b.beendet ? ' · beendet' : ''}`;
+}
+
+/** Rechenweg unter der Quote: Zeitraum, gehaltene von geplanten Stunden, Spielraum bis 30 % (E129). */
+export function basisText(d: Daten, fz: ReturnType<typeof fehlzeitenVon>) {
+  const b = fz.basis;
+  const teile = [zeitraumText(d, b), b.geplant ? `${b.gehalten} von ${b.geplant} geplanten Std. gehalten` : `${b.gehalten} gehaltene Std.`];
+  if (fz.spielraum !== undefined && !b.beendet) {
+    teile.push(fz.spielraum < 0 ? 'auch ohne weitere Fehlstunden über 30 %'
+      : fz.spielraum === 0 ? 'jede weitere Fehlstunde führt über 30 %'
+      : `bis Ende noch ${fz.spielraum} Fehlstd. bis 30 %`);
+  }
+  return teile.filter(Boolean).join(' · ');
+}
+
+/** Kurzer Hinweis für Listen: nur wenn es eng wird (höchstens 4 Std. Spielraum) oder 30 % sicher überschritten sind. */
+export function spielraumKurz(fz: ReturnType<typeof fehlzeitenVon>) {
+  if (fz.spielraum === undefined || fz.basis.beendet || fz.spielraum > 4) return '';
+  return fz.spielraum < 0 ? 'sicher über 30 %' : `noch ${fz.spielraum} bis 30 %`;
 }
 
 /** Verspätungen eines Schülers; WebUntis gewinnt bei gleichem Tag. */

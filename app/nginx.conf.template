@@ -36,7 +36,7 @@ server {
     add_header Cache-Control "no-store" always;
   }
 
-  # Durchreicher für die Berliner Schulferien (E129), falls der Browser die OpenHolidays API nicht direkt erreicht.
+  # Durchreicher für die Berliner Schulferien (E130), falls der Browser die OpenHolidays API nicht direkt erreicht.
   # Fester Zielserver, nur Lesen, keine persönlichen Daten.
   location /ferien/ {
     access_log off;

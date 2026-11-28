@@ -12,7 +12,7 @@ export default defineConfig({
     proxy: {
       '/WebUntis': { target: `https://${untis}`, changeOrigin: true, cookieDomainRewrite: '', secure: true },
       // Abgleich-Dienst (F4) beim Entwickeln: node abgleich/server.mjs
-      // Berliner Schulferien (E129), wie im nginx
+      // Berliner Schulferien (E130), wie im nginx
       '/ferien': { target: 'https://openholidaysapi.org', changeOrigin: true, secure: true, rewrite: (p) => p.replace(/^\/ferien/, '') },
       '/abgleich': { target: `http://127.0.0.1:${process.env.ABGLEICH_PORT ?? 8129}` }
     }
