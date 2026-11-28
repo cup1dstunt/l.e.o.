@@ -1,6 +1,6 @@
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
-import { artAusUntis, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, type Paket } from '../src/lib/untisimport.ts';
+import { artAusUntis, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
 
@@ -129,16 +129,16 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   const zeile = (studentId: string, date: number, startTime: number) => ({ studentId, date, startTime, teacherIds: ['Abc'], excuseStatus: 'nicht entsch.', absenceReason: 'UE', absentTime: 90 });
   const buch = [
     zeile('S1', t1, 800), // Anna (KA) in KA Englisch
-    zeile('S2', t1, 1000), // Gilian (FOS) in FOS Englisch
-    zeile('S2', t4, 800), // Gilian in der Vertretung, während KA Englisch ausfällt
-    zeile('S2', t2, 1200), // Gilian in der zusammengelegten Stunde
+    zeile('S2', t1, 1000), // Gero (FOS) in FOS Englisch
+    zeile('S2', t4, 800), // Gero in der Vertretung, während KA Englisch ausfällt
+    zeile('S2', t2, 1200), // Gero in der zusammengelegten Stunde
     zeile('S3', t1, 1200), // Kai (KA) in der zusammengelegten Stunde
     zeile('S3', t2, 1400) // Kai in KA Wirtschaft
   ];
   // Kürzel S2 ist zufällig auch die id-Schreibweise eines anderen Schülers? Hier: key-Feld, ids sind Zahlen
   const schuelerListe = [
     { id: 501, key: 'S1', name: 'Muster', foreName: 'Anna', longName: 'Muster', gender: 'female' },
-    { id: 502, key: 'S2', name: 'Neuwirt', foreName: 'Gilian', longName: 'Neuwirt', gender: 'male' },
+    { id: 502, key: 'S2', name: 'Nordmann', foreName: 'Gero', longName: 'Nordmann', gender: 'male' },
     { id: 503, key: 'S3', name: 'Kraus', foreName: 'Kai', longName: 'Kraus', gender: 'male' }
   ];
   const sz: any = {
@@ -203,8 +203,8 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   const z = (studentId: string, date: number, startTime: number) => ({ studentId, date, startTime, teacherIds: [], user: 'Ben', excuseStatus: 'entsch.', absenceReason: 'K', absentTime: 90 });
   const buch = [
     z('S1', t1, 800), // Anna (KA), von mir in KA eingetragen
-    z('S5', t2, 1000), // Malin (AM), von mir in AM eingetragen
-    // Orlando (FOS, ich bin Klassenleitung): ganzer Tag t2 von mir eingetragen, auch zeitgleich mit KA und AM
+    z('S5', t2, 1000), // Mia (AM), von mir in AM eingetragen
+    // Olaf (FOS, ich bin Klassenleitung): ganzer Tag t2 von mir eingetragen, auch zeitgleich mit KA und AM
     z('S4', t2, 800), z('S4', t2, 1000), z('S4', t2, 1200), z('S4', t2, 1400)
   ];
   const sz: any = {
@@ -219,8 +219,8 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
       if (m === 'getTimetableWithAbsences') return buch.filter((x) => x.date >= p.options.startDate && x.date <= p.options.endDate);
       if (m === 'getStudents') return [
         { id: 501, key: 'S1', foreName: 'Anna', longName: 'Muster', gender: 'female' },
-        { id: 504, key: 'S4', foreName: 'Orlando', longName: 'Bat', gender: 'male' },
-        { id: 505, key: 'S5', foreName: 'Malin', longName: 'Busse', gender: 'female' }
+        { id: 504, key: 'S4', foreName: 'Olaf', longName: 'Berg', gender: 'male' },
+        { id: 505, key: 'S5', foreName: 'Mia', longName: 'Beispiel', gender: 'female' }
       ];
       throw new Error(m);
     }
@@ -234,7 +234,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   uebernehmen(dk, pk, { beispielEntfernen: true, benutzer: 'x', schule: 'x' });
   const ka = dk.kurse.find((k) => k.untis && untisKey(k.untis) === '1-10')!;
   const am = dk.kurse.find((k) => k.untis && untisKey(k.untis) === '3-10')!;
-  dk.schueler.push({ id: 'u504', untisId: 504, vorname: 'Orlando', nachname: 'Bat', geschlecht: 'm', geburt: '', mailDienst: '' });
+  dk.schueler.push({ id: 'u504', untisId: 504, vorname: 'Olaf', nachname: 'Berg', geschlecht: 'm', geburt: '', mailDienst: '' });
   ka.schueler.push('u504'); am.schueler.push('u504'); ka.sitzplan.belegung[30] = 'u504';
   dk.mitarbeit.push({ id: 'm-orl', kursId: am.id, schuelerId: 'u504', zeit: '2026-11-20T09:00:00.000Z', stufe: 3, bausteine: [] });
   const bek = bekanntAus(dk);
@@ -249,6 +249,29 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   ka.schueler.push('u504');
   uebernehmen(dk, { ...pk2, klassenbuchAb: '2026-11-01' }, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
   gleich('kurz: nichts entfernt', ka.schueler.includes('u504'), true);
+}
+
+// 28.11.2026: Mit eingelesenem Export ist der Export die vollständige Liste (Mia aus AM25-BL stand in AM26-BL)
+{
+  const dm = beispielDaten(new Date('2026-11-18T10:00'));
+  const am26 = { ...dm.kurse[0], id: 'am26', klasse: 'AM26-BL', untis: { klasseId: 6, fachId: 1 }, schueler: ['s0', 'mia'] } as any;
+  const am25 = { ...dm.kurse[1], id: 'am25', klasse: 'AM25-BL', untis: { klasseId: 5, fachId: 1 }, schueler: ['mia'] } as any;
+  dm.kurse = [am26, am25];
+  dm.schueler.push({ id: 'mia', untisId: 9, vorname: 'Mia Sophie', nachname: 'Beispiel', geschlecht: 'w', geburt: '', mailDienst: '' });
+  const s0 = dm.schueler.find((x) => x.id === 's0')!; s0.klasse = 'AM26-BL'; s0.klasseSicher = true;
+  gleich('ohne Export bleibt sie (nichts bekannt)', falscheKlasseEntfernen(dm), 0);
+  exportVermerken(am26, ['AM26-BL']);
+  gleich('Export vermerkt', am26.exportKlassen, ['am26-bl']);
+  gleich('nicht im Export: gehört nicht hinein', gehoertInKurs(dm.schueler.find((x) => x.id === 'mia'), am26, new Set(['am26-bl', 'am25-bl'])), false);
+  gleich('aus AM26-BL entfernt', falscheKlasseEntfernen(dm), 1);
+  gleich('AM26-BL danach', am26.schueler, ['s0']);
+  gleich('AM25-BL ohne Export unverändert', am25.schueler, ['mia']);
+  // zusammengelegte Klasse: nur streng, wenn der Export aller Teile da ist
+  const zus = { klasse: 'KA25-i, KA25-m', exportKlassen: [] as string[] };
+  exportVermerken(zus, ['KA25-i']);
+  gleich('halber Export nicht streng', gehoertInKurs({ id: 'x' } as any, zus, new Set()), true);
+  exportVermerken(zus, ['KA25-m']);
+  gleich('ganzer Export streng', gehoertInKurs({ id: 'x' } as any, zus, new Set()), false);
 }
 
 // Klassenbuch-Nummer passt zum key-Feld, ist aber zufällig auch die id eines anderen Schülers

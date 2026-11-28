@@ -72,6 +72,7 @@ export interface Kurs {
   selbst?: Record<string, SelbstRunde>; // Selbsteinschätzung per Link (FB7b, E116), Schlüssel = Monat
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
+  exportKlassen?: string[]; // Klassen (klein, ohne Leerzeichen), deren Export eingelesen wurde: dann gilt der Export als vollständige Liste
   untisStunden?: string[]; // echte Termine laut WebUntis im Schuljahr, `${datum}|${beginn}|${ende}` (auch Blockwochen, A/B-Wochen)
 }
 

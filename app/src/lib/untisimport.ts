@@ -101,6 +101,9 @@ export function stammdatenEinlesen(d: Daten, text: string): { gelesen: number; z
     if (nta && !/^(nein|false|0)$/i.test(nta)) s.nta = /^(ja|true|1|x)$/i.test(nta) ? 'Nachteilsausgleich (laut WebUntis)' : nta;
     if (z['klasse.name']) { s.klasse = z['klasse.name']; s.klasseSicher = true; }
   }
+  // Der Bericht ist die vollständige Klassenliste (siehe gehoertInKurs)
+  const klassen = zeilen.map((z) => z['klasse.name']).filter(Boolean);
+  if (klassen.length) for (const k of d.kurse) if (k.untis) exportVermerken(k, klassen);
   return { gelesen: zeilen.length, zugeordnet };
 }
 
@@ -311,6 +314,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const slots = new Set<string>();
   const abIso = opt.ab && opt.ab > isoAusUntis(von) ? opt.ab : '';
   const meineVorschlaege = new Set([kuerzel, String(sz.person.id), 'u:' + sz.benutzer, ...(kuerzel ? ['u:' + kuerzel] : [])].filter(Boolean));
+  // Auch Kolleginnen und Kollegen meiner Stunden (Doppelsteckung): Trägt eine von ihnen als Klassenleitung einen ganzen
+  // Fehltag ein, gilt für ihre Zeilen dasselbe wie für meine.
+  for (const tag of stundenNachSchluessel.values()) for (const st of tag) for (const l of st.lehrer) meineVorschlaege.add(l);
   const fremdMeine = new Map<string, Set<string>>(); // Schüler|Datum → meine Kennungen in Zeilen außerhalb meiner Stunden
   let start = new Date((abIso || isoAusUntis(von)) + 'T12:00');
   while (untisDatumAus(start) <= ende) {
@@ -549,6 +555,30 @@ export function klassePasst(s: Schueler | undefined, kursKlasse: string, bekannt
   return !kl.length || kl.includes(klNorm(s.klasse));
 }
 
+/** Liegt für alle Teile dieser Klasse ein eingelesener Export vor? Dann ist der Export die vollständige Liste. */
+export function exportVollstaendig(kurs: Pick<Kurs, 'klasse' | 'exportKlassen'>): boolean {
+  const teile = klassenListe(kurs.klasse);
+  return !!kurs.exportKlassen?.length && teile.length > 0 && teile.every((t) => kurs.exportKlassen!.includes(t));
+}
+
+/** Export einer Klasse vermerken (Namen wie im Export). */
+export function exportVermerken(kurs: Pick<Kurs, 'klasse' | 'exportKlassen'>, klassen: Iterable<string>): void {
+  const im = new Set([...klassen].map(klNorm).filter(Boolean));
+  const teile = klassenListe(kurs.klasse).filter((t) => im.has(t));
+  if (teile.length) kurs.exportKlassen = [...new Set([...(kurs.exportKlassen ?? []), ...teile])];
+}
+
+/**
+ * Gehört ein Schüler in diese Klasse? Wie `klassePasst`, dazu (28.11.2026): Ist der Export aller Teile der Klasse
+ * eingelesen, gehört nur hinein, wer laut Export in diese Klasse geht. Das Klassenbuch allein (Uhrzeit + wer
+ * eingetragen hat) reicht dann nicht mehr, so kommt niemand aus einer Parallel- oder Vorjahresklasse hinein.
+ */
+export function gehoertInKurs(s: Schueler | undefined, kurs: Pick<Kurs, 'klasse' | 'exportKlassen'>, bekannt: Set<string>): boolean {
+  if (!klassePasst(s, kurs.klasse, bekannt)) return false;
+  if (!exportVollstaendig(kurs)) return true;
+  return !!s?.klasseSicher && !!s.klasse && klassenListe(kurs.klasse).includes(klNorm(s.klasse));
+}
+
 /**
  * Räumt alte Fehlzuordnungen auf: Schüler mit sicher bekannter Klasse (Export), die in einer WebUntis-Klasse einer
  * anderen Klasse stehen, werden dort aus der Liste und dem Sitzplan genommen. Noten und Einträge bleiben gespeichert.
@@ -558,7 +588,7 @@ export function falscheKlasseEntfernen(d: Daten): number {
   const bekannt = eigeneKlassen(d);
   for (const k of d.kurse) {
     if (!k.untis) continue;
-    const weg = k.schueler.filter((i) => !klassePasst(d.schueler.find((x) => x.id === i), k.klasse, bekannt));
+    const weg = k.schueler.filter((i) => !gehoertInKurs(d.schueler.find((x) => x.id === i), k, bekannt));
     if (!weg.length) continue;
     k.schueler = k.schueler.filter((i) => !weg.includes(i));
     for (const [platz, id] of Object.entries(k.sitzplan?.belegung ?? {})) if (weg.includes(id)) delete k.sitzplan.belegung[platz as any];
@@ -671,7 +701,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       kurs = neu;
       kurseNeu++;
     } else {
-      for (const i of ids) if (!kurs.schueler.includes(i)) kurs.schueler.push(i);
+      for (const i of ids) if (!kurs.schueler.includes(i) && gehoertInKurs(d.schueler.find((x) => x.id === i), kurs, bekannt)) kurs.schueler.push(i);
       kurs.stundenGehalten = k.gehalten;
       if (k.raum) kurs.raum = k.raum;
     }
