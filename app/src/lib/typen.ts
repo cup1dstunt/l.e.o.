@@ -61,6 +61,7 @@ export interface Kurs {
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
   sitzplan: Sitzplan;
+  test?: boolean; // Testklasse für die Teststunde (E126), erfundene Namen, kein Stundenplan
   untis?: { klasseId: number; fachId: number; klassen?: number[] }; // Herkunft WebUntis: Klasse + Fach; `klassen` bei zusammengelegten Klassen
   zufall?: ZufallStand; // fairer Zufall über mehrere Stunden (P5, E109)
   gruppenRegeln?: GruppenRegeln; // „nicht zusammen“ / „gern zusammen“ (P7)
@@ -221,7 +222,8 @@ export interface RasterBereich {
 export interface RasterKriterium {
   id: string;
   name: string;
-  stufen: [string, string, string, string]; // Stufe 4, 3, 2, 1 (Beschreibung, Ich-Form für die spätere Selbsteinschätzung)
+  stufen: [string, string, string, string]; // Stufe 4, 3, 2, 1: Beschreibung für die Lehrkraft (dritte Person, E127)
+  selbst?: [string, string, string, string]; // dieselben Stufen in Ich-Form für die Selbsteinschätzung; fehlt = stufen
   optional?: true; // nur wenn die Klasse es einschaltet (z. B. Hausaufgaben, E112)
   gewicht?: number; // Standardgewicht (E113), fehlt = 1
 }

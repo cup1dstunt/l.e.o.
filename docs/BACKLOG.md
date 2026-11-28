@@ -57,7 +57,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | N2 | Vorlagen als Daten, später für Kollegen teilbar | C | 2 | M |
 | N3 | Projektbewertungen als Spalten (Werkstatt-Export JSON/CSV) | K, B | 2 | S |
 | N4 | EWH-Klausurendnoten als Export in eine Spalte (nur Noten, keine EWH-Inhalte). **Entwurf 26.11.:** CSV aus EWH einlesen, optionales Modul (V16, [MODUL_AUSWERTUNG.md](MODUL_AUSWERTUNG.md)) | K, C | 3 | S |
-| N-EN | **Modul „Einzelnote berechnen“** (V21, E127): Klassenarbeit/Test mit Aufgaben und Punkten je Aufgabe (wie UPZ, mit Aufgabenauswertung) oder nur Gesamtpunktzahl; ergibt die ganze Note fürs Notenbuch. Verwandt mit UPZ-4 | K | 2 | M |
+| N-EN | **Modul „Einzelnote berechnen“** (V21, E128): Klassenarbeit/Test mit Aufgaben und Punkten je Aufgabe (wie UPZ, mit Aufgabenauswertung) oder nur Gesamtpunktzahl; ergibt die ganze Note fürs Notenbuch. Verwandt mit UPZ-4 | K | 2 | M |
 | N5 | Rechenweg der Endnote anzeigen | C | 2 | S |
 | N6 | Was-wäre-wenn / Zielnote („was braucht er in der nächsten Klausur?“) | C | 3 | S |
 | N8 | Seiten je Kurs (Noten, Mitarbeit, Anwesenheit, frei ergänzbar wie Orga/Hausaufgaben) | K (Screenshots) | 1 | M |
@@ -408,6 +408,17 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | WU1 | **Heute: ausgefallene Stunden** aus WebUntis nicht als „läuft gerade“ zeigen, sondern als Ausfall (im Stundenplan schon so); nächste Verbesserungsrunde | K | 1 | S | erledigt 19.11. (Heute und Live-Stunde) |
 | WU2 | **Automatischer Abgleich** beim Öffnen, braucht verschlüsselt gespeicherten Schlüssel (FB1) | C | 1 | M | ✅ umgesetzt 20.11. (E108): beim Entsperren, beim Zurückkehren in den Tab und alle 30 Minuten, Schalter unter Mehr › WebUntis |
 | WU3 | **Doppelsteckung:** beide Lehrkräfte dürfen Abwesenheiten eintragen, meist ist eine verantwortlich; Klassenliste kommt aus Einträgen aller Lehrkräfte der Stunde | K | 1 | S | im Prototyp (PR #15) |
+
+## Aus dem Feedback vom 28.11.2026 (Kalender und Wochenplan)
+
+| # | Punkt | Herkunft | Prio | Aufwand | Status |
+|---|---|---|---|---|---|
+| KW1 | Kalender als eigener Reiter in der linken Navigation | K | 1 | S | Entwurf (E125) |
+| KW2 | Stundenplan springt nach Tagesende/Wochenende zum nächsten Unterrichtstag, Woche dazu | K | 1 | S | Entwurf (E125) |
+| KW3 | Wochenplan: Tag und Datum größer, Klick öffnet Tagesansicht, Tagesbalken nach Uhrzeit | K | 1 | S | Entwurf (E125) |
+| KW4 | Klasse an Terminen anzeigen, z. B. „Prüfung IT-Systeme (andere Lehrkraft) · KA25-i“ | K | 1 | S | Entwurf (E125) |
+| KW5 | Schülerzahl in Klammern: „Schüler (24)“ | K | 2 | S | Entwurf (E125) |
+| KW6 | Wochenraster auf dem Handy: automatisch zum heutigen Tag scrollen | C | 3 | S | offen |
 
 ## Offen
 
