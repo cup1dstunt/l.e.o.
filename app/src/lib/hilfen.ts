@@ -125,7 +125,7 @@ export function verspaetungenVon(d: Daten, kursId: string | undefined, schuelerI
   return alle.filter((v) => v.quelle === 'untis' || !ausUntis.has(v.datum)).sort((a, b) => b.datum.localeCompare(a.datum));
 }
 
-/** Verspätungen eines Schülers in einer Klasse und einem Monat (JJJJ-MM), für Stunde und Monatsnote (E125). */
+/** Verspätungen eines Schülers in einer Klasse und einem Monat (JJJJ-MM), für Stunde und Monatsnote (E127). */
 export function verspaetungenImMonat(d: Daten, kursId: string, schuelerId: string, monat: string) {
   const liste = verspaetungenVon(d, kursId, schuelerId).filter((v) => v.datum.startsWith(monat)).reverse();
   return { anzahl: liste.length, minuten: liste.reduce((a, v) => a + v.minuten, 0), tage: liste.map((v) => `${v.datum.slice(8, 10)}.${v.datum.slice(5, 7)}.`) };

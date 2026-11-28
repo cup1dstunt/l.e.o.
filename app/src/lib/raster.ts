@@ -5,7 +5,7 @@ import type { Baustein, Daten, Kurs, Leistung, Profil, Raster, RasterEinschaetzu
 import { monatsVorschlag } from './rechnen.ts';
 
 type Stufen4 = [string, string, string, string];
-/** stufen: Beschreibung für die Lehrkraft (dritte Person). selbst: dieselben Stufen in Ich-Form für den Schülerbogen (E125). */
+/** stufen: Beschreibung für die Lehrkraft (dritte Person). selbst: dieselben Stufen in Ich-Form für den Schülerbogen (E127). */
 const k = (id: string, name: string, stufen: Stufen4, gewicht?: number, selbst?: Stufen4): RasterKriterium =>
   ({ id, name, stufen, ...(selbst ? { selbst } : {}), ...(gewicht ? { gewicht } : {}) });
 
@@ -14,7 +14,7 @@ const k = (id: string, name: string, stufen: Stufen4, gewicht?: number, selbst?:
  *  Hausaufgaben ist optional und je Klasse zuschaltbar. */
 export const MAX_KRITERIEN = 5;
 
-/** Ich-Sätze der Vorlagen bis 28.11.2026. Kopien mit genau diesen Texten werden beim Laden umgestellt (E125). */
+/** Ich-Sätze der Vorlagen bis 28.11.2026. Kopien mit genau diesen Texten werden beim Laden umgestellt (E127). */
 const ICH = {
   beteiligung: ['Ich melde mich oft von selbst.', 'Ich beteilige mich regelmäßig.', 'Ich sage meist nur etwas, wenn ich gefragt werde.', 'Ich beteilige mich kaum.'] as Stufen4,
   qualitaet: ['Meine Beiträge sind treffend und bringen das Gespräch weiter.', 'Meine Beiträge sind meist richtig und sachbezogen.', 'Meine Beiträge sind oft ungenau oder kurz.', 'Meine Beiträge passen selten zum Thema.'] as Stufen4,

@@ -118,7 +118,7 @@ const kurs = (): Kurs => ({
 }
 
 
-// Alte Kopien mit Ich-Sätzen als Lehrkrafttext werden umgestellt, eigene Texte bleiben (E125)
+// Alte Kopien mit Ich-Sätzen als Lehrkrafttext werden umgestellt, eigene Texte bleiben (E127)
 {
   const alt: Raster = { id: 'a', name: 'Alt', fach: '', bereiche: [{ name: 'B', gewicht: 1, kriterien: [
     { id: 'beteiligung', name: 'Beteiligung', stufen: ['Ich melde mich oft von selbst.', 'Ich beteilige mich regelmäßig.', 'Ich sage meist nur etwas, wenn ich gefragt werde.', 'Ich beteilige mich kaum.'] },
@@ -133,7 +133,7 @@ const kurs = (): Kurs => ({
   gleich('Bausteine: alle mit Kriterium', BAUSTEINE.every((b) => !!b.kriterium), true);
 }
 
-// Verspätungen im Monat für Stunde und Monatsnote (E125)
+// Verspätungen im Monat für Stunde und Monatsnote (E127)
 {
   const d = { verspaetungen: [
     { id: '1', kursId: 'k', schuelerId: 's', datum: '2026-11-18', ankunft: '08:20', minuten: 20 },

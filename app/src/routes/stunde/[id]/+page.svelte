@@ -23,7 +23,7 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
   const liste = $derived(kurs ? schuelerVon(d, kurs) : []);
   const kurzname = $derived(kurznameIn(liste)); // eindeutig bei gleichen Namen (B4)
-  const vollname = $derived(namenIn(liste)); // Vor- und Nachname in Liste und Sitzplan (E125)
+  const vollname = $derived(namenIn(liste)); // Vor- und Nachname in Liste und Sitzplan (E127)
   // Welche Stunde ist das? (E126) Echte Klassen nur zu ihren festen Zeiten, die Teststunde läuft ab Start.
   let jetzt = $state(new Date());
   onMount(() => {
@@ -73,7 +73,7 @@
   }
 
   // Anwesenheit (E84): nur da / fehlt. Zweiter Klick auf „fehlt“ erfasst eine Verspätung.
-  /** Verspätungen dieses Monats (mit heute), damit sie beim Bewerten sichtbar sind (E125). */
+  /** Verspätungen dieses Monats (mit heute), damit sie beim Bewerten sichtbar sind (E127). */
   const spaetMonat = (sid: string) => verspaetungenImMonat(d, kurs.id, sid, heute.slice(0, 7));
   const zuSpaet = (sid: string) => d.verspaetungen.find((v) => v.kursId === kurs.id && v.schuelerId === sid && v.datum === heute);
   const hhmm = (dt = new Date()) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;

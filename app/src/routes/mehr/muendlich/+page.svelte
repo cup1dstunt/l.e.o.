@@ -64,7 +64,7 @@
     speichern();
     zeige(`„${r.name}“ gelöscht`, () => { l.splice(i, 0, r); speichern(); });
   }
-  /** Ich-Sätze für den Schülerbogen (E125). Alle leer = Bogen zeigt die Lehrkrafttexte. */
+  /** Ich-Sätze für den Schülerbogen (E127). Alle leer = Bogen zeigt die Lehrkrafttexte. */
   function ichText(k: RasterKriterium, i: number, wert: string) {
     const s: [string, string, string, string] = k.selbst ? [...k.selbst] : ['', '', '', ''];
     s[i] = wert;

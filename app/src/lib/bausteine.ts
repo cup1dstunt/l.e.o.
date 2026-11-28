@@ -3,7 +3,7 @@
 // kriterium: Name eines Rasterkriteriums. Im Raster stehen die Bausteine dann als Beleg beim passenden Kriterium.
 import type { Baustein, Einstellungen, Stufe } from './typen.ts';
 
-// Startsatz 28.11.2026 (E125, ersetzt E121 Punkt 2): je Stufe 5 bis 6 Bausteine, fachübergreifend formuliert
+// Startsatz 28.11.2026 (E127, ersetzt E121 Punkt 2): je Stufe 5 bis 6 Bausteine, fachübergreifend formuliert
 // (nichts Fremdsprachenspezifisches), jeder einem Rasterkriterium zugeordnet. Eigene Bausteine ergänzt die Lehrkraft selbst.
 const b = (stufe: Stufe, kriterium: string, ...texte: string[]): Baustein[] => texte.map((text) => ({ text, stufe, kriterium }));
 
