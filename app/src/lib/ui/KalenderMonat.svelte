@@ -8,6 +8,7 @@
   import type { Termin, TerminArt } from '$lib/typen';
   import KalenderQuellen from './KalenderQuellen.svelte';
   import { untrack } from 'svelte';
+  import { ferienHolen, ferienAbruf } from '$lib/ferien.svelte';
 
   // `start`: Tag, der zuerst gewählt ist (z. B. aus dem Stundenplan über ?tag=)
   let { start }: { start?: string } = $props();
@@ -207,7 +208,8 @@
 <KalenderQuellen />
 
 <p class="klein leise">
-  Von selbst im Kalender: Klausuren und Tests mit Datum, Nachschreibetermine, Ferien und Feiertage{d.einstellungen.ferien?.length ? ' (WebUntis)' : d.einstellungen.kalender?.iservFerien?.length ? ' (IServ)' : ' (Beispiel Berlin, bitte prüfen)'}, mit WebUntis auch Ausfälle und Prüfungen, mit IServ die Schultermine.
+  Von selbst im Kalender: Klausuren und Tests mit Datum, Nachschreibetermine, Ferien und Feiertage für Berlin (liefert L.E.O. selbst{d.einstellungen.ferienBerlin ? `, Schulferien abgerufen ${new Date(d.einstellungen.ferienBerlin.abgerufen).toLocaleDateString('de-DE')}` : ', eingebauter Stand'}{d.einstellungen.ferien?.length ? ', dazu freie Tage aus WebUntis' : ''}), mit WebUntis auch Ausfälle und Prüfungen, mit IServ die Schultermine.
+  <button class="link" disabled={ferienAbruf.laeuft} onclick={async () => { const t = await ferienHolen(true); if (t) zeige(t); }}>{ferienAbruf.laeuft ? 'Ferien werden geholt …' : 'Ferien jetzt neu holen'}</button>.
   Der Export enthält nur eigene Termine, Klausuren, Tests und Nachschreiben, keine Schülernamen und nichts aus IServ oder WebUntis.
   {#if importiert}{importiert} aus Dateien importierte Termine · <button class="link" onclick={importierteEntfernen}>alle importierten entfernen</button>{/if}
   {#if ausgeblendet}{importiert ? ' · ' : ''}{ausgeblendet} ausgeblendet · <button class="link" onclick={alleZeigen}>wieder zeigen</button>{/if}

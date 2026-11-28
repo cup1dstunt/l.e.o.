@@ -419,6 +419,7 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | KW4 | Klasse an Terminen anzeigen, z. B. „Prüfung IT-Systeme (andere Lehrkraft) · KA25-i“ | K | 1 | S | Entwurf (E125) |
 | KW5 | Schülerzahl in Klammern: „Schüler (24)“ | K | 2 | S | Entwurf (E125) |
 | KW6 | Wochenraster auf dem Handy: automatisch zum heutigen Tag scrollen | C | 3 | S | offen |
+| KW7 | Ferien und Feiertage Berlin von L.E.O. selbst, IServ-Ferien entfallen; monatlicher Abruf (OpenHolidays API), eingebaut bis 2029/30 | K | 1 | S | Entwurf (E129) |
 
 ## Offen
 

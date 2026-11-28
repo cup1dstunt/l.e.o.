@@ -112,7 +112,7 @@
     {#if iserv.fehler}
       <span class="klein warn">Abgleich klappt gerade nicht</span>
     {:else if eingerichtet}
-      <span class="klein">{anzahl('iserv')} Termine{ka.iservFerien?.length ? ` · ${ka.iservFerien.length} Ferien/Feiertage` : ''}</span>
+      <span class="klein">{anzahl('iserv')} Termine</span>
       <span class="klein leise">{iserv.laeuft ? 'gleicht ab …' : ka.iservAbgerufen ? `Stand ${stand(ka.iservAbgerufen)}` : 'noch nicht abgerufen'}</span>
     {:else}
       <span class="klein leise">Mit IServ anmelden, dann kommen OSZ-Info und deine Termine von selbst.</span>

@@ -1,29 +1,23 @@
 // Semesterplanung (PB16, E114): Wie viele Blöcke habe ich mit der Klasse im Halbjahr, und wie passen meine
 // Unterrichtsreihen hinein? Quelle der Termine ist WebUntis (echte Termine inkl. Blockwochen), sonst das Wochenmuster.
-// Ferien und Feiertage kommen aus WebUntis, ohne Abgleich aus der Beispielliste unten. Unterrichtsfreie Termine
+// Ferien und Feiertage für Berlin liefert L.E.O. selbst (ferien.ts, E129). Unterrichtsfreie Termine
 // aus dem Kalender (Exkursion, Zeugniskonferenz) zählen als Ausfall.
 import type { Daten, FreieZeit, Kurs, Leistung, Reihe, Termin } from './typen.ts';
 import { isoDatum, minuten } from './hilfen.ts';
+import { freiBerlin } from './ferien.ts';
 
-/** Beispiel Berlin 2026/27 (bitte prüfen). Nur Herbst-, Weihnachts- und Winterferien und die gesetzlichen Feiertage. */
-export const BEISPIEL_FREI: FreieZeit[] = [
-  { name: 'Herbstferien', von: '2026-10-19', bis: '2026-10-31' },
-  { name: 'Weihnachtsferien', von: '2026-12-21', bis: '2027-01-02' },
-  { name: 'Winterferien', von: '2027-02-01', bis: '2027-02-06' },
-  { name: 'Frauentag', von: '2027-03-08', bis: '2027-03-08' },
-  { name: 'Karfreitag', von: '2027-03-26', bis: '2027-03-26' },
-  { name: 'Ostermontag', von: '2027-03-29', bis: '2027-03-29' },
-  { name: 'Christi Himmelfahrt', von: '2027-05-06', bis: '2027-05-06' },
-  { name: 'Pfingstmontag', von: '2027-05-17', bis: '2027-05-17' }
-];
-
-/** Ferien und Feiertage: aus WebUntis, sonst aus dem IServ-Ferien-Plugin (E120), sonst Beispielwerte. */
-export function freieZeiten(d: Daten): { liste: FreieZeit[]; beispiel: boolean; quelle: 'untis' | 'iserv' | 'beispiel' } {
-  const f = d.einstellungen.ferien;
-  if (f?.length) return { liste: f, beispiel: false, quelle: 'untis' };
-  const i = d.einstellungen.kalender?.iservFerien;
-  if (i?.length) return { liste: i, beispiel: false, quelle: 'iserv' };
-  return { liste: BEISPIEL_FREI, beispiel: true, quelle: 'beispiel' };
+/**
+ * Ferien und Feiertage (E129): L.E.O. liefert Berlin selbst (ferien.ts: eingebauter Stand, monatlicher Abruf,
+ * berechnete Feiertage). Freie Tage der Schule aus WebUntis kommen dazu. IServ wird dafür nicht mehr gebraucht.
+ */
+export function freieZeiten(d: Daten): { liste: FreieZeit[]; quelle: 'berlin'; abgerufen?: string; untis: number } {
+  const sj = schuljahr(d);
+  const von = `${Number(sj.von.slice(0, 4)) - 1}-08-01`;
+  const bis = `${Number(sj.bis.slice(0, 4)) + 2}-07-31`;
+  const abruf = d.einstellungen.ferienBerlin;
+  const untis = d.einstellungen.ferien ?? [];
+  const liste = freiBerlin(von, bis, abruf, untis);
+  return { liste, quelle: 'berlin', abgerufen: abruf?.abgerufen, untis: liste.filter((f) => untis.includes(f)).length };
 }
 
 const tagDanach = (iso: string, n = 1) => { const t = new Date(iso + 'T12:00'); t.setDate(t.getDate() + n); return isoDatum(t); };

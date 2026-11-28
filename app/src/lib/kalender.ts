@@ -89,7 +89,7 @@ export function eintraege(d: Daten, von: string, bis: string): Eintrag[] {
   const fz = freieZeiten(d);
   for (const f of fz.liste) {
     if (!ueberlappt({ datum: f.von, bis: f.bis }, von, bis)) continue;
-    out.push({ id: `f${f.von}`, datum: f.von, bis: f.bis !== f.von ? f.bis : undefined, titel: f.name, art: 'ferien', frei: true, quelle: fz.quelle === 'beispiel' ? undefined : fz.quelle });
+    out.push({ id: `f${f.von}`, datum: f.von, bis: f.bis !== f.von ? f.bis : undefined, titel: f.name, art: 'ferien', frei: true, quelle: undefined });
   }
   // Ausfälle laut WebUntis: je Klasse und Tag ein Eintrag (Schlüssel `${kursId}|${datum}|${beginn}`)
   const ausfall = new Map<string, { kursId: string; datum: string; beginn: string }>();

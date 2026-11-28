@@ -10,6 +10,7 @@
   import { sitzung } from '$lib/sitzung.svelte';
   import { untisAutoVersuchen } from '$lib/untisauto.svelte';
   import { iservAbgleichen } from '$lib/iserv.svelte';
+  import { ferienHolen } from '$lib/ferien.svelte';
   import { onMount, untrack } from 'svelte';
 
   let { children } = $props();
@@ -38,7 +39,7 @@
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
     if (!sitzung.entsperrt) untrack(sperren); // verschlüsselt: Schlüssel und Daten aus dem Arbeitsspeicher
-    else if (app.d) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
+    else if (app.d) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); setTimeout(() => ferienHolen(), 3500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
   });
   function tasten(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && sitzung.entsperrt) {
