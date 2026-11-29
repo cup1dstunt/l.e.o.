@@ -1,11 +1,12 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
-  import { app, abgleich, laden, sperren, lebenszeichen, abgleichPlanen, speichern } from '$lib/speicher.svelte';
+  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern } from '$lib/speicher.svelte';
   import Hinweisleiste from '$lib/ui/Hinweisleiste.svelte';
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
   import Suche from '$lib/ui/Suche.svelte';
   import Einrichtung from '$lib/ui/Einrichtung.svelte';
+  import Speicherstand from '$lib/ui/Speicherstand.svelte';
   import { istAn, modulFuerPfad, umschalten, type ModulId } from '$lib/module';
   import { sitzung } from '$lib/sitzung.svelte';
   import { untisAutoVersuchen } from '$lib/untisauto.svelte';
@@ -108,13 +109,10 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           <span>Sperren</span>
         </button>
-        {#if abgleich.verbunden}
-          <a class="status" href="/mehr" class:warn={!!abgleich.fehler} title={abgleich.fehler || (abgleich.laeuft ? 'Gleicht ab …' : 'Gespeichert und mit deinen Geräten abgeglichen')}>{!app.gespeichert || abgleich.laeuft ? '…' : abgleich.fehler ? 'offline' : 'abgeglichen ✓'}</a>
-        {:else}
-          <span class="status" title={app.gespeichert ? 'Alles lokal in diesem Browser gespeichert' : 'Speichert …'}>{app.gespeichert ? 'lokal ✓' : '…'}</span>
-        {/if}
+        <Speicherstand />
       {/if}
     </nav>
+    {#if lage === 'unten'}<Speicherstand art="schwebend" />{/if}
     <main>
       {#if app.fehler}<div class="fehler">{app.fehler}</div>{/if}
       {#if gesperrt}
@@ -145,8 +143,6 @@
   .navknopf { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); background: none; border: 0; font-size: 13px; }
   .sperre { margin-top: auto; }
   .unten .navknopf { width: auto; flex: 1; border-radius: 0; padding: 8px 0; }
-  .status { font-size: 11px; color: var(--leo-leise); text-align: center; text-decoration: none; }
-  .status.warn { color: var(--leo-warnung); }
   main { flex: 1; min-width: 0; }
   .unten { flex-direction: column; }
   .unten nav { order: 2; position: fixed; bottom: 0; left: 0; right: 0; top: auto; width: auto; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); flex-direction: row; justify-content: space-around; border-right: 0; border-top: 1px solid var(--leo-linie); }

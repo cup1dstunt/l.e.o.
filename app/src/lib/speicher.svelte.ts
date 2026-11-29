@@ -119,7 +119,18 @@ export const app = $state<{ d: Daten | null; gespeichert: boolean; fehler: strin
   d: null, gespeichert: true, fehler: '', bereit: false, verschluesselt: false
 });
 /** Abgleich-Zustand für die Oberfläche (F4). */
-export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '' });
+export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true });
+
+/** Noch nicht gesendete Änderungen neu zählen (Speicherstand, P2). */
+async function wartenZaehlen() {
+  try { abgleich.warten = verbindung ? (await alle<Ausgang>('ausgang')).length : 0; } catch { /* Anzeige, nicht kritisch */ }
+}
+/** Netz kommt und geht (Speicherstand, P2). Kommt es wieder, gleich abgleichen. */
+export function netzMelden(online: boolean) {
+  const vorher = abgleich.online;
+  abgleich.online = online;
+  if (online && !vorher) abgleichPlanen(500);
+}
 /** Kann dieser Browser verschlüsseln? Über http://IP nicht, über HTTPS und localhost ja. */
 export const kannVerschluesseln = () => tresorFn.verfuegbar();
 
@@ -182,7 +193,7 @@ async function jetztSpeichern() {
     await schreiben($state.snapshot(app.d) as Daten);
     app.gespeichert = true;
     app.fehler = '';
-    if (verbindung) abgleichPlanen(3000);
+    if (verbindung) { await wartenZaehlen(); abgleichPlanen(3000); }
   } catch (e) {
     app.fehler = 'Speichern fehlgeschlagen: ' + (e as Error).message;
   }
@@ -567,6 +578,7 @@ async function abgleichJetzt() {
     abgleich.fehler = abgelaufen ? 'Anmeldung beim Server abgelaufen, bitte unter Mehr › Abgleich neu verbinden.' : (e as Error).message;
     if (!abgelaufen) abgleichPlanen(60_000);
   } finally {
+    await wartenZaehlen();
     abgleich.laeuft = false;
   }
 }
@@ -837,6 +849,7 @@ export async function trennen() {
   verbindung = undefined;
   abgleich.verbunden = false;
   abgleich.fehler = '';
+  abgleich.warten = 0;
   clearTimeout(abgleichZeit);
   if (v) rufen('abmelden', { token: v.token, body: {} }).catch(() => { /* offline: schadet nicht */ });
   await vorgang(['tresor', 'ausgang'], (t) => { t.objectStore('tresor').delete('abgleich'); t.objectStore('ausgang').clear(); });

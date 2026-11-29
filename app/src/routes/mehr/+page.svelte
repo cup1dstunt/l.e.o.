@@ -98,7 +98,7 @@
   </section>
   {/if}
 
-  <SicherungKarte />
+  <div id="sicherung" class="anker"><SicherungKarte /></div>
 
   <AbgleichKarte />
 
@@ -117,6 +117,7 @@
 </div>
 
 <style>
+  .anker { scroll-margin-top: 80px; display: flex; flex-direction: column; }
   .seite { padding: 24px 32px; max-width: 820px; display: flex; flex-direction: column; gap: 16px; }
   section p { line-height: 1.55; }
   .grenze { max-width: 320px; margin-top: 10px; }
