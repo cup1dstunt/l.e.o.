@@ -75,6 +75,7 @@ Dunkelmodus: Werte stehen in `tokens.css`, Umschalten per System oder `data-them
 | **Kachel-Auswahl** | Rahmen, gewählt = Petrol-Rand + Akzent-hell | 7, 8 |
 | **Feld** | Rahmen, kleine Beschriftung oben, Wert fett; Fokus = Petrol-Rand 2 px | 7 |
 | **Hauptknopf / Nebenknopf** | Petrol gefüllt / Petrol umrandet. Pro Fenster höchstens ein Hauptknopf | 6, 7 |
+| **Textbaustein-Chip** | Pille im hellen Ton seiner Smiley-Stufe (`--leo-mit-N`) mit kräftigem Streifen links (`--leo-mitv-N`); jede der 5 Stufen hat ihre eigene Farbe. In der Stunde nach Stufe gruppiert, vor jeder Gruppe ein kleines Smiley (E131). Keine neuen Farben, nur die vorhandenen Mitarbeitstöne | – |
 | **Untere Leiste (Handy)** | Heute, Kurse, Schüler, Mehr; aktiv = Petrol fett | 4 |
 
 Bildnummern = Dateien `docs/konzept/notenbuch-<Nr>-*.png`.

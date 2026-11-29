@@ -85,7 +85,7 @@
     for (const e of eintraege) for (const b of e.bausteine) z.set(b, (z.get(b) ?? 0) + 1);
     return [...z.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   });
-  const chipArt = (t: string) => { const x = bausteinStufe(t, bausteineVon(d.einstellungen)) ?? 3; return x <= 2 ? 'pos' : x >= 4 ? 'neg' : 'neu'; };
+  const chipArt = (t: string) => `s${bausteinStufe(t, bausteineVon(d.einstellungen)) ?? 3}`; // eigene Farbe je Stufe (E131)
 
   // ---------- Notizen ----------
   const notizen = $derived(d.notizen.filter((n) => n.schuelerId === s.id).sort((a, b) => b.datum.localeCompare(a.datum)));
