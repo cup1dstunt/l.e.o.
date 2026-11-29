@@ -119,6 +119,36 @@ const r2 = ewhLesen(hj) as any;
 gleich('Halbjahr erkannt', [r2.art, r2.klausuren.map((k: any) => [k.titel, k.datum])], ['halbjahr', [['Klausur 1', '2026-09-20'], ['Klausur 2', '2026-11-10']]]);
 gleich('Halbjahr Zellen', r2.klausuren[1].werte.map((w: any) => [w.np, w.fehlt]), [[9, false], [null, true]]);
 
+// ---------- EWH: „Noten für L.E.O.“ als JSON (E142) ----------
+const j1 = JSON.stringify({ format: 'ewh-klausurnoten', version: 1, klausur: { titel: '1. Klausur', datum: '2026-11-12' }, schueler: [
+  { lokalerCode: 'X1', nachname: 'Muster', vorname: 'Anna', notenpunkte: 10, note: 2, status: 'geschrieben' },
+  { lokalerCode: 'X2', nachname: 'Beispiel', vorname: 'Ben', notenpunkte: 6, note: 4, status: 'nachgeschrieben' },
+  { lokalerCode: '', nachname: 'Probe', vorname: 'Cem', notenpunkte: null, note: null, status: 'nachschreiben_offen' },
+  { lokalerCode: '', nachname: 'Übel', vorname: 'Jörg', notenpunkte: null, note: null, status: 'nicht_fertig' }] });
+const rj = ewhLesen('\uFEFF' + j1, 'L.E.O. - 2FOS - 1. Klausur.json') as any;
+gleich('JSON v1', [rj.art, rj.klausuren[0].art, rj.klausuren[0].titel, rj.klausuren[0].datum], ['json', 'klausur', '1. Klausur', '2026-11-12']);
+gleich('JSON v1 Werte', rj.klausuren[0].werte.map((w: any) => [w.np, w.fehlt, w.bemerkung]), [[10, false, ''], [6, false, 'Nachschreibeklausur'], [null, true, 'Nachschreiber'], [null, false, 'noch nicht fertig korrigiert']]);
+const j2 = JSON.stringify({ format: 'ewh-klausurnoten', version: 2, klasse: '2FOS', halbjahr: '2026/27-1', leistungen: [
+  { art: 'abgabe', titel: 'Hausaufgabe Comment', datum: '2026-11-18', schueler: [
+    { nachname: 'Muster', vorname: 'Anna', notenpunkte: 11, note: 2, status: 'abgegeben' },
+    { nachname: 'Beispiel', vorname: 'Ben', notenpunkte: null, note: 3, status: 'abgegeben' }] },
+  { art: 'klausur', titel: '2. Klausur', datum: '2026-12-03', schueler: [{ nachname: 'Muster', vorname: 'Anna', notenpunkte: 9, note: 3, status: 'geschrieben' }] }] });
+const rj2 = ewhLesen(j2) as any;
+gleich('JSON v2 Leistungen', rj2.klausuren.map((k: any) => [k.art, k.titel]), [['abgabe', 'Hausaufgabe Comment'], ['klausur', '2. Klausur']]);
+gleich('JSON v2 Abgabe', rj2.klausuren[0].werte.map((w: any) => [w.np, w.note, w.bemerkung]), [[11, undefined, ''], [null, 3, 'nur Note 3']]);
+gleich('fremdes JSON', 'fehler' in (ewhLesen('{"format":"anders"}') as any), true);
+gleich('neue Version', (ewhLesen('{"format":"ewh-klausurnoten","version":9}') as any).fehler.includes('Version'), true);
+gleich('kaputtes JSON', 'fehler' in (ewhLesen('{kaputt') as any), true);
+// Abgabe: FOS übernimmt Punkte, „nur Note“ wird übersprungen; OSZ nimmt die Note; neue Spalte bei den sonstigen Leistungen
+const fosA: any = { ...kurs, profil: 'FOS', zellen: {}, leistungen: [] };
+const zA = zuordnen(rj2.klausuren[0].werte, [{ id: 'a', vorname: 'Anna', nachname: 'Muster' }, { id: 'b', vorname: 'Ben', nachname: 'Beispiel' }] as any);
+gleich('Abgabe FOS', vorschau(fosA, null, zA).map((x) => [x.neu, x.aenderung]), [[{ wert: 11 }, 'neu'], [null, 'ohne']]);
+const oszA: any = { ...kurs, profil: 'OSZ', zellen: {}, leistungen: [] };
+const vA = vorschau(oszA, null, zA);
+gleich('Abgabe OSZ', vA.map((x) => x.neu), [{ wert: 2 }, { wert: 3 }]);
+const uA = uebernehmen(oszA, { neu: { id: 'ab1', name: 'Hausaufgabe Comment', datum: '2026-11-18', abgabe: true } }, vA, { titel: 'Hausaufgabe Comment', geholt: '2026-11-29' });
+gleich('Abgabe-Spalte', [uA.leistung.gruppe, uA.leistung.art, uA.geschrieben, oszA.zellen['ab1:b']], ['sl', 'Abgabe', 2, { wert: 3 }]);
+
 // ---------- Zuordnung und Übernahme ----------
 const schueler: any[] = [
   { id: 'a', vorname: 'Anna', nachname: 'Muster' },
