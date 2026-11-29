@@ -23,6 +23,7 @@
     try { sitzung.entsperrt = sessionStorage.getItem('leo-entsperrt') === '1'; } catch {}
     const aktiv = () => (letzteAktivitaet = Date.now());
     const t = setInterval(() => {
+      if (sitzung.wachHalten) letzteAktivitaet = Date.now(); // Timer/Klausur-Uhr im Beamer läuft (E139)
       const min = app.d?.einstellungen.sperreMinuten ?? 15;
       if (sitzung.entsperrt && min > 0 && Date.now() - letzteAktivitaet > min * 60_000) sitzung.entsperrt = false;
       else if (sitzung.entsperrt && Date.now() - letzteAktivitaet < 20_000) lebenszeichen();
