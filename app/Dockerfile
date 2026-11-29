@@ -24,6 +24,7 @@ ENV UNTIS_SERVER=osz-lus.webuntis.com \
     ABGLEICH_DATEN=/daten \
     LEO_EINLADUNG=
 COPY app/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY app/nginx-kopf.conf /etc/nginx/snippets/leo-kopf.conf
 COPY --from=bau /repo/app/build /usr/share/nginx/html
 COPY --from=bau /repo/app/abgleich/server.mjs /abgleich/server.mjs
 COPY --from=bau --chmod=755 /repo/app/abgleich/start.sh /docker-entrypoint.d/90-abgleich.sh
