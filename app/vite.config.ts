@@ -1,5 +1,15 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+
+// Versionsnummer (E133): Haupt- und Nebenversion stehen in package.json und werden von Hand erhöht,
+// die dritte Stelle ist die fortlaufende Build-Nummer aus GitHub (LEO_BUILD). Lokal steht dort „dev“.
+const paket = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const [haupt, neben] = String(paket.version).split('.');
+const build = (process.env.LEO_BUILD ?? '').trim();
+const leoVersion = `${haupt}.${neben}.${build || 'dev'}`;
+const leoCommit = (process.env.LEO_COMMIT ?? '').trim().slice(0, 7);
+const leoDatum = new Date().toISOString().slice(0, 10);
 
 // design/tokens.css liegt eine Ebene höher und ist die Quelle der Farben (E48)
 // /abgleich/ geht wie im nginx an den Abgleich-Dienst (F4)
@@ -7,6 +17,11 @@ import { defineConfig } from 'vite';
 const untis = process.env.UNTIS_SERVER ?? 'osz-lus.webuntis.com';
 export default defineConfig({
   plugins: [sveltekit()],
+  define: {
+    __LEO_VERSION__: JSON.stringify(leoVersion),
+    __LEO_COMMIT__: JSON.stringify(leoCommit),
+    __LEO_DATUM__: JSON.stringify(leoDatum)
+  },
   server: {
     fs: { allow: ['..'] },
     proxy: {
