@@ -82,7 +82,7 @@ Installieren („Zum Home-Bildschirm“ auf iPad/iPhone, „App installieren“ 
 Über `http://IP:8128` läuft die App normal im Browser, aber ohne Installation und ohne Offline-Speicher der App-Dateien (die Noten werden trotzdem lokal gespeichert).
 
 Wege zu HTTPS, je nachdem, was auf dem Unraid schon läuft:
-- **Nginx Proxy Manager** oder **SWAG** mit eigener (Sub-)Domain und Let's-Encrypt-Zertifikat, Ziel `http://<IP>:8128`.
+- **Nginx Proxy Manager** mit eigener (Sub-)Domain und Let's-Encrypt-Zertifikat, Anleitung unten unter „Öffentlich erreichbar“.
 - **Tailscale** (Unraid-Plugin): `tailscale serve` stellt die App mit gültigem Zertifikat im eigenen Tailnet bereit, ohne Port nach außen zu öffnen.
 
 Ungetestet: Ich konnte das fertige Image nicht komplett auf einem Unraid starten. Die Build-Stufe (Tests und App-Bau) läuft im Docker durch, das nginx-Image ließ sich in meiner Umgebung wegen einer Download-Sperre bei Docker Hub nicht laden.
@@ -139,20 +139,86 @@ Jede Kachel klappt auf und zeigt, wofür L.E.O. die Daten braucht, und welche Fe
 
 Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur verschlüsselte Datensätze, nicht das Passwort. Die Datei gehört in die Unraid-Sicherung. Passwort vergessen heißt auch hier: Daten nur über eine eigene Sicherungsdatei zurück.
 
-## HTTPS über Nginx Proxy Manager (E100)
+## Öffentlich erreichbar über Nginx Proxy Manager (E100, E140)
 
-Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**. So geht es auf dem Unraid:
+Beispiel: `https://noten.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.
 
-**Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://leo.deine-domain.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Deshalb zuerst unter der alten Adresse **Mehr › Sicherung herunterladen**, nach dem Umzug unter der neuen Adresse **Mehr › Sicherung einspielen**. Den WebUntis-Schlüssel neu eingeben.
+**Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/` und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
 
-1. **Domain:** Du brauchst einen Namen, der auf deinen Anschluss zeigt, z. B. eine eigene Domain oder kostenlos über DuckDNS (`leo-xyz.duckdns.org`). Bei DuckDNS das Unraid-Template „duckdns“ installieren, damit die IP aktuell bleibt.
-2. **Router:** Ports **80** und **443** an die Unraid-IP weiterleiten. (Ohne offene Ports geht es nur mit DNS-Prüfung, siehe Schritt 4.)
-3. **Nginx Proxy Manager** aus den Community Apps installieren (Template „Nginx-Proxy-Manager-Official“). Weboberfläche auf Port 81, erste Anmeldung `admin@example.com` / `changeme`, sofort ändern.
-4. **Proxy Host anlegen:** Domain Names `leo-xyz.duckdns.org`, Scheme `http`, Forward Hostname/IP = Unraid-IP, Forward Port `8128`, „Websockets Support“ an. Reiter **SSL:** „Request a new SSL Certificate“, „Force SSL“ und „HTTP/2“ an. Ohne offene Ports: „Use a DNS Challenge“ mit DuckDNS-Token.
-5. **Aufrufen:** `https://leo-xyz.duckdns.org` öffnen, anmelden, Sicherung einspielen. WebUntis läuft weiter über den Durchreicher im L.E.O.-Container, dort ändert sich nichts.
-6. **Sicherheit:** L.E.O. ist dann aus dem Internet erreichbar. Die Daten liegen nur in deinen Geräten, der Server liefert nur die App aus. Wer die App öffnet, sieht ohne dein Passwort keine Daten (ab F2 verschlüsselt). Wenn du es enger willst: im Proxy Host unter „Access List“ nur dein Heimnetz und die Schule zulassen.
+**Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://noten.kolacloud.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Entweder zuerst unter der alten Adresse **Mehr › Sicherung herunterladen** und unter der neuen **Sicherung einspielen**, oder (wenn der Abgleich schon läuft) unter der neuen Adresse einfach mit Benutzername und Passwort anmelden. WebUntis-Schlüssel und IServ-Anmeldung neu eingeben.
 
-Ungetestet: Ich habe keinen Zugriff auf dein Unraid. Wenn ein Schritt anders aussieht, schick mir einen Screenshot.
+### 1. DNS und Router
+
+1. `noten.kolacloud.de` muss auf deine öffentliche IP zeigen (dein CNAME auf den DynDNS-Namen reicht). Prüfen: `nslookup noten.kolacloud.de` zeigt deine aktuelle IP.
+2. Router: **80 und 443** an den Nginx Proxy Manager weiterleiten (bei NPM auf Unraid meist die Unraid-IP mit den NPM-Ports, z. B. 1880/18443 → 80/443, je nach Template).
+3. **Port 8128 nicht weiterleiten.** L.E.O. ist von außen nur über NPM erreichbar.
+
+### 2. Compose-Stack anpassen
+
+```yaml
+services:
+  leo:
+    image: ghcr.io/cup1dstunt/leo-prototyp:latest
+    pull_policy: always
+    container_name: leo-prototyp
+    ports:
+      - "8128:80"
+    environment:
+      - LEO_EINLADUNG=langer-zufaelliger-code   # z. B. 24 Zeichen aus einem Passwortmanager
+    volumes:
+      - /mnt/user/appdata/leo/daten:/daten
+    restart: unless-stopped
+```
+
+**Compose Up.** Sobald dein Konto angelegt ist (Mehr › Abgleich), `LEO_EINLADUNG=` leer setzen und nochmal **Compose Up**. Dann kann niemand mehr ein Konto auf deinem Server anlegen. Für weitere Kolleginnen und Kollegen vorübergehend wieder einen Code setzen.
+
+### 3. Proxy Host in NPM
+
+NPM › **Hosts › Proxy Hosts › Add Proxy Host**
+
+- Reiter **Details:** Domain Names `noten.kolacloud.de` · Scheme `http` · Forward Hostname/IP = Unraid-IP (z. B. `192.168.178.10`) · Forward Port `8128` · **Block Common Exploits** an · Websockets Support egal (L.E.O. braucht keine) · Access List „Publicly Accessible“.
+- Reiter **SSL:** „Request a new SSL Certificate“ · **Force SSL** an · **HTTP/2** an · **HSTS** an · HSTS Subdomains **aus** (sonst gilt HTTPS-Zwang auch für andere kolacloud-Adressen) · E-Mail und Zustimmung · Save.
+- Reiter **Advanced** (Zahnrad), Feld „Custom Nginx Configuration“:
+
+```nginx
+# Keine Zugriffsprotokolle: Der IServ-Feed-Link enthält einen geheimen Schlüssel im Pfad,
+# und L.E.O. selbst protokolliert ebenfalls nichts (Datensparsamkeit).
+access_log off;
+```
+
+Danach `https://noten.kolacloud.de` öffnen. Das Schloss im Browser muss geschlossen sein.
+
+### 4. Prüfen (2 Minuten)
+
+- `http://noten.kolacloud.de` leitet auf `https://` um.
+- In einem privaten Fenster: L.E.O. zeigt nur die Anmeldung, keine Daten.
+- `https://noten.kolacloud.de/abgleich/aenderungen` zeigt `{"fehler":"Nicht angemeldet"}`.
+- Optional: `https://securityheaders.com` mit der Adresse. Erwartet sind HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
+
+### Was L.E.O. selbst absichert (E140)
+
+- Anmeldung am Abgleich: je Benutzername nach mehreren Fehlversuchen gesperrt, zusätzlich je Absender-IP höchstens 10 Versuche pro Minute (die echte IP kommt über `X-Forwarded-For` von NPM, geglaubt nur aus privaten Netzen).
+- Sicherheitsköpfe auf allen Antworten, Seiten nicht in Suchmaschinen (`noindex`), keine Einbettung in fremde Seiten, keine Server-Version.
+- Keine Cookies für die App. Der Abgleich nutzt ein Gerätetoken im Kopf `Authorization`, deshalb braucht es keine Cookie-Einstellungen am Proxy.
+
+### Bewusst nicht empfohlen
+
+- **Basic Auth / Access List mit Passwort in NPM:** bricht den Abgleich (er nutzt denselben Kopf `Authorization`), den IServ-Kalender und den Schülerbogen, und die installierte App auf dem iPad fragt ständig nach.
+- **Access List nur mit IP-Freigabe** (Heimnetz + Schule): geht, wenn du L.E.O. nie unterwegs am Handy nutzt. Dann funktionieren aber auch die Schülerlinks nicht.
+- **Ohne offenen Port** ginge es nur mit Tailscale (`tailscale serve`), dann allerdings ohne Schülerlinks.
+
+### Sicherung
+
+- Unraid: den Ordner `/mnt/user/appdata/leo/daten` in die Appdata-Sicherung aufnehmen (Plugin „Appdata Backup“). Er enthält nur verschlüsselte Datensätze und Dateien.
+- Zusätzlich ab und zu **Mehr › Sicherung herunterladen** und die Datei außerhalb des Servers ablegen. Ohne dein L.E.O.-Passwort ist keine der beiden Sicherungen lesbar, auch nicht für dich. Passwort also im Passwortmanager.
+
+### Datenschutz (keine Rechtsberatung, bitte mit der Schule klären)
+
+- Noten, Fehlzeiten und Namen sind personenbezogene Daten von Schülerinnen und Schülern. Verantwortlich ist rechtlich die Schule. Für dienstliche Daten auf einem privat betriebenen Server braucht es nach meinem Kenntnisstand in Berlin eine **Genehmigung der Schulleitung** und die Einbindung der/des **schulischen Datenschutzbeauftragten**.
+- Was hilft: Der Server sieht nur verschlüsselte Inhalte, keine Namen und Noten (Ende-zu-Ende, Schlüssel nur auf deinen Geräten). Was der Server trotzdem sieht: Benutzername, Zeitpunkte, Anzahl und Größe der Datensätze und Dateien, IP-Adressen (in L.E.O. nicht protokolliert, in NPM nur, wenn `access_log off` fehlt).
+- Bis zur Klärung: nur mit erfundenen Klassen testen oder nur eigene Daten nutzen, keine Kolleginnen und Kollegen einladen. Für den Schulbetrieb mit ~100 Lehrkräften gehört der Dienst auf einen Server der Schule oder des Trägers.
+
+Ungetestet: Ich habe keinen Zugriff auf dein Unraid und konnte das Image hier nicht starten. Wenn ein Schritt anders aussieht, schick mir einen Screenshot.
 
 ## Selbsteinschätzung der Schüler per Link (FB7b, E116)
 
