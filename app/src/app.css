@@ -40,7 +40,7 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .knopf.haupt { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
 .knopf.leise { border-color: var(--leo-linie); color: var(--leo-tinte); font-weight: 500; }
 .knopf:disabled { opacity: .45; cursor: default; }
-.pille { min-height: 34px; padding: 0 14px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); display: inline-flex; align-items: center; gap: 6px; }
+.pille { text-decoration: none; min-height: 34px; padding: 0 14px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); display: inline-flex; align-items: center; gap: 6px; }
 .pille b { color: var(--leo-tinte); }
 .pille[aria-pressed='true'] { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
 .feld { display: flex; flex-direction: column; gap: 4px; }

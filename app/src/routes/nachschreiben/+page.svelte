@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   // Modul 1 Nachschreiben (E104–E106, F8–F10): offene Fälle antippen, Termin festlegen, danach Mail-Entwurf und Checkliste.
   // Nichts geht automatisch raus: Die Mail öffnet erst auf Klick im eigenen Mailprogramm.
   import { page } from '$app/state';
@@ -197,12 +198,9 @@
 
 <svelte:head><title>Nachschreiben</title></svelte:head>
 
-<header class="kopf">
-  <h1>Nachschreiben</h1>
-  <span class="leise">{lage.ohneTermin.length} ohne Termin · {offeneTermine.length} {offeneTermine.length === 1 ? 'Termin' : 'Termine'} geplant</span>
-  <span class="raum"></span>
-  {#if nurKurs}<a class="pille" href="/nachschreiben">alle Klassen zeigen</a>{/if}
-</header>
+<Seitenkopf titel="Nachschreiben" info="{lage.ohneTermin.length} ohne Termin · {offeneTermine.length} {offeneTermine.length === 1 ? 'Termin' : 'Termine'} geplant">
+  {#snippet rechts()}{#if nurKurs}<a class="pille" href="/nachschreiben">alle Klassen zeigen</a>{/if}{/snippet}
+</Seitenkopf>
 
 <div class="seite">
   <div class="spalte">
@@ -405,8 +403,7 @@
 </div>
 
 <style>
-  .kopf { display: flex; align-items: baseline; gap: 12px; padding: 18px 32px 6px; flex-wrap: wrap; }
-  .seite { padding: 10px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: 1500px; }
+  .seite { padding: 24px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: 1500px; }
   .spalte { display: grid; gap: 16px; }
   .karte h2 { margin-bottom: 6px; }
   .gruppe { border-top: 1px dashed var(--leo-linie); padding: 10px 0; }
@@ -447,8 +444,7 @@
   .entwurf { flex-basis: 100%; display: grid; gap: 8px; border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 10px 12px; background: var(--leo-auswahl); }
   .entwurf .chips { margin-top: 0; }
   @media (max-width: 900px) {
-    .kopf { padding: 14px 16px 4px; }
-    .seite { grid-template-columns: 1fr; padding: 8px 16px 90px; }
+    .seite { grid-template-columns: 1fr; padding: 16px 16px 90px; }
     .felder { grid-template-columns: 1fr 1fr; }
   }
 </style>

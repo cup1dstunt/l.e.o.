@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, zeige, testklasseWeg } from '$lib/speicher.svelte';
   import { istTestKurs } from '$lib/stundenzeit';
   import { istAn } from '$lib/module';
@@ -104,13 +105,14 @@
   }
 </script>
 
-<div class="seite">
-  <div class="kopfzeile">
-    <h1>Klassen{#if anzahlEcht}<span class="anzahl leise">{anzahlEcht}</span>{/if}</h1>
-    <span class="raum"></span>
+<Seitenkopf titel="Klassen" info={anzahlEcht ? `${anzahlEcht} ${anzahlEcht === 1 ? 'Klasse' : 'Klassen'}` : ''}>
+  {#snippet rechts()}
     {#if istAn(d.einstellungen, 'import')}<a class="knopf leise" href="/import">Aus Datei übernehmen</a>{/if}
     {#if istAn(d.einstellungen, 'statistik')}<a class="knopf" href="/auswertung">Klassen vergleichen</a>{/if}
-  </div>
+  {/snippet}
+</Seitenkopf>
+
+<div class="seite">
   {#if !d.kurse.length}
     <section class="karte leer"><p>Noch keine Klassen. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> holst du sie aus deinem Stundenplan.{#if istAn(d.einstellungen, 'import')} Oder du übernimmst sie <a href="/import">aus einer Datei</a> (UPZ, Excel, iDoceo).{/if}</p></section>
   {/if}
@@ -189,9 +191,6 @@
 
 <style>
   .seite { padding: 24px 32px; max-width: 1640px; }
-  .kopfzeile { display: flex; align-items: center; flex-wrap: wrap; gap: var(--leo-a3); }
-  .kopfzeile h1 { margin: 0; display: flex; align-items: baseline; gap: 10px; }
-  .anzahl { font-size: var(--leo-text-l); font-weight: 500; }
   .leer { margin-top: 18px; }
   .ordnen { display: flex; align-items: center; flex-wrap: wrap; gap: var(--leo-a2); margin-top: var(--leo-a4); }
   .ordnen .klein { margin-right: var(--leo-a1); }
@@ -237,10 +236,6 @@
   @media (max-width: 720px) {
     .seite { padding: 16px; }
     .raster { grid-template-columns: 1fr; }
-    .kopfzeile { gap: var(--leo-a2); }
-    .kopfzeile h1 { flex-basis: 100%; margin-bottom: var(--leo-a1); }
-    .kopfzeile .raum { display: none; }
-    .kopfzeile .knopf { flex: 1; justify-content: center; padding: 0 8px; white-space: nowrap; font-size: 13px; }
     .ordnen > .klein { display: none; }
   }
 </style>
