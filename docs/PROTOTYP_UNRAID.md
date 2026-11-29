@@ -141,15 +141,15 @@ Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur versc
 
 ## Öffentlich erreichbar über Nginx Proxy Manager (E100, E140)
 
-Beispiel: `https://noten.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.
+Beispiel: `https://leo.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.
 
 **Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/` und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
 
-**Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://noten.kolacloud.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Entweder zuerst unter der alten Adresse **Mehr › Sicherung herunterladen** und unter der neuen **Sicherung einspielen**, oder (wenn der Abgleich schon läuft) unter der neuen Adresse einfach mit Benutzername und Passwort anmelden. WebUntis-Schlüssel und IServ-Anmeldung neu eingeben.
+**Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://leo.kolacloud.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Entweder zuerst unter der alten Adresse **Mehr › Sicherung herunterladen** und unter der neuen **Sicherung einspielen**, oder (wenn der Abgleich schon läuft) unter der neuen Adresse einfach mit Benutzername und Passwort anmelden. WebUntis-Schlüssel und IServ-Anmeldung neu eingeben.
 
 ### 1. DNS und Router
 
-1. `noten.kolacloud.de` muss auf deine öffentliche IP zeigen (dein CNAME auf den DynDNS-Namen reicht). Prüfen: `nslookup noten.kolacloud.de` zeigt deine aktuelle IP.
+1. `leo.kolacloud.de` muss auf deine öffentliche IP zeigen (dein CNAME auf den DynDNS-Namen reicht). Prüfen: `nslookup leo.kolacloud.de` zeigt deine aktuelle IP.
 2. Router: **80 und 443** an den Nginx Proxy Manager weiterleiten (bei NPM auf Unraid meist die Unraid-IP mit den NPM-Ports, z. B. 1880/18443 → 80/443, je nach Template).
 3. **Port 8128 nicht weiterleiten.** L.E.O. ist von außen nur über NPM erreichbar.
 
@@ -176,7 +176,7 @@ services:
 
 NPM › **Hosts › Proxy Hosts › Add Proxy Host**
 
-- Reiter **Details:** Domain Names `noten.kolacloud.de` · Scheme `http` · Forward Hostname/IP = Unraid-IP (z. B. `192.168.178.10`) · Forward Port `8128` · **Block Common Exploits** an · Websockets Support egal (L.E.O. braucht keine) · Access List „Publicly Accessible“.
+- Reiter **Details:** Domain Names `leo.kolacloud.de` · Scheme `http` · Forward Hostname/IP = Unraid-IP (z. B. `192.168.178.10`) · Forward Port `8128` · **Block Common Exploits** an · Websockets Support egal (L.E.O. braucht keine) · Access List „Publicly Accessible“.
 - Reiter **SSL:** „Request a new SSL Certificate“ · **Force SSL** an · **HTTP/2** an · **HSTS** an · HSTS Subdomains **aus** (sonst gilt HTTPS-Zwang auch für andere kolacloud-Adressen) · E-Mail und Zustimmung · Save.
 - Reiter **Advanced** (Zahnrad), Feld „Custom Nginx Configuration“:
 
@@ -186,14 +186,22 @@ NPM › **Hosts › Proxy Hosts › Add Proxy Host**
 access_log off;
 ```
 
-Danach `https://noten.kolacloud.de` öffnen. Das Schloss im Browser muss geschlossen sein.
+Danach `https://leo.kolacloud.de` öffnen. Das Schloss im Browser muss geschlossen sein.
 
 ### 4. Prüfen (2 Minuten)
 
-- `http://noten.kolacloud.de` leitet auf `https://` um.
+- `http://leo.kolacloud.de` leitet auf `https://` um.
 - In einem privaten Fenster: L.E.O. zeigt nur die Anmeldung, keine Daten.
-- `https://noten.kolacloud.de/abgleich/aenderungen` zeigt `{"fehler":"Nicht angemeldet"}`.
+- `https://leo.kolacloud.de/abgleich/aenderungen` zeigt `{"fehler":"Nicht angemeldet"}`.
 - Optional: `https://securityheaders.com` mit der Adresse. Erwartet sind HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
+
+### Adresse später wechseln (z. B. von noten. auf leo.)
+
+1. Neuen CNAME anlegen. Im NPM-Proxy-Host den Domainnamen ändern und im Reiter SSL ein **neues Zertifikat** anfordern, denn das alte gilt nur für den alten Namen.
+2. Die alte Adresse entweder löschen oder als **Redirection Host** (301) auf die neue Adresse umleiten. Den alten CNAME danach entfernen.
+3. Für den Browser ist die neue Adresse ein neuer Ort. Deshalb auf jedem Gerät unter der neuen Adresse einmal **mit Benutzername und Passwort über den Abgleich anmelden**. Der Einladungscode ist dafür nicht nötig, das Konto liegt ja schon auf dem Server.
+4. Die installierte App (PWA) vom Home-Bildschirm löschen und unter der neuen Adresse neu installieren.
+5. Neu eingeben, weil diese Angaben nur im Gerät liegen und nicht abgeglichen werden: WebUntis-Schlüssel, IServ-Anmeldung bzw. Feed-Link und, falls genutzt, die Adresse für Schülerlinks (Mündlich › Selbsteinschätzung). Bereits verschickte Schülerlinks mit der alten Adresse funktionieren danach nicht mehr.
 
 ### Was L.E.O. selbst absichert (E140)
 

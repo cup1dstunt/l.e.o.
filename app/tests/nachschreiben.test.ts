@@ -92,11 +92,14 @@ gleich('Standardvorlagen ohne unbekannte Platzhalter', VORLAGEN_STANDARD.every((
 
 // ---------- Adressmuster (E106) ----------
 gleich('einfach', adressVorschlag('Max', 'Mustermann'), { adresse: 'm.mustermann@osz-lus.de', pruefen: [] });
-gleich('Umlaut', adressVorschlag('Jörg', 'Müller'), { adresse: 'j.mueller@osz-lus.de', pruefen: ['Umlaut'] });
-gleich('ß', adressVorschlag('Lea', 'Strauß'), { adresse: 'l.strauss@osz-lus.de', pruefen: ['ß'] });
-gleich('Doppelname', adressVorschlag('Ana', 'García López'), { adresse: 'a.garcialopez@osz-lus.de', pruefen: ['Akzent', 'Doppelname'] });
-gleich('Bindestrich', adressVorschlag('Tom', 'Schulz-Brandt').adresse, 't.schulz-brandt@osz-lus.de');
-gleich('Umlaut am Vornamen', adressVorschlag('Ömer', 'Kaya'), { adresse: 'o.kaya@osz-lus.de', pruefen: ['Umlaut'] });
+gleich('Umlaut', adressVorschlag('Jörg', 'Müller'), { adresse: 'j.mueller@osz-lus.de', pruefen: [] });
+gleich('ß', adressVorschlag('Lea', 'Strauß'), { adresse: 'l.strauss@osz-lus.de', pruefen: [] });
+gleich('Doppelname mit Leerzeichen (IServ: Punkt)', adressVorschlag('Ana', 'García López'), { adresse: 'a.garcia.lopez@osz-lus.de', pruefen: [] });
+gleich('IServ-Beispiel 1', adressVorschlag('Leticia Lucía', 'López y Baldeón').adresse, 'l.lopez.y.baldeon@osz-lus.de');
+gleich('IServ-Beispiel 2', adressVorschlag('Anna Sophia', 'Mildenberg Rivera').adresse, 'a.mildenberg.rivera@osz-lus.de');
+gleich('IServ-Beispiel 3', adressVorschlag('Sarah', 'Mena Schneider').adresse, 's.mena.schneider@osz-lus.de');
+gleich('Bindestrich', adressVorschlag('Tom', 'Schulz-Brandt'), { adresse: 't.schulz-brandt@osz-lus.de', pruefen: ['Bindestrich'] });
+gleich('Umlaut am Vornamen', adressVorschlag('Ömer', 'Kaya'), { adresse: 'o.kaya@osz-lus.de', pruefen: [] });
 const zwei = [
   { id: '1', vorname: 'Max', nachname: 'Meier', mailDienst: '' },
   { id: '2', vorname: 'Mia', nachname: 'Meier', mailDienst: '' },
