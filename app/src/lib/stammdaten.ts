@@ -101,15 +101,33 @@ function zeileLesen(r: Record<string, string>, z: Zuordnung): Zeile {
   };
 }
 
-/** Sucht den Schüler zu einer Zeile: zuerst über die WebUntis-Nummer, dann über Vor- und Nachname (bei Gleichnamigen mit Klasse). */
-export function findeSchueler(alle: Schueler[], z: Zeile): Schueler | undefined {
+/** Geburtsdatum widerspricht nicht: eines fehlt oder beide sind gleich (R5, gleichnamige Schüler). */
+const geburtPasst = (s: Schueler, z: Zeile) => !z.geburt || !s.geburt || s.geburt === z.geburt;
+
+/**
+ * Sucht den Schüler zu einer Zeile: zuerst über die WebUntis-Nummer, dann über Vor- und Nachname
+ * (bei Gleichnamigen mit Klasse, dann mit Geburtsdatum). Ein Schüler mit anderem Geburtsdatum ist nie derselbe (R5).
+ * `vergeben`: Schüler, die in diesem Durchgang schon einer anderen Zeile gehören.
+ */
+export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string, string>): Schueler | undefined {
+  const frei = (x: Schueler) => {
+    if (!geburtPasst(x, z)) return false;
+    const g = vergeben?.get(x.id);
+    return g === undefined || (!!g && !!z.geburt && g === z.geburt) || (!g && !z.geburt);
+  };
   if (z.untisId !== undefined) {
     const s = alle.find((x) => x.untisId === z.untisId && nameNorm(x.nachname) === nameNorm(z.nachname));
     if (s) return s;
   }
-  const gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname));
+  let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x));
   if (gleich.length <= 1) return gleich[0];
-  return gleich.find((x) => x.klasse && z.klasse && nameNorm(x.klasse) === nameNorm(z.klasse));
+  const inKlasse = gleich.filter((x) => x.klasse && z.klasse && nameNorm(x.klasse) === nameNorm(z.klasse));
+  if (inKlasse.length === 1) return inKlasse[0];
+  // Mehrere Gleichnamige (in dieser Klasse oder ohne Klassenangabe): nur das Geburtsdatum entscheidet, sonst nicht raten
+  const auswahl = inKlasse.length ? inKlasse : gleich;
+  const genau = z.geburt ? auswahl.filter((x) => x.geburt === z.geburt) : [];
+  if (genau.length === 1) return genau[0];
+  return inKlasse.length ? inKlasse[0] : undefined;
 }
 
 /**
@@ -125,12 +143,13 @@ export function stammdatenPruefen(d: Daten, text: string, zuordnung?: Zuordnung)
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
   const neuJeKurs = new Map<string, Zeile[]>();
+  const vergeben = new Map<string, string>(); // Schüler-Id → Geburtsdatum der Zeile, die ihn schon hat (R5)
   for (const r of zeilen) {
     const zl = zeileLesen(r, z);
     if (!zl.nachname && !zl.vorname) continue;
     if (mailSpalte && (r[mailSpalte] ?? '').includes('@') && !zl.mail) v.privatIgnoriert++;
-    const s = findeSchueler(d.schueler, zl);
-    if (s) { v.treffer.push({ schuelerId: s.id, zeile: zl }); continue; }
+    const s = findeSchueler(d.schueler, zl, vergeben);
+    if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl }); continue; }
     // Neu nur, wenn die Klasse zu einer eigenen Klasse gehört
     const kurse = zl.klasse ? d.kurse.filter((k) => klassenVon(k).some((x) => nameNorm(x) === nameNorm(zl.klasse))) : [];
     if (!kurse.length) { v.ignoriert++; continue; }
@@ -145,6 +164,9 @@ export function stammdatenPruefen(d: Daten, text: string, zuordnung?: Zuordnung)
 
 /** Eindeutige, gleichbleibende Nummer für Schüler aus einer Datei (damit ein zweiter Import keine Doppelten anlegt). */
 export const dateiId = (z: Zeile) => `x-${nameNorm(z.klasse)}-${nameNorm(z.nachname)}-${nameNorm(z.vorname)}`.replace(/\s/g, '_');
+
+/** Kennung mit Geburtsdatum, wenn die einfache Kennung schon ein gleichnamiger Schüler mit anderem Geburtsdatum hat (R5). */
+const dateiIdMitGeburt = (z: Zeile) => `${dateiId(z)}-${z.geburt}`;
 
 export interface Anwenden {
   /** je Kurs die Schüler (Index in `neu[].zeilen`), die aufgenommen werden; fehlt ein Kurs, wird dort niemand aufgenommen */
@@ -172,9 +194,11 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
     for (const i of wahl) {
       const z = gruppe.zeilen[i];
       if (!z) continue;
-      let s = d.schueler.find((x) => x.id === dateiId(z)) ?? findeSchueler(d.schueler, z);
+      const ids = z.geburt ? [dateiId(z), dateiIdMitGeburt(z)] : [dateiId(z)];
+      let s = d.schueler.find((x) => ids.includes(x.id) && geburtPasst(x, z)) ?? findeSchueler(d.schueler, z);
       if (!s) {
-        s = { id: dateiId(z), vorname: z.vorname, nachname: z.nachname, geburt: '', geschlecht: z.geschlecht ?? 'd', mailDienst: '', herkunft: 'datei' };
+        const id = ids.find((i) => !d.schueler.some((x) => x.id === i)) ?? `${dateiId(z)}-${d.schueler.length}`;
+        s = { id, vorname: z.vorname, nachname: z.nachname, geburt: '', geschlecht: z.geschlecht ?? 'd', mailDienst: '', herkunft: 'datei' };
         d.schueler.push(s);
         neu++;
         setzen(s, z, true);

@@ -82,6 +82,32 @@ gleich('Nora einmal, mit WebUntis-Nummer', d.schueler.filter((x) => x.vorname ==
 gleich('Fehlzeit bei Nora', d.fehlzeiten.map((f) => f.schuelerId), [nora.id]);
 gleich('Beispiel-Entfernen lässt Export-Schüler', d.schueler.some((x) => x.vorname === 'Sam'), true);
 
+// R5: zwei gleichnamige Schüler in derselben Klasse, nur das Geburtsdatum unterscheidet sie
+{
+  const g = daten();
+  const zwei = 'Nachname;Vorname;Geburtsdatum;Klasse\nKaya;Elif;01.02.2007;FOS12a\nKaya;Elif;03.04.2008;FOS12a\n';
+  const gv = stammdatenPruefen(g, zwei);
+  gleich('R5 beide neu', gv.neu[0]?.zeilen.length, 2);
+  stammdatenAnwenden(g, gv, { aufnehmen: { k1: [0, 1] } });
+  const elifs = g.schueler.filter((x) => x.vorname === 'Elif');
+  gleich('R5 zwei Schüler', elifs.map((x) => x.geburt).sort(), ['2007-02-01', '2008-04-03']);
+  gleich('R5 erste behält alte Kennung', elifs.map((x) => x.id).sort(), ['x-fos12a-kaya-elif', 'x-fos12a-kaya-elif-2008-04-03']);
+  gleich('R5 beide im Kurs', g.kurse[0].schueler.filter((id) => id.startsWith('x-fos12a-kaya')).length, 2);
+  // Zweiter Import: jede Zeile findet ihren Schüler, niemand doppelt
+  const gv2 = stammdatenPruefen(g, zwei);
+  gleich('R5 zweiter Import Treffer', gv2.treffer.map((t) => t.schuelerId).sort(), elifs.map((x) => x.id).sort());
+  gleich('R5 zweiter Import nichts neu', gv2.neu.length, 0);
+  // Ein gleichnamiger Schüler war schon ohne Geburtsdatum da (alter Import): erste Zeile übernimmt ihn, zweite wird neu
+  const h = daten();
+  h.schueler.push({ ...s('x-fos12a-kaya-elif', 'Elif', 'Kaya'), klasse: 'FOS12a' } as any);
+  h.kurse[0].schueler.push('x-fos12a-kaya-elif');
+  const hv = stammdatenPruefen(h, zwei);
+  gleich('R5 alter Schüler einmal getroffen', hv.treffer.map((t) => t.schuelerId), ['x-fos12a-kaya-elif']);
+  gleich('R5 zweite Zeile neu', hv.neu[0]?.zeilen.map((z) => z.geburt), ['2008-04-03']);
+  stammdatenAnwenden(h, hv, { aufnehmen: { k1: [0] } });
+  gleich('R5 danach zwei', h.schueler.filter((x) => x.vorname === 'Elif').map((x) => x.geburt).sort(), ['2007-02-01', '2008-04-03']);
+}
+
 // Schulmails aus IServ
 const m = daten();
 gleich('Teile Doppelname', lokaleTeile(m.schueler[1]).includes('j.mueller-luedenscheidt'), true);

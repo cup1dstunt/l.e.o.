@@ -10,7 +10,7 @@
 //  - Klausuren : AT bleibt fest 50 : 50 (E83). Übernommen werden nur die Gewichte, die L.E.O. frei kennt (mündlich : Tests, Einzelgewichte).
 //  - Fehlzeiten werden nicht übernommen, sie kommen aus WebUntis (E23).
 //  - Nur Name und Geschlecht der Schüler. Keine Bemerkungen aus der Datei (können Persönliches enthalten).
-import type { Gruppe, Kurs, Leistung, Profil, Schueler, Zelle } from './typen.ts';
+import type { Daten, Gruppe, Kurs, Leistung, Profil, Schueler, Zelle } from './typen.ts';
 import { kaufm, npZuNote, zellSchluessel } from './rechnen.ts';
 import { nameNorm } from './stammdaten.ts';
 import { ausVorlage } from './sitzplan.ts';
@@ -620,3 +620,33 @@ export function anwenden(
   }
   return erg;
 }
+
+/** Stand vor einem Import, damit „Rückgängig“ nur zurücknimmt, was der Import geändert hat (R9). */
+export interface ImportVorher { kursId: string; kurs: string | null; angelegt: string[] } // angelegt: alle beim Import vergebenen Kennungen (Schüler, Spalten)
+
+/**
+ * Import zurücknehmen (R9): nur die betroffene Klasse auf den Stand davor setzen (neu angelegt: wieder entfernen) und die
+ * vom Import neu angelegten Schüler entfernen, sofern sie inzwischen nirgends sonst stehen. Alles andere bleibt, auch was
+ * ein WebUntis-Abgleich in der Zwischenzeit bei anderen Klassen geändert hat. Objekte werden an Ort und Stelle geändert,
+ * weil Seiten Verweise darauf halten.
+ */
+export function importZuruecknehmen(d: Pick<Daten, 'kurse' | 'schueler' | 'stundenplan'>, v: ImportVorher): void {
+  const i = d.kurse.findIndex((k) => k.id === v.kursId);
+  if (v.kurs === null) {
+    if (i >= 0) d.kurse.splice(i, 1);
+    for (let j = d.stundenplan.length - 1; j >= 0; j--) if (d.stundenplan[j].kursId === v.kursId) d.stundenplan.splice(j, 1);
+  } else if (i >= 0) {
+    const ziel = d.kurse[i] as any;
+    const alt = JSON.parse(v.kurs);
+    for (const key of Object.keys(ziel)) if (!(key in alt)) delete ziel[key];
+    Object.assign(ziel, alt);
+  } else d.kurse.push(JSON.parse(v.kurs));
+  const neu = new Set(v.angelegt);
+  const benutzt = new Set(d.kurse.flatMap((k) => k.schueler));
+  // Hat der WebUntis-Abgleich einen neuen Schüler inzwischen zugeordnet (WebUntis-Nummer), bleibt er
+  for (let j = d.schueler.length - 1; j >= 0; j--) {
+    const s = d.schueler[j];
+    if (neu.has(s.id) && !benutzt.has(s.id) && s.untisId === undefined) d.schueler.splice(j, 1);
+  }
+}
+

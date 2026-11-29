@@ -7,6 +7,7 @@ import { quelleAbgleichen, type AbgleichZahlen } from './kalender.ts';
 import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
 import { ausVorlage, verteilen } from './sitzplan.ts';
 import { BEISPIEL_KURSE, istBeispielSchueler } from './beispiel.ts';
+import { schluessel } from './ablage.ts';
 
 // ---------- kleine, getestete Bausteine ----------
 
@@ -515,6 +516,7 @@ function neueLeistungen(id: string, von: string, bis: string): Leistung[] {
 
 export interface Ergebnis {
   kurseNeu: number;
+  wiedergefunden?: number; // Klassen, deren WebUntis-Schlüssel sich geändert hat (zusammengelegt oder getrennt, R6)
   kurse: number;
   schuelerNeu: number;
   schueler: number;
@@ -670,18 +672,31 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
 
   // Klassen (Kurse)
   const kid = new Map<string, string>();
-  let kurseNeu = 0;
+  let kurseNeu = 0, wiedergefunden = 0;
   const bekannt = eigeneKlassen(d, p.kurse.map((k) => k.klasse));
+  // Klassen, die über ihren Schlüssel genau wiedergefunden werden, stehen für den Rückgriff unten nicht zur Wahl
+  const paketKeys = new Set(p.kurse.map(untisKey));
+  const genau = new Set(d.kurse.filter((x) => x.untis && paketKeys.has(untisKey(x.untis))).map((x) => x.id));
   for (const k of p.kurse) {
     const key = untisKey(k);
     // Schüler, deren Klasse sicher bekannt ist (Export), nur in Klassen aufnehmen, zu denen diese Klasse gehört
     const ids = [...k.schueler].map((x) => sid.get(x)).filter((x): x is string => !!x)
       .filter((i) => klassePasst(d.schueler.find((x) => x.id === i), k.klasse, bekannt));
     let kurs = d.kurse.find((x) => x.untis && untisKey(x.untis) === key);
-    // Zusammengelegte Klassen hatten früher den Schlüssel der ersten Klasse: vorhandenen Kurs weiterverwenden
-    if (!kurs && k.klassen) {
-      kurs = d.kurse.find((x) => x.untis && !x.untis.klassen && x.untis.klasseId === k.klasseId && x.untis.fachId === k.fachId && x.klasse === k.klasse);
-      if (kurs) kurs.untis = { ...kurs.untis!, klassen: k.klassen };
+    // Rückgriff (R6): Die Stunde wurde in WebUntis zusammengelegt oder wieder getrennt, der Schlüssel ist ein anderer.
+    // Dann die bisherige Klasse mit derselben ersten Klasse und demselben Fach weiterverwenden, statt eine leere neue
+    // anzulegen. Beim Trennen bekommt die erste Klasse die alte Lerngruppe samt Noten, die anderen Teile sind neu.
+    // Früher: zusammengelegte Klassen hatten den Schlüssel der ersten Klasse, auch dieser Fall läuft hier.
+    if (!kurs) {
+      const vergeben = new Set(kid.values());
+      kurs = d.kurse.find((x) => x.untis && x.untis.klasseId === k.klasseId && x.untis.fachId === k.fachId && !genau.has(x.id) && !vergeben.has(x.id));
+      if (kurs) {
+        const alterName = `${kurs.klasse} ${kurs.fach}`.trim();
+        kurs.untis = { klasseId: k.klasseId, fachId: k.fachId, ...(k.klassen ? { klassen: k.klassen } : {}) };
+        if (kurs.name === alterName) kurs.name = k.name; // nur den von WebUntis vergebenen Namen nachziehen, eigene bleiben
+        kurs.klasse = k.klasse;
+        wiedergefunden++;
+      }
     }
     if (!kurs) {
       // Die Kennung muss frei sein: Hat eine alte Klasse über den Rückgriff oben einen neuen Schlüssel bekommen, trägt sie
@@ -721,11 +736,20 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   if (p.ferien?.length) d.einstellungen.ferien = p.ferien;
 
   // Stundenplan (Wochenmuster)
-  d.stundenplan = d.stundenplan.filter((s) => s.quelle !== 'untis');
+  // Gespeichert wird der Stundenplan über Klasse, Tag und Beginn. Ein eigener Eintrag am selben Platz wie eine
+  // WebUntis-Stunde ist dieselbe Stunde und weicht bewusst, sonst verschwände er erst still beim nächsten Laden (R7).
+  const neuePlaetze = new Set<string>();
+  const untisStunden: Stunde[] = [];
   for (const s of p.stunden) {
     const kursId = kid.get(s.key);
-    if (kursId) d.stundenplan.push({ kursId, tag: s.tag, beginn: s.beginn, ende: s.ende, quelle: 'untis' } satisfies Stunde);
+    if (!kursId) continue;
+    const platz = schluessel('stundenplan', { kursId, tag: s.tag, beginn: s.beginn });
+    if (neuePlaetze.has(platz)) continue;
+    untisStunden.push({ kursId, tag: s.tag, beginn: s.beginn, ende: s.ende, quelle: 'untis' } satisfies Stunde);
+    neuePlaetze.add(platz);
   }
+  d.stundenplan = d.stundenplan.filter((s) => s.quelle !== 'untis' && !neuePlaetze.has(schluessel('stundenplan', s)));
+  d.stundenplan.push(...untisStunden);
 
   // Fehlzeiten und Verspätungen aus WebUntis: jedes Mal neu, eigene Einträge bleiben.
   // Beim kurzen Abgleich nur ab `klassenbuchAb`, ältere WebUntis-Einträge bleiben bis zum nächsten vollen Abgleich.
@@ -765,7 +789,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   const umgezogen = falscheKlasseEntfernen(d); // nach dem Stammdaten-Bericht, der die Klassen sicher kennt
   const unsere = d.fehlzeiten.filter((f) => f.quelle === 'untis');
   return {
-    kurseNeu, umgezogen, aufgeraeumt, kurse: kid.size, schuelerNeu, schueler: sid.size,
+    kurseNeu, wiedergefunden, umgezogen, aufgeraeumt, kurse: kid.size, schuelerNeu, schueler: sid.size,
     fehlzeiten: unsere.length, offen: unsere.filter((f) => f.status === 'offen').length,
     verspaetungen: d.verspaetungen.filter((v) => v.quelle === 'untis').length, stammdaten, pruefungen
   };

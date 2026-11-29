@@ -571,9 +571,22 @@ async function abgleichJetzt() {
   }
 }
 
-/** Datensätze vom Server einarbeiten: in IndexedDB schreiben und in app.d einspielen. */
+/**
+ * Datensätze vom Server einarbeiten: in IndexedDB schreiben und in app.d einspielen.
+ * R8: Wird währenddessen getippt, liegt die Eingabe erst im Speicher und noch nicht in IndexedDB. Deshalb vorher alles
+ * sichern und neu entscheiden, wenn in der Zwischenzeit wieder etwas ungesichert ist (eine Klasse wird dann zellweise
+ * gemischt statt überschrieben). Was trotzdem in letzter Millisekunde getippt wurde, bleibt im Speicher stehen.
+ */
 async function eingang(saetze: FernSatz[], k: Datenschluessel) {
   if (!saetze.length) return;
+  for (let versuch = 0; ; versuch++) {
+    await fertigSpeichern();
+    if (await eingangVersuch(saetze, k, versuch < 3)) return;
+  }
+}
+
+/** Ein Durchgang. Gibt false zurück, wenn neu entschieden werden muss, weil inzwischen etwas ungesichert ist. */
+async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErlaubt: boolean): Promise<boolean> {
   const lokal = new Map<string, GeheimSatz>();
   for (const art of ARTEN) for (const x of await alle<GeheimSatz>(art)) lokal.set(`${art}|${x.id}`, x);
   const aus = new Map((await alle<Ausgang>('ausgang')).map((x) => [x.key, x]));
@@ -609,12 +622,23 @@ async function eingang(saetze: FernSatz[], k: Datenschluessel) {
     ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz }); // neue Basis: der Stand vom Server
     ins.push({ art, id: f.id, satz: neu });
   }
+  if (nochmalErlaubt && zeitgeber !== undefined) return false; // inzwischen getippt: erst sichern, dann neu entscheiden
   await vorgang([...ARTEN, 'ausgang'], (t) => {
     for (const x of schreibe) x.satz ? t.objectStore(x.art).put(x.satz) : t.objectStore(x.art).delete(x.id);
     for (const key of ausWeg) t.objectStore('ausgang').delete(key);
     for (const x of ausNeu) t.objectStore('ausgang').put(x);
   });
-  if (app.d) for (const x of ins) imSpeicherEinspielen(x.art, x.id, x.satz);
+  if (app.d) for (const x of ins) if (!ungesichert(x.art, x.id)) imSpeicherEinspielen(x.art, x.id, x.satz);
+  return true;
+}
+
+/** Hat dieser Datensatz im Speicher eine Änderung, die noch nicht geschrieben ist? Dann bleibt sie stehen (R8). */
+function ungesichert(art: Art, id: string): boolean {
+  if (zeitgeber === undefined || !app.d) return false;
+  const liste = art === 'einstellungen' ? [app.d.einstellungen] : ((app.d as any)[art] as any[]);
+  const x = liste.find((y) => satzSchluessel(art, y) === id);
+  const alt = zuletzt.get(art)?.get(id);
+  return !!x && alt !== undefined && JSON.stringify($state.snapshot(x)) !== alt;
 }
 
 /** Einen Datensatz in app.d ersetzen, ohne das Objekt auszutauschen (Seiten halten Verweise darauf). */
