@@ -370,6 +370,8 @@ export interface Einstellungen {
   ferien?: FreieZeit[]; // freie Tage laut WebUntis (getHolidays), ergänzen die Berliner Ferien (E130)
   ferienBerlin?: { liste: FreieZeit[]; von: string; bis: string; abgerufen: string }; // Schulferien Berlin, zuletzt abgerufen (ferien.ts, E130)
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
+  klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr im Beamer (E139)
+  klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen des Beamers bleibt (E139)
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)

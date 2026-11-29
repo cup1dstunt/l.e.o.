@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Beamer-Ansicht (P6, PF25, E78): nur Namenziehen als Rad, Gruppen und Timer. Keine Noten, keine Bewertungen.
+  // Beamer-Ansicht (P6, PF25, E78): nur Namenziehen als Rad, Gruppen, Timer und Klausur-Uhr (E139). Keine Noten, keine Bewertungen.
   import { onMount, untrack } from 'svelte';
   import { kurznameIn } from '$lib/hilfen';
-  import { app } from '$lib/speicher.svelte';
+  import { app, speichern } from '$lib/speicher.svelte';
+  import { sitzung } from '$lib/sitzung.svelte';
   import type { Kurs, Schueler } from '$lib/typen';
 
   let { kurs, anwesend, gruppen, aktuell, ziehen, neuBilden, schliessen }: {
@@ -13,7 +14,7 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)))); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'zufall' | 'gruppen' | 'timer'>('zufall');
+  let reiter = $state<'zufall' | 'gruppen' | 'timer' | 'klausur'>('zufall');
   let el: HTMLDivElement;
 
   onMount(() => {
@@ -62,7 +63,18 @@
   let rest = $state(5 * 60);
   let laeuft = $state(false);
   let tick: ReturnType<typeof setInterval> | undefined;
-  function setzen(min: number) { dauer = rest = min * 60; laeuft = false; clearInterval(tick); }
+  const VORGABEN = [1, 3, 5, 10, 15, 20];
+  function setzen(min: number) { dauer = rest = Math.round(min * 60); laeuft = false; clearInterval(tick); }
+  // Eigene Minuten (E138): freies Feld neben den Vorgaben, ganze Minuten 1–180. Übernommen bei Enter oder beim Verlassen.
+  let eigene = $state('');
+  const eigenAktiv = $derived(!VORGABEN.includes(dauer / 60));
+  function eigeneUebernehmen() {
+    const m = Math.round(Number(eigene.replace(',', '.')));
+    if (!Number.isFinite(m) || m < 1) { eigene = eigenAktiv ? String(dauer / 60) : ''; return; }
+    const w = Math.min(180, m);
+    eigene = String(w);
+    if (w * 60 !== dauer || !laeuft) setzen(w);
+  }
   function startStopp() {
     if (laeuft) { laeuft = false; clearInterval(tick); return; }
     if (rest <= 0) rest = dauer;
@@ -84,6 +96,67 @@
       });
     } catch { /* ohne Ton */ }
   }
+  // ---- Klausur-Uhr (E139) ----
+  // Uhrzeit, Abgabefrist und Restzeit; in den letzten 2 Minuten mit Sekunden. Hinweise frei oder per Antippen.
+  const VORSCHLAEGE = ['Jedes Blatt mit dem Namen versehen', 'Jedes Blatt nummerieren', 'Wörter zählen am Ende', 'Handys aus und in die Tasche', 'Nur blauer oder schwarzer Stift'];
+  let jetzt = $state(Date.now());
+  $effect(() => {
+    if (reiter !== 'klausur') return;
+    jetzt = Date.now();
+    const t = setInterval(() => (jetzt = Date.now()), 250);
+    return () => clearInterval(t);
+  });
+  // Eine Abgabe, die schon länger als 10 Minuten vorbei ist, gilt als alte Klausur.
+  let abgabe = $state<number | undefined>(untrack(() => { const a = d.einstellungen.klausurAbgabe; return a && a > Date.now() - 10 * 60_000 ? a : undefined; }));
+  let hinweise = $state<string[]>(untrack(() => [...(d.einstellungen.klausurHinweise ?? [])]));
+  let bearbeiten = $state(untrack(() => !abgabe));
+  let neuerHinweis = $state('');
+  let abgabeFeld = $state(untrack(() => (abgabe ? hhmm(abgabe) : '')));
+  let geklingelt = untrack(() => !!abgabe && abgabe <= Date.now());
+  function hhmm(ms: number) { const x = new Date(ms); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; }
+  function abgabeSetzen(ms: number | undefined) {
+    abgabe = ms; geklingelt = false;
+    abgabeFeld = ms ? hhmm(ms) : '';
+    d.einstellungen.klausurAbgabe = ms; speichern();
+  }
+  function inMinuten(m: number) { const x = new Date(); x.setSeconds(0, 0); abgabeSetzen(x.getTime() + m * 60_000); }
+  function abgabeAusFeld() {
+    const t = /^(\d{1,2}):(\d{2})$/.exec(abgabeFeld.trim());
+    if (!t) { abgabeFeld = abgabe ? hhmm(abgabe) : ''; return; }
+    const x = new Date(); x.setHours(Number(t[1]), Number(t[2]), 0, 0);
+    abgabeSetzen(x.getTime());
+  }
+  function hinweiseMerken() { d.einstellungen.klausurHinweise = [...hinweise]; speichern(); }
+  function hinweisDazu(text: string) {
+    const t = text.trim();
+    if (t && !hinweise.includes(t)) { hinweise = [...hinweise, t]; hinweiseMerken(); }
+  }
+  function hinweisWeg(i: number) { hinweise = hinweise.filter((_, j) => j !== i); hinweiseMerken(); }
+  const restMs = $derived(abgabe ? abgabe - jetzt : 0);
+  const restSek = $derived(Math.max(0, Math.ceil(restMs / 1000)));
+  const restText = $derived.by(() => {
+    if (!abgabe) return '';
+    if (restSek <= 0) return 'Abgabe';
+    if (restSek <= 120) return mmss(restSek);
+    const min = Math.ceil(restSek / 60);
+    return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
+  });
+  $effect(() => { if (abgabe && restSek === 0 && !geklingelt) { geklingelt = true; ton(); } });
+  // Während Timer oder Klausur laufen: keine Sperre nach Inaktivität und, wo möglich, kein dunkler Bildschirm (E139).
+  const wach = $derived(laeuft || (!!abgabe && reiter === 'klausur' && restMs > -10 * 60_000));
+  $effect(() => {
+    sitzung.wachHalten = wach;
+    if (!wach) return;
+    let sperre: { release: () => Promise<void> } | undefined;
+    let aus = false;
+    const holen = () => (navigator as any).wakeLock?.request('screen').then((s: typeof sperre) => { if (aus) s?.release(); else sperre = s; }).catch(() => {});
+    holen();
+    const sichtbar = () => { if (!document.hidden) holen(); }; // der Browser gibt die Sperre beim Tab-Wechsel frei
+    document.addEventListener('visibilitychange', sichtbar);
+    return () => { aus = true; sitzung.wachHalten = false; sperre?.release().catch(() => {}); document.removeEventListener('visibilitychange', sichtbar); };
+  });
+  const uhr = $derived(new Date(jetzt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
@@ -94,6 +167,7 @@
       <button aria-pressed={reiter === 'zufall'} onclick={() => (reiter = 'zufall')}>Namen ziehen</button>
       <button aria-pressed={reiter === 'gruppen'} onclick={() => (reiter = 'gruppen')}>Gruppen</button>
       <button aria-pressed={reiter === 'timer'} onclick={() => (reiter = 'timer')}>Timer</button>
+      <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
     </div>
     <button class="knopf leise" onclick={schliessen}>Schließen</button>
   </header>
@@ -133,12 +207,61 @@
       {:else}<p class="leer">Noch keine Gruppen.</p>{/if}
       <button class="knopf leise" onclick={neuBilden}>Neu bilden</button>
     </main>
+  {:else if reiter === 'klausur'}
+    <main class="klausur" class:bearb={bearbeiten}>
+      <p class="uhr">{uhr}</p>
+      {#if abgabe}
+        <div class="rest" class:knapp={restSek > 0 && restSek <= 120} class:aus={restSek === 0}>
+          <span class="leise">{restSek > 0 ? `Abgabe um ${hhmm(abgabe)} · noch` : `${hhmm(abgabe)} Uhr`}</span>
+          <b>{restText}</b>
+        </div>
+      {:else if !bearbeiten}
+        <p class="leise">Keine Abgabezeit festgelegt.</p>
+      {/if}
+      {#if hinweise.length}
+        <ul class="hinweise">
+          {#each hinweise as h, i}
+            <li>{h}{#if bearbeiten}<button class="weg" aria-label="Hinweis entfernen: {h}" onclick={() => hinweisWeg(i)}>×</button>{/if}</li>
+          {/each}
+        </ul>
+      {/if}
+      {#if bearbeiten}
+        <section class="einrichten karte">
+          <div class="zeile wrap">
+            <span class="klein leise">Abgabe</span>
+            {#each [45, 90, 135, 180] as m}<button class="pille" onclick={() => inMinuten(m)}>in {m} min</button>{/each}
+            <label class="pille eigen" class:aktiv={!!abgabe}>
+              um
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" aria-label="Abgabe um (Uhrzeit)"
+                bind:value={abgabeFeld} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); abgabeAusFeld(); e.currentTarget.blur(); } }}
+                onblur={abgabeAusFeld} />
+            </label>
+            {#if abgabe}<button class="link klein" onclick={() => abgabeSetzen(undefined)}>Abgabe löschen</button>{/if}
+          </div>
+          <div class="zeile wrap">
+            <span class="klein leise">Hinweise</span>
+            {#each VORSCHLAEGE.filter((v) => !hinweise.includes(v)) as v}<button class="pille" onclick={() => hinweisDazu(v)}>+ {v}</button>{/each}
+          </div>
+          <form class="zeile" onsubmit={(e) => { e.preventDefault(); hinweisDazu(neuerHinweis); neuerHinweis = ''; }}>
+            <input class="eingabe" bind:value={neuerHinweis} placeholder="Eigener Hinweis, z. B. Aufgabe 3 ist freiwillig" aria-label="Eigener Hinweis" />
+            <button class="knopf" disabled={!neuerHinweis.trim()}>Dazu</button>
+          </form>
+        </section>
+      {/if}
+      <button class="knopf {bearbeiten ? 'haupt' : 'leise'}" onclick={() => (bearbeiten = !bearbeiten)}>{bearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
+    </main>
   {:else}
     <main class="timer">
       <p class="zeit" class:aus={rest === 0}>{mmss(rest)}</p>
       <div class="balken"><div class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></div></div>
       <div class="zeile wrap mitte-z">
-        {#each [1, 3, 5, 10, 15, 20] as m}<button class="pille" aria-pressed={dauer === m * 60} onclick={() => setzen(m)}>{m} min</button>{/each}
+        {#each VORGABEN as m}<button class="pille" aria-pressed={dauer === m * 60} onclick={() => { setzen(m); eigene = ''; }}>{m} min</button>{/each}
+        <label class="pille eigen" class:aktiv={eigenAktiv}>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="eigene" aria-label="Eigene Minuten"
+            bind:value={eigene} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); eigeneUebernehmen(); e.currentTarget.blur(); } }}
+            onblur={() => { if (eigene.trim()) eigeneUebernehmen(); }} />
+          min
+        </label>
       </div>
       <div class="zeile mitte-z">
         <button class="knopf haupt gross" onclick={startStopp}>{laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter'}</button>
@@ -154,6 +277,8 @@
   header b { font-size: 18px; }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 16px; min-height: 40px; color: var(--leo-leise); }
+  .umschalter button { white-space: nowrap; }
+  @media (max-width: 520px) { .beamer { padding: 12px 16px; } .umschalter { max-width: 100%; overflow-x: auto; } .umschalter button { padding: 0 11px; } }
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
   main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 16px 0; }
   .leer { font-size: 28px; color: var(--leo-leise); }
@@ -181,4 +306,26 @@
   .voll { height: 100%; background: var(--leo-akzent); transition: width .25s linear; }
   .mitte-z { justify-content: center; }
   .wrap { flex-wrap: wrap; }
+  .klausur { flex-direction: column; gap: 20px; }
+  .uhr { font-size: clamp(80px, 18vw, 220px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
+  .rest { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .rest span { font-size: clamp(18px, 2.2vw, 28px); }
+  .rest b { font-size: clamp(48px, 9vw, 120px); font-weight: 800; color: var(--leo-akzent); font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .rest.knapp b, .rest.aus b { color: var(--leo-warnung); }
+  .hinweise { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: min(900px, 100%); }
+  .hinweise li { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 6px solid var(--leo-akzent); border-radius: var(--leo-r-xl); padding: 10px 16px; font-size: clamp(18px, 2.6vw, 32px); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .weg { border: 0; background: transparent; color: var(--leo-leise); font-size: 28px; min-width: 44px; min-height: 44px; cursor: pointer; }
+  .einrichten { width: min(900px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .einrichten form { gap: 8px; }
+  .einrichten form input { flex: 1; min-width: 0; }
+  .bearb { justify-content: flex-start; gap: 14px; }
+  .bearb .uhr { font-size: clamp(56px, 10vw, 120px); }
+  .bearb .rest b { font-size: clamp(36px, 5vw, 64px); }
+  .bearb .hinweise li { font-size: clamp(16px, 1.8vw, 22px); }
+  .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
+  .eigen { padding: 0 12px 0 6px; cursor: text; }
+  .eigen:focus-within, .eigen.aktiv { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .eigen input { width: 3.4em; min-height: 26px; border: 0; background: transparent; font: inherit; color: var(--leo-tinte); text-align: right; padding: 0; }
+  .eigen input:focus { outline: none; }
+  .eigen input::placeholder { color: var(--leo-leise); }
 </style>
