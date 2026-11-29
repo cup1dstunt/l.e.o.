@@ -7,6 +7,10 @@ RUN npm ci
 COPY design /repo/design
 COPY docs/testfaelle /repo/docs/testfaelle
 COPY app ./
+# Versionsnummer (E135): Build-Nummer und Commit kommen aus dem GitHub-Workflow
+ARG LEO_BUILD=
+ARG LEO_COMMIT=
+ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT
 RUN npm test && npm run build
 
 FROM nginx:1.27-alpine

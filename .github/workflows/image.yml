@@ -28,6 +28,9 @@ jobs:
           context: .
           file: app/Dockerfile
           push: true
+          build-args: |
+            LEO_BUILD=${{ github.run_number }}
+            LEO_COMMIT=${{ github.sha }}
           tags: |
             ghcr.io/cup1dstunt/leo-prototyp:latest
             ghcr.io/cup1dstunt/leo-prototyp:${{ github.sha }}

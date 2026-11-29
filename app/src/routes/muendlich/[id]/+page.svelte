@@ -274,7 +274,7 @@
   .seite { padding: 20px 32px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; align-items: flex-end; }
   .einst p { margin: 10px 0 0; }
-  /* Monat neben der Beschriftung, damit die Kopfzeile nicht höher wird (E133) */
+  /* Monat neben der Beschriftung, damit die Kopfzeile nicht höher wird (E135) */
   .monatsfeld { display: inline-flex; align-items: center; gap: 8px; }
   .monatsfeld input { min-height: 36px; padding: 4px 10px; }
   .spalten { display: grid; grid-template-columns: 280px 1fr 260px; gap: 16px; align-items: start; }

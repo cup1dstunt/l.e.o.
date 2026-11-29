@@ -25,7 +25,7 @@
 </Seitenkopf>
 
 <style>
-  /* Höhe fest (E133): Reiterzeile immer gleich, Kopfbereich darüber regelt Seitenkopf */
+  /* Höhe fest (E135): Reiterzeile immer gleich, Kopfbereich darüber regelt Seitenkopf */
   .reiter { display: flex; gap: 28px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
   /* Wisch-Hinweis (Testrunde B8): rechts weich auslaufen, solange weitere Reiter folgen */
   @media (max-width: 720px) {

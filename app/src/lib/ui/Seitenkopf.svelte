@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   /*
-    Ein Seitenkopf für alle Seiten (E133). Feste Zeilenhöhen, damit beim Wechsel zwischen
+    Ein Seitenkopf für alle Seiten (E135). Feste Zeilenhöhen, damit beim Wechsel zwischen
     Seiten oder Reitern nichts springt, egal welche Knöpfe eine Seite rechts zeigt:
     - Titelzeile immer 44 px (Handy 40 px), Nebeninfo einzeilig mit „…“.
     - Am Handy steht die Nebeninfo in einer eigenen, immer gleich hohen Zeile.

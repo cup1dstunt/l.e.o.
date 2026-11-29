@@ -2,6 +2,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln } from '$lib/speicher.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
+  import { version, versionLang } from '$lib/version';
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn } from '$lib/module';
@@ -109,7 +110,8 @@
 
   <section class="karte">
     <h2>Über diesen Prototyp</h2>
-    <p class="leise">L.E.O. Prototyp 0.5: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, kein IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
+    <p><b>{versionLang}</b></p>
+    <p class="leise">L.E.O. Prototyp {version}: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, kein IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
     <p class="leise">Als App installieren: im Browser „Zum Startbildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS oder auf localhost.</p>
   </section>
 </div>
