@@ -1,0 +1,45 @@
+                                  Infografikanalyse
+MEDIAN
+
+Eine Infografikanalyse ist die strukturierte Auswertung einer grafischen Daten-
+oder Informationsdarstellung mit dem Ziel, Inhalt, Aussageabsicht und Wirkung
+der Visualisierung zu erkennen und kritisch zu beurteilen.
+Eine Infografikanalyse enthält folgende Arbeitsschritte bzw. Elemente:
+
+1. Beschreibung (Was zeigt die Infografik?)
+
+    Thema: Welches Sachthema wird behandelt?
+    Art der Grafik: z. B. Balkendiagramm, Kreisdiagramm, Karte, Zeitleiste,
+     Netzgrafik
+    Gestaltungselemente: Farben, Formen, Symbole, Texte, Zahlen, Legende,
+     Quellen
+    Struktur & Aufbau: Wie ist die Infografik gegliedert?
+
+2. Analyse (Wie wird das Thema dargestellt?)
+
+    Datenbasis: Welche Daten werden gezeigt? Wie aktuell und zuverlässig
+     sind sie?
+    Visualisierungstechniken: Welche Darstellungsformen wurden gewählt
+     und warum?
+    Schwerpunktsetzung: Welche Aspekte stehen im Vordergrund?
+    Sprachliche Gestaltung: Wie klar und sachlich sind Texte und
+     Beschriftungen?
+
+3. Interpretation (Was bedeutet das?)
+
+    Aussageabsicht: Welche Botschaft oder Information soll vermittelt
+     werden?
+    Informationswert: Was erfährt man Neues? Welche Zusammenhänge
+     werden klar?
+    Bezug zum Kontext: Wie passt die Infografik zum
+     gesellschaftlichen/politischen/ökonomischen Hintergrund?
+    Zielgruppe: Für wen ist die Infografik gedacht?
+
+4. Bewertung / Stellungnahme
+
+    Verständlichkeit: Ist die Darstellung übersichtlich und nachvollziehbar?
+    Objektivität: Ist die Darstellung neutral oder tendenziös?
+    Gestalterische Qualität: Unterstützen Layout und Design die Aussage?
+    Eigene Einschätzung: Ist die Infografik informativ und gelungen? Warum
+     (nicht)?
+

@@ -1,0 +1,98 @@
+Aufnehmen und Schneiden
+      mit Audacity
+            Aufnahme Stopp
+Abspielen
+
+
+
+
+                             Aufnahme
+
+                                                 Mikrofon auswählen:
+                                        vorinstalliertes (Mikro des Computers)
+                                        oder angeschlossenes (erscheint dann
+      Hier befinden sich die                       im Auswahlfenster)
+  wesentlichen Bedienelemente.
+Zum Aufnehmen und Anhören
+1. Mikrofon auswählen (falls nötig)
+2. Klick auf die rote Taste - Einsprechen
+3. Einsprechen
+4. Zum Beenden „Stopptaste“ anklicken.
+5. Zum Anhören in die Aufnahme „hineinklicken“ (Tonspur) und mit
+   Klick auf die Leertaste die Aufnahmen anhören.
+Dies zeigt, dass die Aufnahme läuft
+(Tonspur und grüne Anzeige oben).
+     Zum Anhören „in die Aufnahme
+hineinklicken“ und mit einem Klick auf die
+           Leertaste startet es.
+         Schneiden
+(Löschen oder Ausschneiden)
+Befehle sind den Textverarbeitungsprogrammen sehr ähnlich.
+1. Zum Schneiden den entsprechenden Bereich markieren.
+      2. „Ausschneiden“ oder „Löschen“ auswählen.
+3. Bei versehentlichem Löschen, „Rückgängig“ auswählen.
+Speichern als „Audacity Projekt“
+   zur weiteren Bearbeitung.
+Unter „Projekt speichern unter…“ wird
+  es in Audacity gespeichert und kann
+        weiter bearbeitet werden.
+ Es ist dann noch keine MP3 Datei, die
+auf dem Computer gespeichert werden
+            kann (s. Hinweis).
+Wenn es als Projekt auf Audacity gespeichert
+ ist, kann die Aufnahme beliebig fortgesetzt
+    werden und Zwischenstände, wie oben
+   angezeigt, jederzeit gespeichert werden.
+Speichern als MP3 oder WAV
+  Datei auf dem Computer.
+Alle Einstellungen können so belassen werden.
+Das nächste Dialogfenster, das sich nach dem
+Sichern öffnet, muss nicht bearbeitet werden.
+mehrere Tonspuren
+   aufnehmen
+So sieht es dann aus….
+ Übereinanderlegen von
+       Tonspuren
+(zum Beispiel bei mehreren Sprechern, Musik, Soundeffekte)
+    Es lassen sich beliebig viele Tonspuren hinzufügen.
+markieren – kopieren - entfernen
+
+
+
+
+                                   einfügen
+    Wie bleiben die Spuren
+synchron, wenn ich in einer Spur
+ etwas herausnehmen/lösche?
+                            Uhrensymbol zeigt an, dass die
+                             andere Spur synchron bleibt.
+ „Spuren synchron halten“
+ausschneiden, wenn man es
+    nicht mehr braucht.
+Lautstärke regeln und anpassen…
+Um einzelne Spuren
+leiser oder lauter zu
+stellen, den Regler am
+rechten Rand
+bedienen.
+Zufrieden
+ mit dem
+Ergebnis?
+ Dann…
+Weitere Hinweise
+• Wenn Aufnahmen nur in der Klasse angehört werden, ist eine
+  Einverständniserklärung nicht nötig.
+• evtl. auf eigene Namen und Klassenbezeichnungen verzichten
+• Auf Urheberrechte achten (s. Links)
+• Anleitung um Geräusche selbst zu machen
+• Auditorix-Geräuschedatenbanken und Musikdatenbank für
+  Nutzung in der Schule
+• Handysektor Sammlung Geräuschdatenbanken
+• BBC Soundbibliothek
+• Geräusche und Sounds bei Salamisound
+Veröffentlichung
+• Anchor FM App
+• Podigee
+• Soundcloud
+•
+
