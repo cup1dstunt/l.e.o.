@@ -126,10 +126,10 @@
     <section class="karte person">
       <h1>{name(s)} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
-      <label class="feld adresse"><span>Schulische Adresse{adr.vorschlag ? ' · Vorschlag nach Muster' : ''}</span>
+      <div class="feld adresse"><span>Schulische Adresse{adr.vorschlag ? ' · Vorschlag nach Muster, Haken setzen wenn sie stimmt' : ' · bestätigt'}</span>
         <span class="zeile"><input class="raum" value={s.mailDienst} placeholder={adr.adresse} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).value)} aria-label="Schulische Mailadresse" />
-          {#if adr.vorschlag && adr.adresse}<button class="knopf leise" onclick={() => adresseSetzen(adr.adresse)}>übernehmen</button>{/if}</span>
-      </label>
+          {#if adr.adresse}<label class="zeile bestaetigt"><input type="checkbox" checked={!adr.vorschlag} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).checked ? adr.adresse : '')} /> stimmt</label>{/if}</span>
+      </div>
       {#if adr.pruefen.length}<p class="klein gold">Bitte prüfen: {adr.pruefen.join(', ')}</p>{/if}
       <p>{#if s.mailPrivat}{s.mailPrivat} <span class="leise">(privat)</span>{:else}<span class="leise">privat nicht hinterlegt</span>{/if}</p>
       {#if s.nta}<p class="akzent">{s.nta} · von Klassenleitung</p>{/if}
@@ -281,6 +281,8 @@
 {/if}
 
 <style>
+  .bestaetigt { gap: 6px; white-space: nowrap; cursor: pointer; min-height: var(--leo-ziel-touch); }
+  .bestaetigt input { width: 20px; height: 20px; }
   .kopf { padding: 14px 32px 0; display: flex; gap: 14px; align-items: center; }
   .zurueck { text-decoration: none; font-weight: 600; padding: 8px 0; }
   .seite { padding: 14px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }

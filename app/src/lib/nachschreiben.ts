@@ -228,19 +228,21 @@ const UMSCHRIFT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 's
 const umschreiben = (x: string) =>
   x.toLowerCase().replace(/[äöüß]/g, (c) => UMSCHRIFT[c]).normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-/** Vorschlag nach Schulmuster v.nachname@osz-lus.de (E106) und was daran unsicher ist. */
+/**
+ * Vorschlag nach Schulmuster v.nachname@osz-lus.de (E106, E141) und was daran unsicher ist.
+ * Umlaute, ß und Akzente schreibt IServ um wie hier (ä → ae, ß → ss, é → e), von Konstantin bestätigt.
+ * Mehrteilige Nachnamen mit Leerzeichen trennt IServ mit Punkt: López y Baldeón → l.lopez.y.baldeon.
+ * Unsicher bleiben Bindestrich, Apostroph und fehlende Namensteile.
+ */
 export function adressVorschlag(vorname: string, nachname: string): { adresse: string; pruefen: string[] } {
   const pruefen: string[] = [];
   const v = vorname.trim();
   const n = nachname.trim();
   if (!v || !n) return { adresse: '', pruefen: ['Name unvollständig'] };
-  if (/[äöüÄÖÜ]/.test(v[0] + n)) pruefen.push('Umlaut');
-  if (/ß/.test(n)) pruefen.push('ß');
-  if (/[^\x00-\x7F]/.test((v[0] + n).replace(/[äöüÄÖÜß]/g, ''))) pruefen.push('Akzent');
-  if (/[\s-]/.test(n)) pruefen.push('Doppelname');
+  if (/-/.test(n)) pruefen.push('Bindestrich');
   if (/['’]/.test(n)) pruefen.push('Apostroph');
-  const vk = umschreiben(v)[0] ?? '';
-  const nk = umschreiben(n).replace(/[\s'’]/g, '').replace(/[^a-z0-9.-]/g, '');
+  const vk = umschreiben(v).replace(/[^a-z0-9]/g, '')[0] ?? '';
+  const nk = umschreiben(n).replace(/['’]/g, '').split(/\s+/).map((t) => t.replace(/[^a-z0-9-]/g, '')).filter(Boolean).join('.');
   return { adresse: `${vk}.${nk}@${DOMAIN}`, pruefen };
 }
 
