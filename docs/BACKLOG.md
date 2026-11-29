@@ -432,7 +432,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P1 | Review-Befunde R5–R9 schließen (gleichnamige SuS, Klasse nach WebUntis-Trennung, eigener Stundenplan-Eintrag, Eingabe beim Abgleich, Import-Rückgängig) | C | 1 | M | offen |
 | P2 | Speicherstand sichtbar: „Alles gesichert“ / „offline, 3 Eingaben warten“ (I23) | C, K | 1 | S | offen |
 | P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | wartet auf Excel (1.12.) |
-| P4 | Konferenzvorbereitung: Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Konzept |
+| P4 | Konferenzvorbereitung (nur FOS- und KA-Klassen, E134): Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Konzept |
 | P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Konzept |
 | P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | offen |
 | P7 | Aufmerksamkeitsradar in der Live-Stunde und auf Heute, wahlweise im Zufall bevorzugt (I10) | C, K | 3 | S | offen |
@@ -440,10 +440,11 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | offen |
 | P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | offen |
 | P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Konstantin schaut |
-| P12 | Modul Klausurauswertung: Notenspiegel, Schnitt, Drittel beim Eintragen; Genehmigungsformular vorausgefüllt, digital/druckbar (Ausnahme EWH-Inhalte offen) | C, K | 4 | M | Frage offen |
+| P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | offen |
 | P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Konzept |
 | P14 | Ausbildungsbetrieb als Kontakt am Schüler | C | 4 | ? | Frage an Schule |
 | P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | später |
+| P17 | Notengebung in Willkommens- und IBA-Klassen abbilden (keine Klausuren; Regeln klärt Konstantin) | K | ? | ? | Konstantin klärt |
 | P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30) | K | 6 | M | erst wenn Funktionen komplett |
 
 ## Offen
