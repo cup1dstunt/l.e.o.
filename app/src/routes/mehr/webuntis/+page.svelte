@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
   import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, type Ergebnis } from '$lib/untisimport';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
@@ -160,11 +161,9 @@
   const wort: Record<string, string> = { ok: 'liefert Daten', leer: 'geht, aber leer', verwehrt: 'keine Berechtigung', fehler: 'Fehler', offen: 'noch nicht geprüft', laeuft: 'wird geprüft' };
 </script>
 
+<Seitenkopf titel="WebUntis" info="Stundenplan, Klassen und Fehlzeiten abgleichen" zurueck={{ href: '/mehr', text: 'Mehr' }} />
+
 <div class="seite">
-  <div class="zeile">
-    <a class="knopf leise" href="/mehr">‹ Mehr</a>
-    <h1>WebUntis</h1>
-  </div>
 
   <section class="karte">
     <h2>Mit WebUntis abgleichen</h2>

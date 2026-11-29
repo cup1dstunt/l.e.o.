@@ -2,7 +2,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 
-// Versionsnummer (E133): Haupt- und Nebenversion stehen in package.json und werden von Hand erhöht,
+// Versionsnummer (E135): Haupt- und Nebenversion stehen in package.json und werden von Hand erhöht,
 // die dritte Stelle ist die fortlaufende Build-Nummer aus GitHub (LEO_BUILD). Lokal steht dort „dev“.
 const paket = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const [haupt, neben] = String(paket.version).split('.');

@@ -7,7 +7,7 @@ RUN npm ci
 COPY design /repo/design
 COPY docs/testfaelle /repo/docs/testfaelle
 COPY app ./
-# Versionsnummer (E133): Build-Nummer und Commit kommen aus dem GitHub-Workflow
+# Versionsnummer (E135): Build-Nummer und Commit kommen aus dem GitHub-Workflow
 ARG LEO_BUILD=
 ARG LEO_COMMIT=
 ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT

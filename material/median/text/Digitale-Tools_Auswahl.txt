@@ -1,0 +1,89 @@
+            MEDIAN                                              Digitale Tools für den Unterricht
+
+
+
+                                                            Wissensvermittlung, -festigung, -vertiefung
+Digitales Werkzeug               Einsatzmöglichkeiten                 bedienerfreundlich    weitere Hinweise und       Regis-       DSGVO   Kosten      Wer hat
+                                 (didaktisch-methodisch)                                    Ideen für den Einsatz      trierung     Kon-                Erfahrung/
+                                 Beispiele                                                                                          form                Kioskkurs
+                                                                                                                                                        erwünscht
+https://learningapps.org/        Festigen und Vertiefen               einfache Bedienung;   digitale Lerntheke         LuL ja       ja      keine
+                                                                      schnell erstellt;                                SuS nein
+zum Erstellen vielfältiger                                            viele Beispiele für   schnelle SuS können        (nur, wenn
+digitaler Übungsformate          Förderung selbstständigen Lernens,   (fast) alle Fächer    eigene erstellen           selbst
+(Lückentext, Zuordnungen,        Binnendifferenzierung                vorhanden                                        Übungen
+Puzzle, Kreuzworträtsel,                                              (immer kritisch                                  erstellt
+Bildbeschriftungen, etc.)                                             prüfen)                                          werden)
+
+
+https://www.learningsnacks.de/ Wissensvermittlung und Wissens-        einfach               Tipp: vor der Erstellung   LuL ja       ja      keine
+                               aneignung im eigenen Tempo                                   die Inhalte skizzieren     SuS nein
+Wissen wird in dialogischer    (Inhalte werden in Form eines          fertige Snacks für                               (nur, wenn
+Form (wie ein Messenger-       Dialogs vermittelt; Multiple Choice    den Unterricht        Videos, Bilder, etc.       selbst
+Dienst) vermittelt             Aufgaben)                              vorhanden (über       können integriert werden   Übungen
+                               Flipped Classroom                      Suchfunktion)                                    erstellt
+                                                                                                                       werden)
+https://kahoot.com/de/           Festigen und Vertiefen               einfache Bedienung;   digitale Lerntheke         LuL ja       ja      keine
+                                                                      schnell erstellt;                                SuS nein             (aber
+                                                                                                                                            einge-
+zur Erstellung von Multiple                                           viele Beispiele für   schnelle SuS können        (nur, wenn           schränkte
+Choice Quizzes                   Förderung selbstständigen Lernens,   (fast) alle Fächer    eigene erstellen           selbst               Nutzung)
+                                 Binnendifferenzierung                vorhanden                                        Übungen
+                                                                      (immer kritisch                                  erstellt
+                                                                      prüfen)                                          werden)
+                                                                        kollaboratives Arbeiten
+https://www.taskcards.de/         Sammeln, strukturieren und            einfach                ähnelt Padlet (weniger       ja     ja       keine
+                                  Abbilden von Gruppenergebnissen                              Alternativen und
+digitale Pinnwand, auf der                                              gute Erklärungen auf   Funktionen)
+Texte, Bilder, Videos, etc.       Materialien, Videos, etc. zu          der Startseite
+abgelegt werden können            umfassenden Lernsituationen                                  Links zu Mediatheken
+                                  können hier arrangiert werden
+
+https://flinga.fi/                                                      braucht etwas                                       Ja     Ja?      keine
+                                  Brainstorming                         Übung, arbeitet auf                                        EU -
+ist wie ein Whiteboard, auf dem   Mind-Mapping                          verschiedenen                                              Server
+gemeinsam gearbeitet werden                                             Ebenen
+kann                              Erstellen von Lernmaterialien
+
+Aktivität „Board“ im Lernraum     Inhalte können gemeinsam auf einer    einfach                                             nein   ja
+Berlin zum kollaborativen         digitalen Pinnwand gesammelt,
+Arbeiten                          bewertet und sortiert werden.
+https://de.padlet.com/            als Ersatz für die klassische         einfach                Bilder, Videos, etc.         ja     leider   drei
+                                  PowerPoint Präsentation                                      können integriert werden            nein     Padlets
+digitale Pinnwand, auf der                                              viele spannende                                                     frei
+Texte, Bilder, Videos, etc.                                             Beispiele zu finden    bietet verschiedene                          Schul-
+abgelegt werden können                                                  können unter           Formen der Darstellung                       lizenz
+                                                                        eigenem Account        (Pinnwand, Tabellen, etc.)
+                                                                        gespeichert werden
+www.oncoo.de/                     eine Sammlung von Apps zur            einfach                Sammeln und                  nein   ja       nein
+                                  Unterstützung der Kollaboration und                          Strukturieren von
+                                  Kooperation (Kartenabfrage,                                  Begriffen im Rahmen
+                                  Zielscheibe, Placemat,                                       eines Gruppenpuzzles
+                                  Lerntempoduett, Helfersystem)
+
+
+
+
+                                                     Unterrichtseinstiege, Wiederholung (Fokus Sprachbildung)
+Digitales Werkzeug                 Einsatzmöglichkeiten                bedienerfreundlich     weitere Hinweise und           Regis-     DSGVO     Kosten    Wer hat
+                                   (didaktisch-methodisch)                                    Ideen für den Einsatz          trierung   kon-                Erfahrung/
+                                   Beispiele                                                                                            form                Kioskkurs
+                                                                                                                                                            erwünscht
+https://www.mentimeter.com/        Vorwissen einsammeln mit            einfach                Arbeit mit Statistiken:        LuL ja     Ja,       keine
+ist ein Tool mit dem in Echtzeit   Wortwolken                                                 zunächst Klassenstatistik      SuS nein   wenn
+z.B. ein Brainstorming                                                 Tutorials auf der      erstellen, dann                           SuS       Nutzung
+durchgeführt oder                  Interesse wecken mit Abstimmungen   Website                vergleichen                               nicht     eingesc
+Abstimmungen gehalten                                                                                                                   selbst    hränkt)
+werden können                      Ranking erstellen                                          Wortwolke: z.B.: mit 5                    er-
+Alternative                                                                                   Begriffen eine sinnvolle                  stellen
+https://answergarden.ch/                                                                      Erklärung formulieren
+ähnliche Funktionen
+https://quizlet.com                Quizlet-Karteikarten als            einfach                Quizlet Live als Einstieg in   ja         ?         Keine
+                                   Vorentlastung der Textarbeit        Tutorials für          eine kooperative
+digitales Karteikartensystem       (Memory-Übung)                      Zusatzfunktionen auf   Arbeitsphase, zur                                   Schul-
+zum Lernen von Fachbegriffen,                                          der Website            Wiederholung und zum                                lizenz
+Vokabeln, etc.                     Sortieraufgabe mit Fachbegriffen                           „Wachwerden“                                        mögl.
+mit spielerischen                  (Kann ich/Kann ich nicht);
+Zusatzfunktionen und               Strukturlegen
+automatischer Testerstellung
+

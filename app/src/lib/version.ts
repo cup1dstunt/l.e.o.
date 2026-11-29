@@ -1,4 +1,4 @@
-// Versionsnummer zum Nennen beim Testen (E133). Die Werte setzt vite.config.ts beim Bauen ein.
+// Versionsnummer zum Nennen beim Testen (E135). Die Werte setzt vite.config.ts beim Bauen ein.
 declare const __LEO_VERSION__: string;
 declare const __LEO_COMMIT__: string;
 declare const __LEO_DATUM__: string;

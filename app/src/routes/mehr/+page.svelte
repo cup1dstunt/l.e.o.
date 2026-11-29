@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln } from '$lib/speicher.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
   import { version, versionLang } from '$lib/version';
@@ -33,8 +34,9 @@
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
 </script>
 
+<Seitenkopf titel="Mehr" info="Darstellung, Module, Sicherung und Verbindungen" />
+
 <div class="seite">
-  <h1>Mehr</h1>
 
   <section class="karte">
     <h2>Darstellung</h2>
