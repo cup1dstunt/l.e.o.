@@ -1,0 +1,91 @@
+Methoden-                        Tipps für gute Prompts
+handbuch                    Text- und Bildgenerierung mit KI
+
+
+
+
+                              Allgemeine Hinweise
+
+    •   Seien Sie klar und präzise. Vermeiden Sie unklare Formulierungen.
+    •   Definieren Sie Ziel und Format. Sagen Sie genau, was Sie wollen (z. B.
+        Aufsatz, Gedicht, Liste, Beschreibung).
+    •   Geben Sie den Zusammenhang (Kontext) an. Je mehr
+        Hintergrundwissen Sie liefern, desto besser wird das Ergebnis.
+    •   Nutzen Sie Beispiele. Zeigen Sie oder beschreiben Sie, wie ein guter
+        Output aussehen soll.
+    •   Testen Sie den Prompt und verbessern Sie ihn kontinuierlich.
+        Experimentieren Sie und verbessern Sie Prompts immer und immer
+        wieder.
+
+ Vergessen Sie bitte nicht, dass Sie die KI und den Prompt als Quelle
+ angeben müssen (z.B Chatgpt 5.0, Datum, „Erstelle ein Bild, dass…“; „Beantworte, ob…)
+
+
+                     Erfolgreiche Prompts für Textgenerierung
+
+ Struktur für einen guten Textprompt:
+     1. Ziel: Was soll generiert werden? (z. B. Blogbeitrag, E-Mail, Rede)
+     2. Stil & Ton: Formell, humorvoll, sachlich, emotional, etc.
+     3. Zielgruppe: Für wen ist der Text gedacht?
+     4. Inhaltliche Vorgaben: Stichpunkte, Themen oder Perspektiven
+     5. Format: Länge, Gliederung (Absätze, Bulletpoints)
+
+    Schlecht:
+ Schreib was über Klimawandel.
+
+ ✓ Gut:
+ Schreibe einen informativen Blogartikel (500 Wörter) über den Klimawandel,
+ der sich an Jugendliche richtet. Verwende einen lockeren Ton, einfache
+ Sprache und baue konkrete Tipps für klimafreundliches Verhalten im Alltag
+ ein.
+
+
+          Überprüfen Sie die Ergebnisse immer kritisch.
+          Nutzen Sie dazu die im Unterricht vermittelten Inhalte, weitere Quellen
+          und Ihr Wissen zu dem Thema.
+                      Erfolgreiche Prompts für Bildgenerierung
+
+Struktur für einen guten Bildprompt:
+    1. Motiv/Szene: Was soll zu sehen sein?
+    2. Stilrichtung: realistisch, cartoonhaft, futuristisch, Ölgemälde, etc.
+    3. Komposition: Perspektive, Kameraeinstellung, Details im Vorder-
+       /Hintergrund, etc.
+    4. Farbschema & Stimmung: Helle Farben, düstere Atmosphäre, warm/kalt
+    5. Zusätzliche Elemente: Kleidung, Umgebung, Lichtquellen, Aktionen
+
+
+    Schlecht:
+Ein Hund im Park.
+
+✓ Gut:
+Ein fotorealistisches Bild eines goldenen Retrievers, der an einem sonnigen
+Herbsttag im Park liegt, bunte Blätter um ihn herum. Leichte Unschärfe im
+Hintergrund, warmes Licht, sanfte Schatten, friedliche Atmosphäre.
+
+
+
+                               Weitere wertvolle Tipps
+
+   •   Nutzen Sie englische Prompts für Bildgeneratoren – sie liefern oft bessere
+       Ergebnisse .
+   •   Vermeiden Sie Mehrdeutigkeiten – schreiben Sie lieber: “ein rotes Auto
+       bei Sonnenuntergang auf einer Landstraße” statt nur “ein Auto bei
+       Sonnenuntergang”.
+   •   Für Textgeneratoren: Nutzen Sie Wörter wie „in der Rolle von...“, „aus
+       Sicht von...“ oder „im Stil von...“, um kreative Varianten zu erzeugen.
+
+
+           Überprüfen Sie das Ergebnis immer kritisch. Ist das Bild
+           diskriminierend oder beleidigend? Kann es irreführend oder
+           missverständlich sein?
+
+
+                      Checkliste: Ist mein Prompt gut?
+   Ziel klar formuliert
+   Stil und Ton definiert
+
+   Konkrete Details enthalten
+   Kein Raum für Missverständnisse
+
+   Auf das Ergebnis abgestimmt
+

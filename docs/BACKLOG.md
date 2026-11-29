@@ -423,6 +423,34 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | KW6 | Wochenraster auf dem Handy: automatisch zum heutigen Tag scrollen | C | 3 | S | offen |
 | KW7 | Ferien und Feiertage Berlin von L.E.O. selbst, IServ-Ferien entfallen; monatlicher Abruf (OpenHolidays API), eingebaut bis 2029/30 | K | 1 | S | Entwurf (E130) |
 
+## Aus den Vorschlägen vom 29.11.2026 (Umsetzungsplan Winter 2026/27)
+
+Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features und Komfort“, „L.E.O.: Umsetzungsplan Winter 2026/27“). Konstantins Kommentare eingearbeitet. Phase = Reihenfolge im Plan. Gestrichen: Leistung in Parallelklasse kopieren (andere Inhalte), iDoceo als Umstiegsweg.
+
+| # | Punkt | Herkunft | Phase | Aufwand | Status |
+|---|---|---|---|---|---|
+| P1 | Review-Befunde R5–R9 schließen (gleichnamige SuS, Klasse nach WebUntis-Trennung, eigener Stundenplan-Eintrag, Eingabe beim Abgleich, Import-Rückgängig) | C | 1 | M | offen |
+| P2 | Speicherstand sichtbar: „Alles gesichert“ / „offline, 3 Eingaben warten“ (I23) | C, K | 1 | S | offen |
+| P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | wartet auf Excel (1.12.) |
+| P4 | Konferenzvorbereitung (nur FOS- und KA-Klassen, E134): Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Konzept |
+| P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Konzept |
+| P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | offen |
+| P7 | Aufmerksamkeitsradar in der Live-Stunde und auf Heute, wahlweise im Zufall bevorzugt (I10) | C, K | 3 | S | offen |
+| P8 | Hausaufgabenkontrolle: durch die Reihen tippen, Zähler, Hinweis nach 3× (M5, M6), eigenes Modul | B, K | 3 | S–M | offen |
+| P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | offen |
+| P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | offen |
+| P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Konstantin schaut |
+| P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | offen |
+| P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Konzept |
+| P14 | Ausbildungsbetrieb als Kontakt am Schüler | C | 4 | ? | Frage an Schule |
+| P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | später |
+| P17 | Notengebung in Willkommens- und IBA-Klassen abbilden (keine Klausuren; Regeln klärt Konstantin) | K | ? | ? | Konstantin klärt |
+| P18 | Raster-Vorlagen aus MEDIAN (Präsentation, Präsentation mit Beobachterrolle, Prozess, Podcast, Pitch) als optionale, anpassbare Startvorlagen für Projekt- und Leistungsraster; eigenes Raster bleibt Standard | K | 4–5 | S–M | offen |
+| P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | offen |
+| P20 | Kognitive Landkarte in der Planung: Tätigkeitsbereiche (Argumentieren, Erkunden, Urteilen, Ordnen …) als Hilfe, Aufgaben einer Reihe abwechslungsreich zu planen | K | 5 | S | offen |
+| P21 | Methoden und Arbeitstechniken aus MEDIAN an Stunde/Reihe hängen (Planung), Exit-Tickets mit MEDIAN-Satzanfängen als Fragenvorrat | K | 5 | S–M | offen |
+| P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30) | K | 6 | M | erst wenn Funktionen komplett |
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |
