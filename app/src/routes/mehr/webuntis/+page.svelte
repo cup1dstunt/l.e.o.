@@ -133,15 +133,9 @@
   let mailText = $state('');
   const meine = $derived(d.schueler.filter((s) => d.kurse.some((k) => k.schueler.includes(s.id))));
   const mails = $derived(mailStand(meine));
-  // Vorschläge nach Muster zum Abhaken (E141): Haken übernimmt die Adresse als bestätigt
-  const vorschlaege = $derived(meine.filter((s) => !s.mailDienst?.trim()).map((s) => ({ s, ...schulAdresse(s, meine) })).filter((v) => v.adresse));
+  // Nur unklare Vorschläge zum Abhaken (E141): klare Muster-Adressen gelten ohne Haken
+  const vorschlaege = $derived(meine.filter((s) => !s.mailDienst?.trim()).map((s) => ({ s, ...schulAdresse(s, meine) })).filter((v) => v.adresse && v.pruefen.length));
   function adresseBestaetigen(s: Schueler, adresse: string) { s.mailDienst = adresse; speichern(); }
-  function alleOhneHinweis() {
-    const n = vorschlaege.filter((v) => !v.pruefen.length).length;
-    for (const v of vorschlaege) if (!v.pruefen.length) v.s.mailDienst = v.adresse;
-    speichern();
-    zeige(`${n} Adressen bestätigt`);
-  }
   function mailsLesen() {
     const r = schulmailsEinlesen(d, mailText, new Set(meine.map((s) => s.id)));
     speichern();
@@ -290,21 +284,20 @@
 
     <section class="karte">
       <h2>Schulmail aus IServ</h2>
-      <p class="klein"><b class="zahl">{mails.hinterlegt}</b> bestätigt · <b class="zahl">{mails.muster}</b> nur Vorschlag nach Muster v.nachname@osz-lus.de{mails.pruefen ? `, davon ${mails.pruefen} bitte prüfen` : ''}</p>
+      <p class="klein"><b class="zahl">{mails.hinterlegt}</b> hinterlegt · <b class="zahl">{mails.muster - mails.pruefen}</b> nach Muster v.nachname@osz-lus.de{mails.pruefen ? ` · ${mails.pruefen} unklar, bitte prüfen` : ''}</p>
       <p class="klein leise">Adressen aus IServ hier einfügen, zum Beispiel aus dem Adressbuch, der Mitgliederliste einer Klassengruppe oder einem Verteiler. Steht der Name in derselben Zeile, ordnet L.E.O. danach zu, sonst nach dem Teil vor dem @. Nur eindeutige Treffer werden gespeichert.</p>
       <textarea class="eingabe" rows="4" bind:value={mailText} placeholder="Anna Muster <a.muster@osz-lus.de>"></textarea>
       <div class="zeile wrap"><button class="knopf" onclick={mailsLesen} disabled={!mailText.trim()}>Adressen zuordnen</button></div>
       {#if vorschlaege.length}
-        <details open={mails.pruefen > 0}>
-          <summary class="klein">Vorschläge bestätigen ({vorschlaege.length})</summary>
-          <p class="klein leise">Haken setzen, wenn die Adresse stimmt. Dann gilt sie als bestätigt und wird nicht mehr als Vorschlag markiert.</p>
+        <details open>
+          <summary class="klein">Unklare Adressen bestätigen ({vorschlaege.length})</summary>
+          <p class="klein leise">Nur Adressen, bei denen die Regel nicht eindeutig ist (Bindestrich, Apostroph, gleiche Namen). Haken setzen, wenn sie stimmt. Alle anderen Adressen nach Muster gelten ohne Haken.</p>
           <ul class="klein bestaetigen">
             {#each vorschlaege as v (v.s.id)}
               <li><label class="zeile"><input type="checkbox" onchange={() => adresseBestaetigen(v.s, v.adresse)} />
                 <span class="raum"><a href="/schueler/{v.s.id}">{name(v.s)}</a> <span class="zahl">{v.adresse}</span>{#if v.pruefen.length} <span class="gold">· bitte prüfen: {v.pruefen.join(', ')}</span>{/if}</span></label></li>
             {/each}
           </ul>
-          {#if vorschlaege.some((v) => !v.pruefen.length)}<button class="knopf leise" onclick={alleOhneHinweis}>Alle ohne Hinweis bestätigen</button>{/if}
         </details>
       {/if}
     </section>
