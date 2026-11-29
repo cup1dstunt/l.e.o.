@@ -1,5 +1,6 @@
 <script lang="ts">
   // Klausurnoten aus EWH Korrektur übernehmen (optionales Modul, Backlog N4). Nur die Note, keine EWH-Inhalte (E4).
+  // Seit E142 auch „Noten für L.E.O.“ (JSON) mit Abgaben; Abgaben gehen in eine Spalte bei den sonstigen Leistungen.
   // Ablauf ohne Dialog: Datei wählen → Spalte wählen → Vorschau prüfen → übernehmen (mit Rückgängig).
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -13,6 +14,7 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
   const liste = $derived(kurs ? schuelerVon(d, kurs) : []);
   const klausuren = $derived(kurs.leistungen.filter((l) => l.gruppe === 'klausuren'));
+  const sonstige = $derived(kurs.leistungen.filter((l) => l.gruppe === 'sl'));
 
   let datei = $state<EwhDatei | null>(null);
   let fehler = $state('');
@@ -23,6 +25,9 @@
   let eingabe = $state<HTMLInputElement>();
 
   const klausur = $derived(datei?.klausuren[wahl]);
+  const istAbgabe = $derived(klausur?.art === 'abgabe');
+  const spalten = $derived(istAbgabe ? sonstige : klausuren);
+  const nurNoteFOS = $derived(kurs.profil === 'FOS' && !!klausur?.werte.some((w) => w.np === null && w.note != null));
   const v = $derived(klausur ? vorschau(kurs, ziel || null, zuordnung) : []);
   const zaehl = $derived({
     neu: v.filter((x) => x.aenderung === 'neu').length,
@@ -58,7 +63,7 @@
     zuordnung = zuordnen(k.werte, liste);
     neuName = k.titel;
     // Vorschlag: Spalte mit gleichem Datum oder gleichem Namen, sonst neue Spalte
-    ziel = klausuren.find((l) => (k.datum && l.datum === k.datum) || l.name.toLowerCase() === k.titel.toLowerCase() || l.ewh?.titel === k.titel)?.id ?? '';
+    ziel = (k.art === 'abgabe' ? sonstige : klausuren).find((l) => (k.datum && l.datum === k.datum) || l.name.toLowerCase() === k.titel.toLowerCase() || l.ewh?.titel === k.titel)?.id ?? '';
   }
   function zuweisen(i: number, sid: string) {
     for (const z of zuordnung) if (z.sid === sid) z.sid = null; // niemand doppelt
@@ -70,7 +75,7 @@
   function los() {
     if (!klausur) return;
     const vorher = { leistungen: JSON.stringify(kurs.leistungen), zellen: JSON.stringify(kurs.zellen) };
-    const r = uebernehmen(kurs, ziel ? { leistungId: ziel } : { neu: { id: neueId(), name: neuName.trim() || klausur.titel, datum: klausur.datum } }, v, { titel: klausur.titel, geholt: heuteISO() });
+    const r = uebernehmen(kurs, ziel ? { leistungId: ziel } : { neu: { id: neueId(), name: neuName.trim() || klausur.titel, datum: klausur.datum, abgabe: istAbgabe } }, v, { titel: klausur.titel, geholt: heuteISO() });
     speichern();
     zeige(`${r.geschrieben} Einträge in „${r.leistung.name}“ übernommen`, () => {
       kurs.leistungen = JSON.parse(vorher.leistungen);
@@ -91,11 +96,11 @@
     {:else}
       <section class="karte">
         <h2>1 · Datei aus EWH wählen</h2>
-        <p class="klein">In EWH: Statistik der Klausur › Weitere › <b>Notenliste als CSV</b>, oder in der Klasse die <b>Notenübersicht Halbjahr</b> als CSV. L.E.O. übernimmt nur die Punkte, keine Kommentare und keinen Erwartungshorizont. Die Datei bleibt auf diesem Gerät.</p>
+        <p class="klein">Am einfachsten in EWH in der Klasse unter Notenübersicht <b>Noten für L.E.O.</b>: Die Datei enthält alle Klausuren des Halbjahrs und die Abgaben, deren Note du in EWH an L.E.O. gibst. Es gehen auch die Datei einer einzelnen Klausur und die CSV-Dateien (Notenliste, Notenübersicht Halbjahr). L.E.O. übernimmt nur die Noten, keine Kommentare und keinen Erwartungshorizont. Die Datei bleibt auf diesem Gerät.</p>
         <div class="zeile wrap">
-          <button class="knopf haupt" onclick={() => eingabe?.click()}>CSV-Datei wählen</button>
-          <input type="file" accept=".csv,text/csv" bind:this={eingabe} onchange={lesen} hidden />
-          {#if klausur}<span class="klein leise">{datei?.art === 'halbjahr' ? 'Notenübersicht' : 'Notenliste'} mit {klausur.werte.length} Zeilen</span>{/if}
+          <button class="knopf haupt" onclick={() => eingabe?.click()}>Datei aus EWH wählen</button>
+          <input type="file" accept=".json,application/json,.csv,text/csv" bind:this={eingabe} onchange={lesen} hidden />
+          {#if klausur}<span class="klein leise">{datei?.art === 'json' ? 'Noten für L.E.O.' : datei?.art === 'halbjahr' ? 'Notenübersicht' : 'Notenliste'}: {istAbgabe ? 'Abgabe' : 'Klausur'} mit {klausur.werte.length} Zeilen</span>{/if}
         </div>
         {#if fehler}<p class="klein warn">{fehler}</p>{/if}
         <details class="adresse">
@@ -105,8 +110,8 @@
           {#if adresseFehler}<p class="klein warn">{adresseFehler}</p>{/if}
         </details>
         {#if datei && datei.klausuren.length > 1}
-          <p class="klein leise">Welche Klausur?</p>
-          <div class="zeile wrap">{#each datei.klausuren as k, i}<button class="pille" aria-pressed={wahl === i} onclick={() => waehlen(i)}>{k.titel}{k.datum ? ' · ' + datumKurz(k.datum) : ''}</button>{/each}</div>
+          <p class="klein leise">Welche Leistung? Jede wird einzeln übernommen.</p>
+          <div class="zeile wrap">{#each datei.klausuren as k, i}<button class="pille" aria-pressed={wahl === i} onclick={() => waehlen(i)}>{k.art === 'abgabe' ? 'Abgabe: ' : ''}{k.titel}{k.datum ? ' · ' + datumKurz(k.datum) : ''}</button>{/each}</div>
         {/if}
       </section>
 
@@ -114,9 +119,11 @@
         <section class="karte">
           <h2>2 · In welche Spalte?</h2>
           <div class="zeile wrap">
-            {#each klausuren as l}<button class="pille" aria-pressed={ziel === l.id} onclick={() => (ziel = l.id)}>{l.name}{l.datum ? ' · ' + datumKurz(l.datum) : ''}</button>{/each}
-            <button class="pille" aria-pressed={ziel === ''} onclick={() => (ziel = '')}>+ neue Klausurspalte</button>
+            {#each spalten as l}<button class="pille" aria-pressed={ziel === l.id} onclick={() => (ziel = l.id)}>{l.name}{l.datum ? ' · ' + datumKurz(l.datum) : ''}</button>{/each}
+            <button class="pille" aria-pressed={ziel === ''} onclick={() => (ziel = '')}>{istAbgabe ? '+ neue Spalte „Abgabe“ (sonstige Leistungen)' : '+ neue Klausurspalte'}</button>
           </div>
+          {#if istAbgabe}<p class="klein leise">Abgaben aus EWH zählen zu den sonstigen Leistungen. Gewicht und Name der Spalte änderst du wie immer im Notenbuch.</p>{/if}
+          {#if nurNoteFOS}<p class="klein warn">Einige Abgaben sind in EWH nur mit einer Note 1–6 bewertet. In dieser FOS-Klasse lassen sie sich nicht in Punkte umrechnen und werden übersprungen. Trag in EWH Notenpunkte ein, wenn sie mitkommen sollen.</p>{/if}
           {#if ziel === ''}<label class="feld neu"><span>Name der neuen Spalte</span><input bind:value={neuName} /></label>{/if}
           {#if kurs.profil === 'OSZ'}<p class="klein leise">Diese Klasse rechnet in Noten 1–6. L.E.O. setzt die Punkte nach dem Leistungsspiegel um (15–13 = 1, 12–10 = 2, 9–7 = 3, 6–5 = 4, 4–1 = 5, 0 = 6).</p>{/if}
         </section>

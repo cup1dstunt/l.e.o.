@@ -6,6 +6,9 @@
 //     Zeilen „Klausur“ und „Nachschreibeklausur“; die Nachschreibenote zählt, wenn die Hauptklausur keine hat.
 //  2. „Notenübersicht Halbjahr“ als CSV (Klassenansicht): LokalerCode;Nachname;Vorname;<Titel (TT.MM.JJJJ)>…;Schnitt
 //     Zellen: Punkte, „n. t.“ (nicht teilgenommen), „NS“ (Nachschreiber), „–“ (keine Bewertung).
+//  3. „Noten für L.E.O.“ als JSON (EWH ab 0.8.97, Format `ewh-klausurnoten`, beschrieben in EWH docs/LEO_EXPORT.md):
+//     Version 1 = eine Klausur, Version 2 (EWH 0.8.100) = je Klasse und Halbjahr alle Klausuren und die Abgaben, deren Note die
+//     Lehrkraft in EWH an L.E.O. gibt. Abgaben landen bei den sonstigen Leistungen (E142).
 
 import type { Kurs, Leistung, Schueler, Zelle } from './typen.ts';
 import { npZuNote, zellSchluessel } from './rechnen.ts';
@@ -17,16 +20,18 @@ export interface EwhWert {
   np: number | null; // Notenpunkte 0–15
   fehlt: boolean; // nicht teilgenommen / Nachschreiber ohne Note
   bemerkung: string; // z. B. „Nachschreibeklausur“, „Täuschungsversuch“, „noch nicht fertig“
+  note?: number | null; // Note 1–6, nur bei Abgaben, die in EWH ohne Punkte benotet sind (JSON)
 }
 
 export interface EwhKlausur {
+  art?: 'klausur' | 'abgabe'; // fehlt = Klausur (CSV)
   titel: string;
   datum?: string; // ISO
   werte: EwhWert[];
 }
 
 export interface EwhDatei {
-  art: 'klausur' | 'halbjahr';
+  art: 'klausur' | 'halbjahr' | 'json';
   klausuren: EwhKlausur[];
 }
 
@@ -71,8 +76,50 @@ function titelUndDatum(kopf: string): { titel: string; datum?: string } {
   return { titel: m[1], datum: `${j}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}` };
 }
 
-/** Liest eine EWH-CSV. Erkennt die Art am Kopf. Gibt bei fremden Dateien eine verständliche Meldung zurück. */
+const STATUS_BEMERKUNG: Record<string, string> = {
+  geschrieben: '', nachgeschrieben: 'Nachschreibeklausur', taeuschung: 'Täuschungsversuch', fehlt: 'nicht teilgenommen',
+  nachschreiben_offen: 'Nachschreiber', nicht_fertig: 'noch nicht fertig korrigiert'
+};
+
+const ganz = (x: unknown, lo: number, hi: number): number | null =>
+  typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi ? x : null;
+
+/** Eine Leistung aus der JSON-Datei („klausur“ in Version 1, Eintrag von `leistungen` in Version 2). */
+function jsonLeistung(l: any, art: 'klausur' | 'abgabe'): EwhKlausur {
+  const werte: EwhWert[] = (Array.isArray(l?.schueler) ? l.schueler : []).map((s: any) => {
+    const status = String(s?.status ?? '');
+    const np = ganz(s?.notenpunkte, 0, 15);
+    const note = np === null ? ganz(s?.note, 1, 6) : null;
+    const fehlt = status === 'fehlt' || status === 'nachschreiben_offen';
+    const w: EwhWert = {
+      code: String(s?.lokalerCode ?? ''), nachname: String(s?.nachname ?? ''), vorname: String(s?.vorname ?? ''),
+      np: fehlt ? null : np, fehlt,
+      bemerkung: art === 'abgabe' ? (note !== null ? `nur Note ${note}` : '') : STATUS_BEMERKUNG[status] ?? String(s?.bemerkung ?? '')
+    };
+    if (note !== null && !fehlt) w.note = note;
+    return w;
+  });
+  const datum = typeof l?.datum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.datum) ? l.datum : undefined;
+  return { art, titel: String(l?.titel ?? '') || (art === 'abgabe' ? 'Abgabe aus EWH' : 'Klausur aus EWH'), datum, werte };
+}
+
+/** Liest „Noten für L.E.O.“ (JSON) aus EWH, Version 1 (eine Klausur) oder 2 (Klasse und Halbjahr mit Abgaben). */
+export function ewhJsonLesen(text: string): EwhDatei | { fehler: string } {
+  let o: any;
+  try { o = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { fehler: 'Die Datei lässt sich nicht lesen (kein gültiges JSON).' }; }
+  if (o?.format !== 'ewh-klausurnoten') return { fehler: 'Das sieht nicht nach „Noten für L.E.O.“ aus EWH Korrektur aus.' };
+  if (o.version === 1 && o.klausur) return { art: 'json', klausuren: [jsonLeistung({ ...o.klausur, schueler: o.schueler }, 'klausur')] };
+  if (o.version === 2 && Array.isArray(o.leistungen)) {
+    const klausuren = o.leistungen.map((l: any) => jsonLeistung(l, l?.art === 'abgabe' ? 'abgabe' : 'klausur'));
+    if (!klausuren.length) return { fehler: 'In der Datei stehen für dieses Halbjahr keine Noten.' };
+    return { art: 'json', klausuren };
+  }
+  return { fehler: `Diese Version der Datei (${String(o.version)}) kennt L.E.O. noch nicht. Bitte L.E.O. aktualisieren.` };
+}
+
+/** Liest eine EWH-Datei: „Noten für L.E.O.“ (JSON) oder eine CSV (Art am Kopf erkannt). Bei fremden Dateien eine verständliche Meldung. */
 export function ewhLesen(text: string, dateiname = ''): EwhDatei | { fehler: string } {
+  if (/^\uFEFF?\s*\{/.test(text)) return ewhJsonLesen(text);
   const z = csvZeilen(text);
   if (z.length < 2) return { fehler: 'Die Datei ist leer oder hat nur eine Kopfzeile.' };
   const kopf = z[0];
@@ -155,6 +202,7 @@ export function zuordnen(werte: EwhWert[], schueler: Schueler[]): Zuordnung[] {
 /** Wert für die Zelle im Profil der Klasse. OSZ-Klassen bekommen die Note nach dem Leistungsspiegel (15–13 = 1 … 0 = 6). */
 export function zielZelle(kurs: Pick<Kurs, 'profil'>, w: EwhWert): Zelle | null {
   if (w.np !== null) return { wert: kurs.profil === 'FOS' ? w.np : npZuNote(w.np) };
+  if (w.note != null) return kurs.profil === 'FOS' ? null : { wert: w.note }; // Note ohne Punkte: in FOS-Klassen nicht umrechenbar
   if (w.fehlt) return { status: 'offen' }; // E oder UE klärt L.E.O. mit den Fehlzeiten bzw. die Lehrkraft (E104)
   return null;
 }
@@ -183,14 +231,16 @@ export function vorschau(kurs: Kurs, leistungId: string | null, zuordnung: Zuord
 /** Übernimmt die Vorschau in die Spalte. Neue Spalte, wenn leistungId fehlt. Einzelgewicht und Stern einer Zelle bleiben. */
 export function uebernehmen(
   kurs: Kurs,
-  ziel: { leistungId: string } | { neu: { id: string; name: string; datum?: string } },
+  ziel: { leistungId: string } | { neu: { id: string; name: string; datum?: string; abgabe?: boolean } },
   v: Vorschau[],
   quelle: { titel: string; geholt: string }
 ): { leistung: Leistung; geschrieben: number } {
   let leistung: Leistung;
   if ('leistungId' in ziel) leistung = kurs.leistungen.find((l) => l.id === ziel.leistungId)!;
   else {
-    leistung = { id: ziel.neu.id, name: ziel.neu.name, gruppe: 'klausuren', art: 'Klausur', gewicht: 1, datum: ziel.neu.datum };
+    leistung = ziel.neu.abgabe // Abgaben aus EWH zählen zu den sonstigen Leistungen (E142)
+      ? { id: ziel.neu.id, name: ziel.neu.name, gruppe: 'sl', art: 'Abgabe', gewicht: 1, datum: ziel.neu.datum }
+      : { id: ziel.neu.id, name: ziel.neu.name, gruppe: 'klausuren', art: 'Klausur', gewicht: 1, datum: ziel.neu.datum };
     kurs.leistungen.push(leistung);
   }
   leistung.ewh = quelle;
