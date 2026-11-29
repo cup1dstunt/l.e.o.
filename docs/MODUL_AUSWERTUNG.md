@@ -88,6 +88,15 @@ Noten sieht nur die eigene Lehrkraft (E29). Keine Schulleitungs- oder Fachbereic
   (E104); eine schon geklärte Zelle (E, UE, Note) bleibt. Noch nicht fertig korrigierte Arbeiten werden übersprungen.
   Einzelgewicht und Stern einer Zelle bleiben erhalten. Die Spalte merkt sich „aus EWH, Titel, Datum“.
 
+### 5.1 JSON „Noten für L.E.O.“ mit Abgaben (E142, 29.11.2026)
+
+- EWH schreibt in der Klasse unter Notenübersicht **„Noten für L.E.O.“** eine JSON-Datei je Klasse und Halbjahr (Format `ewh-klausurnoten`
+  Version 2): alle Klausuren und die Abgaben, deren Note die Lehrkraft in EWH freigibt. Die Datei einer einzelnen Klausur (Version 1) geht auch.
+- Ablauf wie oben; gibt es mehrere Leistungen, wählt man sie nacheinander an (Pillen „Abgabe: …“ und Klausuren).
+- **Abgaben** gehen in eine Spalte bei den sonstigen Leistungen (Art „Abgabe“). In EWH bewertet die Lehrkraft eine Abgabe in Notenpunkten oder
+  als Note 1–6; FOS-Klassen übernehmen nur Punkte (eine reine Note wird mit Hinweis übersprungen), OSZ-Klassen auch die Note.
+- Nächster Schritt: Direktabruf statt Datei (A6, Abschnitt 7.1).
+
 ## 6 Stand im Entwurf (ehrlich)
 
 - Gebaut: `app/src/lib/auswertung.ts`, `app/src/lib/ewh.ts`, Reiter `/auswertung/[id]`, Vergleich `/auswertung`,
