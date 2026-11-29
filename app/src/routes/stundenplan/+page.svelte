@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn } from '$lib/module';
   import { app } from '$lib/speicher.svelte';
   import { minuten, WOCHENTAGE, echterPlan } from '$lib/hilfen';
@@ -80,15 +81,15 @@
   const startText = new Date(start.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
 </script>
 
+<Seitenkopf titel="Stundenplan" info="KW {kw} · {tage[0].kurz}–{tage[4].kurz}">
+  {#snippet rechts()}
+    <button class="pille" aria-pressed={ansicht === 'woche'} onclick={() => (ansicht = 'woche')}>Woche</button>
+    <button class="pille" aria-pressed={ansicht === 'tag'} onclick={() => (ansicht = 'tag')}>Tag</button>
+    {#if kalenderAn}<a class="pille nurgross" href="/kalender">Kalender ›</a>{/if}
+  {/snippet}
+</Seitenkopf>
+
 <div class="seite">
-  <div class="zeile wrap kopf">
-    <h1>Stundenplan</h1>
-    <div class="zeile wrap" role="group" aria-label="Ansicht">
-      <button class="pille" aria-pressed={ansicht === 'woche'} onclick={() => (ansicht = 'woche')}>Woche</button>
-      <button class="pille" aria-pressed={ansicht === 'tag'} onclick={() => (ansicht = 'tag')}>Tag</button>
-      {#if kalenderAn}<a class="pille nurgross" href="/kalender">Kalender ›</a>{/if}
-    </div>
-  </div>
 
   {#if start.versetzt && amBezug}
     <p class="hinweisbox klein">Heute ist kein Unterricht mehr. Du siehst den nächsten Unterrichtstag: <b>{startText}</b></p>
@@ -189,7 +190,6 @@
 <style>
   .seite { padding: 24px 32px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   @media (max-width: 720px) { .seite { padding: 16px; } }
-  .kopf { justify-content: space-between; }
   .wrap { flex-wrap: wrap; }
   .tagwahl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 620px; }
   .tagwahl .pille { justify-content: center; padding: 0 6px; }

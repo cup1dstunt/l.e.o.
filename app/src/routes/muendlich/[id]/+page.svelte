@@ -145,7 +145,7 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="muendlich" info="Mündliche Leistungen · {monatsNameLang(monat)}">
     {#snippet rechts()}
-      <label class="feld klein-feld"><span>Monat</span><input type="month" bind:value={monat} /></label>
+      <label class="monatsfeld"><span class="leise">Monat</span><input class="eingabe" type="month" bind:value={monat} /></label>
     {/snippet}
   </KursKopf>
 
@@ -274,7 +274,9 @@
   .seite { padding: 20px 32px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; align-items: flex-end; }
   .einst p { margin: 10px 0 0; }
-  .klein-feld input { min-height: 34px; }
+  /* Monat neben der Beschriftung, damit die Kopfzeile nicht höher wird (E133) */
+  .monatsfeld { display: inline-flex; align-items: center; gap: 8px; }
+  .monatsfeld input { min-height: 36px; padding: 4px 10px; }
   .spalten { display: grid; grid-template-columns: 280px 1fr 260px; gap: 16px; align-items: start; }
   .liste ul { list-style: none; margin: 8px 0; padding: 0; }
   .sz { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px; min-height: 44px; border-radius: var(--leo-r-m); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn, type ModulId } from '$lib/module';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { stundenHeute, datumKurz, datumWt, name, minuten, heuteISO } from '$lib/hilfen';
@@ -123,14 +124,13 @@
   });
 </script>
 
-<header class="kopf">
-  <h1>Heute</h1>
-  <span class="leise">{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}</span>
-  <span class="raum"></span>
+<Seitenkopf titel="Heute" info="{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}">
+  {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
   <button class="pille" onclick={() => (sitzung.suche = true)}>Suchen <b>Strg K</b></button>
   <button class="pille" onclick={() => (sitzung.entsperrt = false)}>Sperren</button>
-</header>
+  {/snippet}
+</Seitenkopf>
 
 <div class="seite">
   {#if !d.kurse.length}
@@ -288,8 +288,6 @@
 <style>
   .leer { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
   .leer p { margin: 0; }
-  .kopf { background: var(--leo-karte); border-bottom: 1px solid var(--leo-linie); padding: 14px 32px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .kopf h1 { font-size: 20px; }
   .seite { padding: 20px 32px 40px; max-width: 1500px; }
   .leiste { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 2px; }
   .stunde { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 18px; text-decoration: none; color: var(--leo-tinte); display: flex; flex-direction: column; gap: 2px; min-height: 72px; }
@@ -330,6 +328,6 @@
   .rot { color: var(--leo-warnung); font-weight: 600; }
   .gold { color: #8a6200; font-weight: 600; }
   .mini2 { margin-left: auto; }
-  @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } .laeuft { grid-row: auto; } .seite { padding: 16px; } .kopf { padding: 12px 16px; } }
+  @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } .laeuft { grid-row: auto; } .seite { padding: 16px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; }
 </style>

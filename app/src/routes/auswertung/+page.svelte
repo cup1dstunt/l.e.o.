@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   // Alle eigenen Klassen nebeneinander (Modul A, A1). Nur die eigenen Klassen, nur auf diesem Gerät (E29).
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
@@ -13,8 +14,11 @@
 
 <svelte:head><title>Auswertung · alle Klassen</title></svelte:head>
 
+<Seitenkopf titel="Alle Klassen" info="Auswertung im Vergleich" zurueck={{ href: '/klassen', text: 'Klassen' }}>
+  {#snippet rechts()}<button class="pille nicht-drucken" onclick={() => window.print()}>Drucken oder als PDF</button>{/snippet}
+</Seitenkopf>
+
 <div class="seite">
-  <div class="zeile"><h1 class="raum">Alle Klassen</h1><button class="pille nicht-drucken" onclick={() => window.print()}>Drucken oder als PDF</button></div>
   <p class="leise">Vorläufige Gesamtnoten, Fehlzeiten und mündliche Leistungen deiner Klassen auf einen Blick. Eine Zeile öffnet die Auswertung der Klasse.</p>
   {#if !istAn(d.einstellungen, 'statistik')}
     <p class="karte">Das Modul Auswertung ist ausgeschaltet. Einschalten unter <a href="/mehr">Mehr › Module</a>.</p>

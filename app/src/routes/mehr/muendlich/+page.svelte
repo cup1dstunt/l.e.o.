@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   // Mündliche Leistungen einrichten (E110): eigene Textbausteine mit Kriterium, eigene Kriterienraster je Fach.
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { BAUSTEINE, STUFEN, bausteineVon } from '$lib/bausteine';
@@ -148,9 +149,9 @@
 
 <svelte:head><title>Mündliche Leistungen einrichten</title></svelte:head>
 
+<Seitenkopf titel="Mündliche Leistungen einrichten" info="Textbausteine und Raster" zurueck={{ href: '/mehr', text: 'Mehr' }} />
+
 <div class="seite">
-  <a class="klein leise" href="/mehr">← Mehr</a>
-  <h1>Mündliche Leistungen einrichten</h1>
 
   <section class="karte">
     <div class="zeile"><h2 class="raum">Textbausteine</h2>{#if d.einstellungen.bausteine}<button class="knopf leise" onclick={startsatz}>Startsatz wiederherstellen</button>{/if}</div>

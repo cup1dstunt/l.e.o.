@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   // Import-Modul (V20, docs/MODUL_IMPORT.md): Klassen und Noten aus der UPZ oder einer eigenen Excel-Tabelle.
   // Ablauf ohne Dialog, alles auf einer Seite: Datei → Wohin → Spalten → Schüler → Vorschau → übernehmen (mit Rückgängig).
   // Die Datei bleibt im Gerät. Nichts Bestehendes wird überschrieben, solange es nicht ausdrücklich eingeschaltet ist.
@@ -170,8 +171,9 @@
 
 <svelte:head><title>Import · L.E.O.</title></svelte:head>
 
+<Seitenkopf titel="Klassen und Noten übernehmen" info="UPZ, eigenes Excel oder iDoceo" zurueck={{ href: '/klassen', text: 'Klassen' }} />
+
 <div class="seite">
-  <div class="zeile"><h1 class="raum">Klassen und Noten übernehmen</h1><a class="knopf leise" href="/klassen">Zurück zu Klassen</a></div>
 
   {#if !istAn(d.einstellungen, 'import')}
     <p class="karte">Der Import ist ausgeschaltet. Einschalten unter <a href="/mehr#module">Mehr › Module</a>.</p>
