@@ -90,7 +90,7 @@
     if (v) d.verspaetungen.splice(d.verspaetungen.indexOf(v), 1);
     speichern();
   }
-  let verspaetung = $state<{ s: Schueler; zeit: string } | null>(null);
+  let verspaetung = $state<{ s: Schueler; zeit: string; zurueck?: boolean } | null>(null);
   function anwesenheitKlick(s: Schueler) {
     if (fehlt(s.id)) verspaetung = { s, zeit: nachgetragen ? vorschlaege[0].zeit : hhmm() }; // zweiter Klick: Verspätung anbieten
     else if (zuSpaet(s.id)) verspaetung = { s, zeit: zuSpaet(s.id)!.ankunft };
@@ -123,7 +123,19 @@
     d.verspaetungen.push({ id: neueId(), kursId: kurs.id, schuelerId: s.id, datum: heute, ankunft: zeit, minuten: min });
     speichern();
     zeige(`${kurzname(s)}: ${min} min verspätet`);
+    verspaetungZu();
+  }
+  /** Verspätungsfenster schließen; kam es aus der Karte „Mündlich“, geht es dorthin zurück. */
+  function verspaetungZu() {
+    if (verspaetung?.zurueck) fenster = { s: verspaetung.s };
     verspaetung = null;
+  }
+  /** „verspätet …“ in der Karte „Mündlich“: öffnet dasselbe Fenster wie in der Live-Stunde (Zeitvorschlag oder eigene Zeit).
+   *  Der Schüler wird vor dem Schließen der Karte übernommen, sonst ist er danach nicht mehr lesbar (Fehler bis 29.11.). */
+  function verspaetungAusKarte(s: Schueler) {
+    const v = zuSpaet(s.id);
+    verspaetung = { s, zeit: v?.ankunft ?? (nachgetragen ? vorschlaege[0].zeit : hhmm()), zurueck: true };
+    fenster = null;
   }
 
   // Fenster mit Textbausteinen und Kommentar
@@ -153,7 +165,16 @@
   const bausteineSortiert = $derived(
     fensterEintrag ? [...bausteine].sort((a, b) => Math.abs(a.stufe - fensterEintrag.stufe) - Math.abs(b.stufe - fensterEintrag.stufe)) : bausteine
   );
-  const chipArt = (t: string) => { const s = bausteinStufe(t, bausteine) ?? 3; return s <= 2 ? 'pos' : s >= 4 ? 'neg' : 'neu'; };
+  const chipArt = (t: string) => `s${bausteinStufe(t, bausteine) ?? 3}`; // eigene Farbe je Stufe (E131)
+  /** Bausteine nach Smiley-Stufe gruppiert, die gewählte Stufe zuerst, dann die nächstliegenden (E131). */
+  const bausteinGruppen = $derived.by(() => {
+    const gruppen: { stufe: Stufe; liste: typeof bausteine }[] = [];
+    for (const b of bausteineSortiert) {
+      const g = gruppen.find((x) => x.stufe === b.stufe);
+      if (g) g.liste.push(b); else gruppen.push({ stufe: b.stufe, liste: [b] });
+    }
+    return gruppen;
+  });
 
   // Zufall und Gruppen (P5–P8, E109) als eigener Baustein
   let gewaehltId = $state<string | undefined>();
@@ -440,7 +461,7 @@
   </div>
 
   {#if verspaetung}
-    <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (verspaetung = null)}>
+    <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && verspaetungZu()}>
       <div class="schweben dialog klein-dlg" role="dialog" aria-modal="true" aria-label="Verspätung">
         <h2>{name(verspaetung.s)} kommt später</h2>
         <p class="klein leise">Ankunft antippen oder eigene Zeit eingeben. Stundenbeginn {slot.beginn}. Verspätungen zählen nicht zu den Fehlzeiten.</p>
@@ -453,8 +474,8 @@
           <span class="leise">= {Math.max(0, minuten(verspaetung.zeit || '00:00') - minuten(slot.beginn))} min</span>
         </div>
         <div class="zeile ende wrap">
-          <button class="knopf leise" onclick={() => { if (verspaetung) fehltSetzen(verspaetung.s); verspaetung = null; }}>Fehlt doch</button>
-          <button class="knopf leise" onclick={() => { if (verspaetung) daSetzen(verspaetung.s); verspaetung = null; }}>Pünktlich da</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) fehltSetzen(verspaetung.s); verspaetungZu(); }}>Fehlt doch</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) daSetzen(verspaetung.s); verspaetungZu(); }}>Pünktlich da</button>
           <button class="knopf haupt" onclick={verspaetungSpeichern}>Verspätung speichern</button>
         </div>
       </div>
@@ -471,7 +492,7 @@
         <div class="anwzeile">
           <button class="pille" aria-pressed={!f && !v} onclick={() => daSetzen(s)}>anwesend</button>
           <button class="pille" aria-pressed={!!f} onclick={() => fehltSetzen(s)}>fehlt</button>
-          <button class="pille" aria-pressed={!!v} onclick={() => { fenster = null; verspaetung = { s, zeit: v?.ankunft ?? hhmm() }; }}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
+          <button class="pille" aria-pressed={!!v} onclick={() => verspaetungAusKarte(s)}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
         </div>
         {#if spaetMonat(s.id).anzahl}<p class="klein spaethinweis">Verspätungen im Monat: {verspaetungText(spaetMonat(s.id))}</p>{/if}
         {#if !f}
@@ -485,9 +506,16 @@
           </div>
           {#if fensterEintrag}
             <p class="klein leise">Textbausteine (optional, mehrere möglich)</p>
-            <div class="chips">
-              {#each bausteineSortiert as b}
-                <button class="chip {chipArt(b.text)}" aria-pressed={fensterEintrag.bausteine.includes(b.text)} onclick={() => baustein(b.text)}>{b.text}</button>
+            <div class="bgruppen">
+              {#each bausteinGruppen as g (g.stufe)}
+                <div class="bgruppe" role="group" aria-label="Bausteine {STUFEN[g.stufe - 1].name}">
+                  <span class="bstufe" title={STUFEN[g.stufe - 1].name}><Smiley stufe={g.stufe} groesse={22} /></span>
+                  <div class="chips">
+                    {#each g.liste as b}
+                      <button class="chip {chipArt(b.text)}" aria-pressed={fensterEintrag.bausteine.includes(b.text)} onclick={() => baustein(b.text)}>{b.text}</button>
+                    {/each}
+                  </div>
+                </div>
               {/each}
             </div>
             <label class="feld"><span>Eigener Kommentar (nur dieser Eintrag)</span>
@@ -573,6 +601,10 @@
   .grosse { display: flex; gap: 8px; flex-wrap: wrap; }
   .sm.gross { padding: 4px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bgruppen { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .bgruppe { display: flex; gap: 8px; align-items: flex-start; }
+  .bgruppe .chips { margin-bottom: 0; flex: 1; }
+  .bstufe { display: grid; place-items: center; min-height: 34px; flex: none; }
   .chip { cursor: pointer; }
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }

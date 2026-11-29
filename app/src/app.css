@@ -56,9 +56,14 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .warn { color: var(--leo-warnung); }
 .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-karte); }
 .chips, .chipzeile { align-items: flex-start; }
-.chip.pos { background: var(--leo-mit-2); border-color: transparent; color: #1d2125; }
-.chip.neg { background: var(--leo-mit-5); border-color: transparent; color: #1d2125; }
-.chip.neu { background: var(--leo-mit-3); border-color: transparent; color: #1d2125; }
+/* Textbausteine je Smiley-Stufe (E131): heller Grund der Stufe, kräftiger Streifen links (Verlaufston E88),
+   damit „sehr gut“ und „gut“ klar zu unterscheiden sind. Die Stufe steht zusätzlich als kleines Smiley davor. */
+.chip.s1, .chip.s2, .chip.s3, .chip.s4, .chip.s5 { border-color: transparent; color: #1d2125; padding-left: 14px; }
+.chip.s1 { background: var(--leo-mit-1); box-shadow: inset 5px 0 0 var(--leo-mitv-1); }
+.chip.s2 { background: var(--leo-mit-2); box-shadow: inset 5px 0 0 var(--leo-mitv-2); }
+.chip.s3 { background: var(--leo-mit-3); box-shadow: inset 5px 0 0 var(--leo-mitv-3); }
+.chip.s4 { background: var(--leo-mit-4); box-shadow: inset 5px 0 0 var(--leo-mitv-4); }
+.chip.s5 { background: var(--leo-mit-5); box-shadow: inset 5px 0 0 var(--leo-mitv-5); }
 .chip[aria-pressed='true'] { outline: 2px solid var(--leo-akzent); outline-offset: 0; }
 .schweben { background: var(--leo-karte); border-radius: var(--leo-r-xl); box-shadow: var(--leo-schatten-dialog); border: 1px solid var(--leo-linie); }
 .hintergrund { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 40; display: grid; place-items: center; padding: 16px; }
