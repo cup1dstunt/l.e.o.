@@ -70,6 +70,7 @@ export function statusWechsel(vorher: Record<string, Fehlzeit['status']>, nachhe
 export function meldung(v: Vorher, e: Ergebnis, nachher?: Fehlzeit[]): string {
   const teile: string[] = [];
   if (e.kurseNeu) teile.push(e.kurseNeu === 1 ? '1 neue Klasse' : `${e.kurseNeu} neue Klassen`);
+  if (e.wiedergefunden) teile.push(e.wiedergefunden === 1 ? '1 Klasse nach Änderung in WebUntis weitergeführt' : `${e.wiedergefunden} Klassen nach Änderung in WebUntis weitergeführt`);
   if (e.schuelerNeu) teile.push(e.schuelerNeu === 1 ? '1 neuer Schüler' : `${e.schuelerNeu} neue Schüler`);
   if (e.umgezogen) teile.push(e.umgezogen === 1 ? '1 Schüler aus falscher Klasse genommen' : `${e.umgezogen} Schüler aus falscher Klasse genommen`);
   if (e.aufgeraeumt) teile.push(e.aufgeraeumt === 1 ? '1 Schüler nicht mehr zugeordnet' : `${e.aufgeraeumt} Schüler nicht mehr zugeordnet`);

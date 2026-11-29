@@ -6,7 +6,7 @@ import { deflateRawSync } from 'node:zlib';
 import { xlsxLesen, csvAlsBlatt, mappeAusDatei, excelDatum, spaltenName, type Mappe } from '../src/lib/xlsx.ts';
 import {
   paketAus, upzLesen, istUpz, umrechnen, prozentZuNp, prozentZuNote, noteZuNp, wertLesen, titelDeuten, skalaSchaetzen,
-  schuelerZuordnen, spalteVorschlag, vorschau, anwenden, kursAnlegen, kursVorschlag, tabelleLesen
+  schuelerZuordnen, spalteVorschlag, vorschau, anwenden, kursAnlegen, kursVorschlag, tabelleLesen, importZuruecknehmen
 } from '../src/lib/import.ts';
 
 let ok = 0;
@@ -270,6 +270,32 @@ anwenden([], k4, { ...pC, gewichte: { mitarbeit: 1, sl: 1 } }, ['+', '+', '+'], 
 gleich('Gewichte normiert', [k4.gewichte.mitarbeit, k4.gewichte.sl], [0.5, 0.5]);
 gleich('Gesamt nicht übernommen', k4.leistungen.some((l) => l.name === 'Gesamt'), false);
 gleich('Monatsnote mit Monat', k4.leistungen.find((l) => l.name === 'Okt')?.monat, '2026-10');
+
+// R9: Rückgängig nimmt nur die betroffene Klasse und die neu angelegten Schüler zurück
+{
+  const andere = kursAnlegen('k9', { name: 'Andere', fach: 'x', klasse: 'y', profil: 'OSZ' });
+  const kr = structuredClone(kurs);
+  const dr: any = { kurse: [kr, andere], schueler: structuredClone(schueler), stundenplan: [] };
+  const vorher = { kursId: kr.id, kurs: JSON.stringify(kr), angelegt: [] as string[] };
+  const ref = dr.kurse[0];
+  anwenden(dr.schueler, kr, pU, ziele, v, { ueberschreiben: true, gewichte: false, neueId: () => { const id = 'r' + n++; vorher.angelegt.push(id); return id; }, heute: '2026-11-27' });
+  // Inzwischen (z. B. WebUntis-Abgleich): andere Klasse bekommt einen Schüler und eine Note
+  andere.schueler.push('w1'); dr.schueler.push({ id: 'w1', vorname: 'W', nachname: 'W', geburt: '', geschlecht: 'd', mailDienst: '' });
+  andere.zellen['x:w1'] = { wert: 9 };
+  importZuruecknehmen(dr, vorher);
+  gleich('R9 Klasse wie vorher', JSON.stringify(dr.kurse[0]), JSON.stringify(kurs));
+  gleich('R9 gleiches Objekt', dr.kurse[0] === ref, true);
+  gleich('R9 neuer Schüler weg, andere bleiben', dr.schueler.map((s: any) => s.id), [...schueler.map((s) => s.id), 'w1']);
+  gleich('R9 andere Klasse unberührt', [andere.schueler, andere.zellen['x:w1']?.wert], [['w1'], 9]);
+  // Neu angelegte Klasse: wird ganz entfernt
+  const kn = kursAnlegen('kn', { name: 'Neu', fach: 'x', klasse: 'z', profil: 'FOS' });
+  const dn: any = { kurse: [andere, kn], schueler: [], stundenplan: [{ kursId: 'kn', tag: 1, beginn: '08:00', ende: '09:30' }] };
+  const vn = { kursId: 'kn', kurs: null, angelegt: [] as string[] };
+  anwenden(dn.schueler, kn, { ...pC, gewichte: { mitarbeit: 1, sl: 1 } }, ['+', '+', '+'], vorschau(null, pC, ['+', '+', '+'], {}, 'FOS'), { ueberschreiben: false, gewichte: true, neueId: () => { const id = 's' + n++; vn.angelegt.push(id); return id; }, heute: '2026-11-27' });
+  gleich('R9 drei neu', dn.schueler.length, 3);
+  importZuruecknehmen(dn, vn);
+  gleich('R9 neue Klasse weg', [dn.kurse.map((k: any) => k.id), dn.schueler.length, dn.stundenplan.length], [['k9'], 0, 0]);
+}
 
 console.log(`import: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

@@ -13,7 +13,7 @@
   import { mappeAusDatei, type Mappe } from '$lib/xlsx';
   import {
     paketAus, blattVorschlag, kursVorschlag, schuelerZuordnen, spalteVorschlag, vorschau, anwenden, kursAnlegen, zellText,
-    type Paket, type Skala
+    importZuruecknehmen, type ImportVorher, type Paket, type Skala
   } from '$lib/import';
   import type { Gruppe, Kurs, Profil } from '$lib/typen';
 
@@ -139,7 +139,6 @@
 
   function los() {
     if (!p) return;
-    const vorher = { schueler: JSON.stringify(d.schueler), kurse: JSON.stringify(d.kurse) };
     let k = kurs;
     const neuAngelegt = !k;
     if (!k) {
@@ -147,7 +146,10 @@
       d.kurse.push(k);
       k = d.kurse[d.kurse.length - 1];
     }
-    const r = anwenden(d.schueler, k, $state.snapshot(p) as Paket, ziele, $state.snapshot(v) as typeof v, { ueberschreiben, gewichte, neueId, heute: heuteISO() });
+    // Rückgängig betrifft nur diese Klasse und die hier neu angelegten Schüler (R9)
+    const vorher: ImportVorher = { kursId: k.id, kurs: neuAngelegt ? null : JSON.stringify($state.snapshot(k)), angelegt: [] };
+    const merkeId = () => { const id = neueId(); vorher.angelegt.push(id); return id; };
+    const r = anwenden(d.schueler, k, $state.snapshot(p) as Paket, ziele, $state.snapshot(v) as typeof v, { ueberschreiben, gewichte, neueId: merkeId, heute: heuteISO() });
     if (neuAngelegt) verteilen(k.sitzplan, [...k.schueler]);
     speichern();
     const teile = [
@@ -156,9 +158,9 @@
       r.schuelerNeu ? `${r.schuelerNeu} Schüler neu` : ''
     ].filter(Boolean);
     zeige(`Übernommen: ${teile.join(', ') || 'nichts Neues'}${r.uebersprungen ? `. ${r.uebersprungen} abweichende Werte behalten` : ''}`, () => {
-      d.schueler = JSON.parse(vorher.schueler);
-      d.kurse = JSON.parse(vorher.kurse);
+      importZuruecknehmen(d, vorher);
       speichern();
+      if (neuAngelegt) goto('/klassen');
     });
     goto(`/kurs/${k.id}`);
   }

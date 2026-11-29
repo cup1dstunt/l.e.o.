@@ -303,5 +303,48 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('stabil beim nächsten Abgleich', dd.kurse.length, n);
 }
 
+// R6: Zusammengelegte Stunde wird in WebUntis wieder getrennt. Die alte Klasse (mit Noten) gehört zur ersten Klasse,
+// der zweite Teil ist neu. Umgekehrt: Eine einzelne Klasse wird mit einer anderen zusammengelegt.
+{
+  const dd = beispielDaten(new Date('2026-11-18T10:00'));
+  const b = { kuerzel: 'Abc', von: '2026-08-24', bis: '2027-01-29', stunden: [], fehlzeiten: [], verspaetungen: [], ausfaelle: [], stammdaten: [],
+    schueler: [{ untisId: 1, vorname: 'A', nachname: 'A', geschlecht: 'w' }, { untisId: 2, vorname: 'B', nachname: 'B', geschlecht: 'm' }] } as any;
+  const zus = { klasseId: 5, klassen: [5, 7], fachId: 12, name: 'KA 25-1, FOS 26-2 WiSo', fach: 'WiSo', klasse: 'KA 25-1, FOS 26-2', raum: '', gehalten: 1, anzahl: 5, schueler: new Set([1, 2]) };
+  uebernehmen(dd, { ...b, kurse: [zus] }, { beispielEntfernen: true, benutzer: 'x', schule: 'x' });
+  const alt = dd.kurse.find((k) => k.untis)!;
+  alt.zellen['k:u1'] = { wert: 4 };
+  const e = uebernehmen(dd, { ...b, kurse: [
+    { klasseId: 7, fachId: 12, name: 'FOS 26-2 WiSo', fach: 'WiSo', klasse: 'FOS 26-2', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([2]) },
+    { klasseId: 5, fachId: 12, name: 'KA 25-1 WiSo', fach: 'WiSo', klasse: 'KA 25-1', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([1]) }] }, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
+  gleich('R6 getrennt: alte Klasse weitergeführt', [e.wiedergefunden, e.kurseNeu], [1, 1]);
+  gleich('R6 getrennt: Noten in der KA-Klasse', [alt.untis, alt.klasse, alt.name, alt.zellen['k:u1']?.wert], [{ klasseId: 5, fachId: 12 }, 'KA 25-1', 'KA 25-1 WiSo', 4]);
+  gleich('R6 getrennt: zwei Klassen', dd.kurse.filter((k) => k.untis).length, 2);
+  const e2 = uebernehmen(dd, { ...b, kurse: [
+    { klasseId: 7, fachId: 12, name: 'FOS 26-2 WiSo', fach: 'WiSo', klasse: 'FOS 26-2', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([2]) },
+    { klasseId: 5, fachId: 12, name: 'KA 25-1 WiSo', fach: 'WiSo', klasse: 'KA 25-1', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([1]) }] }, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
+  gleich('R6 stabil', [e2.wiedergefunden, e2.kurseNeu, dd.kurse.filter((k) => k.untis).length], [0, 0, 2]);
+  // Eigener Name bleibt, und ein anderer Teil mit derselben ersten Klasse wird wieder zusammengelegt
+  alt.name = 'Meine KA';
+  const e3 = uebernehmen(dd, { ...b, kurse: [
+    { klasseId: 7, fachId: 12, name: 'FOS 26-2 WiSo', fach: 'WiSo', klasse: 'FOS 26-2', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([2]) },
+    { klasseId: 5, klassen: [5, 9], fachId: 12, name: 'KA 25-1, KA 25-2 WiSo', fach: 'WiSo', klasse: 'KA 25-1, KA 25-2', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([1]) }] }, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
+  gleich('R6 zusammengelegt: weitergeführt', [e3.wiedergefunden, e3.kurseNeu, alt.name, alt.untis?.klassen], [1, 0, 'Meine KA', [5, 9]]);
+}
+
+// R7: Eigener Stundenplan-Eintrag am selben Platz wie eine WebUntis-Stunde weicht sofort, nicht erst beim nächsten Laden
+{
+  const dd = beispielDaten(new Date('2026-11-18T10:00'));
+  const b = { kuerzel: 'Abc', von: '2026-08-24', bis: '2027-01-29', fehlzeiten: [], verspaetungen: [], ausfaelle: [], stammdaten: [],
+    schueler: [{ untisId: 1, vorname: 'A', nachname: 'A', geschlecht: 'w' }],
+    kurse: [{ klasseId: 5, fachId: 12, name: 'KA WiSo', fach: 'WiSo', klasse: 'KA 25-1', raum: '', gehalten: 1, anzahl: 3, schueler: new Set([1]) }] } as any;
+  uebernehmen(dd, { ...b, stunden: [] }, { beispielEntfernen: true, benutzer: 'x', schule: 'x' });
+  const kursId = dd.kurse.find((k) => k.untis)!.id;
+  dd.stundenplan.push({ kursId, tag: 2, beginn: '08:00', ende: '09:30' }, { kursId, tag: 3, beginn: '10:00', ende: '11:30' });
+  uebernehmen(dd, { ...b, stunden: [{ key: '5-12', tag: 2, beginn: '08:00', ende: '09:30' }, { key: '5-12', tag: 2, beginn: '08:00', ende: '09:30' }] }, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
+  const plan = dd.stundenplan.filter((s) => s.kursId === kursId).map((s) => `${s.tag} ${s.beginn} ${s.quelle ?? 'eigen'}`);
+  gleich('R7 ein Eintrag je Platz', plan, ['3 10:00 eigen', '2 08:00 untis']);
+  gleich('R7 gespeichert wie angezeigt', zerlegen(dd).get('stundenplan')!.size, dd.stundenplan.length);
+}
+
 console.log(`${ok} Übernahme-Prüfungen bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

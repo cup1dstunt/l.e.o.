@@ -119,7 +119,18 @@ export const app = $state<{ d: Daten | null; gespeichert: boolean; fehler: strin
   d: null, gespeichert: true, fehler: '', bereit: false, verschluesselt: false
 });
 /** Abgleich-Zustand für die Oberfläche (F4). */
-export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '' });
+export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true });
+
+/** Noch nicht gesendete Änderungen neu zählen (Speicherstand, P2). */
+async function wartenZaehlen() {
+  try { abgleich.warten = verbindung ? (await alle<Ausgang>('ausgang')).length : 0; } catch { /* Anzeige, nicht kritisch */ }
+}
+/** Netz kommt und geht (Speicherstand, P2). Kommt es wieder, gleich abgleichen. */
+export function netzMelden(online: boolean) {
+  const vorher = abgleich.online;
+  abgleich.online = online;
+  if (online && !vorher) abgleichPlanen(500);
+}
 /** Kann dieser Browser verschlüsseln? Über http://IP nicht, über HTTPS und localhost ja. */
 export const kannVerschluesseln = () => tresorFn.verfuegbar();
 
@@ -182,7 +193,7 @@ async function jetztSpeichern() {
     await schreiben($state.snapshot(app.d) as Daten);
     app.gespeichert = true;
     app.fehler = '';
-    if (verbindung) abgleichPlanen(3000);
+    if (verbindung) { await wartenZaehlen(); abgleichPlanen(3000); }
   } catch (e) {
     app.fehler = 'Speichern fehlgeschlagen: ' + (e as Error).message;
   }
@@ -567,13 +578,27 @@ async function abgleichJetzt() {
     abgleich.fehler = abgelaufen ? 'Anmeldung beim Server abgelaufen, bitte unter Mehr › Abgleich neu verbinden.' : (e as Error).message;
     if (!abgelaufen) abgleichPlanen(60_000);
   } finally {
+    await wartenZaehlen();
     abgleich.laeuft = false;
   }
 }
 
-/** Datensätze vom Server einarbeiten: in IndexedDB schreiben und in app.d einspielen. */
+/**
+ * Datensätze vom Server einarbeiten: in IndexedDB schreiben und in app.d einspielen.
+ * R8: Wird währenddessen getippt, liegt die Eingabe erst im Speicher und noch nicht in IndexedDB. Deshalb vorher alles
+ * sichern und neu entscheiden, wenn in der Zwischenzeit wieder etwas ungesichert ist (eine Klasse wird dann zellweise
+ * gemischt statt überschrieben). Was trotzdem in letzter Millisekunde getippt wurde, bleibt im Speicher stehen.
+ */
 async function eingang(saetze: FernSatz[], k: Datenschluessel) {
   if (!saetze.length) return;
+  for (let versuch = 0; ; versuch++) {
+    await fertigSpeichern();
+    if (await eingangVersuch(saetze, k, versuch < 3)) return;
+  }
+}
+
+/** Ein Durchgang. Gibt false zurück, wenn neu entschieden werden muss, weil inzwischen etwas ungesichert ist. */
+async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErlaubt: boolean): Promise<boolean> {
   const lokal = new Map<string, GeheimSatz>();
   for (const art of ARTEN) for (const x of await alle<GeheimSatz>(art)) lokal.set(`${art}|${x.id}`, x);
   const aus = new Map((await alle<Ausgang>('ausgang')).map((x) => [x.key, x]));
@@ -609,12 +634,23 @@ async function eingang(saetze: FernSatz[], k: Datenschluessel) {
     ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz }); // neue Basis: der Stand vom Server
     ins.push({ art, id: f.id, satz: neu });
   }
+  if (nochmalErlaubt && zeitgeber !== undefined) return false; // inzwischen getippt: erst sichern, dann neu entscheiden
   await vorgang([...ARTEN, 'ausgang'], (t) => {
     for (const x of schreibe) x.satz ? t.objectStore(x.art).put(x.satz) : t.objectStore(x.art).delete(x.id);
     for (const key of ausWeg) t.objectStore('ausgang').delete(key);
     for (const x of ausNeu) t.objectStore('ausgang').put(x);
   });
-  if (app.d) for (const x of ins) imSpeicherEinspielen(x.art, x.id, x.satz);
+  if (app.d) for (const x of ins) if (!ungesichert(x.art, x.id)) imSpeicherEinspielen(x.art, x.id, x.satz);
+  return true;
+}
+
+/** Hat dieser Datensatz im Speicher eine Änderung, die noch nicht geschrieben ist? Dann bleibt sie stehen (R8). */
+function ungesichert(art: Art, id: string): boolean {
+  if (zeitgeber === undefined || !app.d) return false;
+  const liste = art === 'einstellungen' ? [app.d.einstellungen] : ((app.d as any)[art] as any[]);
+  const x = liste.find((y) => satzSchluessel(art, y) === id);
+  const alt = zuletzt.get(art)?.get(id);
+  return !!x && alt !== undefined && JSON.stringify($state.snapshot(x)) !== alt;
 }
 
 /** Einen Datensatz in app.d ersetzen, ohne das Objekt auszutauschen (Seiten halten Verweise darauf). */
@@ -813,6 +849,7 @@ export async function trennen() {
   verbindung = undefined;
   abgleich.verbunden = false;
   abgleich.fehler = '';
+  abgleich.warten = 0;
   clearTimeout(abgleichZeit);
   if (v) rufen('abmelden', { token: v.token, body: {} }).catch(() => { /* offline: schadet nicht */ });
   await vorgang(['tresor', 'ausgang'], (t) => { t.objectStore('tresor').delete('abgleich'); t.objectStore('ausgang').clear(); });
