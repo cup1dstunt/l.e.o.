@@ -1,17 +1,71 @@
 <script lang="ts">
-  // Sitzplan-Editor (E86): Erst den Raum aufbauen (leeres Feld antippen = Platz, freien Platz antippen = wieder leer),
-  // dann setzen: Schüler ziehen oder antippen und Platz antippen. Niemand wird automatisch gesetzt (30.11.2026).
+  // Sitzplan-Editor (E86, E145, E146): Erst den Raum aufbauen (leeres Feld antippen = Platz, freien Platz antippen = wieder
+  // leer, Gang-Schalter zwischen Spalten und Reihen, Raumkanten für Fenster und Tür), dann setzen: Schüler ziehen oder
+  // antippen und Platz antippen. Niemand wird automatisch gesetzt. Je Raum eine eigene Sitzordnung; der Aufbau eines
+  // Raums gilt für alle Klassen in diesem Raum.
   // Ziehen läuft über Pointer-Events statt HTML-Drag-and-Drop: Das ließ sich auf dem iPad nicht ablegen.
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, kurznameIn, name } from '$lib/hilfen';
-  import { VORLAGEN, ausVorlage, ausEigener, alsVorlage, verteilen, lehrersicht, spaltenVorlage, setzen, feldUmschalten, aufstellungWechseln } from '$lib/sitzplan';
+  import { VORLAGEN, ausVorlage, ausEigener, alsVorlage, verteilen, setzen, feldUmschalten, aufstellungWechseln, rasterLage, gangUmschalten,
+    kanteUmschalten, groesseAendern, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum } from '$lib/sitzplan';
+  import type { Kante, Sitzplan } from '$lib/typen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
-  const sp = $derived(kurs.sitzplan);
+  const plaene = $derived(alleSitzplaene(kurs));
+  // Startraum: aus der Live-Stunde (?raum=…), sonst der Hauptplan
+  const startRaum = page.url.searchParams.get('raum') ?? '';
+  let wahl = $state(Math.max(0, alleSitzplaene(d.kurse.find((k) => k.id === page.params.id)!).findIndex((p) => gleicherRaum(p.raum, startRaum))));
+  const sp = $derived(plaene[Math.min(wahl, plaene.length - 1)]);
+  const lage = $derived(rasterLage(sp, { min: 48, leer: 'minmax(36px, 0.6fr)', marken: true }));
+
+  /** Ganzen Sitzplan-Stand merken (alle Klassen, Räume), für Rückgängig nach Änderungen am Raum */
+  function standMerken() {
+    const kurse = d.kurse.map((k) => ({ k, sitzplan: $state.snapshot(k.sitzplan), sitzplaene: $state.snapshot(k.sitzplaene) }));
+    const raeume = $state.snapshot(d.einstellungen.raeume);
+    return () => {
+      for (const x of kurse) { x.k.sitzplan = x.sitzplan as Sitzplan; if (x.sitzplaene) x.k.sitzplaene = x.sitzplaene as Sitzplan[]; else delete x.k.sitzplaene; }
+      if (raeume) d.einstellungen.raeume = raeume; else delete d.einstellungen.raeume;
+      speichern();
+    };
+  }
+  /** Nach jeder Änderung am Aufbau: Raum für alle Klassen übernehmen und speichern. */
+  function aufbauGeaendert(zurueck?: () => void) {
+    const weg = raumSpeichern(d, sp);
+    speichern();
+    if (weg) zeige(`Raum ${sp.raum} geändert: ${weg} Schüler in anderen Klassen ohne Platz`, zurueck);
+  }
+  function ersetzen(neu: Sitzplan) {
+    const i = Math.min(wahl, plaene.length - 1);
+    if (i === 0) kurs.sitzplan = neu;
+    else kurs.sitzplaene![i - 1] = neu;
+  }
+
+  // ---------- Räume ----------
+  const raumVorschlaege = $derived([...new Set([kurs.raum, ...d.stundenplan.filter((s) => s.kursId === kurs.id).map((s) => s.raum ?? ''), ...(d.einstellungen.raeume ?? []).map((r) => r.name)]
+    .filter((r): r is string => !!r && !plaene.some((p) => gleicherRaum(p.raum, r))))]);
+  let neuerRaum = $state<string | null>(null);
+  function raumAnlegen() {
+    const n = neuerRaum?.trim();
+    if (!n) return;
+    const zurueck = standMerken();
+    const plan = raumZuordnen(d, kurs, n);
+    wahl = alleSitzplaene(kurs).indexOf(plan);
+    speichern();
+    neuerRaum = null;
+    zeige(`Raum ${plan.raum}: Aufbau gilt für alle Klassen in diesem Raum`, zurueck);
+  }
+  function raumWeg() {
+    const zurueck = standMerken();
+    const name = sp.raum;
+    raumEntfernen(kurs, sp);
+    wahl = 0;
+    speichern();
+    zeige(`Sitzordnung für ${name} entfernt`, zurueck);
+  }
   const liste = $derived(schuelerVon(d, kurs));
   const kurzname = $derived(kurznameIn(liste)); // eindeutig bei gleichen Namen (B4)
   const platzVon = (sid: string) => Object.entries(sp.belegung).find(([, v]) => v === sid)?.[0];
@@ -19,15 +73,27 @@
   let gewaehlt = $state<string | null>(null); // Schüler-ID zum Setzen per Antippen
 
   function ablegen(sid: string, ziel: number) {
+    const neuerTisch = !sp.tische[ziel];
     setzen(sp, sid, ziel);
-    speichern();
+    if (neuerTisch) aufbauGeaendert();
+    else speichern();
   }
   function platzKlick(i: number) {
     if (gezogen) return;
     if (gewaehlt) { ablegen(gewaehlt, i); gewaehlt = null; return; }
     if (sp.belegung[i]) { gewaehlt = sp.belegung[i]; return; }
     feldUmschalten(sp, i);
-    speichern();
+    aufbauGeaendert();
+  }
+  function gang(art: 'spalte' | 'reihe', g: number) {
+    gangUmschalten(sp, art, g);
+    aufbauGeaendert();
+  }
+  const KANTE_TEXT = { fenster: 'Fenster', tuer: 'Tür' } as const;
+  const KANTEN: Kante[] = ['hinten', 'links', 'rechts'];
+  function kante(k: Kante) {
+    kanteUmschalten(sp, k);
+    aufbauGeaendert();
   }
   function entfernen(sid: string) {
     const p = platzVon(sid);
@@ -108,11 +174,13 @@
   const eigene = $derived(d.einstellungen.eigeneVorlagen ?? []);
   const vorlagenName = (id: string) => eigene.find((v) => v.id === id)?.name ?? VORLAGEN.find((v) => v.id === id)?.name;
   function vorlage(id: string) {
-    const alt = JSON.parse(JSON.stringify(kurs.sitzplan));
+    const zurueck = standMerken();
     const ev = eigene.find((v) => v.id === id);
-    kurs.sitzplan = aufstellungWechseln(alt, ev ? ausEigener(ev) : ausVorlage(id));
+    const neu = aufstellungWechseln($state.snapshot(sp) as Sitzplan, ev ? ausEigener(ev) : ausVorlage(id));
+    ersetzen(neu);
+    const weg = raumSpeichern(d, plaene[Math.min(wahl, plaene.length - 1)]);
     speichern();
-    zeige(`Vorlage „${vorlagenName(id)}“`, () => { kurs.sitzplan = alt; speichern(); });
+    zeige(`Vorlage „${vorlagenName(id)}“${weg ? `, ${weg} Schüler in anderen Klassen ohne Platz` : ''}`, zurueck);
   }
   // Eigene Vorlagen (E86): aktuelle Tische unter einem Namen merken, ohne Dialog direkt in der Werkzeugleiste
   let neuerName = $state<string | null>(null);
@@ -143,18 +211,8 @@
     zeige(art === 'abc' ? 'Alphabetisch gesetzt' : art === 'zufall' ? 'Zufällig gesetzt' : 'Alle vom Platz genommen', () => { sp.belegung = alt; speichern(); });
   }
   function groesse(dsp: number, dre: number) {
-    const neuS = Math.max(2, Math.min(14, sp.spalten + dsp));
-    const neuR = Math.max(2, Math.min(12, sp.reihen + dre));
-    const tische: boolean[] = [];
-    const bel: Record<number, string> = {};
-    for (let r = 0; r < neuR; r++) for (let s = 0; s < neuS; s++) {
-      const altI = r * sp.spalten + s;
-      const drin = r < sp.reihen && s < sp.spalten;
-      tische.push(drin ? sp.tische[altI] : false);
-      if (drin && sp.belegung[altI]) bel[r * neuS + s] = sp.belegung[altI];
-    }
-    kurs.sitzplan = { ...sp, spalten: neuS, reihen: neuR, tische, belegung: bel };
-    speichern();
+    groesseAendern(sp, sp.spalten + dsp, sp.reihen + dre);
+    aufbauGeaendert();
   }
   const sch = (sid: string) => d.schueler.find((x) => x.id === sid);
   const plaetze = $derived(sp.tische.filter(Boolean).length);
@@ -165,6 +223,30 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="sitzplan" />
   <div class="seite">
+    <div class="raeume" role="group" aria-label="Räume">
+      <span class="klein leise">Raum</span>
+      {#each plaene as p, i (i)}
+        <button class="pille" aria-pressed={p === sp} onclick={() => (wahl = i)}>{p.raum ?? 'ohne Raum'}</button>
+      {/each}
+      {#if neuerRaum === null}
+        <button class="pille" onclick={() => (neuerRaum = raumVorschlaege[0] ?? '')}>+ Raum</button>
+      {:else}
+        <form class="zeile klein" onsubmit={(e) => { e.preventDefault(); raumAnlegen(); }}>
+          <!-- svelte-ignore a11y_autofocus -->
+          <input class="eingabe vname" bind:value={neuerRaum} list="raum-vorschlaege" placeholder="z. B. 2.14" aria-label="Raum" autofocus />
+          <datalist id="raum-vorschlaege">{#each raumVorschlaege as r}<option value={r}></option>{/each}</datalist>
+          <button class="knopf" type="submit" disabled={!neuerRaum.trim()}>Anlegen</button>
+          <button class="knopf leise" type="button" onclick={() => (neuerRaum = null)}>Abbrechen</button>
+        </form>
+      {/if}
+      {#if sp.raum}
+        <span class="klein leise">Der Aufbau von {sp.raum} gilt für alle Klassen in diesem Raum, die Sitzordnung nur für {kurs.klasse || kurs.name}.</span>
+        <button class="knopf leise" onclick={raumWeg}>{plaene.length > 1 || sp !== kurs.sitzplan ? 'Sitzordnung entfernen' : 'Raum lösen'}</button>
+      {:else}
+        <span class="klein leise">Leg den Raum an, dann gilt sein Aufbau für alle Klassen dort, und die Live-Stunde nimmt die passende Sitzordnung.</span>
+      {/if}
+    </div>
+
     <div class="werkzeug karte">
       <label class="feld"><span>Vorlage</span>
         <select value={sp.vorlage} onchange={(e) => vorlage((e.currentTarget as HTMLSelectElement).value)}>
@@ -197,23 +279,43 @@
     <div class="bereich">
       <section class="karte raumplan">
         <p class="klein leise sicht">Lehrersicht: du schaust von vorne auf die Klasse.</p>
-        <div class="wisch"><div class="raster" style:grid-template-columns={spaltenVorlage(sp, 48, 'minmax(36px, 0.6fr)')}>
-          <!-- Lehrersicht (E91): Raster um 180° gedreht, vorne (Reihe 0) ist unten -->
-          {#each lehrersicht(sp.tische.length) as i (i)}
-            {@const tisch = sp.tische[i]}
-            {@const s = sp.belegung[i] ? sch(sp.belegung[i]) : undefined}
-            <button class="zelle" class:tisch class:belegt={!!s} class:auswahl={!!s && gewaehlt === s.id} class:ziel={ueber === i} class:wartet={!!gewaehlt && !s}
-              class:gezogen={!!s && geist?.sid === s.id}
-              data-platz={i}
-              aria-label={tisch ? (s ? `Platz von ${name(s)}` : 'freier Platz') : 'kein Platz, antippen legt einen an'}
-              onpointerdown={(e) => { if (s) greifen(e, s.id); }}
-              onclick={() => platzKlick(i)}>
-              {#if s}{kurzname(s)}{:else if tisch}<span class="leise">frei</span>{/if}
+        <div class="raum">
+          {#each KANTEN as k (k)}
+            <button class="kante {k} {sp.kanten?.[k] ?? 'wand'}" onclick={() => kante(k)}
+              aria-label="Kante {k}: {sp.kanten?.[k] ? KANTE_TEXT[sp.kanten[k]!] : 'Wand'}, antippen wechselt Wand, Fenster, Tür">
+              <span>{sp.kanten?.[k] ? KANTE_TEXT[sp.kanten[k]!] : 'Wand'}</span>
             </button>
           {/each}
-        </div></div>
+          <div class="wisch"><div class="raster" style:grid-template-columns={lage.spalten} style:grid-template-rows={lage.reihen}>
+            <!-- Gang-Schalter: ein Tipp zwischen zwei Spalten oder Reihen macht dort einen Gang (E146) -->
+            {#each lage.spaltenGaenge as g (g.g)}
+              <button class="gangschalter senkrecht" class:an={g.an} style:grid-column={g.spalte} style:grid-row="1"
+                aria-pressed={g.an} aria-label="Gang zwischen zwei Spalten" onclick={() => gang('spalte', g.g)}></button>
+            {/each}
+            {#each lage.reihenGaenge as g (g.g)}
+              <button class="gangschalter waagrecht" class:an={g.an} style:grid-column="1" style:grid-row={g.reihe}
+                aria-pressed={g.an} aria-label="Gang zwischen zwei Reihen" onclick={() => gang('reihe', g.g)}></button>
+            {/each}
+            {#each lage.spaltenGaenge.filter((g) => g.an) as g (g.g)}<div class="gangflaeche" style:grid-column={g.spalte} style:grid-row="2 / -1"></div>{/each}
+            {#each lage.reihenGaenge.filter((g) => g.an) as g (g.g)}<div class="gangflaeche" style:grid-column="2 / -1" style:grid-row={g.reihe}></div>{/each}
+            <!-- Lehrersicht (E91): vorne (Reihe 0) ist unten, Spalten gespiegelt -->
+            {#each sp.tische as tisch, i (i)}
+              {@const s = sp.belegung[i] ? sch(sp.belegung[i]) : undefined}
+              {@const z = lage.zelle(i)}
+              <button class="zelle" class:tisch class:belegt={!!s} class:auswahl={!!s && gewaehlt === s.id} class:ziel={ueber === i} class:wartet={!!gewaehlt && !s}
+                class:gezogen={!!s && geist?.sid === s.id}
+                style:grid-column={z.spalte} style:grid-row={z.reihe}
+                data-platz={i}
+                aria-label={tisch ? (s ? `Platz von ${name(s)}` : 'freier Platz') : 'kein Platz, antippen legt einen an'}
+                onpointerdown={(e) => { if (s) greifen(e, s.id); }}
+                onclick={() => platzKlick(i)}>
+                {#if s}{kurzname(s)}{:else if tisch}<span class="leise">frei</span>{/if}
+              </button>
+            {/each}
+          </div></div>
+        </div>
         <div class="tafel klein leise">Lehrertisch · Tafel</div>
-        <p class="klein leise">{plaetze} Plätze · {liste.length} Schüler. Leeres Feld antippen legt einen Platz an, freien Platz antippen entfernt ihn. Schüler ziehen (am iPad kurz halten) oder antippen und dann Platz antippen. Auf einen besetzten Platz tauscht.</p>
+        <p class="klein leise">{plaetze} Plätze · {liste.length} Schüler. Leeres Feld antippen legt einen Platz an, freien Platz antippen entfernt ihn. Striche oben und links zwischen den Feldern schalten Gänge, die Ränder Wand, Fenster und Tür. Schüler ziehen (am iPad kurz halten) oder antippen und dann Platz antippen. Auf einen besetzten Platz tauscht.</p>
       </section>
 
       <aside class="karte" class:ziel={ueber === 'liste'} data-liste role="region" aria-label="Ohne Platz">
@@ -249,7 +351,27 @@
   .tafel { text-align: center; border-top: 3px solid var(--leo-linie); margin: 16px 20% 12px; padding-top: 4px; }
   .sicht { margin: 0 0 12px; text-align: center; }
   .wisch { overflow-x: auto; }
-  .raster { display: grid; gap: 6px; }
+  .raeume { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .raum { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; grid-template-rows: 26px auto; gap: 6px; }
+  .raum > .wisch { grid-column: 2; grid-row: 2; }
+  .kante { border: 1px dashed var(--leo-linie); background: transparent; border-radius: var(--leo-r-s); color: var(--leo-leise); font-size: 11px; padding: 0; min-width: 0; }
+  .kante.hinten { grid-column: 2; grid-row: 1; }
+  .kante.links { grid-column: 1; grid-row: 2; }
+  .kante.rechts { grid-column: 3; grid-row: 2; }
+  .kante.links span, .kante.rechts span { writing-mode: vertical-rl; }
+  .kante.fenster { border: 4px double var(--leo-akzent); color: var(--leo-akzent); font-weight: 600; }
+  .kante.tuer { border: 2px solid var(--leo-tinte); color: var(--leo-tinte); font-weight: 600; background: var(--leo-flaeche-leise); }
+  .raster { display: grid; --fuge: 6px; --gang: 28px; }
+  .gangschalter { position: relative; z-index: 1; border: 0; background: transparent; padding: 0; justify-self: center; align-self: center; }
+  .gangschalter.senkrecht { width: 28px; height: 24px; margin: 0 -14px; }
+  .gangschalter.waagrecht { width: 24px; height: 28px; margin: -14px 0; }
+  .gangschalter::after { content: ''; position: absolute; inset: 0; margin: auto; background: var(--leo-linie); border-radius: 2px; }
+  .gangschalter.senkrecht::after { width: 2px; height: 16px; }
+  .gangschalter.waagrecht::after { width: 16px; height: 2px; }
+  .gangschalter.an::after { background: var(--leo-akzent); }
+  .gangschalter.senkrecht.an::after { width: 14px; }
+  .gangschalter.waagrecht.an::after { height: 14px; }
+  .gangflaeche { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--leo-linie-fein) 6px 8px); border-radius: var(--leo-r-s); pointer-events: none; }
   .zelle { min-height: 56px; border: 1px dashed transparent; border-radius: var(--leo-r-m); background: transparent; font-size: 13px; font-weight: 600; padding: 4px; overflow: hidden; text-overflow: ellipsis; }
   .zelle:not(.tisch) { border-color: var(--leo-linie-fein); }
   .zelle.wartet { border-color: var(--leo-akzent); border-style: dashed; }
@@ -264,5 +386,5 @@
   .namen { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .name { text-align: left; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 10px 12px; cursor: grab; }
   aside h2 { display: flex; gap: 8px; align-items: baseline; }
-  @media (max-width: 900px) { .bereich { grid-template-columns: 1fr; } .seite { padding: 12px; } .zelle { font-size: 11px; min-height: 48px; padding: 2px; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.2; } .raster { gap: 4px; } }
+  @media (max-width: 900px) { .bereich { grid-template-columns: 1fr; } .seite { padding: 12px; } .zelle { font-size: 11px; min-height: 48px; padding: 2px; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.2; } .raster { --fuge: 4px; --gang: 18px; } }
 </style>

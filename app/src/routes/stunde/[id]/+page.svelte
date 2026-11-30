@@ -11,7 +11,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { stundeBestimmen, erfassbar, zeitstempel, stundenZahl, terminText, stundenAdresse, istTestKurs, testklasse } from '$lib/stundenzeit';
-  import { lehrersicht, spaltenVorlage } from '$lib/sitzplan';
+  import { rasterLage, planFuer, alleSitzplaene, gleicherRaum } from '$lib/sitzplan';
   import Werkzeuge from '$lib/ui/Werkzeuge.svelte';
   import { blockAm, reiheText } from '$lib/semester';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
@@ -108,6 +108,15 @@
   // Module (module.ts): was aus ist, erscheint in der Stunde nicht; erfasst wird trotzdem nichts anders
   const muendlichAn = $derived(istAn(d.einstellungen, 'muendlich'));
   const sitzplanAn = $derived(istAn(d.einstellungen, 'sitzplan'));
+  // Sitzordnung des Raums dieser Stunde (E146): Raum laut WebUntis-Stundenplan, sonst der übliche Raum der Klasse
+  const raumDerStunde = $derived.by(() => {
+    const tag = new Date(slot.datum + 'T12:00').getDay();
+    return d.stundenplan.find((s) => s.kursId === kurs.id && s.tag === tag && s.beginn === slot.beginn)?.raum || kurs.raum;
+  });
+  let raumWahl = $state<string | null>(null); // von Hand gewählt, wenn die Klasse woanders sitzt
+  const sitzplaene = $derived(alleSitzplaene(kurs));
+  const sp = $derived(raumWahl !== null ? planFuer(kurs, raumWahl) : planFuer(kurs, raumDerStunde));
+  const sitzLage = $derived(rasterLage(sp, { min: 46 }));
   const zufallAn = $derived(istAn(d.einstellungen, 'zufall'));
   const ansicht = $derived(sitzplanAn ? d.einstellungen.liveAnsicht : 'liste');
   let sitzModus = $state<'anwesenheit' | 'mitarbeit'>(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich') ? 'mitarbeit' : 'anwesenheit');
@@ -340,8 +349,14 @@
     <div class="bereich" class:breit={nurMitarbeit}>
       <section class="karte schueler">
         {#if ansicht === 'sitzplan'}
-          {@const sp = kurs.sitzplan}
           <div class="zeile sitzkopf">
+            {#if sitzplaene.length > 1}
+            <div class="umschalter" role="group" aria-label="Raum">
+              {#each sitzplaene as p, i (i)}
+                <button aria-pressed={p === sp} onclick={() => (raumWahl = p.raum ?? '')}>{p.raum ?? 'ohne Raum'}</button>
+              {/each}
+            </div>
+            {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
             {#if muendlichAn}
             <div class="umschalter" role="group" aria-label="Antippen bedeutet">
               <button aria-pressed={sitzModus === 'anwesenheit'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit</button>
@@ -350,18 +365,20 @@
             {/if}
             <span class="klein leise">{sitzModus === 'anwesenheit' ? 'Antippen: fehlt · nochmal: kommt später' : 'Antippen: Smiley, Bausteine, Kommentar'}</span>
           </div>
-          <div class="wisch"><div class="sitze" style:grid-template-columns={spaltenVorlage(sp, 46)}>
-            {#each lehrersicht(sp.tische.length) as i (i)}
-              {@const tisch = sp.tische[i]}
+          <div class="wisch"><div class="sitze" class:fenster-links={sp.kanten?.links === 'fenster'} class:fenster-rechts={sp.kanten?.rechts === 'fenster'} class:fenster-hinten={sp.kanten?.hinten === 'fenster'}
+            class:tuer-links={sp.kanten?.links === 'tuer'} class:tuer-rechts={sp.kanten?.rechts === 'tuer'} class:tuer-hinten={sp.kanten?.hinten === 'tuer'}
+            style:grid-template-columns={sitzLage.spalten} style:grid-template-rows={sitzLage.reihen}>
+            {#each sp.tische as tisch, i (i)}
               {@const sid = sp.belegung[i]}
               {@const s = sid ? d.schueler.find((x) => x.id === sid) : undefined}
-              {#if !tisch}<div></div>
-              {:else if !s}<div class="platz frei"></div>
+              {@const z = sitzLage.zelle(i)}
+              {#if !tisch}<div style:grid-column={z.spalte} style:grid-row={z.reihe}></div>
+              {:else if !s}<div class="platz frei" style:grid-column={z.spalte} style:grid-row={z.reihe}></div>
               {:else}
                 {@const f = fehlt(s.id)}
                 {@const v = zuSpaet(s.id)}
                 {@const e = letzter(s.id)}
-                <button class="platz" class:fehlt={!!f} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} onclick={() => platzKlick(s)}
+                <button class="platz" style:grid-column={z.spalte} style:grid-row={z.reihe} class:fehlt={!!f} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} onclick={() => platzKlick(s)}
                   aria-label="{name(s)}: {f ? 'fehlt' : v ? `${v.minuten} min verspätet` : 'da'}">
                   <span class="pn">{#if gruppeVon.get(s.id)}<b class="gnr">G{gruppeVon.get(s.id)}</b> {/if}{vollname(s)}</span>
                   <span class="pu">
@@ -563,7 +580,14 @@
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
   .tafel { text-align: center; border-top: 3px solid var(--leo-linie); margin: 14px 20% 6px; padding-top: 4px; }
   .wisch { overflow-x: auto; }
-  .sitze { display: grid; gap: 6px; }
+  .sitze { display: grid; --fuge: 6px; --gang: 28px; padding: 0 6px; border: 4px solid transparent; }
+  /* Fenster als blaue Doppellinie, Tür als dunkle Linie an der Raumkante (E146) */
+  .sitze.fenster-links { border-left: 4px double var(--leo-akzent); }
+  .sitze.fenster-rechts { border-right: 4px double var(--leo-akzent); }
+  .sitze.fenster-hinten { border-top: 4px double var(--leo-akzent); }
+  .sitze.tuer-links { border-left: 4px solid var(--leo-tinte); }
+  .sitze.tuer-rechts { border-right: 4px solid var(--leo-tinte); }
+  .sitze.tuer-hinten { border-top: 4px solid var(--leo-tinte); }
   .platz { min-height: 64px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
   .platz.frei { background: var(--leo-flaeche-leise); border-style: dashed; }
   .platz.fehlt { background: var(--leo-taste); color: var(--leo-leise); }
@@ -609,7 +633,7 @@
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }
   @media (max-width: 1000px) { .bereich { grid-template-columns: 1fr; } }
-  @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { gap: 4px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
+  @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
   .keine { display: flex; flex-direction: column; gap: 10px; }
   .keine h2, .keine p { margin: 0; }
   .balken.test { border-color: var(--leo-stern); }
