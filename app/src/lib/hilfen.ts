@@ -1,4 +1,4 @@
-import type { Daten, Kurs, KurznameArt, Schueler, Stunde } from './typen.ts';
+import type { Daten, Kurs, KurznameArt, Schueler, Stunde, UntisTag } from './typen.ts';
 import { BEISPIEL_KURSE } from './beispiel.ts';
 
 export const name = (s: Schueler) => `${s.vorname} ${s.nachname}`;
@@ -82,28 +82,56 @@ export function echterPlan(d: Daten): Stunde[] {
   return echt.length ? echt : plan;
 }
 
-export type StundeHeute = Stunde & { ausfall: boolean; tagText?: string };
+/** Eine Stunde an einem bestimmten Tag. `titel`/`vertretung` bei Vertretungen in Klassen ohne eigene Klasse (kursId leer). */
+export type StundeHeute = Stunde & { ausfall: boolean; tagText?: string; titel?: string; vertretung?: boolean };
+
+/** Liegen für diesen Tag tagesgenaue Stunden aus WebUntis vor (E149)? */
+export function tagGenau(d: Pick<Daten, 'einstellungen'>, iso: string): boolean {
+  const u = d.einstellungen.untis;
+  return !!u?.tage && !!u.tageVon && !!u.tageBis && iso >= u.tageVon && iso <= u.tageBis;
+}
+
+/**
+ * Alle Stunden eines Tages, nach Beginn sortiert (E149). Liegen tagesgenaue Stunden aus WebUntis vor, gelten diese
+ * (mit Vertretungen, Verlegungen und Ausfällen); eigene Einträge im Stundenplan kommen dazu. Sonst das Wochenmuster.
+ */
+export function tagesplan(d: Daten, iso: string): StundeHeute[] {
+  const tag = new Date(iso + 'T12:00').getDay();
+  const muster = echterPlan(d).filter((s) => s.tag === tag);
+  let liste: StundeHeute[];
+  if (tagGenau(d, iso)) {
+    const weg = new Set(d.kurse.filter((k) => k.archiviert).map((k) => k.id));
+    const bekannt = new Set(d.kurse.map((k) => k.id));
+    const ausUntis = d.einstellungen.untis!.tage!.filter((t: UntisTag) => t.datum === iso && !(t.kursId && (weg.has(t.kursId) || !bekannt.has(t.kursId))))
+      .map((t: UntisTag): StundeHeute => ({
+        kursId: t.kursId ?? '', tag, beginn: t.beginn, ende: t.ende, quelle: 'untis', ausfall: !!t.ausfall,
+        ...(t.raum ? { raum: t.raum } : {}), ...(t.kursId ? {} : { titel: t.titel }), ...(t.vertretung ? { vertretung: true } : {})
+      }));
+    const belegt = new Set(ausUntis.map((s) => `${s.kursId}|${s.beginn}`));
+    const eigene = muster.filter((s) => s.quelle !== 'untis' && !belegt.has(`${s.kursId}|${s.beginn}`)).map((s) => ({ ...s, ausfall: istAusfall(d, s, iso) }));
+    liste = [...ausUntis, ...eigene];
+  } else liste = muster.map((s) => ({ ...s, ausfall: istAusfall(d, s, iso) }));
+  return liste.sort((a, b) => minuten(a.beginn) - minuten(b.beginn) || Number(a.ausfall) - Number(b.ausfall));
+}
 
 /** Stunden des heutigen Tages, dazu die laufende und die nächste. Ausgefallene Stunden laufen nie und kommen nie als Nächstes (WU1). */
 export function stundenHeute(d: Daten, jetzt = new Date()) {
-  const t = jetzt.getDay();
   const min = jetzt.getHours() * 60 + jetzt.getMinutes();
   const datum = isoDatum(jetzt);
-  const tagesplan = (tag: number, iso: string): StundeHeute[] =>
-    echterPlan(d).filter((s) => s.tag === tag).sort((a, b) => minuten(a.beginn) - minuten(b.beginn))
-      .map((s) => ({ ...s, ausfall: istAusfall(d, s, iso) }));
-  const heute = tagesplan(t, datum);
-  const laeuft = heute.find((s) => !s.ausfall && minuten(s.beginn) <= min && min < minuten(s.ende));
-  let naechste: StundeHeute | undefined = heute.find((s) => !s.ausfall && minuten(s.beginn) > min);
+  const heute = tagesplan(d, datum);
+  // Läuft und Als Nächstes nur mit eigener Klasse: Für eine Vertretung ohne eigene Klasse gibt es keine Live-Stunde
+  const eigen = (s: StundeHeute) => !s.ausfall && !!s.kursId;
+  const laeuft = heute.find((s) => eigen(s) && minuten(s.beginn) <= min && min < minuten(s.ende));
+  let naechste: StundeHeute | undefined = heute.find((s) => eigen(s) && minuten(s.beginn) > min);
   if (!naechste) {
     for (let i = 1; i <= 7 && !naechste; i++) {
       const tag = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + i);
-      const s = tagesplan(tag.getDay(), isoDatum(tag)).find((x) => !x.ausfall);
+      const s = tagesplan(d, isoDatum(tag)).find(eigen);
       if (s) naechste = { ...s, tagText: i === 1 ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][tag.getDay()] };
     }
   }
   // Fällt die Stunde aus, die gerade laufen würde, zeigt die Startseite das an
-  const ausfallJetzt = heute.find((s) => s.ausfall && minuten(s.beginn) <= min && min < minuten(s.ende));
+  const ausfallJetzt = heute.find((s) => s.ausfall && !!s.kursId && minuten(s.beginn) <= min && min < minuten(s.ende));
   return { heute, laeuft, naechste, ausfallJetzt, min };
 }
 

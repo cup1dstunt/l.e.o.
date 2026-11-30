@@ -88,7 +88,7 @@
   });
   // Wo wir stehengeblieben sind (V18): Stand der letzten Stunde auf der Kachel, Nachtrag für vergessene Stunden
   const standAn = $derived(istAn(d.einstellungen, 'stand'));
-  const nachtrag = $derived(standAn ? ohneStand(d.kurse, plan.heute, plan.min, hISO) : []);
+  const nachtrag = $derived(standAn ? ohneStand(d.kurse, plan.heute.filter((s) => !!s.kursId), plan.min, hISO) : []);
   let nachtragText = $state<Record<string, string>>({});
   const felder: Record<string, HTMLInputElement> = {};
   const themaHeute = (kursId: string) => {
@@ -148,13 +148,22 @@
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
       {#each plan.heute as s}
-        {@const k = kurs(s.kursId)}
         {@const vorbei = minuten(s.ende) <= plan.min}
-        <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.ausfall ? 'Ausfall laut WebUntis' : undefined}>
-          <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}</span>
-          <b>{k.klasse} {k.fach}</b>
-          {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
-        </a>
+        {#if !s.kursId}
+          <!-- Vertretung in einer Klasse, die keine eigene ist (E149): nur zur Info, keine Live-Stunde -->
+          {@const laeuftV = !s.ausfall && minuten(s.beginn) <= plan.min && plan.min < minuten(s.ende)}
+          <span class="stunde vertretung" class:jetzt={laeuftV} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title="Vertretung laut WebUntis">
+            <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : laeuftV ? ' · läuft' : vorbei ? ' · ✓' : ''} · Vertretung</span>
+            <b>{s.titel}</b>{#if s.raum}<span class="klein leise">Raum {s.raum}</span>{/if}
+          </span>
+        {:else}
+          {@const k = kurs(s.kursId)}
+          <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
+            <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}</span>
+            <b>{k.klasse} {k.fach}</b>
+            {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
+          </a>
+        {/if}
       {/each}
     </nav>
   {/if}
@@ -165,7 +174,7 @@
       <section class="karte laeuft" class:aktiv={!!plan.laeuft}>
         <div class="oben">
           <span class="marke">{plan.laeuft ? 'Läuft gerade' : `Als Nächstes${'tagText' in haupt && haupt.tagText ? ' · ' + haupt.tagText : ''}`}</span>
-          <span class="leise">Raum {k.raum} · Schüler ({k.schueler.length})</span>
+          <span class="leise">Raum {haupt.raum || k.raum} · Schüler ({k.schueler.length})</span>
         </div>
         <h2 class="kursname">{k.name}</h2>
         {#if plan.ausfallJetzt && !plan.laeuft}
@@ -300,6 +309,7 @@
   .stunde.jetzt { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .stunde.vorbei { opacity: .6; }
   .stunde.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
+  .stunde.vertretung { border-style: dashed; cursor: default; }
   .stunde.ausfall b { text-decoration: line-through; }
   .ausfallhinweis { margin: 0; padding: 8px 12px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); color: var(--leo-leise); }
   .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; }

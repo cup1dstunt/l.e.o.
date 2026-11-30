@@ -457,6 +457,23 @@ export interface UntisStand {
   halbjahrBis: string;
   ausfaelle: string[]; // `${kursId}|${datum}|${beginn}` ausgefallene eigene Stunden
   vollAbgerufen?: string; // ISO-Zeitpunkt des letzten Abgleichs über das ganze Halbjahr (E119); dazwischen nur die letzten Wochen
+  // Echte eigene Stunden je Datum (E149), von `tageVon` bis `tageBis`. Heute und Stundenplan nehmen in diesem Zeitraum
+  // diese Liste statt des Wochenmusters: So stimmen Vertretungen, Verlegungen und Ausfälle tagesgenau.
+  tage?: UntisTag[];
+  tageVon?: string;
+  tageBis?: string;
+}
+
+/** Eine eigene Stunde an einem Tag laut WebUntis (E149). Ohne `kursId`: Vertretung in einer Klasse, die keine eigene ist. */
+export interface UntisTag {
+  datum: string; // ISO
+  beginn: string; // HH:MM
+  ende: string;
+  kursId?: string;
+  titel: string; // „KA25i, KA25m Englisch“, für Vertretungen ohne eigene Klasse
+  raum?: string;
+  ausfall?: boolean;
+  vertretung?: boolean;
 }
 
 export interface Daten {
