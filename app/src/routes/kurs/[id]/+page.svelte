@@ -26,8 +26,20 @@
     mitarbeit: kurs.leistungen.filter((l) => l.gruppe === 'mitarbeit'),
     sl: kurs.leistungen.filter((l) => l.gruppe === 'sl')
   });
-  // Reihenfolge der Eingabespalten für die Tastatur
-  const eingabeSpalten = $derived([...spalten.klausuren, ...spalten.mitarbeit, ...spalten.sl]);
+  // Monatsnoten (mündlich) sind zugeklappt, nur der Ø ist zu sehen; ein Tipp klappt auf (E148).
+  // Gemerkt je Klasse und Gerät, denn am iPad hochkant passt weniger als am Rechner.
+  const KLAPP = 'leo-muendlich-offen';
+  const offeneKlassen = (): string[] => { try { return JSON.parse(localStorage.getItem(KLAPP) ?? '[]'); } catch { return []; } };
+  let muendlichOffen = $state(offeneKlassen().includes(page.params.id ?? ''));
+  function muendlichUmschalten() {
+    muendlichOffen = !muendlichOffen;
+    const rest = offeneKlassen().filter((id) => id !== kurs.id);
+    try { localStorage.setItem(KLAPP, JSON.stringify(muendlichOffen ? [...rest, kurs.id] : rest)); } catch { /* privat */ }
+  }
+  /** Sichtbare Spalten je Gruppe */
+  const sicht = $derived({ klausuren: spalten.klausuren, mitarbeit: muendlichOffen ? spalten.mitarbeit : [], sl: spalten.sl });
+  // Reihenfolge der Eingabespalten für die Tastatur (nur sichtbare)
+  const eingabeSpalten = $derived([...sicht.klausuren, ...sicht.mitarbeit, ...sicht.sl]);
   const ergebnisse = $derived(Object.fromEntries(liste.map((s) => [s.id, rechne(kurs, s.id)])));
   const g = $derived(kurs.gewichte);
   const pz = (a: number, b: number) => Math.round((a / (a + b || 1)) * 100) + ' %';
@@ -251,19 +263,24 @@
             <tr>
               <th rowspan="3" class="name kopfname">Schüler ({liste.length})</th>
               <th colspan={spalten.klausuren.length + 1} rowspan="2" class="gk"><div class="gkb fest">Klausuren</div></th>
-              <th colspan={spalten.mitarbeit.length + spalten.sl.length + 2} class="gk"><div class="gkb fest">Sonstige Leistungen (AT)</div></th>
+              <th colspan={sicht.mitarbeit.length + sicht.sl.length + 2} class="gk"><div class="gkb fest">Sonstige Leistungen (AT)</div></th>
               <th rowspan="3" class="ges kopfges">Gesamtnote<div class="klein">live · {fos ? 'Notenpunkte' : 'Note'}</div></th>
             </tr>
             <tr>
-              <th colspan={spalten.mitarbeit.length + 1} class="gk"><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Mündliche Leistungen <span>{pz(g.mitarbeit, g.sl)} ✎</span></button></th>
-              <th colspan={spalten.sl.length + 1} class="gk"><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Tests und Sonstiges <span>{pz(g.sl, g.mitarbeit)} ✎</span></button></th>
+              <th colspan={sicht.mitarbeit.length + 1} class="gk"><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Mündliche Leistungen <span>{pz(g.mitarbeit, g.sl)} ✎</span></button></th>
+              <th colspan={spalten.sl.length + 1} class="gk" class:leer={!spalten.sl.length}><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Tests und Sonstiges <span>{pz(g.sl, g.mitarbeit)} ✎</span></button></th>
             </tr>
             <tr>
-              {#each [spalten.klausuren, spalten.mitarbeit, spalten.sl] as gruppe}
+              {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                 {#each gruppe as l}
-                  <th class="sp"><button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht">{l.name}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}</span></button></th>
+                  <th class="sp" class:monat={l.gruppe === 'mitarbeit'}><button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht">{l.name}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}</span></button></th>
                 {/each}
-                <th class="sp schnitt">Ø</th>
+                {#if gi === 1 && spalten.mitarbeit.length}
+                  <th class="sp schnitt"><button class="klapp" onclick={muendlichUmschalten} aria-expanded={muendlichOffen}
+                    title={muendlichOffen ? 'Monatsnoten zuklappen' : 'Monatsnoten zeigen'}>{#if muendlichOffen}◂ Ø{:else}Ø <span class="klein leise">{spalten.mitarbeit.length} Mon. ▸</span>{/if}</button></th>
+                {:else}
+                  <th class="sp schnitt">Ø</th>
+                {/if}
               {/each}
             </tr>
           </thead>
@@ -272,12 +289,12 @@
               {@const e = ergebnisse[s.id]}
               <tr class:aktivzeile={aktiv?.s === s}>
                 <th class="name" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></th>
-                {#each [spalten.klausuren, spalten.mitarbeit, spalten.sl] as gruppe, gi}
+                {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                   {#each gruppe as l}
                     {@const z = zelle(l, s)}
                     {@const li = eingabeSpalten.indexOf(l)}
                     {@const fall = l.gruppe === 'klausuren' ? fallVon(l, s) : undefined}
-                    <td class="zelle" class:ue={z?.status === 'UE'} class:e={z?.status === 'E' || z?.status === 'offen' || fall?.quelle === 'fehlzeit'} class:rot={z?.wert !== undefined && !bestanden(kurs.profil, z.wert)}>
+                    <td class="zelle" class:monat={l.gruppe === 'mitarbeit'} class:ue={z?.status === 'UE'} class:e={z?.status === 'E' || z?.status === 'offen' || fall?.quelle === 'fehlzeit'} class:rot={z?.wert !== undefined && !bestanden(kurs.profil, z.wert)}>
                       <input data-p="{li}-{si}" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
                         onfocus={(ev) => { aktiv = { l, s }; sternText = z?.stern ?? ''; (ev.currentTarget as HTMLInputElement).select(); }}
                         onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
@@ -308,7 +325,7 @@
           <tfoot>
             <tr>
               <th class="name leise">Ø Kurs</th>
-              {#each [spalten.klausuren, spalten.mitarbeit, spalten.sl] as gruppe}
+              {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe}
                 {#each gruppe as l}<td class="leise">{zahl(spaltenSchnitt(l), 1)}</td>{/each}
                 <td></td>
               {/each}
@@ -465,13 +482,14 @@
   .leer { margin-bottom: 14px; }
   .seite { padding: 18px 32px 200px; }
   .tabwrap { padding: 0; overflow: auto; max-height: calc(100dvh - 190px); }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+  /* Spalten nach Inhalt statt auf volle Breite gestreckt (E148): Monatsspalten schmal, Platz für die Namen */
+  table { border-collapse: separate; border-spacing: 0; width: auto; max-width: 100%; font-size: 14px; }
   th, td { border-bottom: 1px solid var(--leo-linie-fein); border-right: 1px solid var(--leo-linie-fein); padding: 0; text-align: center; }
   thead th { background: var(--leo-flaeche-leise); position: sticky; z-index: 3; font-weight: 600; }
   thead tr:nth-child(1) th { top: 0; height: 44px; }
   thead tr:nth-child(2) th { top: 44px; height: 40px; }
   thead tr:nth-child(3) th { top: 84px; }
-  .name { position: sticky; left: 0; background: var(--leo-karte); text-align: left; padding: 6px 14px; min-width: 180px; z-index: 2; font-weight: 500; }
+  .name { position: sticky; left: 0; background: var(--leo-karte); text-align: left; padding: 6px 14px; min-width: 230px; z-index: 2; font-weight: 500; }
   thead .name, tfoot .name { background: var(--leo-flaeche-leise); z-index: 4; }
   .name a { color: var(--leo-tinte); text-decoration: none; }
   .gk { text-align: left; }
@@ -479,7 +497,13 @@
   .gkb span { color: var(--leo-leise); font-weight: 500; }
   .sp button { background: none; border: 0; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; width: 100%; font-weight: 600; min-width: 64px; }
   .schnitt { background: var(--leo-flaeche-leise); min-width: 62px; }
-  .zelle { position: relative; min-width: 62px; }
+  .zelle { position: relative; min-width: 72px; }
+  .zelle.monat { min-width: 52px; width: 52px; }
+  .sp.monat button { min-width: 48px; padding: 8px 2px; font-size: 13px; }
+  .klapp { white-space: nowrap; color: var(--leo-akzent); cursor: pointer; }
+  .klapp .klein { font-weight: 500; }
+  .gk.leer { min-width: 170px; }
+  .gkb span { white-space: nowrap; }
   .zelle input { width: 100%; height: 48px; border: 0; background: transparent; text-align: center; font-weight: 700; font-size: var(--leo-text-note); font-variant-numeric: tabular-nums; padding: 0 4px; color: var(--leo-tinte); }
   .zelle input::placeholder { color: var(--leo-linie); }
   .zelle input:focus { outline: 2px solid var(--leo-akzent); outline-offset: -2px; background: var(--leo-auswahl); }
