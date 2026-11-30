@@ -31,7 +31,7 @@ export const BAUSTEINE: Baustein[] = [
   ...b(4, 'Qualität der Beiträge', 'Beiträge passen oft nicht zur Frage'),
   ...b(4, 'Fachsprache und Verstehen', 'kann Grundbegriffe nicht erklären'),
   ...b(4, 'Arbeitsverhalten', 'wirkt abgelenkt', 'Arbeitsmaterial fehlt'),
-  ...b(4, 'Zusammenarbeit', 'macht in der Gruppe kaum mit'),
+  ...b(4, 'Zusammenarbeit', 'lenkt andere ab'), // ersetzt „macht in der Gruppe kaum mit“, das deckt „beteiligt sich kaum“ ab (E152)
   // Stufe 5: sehr schwach
   ...b(5, 'Beteiligung', 'verweigert die Mitarbeit'),
   ...b(5, 'Arbeitsverhalten', 'stört den Unterricht', 'beschäftigt sich mit anderem (z. B. Handy) oder schläft'),
@@ -49,5 +49,16 @@ export const STUFEN: { stufe: Stufe; name: string }[] = [
 
 /** Die gültigen Bausteine: eigene, sonst der Startsatz. */
 export const bausteineVon = (e?: Pick<Einstellungen, 'bausteine'>): Baustein[] => e?.bausteine ?? BAUSTEINE;
+
+/** Eigene Bausteinliste (Kopie des Startsatzes) nachziehen (E152): „macht in der Gruppe kaum mit“ (Stufe 4) wird
+ *  „lenkt andere ab“, sofern die Lehrkraft den Text nicht selbst geändert hat und es ihn noch nicht gibt. */
+export function bausteineUmstellen(liste?: Baustein[]): number {
+  if (!liste) return 0;
+  const alt = liste.findIndex((x) => x.stufe === 4 && x.text === 'macht in der Gruppe kaum mit');
+  if (alt < 0) return 0;
+  if (liste.some((x) => x.text === 'lenkt andere ab')) { liste.splice(alt, 1); return 1; }
+  liste[alt] = { ...liste[alt], text: 'lenkt andere ab' };
+  return 1;
+}
 
 export const bausteinStufe = (t: string, liste: Baustein[] = BAUSTEINE) => liste.find((b) => b.text === t)?.stufe;

@@ -11,6 +11,7 @@ import { MAX_DATEI, dateienInBenutzung, zeigbar } from './material.ts';
 import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
 import { ausVorlage } from './sitzplan.ts';
 import { rasterTexteUmstellen } from './raster.ts';
+import { bausteineUmstellen } from './bausteine.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, rufen, geraetName, DienstFehler, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
@@ -25,6 +26,7 @@ function migrieren(d: Daten): Daten {
   d.einstellungen.sperreMinuten ??= 15;
   d.einstellungen.eingerichtet ??= true; // vorhandene Daten aus der Zeit vor dem Einrichtungsassistenten
   rasterTexteUmstellen(d.einstellungen.raster); // Kopien alter Vorlagen: Lehrkrafttext ohne Ich-Form (E127)
+  bausteineUmstellen(d.einstellungen.bausteine); // „macht in der Gruppe kaum mit“ → „lenkt andere ab“ (E152)
   for (const k of d.kurse) kursMigrieren(k);
   return d;
 }
