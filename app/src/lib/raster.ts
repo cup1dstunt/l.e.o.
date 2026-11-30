@@ -190,3 +190,61 @@ export function rasterKopie(r: Raster, id: string): Raster {
   kopie.name = r.vorlage ? r.name : `${r.name} (Kopie)`;
   return kopie;
 }
+
+// ---------- Vorbefüllen (FB7c, E164) ----------
+export interface RasterVorschlag {
+  stufe: 1 | 2 | 3 | 4;
+  quelle: 'bausteine' | 'hausaufgaben' | 'smileys';
+  text: string; // Begründung in einem Satz
+}
+
+/** Smiley-Stufe 1 (sehr gut) … 5 (sehr schwach) auf die Rasterstufe 4 (beste) … 1. */
+export const smileyZuStufe = (s: number) => 4 - ((s - 1) * 3) / 4;
+const runden4 = (x: number) => Math.min(4, Math.max(1, Math.round(x + 1e-9))) as 1 | 2 | 3 | 4;
+
+/**
+ * Vorschlag je aktivem Kriterium aus dem Monat (FB7c, E164). Die Lehrkraft bestätigt oder tippt um, nichts wird von selbst gesetzt.
+ * - Bausteine, die dem Kriterium zugeordnet sind: Schnitt ihrer Smiley-Stufen, umgerechnet auf die Rasterstufe.
+ * - Hausaufgaben: Anteil gemachter Hausaufgaben an den im Monat aufgegebenen (Lernstoff), unvollständig zählt halb.
+ * - Sonst, wenn es Smileys gibt: der Smiley-Schnitt des Monats (schwächer, als solcher gekennzeichnet).
+ * Kriterien ohne jeden Anhaltspunkt bekommen keinen Vorschlag.
+ */
+export function rasterVorschlaege(
+  d: Pick<Daten, 'mitarbeit'>, kurs: Kurs, raster: Raster, bausteine: Baustein[], sid: string, monat: string
+): Record<string, RasterVorschlag> {
+  const raus: Record<string, RasterVorschlag> = {};
+  const sm = smileysImMonat(d, kurs.id, sid, monat);
+  const smSchnitt = sm.length ? sm.reduce((a, e) => a + e.stufe, 0) / sm.length : null;
+  for (const kr of aktiveKriterien(kurs, raster)) {
+    const name = kr.name.toLowerCase();
+    if (kr.id === 'hausaufgaben' || name === 'hausaufgaben') {
+      const aufgegeben = Object.entries(kurs.lernstoff ?? {}).filter(([datum, l]) => datum.startsWith(monat) && l?.hausaufgabe?.trim()).length;
+      if (aufgegeben) {
+        let fehlt = 0, teils = 0;
+        for (const [k, st] of Object.entries(kurs.hausaufgaben ?? {})) {
+          const [datum, s] = k.split(':');
+          if (s === sid && datum.startsWith(monat)) { if (st === 'fehlt') fehlt++; else teils++; }
+        }
+        const anteil = Math.max(0, (aufgegeben - fehlt - teils / 2) / aufgegeben);
+        const stufe = anteil >= 0.9 ? 4 : anteil >= 0.7 ? 3 : anteil >= 0.4 ? 2 : 1;
+        raus[kr.id] = { stufe, quelle: 'hausaufgaben', text: `${aufgegeben} aufgegeben, ${fehlt ? `${fehlt}× ohne` : 'keine fehlte'}${teils ? `, ${teils}× unvollständig` : ''}` };
+        continue;
+      }
+    }
+    const treffer = sm.flatMap((e) => e.bausteine.map((t) => bausteine.find((b) => b.text === t)).filter((b): b is Baustein => b?.kriterium?.toLowerCase() === name));
+    if (treffer.length) {
+      const st = treffer.reduce((a, b) => a + smileyZuStufe(b.stufe), 0) / treffer.length;
+      raus[kr.id] = { stufe: runden4(st), quelle: 'bausteine', text: `aus ${treffer.length} Baustein${treffer.length === 1 ? '' : 'en'}` };
+    } else if (smSchnitt !== null) {
+      raus[kr.id] = { stufe: runden4(smileyZuStufe(smSchnitt)), quelle: 'smileys', text: `aus dem Smiley-Schnitt (${sm.length})` };
+    }
+  }
+  return raus;
+}
+
+/** Vorschläge in die leeren Kriterien übernehmen; schon gewählte Stufen bleiben. Gibt die Zahl der übernommenen zurück. */
+export function vorschlaegeEinsetzen(stufen: Record<string, 1 | 2 | 3 | 4>, v: Record<string, RasterVorschlag>): number {
+  let n = 0;
+  for (const [kid, x] of Object.entries(v)) if (stufen[kid] === undefined) { stufen[kid] = x.stufe; n++; }
+  return n;
+}
