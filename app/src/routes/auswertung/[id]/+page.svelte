@@ -222,7 +222,7 @@
                   {#if st.E.length + st.offen.length}<p class="klein">Nachschreiben: {namen([...st.E, ...st.offen])} · <a href="/nachschreiben">zur Nachschreibeliste ›</a></p>{/if}
                   {#if st.leer.length}<p class="klein leise">Noch leer: {namen(st.leer)}</p>{/if}
                   {#if l.ewh}<p class="klein leise">Aus EWH übernommen ({l.ewh.titel}). {#if ewhAdresse}<a href={ewhAdresse} target="_blank" rel="noopener">Genaueres zur Note und Leistungsentwicklung in EWH ›</a>{:else if ewhAn}Für einen Link zu EWH die Adresse unter <a href="/ewh/{kurs.id}">Aus EWH übernehmen</a> eintragen.{/if}</p>{/if}
-                  {#if l.gruppe === 'klausuren' && sp.anzahl}<p class="klein leise">Anteil unter der Grenze {prozent(sp.unter / sp.anzahl)}{sp.unter / sp.anzahl > 1 / 3 ? ' – mehr als ein Drittel, Genehmigung durch die Schulleitung nötig' : ''}.</p>{/if}
+                  {#if l.gruppe === 'klausuren' && sp.anzahl}<p class="klein leise">Anteil unter der Grenze {prozent(sp.unter / sp.anzahl)}{sp.unter / sp.anzahl > 1 / 3 ? ' – mehr als ein Drittel, Genehmigung nötig' : ''}.{#if istAn(d.einstellungen, 'klausur')} <a href="/klausur/{kurs.id}?l={l.id}">Klausur auswerten und Vordruck drucken ›</a>{/if}</p>{/if}
                 </div>
               {/if}
             </li>

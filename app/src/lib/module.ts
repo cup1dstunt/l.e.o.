@@ -6,7 +6,7 @@ import type { Einstellungen } from './typen.ts';
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
   'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'sitzplan', 'zufall', 'gruppenarbeit',
-  'anwesenheit', 'nachschreiben', 'stundenplan', 'kalender', 'planung',
+  'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
 export type ModulId = (typeof MODUL_IDS)[number];
@@ -67,6 +67,8 @@ export const MODULE: Modul[] = [
     pfade: ['/anwesenheit/'], reiter: { text: 'Anwesenheit', pfad: '/anwesenheit/', aktiv: 'anwesenheit' } },
   { id: 'nachschreiben', name: 'Nachschreiben', text: 'Wer eine Klausur verpasst hat, Termin festlegen, Mail-Entwurf an die Schüler.', bereich: 'organisation', standard: true,
     pfade: ['/nachschreiben'] },
+  { id: 'klausur', name: 'Klausurauswertung', text: 'Leistungsspiegel und Schnitt je Klausur, Drittel-Regel, Vorschlag der drei Arbeiten und die Vordrucke zum Einreichen oder Genehmigen, vorausgefüllt.', bereich: 'organisation', standard: true,
+    pfade: ['/klausur/'] },
   { id: 'stundenplan', name: 'Stundenplan', text: 'Dein Plan als Woche oder Tag, aus WebUntis. Nach Schulschluss zeigt er den nächsten Unterrichtstag.', bereich: 'organisation', standard: true,
     pfade: ['/stundenplan'] },
   { id: 'kalender', name: 'Kalender', text: 'Eigener Reiter mit Monatsansicht: Klausuren, Nachschreibetermine, Ferien und eigene Termine, abgeglichen mit WebUntis (Prüfungen, Ausfälle) und deinem IServ-Kalender.', bereich: 'organisation', standard: true,
@@ -158,21 +160,21 @@ const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 
 
 export const STARTWEGE: Startweg[] = [
   { id: 'papier', name: 'Papier und Stift', text: 'Notenheft, Klassenliste, Kreuze am Rand.',
-    module: ['stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'sitzplan', 'zufall', 'anwesenheit', 'nachschreiben', 'stundenplan'],
+    module: ['stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'sitzplan', 'zufall', 'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan'],
     tipps: [
       'In der Live-Stunde tippst du an, wer fehlt und wie jemand mitgemacht hat. Eintippen musst du fast nichts.',
       'Das Notenbuch rechnet die Gesamtnote selbst und zeigt den Rechenweg, du musst nicht mehr nachrechnen.',
       'Was du nicht brauchst, bleibt aus. Unter Mehr › Module kommt es mit einem Tipp dazu.'
     ] },
   { id: 'idoceo', name: 'iDoceo', text: 'Notenbuch, Smileys, Anwesenheit auf dem iPad.',
-    module: [...ALLE_UNTERRICHT, 'anwesenheit', 'nachschreiben', 'stundenplan', 'kalender', 'ablage', 'statistik'],
+    module: [...ALLE_UNTERRICHT, 'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan', 'kalender', 'ablage', 'statistik'],
     tipps: [
       'Das Notenbuch ist aufgebaut wie die iDoceo-Vorlagen: Klausuren und Sonstige je 50 %, Sonstige aus mündlich und Tests.',
       'Smileys gibt es weiter, Kommentare kommen aus Textbausteinen statt aus der Tastatur.',
       'Schüler und Fehlzeiten holst du aus WebUntis, nichts wird mehr von Hand angelegt.'
     ] },
   { id: 'upz', name: 'UPZ (Excel der Schule)', text: 'Die Notenorganisation mit Notenschlüssel OSZ oder FOS.',
-    module: ['stunde', 'muendlich', 'anwesenheit', 'nachschreiben', 'stundenplan', 'import'],
+    module: ['stunde', 'muendlich', 'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan', 'import'],
     tipps: [
       'Deine UPZ-Datei liest L.E.O. unter Klassen › Aus Datei übernehmen: Namen, Klassenarbeiten, sonstige Leistungen mit Gewichten und die mündliche Mitarbeit.',
       'L.E.O. nutzt dieselben Notenschlüssel wie die UPZ (OSZ und FOS) und rundet nur die Endnote.',
@@ -180,7 +182,7 @@ export const STARTWEGE: Startweg[] = [
       'Fehlzeiten über 30 % zeigt die Anwesenheitsübersicht von selbst.'
     ] },
   { id: 'excel', name: 'Eigene Excel-Tabelle', text: 'Selbst gebaute Liste mit eigenen Formeln.',
-    module: ['stunde', 'stand', 'muendlich', 'anwesenheit', 'nachschreiben', 'stundenplan', 'planung', 'import'],
+    module: ['stunde', 'stand', 'muendlich', 'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan', 'planung', 'import'],
     tipps: [
       'Deine Tabelle holst du unter Klassen › Aus Datei übernehmen (.xlsx oder .csv). Du siehst vorher genau, was in welche Spalte kommt.',
       'Gewichte stellst du je Klasse ein, auch für einzelne Noten. Der Rechenweg zeigt jede Zwischensumme wie deine Formeln.',
@@ -188,7 +190,7 @@ export const STARTWEGE: Startweg[] = [
       'Die Endnote überträgst du in die Excel der Schule, ein Export ist nicht nötig.'
     ] },
   { id: 'neu', name: 'Noch nichts Festes', text: 'Ich fange neu an oder probiere aus.',
-    module: [...ALLE_UNTERRICHT, 'anwesenheit', 'nachschreiben', 'stundenplan', 'kalender', 'planung', 'ablage', 'statistik'],
+    module: [...ALLE_UNTERRICHT, 'anwesenheit', 'nachschreiben', 'klausur', 'stundenplan', 'kalender', 'planung', 'ablage', 'statistik'],
     tipps: [
       'Mit den Beispieldaten kannst du alles gefahrlos ausprobieren.',
       'Fang mit „Heute“ an: Dort steht die laufende Stunde mit allem, was du dafür brauchst.'
