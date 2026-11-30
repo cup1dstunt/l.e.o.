@@ -435,10 +435,10 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P4 | Konferenzvorbereitung (nur FOS- und KA-Klassen, E134): Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Entwurf (E144) |
 | P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Entwurf (E143) |
 | P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | Entwurf (E143), mit „Fremder Rechner“ |
-| P7 | Aufmerksamkeitsradar in der Live-Stunde und auf Heute, wahlweise im Zufall bevorzugt (I10) | C, K | 3 | S | offen |
-| P8 | Hausaufgabenkontrolle: durch die Reihen tippen, Zähler, Hinweis nach 3× (M5, M6), eigenes Modul | B, K | 3 | S–M | offen |
-| P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | offen |
-| P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | offen |
+| P7 | Aufmerksamkeitsradar in der Live-Stunde und auf Heute, wahlweise im Zufall bevorzugt (I10) | C, K | 3 | S | Entwurf (E155) |
+| P8 | Hausaufgabenkontrolle: durch die Reihen tippen, Zähler, Hinweis nach 3× (M5, M6), eigenes Modul | B, K | 3 | S–M | Entwurf (E155) |
+| P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | Entwurf (E155) |
+| P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | Entwurf (E155) |
 | P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Konstantin schaut |
 | P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | offen |
 | P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Konzept |

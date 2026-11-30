@@ -5,7 +5,7 @@ import type { Einstellungen } from './typen.ts';
 
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
-  'stunde', 'stand', 'muendlich', 'selbst', 'sitzplan', 'zufall', 'gruppenarbeit',
+  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'sitzplan', 'zufall', 'gruppenarbeit',
   'anwesenheit', 'nachschreiben', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
@@ -52,6 +52,10 @@ export const MODULE: Modul[] = [
     pfade: ['/sitzplan/'], reiter: { text: 'Sitzplan', pfad: '/sitzplan/', aktiv: 'sitzplan' } },
   { id: 'muendlich', name: 'Mündliche Leistungen', text: 'Smileys mit Textbausteinen, Kriterienraster, Monatsnote als Vorschlag.', bereich: 'unterricht', standard: true,
     pfade: ['/muendlich/'], reiter: { text: 'Mündlich', pfad: '/muendlich/', aktiv: 'muendlich' } },
+  { id: 'radar', name: 'Aufmerksamkeitsradar', text: 'Zeigt in der Stunde, wer seit drei Stunden und zwei Wochen weder bewertet noch aufgerufen wurde. Auf Wunsch zieht der Zufall diese Schüler zuerst.', bereich: 'unterricht', standard: true,
+    braucht: ['stunde', 'muendlich'] },
+  { id: 'hausaufgaben', name: 'Hausaufgabenkontrolle', text: 'In der Stunde durch die Reihen gehen und nur antippen, wer die Hausaufgabe nicht oder unvollständig hat. Zähler je Schüler, Hinweis ab dem dritten Mal.', bereich: 'unterricht', standard: true,
+    braucht: ['stunde'] },
   { id: 'selbst', name: 'Selbsteinschätzung', text: 'Schüler schätzen sich per Link ein, du siehst das Selbstbild neben deinem Raster. Braucht den eigenen Server.', bereich: 'unterricht', standard: true,
     braucht: ['muendlich'] },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Beamer-Ansicht.', bereich: 'unterricht', standard: true,
@@ -150,11 +154,11 @@ export interface Startweg {
   tipps: string[];
 }
 
-const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'zufall', 'gruppenarbeit'];
+const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'radar', 'hausaufgaben', 'zufall', 'gruppenarbeit'];
 
 export const STARTWEGE: Startweg[] = [
   { id: 'papier', name: 'Papier und Stift', text: 'Notenheft, Klassenliste, Kreuze am Rand.',
-    module: ['stunde', 'stand', 'muendlich', 'sitzplan', 'zufall', 'anwesenheit', 'nachschreiben', 'stundenplan'],
+    module: ['stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'sitzplan', 'zufall', 'anwesenheit', 'nachschreiben', 'stundenplan'],
     tipps: [
       'In der Live-Stunde tippst du an, wer fehlt und wie jemand mitgemacht hat. Eintippen musst du fast nichts.',
       'Das Notenbuch rechnet die Gesamtnote selbst und zeigt den Rechenweg, du musst nicht mehr nachrechnen.',

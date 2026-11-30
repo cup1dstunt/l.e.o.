@@ -18,6 +18,8 @@
   import { materialListe, zuletztGezeigt, alsGezeigt } from '$lib/material';
   import { standSetzen, letzteStunde, tageZwischen, seitText, LANGE_PAUSE, verlauf, vorschlaege as standVorschlaegeFuer, faelligeMerker, merkerDazu, merkerWeg, MERKER_VORSCHLAEGE } from '$lib/stand';
   import type { Merker } from '$lib/typen';
+  import { radar, stilleText, haVon, haWeiter, haZaehler, haText, HA_SCHWELLE } from '$lib/unterricht';
+  import { halbjahrRaum } from '$lib/hilfen';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -119,9 +121,10 @@
   const sitzLage = $derived(rasterLage(sp, { min: 46 }));
   const zufallAn = $derived(istAn(d.einstellungen, 'zufall'));
   const ansicht = $derived(sitzplanAn ? d.einstellungen.liveAnsicht : 'liste');
-  let sitzModus = $state<'anwesenheit' | 'mitarbeit'>(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich') ? 'mitarbeit' : 'anwesenheit');
+  let sitzModus = $state<'anwesenheit' | 'mitarbeit' | 'hausaufgaben'>(page.url.searchParams.has('ha') && istAn(app.d?.einstellungen, 'hausaufgaben') ? 'hausaufgaben' : page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich') ? 'mitarbeit' : 'anwesenheit');
   function platzKlick(s: Schueler) {
     if (sitzModus === 'anwesenheit') anwesenheitKlick(s);
+    else if (sitzModus === 'hausaufgaben') haTippen(s);
     else oeffnen(s);
   }
   function verspaetungSpeichern() {
@@ -266,6 +269,32 @@
     if (standAn && !standText.trim()) teile.push('noch kein Stand für das nächste Mal');
     if (teile.length) zeige(`Stunde zu Ende · ${teile.join(' · ')}`);
   });
+  // Aufmerksamkeitsradar (P7, E155): wer seit drei Stunden weder bewertet noch aufgerufen wurde, nur Anwesende
+  const radarAn = $derived(istAn(d.einstellungen, 'radar'));
+  const stille = $derived(radarAn && erfassbar(slot) ? radar(d, kurs, anwesend.map((s) => s.id), heute) : []);
+  const stillVon = $derived(new Map(stille.map((x) => [x.sid, x])));
+  function stilleAntippen(s: Schueler) {
+    if (muendlichAn) oeffnen(s);
+    else gewaehltId = s.id;
+  }
+
+  // Hausaufgabenkontrolle (P8, E155): durch die Reihen gehen, nur Ausnahmen antippen (fehlt → unvollständig → gemacht)
+  const haAn = $derived(istAn(d.einstellungen, 'hausaufgaben'));
+  const haRaum = $derived(halbjahrRaum(d, heute));
+  const ha = (sid: string) => haVon(kurs, heute, sid);
+  const haZahl = (sid: string) => haZaehler(kurs, sid, haRaum.von, haRaum.bis);
+  const haHeute = $derived({ fehlt: liste.filter((s) => ha(s.id) === 'fehlt').length, teils: liste.filter((s) => ha(s.id) === 'teils').length });
+  const HA_TEXT = { fehlt: 'ohne HA', teils: 'HA unvollst.' } as const;
+  function haTippen(s: Schueler) {
+    if (fehlt(s.id)) { zeige(`${kurzname(s)} fehlt heute`); return; }
+    const neu = haWeiter(kurs, heute, s.id);
+    speichern();
+    const z = haZahl(s.id);
+    const oft = neu === 'fehlt' && z.fehlt >= HA_SCHWELLE ? ` · schon ${z.fehlt}× in diesem Halbjahr` : '';
+    zeige(`${kurzname(s)}: ${neu === 'fehlt' ? 'Hausaufgabe fehlt' : neu === 'teils' ? 'Hausaufgabe unvollständig' : 'Hausaufgabe gemacht'}${oft}`);
+  }
+  function haUmschalten() { sitzModus = sitzModus === 'hausaufgaben' ? 'anwesenheit' : 'hausaufgaben'; }
+
   let nurMitarbeit = $state(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich'));
   let nurOhne = $state(false);
 
@@ -283,6 +312,7 @@
         <button aria-pressed={d.einstellungen.liveAnsicht === 'sitzplan'} onclick={() => { d.einstellungen.liveAnsicht = 'sitzplan'; speichern(); }}>Sitzplan</button>
       </div>
       {/if}
+      {#if haAn}<button class="pille" aria-pressed={sitzModus === 'hausaufgaben'} onclick={haUmschalten} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>{/if}
       {#if muendlichAn}
       <button class="pille" aria-pressed={nurOhne} onclick={() => (nurOhne = !nurOhne)}>Noch nicht bewertet <b>{ohneEintrag}</b></button>
       <button class="pille" aria-pressed={nurMitarbeit} onclick={() => (nurMitarbeit = !nurMitarbeit)}>Nur mündlich</button>
@@ -351,6 +381,29 @@
       <div class="stehen geplant"><b>Heute geplant</b> <span class="leise klein">{reiheText(block)}</span>{#if lernstoff?.text}<p>{lernstoff.text}</p>{/if}</div>
     {/if}
 
+    {#if sitzModus === 'hausaufgaben'}
+      <div class="haleiste">
+        <div class="raum">
+          <b>Hausaufgaben kontrollieren</b>
+          <span class="klein">{vorher?.hausaufgabe ? `Bis heute: ${vorher.hausaufgabe}` : 'Keine Hausaufgabe eingetragen, kontrollieren geht trotzdem.'}</span>
+          <span class="klein leise">Alle zählen als gemacht. Antippen: fehlt · nochmal: unvollständig · nochmal: gemacht.</span>
+        </div>
+        <span class="klein zahl">{haHeute.fehlt} ohne · {haHeute.teils} unvollständig</span>
+        <button class="knopf haupt" onclick={() => (sitzModus = 'anwesenheit')}>Fertig</button>
+      </div>
+    {:else if stille.length}
+      <div class="radar" role="group" aria-label="Länger nicht dran">
+        <span class="klein"><b>Länger nicht dran</b> <span class="leise">seit mindestens 3 Stunden und 2 Wochen weder bewertet noch aufgerufen</span></span>
+        <div class="radarchips">
+          {#each stille.slice(0, 8) as x (x.sid)}
+            {@const s = liste.find((y) => y.id === x.sid)}
+            {#if s}<button class="chip" class:gewaehlt={zufallName?.id === s.id} onclick={() => stilleAntippen(s)} title={muendlichAn ? 'Mündlich bewerten' : 'Markieren'}>{kurzname(s)} <span class="leise">{stilleText(x)}</span></button>{/if}
+          {/each}
+          {#if stille.length > 8}<span class="klein leise">+{stille.length - 8}</span>{/if}
+        </div>
+      </div>
+    {/if}
+
     <div class="bereich" class:breit={nurMitarbeit}>
       <section class="karte schueler">
         {#if ansicht === 'sitzplan'}
@@ -362,13 +415,14 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if muendlichAn}
+            {#if muendlichAn || haAn}
             <div class="umschalter" role="group" aria-label="Antippen bedeutet">
               <button aria-pressed={sitzModus === 'anwesenheit'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit</button>
-              <button aria-pressed={sitzModus === 'mitarbeit'} onclick={() => (sitzModus = 'mitarbeit')}>Mündlich</button>
+              {#if muendlichAn}<button aria-pressed={sitzModus === 'mitarbeit'} onclick={() => (sitzModus = 'mitarbeit')}>Mündlich</button>{/if}
+              {#if haAn}<button aria-pressed={sitzModus === 'hausaufgaben'} onclick={() => (sitzModus = 'hausaufgaben')}>HA</button>{/if}
             </div>
             {/if}
-            <span class="klein leise">{sitzModus === 'anwesenheit' ? 'Antippen: fehlt · nochmal: kommt später' : 'Antippen: Smiley, Bausteine, Kommentar'}</span>
+            <span class="klein leise">{sitzModus === 'anwesenheit' ? 'Antippen: fehlt · nochmal: kommt später' : sitzModus === 'hausaufgaben' ? 'Antippen: ohne HA · nochmal: unvollständig' : 'Antippen: Smiley, Bausteine, Kommentar'}</span>
           </div>
           <div class="wisch"><div class="sitze" class:fenster-links={sp.kanten?.links === 'fenster'} class:fenster-rechts={sp.kanten?.rechts === 'fenster'} class:fenster-hinten={sp.kanten?.hinten === 'fenster'}
             class:tuer-links={sp.kanten?.links === 'tuer'} class:tuer-rechts={sp.kanten?.rechts === 'tuer'} class:tuer-hinten={sp.kanten?.hinten === 'tuer'}
@@ -383,10 +437,13 @@
                 {@const f = fehlt(s.id)}
                 {@const v = zuSpaet(s.id)}
                 {@const e = letzter(s.id)}
-                <button class="platz" style:grid-column={z.spalte} style:grid-row={z.reihe} class:fehlt={!!f} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} onclick={() => platzKlick(s)}
-                  aria-label="{name(s)}: {f ? 'fehlt' : v ? `${v.minuten} min verspätet` : 'da'}">
+                {@const h = sitzModus === 'hausaufgaben' && !f ? ha(s.id) : undefined}
+                <button class="platz" style:grid-column={z.spalte} style:grid-row={z.reihe} class:fehlt={!!f} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} class:ohneha={h === 'fehlt'} class:teilsha={h === 'teils'} onclick={() => platzKlick(s)}
+                  aria-label="{name(s)}: {f ? 'fehlt' : v ? `${v.minuten} min verspätet` : 'da'}{h ? `, ${HA_TEXT[h]}` : ''}{stillVon.has(s.id) ? ', länger nicht dran' : ''}">
                   <span class="pn">{#if gruppeVon.get(s.id)}<b class="gnr">G{gruppeVon.get(s.id)}</b> {/if}{vollname(s)}</span>
                   <span class="pu">
+                    {#if stillVon.has(s.id) && sitzModus !== 'hausaufgaben'}<span class="still" title={stilleText(stillVon.get(s.id)!)}></span>{/if}
+                    {#if h}<span class="kennz ha">{HA_TEXT[h]}</span>{:else if sitzModus === 'hausaufgaben' && !f && haZahl(s.id).fehlt >= HA_SCHWELLE}<span class="kennz oft">{haZahl(s.id).fehlt}×</span>{/if}
                     {#if f}<span class="kennz ue">fehlt</span>{:else if v}<span class="kennz">+{v.minuten}′</span>{/if}
                     {#if e && !f}<Smiley stufe={e.stufe} groesse={24} />{/if}
                   </span>
@@ -409,11 +466,19 @@
               <div class="zeile">
                 <button class="nm" onclick={() => oeffnen(s)} title="Bausteine, Kommentar, Anwesenheit">{vollname(s)}</button>
                 {#if tr}<span class="trend {tr}" title="mündlich {tr} als im Vormonat">{PFEIL[tr]}</span>{/if}
+                {#if stillVon.has(s.id)}<span class="still" title={stilleText(stillVon.get(s.id)!)}></span>{/if}
                 {#if spaetMonat(s.id).anzahl}<span class="spaetm" title="Verspätungen im Monat: {verspaetungText(spaetMonat(s.id))}">{spaetMonat(s.id).anzahl}× spät</span>{/if}
                 <button class="anw" class:fehlt={!!f} class:spaet={!!v} onclick={() => anwesenheitKlick(s)} aria-label="Anwesenheit {name(s)}">{f ? 'fehlt' : v ? `+${v.minuten}′` : 'da'}</button>
               </div>
               {#if f}
                 <div class="klein leise fehltext">fehlt · nochmal auf „fehlt“ tippen, wenn jemand später kommt</div>
+              {:else if sitzModus === 'hausaufgaben'}
+                {@const h = ha(s.id)}
+                {@const hz = haZahl(s.id)}
+                <button class="haknopf" class:ohneha={h === 'fehlt'} class:teilsha={h === 'teils'} onclick={() => haTippen(s)} aria-label="Hausaufgabe {name(s)}">
+                  {h === 'fehlt' ? 'Hausaufgabe fehlt' : h === 'teils' ? 'Hausaufgabe unvollständig' : 'Hausaufgabe gemacht'}
+                </button>
+                {#if hz.fehlt || hz.teils}<div class="klein" class:haoft={hz.fehlt >= HA_SCHWELLE} class:leise={hz.fehlt < HA_SCHWELLE}>Halbjahr: {haText(hz)}</div>{/if}
               {:else if muendlichAn}
                 <div class="smileys" role="group" aria-label="Mündlich {name(s)}">
                   {#each STUFEN as st}
@@ -439,7 +504,7 @@
 
       {#if !nurMitarbeit}
         <aside>
-          {#if zufallAn}<Werkzeuge {kurs} {anwesend} bind:gewaehlt={gewaehltId} />{/if}
+          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} />{/if}
           {#if lernstoff}
           <section class="karte stapel">
             <h2>Lernstoff</h2>
@@ -516,6 +581,8 @@
           <button class="pille" aria-pressed={!!f} onclick={() => fehltSetzen(s)}>fehlt</button>
           <button class="pille" aria-pressed={!!v} onclick={() => verspaetungAusKarte(s)}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
         </div>
+        {#if haAn && (haZahl(s.id).fehlt || haZahl(s.id).teils)}<p class="klein" class:haoft={haZahl(s.id).fehlt >= HA_SCHWELLE}>Hausaufgaben im Halbjahr: {haText(haZahl(s.id))}</p>{/if}
+        {#if stillVon.has(s.id)}<p class="klein leise">Länger nicht dran: {stilleText(stillVon.get(s.id)!)}</p>{/if}
         {#if spaetMonat(s.id).anzahl}<p class="klein spaethinweis">Verspätungen im Monat: {verspaetungText(spaetMonat(s.id))}</p>{/if}
         {#if !f}
           <p class="klein leise">Mündlich heute</p>
@@ -645,4 +712,18 @@
   .marke { font-size: var(--leo-text-s); font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .marke.test { background: var(--leo-stern-hell); color: var(--leo-stern); }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; }
+  /* Aufmerksamkeitsradar (E155): leiser Ring statt Alarmfarbe, gleiche Akzentfarbe wie die Auswahl */
+  .radar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; border: 1px dashed var(--leo-akzent); border-radius: var(--leo-r-l); background: var(--leo-karte); }
+  .radarchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radarchips .chip.gewaehlt { background: var(--leo-auswahl); border-color: var(--leo-akzent); }
+  .still { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--leo-akzent); display: inline-block; flex: none; }
+  /* Hausaufgabenkontrolle (E155) */
+  .haleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; border-radius: var(--leo-r-l); background: var(--leo-akzent-hell); border: 1px solid var(--leo-akzent); }
+  .haleiste .raum { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
+  .haknopf { min-height: 44px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-weight: 600; }
+  .ohneha { background: var(--leo-warnung-hell) !important; color: var(--leo-warnung) !important; border-color: var(--leo-warnung) !important; }
+  .teilsha { background: var(--leo-stern-hell) !important; color: #8a6200 !important; border-color: #e3bf3c !important; }
+  .kennz.ha { font-size: 11px; font-weight: 700; }
+  .kennz.oft { font-size: 11px; color: var(--leo-warnung); font-weight: 700; }
+  .haoft { color: var(--leo-warnung); font-weight: 600; }
 </style>

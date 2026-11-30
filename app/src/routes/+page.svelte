@@ -17,6 +17,8 @@
   import { notenschlussHinweis } from '$lib/halbjahr';
   import { abmeldeText, abmelden } from '$lib/fremd.svelte';
   import { letzteStunde, seitText, faelligeMerker, ohneStand, standSetzen, vorschlaege } from '$lib/stand';
+  import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
+  import { kurznameIn } from '$lib/hilfen';
 
   const d = app.d!;
   let jetzt = $state(new Date());
@@ -113,6 +115,29 @@
   }
   const demnaechst = $derived(eintraege(d, hISO, isoDatum(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + 14))).filter((e) => e.art !== 'ferien' || e.datum >= hISO).slice(0, 6));
 
+  // Aufmerksamkeitsradar (P7, E155) auf der Kachel der laufenden oder nächsten Stunde
+  const stilleIn = (kursId: string, datum: string) => {
+    if (!an('radar')) return [];
+    const k = kurs(kursId);
+    const alle = d.schueler.filter((x) => k.schueler.includes(x.id));
+    const kn = kurznameIn(alle, d.einstellungen.kurzname);
+    return radar(d, k, k.schueler, datum).map((x) => kn(alle.find((s) => s.id === x.sid)!));
+  };
+
+  // Weitermachen (P10, E155): zuletzt geöffnete Stelle auf diesem Gerät und angefangene Notenspalten
+  let zuletzt = $state<Zuletzt | null>(null);
+  const WEG = 'leo-weiter-weg';
+  let weg = $state<Record<string, number>>({});
+  onMount(() => {
+    try { zuletzt = JSON.parse(localStorage.getItem(ZULETZT) ?? 'null'); weg = JSON.parse(localStorage.getItem(WEG) ?? '{}'); } catch { /* privat */ }
+  });
+  const weiterSpalten = $derived(offeneSpalten(d, hISO).filter((o) => weg[`${o.kursId}|${o.leistungId}`] !== o.eingetragen));
+  function spalteWeg(o: (typeof weiterSpalten)[number]) {
+    weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
+    try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
+  }
+  const zuletztText = (z: Zuletzt) => z.titel || z.pfad;
+
   // Offene Punkte: offene Monatsnoten
   const offen = $derived.by(() => {
     const liste: { text: string; href: string }[] = [];
@@ -201,6 +226,13 @@
             </div>
           {/if}
         {/if}
+        {#if stilleIn(k.id, hauptDatum).length}
+          {@const st = stilleIn(k.id, hauptDatum)}
+          <p class="klein radarzeile"><span class="still" aria-hidden="true"></span><span><span class="leise">Länger nicht dran:</span> {st.slice(0, 5).join(', ')}{st.length > 5 ? ` und ${st.length - 5} weitere` : ''}</span></p>
+        {/if}
+        {#if an('hausaufgaben') && an('stunde') && standAn && letzteStunde(k, hauptDatum)?.hausaufgabe}
+          <p class="klein geplant"><span class="leise">Hausaufgabe aufgegeben:</span> <a href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&ha=1">in der Stunde kontrollieren ›</a></p>
+        {/if}
         {#if planAn && geplantFuer(k.id, hauptDatum)}
           <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum)} · <a href="/planung/{k.id}">Planung</a></p>
         {/if}
@@ -217,6 +249,29 @@
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
       </section>
+    {/if}
+
+    {#if zuletztZeigen(zuletzt, jetzt.getTime()) || weiterSpalten.length}
+    <section class="karte weiter">
+      <h2>Weitermachen</h2>
+      {#if zuletztZeigen(zuletzt, jetzt.getTime())}
+        <a class="knopf haupt weiterknopf" href={zuletzt!.pfad}><span>Zurück zu <b>{zuletztText(zuletzt!)}</b></span><span class="klein">{vorText(zuletzt!.zeit, jetzt.getTime())}</span></a>
+      {/if}
+      {#if weiterSpalten.length}
+        <ul class="liste">
+          {#each weiterSpalten as o (o.kursId + o.leistungId)}
+            {@const k = kurs(o.kursId)}
+            {@const l = k.leistungen.find((x) => x.id === o.leistungId)!}
+            <li>
+              <a class="raum" href="/kurs/{k.id}?spalte={l.id}">{k.klasse} {k.fach} · {l.name}</a>
+              <span class="klein gold zahl">{o.eingetragen} von {o.von}</span>
+              <button class="weg" onclick={() => spalteWeg(o)} aria-label="{l.name} ausblenden" title="Ausblenden, bis sich in der Spalte etwas ändert">×</button>
+            </li>
+          {/each}
+        </ul>
+        <p class="klein leise">Angefangene Spalten der letzten drei Wochen. Ein Tipp springt ins erste leere Feld.</p>
+      {/if}
+    </section>
     {/if}
 
     {#if nachtrag.length}
@@ -348,4 +403,11 @@
   .mini2 { margin-left: auto; }
   @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } .laeuft { grid-row: auto; } .seite { padding: 16px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; }
+  .weiter h2 { margin-bottom: 10px; }
+  .weiter p { margin: 6px 0 0; }
+  .weiterknopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-align: left; }
+  .weiterknopf b { font-weight: 700; }
+  .weg { border: 0; background: none; color: var(--leo-leise); font-size: 18px; min-width: 36px; min-height: 36px; }
+  .radarzeile { display: flex; gap: 8px; align-items: center; margin: 0; }
+  .still { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--leo-akzent); display: inline-block; flex: none; }
 </style>
