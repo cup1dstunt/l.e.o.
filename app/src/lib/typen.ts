@@ -464,16 +464,23 @@ export interface UntisStand {
   tageBis?: string;
 }
 
-/** Eine eigene Stunde an einem Tag laut WebUntis (E149). Ohne `kursId`: Vertretung in einer Klasse, die keine eigene ist. */
+/**
+ * Eine eigene Stunde an einem Tag laut WebUntis (E149, E150).
+ * - mit `kursId`: Stunde einer eigenen Klasse, auch zusammengelegt (`zusammen` nennt dann alle Klassen der Stunde)
+ * - ohne `kursId`, mit `eigeneKlassen`: eigene Klasse, aber anderes Fach (z. B. Vertretung in Mathe)
+ * - ohne beides: Klasse, die keine eigene ist
+ */
 export interface UntisTag {
   datum: string; // ISO
   beginn: string; // HH:MM
   ende: string;
   kursId?: string;
-  titel: string; // „KA25i, KA25m Englisch“, für Vertretungen ohne eigene Klasse
+  titel: string; // „KA25i, KA25m Englisch“
   raum?: string;
   ausfall?: boolean;
   vertretung?: boolean;
+  zusammen?: string; // Klassen der Stunde, wenn mehrere zusammengelegt sind
+  eigeneKlassen?: string[]; // eigene Klassen (Kurs-IDs) dieser Stunde, wenn das Fach ein anderes ist
 }
 
 export interface Daten {

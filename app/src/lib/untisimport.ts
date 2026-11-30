@@ -122,7 +122,7 @@ export interface Paket {
   ausfaelle: { key: string; datum: string; beginn: string }[];
   termine?: { key: string; datum: string; beginn: string; ende: string }[]; // alle eigenen Stunden im Schuljahr (Semesterplanung)
   // eigene Stunden je Tag rund um heute (E149), mit Klasse, Raum, Ausfall und Vertretung; fehlt = altes Paket
-  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; vertretung?: boolean }[];
+  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; vertretung?: boolean; klassen?: number[]; fachId?: number; klasse?: string }[];
   tageVon?: string;
   tageBis?: string;
   ferien?: { name: string; von: string; bis: string }[]; // Ferien und Feiertage (getHolidays)
@@ -303,6 +303,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     if (s.date >= tageAb && s.date <= tageBis) {
       tage.push({
         key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), titel: `${klasse} ${fach}`.trim(),
+        klassen: klIds, fachId: su.id, klasse,
         ...(raum ? { raum } : {}), ...(s.code === 'cancelled' ? { ausfall: true } : {}), ...(istVertretung(s, sz.person.id) ? { vertretung: true } : {})
       });
     }
@@ -482,6 +483,32 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     tage, tageVon: isoAusUntis(tageAb), tageBis: isoAusUntis(tageBis),
     ...(abIso ? { klassenbuchAb: abIso } : {})
   };
+}
+
+/**
+ * Tagesgenaue Stunden den eigenen Klassen zuordnen (E150). WebUntis-Schlüssel passt → diese Klasse. Sonst über die
+ * WebUntis-Klassen der Stunde: Gehört eine davon zu einer eigenen Klasse im selben Fach (z. B. KA25i und KA25m
+ * zusammengelegt, beide sind eigene Englischklassen), erscheint die Stunde bei jeder dieser Klassen, mit Hinweis
+ * „zusammen“. Eigene Klasse, aber anderes Fach: Hinweis mit Verweis auf die Klasse. Sonst eine fremde Klasse.
+ */
+export function tageZuordnen(d: Pick<Daten, 'kurse'>, tage: NonNullable<Paket['tage']>, kid: Map<string, string>): UntisTag[] {
+  const kurse = d.kurse.filter((k) => k.untis && !k.archiviert);
+  const klassenVon = (k: Kurs) => k.untis!.klassen ?? [k.untis!.klasseId];
+  const aus: UntisTag[] = [];
+  for (const t of tage) {
+    const basis: UntisTag = { datum: t.datum, beginn: t.beginn, ende: t.ende, titel: t.titel,
+      ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) };
+    const zusammen = (t.klassen?.length ?? 0) > 1 && t.klasse ? { zusammen: t.klasse } : {};
+    const direkt = kid.get(t.key);
+    if (direkt) { aus.push({ ...basis, kursId: direkt, ...zusammen }); continue; }
+    const kl = new Set(t.klassen ?? []);
+    const verwandt = kurse.filter((k) => klassenVon(k).some((x) => kl.has(x)));
+    const gleichesFach = verwandt.filter((k) => k.untis!.fachId === t.fachId);
+    if (gleichesFach.length) for (const k of gleichesFach) aus.push({ ...basis, kursId: k.id, ...zusammen });
+    else if (verwandt.length) aus.push({ ...basis, eigeneKlassen: verwandt.map((k) => k.id) });
+    else aus.push(basis);
+  }
+  return aus;
 }
 
 /**
@@ -819,14 +846,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     ...(vollAbgerufen ? { vollAbgerufen } : {}),
     halbjahrVon: p.von, halbjahrBis: p.bis,
     ausfaelle: p.ausfaelle.map((a) => `${kid.get(a.key)}|${a.datum}|${a.beginn}`).filter((x) => !x.startsWith('undefined')),
-    ...(p.tage ? {
-      tage: p.tage.map((t) => {
-        const kursId = kid.get(t.key);
-        return { datum: t.datum, beginn: t.beginn, ende: t.ende, ...(kursId ? { kursId } : {}), titel: t.titel,
-          ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) } satisfies UntisTag;
-      }),
-      tageVon: p.tageVon, tageBis: p.tageBis
-    } : {})
+    ...(p.tage ? { tage: tageZuordnen(d, p.tage, kid), tageVon: p.tageVon, tageBis: p.tageBis } : {})
   };
 
   const aufgeraeumt = p.klassenbuchAb ? 0 : nichtMehrBelegtEntfernen(d, p, kid, sid);
