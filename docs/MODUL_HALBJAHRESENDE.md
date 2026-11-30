@@ -31,6 +31,7 @@ Am Halbjahresende muss jede Lehrkraft für jede Klasse die Endnoten festlegen, s
 - **Ganze Tabelle kopieren:** Nr., Nachname, Vorname, Note/Punkte, Fehlzeiten, Hinweis, Tabulator-getrennt.
 - **Drucken:** schlichte Liste mit Stand.
 - Fehlt eine Endnote, bleibt die Zelle leer, die Liste warnt vorher.
+- Name antippen öffnet die Schülerkarte als Kachel über der Liste (Gesamt, Endnote, Fehlzeiten, Hinweis, Rechenweg; ↑/↓ blättert, Esc schließt) mit Weg zur ganzen Schülerkarte. Auch im Archiv.
 - Nur für die eigene Lehrkraft (E29). Die genaue Form der Schul-Excel übernimmt L.E.O., sobald die Vorlage da ist (P3).
 
 ## 3. Halbjahr wechseln

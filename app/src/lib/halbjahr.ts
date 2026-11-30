@@ -144,6 +144,7 @@ export function eindeutigeUebernehmen(kurs: Kurs, zeilen: SchuelerSchluss[]): st
 
 export interface ZeugnisZeile {
   nr: number;
+  sid: string;
   nachname: string;
   vorname: string;
   note: string; // „9“, „N“ oder leer
@@ -176,7 +177,7 @@ export function zeugnisZeilen(d: Daten, kurs: Kurs, archiv?: HalbjahrArchiv, rei
     }
     if (n && fest !== undefined) hinweise.push(`N laut Konferenz, Note wäre ${fest}`);
     else if (konf && quote !== null && quote > FEHL_GRENZE + 1e-9 && !n) hinweise.push('über 30 % Fehlzeiten, N möglich (Konferenz)');
-    return { nr: i + 1, nachname: s.nachname, vorname: s.vorname, note: n ? 'N' : fest !== undefined ? String(fest) : '', quote, hinweis: hinweise.join('; ') };
+    return { nr: i + 1, sid: s.id, nachname: s.nachname, vorname: s.vorname, note: n ? 'N' : fest !== undefined ? String(fest) : '', quote, hinweis: hinweise.join('; ') };
   });
 }
 
