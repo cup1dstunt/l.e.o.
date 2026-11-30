@@ -66,7 +66,7 @@
         <button class="pille" aria-pressed={(d.einstellungen.kurzname ?? 'vorname') === w} onclick={() => { d.einstellungen.kurzname = w as 'vorname'; speichern(); }}>{t}</button>
       {/each}
     </div>
-    <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Beim Abschließen der Stunde zeigen, wer noch keinen Smiley hat</label>
+    <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Am Ende der Stunde zeigen, wer noch keinen Smiley hat</label>
   </section>
 
   <section class="karte">
