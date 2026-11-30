@@ -143,7 +143,7 @@ Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur versc
 
 Beispiel: `https://leo.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.
 
-**Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/` und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
+**Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/`, das Vertretungsblatt `/v/` (nur Geheimtext, Schlüssel im Link) und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
 
 **Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://leo.kolacloud.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Entweder zuerst unter der alten Adresse **Mehr › Sicherung herunterladen** und unter der neuen **Sicherung einspielen**, oder (wenn der Abgleich schon läuft) unter der neuen Adresse einfach mit Benutzername und Passwort anmelden. WebUntis-Schlüssel und IServ-Anmeldung neu eingeben.
 
@@ -227,6 +227,10 @@ Danach `https://leo.kolacloud.de` öffnen. Das Schloss im Browser muss geschloss
 - Bis zur Klärung: nur mit erfundenen Klassen testen oder nur eigene Daten nutzen, keine Kolleginnen und Kollegen einladen. Für den Schulbetrieb mit ~100 Lehrkräften gehört der Dienst auf einen Server der Schule oder des Trägers.
 
 Ungetestet: Ich habe keinen Zugriff auf dein Unraid und konnte das Image hier nicht starten. Wenn ein Schritt anders aussieht, schick mir einen Screenshot.
+
+## Vertretungsblatt per Link (P13, E158)
+
+Die Vertretung öffnet `https://<deine-adresse>/v/#<id>.<schlüssel>` ohne Anmeldung. Es gilt dieselbe Adresse wie für die Schülerlinks (Mündlich › Selbsteinschätzung › Adresse, sonst die Adresse der App). Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/v/` und neue Wege `/abgleich/vertretung/…`). Der Server legt nur Geheimtext unter `daten/vertretung/` ab und räumt ihn nach dem Tag weg. Ungetestet auf dem Unraid.
 
 ## Selbsteinschätzung der Schüler per Link (FB7b, E116)
 

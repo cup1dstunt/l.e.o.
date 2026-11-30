@@ -154,6 +154,18 @@ try {
   gleich('danach weg', (await fetch(dUrl('dTest12345'), { headers: mitToken(a.token) })).status, 404);
   gleich('nochmal löschen schadet nicht', (await fetch(dUrl('dTest12345'), { method: 'DELETE', headers: mitToken(a.token) })).status, 200);
 
+  // Vertretungsblatt per Link (P13, E158): nur Geheimtext, holen ohne Anmeldung, löschen nur mit Konto
+  const vId = 'ab'.repeat(16), vHeute = new Date().toISOString().slice(0, 10);
+  const vBlatt = { id: vId, bis: vHeute, iv: 'AAAAAAAAAAAAAAAA', geheim: 'geheimtext-ohne-namen' };
+  gleich('Vertretung ablegen ohne Token: 401', await status(() => rufen('vertretung/ablegen', { basis: b, body: vBlatt })), 401);
+  gleich('Vertretung abgelaufenes Datum: 400', await status(() => rufen('vertretung/ablegen', { basis: b, token: a.token, body: { ...vBlatt, bis: '2020-01-01' } })), 400);
+  gleich('Vertretung ablegen', await status(() => rufen('vertretung/ablegen', { basis: b, token: a.token, body: vBlatt })), 200);
+  const vH = await rufen<any>('vertretung/holen', { basis: b, body: { id: vId } });
+  gleich('Vertretung holen ohne Anmeldung', [vH.iv, vH.geheim, vH.konto], [vBlatt.iv, vBlatt.geheim, undefined]);
+  gleich('unbekannte Vertretung: 404', await status(() => rufen('vertretung/holen', { basis: b, body: { id: 'cd'.repeat(16) } })), 404);
+  gleich('Vertretung löschen', await status(() => rufen('vertretung/loeschen', { basis: b, token: a.token, body: { id: vId } })), 200);
+  gleich('danach nicht mehr zu holen', await status(() => rufen('vertretung/holen', { basis: b, body: { id: vId } })), 404);
+
   // Server neu starten: Daten bleiben
   const { dienst: dienst2 } = await import('../abgleich/server.mjs?neu' as string);
   const s2 = dienst2();

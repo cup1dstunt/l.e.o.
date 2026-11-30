@@ -86,6 +86,7 @@ export interface Kurs {
   muendlich?: MuendlichEinstellung; // Raster und Schwelle für die mündlichen Leistungen (FB7, E110)
   einschaetzungen?: Record<string, RasterEinschaetzung>; // Schlüssel `${monat}:${schuelerId}`
   selbst?: Record<string, SelbstRunde>; // Selbsteinschätzung per Link (FB7b, E116), Schlüssel = Monat
+  vertretungen?: Record<string, { id: string; schluessel: string; basis: string; erstellt: string }>; // Vertretungslinks (P13, E158), Schlüssel = Datum
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
   exportKlassen?: string[]; // Klassen (klein, ohne Leerzeichen), deren Export eingelesen wurde: dann gilt der Export als vollständige Liste

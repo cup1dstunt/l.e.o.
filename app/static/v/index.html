@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vertretung · L.E.O.</title>
+<!-- Vertretungsblatt per Link (P13, E158). Eigenständige Seite ohne Anmeldung: Id und Schlüssel stehen hinter #,
+     der Server liefert nur Geheimtext. Entschlüsselt wird hier im Browser (AES-GCM, wie app/src/lib/vertretung.ts).
+     Häkchen in der Namensliste bleiben nur auf diesem Gerät und gehen nirgendwohin. -->
+<style>
+  :root { --papier: #f5f3ee; --karte: #fff; --tinte: #1d2125; --leise: #6b7074; --linie: #e3dfd6; --akzent: #2f5d62; --akzent-hell: #e3eeee; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --papier: #15181b; --karte: #1d2125; --tinte: #eceae4; --leise: #9aa0a4; --linie: #343a3f; --akzent: #6fa8ad; --akzent-hell: #24393b; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papier); color: var(--tinte); font: 16px/1.45 Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+  .kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  p { margin: 4px 0; }
+  .leise { color: var(--leise); }
+  .klein { font-size: 13px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px 16px; }
+  .aufgabe { border-color: var(--akzent); background: var(--akzent-hell); }
+  .aufgabe p { white-space: pre-wrap; }
+  .marke { display: inline-block; font-size: 12px; font-weight: 600; color: var(--akzent); background: var(--akzent-hell); border-radius: 999px; padding: 2px 10px; }
+  .sitz { overflow-x: auto; }
+  .raster { display: grid; min-width: max-content; }
+  .platz { border: 1px solid var(--linie); border-radius: 6px; padding: 6px 4px; font-size: 12.5px; text-align: center; min-height: 40px; display: flex; align-items: center; justify-content: center; background: var(--karte); line-height: 1.2; }
+  .platz.leer { color: var(--leise); border-style: dashed; }
+  .tafel { margin-top: 10px; text-align: center; font-size: 12px; color: var(--leise); border-top: 3px solid var(--linie); padding-top: 4px; }
+  ul.namen { list-style: none; padding: 0; margin: 0; columns: 2 220px; column-gap: 16px; }
+  ul.namen li { break-inside: avoid; }
+  ul.namen label { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--linie); cursor: pointer; }
+  ul.namen input { width: 22px; height: 22px; accent-color: var(--akzent); flex: none; }
+  button { font: inherit; border: 1px solid var(--linie); background: var(--karte); color: var(--tinte); border-radius: 10px; min-height: 40px; padding: 0 14px; cursor: pointer; }
+  .fehler { text-align: center; padding: 48px 16px; }
+  .zeile { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  @media print {
+    body { background: #fff; color: #000; }
+    main { padding: 0; }
+    .karte { border: 0; padding: 0 0 6px; }
+    .aufgabe { background: none; }
+    button, .nur-bildschirm { display: none !important; }
+    ul.namen input { appearance: none; -webkit-appearance: none; border: 1px solid #000; border-radius: 3px; width: 14px; height: 14px; }
+    ul.namen label { min-height: 26px; }
+  }
+</style>
+</head>
+<body>
+<main id="raus"><p class="leise">Lade …</p></main>
+<script>
+(async () => {
+  const raus = document.getElementById('raus');
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fehler = (t) => { raus.innerHTML = `<div class="karte fehler"><h1>Vertretung</h1><p>${esc(t)}</p><p class="leise klein">Bitte die Lehrkraft um einen neuen Link.</p></div>`; };
+  const ausB64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const m = /^#([0-9a-f]{32})\.([\w-]{40,})$/.exec(location.hash);
+  if (!m) return fehler('Dieser Link ist unvollständig.');
+  const [, id, schluessel] = m;
+  let b;
+  try {
+    const r = await fetch('/abgleich/vertretung/holen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    const x = await r.json();
+    if (!r.ok) return fehler(x.fehler || 'Der Link geht nicht.');
+    const k = await crypto.subtle.importKey('raw', ausB64(schluessel), 'AES-GCM', false, ['decrypt']);
+    const roh = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ausB64(x.iv), additionalData: new TextEncoder().encode('leo-vertretung|' + id) }, k, ausB64(x.geheim));
+    b = JSON.parse(new TextDecoder().decode(roh));
+  } catch (e) {
+    return fehler('Das Blatt ließ sich nicht öffnen. Ist der Link vollständig kopiert?');
+  }
+  const tag = new Date(b.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  document.title = `Vertretung ${b.klasse} · ${b.fach}`;
+  const bis = new Date(b.datum + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const merk = 'leo-v-' + id;
+  let da = {};
+  try { da = JSON.parse(localStorage.getItem(merk) || '{}'); } catch {}
+  const teile = [];
+  teile.push(`<header class="kopf"><div><span class="marke">Vertretung</span><h1>${esc(b.klasse)} · ${esc(b.fach)}</h1><p>${esc(tag)}, ${esc(b.beginn)}–${esc(b.ende)}${b.raum ? ` · Raum ${esc(b.raum)}` : ''}</p></div><div class="klein leise" style="text-align:right">${b.lehrkraft ? esc(b.lehrkraft) + '<br>' : ''}${b.schueler.length} Schüler</div></header>`);
+  teile.push(`<section class="karte aufgabe"><h2>Aufgabe für die Stunde</h2><p>${esc(b.aufgabe || 'Keine Aufgabe eingetragen.')}</p></section>`);
+  if (b.stand || b.hausaufgabe) teile.push(`<section class="karte"><h2>Wo wir stehen</h2>${b.stand ? `<p>${esc(b.stand)}</p>` : ''}${b.hausaufgabe ? `<p><span class="leise">Hausaufgabe zur Stunde:</span> ${esc(b.hausaufgabe)}</p>` : ''}</section>`);
+  if (b.hinweise) teile.push(`<section class="karte"><h2>Hinweise</h2><p style="white-space:pre-wrap">${esc(b.hinweise)}</p></section>`);
+  if (b.sitz) {
+    const pl = b.sitz.plaetze.map((p) => `<div class="platz${p.name ? '' : ' leer'}" style="grid-column:${p.s};grid-row:${p.r}">${p.name ? esc(p.name) : 'frei'}</div>`).join('');
+    teile.push(`<section class="karte"><h2>Sitzplan</h2><div class="sitz"><div class="raster" style="grid-template-columns:${esc(b.sitz.spalten)};grid-template-rows:${esc(b.sitz.reihen)}">${pl}</div></div><div class="tafel">vorne · Tafel</div></section>`);
+  }
+  teile.push(`<section class="karte"><div class="zeile"><h2>Anwesenheit</h2><span class="klein leise nur-bildschirm" id="zahl"></span></div><ul class="namen">${b.schueler.map((n, i) => `<li><label><input type="checkbox" data-i="${i}" ${da[i] ? 'checked' : ''}> ${esc(n)}</label></li>`).join('')}</ul><p class="klein leise nur-bildschirm">Abhaken, wer da ist. Die Häkchen bleiben nur auf diesem Gerät; bitte das Ergebnis wie üblich weitergeben.</p></section>`);
+  teile.push(`<div class="zeile nur-bildschirm"><span class="klein leise">Gültig am ${esc(bis)} · keine Noten, keine Fehlzeiten</span><button onclick="print()">Drucken</button></div>`);
+  raus.innerHTML = teile.join('');
+  const zahl = () => { const n = raus.querySelectorAll('ul.namen input:checked').length; document.getElementById('zahl').textContent = `${n} von ${b.schueler.length} da`; };
+  raus.querySelectorAll('ul.namen input').forEach((c) => c.addEventListener('change', () => {
+    da[c.dataset.i] = c.checked;
+    try { localStorage.setItem(merk, JSON.stringify(da)); } catch {}
+    zahl();
+  }));
+  zahl();
+})();
+</script>
+</body>
+</html>
