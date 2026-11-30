@@ -150,17 +150,19 @@
       {#each plan.heute as s}
         {@const vorbei = minuten(s.ende) <= plan.min}
         {#if !s.kursId}
-          <!-- Vertretung in einer Klasse, die keine eigene ist (E149): nur zur Info, keine Live-Stunde -->
+          <!-- Ohne eigene Lerngruppe (E149, E150): eigene Klasse in anderem Fach (Verweis auf die Klasse) oder fremde Klasse (nur Info) -->
           {@const laeuftV = !s.ausfall && minuten(s.beginn) <= plan.min && plan.min < minuten(s.ende)}
-          <span class="stunde vertretung" class:jetzt={laeuftV} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title="Vertretung laut WebUntis">
-            <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : laeuftV ? ' · läuft' : vorbei ? ' · ✓' : ''} · Vertretung</span>
+          {@const eigene = s.eigeneKlassen?.[0]}
+          <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="stunde vertretung" class:jetzt={laeuftV} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall}
+            title={eigene ? 'Deine Klasse, anderes Fach: öffnet den Sitzplan' : 'Klasse, die du sonst nicht hast'}>
+            <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : laeuftV ? ' · läuft' : vorbei ? ' · ✓' : ''} · {eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}</span>
             <b>{s.titel}</b>{#if s.raum}<span class="klein leise">Raum {s.raum}</span>{/if}
-          </span>
+          </svelte:element>
         {:else}
           {@const k = kurs(s.kursId)}
           <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
             <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}</span>
-            <b>{k.klasse} {k.fach}</b>
+            <b>{k.klasse} {k.fach}</b>{#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
             {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
           </a>
         {/if}
@@ -177,6 +179,7 @@
           <span class="leise">Raum {haupt.raum || k.raum} · Schüler ({k.schueler.length})</span>
         </div>
         <h2 class="kursname">{k.name}</h2>
+        {#if haupt.zusammen || haupt.vertretung}<p class="klein leise">{haupt.vertretung ? 'Vertretung' : ''}{haupt.vertretung && haupt.zusammen ? ' · ' : ''}{haupt.zusammen ? `zusammen: ${haupt.zusammen}` : ''}</p>{/if}
         {#if plan.ausfallJetzt && !plan.laeuft}
           {@const a = kurs(plan.ausfallJetzt.kursId)}
           <p class="ausfallhinweis klein">{a.klasse} {a.fach} ({plan.ausfallJetzt.beginn} bis {plan.ausfallJetzt.ende}) fällt laut WebUntis aus.</p>

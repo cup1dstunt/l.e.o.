@@ -137,14 +137,17 @@
                     <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)} style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
                       <b>{k.klasse}</b><span>{k.fach}</span>
                       <span class="klein leise">{s.beginn}–{s.ende}{(s.raum || k.raum) ? ` · ${s.raum || k.raum}` : ''}</span>
+                      {#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
                       {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
                     </a>
                   {:else}
-                    <span class="st vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" title="Vertretung laut WebUntis">
+                    {@const eigene = s.eigeneKlassen?.[0]}
+                    <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="st vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%"
+                      title={eigene ? 'Deine Klasse, anderes Fach: öffnet den Sitzplan' : 'Klasse, die du sonst nicht hast'}>
                       <b>{s.titel}</b>
                       <span class="klein leise">{s.beginn}–{s.ende}{s.raum ? ` · ${s.raum}` : ''}</span>
-                      <span class="klein hinweis">{s.zustand === 'ausfall' ? 'Ausfall' : 'Vertretung'}</span>
-                    </span>
+                      <span class="klein hinweis">{s.zustand === 'ausfall' ? 'Ausfall' : eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}</span>
+                    </svelte:element>
                   {/if}
                 {/each}
               </div>
@@ -176,18 +179,19 @@
         {@const vor = tagListe[i - 1]}
         {#if vor && minuten(s.beginn) - minuten(vor.ende) > 30}<div class="frei klein leise">Frei {vor.ende}–{s.beginn}</div>{/if}
         {#if !s.kursId}
-          <div class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+          {@const eigene = s.eigeneKlassen?.[0]}
+          <svelte:element this={eigene ? 'a' : 'div'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
             <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
-            <span class="mitte"><b>{s.titel}</b><br /><span class="klein leise">{s.raum ? `Raum ${s.raum} · ` : ''}Vertretung laut WebUntis{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
+            <span class="mitte"><b>{s.titel}</b><br /><span class="klein leise">{s.raum ? `Raum ${s.raum} · ` : ''}{eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
               {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}</span>
-            <span></span>
-          </div>
+            <span class="klein leise">{eigene ? 'Sitzplan ›' : ''}</span>
+          </svelte:element>
         {:else}
         {@const k = kurs(s.kursId)!}
         <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)}>
           <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
           <span class="mitte">
-            <b>{k.klasse}</b> {k.fach}<br />
+            <b>{k.klasse}</b> {k.fach}{#if s.zusammen} <span class="klein">· zusammen: {s.zusammen}</span>{/if}<br />
             <span class="klein leise">{(s.raum || k.raum) ? `Raum ${s.raum || k.raum} · ` : ''}Schüler ({k.schueler.length}){s.vertretung ? ' · Vertretung' : ''}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
             {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}
           </span>

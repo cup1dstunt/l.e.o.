@@ -83,7 +83,7 @@ export function echterPlan(d: Daten): Stunde[] {
 }
 
 /** Eine Stunde an einem bestimmten Tag. `titel`/`vertretung` bei Vertretungen in Klassen ohne eigene Klasse (kursId leer). */
-export type StundeHeute = Stunde & { ausfall: boolean; tagText?: string; titel?: string; vertretung?: boolean };
+export type StundeHeute = Stunde & { ausfall: boolean; tagText?: string; titel?: string; vertretung?: boolean; zusammen?: string; eigeneKlassen?: string[] };
 
 /** Liegen für diesen Tag tagesgenaue Stunden aus WebUntis vor (E149)? */
 export function tagGenau(d: Pick<Daten, 'einstellungen'>, iso: string): boolean {
@@ -105,7 +105,9 @@ export function tagesplan(d: Daten, iso: string): StundeHeute[] {
     const ausUntis = d.einstellungen.untis!.tage!.filter((t: UntisTag) => t.datum === iso && !(t.kursId && (weg.has(t.kursId) || !bekannt.has(t.kursId))))
       .map((t: UntisTag): StundeHeute => ({
         kursId: t.kursId ?? '', tag, beginn: t.beginn, ende: t.ende, quelle: 'untis', ausfall: !!t.ausfall,
-        ...(t.raum ? { raum: t.raum } : {}), ...(t.kursId ? {} : { titel: t.titel }), ...(t.vertretung ? { vertretung: true } : {})
+        ...(t.raum ? { raum: t.raum } : {}), ...(t.kursId ? {} : { titel: t.titel }), ...(t.vertretung ? { vertretung: true } : {}),
+        ...(t.zusammen ? { zusammen: t.zusammen } : {}),
+        ...(t.eigeneKlassen?.some((id) => bekannt.has(id) && !weg.has(id)) ? { eigeneKlassen: t.eigeneKlassen.filter((id) => bekannt.has(id) && !weg.has(id)) } : {})
       }));
     const belegt = new Set(ausUntis.map((s) => `${s.kursId}|${s.beginn}`));
     const eigene = muster.filter((s) => s.quelle !== 'untis' && !belegt.has(`${s.kursId}|${s.beginn}`)).map((s) => ({ ...s, ausfall: istAusfall(d, s, iso) }));

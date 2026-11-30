@@ -2,6 +2,7 @@
 // Aufruf: npm test
 import { tagesplan, stundenHeute, tagGenau } from '../src/lib/hilfen.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
+import { tageZuordnen } from '../src/lib/untisimport.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -47,6 +48,29 @@ gleich('Ausfall wird gemeldet', stundenHeute(d, new Date('2026-11-30T08:30')).au
 // Archivierte Klasse erscheint nicht
 b.archiviert = '2026-11-30';
 gleich('archiviert: Dienstag leer', tagesplan(d, '2026-12-01').length, 0);
+
+// ---------- Zuordnung zu eigenen Klassen (E150) ----------
+{
+  const dd = beispielDaten(new Date('2026-11-30T09:00'));
+  dd.kurse.push({ ...JSON.parse(JSON.stringify(dd.kurse[0])), id: 'k-w' });
+  const [ki, km, kw] = dd.kurse;
+  ki.untis = { klasseId: 11, fachId: 5 }; // KA25i Englisch
+  km.untis = { klasseId: 12, fachId: 5 }; // KA25m Englisch
+  kw.untis = { klasseId: 13, fachId: 7 }; // KA25w Wirtschaft
+  const t = (key: string, klassen: number[], fachId: number, klasse: string) =>
+    ({ key, datum: '2026-11-30', beginn: '11:45', ende: '13:15', titel: `${klasse} X`, klassen, fachId, klasse });
+  const kid = new Map([['11-5', ki.id]]);
+  const z = tageZuordnen(dd, [
+    t('11-5', [11], 5, 'KA25i'), // eigene Klasse direkt
+    t('11+12-5', [11, 12], 5, 'KA25i, KA25m'), // zusammengelegt, beide eigene Englischklassen
+    t('13-5', [13], 5, 'KA25w'), // eigene Klasse, anderes Fach (Englisch statt Wirtschaft)
+    t('99-5', [99], 5, 'FOS25-1') // fremde Klasse
+  ], kid);
+  gleich('direkt', [z[0].kursId, z[0].zusammen], [ki.id, undefined]);
+  gleich('zusammengelegt: bei beiden Klassen', z.slice(1, 3).map((x) => [x.kursId, x.zusammen]), [[ki.id, 'KA25i, KA25m'], [km.id, 'KA25i, KA25m']]);
+  gleich('anderes Fach: Verweis auf eigene Klasse', [z[3].kursId, z[3].eigeneKlassen], [undefined, [kw.id]]);
+  gleich('fremd', [z[4].kursId, z[4].eigeneKlassen, z.length], [undefined, undefined, 5]);
+}
 
 console.log(`tagesplan: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);
