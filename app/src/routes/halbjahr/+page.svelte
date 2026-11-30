@@ -3,7 +3,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige, neueId, standVorher } from '$lib/speicher.svelte';
   import { istTestKurs, datumWt, heuteISO } from '$lib/hilfen';
-  import { aktiveKurse, klassenSchluss, wechselVorschlag, halbjahrAbschliessen, wiederOeffnen, type KlassenSchluss } from '$lib/halbjahr';
+  import { aktiveKurse, mitKonferenz, klassenSchluss, wechselVorschlag, halbjahrAbschliessen, wiederOeffnen, type KlassenSchluss } from '$lib/halbjahr';
   import type { Kurs } from '$lib/typen';
 
   const d = app.d!;
@@ -15,6 +15,7 @@
   const tests = $derived(echte.length ? kurse.filter(istTestKurs).map((k) => klassenSchluss(d, k, jetzt)) : []);
   const fertig = $derived(liste.filter((x) => x.fertig).length);
   const raumName = $derived(liste[0]?.raum.name ?? '');
+  const konfZahl = $derived([...liste, ...tests].filter((x) => mitKonferenz(x.kurs)).length);
   const archivZahl = $derived(d.kurse.reduce((a, k) => a + (k.halbjahre?.length ?? 0), 0));
   const tageBis = $derived(d.einstellungen.notenschluss ? Math.round((new Date(d.einstellungen.notenschluss + 'T12:00').getTime() - new Date(heute + 'T12:00').getTime()) / 864e5) : null);
 
@@ -56,6 +57,7 @@
 
 <Seitenkopf titel="Halbjahresende" info={raumName ? `${raumName} · ${fertig} von ${liste.length} Klassen fertig` : ''} zurueck={{ href: '/klassen', text: 'Klassen' }}>
   {#snippet rechts()}
+    {#if konfZahl}<a class="knopf leise" href="/halbjahr/konferenz">Konferenz</a>{/if}
     <a class="knopf leise" href="/halbjahr/archiv">Archiv{archivZahl ? ` (${archivZahl})` : ''}</a>
   {/snippet}
 </Seitenkopf>
@@ -95,7 +97,7 @@
           {#if x.eindeutigOffen}<li><span class="pkt ok"></span>{x.eindeutigOffen} eindeutig, mit einem Tipp übernehmbar</li>{/if}
           {#if x.klaeren}<li><span class="pkt"></span>{x.klaeren} zu klären</li>{/if}
           {#if x.nachschreiben}<li><span class="pkt warn"></span>{x.nachschreiben} mit offenem Nachschreiben</li>{/if}
-          {#if x.hoch}<li><span class="pkt warn"></span>{x.hoch} über 30 % Fehlzeiten (N möglich)</li>{/if}
+          {#if x.hoch}<li><span class="pkt warn"></span><a href="/halbjahr/konferenz/{x.kurs.id}">{x.hoch} über 30 % Fehlzeiten (N möglich) · Konferenzblatt ›</a></li>{/if}
           {#if x.leereSpalten.length}<li><span class="pkt"></span>ganz leer: {x.leereSpalten.join(', ')}</li>{/if}
           {#if x.geaendert}<li><span class="pkt stern"></span>{x.geaendert} festgelegt, Rechnung inzwischen anders</li>{/if}
           {#if x.fertig && !x.geaendert && !x.hoch}<li><span class="pkt ok"></span>alle Endnoten festgelegt</li>{/if}
