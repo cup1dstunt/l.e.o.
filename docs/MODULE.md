@@ -33,6 +33,7 @@ Grundsätze:
 | Unterricht | Gruppenarbeit | Reiter „Gruppenarbeit“ | – | an |
 | Organisation | Fehlzeiten und Verspätungen | Reiter „Anwesenheit“, Abschnitt in der Schülerkarte | – | an |
 | Organisation | Nachschreiben | Seite Nachschreiben, Kachel auf Heute, Links in Notenbuch und Schülerkarte | – | an |
+| Organisation | Klausurauswertung | Seite `/klausur/…`, Kachel in der Klausurspalte des Notenbuchs, Link in der Auswertung | – | an |
 | Organisation | Stundenplan | Navigationspunkt „Stundenplan“ | – | an |
 | Organisation | Kalender | Monat im Stundenplan, „Demnächst“ auf Heute | Stundenplan | an |
 | Organisation | Semesterplanung | Reiter „Planung“, „Heute geplant“ | – | an |

@@ -12,6 +12,7 @@
   import WasWaereWenn from '$lib/ui/WasWaereWenn.svelte';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import type { Gruppe, Leistung, Schueler, Zelle } from '$lib/typen';
+  import { klausurErgebnis, kurzText } from '$lib/klausur';
   import { VERSPAETUNGSTEST, istVerspaetungstest, fuellPlan, spalteFuellen } from '$lib/unterricht';
   import { kurznameIn, heuteISO } from '$lib/hilfen';
   import { onMount, tick } from 'svelte';
@@ -319,7 +320,7 @@
             <tr>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                 {#each gruppe as l}
-                  <th class="sp" class:monat={l.gruppe === 'mitarbeit'}><button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht">{l.name}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}</span></button></th>
+                  <th class="sp" class:monat={l.gruppe === 'mitarbeit'}><button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht">{l.name}{#if l.klausur?.abgegeben}<span class="abg" title={l.klausur.genehmigt ? 'genehmigt' : 'eingereicht'}> ✓</span>{/if}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}</span></button></th>
                 {/each}
                 {#if gi === 1 && spalten.mitarbeit.length}
                   <th class="sp schnitt"><button class="klapp" onclick={muendlichUmschalten} aria-expanded={muendlichOffen}
@@ -495,6 +496,10 @@
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Datum</span><input type="date" bind:value={l.datum} oninput={speichern} /></label>{/if}
             <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" bind:value={l.gewicht} oninput={speichern} /></label>
           </div>
+          {#if l.gruppe === 'klausuren' && istAn(d.einstellungen, 'klausur')}
+            {@const ke = klausurErgebnis(kurs, l, liste.map((s) => s.id))}
+            <a class="kauswertung" href="/klausur/{kurs.id}?l={l.id}"><b>Klausur auswerten ›</b><span class="klein" class:gen={ke.genehmigung}>{kurzText(kurs.profil, ke)}{l.klausur?.abgegeben ? ` · ✓ ${l.klausur.genehmigt ? 'genehmigt' : ke.genehmigung ? 'zur Genehmigung' : 'eingereicht'}` : ''}</span><span class="klein leise">Leistungsspiegel, 3 Arbeiten, Vordruck</span></a>
+          {/if}
           <p class="klein leise">Spalten-Ø {zahl(spaltenSchnitt(l))} · eingetragen {liste.filter((s) => zelle(l, s)?.wert !== undefined || zelle(l, s)?.status).length} von {liste.length}</p>
           {#if istVerspaetungstest(l)}
             {@const p = fuellPlan(d, kurs, l, liste.map((s) => s.id))}
@@ -625,6 +630,9 @@
   .vorlagen { gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .stern-i { color: var(--leo-stern); }
   .w-unter { color: var(--leo-warnung); font-weight: 600; }
+  .kauswertung { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 10px 14px; border: 1px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); text-decoration: none; }
+  .kauswertung .gen { color: var(--leo-warnung); font-weight: 600; }
+  .abg { color: var(--leo-akzent); font-weight: 700; }
   .w-kippe, .w-ohneKlausur { color: #8a6200; font-weight: 600; }
   .w-wenig { color: var(--leo-leise); font-style: italic; }
 

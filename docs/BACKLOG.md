@@ -440,7 +440,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | Entwurf (E155) |
 | P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | Entwurf (E155) |
 | P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Konstantin schaut |
-| P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | offen |
+| P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | Entwurf (E156) |
 | P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Konzept |
 | P14 | Ausbildungsbetrieb als Kontakt am Schüler | C | 4 | ? | Frage an Schule |
 | P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | später |

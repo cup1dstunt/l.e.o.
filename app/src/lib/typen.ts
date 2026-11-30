@@ -28,6 +28,19 @@ export interface Leistung {
   datum?: string;
   monat?: string; // nur Monatsnoten, Format JJJJ-MM
   ewh?: { titel: string; geholt: string }; // Noten aus EWH Korrektur übernommen (optionales Modul, N4)
+  klausur?: KlausurAngaben; // nur Klausuren: Angaben für Einreichen/Genehmigung (Klausurauswertung, E156)
+}
+
+/** Angaben zur Klausur für die Vordrucke und der Stand der Abgabe (klausur.ts, E156). */
+export interface KlausurAngaben {
+  nr?: string; // Nr. der Arbeit im Semester
+  thema?: string;
+  dauer?: string; // Minuten
+  stunden?: string; // Unterrichtsstunden, in denen der Stoff behandelt wurde (Genehmigung)
+  fachsemester?: string;
+  auswahl?: string[]; // eigene Wahl der drei Arbeiten (gut, durchschnittlich, schwach), Schüler-ids
+  abgegeben?: string; // ISO-Datum: eingereicht bzw. zur Genehmigung gegeben
+  genehmigt?: string; // ISO-Datum der Genehmigung
 }
 
 export interface Zelle {
@@ -425,6 +438,7 @@ export interface Einstellungen {
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)
   kalender?: KalenderAbgleich; // Abgleich mit IServ und WebUntis (K3, K10, V17)
+  lehrkraft?: string; // eigener Name für Vordrucke (Klausurauswertung, E156)
   ewhAdresse?: string; // Adresse der eigenen EWH-Installation, nur für den Link „in EWH ansehen“ (optional, V16)
   auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
 }
