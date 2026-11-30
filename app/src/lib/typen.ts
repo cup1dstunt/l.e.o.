@@ -389,10 +389,13 @@ export interface Stunde {
   quelle?: 'untis';
 }
 
+export type KurznameArt = 'vorname' | 'nachname';
+
 export interface Einstellungen {
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
+  kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)
   liveAnsicht: 'liste' | 'sitzplan';
   sperreMinuten: number;
   passwort?: { salz: string; hash: string };
