@@ -43,6 +43,23 @@ Am Halbjahresende muss jede Lehrkraft für jede Klasse die Endnoten festlegen, s
 - Das alte Halbjahr liegt im **Archiv** nur zum Lesen: Notenbuch, Rechenweg je Schüler, Zeugnisliste. Beendete Klassen lassen sich zurückholen.
 - Smileys, Fehlzeiten, Verspätungen und Notizen hängen am Schüler und bleiben sichtbar.
 
+## 4. Konferenzvorbereitung (E144, Backlog P4)
+
+Nur FOS- und KA-Klassen (E134), je Klasse umschaltbar. Erreichbar über Halbjahresende › „Konferenz“, über den Punkt „über 30 %“ auf der Klassenkarte und im Notenschluss beim Hinweis „Konferenzblatt ›“.
+
+- **Konferenz** (`/halbjahr/konferenz`): je Klasse eine Karte mit Zahl über 30 % (Namen und Quote), Zahl „knapp“ und Fehltagen ohne E/UE. Oben die nächste Konferenz aus dem Kalender (höchstens acht Wochen voraus).
+- **Klasse** (`/halbjahr/konferenz/[id]`): Übersicht nach Quote (Filter Auffällig/Alle), Balken mit 30-%-Strich, Stunden E · UE · offen, Verspätungen, Gesamt, Endnote. Knapp = ab 25 % oder höchstens 4 Fehlstunden Spielraum.
+- **Blatt** je Schüler, offen für alle über 30 %, weitere per Antippen (oder `?s=` aus dem Notenschluss):
+  - Kacheln: Quote, Stunden nach Status, Verspätungen (zählen nicht), Gesamt und Endnote; Rechenweg der Quote.
+  - „Auffällig“, nur beschreibend: Häufung an einem Wochentag (ab 3 und 40 %), Unterrichtstage am Stück (nach WebUntis-Terminen, sonst Stundenplan), Stunden ohne E/UE, fast alles entschuldigt, Monat mit mindestens 50 %.
+  - Nach Monat: Fehlstunden E/UE/offen gegen gehaltene Stunden laut WebUntis, Quote je Monat, Verspätungen. Ohne WebUntis-Termine keine Monatsquote.
+  - Nach Wochentag (Fehltage, Verspätungen), alle Fehltage mit Status (L = in L.E.O. erfasst), Verspätungen mit Minuten.
+  - Leistungen (ohne Monatsnoten) mit Klassenschnitt, Gesamt, Vorhalbjahr; mündlich Smiley-Schnitt je Monat; Notizen aus dem Halbjahr (Druck abschaltbar).
+  - Schalter „Konferenz hat N beschlossen“ (derselbe wie im Notenschluss).
+- **Drucken:** Übersicht auf Seite 1, danach ein A4-Blatt je Schüler; „Nur dieses drucken“ für ein Blatt. Unten eine Zeile für den Beschluss. „Kurzfassung kopieren“ gibt fünf Zeilen Text für Protokoll oder Mail.
+- Nur eigene Daten dieses Fachs (E29). Fehlzeiten aus anderen Fächern kennt L.E.O. nicht (Klassenleitungs-Sicht A3 bleibt offen).
+- Logik in `app/src/lib/konferenz.ts`, Tests `app/tests/konferenz.test.ts`, Screenshots `/mnt/project-files/leo/konferenz/`.
+
 ## Fehlzeitenquote je Halbjahr
 
 WebUntis liefert als „Halbjahr“ eigentlich das Schuljahr. Die Quote lief deshalb bisher über das ganze Schuljahr. Jetzt gilt das Halbjahr (Grenze 1. Februar, ohne WebUntis 1.8.–31.1. und 1.2.–31.7.). Im Archiv steht die Quote vom Tag des Abschlusses.
@@ -62,6 +79,8 @@ WebUntis liefert als „Halbjahr“ eigentlich das Schuljahr. Die Quote lief des
 - Logik in `app/src/lib/halbjahr.ts`, Tests in `app/tests/halbjahr.test.ts` (Fantasiedaten).
 
 ## Offen und ungetestet
+
+- Konferenzblatt: Druck nur in Chromium geprüft (A4, ein Blatt je Seite), nicht in Safari/iPad-Druck. Schwellen für „knapp“ und „Auffällig“ sind Vorschläge.
 
 - Abgleich mit dem Server beim Abmelden auf fremdem Rechner (wartende Änderungen) nur gedanklich durchgespielt, nicht mit echtem Server getestet.
 - Echte WebUntis-Daten (Halbjahresgrenze, Stunden im nächsten Halbjahr) nicht getestet.
