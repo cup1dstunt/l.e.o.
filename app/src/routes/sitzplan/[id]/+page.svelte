@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Sitzplan-Editor (E86, E145, E146): Erst den Raum aufbauen (leeres Feld antippen = Platz, freien Platz antippen = wieder
-  // leer, Gang-Schalter zwischen Spalten und Reihen, Raumkanten für Fenster und Tür), dann setzen: Schüler ziehen oder
+  // Sitzplan-Editor (E86, E145, E146, E162): Erst den Raum aufbauen (Rastergröße, Gang-Schalter zwischen Spalten und
+  // Reihen, Raumkanten für Fenster und Tür; jedes Feld ist ein freier Platz), dann setzen: Schüler ziehen oder
   // antippen und Platz antippen. Niemand wird automatisch gesetzt. Je Raum eine eigene Sitzordnung; der Aufbau eines
   // Raums gilt für alle Klassen in diesem Raum.
   // Ziehen läuft über Pointer-Events statt HTML-Drag-and-Drop: Das ließ sich auf dem iPad nicht ablegen.
@@ -8,8 +8,8 @@
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, kurznameIn, name } from '$lib/hilfen';
-  import { VORLAGEN, ausVorlage, ausEigener, alsVorlage, verteilen, setzen, feldUmschalten, aufstellungWechseln, rasterLage, gangUmschalten,
-    kanteUmschalten, groesseAendern, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum } from '$lib/sitzplan';
+  import { VORLAGEN, ausVorlage, ausEigener, alsVorlage, verteilen, setzen, aufstellungWechseln, rasterLage, gangUmschalten,
+    kanteUmschalten, rasterAendern, wegfallend, GRENZE, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum } from '$lib/sitzplan';
   import type { Kante, Sitzplan } from '$lib/typen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
 
@@ -73,17 +73,13 @@
   let gewaehlt = $state<string | null>(null); // Schüler-ID zum Setzen per Antippen
 
   function ablegen(sid: string, ziel: number) {
-    const neuerTisch = !sp.tische[ziel];
     setzen(sp, sid, ziel);
-    if (neuerTisch) aufbauGeaendert();
-    else speichern();
+    speichern();
   }
   function platzKlick(i: number) {
     if (gezogen) return;
     if (gewaehlt) { ablegen(gewaehlt, i); gewaehlt = null; return; }
-    if (sp.belegung[i]) { gewaehlt = sp.belegung[i]; return; }
-    feldUmschalten(sp, i);
-    aufbauGeaendert();
+    if (sp.belegung[i]) gewaehlt = sp.belegung[i];
   }
   function gang(art: 'spalte' | 'reihe', g: number) {
     gangUmschalten(sp, art, g);
@@ -210,9 +206,22 @@
     speichern();
     zeige(art === 'abc' ? 'Alphabetisch gesetzt' : art === 'zufall' ? 'Zufällig gesetzt' : 'Alle vom Platz genommen', () => { sp.belegung = alt; speichern(); });
   }
-  function groesse(dsp: number, dre: number) {
-    groesseAendern(sp, sp.spalten + dsp, sp.reihen + dre);
-    aufbauGeaendert();
+  // Rastergröße (E162): gilt für alle Sitzordnungen im selben Raum. Verkleinern nimmt nur eine Spalte bzw. Reihe,
+  // in der in keiner dieser Klassen jemand sitzt; sonst bleibt das Raster, und ein Hinweis sagt warum.
+  const gleicherAufbau = $derived(sp.raum ? d.kurse.flatMap((k) => alleSitzplaene(k)).filter((p) => p === sp || gleicherRaum(p.raum, sp.raum)) : [sp]);
+  const kleinerGeht = $derived({ spalte: wegfallend(gleicherAufbau, 'spalte') >= 0, reihe: wegfallend(gleicherAufbau, 'reihe') >= 0 });
+  function groesse(art: 'spalte' | 'reihe', schritt: 1 | -1) {
+    const plaene = [sp, ...gleicherAufbau.filter((p) => p !== sp)];
+    const zurueck = standMerken();
+    const r = rasterAendern(plaene, art, schritt);
+    if (r === 'besetzt') {
+      const andere = plaene.length > 1 ? ' (auch in den anderen Klassen in diesem Raum)' : '';
+      zeige(`In jeder ${art === 'spalte' ? 'Spalte' : 'Reihe'} sitzt jemand${andere}. Erst jemanden vom Platz nehmen, dann verkleinern.`);
+      return;
+    }
+    if (r === 'grenze') return;
+    aufbauGeaendert(zurueck);
+    if (schritt < 0) zeige(`${art === 'spalte' ? 'Leere Spalte' : 'Leere Reihe'} entfernt, alle bleiben sitzen`, zurueck);
   }
   const sch = (sid: string) => d.schueler.find((x) => x.id === sid);
   const plaetze = $derived(sp.tische.filter(Boolean).length);
@@ -266,9 +275,11 @@
         </form>
       {/if}
       <div class="zeile klein">Raster
-        <button class="mini" onclick={() => groesse(-1, 0)} aria-label="Spalte weniger">−</button>{sp.spalten}<button class="mini" onclick={() => groesse(1, 0)} aria-label="Spalte mehr">+</button>
+        <button class="mini" class:gesperrt={!kleinerGeht.spalte} disabled={sp.spalten <= GRENZE.spalte[0]} onclick={() => groesse('spalte', -1)}
+          aria-label={kleinerGeht.spalte ? 'Spalte weniger (nur eine leere)' : 'Spalte weniger: in jeder Spalte sitzt jemand'}>−</button>{sp.spalten}<button class="mini" disabled={sp.spalten >= GRENZE.spalte[1]} onclick={() => groesse('spalte', 1)} aria-label="Spalte mehr">+</button>
         ×
-        <button class="mini" onclick={() => groesse(0, -1)} aria-label="Reihe weniger">−</button>{sp.reihen}<button class="mini" onclick={() => groesse(0, 1)} aria-label="Reihe mehr">+</button>
+        <button class="mini" class:gesperrt={!kleinerGeht.reihe} disabled={sp.reihen <= GRENZE.reihe[0]} onclick={() => groesse('reihe', -1)}
+          aria-label={kleinerGeht.reihe ? 'Reihe weniger (nur eine leere)' : 'Reihe weniger: in jeder Reihe sitzt jemand'}>−</button>{sp.reihen}<button class="mini" disabled={sp.reihen >= GRENZE.reihe[1]} onclick={() => groesse('reihe', 1)} aria-label="Reihe mehr">+</button>
       </div>
       <span class="raum"></span>
       <button class="knopf leise" onclick={() => neuVerteilen('abc')}>Alphabetisch setzen</button>
@@ -306,16 +317,16 @@
                 class:gezogen={!!s && geist?.sid === s.id}
                 style:grid-column={z.spalte} style:grid-row={z.reihe}
                 data-platz={i}
-                aria-label={tisch ? (s ? `Platz von ${name(s)}` : 'freier Platz') : 'kein Platz, antippen legt einen an'}
+                aria-label={s ? `Platz von ${name(s)}` : 'freier Platz'}
                 onpointerdown={(e) => { if (s) greifen(e, s.id); }}
                 onclick={() => platzKlick(i)}>
-                {#if s}{kurzname(s)}{:else if tisch}<span class="leise">frei</span>{/if}
+                {#if s}{kurzname(s)}{:else}<span class="leise">frei</span>{/if}
               </button>
             {/each}
           </div></div>
         </div>
         <div class="tafel klein leise">Lehrertisch · Tafel</div>
-        <p class="klein leise">{plaetze} Plätze · {liste.length} Schüler. Leeres Feld antippen legt einen Platz an, freien Platz antippen entfernt ihn. Striche oben und links zwischen den Feldern schalten Gänge, die Ränder Wand, Fenster und Tür. Schüler ziehen (am iPad kurz halten) oder antippen und dann Platz antippen. Auf einen besetzten Platz tauscht.</p>
+        <p class="klein leise">{plaetze} Plätze · {liste.length} Schüler. Jedes Feld ist ein freier Platz. Raster − nimmt nur eine leere Spalte oder Reihe weg, niemand verliert seinen Platz. Striche oben und links zwischen den Feldern schalten Gänge, die Ränder Wand, Fenster und Tür. Schüler ziehen (am iPad kurz halten) oder antippen und dann Platz antippen. Auf einen besetzten Platz tauscht.</p>
       </section>
 
       <aside class="karte" class:ziel={ueber === 'liste'} data-liste role="region" aria-label="Ohne Platz">
@@ -346,6 +357,8 @@
   .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; }
   .werkzeug { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .vname { width: 160px; min-height: 36px; }
+  .mini:disabled { opacity: 0.35; }
+  .mini.gesperrt { color: var(--leo-leise); border-style: dashed; }
   .mini { width: 32px; height: 32px; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-s); margin: 0 4px; }
   .bereich { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
   /* Raumplan bleibt stehen, nur die Liste „Ohne Platz“ scrollt (30.11.2026) */

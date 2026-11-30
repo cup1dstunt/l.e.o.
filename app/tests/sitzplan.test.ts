@@ -1,6 +1,6 @@
 // Sitzplan-Editor (30.11.2026): Raum aufbauen, setzen ohne automatische Verteilung
 // Aufruf: npm test
-import { ausVorlage, setzen, feldUmschalten, aufstellungWechseln, rasterLage, gangUmschalten, kanteUmschalten, groesseAendern, layoutAnwenden,
+import { ausVorlage, setzen, aufstellungWechseln, rasterLage, gangUmschalten, kanteUmschalten, rasterAendern, wegfallend, nurFreiePlaetze, alleUmstellen, layoutAnwenden,
   raumZuordnen, raumSpeichern, raumEntfernen, planFuer, alleSitzplaene, alsVorlage, ausEigener } from '../src/lib/sitzplan.ts';
 import type { Kurs, Schueler, Sitzplan } from '../src/lib/typen.ts';
 import { kurznameIn } from '../src/lib/hilfen.ts';
@@ -13,19 +13,10 @@ function gleich(name: string, ist: unknown, soll: unknown) {
 }
 
 const p = ausVorlage('leer');
-gleich('leer: keine Tische', p.tische.some(Boolean), false);
+gleich('jedes Feld ein freier Platz (E162)', [p.tische.length, p.tische.every(Boolean)], [30, true]);
 gleich('leer: niemand sitzt', p.belegung, {});
-
-feldUmschalten(p, 3);
-gleich('Feld antippen: Platz', p.tische[3], true);
-feldUmschalten(p, 3);
-gleich('nochmal: wieder leer', p.tische[3], false);
-
-// Ziehen auf ein Feld ohne Tisch legt den Platz an (Bug iPad 30.11.2026)
 setzen(p, 'a', 5);
-gleich('auf leeres Feld gesetzt', [p.tische[5], p.belegung[5]], [true, 'a']);
-feldUmschalten(p, 5);
-gleich('besetzter Platz bleibt', [p.tische[5], p.belegung[5]], [true, 'a']);
+gleich('gesetzt', p.belegung[5], 'a');
 
 setzen(p, 'b', 6);
 setzen(p, 'a', 6);
@@ -37,12 +28,12 @@ gleich('auf eigenen Platz: nichts ändert sich', p.belegung[6], 'c');
 setzen(p, 'x', 999);
 gleich('außerhalb: nichts', Object.values(p.belegung).includes('x'), false);
 
-// Vorlage wechseln verteilt niemanden neu
-const alt = ausVorlage('reihen');
-alt.belegung = { 0: 'a', 2: 'b' }; // Feld 2 ist in „Reihen“ ein Gang
-const neu = aufstellungWechseln(alt, ausVorlage('reihen'));
-gleich('bleibt sitzen, Gang wird frei', neu.belegung, { 0: 'a' });
-gleich('andere Größe: alle ohne Platz', aufstellungWechseln(alt, ausVorlage('u')).belegung, {});
+// Vorlage wechseln verteilt niemanden neu; wer an derselben Stelle weiter einen Platz hat, bleibt sitzen
+const alt = ausVorlage('reihen'); // 6 × 5
+alt.belegung = { 0: 'a', 5: 'b', 29: 'c' };
+gleich('gleiche Größe: alle bleiben', aufstellungWechseln(alt, ausVorlage('leer')).belegung, { 0: 'a', 5: 'b', 29: 'c' });
+gleich('Gruppen (6 × 6): an derselben Stelle', aufstellungWechseln(alt, ausVorlage('gruppen')).belegung, { 0: 'a', 5: 'b', 29: 'c' });
+gleich('Vorlage bringt Gänge', ausVorlage('gruppen').gangReihen, [1, 3]);
 
 // ---------- Gänge, Kanten, Lage (E146) ----------
 {
@@ -74,13 +65,36 @@ gleich('andere Größe: alle ohne Platz', aufstellungWechseln(alt, ausVorlage('u
   gleich('Gang-Schalter an', l2.spaltenGaenge.find((g) => g.g === 0), { g: 0, spalte: 4, an: true });
   gleich('mit Marken verschoben', rasterLage(p, { marken: true }).zelle(0), { spalte: 6, reihe: 4 });
 
-  // Größe ändern: Belegung bleibt an Reihe/Spalte, zu kleine Gänge fallen weg
-  const g = ausVorlage('leer');
-  setzen(g, 'a', 1 * 8 + 2); // Reihe 1, Spalte 2
-  gangUmschalten(g, 'spalte', 6);
-  gleich('größer: bleibt sitzen', [groesseAendern(g, 10, 6), g.belegung[1 * 10 + 2]], [0, 'a']);
-  gleich('kleiner: Gang 6 weg', [groesseAendern(g, 3, 6), g.gangSpalten], [0, undefined]);
-  gleich('noch kleiner: ohne Platz', groesseAendern(g, 2, 2), 1);
+  // Größe ändern (E162): nur leere Spalten/Reihen fallen weg, niemand verliert seinen Platz
+  const g = ausVorlage('leer'); // 6 × 5
+  setzen(g, 'a', 1 * 6 + 5); // Reihe 1, letzte Spalte
+  gangUmschalten(g, 'spalte', 3);
+  gleich('größer: neue Spalte frei, bleibt sitzen', [rasterAendern([g], 'spalte', 1), g.spalten, g.tische.every(Boolean), g.belegung[1 * 7 + 5]], ['ok', 7, true, 'a']);
+  gleich('kleiner: neue leere Spalte 6 fällt weg', [wegfallend([g], 'spalte'), rasterAendern([g], 'spalte', -1), g.belegung[1 * 6 + 5]], [6, 'ok', 'a']);
+  gleich('kleiner: Spalte 5 besetzt, Spalte 4 fällt weg', [wegfallend([g], 'spalte'), rasterAendern([g], 'spalte', -1), g.belegung[1 * 5 + 4], g.gangSpalten], [4, 'ok', 'a', [3]]);
+  // Spalte mit Gang daneben fällt weg: der Gang bleibt an der Stelle
+  setzen(g, 'b', 0); setzen(g, 'c', 1 * 5 + 2); setzen(g, 'd', 4); // Spalten 0, 2, 4 besetzt; 1 und 3 leer
+  gleich('Spalte 3 fällt weg, Gang bleibt zwischen 2 und neuer 3', [rasterAendern([g], 'spalte', -1), g.spalten, g.gangSpalten, g.belegung[1 * 4 + 3], g.belegung[3]], ['ok', 4, [2], 'a', 'd']);
+  gleich('Spalte 1 fällt weg', [rasterAendern([g], 'spalte', -1), g.belegung[0], g.belegung[1 * 3 + 1], g.belegung[1 * 3 + 2]], ['ok', 'b', 'c', 'a']);
+  gleich('jede Spalte besetzt: bleibt', [rasterAendern([g], 'spalte', -1), g.spalten, Object.keys(g.belegung).length], ['besetzt', 3, 4]);
+  setzen(g, 'e', 2 * 3 + 0); setzen(g, 'f', 3 * 3 + 0); setzen(g, 'h', 4 * 3 + 0);
+  gleich('jede Reihe besetzt: nicht kleiner', [rasterAendern([g], 'reihe', -1), g.reihen], ['besetzt', 5]);
+  // Mehrere Klassen im selben Raum: nur Spalten, die überall leer sind
+  const x = ausVorlage('leer'), y = ausVorlage('leer');
+  setzen(x, 'a', 5); setzen(y, 'b', 4);
+  gleich('Raum: Spalte 3 ist in beiden leer', [rasterAendern([x, y], 'spalte', -1), x.belegung[4], y.belegung[3], x.spalten === y.spalten], ['ok', 'a', 'b', true]);
+
+  // Umstellung alter Pläne: Leerspalten werden Gänge, alle Felder frei, Belegung bleibt
+  const alt2 = { vorlage: 'reihen', spalten: 8, reihen: 2, tische: Array.from({ length: 16 }, (_, i) => i % 8 !== 2 && i % 8 !== 5), belegung: { 9: 'a', 15: 'b' } as Record<number, string> };
+  alt2.tische[0] = false; // einzelnes leeres Feld wird frei
+  nurFreiePlaetze(alt2);
+  gleich('umgestellt', [alt2.spalten, alt2.tische.every(Boolean), (alt2 as any).gangSpalten, alt2.belegung], [6, true, [1, 3], { 7: 'a', 11: 'b' }]);
+  gleich('zweimal: unverändert', nurFreiePlaetze(structuredClone(alt2)), alt2);
+  const ganzLeer = { spalten: 8, reihen: 6, tische: Array(48).fill(false) };
+  gleich('ganz leer: alle frei, Größe bleibt', [nurFreiePlaetze(ganzLeer).spalten, ganzLeer.tische.every(Boolean)], [8, true]);
+  const dd = { einstellungen: { raeume: [{ name: 'R', spalten: 3, reihen: 2, tische: [true, false, true, true, false, true] }] }, kurse: [{ sitzplan: { vorlage: 'u', spalten: 3, reihen: 2, tische: [true, false, true, true, false, true], belegung: { 2: 's' } } }] } as any;
+  alleUmstellen(dd);
+  gleich('alles umgestellt', [dd.einstellungen.raeume[0].gangSpalten, dd.kurse[0].sitzplan.belegung, dd.kurse[0].sitzplan.vorlage], [[0], { 1: 's' }, 'leer']);
 
   // eigene Vorlage nimmt Gänge und Fenster mit, aber keine Belegung
   const v = ausVorlage('leer'); gangUmschalten(v, 'reihe', 2); kanteUmschalten(v, 'rechts'); setzen(v, 'x', 0);
@@ -104,13 +118,13 @@ gleich('andere Größe: alle ohne Platz', aufstellungWechseln(alt, ausVorlage('u
   // Zweite Klasse im selben Raum übernimmt dessen Aufbau
   b.sitzplan = ausVorlage('leer');
   const pb = raumZuordnen(d, b, ' 2.14 ');
-  gleich('andere Klasse: Aufbau übernommen', [pb.spalten, pb.tische.filter(Boolean).length], [8, a.sitzplan.tische.filter(Boolean).length]);
+  gleich('andere Klasse: Aufbau übernommen', [pb.spalten, pb.gangSpalten], [6, [1, 3]]);
 
-  // Aufbau ändern gilt für alle Klassen im Raum; wer dadurch keinen Tisch mehr hat, kommt nach „Ohne Platz“
+  // Aufbau ändern gilt für alle Klassen im Raum
   setzen(pb, 'y', 1);
-  pa.tische[1] = false;
-  gleich('Änderung übertragen, 1 ohne Platz', raumSpeichern(d, pa), 1);
-  gleich('bei b weg', [pb.tische[1], pb.belegung[1]], [false, undefined]);
+  gangUmschalten(pa, 'reihe', 0);
+  gleich('Änderung übertragen, niemand ohne Platz', raumSpeichern(d, pa), 0);
+  gleich('bei b Gang, sitzt noch', [pb.gangReihen, pb.belegung[1]], [[0], 'y']);
 
   // Weiterer Raum für Klasse a: eigene Sitzordnung, Live-Stunde findet sie über den Raum
   const p2 = raumZuordnen(d, a, '1.05');
@@ -128,7 +142,7 @@ gleich('andere Größe: alle ohne Platz', aufstellungWechseln(alt, ausVorlage('u
   // layoutAnwenden direkt
   const q: Sitzplan = ausVorlage('leer');
   setzen(q, 'z', 0);
-  gleich('anderer Aufbau ohne Tisch', layoutAnwenden(q, { spalten: 8, reihen: 6, tische: Array(48).fill(false) }), 1);
+  gleich('anderer Aufbau ohne Tisch', layoutAnwenden(q, { spalten: 2, reihen: 2, tische: Array(4).fill(false) }), 1);
 }
 
 // ---------- Abgekürzte Namen: Vor- oder Nachname zuerst (30.11.2026) ----------

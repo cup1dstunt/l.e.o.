@@ -57,7 +57,7 @@ d.mitarbeit = [e('2026-11-05T10:00', 2)];
 gleich('Trend ohne Vormonat', mitarbeitTrend(d, 'a', 's'), '');
 
 // Eigene Vorlage: Tische kopiert, keine Belegung
-const plan = ausVorlage('u');
+const plan = ausVorlage('gruppen');
 plan.belegung = { 3: 'x' };
 const ev = alsVorlage(plan, 'eigen-1', 'Raum 204');
 gleich('Vorlage ohne Belegung', 'belegung' in ev, false);
