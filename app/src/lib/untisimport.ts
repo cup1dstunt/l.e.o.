@@ -133,9 +133,8 @@ export interface Paket {
 
 /** Wie weit der kurze Abgleich zurückschaut: Berufsschulfrist 14 Tage plus Zeit, bis die Klassenleitung einträgt. */
 export const KURZ_TAGE = 28;
-/** Zeitraum der tagesgenauen Stunden (E149) */
+/** Tagesgenaue Stunden (E149, E151): eine Woche zurück bis zum Ende des Schuljahres */
 export const TAGE_ZURUECK = 7;
-export const TAGE_VORAUS = 21;
 
 export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
@@ -254,6 +253,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     options: {
       element: { id: sz.person.id, type: sz.person.typ || 2 },
       startDate: von, endDate: bis,
+      // Texte zu Vertretung und Zusatzunterricht (E151): ohne diese Schalter liefert WebUntis sie nicht mit
+      showSubstText: true, showLsText: true, showInfo: true,
       klasseFields: ['id', 'name'], subjectFields: ['id', 'name', 'longname'], roomFields: ['id', 'name'], teacherFields: ['id', 'name']
     }
   })) as any[];
@@ -270,14 +271,15 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const termine: Paket['termine'] = [];
   const in14 = untisDatumAus(new Date(heute.getTime() + 14 * 864e5));
   const vor14 = untisDatumAus(new Date(heute.getTime() - 14 * 864e5));
-  // Tagesgenaue Stunden für Heute und Stundenplan (E149): eine Woche zurück, drei Wochen voraus
+  // Tagesgenaue Stunden für Heute, Stundenplan und Live-Stunde (E149, E151)
   const tageAb = Math.max(von, untisDatumAus(new Date(heute.getTime() - TAGE_ZURUECK * 864e5)));
-  const tageBis = Math.min(bis, untisDatumAus(new Date(heute.getTime() + TAGE_VORAUS * 864e5)));
+  const tageBis = bis; // bis zum Ende des Schuljahres laut WebUntis: Heute und Stundenplan brauchen kein Wochenmuster mehr
   const tage: NonNullable<Paket['tage']> = [];
   // Ins Wochenmuster kommt ein Platz (Wochentag, Beginn, Klasse) nur, wenn er im Zeitfenster regulär belegt ist oder
   // eine Vertretung dort mindestens 3-mal vorkommt (längere Vertretung). Eine einzelne Vertretung stand sonst jede
   // Woche im Stundenplan (Bug 30.11.2026).
   const platzRegulaer = new Set<string>();
+  const platzKuenftig = new Set<string>(); // Plätze, die ab heute im Zeitfenster vorkommen
   const platzVertretung = new Map<string, Set<number>>();
 
   for (const s of sp) {
@@ -322,12 +324,16 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     k.anzahl++;
     if (s.date <= heuteN) k.gehalten += einheiten(s.startTime, s.endTime);
     if (s.date >= vor14 && s.date <= in14) {
+      if (s.date >= heuteN) platzKuenftig.add(platz);
       if (istVertretung(s, sz.person.id)) platzVertretung.set(platz, (platzVertretung.get(platz) ?? new Set()).add(s.date));
       else platzRegulaer.add(platz);
       muster.set(platz, { key, tag: wochentag, beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), ...(raum ? { raum } : {}) });
     }
   }
   for (const platz of [...muster.keys()]) if (!platzRegulaer.has(platz) && (platzVertretung.get(platz)?.size ?? 0) < 3) muster.delete(platz);
+  // Gibt es in den nächsten 14 Tagen überhaupt Unterricht (keine Ferien), zählt nur, was dort auch vorkommt (E151):
+  // zwei vergangene Vertretungen ohne Kennzeichen werden so kein regulärer Unterricht.
+  if (platzKuenftig.size) for (const platz of [...muster.keys()]) if (!platzKuenftig.has(platz)) muster.delete(platz);
   for (const [key, z] of raumZaehler) kurse.get(key)!.raum = [...z].sort((a, b) => b[1] - a[1])[0][0];
 
   // Klassenbuch in 14-Tage-Stücken. Behalten werden nur Zeilen, die zeitlich in eine eigene Stunde fallen.
@@ -513,13 +519,19 @@ export function tageZuordnen(d: Pick<Daten, 'kurse'>, tage: NonNullable<Paket['t
 
 /**
  * Ist diese Stunde eine Vertretung oder sonst eine Abweichung vom regulären Plan? WebUntis markiert solche Stunden mit
- * `code: 'irregular'`; wer vertritt, steht zudem mit `orgid` (der eigentlichen Lehrkraft) im Eintrag.
+ * `code: 'irregular'` oder einem Text („zusätzliche Unterrichtsstunde“, `substText`/`lstext`/`info`); wer vertritt,
+ * steht zudem mit `orgid` (der eigentlichen Lehrkraft) im Eintrag.
  * Solche Stunden zählen für Klassenbuch und Fehlzeiten, aber nicht für das Wochenmuster des Stundenplans.
  */
 export function istVertretung(s: any, ichId: number): boolean {
   if (s?.code === 'irregular') return true;
+  if (ABWEICHUNG_TEXT.test([s?.substText, s?.lstext, s?.info].filter(Boolean).join(' '))) return true;
+  if (['oh', 'sb', 'bs'].includes(s?.lstype)) return true; // Sprechstunde, Bereitschaft, Aufsicht: kein Unterricht der Klasse
   return (s?.te ?? []).some((t: any) => t?.id === ichId && t?.orgid !== undefined && t?.orgid !== null && t.orgid !== ichId);
 }
+/** Texte, mit denen WebUntis abweichende Stunden kennzeichnet: „zusätzliche Unterrichtsstunde“, „Zusatzunterricht“,
+ *  „Vertretung“, „statt …“, „Verlegung“ (E151). Groß/klein egal. */
+export const ABWEICHUNG_TEXT = /zus[äa]tzlich|zusatz|vertret|\bstatt\b|verleg|sondereinsatz|mitbetreuung/i;
 
 /**
  * Sucht einen Schüler der Schülerliste zu einer Klassenbuch-Nummer: über id, key, name oder externKey.

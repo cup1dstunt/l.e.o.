@@ -24,6 +24,12 @@ gleich('anwesend', artAusUntis(null, null, 0), null);
 gleich('Vertretung irregular', istVertretung({ code: 'irregular', te: [{ id: 77 }] }, 77), true);
 gleich('Vertretung über orgid', istVertretung({ te: [{ id: 77, orgid: 12 }] }, 77), true);
 gleich('reguläre Stunde', istVertretung({ te: [{ id: 77 }, { id: 13, orgid: 12 }] }, 77), false);
+// E151: WebUntis-Texte „zusätzliche Unterrichtsstunde“ / „Zusatzunterricht“
+gleich('Zusatzstunde per substText', istVertretung({ substText: 'zusätzliche Unterrichtsstunde', te: [{ id: 77 }] }, 77), true);
+gleich('Zusatzunterricht per lstext', istVertretung({ lstext: 'Zusatzunterricht', te: [{ id: 77 }] }, 77), true);
+gleich('Bereitschaft', istVertretung({ lstype: 'sb', te: [{ id: 77 }] }, 77), true);
+gleich('Prüfung ist keine Vertretung', istVertretung({ lstype: 'ex', te: [{ id: 77 }] }, 77), false);
+gleich('beliebiger Stundentext zählt nicht', istVertretung({ lstext: 'Gruppe A', te: [{ id: 77 }] }, 77), false);
 
 gleich('iso', isoAusUntis(20261118), '2026-11-18');
 gleich('zeit', zeitAusUntis(815), '08:15');
@@ -200,6 +206,34 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   const vorher = da.kurse.length;
   uebernehmen(da, pk, { beispielEntfernen: false, benutzer: 'x', schule: 'x' });
   gleich('kein doppelter Kurs', da.kurse.length, vorher);
+}
+
+// 30.11.2026 (E151): FOS zweimal montags vertreten, ohne Kennzeichen; künftig steht dort nichts mehr
+{
+  const tag = (n: number) => { const x = new Date(Date.now() - n * 864e5); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); };
+  const ich = { id: 77, name: 'Abc' };
+  const KA = { id: 1, name: 'KA25' }, FOS = { id: 2, name: 'FOS25-1' }, EN = { id: 10, name: 'E', longname: 'Englisch' };
+  const st = (date: number, kl: any, startTime: number) => ({ date, kl: [kl], su: [EN], te: [ich], ro: [], startTime, endTime: startTime + 130 });
+  const plan = [
+    st(tag(14), FOS, 1145), st(tag(7), FOS, 1145), st(tag(21), FOS, 1145), // dreimal in der Vergangenheit, damit die Klasse entsteht
+    ...[14, 7, 0, -7, -14].map((n) => st(tag(n), KA, 800)) // reguläre KA-Stunde, auch künftig
+  ];
+  const sz: any = {
+    schule: 'x', benutzer: 'abc', person: { typ: 2, id: 77 }, rechte: 0, abmelden: async () => {},
+    rest: async () => { throw new Error('nicht da'); },
+    r: async (m: string) => {
+      if (m === 'getCurrentSchoolyear') return { startDate: tag(40), endDate: tag(-60) };
+      if (m === 'getKlassen') return [KA, FOS];
+      if (m === 'getSubjects') return [{ ...EN, longName: EN.longname }];
+      if (m === 'getTimetable') return plan;
+      if (m === 'getTimetableWithAbsences' || m === 'getStudents') return [];
+      return [];
+    }
+  };
+  const pk = await holen(sz, () => {});
+  gleich('E151: vergangene Vertretung nicht im Wochenmuster', pk.stunden.some((x) => x.key === '2-10'), false);
+  gleich('E151: reguläre Stunde bleibt', pk.stunden.some((x) => x.key === '1-10'), true);
+  gleich('E151: Tagesdaten bis Schuljahresende', pk.tageBis, isoAusUntis(tag(-60)));
 }
 
 // 28.11.2026: Klassenleitung trägt ganztägige Abwesenheit ein. Echtes WebUntis: teacherIds leer, nur `user` = wer eingetragen hat.

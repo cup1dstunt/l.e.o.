@@ -343,7 +343,9 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
     }));
     const ausfall = sp.filter((s: any) => s?.code === 'cancelled').length;
     const vertretung = sp.filter((s: any) => s?.code === 'irregular' || s?.substText).length;
-    ergebnis('stundenplan', { status: sp.length ? 'ok' : 'leer', anzahl: sp.length, felder: felder(sp), extra: { Ausfälle: ausfall, 'Vertretung/Änderung': vertretung } });
+    // Welche Kennzeichen WebUntis an abweichende Stunden hängt (E151), nur Stundentexte, keine Schülerdaten
+    const texte = [...new Set(sp.flatMap((s: any) => [s?.code, s?.substText, s?.lstext, s?.info].filter((x) => typeof x === 'string' && x.trim())).map((x: string) => x.trim().slice(0, 40)))].slice(0, 8);
+    ergebnis('stundenplan', { status: sp.length ? 'ok' : 'leer', anzahl: sp.length, felder: felder(sp), extra: { Ausfälle: ausfall, 'Vertretung/Änderung': vertretung, ...(texte.length ? { Kennzeichen: texte.join(' · ') } : {}) } });
   } catch (e) { fang('stundenplan', e); }
 
   // 6 Klassen (teacher1/teacher2 = Klassenleitung)

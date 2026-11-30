@@ -3,7 +3,7 @@
 // alles, was man darin erfasst, bekommt dieses Datum. Den Zeitbalken „ab Öffnen“ gibt es nur noch in der Teststunde,
 // und die läuft immer in einer Testklasse mit erfundenen Namen, damit echte Daten sauber bleiben.
 import type { Daten, Kurs } from './typen.ts';
-import { isoDatum, minuten, istAusfall, istTestKurs } from './hilfen.ts';
+import { isoDatum, minuten, istAusfall, istTestKurs, tagGenau, tagesplan } from './hilfen.ts';
 import { beispielDaten } from './beispiel.ts';
 export { istTestKurs, echterPlan };
 import { echterPlan } from './hilfen.ts';
@@ -32,8 +32,10 @@ export interface StundenZeit extends Termin {
 }
 
 /** Stunden einer Klasse an einem Tag laut Plan. */
+/** Stunden einer Klasse an einem Tag: tagesgenau aus WebUntis, wo vorhanden, sonst Wochenmuster (E151). */
 function amTag(d: Daten, kursId: string, tag: Date): Termin[] {
   const iso = isoDatum(tag);
+  if (tagGenau(d, iso)) return tagesplan(d, iso).filter((s) => s.kursId === kursId).map((s) => ({ datum: iso, beginn: s.beginn, ende: s.ende, ausfall: s.ausfall }));
   return d.stundenplan.filter((s) => s.kursId === kursId && s.tag === tag.getDay())
     .sort((a, b) => minuten(a.beginn) - minuten(b.beginn))
     .map((s) => ({ datum: iso, beginn: s.beginn, ende: s.ende, ausfall: istAusfall(d, s, iso) }));
