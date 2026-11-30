@@ -263,6 +263,11 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const termine: Paket['termine'] = [];
   const in14 = untisDatumAus(new Date(heute.getTime() + 14 * 864e5));
   const vor14 = untisDatumAus(new Date(heute.getTime() - 14 * 864e5));
+  // Ins Wochenmuster kommt ein Platz (Wochentag, Beginn, Klasse) nur, wenn er im Zeitfenster regulär belegt ist oder
+  // eine Vertretung dort mindestens 3-mal vorkommt (längere Vertretung). Eine einzelne Vertretung stand sonst jede
+  // Woche im Stundenplan (Bug 30.11.2026).
+  const platzRegulaer = new Set<string>();
+  const platzVertretung = new Map<string, Set<number>>();
 
   for (const s of sp) {
     const kl = s.kl?.[0];
@@ -284,6 +289,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       raumZaehler.set(key, z);
     }
     termine.push({ key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime) });
+    const wochentag = new Date(isoAusUntis(s.date) + 'T12:00').getDay();
+    const platz = `${wochentag}-${zeitAusUntis(s.startTime)}-${key}`;
     if (s.code === 'cancelled') {
       ausfaelle.push({ key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime) });
       continue;
@@ -297,11 +304,12 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     k.anzahl++;
     if (s.date <= heuteN) k.gehalten += einheiten(s.startTime, s.endTime);
     if (s.date >= vor14 && s.date <= in14) {
-      const tag = new Date(isoAusUntis(s.date) + 'T12:00').getDay();
-      const m = { key, tag, beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime) };
-      muster.set(`${m.tag}-${m.beginn}-${key}`, m);
+      if (istVertretung(s, sz.person.id)) platzVertretung.set(platz, (platzVertretung.get(platz) ?? new Set()).add(s.date));
+      else platzRegulaer.add(platz);
+      muster.set(platz, { key, tag: wochentag, beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime) });
     }
   }
+  for (const platz of [...muster.keys()]) if (!platzRegulaer.has(platz) && (platzVertretung.get(platz)?.size ?? 0) < 3) muster.delete(platz);
   for (const [key, z] of raumZaehler) kurse.get(key)!.raum = [...z].sort((a, b) => b[1] - a[1])[0][0];
 
   // Klassenbuch in 14-Tage-Stücken. Behalten werden nur Zeilen, die zeitlich in eine eigene Stunde fallen.
@@ -456,6 +464,16 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,
     ...(abIso ? { klassenbuchAb: abIso } : {})
   };
+}
+
+/**
+ * Ist diese Stunde eine Vertretung oder sonst eine Abweichung vom regulären Plan? WebUntis markiert solche Stunden mit
+ * `code: 'irregular'`; wer vertritt, steht zudem mit `orgid` (der eigentlichen Lehrkraft) im Eintrag.
+ * Solche Stunden zählen für Klassenbuch und Fehlzeiten, aber nicht für das Wochenmuster des Stundenplans.
+ */
+export function istVertretung(s: any, ichId: number): boolean {
+  if (s?.code === 'irregular') return true;
+  return (s?.te ?? []).some((t: any) => t?.id === ichId && t?.orgid !== undefined && t?.orgid !== null && t.orgid !== ichId);
 }
 
 /**
