@@ -10,6 +10,7 @@
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import { materialFuer, anzahlFuer, verschieben, reiheEntfernt, gezeigtAm } from '$lib/material';
   import { istAn } from '$lib/module';
+  import { ablaufLesen, summe } from '$lib/ablauf';
   import { TAETIGKEITEN, METHODEN, taetigkeitName, methodeName, umschalten, reiheMischung } from '$lib/planungshilfe';
 
   const d = app.d!;
@@ -192,6 +193,7 @@
               {#if !(i > 0 && kommend[i - 1].datum === b.datum)}
                 {#each e?.taetigkeiten ?? [] as t}<span class="chip tk">{taetigkeitName(t)}</span>{/each}
                 {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
+                {#if ablaufLesen(e?.ablauf).length}<span class="chip">Ablauf {summe(ablaufLesen(e?.ablauf))}′</span>{/if}
               {/if}
               {#if b.zustand === 'unterricht' && e && !(i > 0 && kommend[i - 1].datum === b.datum)}
                 <button class="pille mat" aria-expanded={offenHilfe === b.datum + b.beginn} onclick={() => (offenHilfe = offenHilfe === b.datum + b.beginn ? null : b.datum + b.beginn)} title="Tätigkeit und Methode für diesen Block">Wie?</button>
@@ -233,6 +235,10 @@
                   {@const erkl = e.methoden.map((m) => METHODEN.find((x) => x.id === m)).filter((m) => !!m)}
                   {#each erkl as m}<p class="klein"><b>{m!.name}:</b> {m!.kurz}</p>{/each}
                 {/if}
+                <label class="feld ablauf"><span>Ablauf (nur wenn du magst) · eine Zeile je Schritt mit Minuten{ablaufLesen(e.ablauf).length ? ` · ${ablaufLesen(e.ablauf).length} Schritte, ${summe(ablaufLesen(e.ablauf))} min` : ''}</span>
+                  <textarea class="eingabe" rows="3" bind:value={e.ablauf} oninput={speichern} placeholder={'10 Einstieg\n25 Gruppenarbeit\n10 Sicherung'}></textarea>
+                </label>
+                <p class="klein leise">Steht hier etwas, läuft der Ablauf in der Live-Stunde als schmale Leiste mit, jede Phase auch mit Timer an der Tafel.</p>
               </div>
             {/if}
             {#if ablageAn && offenBlock === b.datum + b.beginn}
@@ -350,4 +356,5 @@
     .aktionen { grid-column: 3; grid-row: 2; }
     .zeitraum { grid-column: 2 / 4; grid-row: 3; }
   }
+  .ablauf textarea { width: 100%; font-variant-numeric: tabular-nums; }
 </style>
