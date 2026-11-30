@@ -325,7 +325,7 @@
             <div class="einst">
               <label class="feld"><span>Titel</span><input bind:value={p.titel} oninput={() => { speichern(); satzAbgleichen(kurs, p, neueId); }} /></label>
               <div class="zeile"><label class="feld raum"><span>von</span><input type="date" bind:value={p.von} onchange={speichern} /></label><label class="feld raum"><span>bis</span><input type="date" bind:value={p.bis} onchange={speichern} /></label></div>
-              <label class="feld"><span>Raster</span><select bind:value={p.rasterId} onchange={speichern}>{#each projektRasterAlle(d) as r (r.id)}<option value={r.id}>{r.name}{r.vorlage ? ' (Vorlage)' : ''}</option>{/each}</select></label>
+              <label class="feld"><span>Raster</span><select bind:value={p.rasterId} onchange={speichern}>{#each projektRasterAlle(d) as r (r.id)}<option value={r.id}>{r.name}{r.vorlage ? (r.herkunft ? ' (nach MEDIAN)' : ' (Vorlage)') : ''}</option>{/each}</select></label>
               <div class="feld"><span>Zählt im Notenbuch als</span>
                 <div class="zeile"><button class="pille" aria-pressed={p.zaehltAls === 'sl'} onclick={() => { p.zaehltAls = 'sl'; speichern(); }}>Tests/Sonstiges</button><button class="pille" aria-pressed={p.zaehltAls === 'mitarbeit'} onclick={() => { p.zaehltAls = 'mitarbeit'; speichern(); }}>mündlich</button></div>
               </div>
@@ -355,7 +355,7 @@
         <div class="einst">
           <label class="feld"><span>Titel</span><input bind:value={nTitel} placeholder="z. B. Podcast Nachhaltigkeit" /></label>
           <div class="zeile"><label class="feld raum"><span>von</span><input type="date" bind:value={nVon} /></label><label class="feld raum"><span>bis (Abgabe oder Präsentation)</span><input type="date" bind:value={nBis} /></label></div>
-          <label class="feld"><span>Raster für das Ergebnis</span><select bind:value={nRaster}>{#each projektRasterAlle(d) as r (r.id)}<option value={r.id}>{r.name}</option>{/each}</select></label>
+          <label class="feld"><span>Raster für das Ergebnis</span><select bind:value={nRaster}>{#each projektRasterAlle(d) as r (r.id)}<option value={r.id}>{r.name}{r.vorlage && r.herkunft ? ' (nach MEDIAN)' : ''}</option>{/each}</select></label>
           <div class="feld"><span>Zählt im Notenbuch als</span>
             <div class="zeile"><button class="pille" aria-pressed={nZaehlt === 'sl'} onclick={() => (nZaehlt = 'sl')}>Tests/Sonstiges</button><button class="pille" aria-pressed={nZaehlt === 'mitarbeit'} onclick={() => (nZaehlt = 'mitarbeit')}>mündlich</button></div>
           </div>

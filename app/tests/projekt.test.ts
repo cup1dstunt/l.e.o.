@@ -1,5 +1,5 @@
 // Prüft die Gruppenarbeit (P9, E118). Aufruf: npm test
-import { PROJEKT_VORLAGEN, gruppenErgebnis, projektErgebnis, einzelStufeSetzen, stufeZuNote, neuesProjekt, nichtEingeteilt, verschieben, satzAbgleichen, insNotenbuch, belegeMitglied, laufendesProjekt, projektHinweise, projektMailWerte, projektRasterAlle } from '../src/lib/projekt.ts';
+import { PROJEKT_VORLAGEN, MEDIAN_VORLAGEN, gruppenErgebnis, projektErgebnis, einzelStufeSetzen, stufeZuNote, neuesProjekt, nichtEingeteilt, verschieben, satzAbgleichen, insNotenbuch, belegeMitglied, laufendesProjekt, projektHinweise, projektMailWerte, projektRasterAlle } from '../src/lib/projekt.ts';
 import { satzKuerzen } from '../src/lib/gruppen.ts';
 import { alleRaster } from '../src/lib/raster.ts';
 import type { Kurs, Schueler } from '../src/lib/typen.ts';
@@ -121,7 +121,20 @@ const alle4 = Object.fromEntries(raster.bereiche.flatMap((b) => b.kriterien).map
 {
   const d = { einstellungen: { raster: [{ ...PROJEKT_VORLAGEN[1], id: 'eigen', vorlage: undefined }] } } as never;
   gleich('mündlich ohne Projektraster', alleRaster(d).some((r) => r.art === 'projekt'), false);
-  gleich('Projektraster mit eigenem', projektRasterAlle(d).map((r) => r.id), ['eigen', 'pv-praesentation', 'pv-projekt']);
+  gleich('Projektraster mit eigenem', projektRasterAlle(d).map((r) => r.id), ['eigen', 'pv-praesentation', 'pv-projekt', 'mv-praesentation', 'mv-beobachter', 'mv-prozess', 'mv-podcast', 'mv-pitch']);
+}
+
+// MEDIAN-Vorlagen (P18, E159): höchstens 5 Kriterien, eindeutige ids, Note rechenbar
+{
+  const alle = [...PROJEKT_VORLAGEN, ...MEDIAN_VORLAGEN];
+  const ids = alle.flatMap((r) => r.bereiche.flatMap((b) => b.kriterien.map((x) => x.id)));
+  gleich('Kriterien-ids eindeutig', new Set(ids).size, ids.length);
+  gleich('höchstens 5 Kriterien', MEDIAN_VORLAGEN.every((r) => r.bereiche.flatMap((b) => b.kriterien).length <= 5), true);
+  gleich('alle 4 Stufen beschrieben', MEDIAN_VORLAGEN.every((r) => r.bereiche.every((b) => b.kriterien.every((x) => x.stufen.length === 4 && x.stufen.every((t) => t.trim())))), true);
+  const nurPerson = MEDIAN_VORLAGEN.find((r) => r.id === 'mv-beobachter')!;
+  const g4 = { stufen: Object.fromEntries(nurPerson.bereiche[0].kriterien.map((x) => [x.id, 4])) } as never;
+  gleich('nur je Person: Note aus der Arbeitsweise', projektErgebnis(nurPerson, g4, 's1', 'FOS', {}).anteil, 0);
+  gleich('nur je Person: alles Stufe 4 = 14', projektErgebnis(nurPerson, g4, 's1', 'FOS', {}).note, 14);
 }
 
 console.log(`projekt: ${ok} ok, ${fehler} Fehler`);

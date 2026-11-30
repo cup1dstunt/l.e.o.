@@ -250,6 +250,7 @@ export interface Raster {
   bereiche: RasterBereich[];
   vorlage?: true; // eingebaute Vorlage, nicht änderbar (kopieren geht)
   art?: 'projekt'; // Projektraster für die Gruppenarbeit (E118), fehlt = mündliche Leistungen
+  herkunft?: 'MEDIAN'; // Vorlage angelehnt an das MEDIAN-Methodenhandbuch (P18, E159), nur Anregung
 }
 
 export interface RasterBereich {
