@@ -1,6 +1,6 @@
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
-import { artAusUntis, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
+import { artAusUntis, istVertretung, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
 
@@ -19,6 +19,11 @@ gleich('Verspätung', artAusUntis('Verspätung', 'V (z)', 10), 'verspaetung');
 gleich('Verspätung ohne Status', artAusUntis('', 'V (nicht z)', 5), 'verspaetung');
 gleich('offen', artAusUntis('', 'Abw oM', 90), 'offen');
 gleich('anwesend', artAusUntis(null, null, 0), null);
+
+// Vertretung erkennen (Bug 30.11.2026)
+gleich('Vertretung irregular', istVertretung({ code: 'irregular', te: [{ id: 77 }] }, 77), true);
+gleich('Vertretung über orgid', istVertretung({ te: [{ id: 77, orgid: 12 }] }, 77), true);
+gleich('reguläre Stunde', istVertretung({ te: [{ id: 77 }, { id: 13, orgid: 12 }] }, 77), false);
 
 gleich('iso', isoAusUntis(20261118), '2026-11-18');
 gleich('zeit', zeitAusUntis(815), '08:15');
@@ -162,6 +167,11 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('zusammengelegt eigene Klasse', liste('1+2-11'), [502, 503]);
   gleich('KA Wirtschaft nur KA', liste('1-11'), [503]);
   gleich('Name zusammengelegt', pk.kurse.find((k) => untisKey(k) === '1+2-11')?.klasse, 'FOS25, KA25');
+  // Bug 30.11.2026: Eine einzelne Vertretung stand danach jede Woche im Stundenplan
+  const wt = (t: number) => new Date(isoAusUntis(t) + 'T12:00').getDay();
+  gleich('Vertretung nicht im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '08:00'), false);
+  gleich('reguläre FOS-Stunde im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '10:00' && x.tag === wt(t4)), true);
+  gleich('Vertretung zählt fürs Klassenbuch', pk.termine.some((x) => x.key === '2-10' && x.beginn === '08:00'), true);
 
   // Alte Fehlzuordnung wird aufgeräumt, sobald die Klasse aus dem Export bekannt ist
   const dd = beispielDaten(new Date('2026-11-18T10:00'));
