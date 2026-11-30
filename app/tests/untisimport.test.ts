@@ -70,7 +70,7 @@ d.stundenplan = d.stundenplan.filter((s) => s.kursId !== 'eigene-klasse');
 gleich('ergebnis', [e.kurse, e.kurseNeu, e.schueler, e.fehlzeiten, e.verspaetungen], [1, 1, 2, 1, 1]);
 gleich('beispiel weg', d.kurse.length, 1);
 gleich('stundenplan', d.stundenplan.length, 1);
-gleich('sitzplan verteilt', Object.keys(d.kurse[0].sitzplan.belegung).length, 2);
+gleich('niemand automatisch gesetzt', Object.keys(d.kurse[0].sitzplan.belegung).length, 0);
 // Note eintragen, erneut abgleichen: Note bleibt, Fehlzeit wird ersetzt, nicht verdoppelt
 d.kurse[0].zellen[`${d.kurse[0].leistungen[0].id}:u9001`] = { wert: 12 };
 const e2 = uebernehmen(d, paket, { beispielEntfernen: false, benutzer: 'x', schule: 'osz-lus' });
@@ -171,7 +171,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   const wt = (t: number) => new Date(isoAusUntis(t) + 'T12:00').getDay();
   gleich('Vertretung nicht im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '08:00'), false);
   gleich('reguläre FOS-Stunde im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '10:00' && x.tag === wt(t4)), true);
-  gleich('Vertretung zählt fürs Klassenbuch', pk.termine.some((x) => x.key === '2-10' && x.beginn === '08:00'), true);
+  gleich('Vertretung zählt fürs Klassenbuch', (pk.termine ?? []).some((x) => x.key === '2-10' && x.beginn === '08:00'), true);
 
   // Alte Fehlzuordnung wird aufgeräumt, sobald die Klasse aus dem Export bekannt ist
   const dd = beispielDaten(new Date('2026-11-18T10:00'));

@@ -60,7 +60,8 @@ export interface Kurs {
   lernstoff: Record<string, Lernstoff>; // je Datum
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
-  sitzplan: Sitzplan;
+  sitzplan: Sitzplan; // Hauptplan (ohne Raum oder im häufigsten Raum)
+  sitzplaene?: Sitzplan[]; // weitere Sitzordnungen derselben Klasse in anderen Räumen (E146)
   test?: boolean; // Testklasse für die Teststunde (E126), erfundene Namen, kein Stundenplan
   untis?: { klasseId: number; fachId: number; klassen?: number[] }; // Herkunft WebUntis: Klasse + Fach; `klassen` bei zusammengelegten Klassen
   zufall?: ZufallStand; // fairer Zufall über mehrere Stunden (P5, E109)
@@ -293,12 +294,28 @@ export interface Gruppensatz {
 }
 
 /** Sitzplan als Raster (E86): Zellen sind Tisch oder frei, Belegung je Zellennummer. */
-export interface Sitzplan {
-  vorlage: string;
+export type Kante = 'links' | 'rechts' | 'hinten'; // aus Sicht der Lehrkraft, vorne ist die Tafel
+export type KantenArt = 'fenster' | 'tuer';
+
+/** Aufbau eines Raums (Tische, Gänge, Fenster, Tür). Gilt für alle Klassen in diesem Raum (E146). */
+export interface RaumLayout {
   spalten: number;
   reihen: number;
   tische: boolean[];
+  gangSpalten?: number[]; // Gang zwischen Spalte s und s+1 (Rasterzählung, nicht Lehrersicht)
+  gangReihen?: number[]; // Gang zwischen Reihe r und r+1
+  kanten?: Partial<Record<Kante, KantenArt>>;
+}
+
+export interface Sitzplan extends RaumLayout {
+  vorlage: string;
   belegung: Record<number, string>;
+  raum?: string; // Raumname wie in WebUntis; fehlt = Standardplan der Klasse ohne Raum
+}
+
+/** Gespeicherter Raum (Einstellungen), Name wie in WebUntis */
+export interface Raum extends RaumLayout {
+  name: string;
 }
 
 export interface Verspaetung {
@@ -368,6 +385,7 @@ export interface Stunde {
   tag: number; // 1 = Montag … 5 = Freitag
   beginn: string; // HH:MM
   ende: string;
+  raum?: string; // Raum laut WebUntis, wählt in der Live-Stunde die passende Sitzordnung (E146)
   quelle?: 'untis';
 }
 
@@ -385,6 +403,7 @@ export interface Einstellungen {
   selbstMail?: { betreff: string; text: string }; // eigene Vorlage der Einladung zur Selbsteinschätzung (E116)
   selbstErinnerung?: { betreff: string; text: string }; // eigene Vorlage der Erinnerung (E116)
   selbstAdresse?: string; // Adresse für Schüler-Links, fehlt = Adresse dieser App (E116)
+  raeume?: Raum[]; // Raumaufbau je Raum, für alle Klassen (E146)
   eigeneVorlagen?: EigeneVorlage[]; // Sitzplan-Vorlagen der Lehrkraft (E86), für alle Klassen nutzbar
   bausteine?: Baustein[]; // eigene Textbausteine (E110); fehlt = Startsatz aus bausteine.ts
   raster?: Raster[]; // eigene Kriterienraster (E110), Vorlagen liegen in raster.ts
@@ -420,12 +439,9 @@ export interface KalenderAbgleich {
 }
 
 /** Eigene Tischaufstellung, z. B. „Raum 204“; nur Tische, keine Schüler. */
-export interface EigeneVorlage {
+export interface EigeneVorlage extends RaumLayout {
   id: string;
   name: string;
-  spalten: number;
-  reihen: number;
-  tische: boolean[];
 }
 
 /** Stand der letzten Übernahme aus WebUntis (V11). Zugangsdaten werden hier nie gespeichert. */

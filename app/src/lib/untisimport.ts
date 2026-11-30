@@ -5,7 +5,7 @@
 import type { Daten, Fehlzeit, Kurs, Leistung, Schueler, Stunde, Termin, Verspaetung } from './typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from './kalender.ts';
 import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
-import { ausVorlage, verteilen } from './sitzplan.ts';
+import { alleSitzplaene, ausVorlage } from './sitzplan.ts';
 import { BEISPIEL_KURSE, istBeispielSchueler } from './beispiel.ts';
 import { schluessel } from './ablage.ts';
 
@@ -116,7 +116,7 @@ export interface Paket {
   bis: string;
   kurse: { klasseId: number; klassen?: number[]; fachId: number; name: string; fach: string; klasse: string; raum: string; gehalten: number; anzahl: number; schueler: Set<number> }[];
   schueler: { untisId: number; vorname: string; nachname: string; geschlecht: Schueler['geschlecht']; klasse?: string }[];
-  stunden: { key: string; tag: number; beginn: string; ende: string }[];
+  stunden: { key: string; tag: number; beginn: string; ende: string; raum?: string }[];
   fehlzeiten: { key: string; untisId: number; datum: string; beginn: string; stunden: number; status: Fehlzeit['status']; grund: string }[];
   verspaetungen: { key: string; untisId: number; datum: string; ankunft: string; minuten: number }[];
   ausfaelle: { key: string; datum: string; beginn: string }[];
@@ -306,7 +306,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     if (s.date >= vor14 && s.date <= in14) {
       if (istVertretung(s, sz.person.id)) platzVertretung.set(platz, (platzVertretung.get(platz) ?? new Set()).add(s.date));
       else platzRegulaer.add(platz);
-      muster.set(platz, { key, tag: wochentag, beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime) });
+      muster.set(platz, { key, tag: wochentag, beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), ...(raum ? { raum } : {}) });
     }
   }
   for (const platz of [...muster.keys()]) if (!platzRegulaer.has(platz) && (platzVertretung.get(platz)?.size ?? 0) < 3) muster.delete(platz);
@@ -611,7 +611,7 @@ export function falscheKlasseEntfernen(d: Daten): number {
     const weg = k.schueler.filter((i) => !gehoertInKurs(d.schueler.find((x) => x.id === i), k, bekannt));
     if (!weg.length) continue;
     k.schueler = k.schueler.filter((i) => !weg.includes(i));
-    for (const [platz, id] of Object.entries(k.sitzplan?.belegung ?? {})) if (weg.includes(id)) delete k.sitzplan.belegung[platz as any];
+    if (k.sitzplan) for (const plan of alleSitzplaene(k)) for (const [platz, id] of Object.entries(plan.belegung)) if (weg.includes(id)) delete plan.belegung[platz as any];
     n += weg.length;
   }
   return n;
@@ -642,7 +642,7 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
     });
     if (!weg.length) continue;
     kurs.schueler = kurs.schueler.filter((i) => !weg.includes(i));
-    for (const [platz, id] of Object.entries(kurs.sitzplan?.belegung ?? {})) if (weg.includes(id)) delete kurs.sitzplan.belegung[platz as any];
+    if (kurs.sitzplan) for (const plan of alleSitzplaene(kurs)) for (const [platz, id] of Object.entries(plan.belegung)) if (weg.includes(id)) delete plan.belegung[platz as any];
     n += weg.length;
   }
   return n;
@@ -729,7 +729,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
         zellen: {}, endnoten: {}, stundenGehalten: k.gehalten, lernstoff: {}, uebergang: null,
         sitzplan: ausVorlage('reihen'), untis: { klasseId: k.klasseId, fachId: k.fachId, ...(k.klassen ? { klassen: k.klassen } : {}) }
       };
-      verteilen(neu.sitzplan, [...ids].sort((a, b) => nach(d, a).localeCompare(nach(d, b), 'de')));
+      // Niemand wird automatisch gesetzt: Die Lehrkraft legt den Raum an und setzt dann selbst (30.11.2026)
       d.kurse.push(neu);
       kurs = neu;
       kurseNeu++;
@@ -763,7 +763,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     if (!kursId) continue;
     const platz = schluessel('stundenplan', { kursId, tag: s.tag, beginn: s.beginn });
     if (neuePlaetze.has(platz)) continue;
-    untisStunden.push({ kursId, tag: s.tag, beginn: s.beginn, ende: s.ende, quelle: 'untis' } satisfies Stunde);
+    untisStunden.push({ kursId, tag: s.tag, beginn: s.beginn, ende: s.ende, ...(s.raum ? { raum: s.raum } : {}), quelle: 'untis' } satisfies Stunde);
     neuePlaetze.add(platz);
   }
   d.stundenplan = d.stundenplan.filter((s) => s.quelle !== 'untis' && !neuePlaetze.has(schluessel('stundenplan', s)));
@@ -812,5 +812,3 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     verspaetungen: d.verspaetungen.filter((v) => v.quelle === 'untis').length, stammdaten, pruefungen
   };
 }
-
-const nach = (d: Daten, id: string) => d.schueler.find((s) => s.id === id)?.nachname ?? '';

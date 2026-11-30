@@ -9,7 +9,6 @@
   import { name as sName, schuelerVon, heuteISO } from '$lib/hilfen';
   import { istAn } from '$lib/module';
   import { rechne } from '$lib/rechnen';
-  import { verteilen } from '$lib/sitzplan';
   import { mappeAusDatei, type Mappe } from '$lib/xlsx';
   import {
     paketAus, blattVorschlag, kursVorschlag, schuelerZuordnen, spalteVorschlag, vorschau, anwenden, kursAnlegen, zellText,
@@ -150,7 +149,6 @@
     const vorher: ImportVorher = { kursId: k.id, kurs: neuAngelegt ? null : JSON.stringify($state.snapshot(k)), angelegt: [] };
     const merkeId = () => { const id = neueId(); vorher.angelegt.push(id); return id; };
     const r = anwenden(d.schueler, k, $state.snapshot(p) as Paket, ziele, $state.snapshot(v) as typeof v, { ueberschreiben, gewichte, neueId: merkeId, heute: heuteISO() });
-    if (neuAngelegt) verteilen(k.sitzplan, [...k.schueler]);
     speichern();
     const teile = [
       r.zellen ? `${r.zellen} Noten` : '',

@@ -9,7 +9,7 @@ import type { Tresor, Datenschluessel, GeheimSatz, GeheimText } from './tresor.t
 import type { Daten, Kurs, Material } from './typen.ts';
 import { MAX_DATEI, dateienInBenutzung, zeigbar } from './material.ts';
 import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
-import { ausVorlage, verteilen } from './sitzplan.ts';
+import { ausVorlage } from './sitzplan.ts';
 import { rasterTexteUmstellen } from './raster.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
@@ -31,10 +31,7 @@ function migrieren(d: Daten): Daten {
 function kursMigrieren(k: Kurs) {
   k.gewichte.klausuren = 0.5;
   k.gewichte.sonstige = 0.5;
-  if (!k.sitzplan) {
-    k.sitzplan = ausVorlage('reihen');
-    verteilen(k.sitzplan, k.schueler);
-  }
+  if (!k.sitzplan) k.sitzplan = ausVorlage('reihen');
 }
 
 // ---------- IndexedDB ----------
