@@ -10,6 +10,7 @@
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import { materialFuer, anzahlFuer, verschieben, reiheEntfernt, gezeigtAm } from '$lib/material';
   import { istAn } from '$lib/module';
+  import { TAETIGKEITEN, METHODEN, taetigkeitName, methodeName, umschalten, reiheMischung } from '$lib/planungshilfe';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -76,6 +77,21 @@
       d.termine.push({ id: 'a' + Date.now().toString(36), datum: b.datum, beginn: b.beginn, ende: b.ende, titel: `Ausfall ${kurs.klasse}`, art: 'ausfall', kursIds: [kurs.id], unterrichtFrei: true });
     speichern();
   }
+  // Planungshilfen (P20, P21, E160): Tätigkeitsbereich und Methode je Block, Mischung je Reihe
+  let offenHilfe = $state<string | null>(null);
+  let eigeneMethode = $state('');
+  const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.datum), kurs.lernstoff);
+  function hilfe(datum: string, feld: 'taetigkeiten' | 'methoden', id: string) {
+    kurs.lernstoff[datum] ??= { text: '', hausaufgabe: '' };
+    umschalten(kurs.lernstoff[datum], feld, id);
+    speichern();
+  }
+  function methodeEigen(datum: string) {
+    const t = eigeneMethode.trim();
+    if (!t) return;
+    hilfe(datum, 'methoden', t);
+    eigeneMethode = '';
+  }
   const quelle = $derived(kurs.untisStunden?.length ? 'echte Termine aus WebUntis' : 'Wochenmuster des Stundenplans');
 </script>
 
@@ -119,6 +135,7 @@
       <ul class="reihen">
         {#each kurs.reihen ?? [] as r, i (r.id)}
           {@const st = plan.stand[i]}
+          {@const mi = mischung(r)}
           <li>
             <span class="farbe t{i % 4}"></span>
             <input class="eingabe" placeholder="Titel der Reihe" bind:value={r.titel} oninput={speichern} aria-label="Titel der Reihe" />
@@ -141,6 +158,12 @@
               <button class="knopf leise mini" onclick={() => schieben(r, 1)} disabled={i === (kurs.reihen?.length ?? 0) - 1} aria-label="nach unten">↓</button>
               <button class="knopf leise mini" onclick={() => entfernen(r)} aria-label="Reihe entfernen">×</button>
             </span>
+            {#if mi.markiert}
+              <div class="mischung klein">
+                {#each TAETIGKEITEN as t}<span class="tk" class:null={!mi.zahl[t.id]} title="{t.frage} {t.beispiele}">{t.name} <b>{mi.zahl[t.id]}</b></span>{/each}
+                <span class="leise">{[`${mi.markiert} von ${mi.bloecke} Blöcken markiert`, mi.einseitig ? `viel ${mi.einseitig.name}` : '', mi.fehlt.length ? `noch nicht: ${mi.fehlt.map((t) => t.name).join(', ')}` : ''].filter(Boolean).join(' · ')}</span>
+              </div>
+            {/if}
             {#if ablageAn && offenReihe === r.id}
               <div class="material">
                 <p class="klein leise">Material der Reihe „{r.titel || 'ohne Titel'}“ erscheint in jedem ihrer Blöcke und in der Live-Stunde.</p>
@@ -166,6 +189,13 @@
               <b>{datumWt(b.datum)}</b><span class="klein leise zahl">{b.beginn}–{b.ende}</span>
               {#each b.leistungen as l}<span class="kennz">{l.name}</span>{/each}
               {#if b.zustand === 'unterricht' && reiheText(b)}<span class="klein reihe t{ton(b)}">{reiheText(b)}</span>{/if}
+              {#if !(i > 0 && kommend[i - 1].datum === b.datum)}
+                {#each e?.taetigkeiten ?? [] as t}<span class="chip tk">{taetigkeitName(t)}</span>{/each}
+                {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
+              {/if}
+              {#if b.zustand === 'unterricht' && e && !(i > 0 && kommend[i - 1].datum === b.datum)}
+                <button class="pille mat" aria-expanded={offenHilfe === b.datum + b.beginn} onclick={() => (offenHilfe = offenHilfe === b.datum + b.beginn ? null : b.datum + b.beginn)} title="Tätigkeit und Methode für diesen Block">Wie?</button>
+              {/if}
               {#if ablageAn && b.zustand !== 'frei'}
                 {@const n = anzahlFuer(d.material, kurs.id, b.datum, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
                 <button class="pille mat" aria-expanded={offenBlock === b.datum + b.beginn} onclick={() => (offenBlock = offenBlock === b.datum + b.beginn ? null : b.datum + b.beginn)}>Material{n ? ` ${n}` : ''}</button>
@@ -182,6 +212,29 @@
             {#if b.zustand === 'unterricht' || (b.terminId && d.termine.find((t) => t.id === b.terminId)?.art === 'ausfall')}
               <button class="pille" aria-pressed={!!b.terminId} onclick={() => ausfallUmschalten(b)} title={b.terminId ? 'Ausfall zurücknehmen' : 'Block fällt aus (z. B. Prüfung, Fortbildung)'}>{b.terminId ? 'fällt aus ✓' : 'fällt aus'}</button>
             {:else if b.terminId}<a class="klein" href="/kalender">im Kalender</a>{:else}<span></span>{/if}
+            {#if offenHilfe === b.datum + b.beginn && e}
+              <div class="material hilfe">
+                <div class="klein leise">Was tun die Schüler vor allem? <span class="leise">(Kognitive Landkarte)</span></div>
+                <div class="zeile wrap">
+                  {#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe(b.datum, 'taetigkeiten', t.id)} title={t.beispiele}>{t.name}</button>{/each}
+                </div>
+                {#each TAETIGKEITEN.filter((t) => e.taetigkeiten?.includes(t.id)) as t}<p class="klein"><b>{t.name}:</b> {t.frage} <span class="leise">Zum Beispiel {t.beispiele}.</span></p>{:else}<p class="klein leise">Tipp: Über eine Reihe hinweg alle fünf Bereiche einmal vorkommen lassen.</p>{/each}
+                <div class="klein leise">Methode</div>
+                <div class="zeile wrap">
+                  {#each METHODEN.filter((m) => m.art === 'methode') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.datum, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
+                </div>
+                <div class="klein leise">Arbeitstechnik</div>
+                <div class="zeile wrap">
+                  {#each METHODEN.filter((m) => m.art === 'technik') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.datum, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
+                  {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe(b.datum, 'methoden', m)}>{m}</button>{/each}
+                  <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen(b.datum)} onblur={() => methodeEigen(b.datum)} />
+                </div>
+                {#if e.methoden?.length}
+                  {@const erkl = e.methoden.map((m) => METHODEN.find((x) => x.id === m)).filter((m) => !!m)}
+                  {#each erkl as m}<p class="klein"><b>{m!.name}:</b> {m!.kurz}</p>{/each}
+                {/if}
+              </div>
+            {/if}
             {#if ablageAn && offenBlock === b.datum + b.beginn}
               {@const f = materialFuer(d.material, kurs.id, b.datum, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
               <div class="material">
@@ -274,13 +327,24 @@
   .material { grid-column: 1 / -1; padding: 6px 0 10px 20px; display: flex; flex-direction: column; gap: 6px; }
   .mat { min-height: 28px; padding: 0 10px; font-size: 12px; }
   .alles { margin-top: 12px; }
+  .mischung { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tk { border: 1px solid var(--leo-akzent); color: var(--leo-akzent); border-radius: var(--leo-r-pill); padding: 1px 8px; }
+  .tk.null { border-style: dashed; border-color: var(--leo-linie); color: var(--leo-leise); }
+  .chip { font-size: 12px; border-radius: var(--leo-r-pill); padding: 1px 8px; background: var(--leo-taste); }
+  .chip.tk { background: var(--leo-akzent-hell); border-color: transparent; }
+  .hilfe .pille { min-height: 32px; }
+  .hilfe .zeile { flex-wrap: wrap; gap: 6px; }
+  .hilfe { min-width: 0; }
+  .eigen { max-width: 200px; min-height: 32px; }
+
   .reihe { border-left: 4px solid var(--ton); padding-left: 6px; color: var(--leo-leise); }
   @media (max-width: 900px) {
     .seite { padding: 12px; }
     .plan li, .plan.alt li { grid-template-columns: 1fr; }
     .kennzahlen { grid-template-columns: repeat(3, 1fr); }
     .reihen li { grid-template-columns: 10px 1fr auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
-    .reihen li .farbe { grid-row: 1 / span 3; height: 100%; }
+    .reihen li .farbe { grid-row: 1 / span 4; height: 100%; }
+    .mischung { grid-column: 2 / 4; }
     .reihen li input { grid-column: 2 / 4; }
     .zaehler { grid-column: 2; grid-row: 2; }
     .aktionen { grid-column: 3; grid-row: 2; }
