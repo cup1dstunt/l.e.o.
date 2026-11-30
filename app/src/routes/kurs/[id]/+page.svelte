@@ -12,6 +12,9 @@
   import WasWaereWenn from '$lib/ui/WasWaereWenn.svelte';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import type { Gruppe, Leistung, Schueler, Zelle } from '$lib/typen';
+  import { VERSPAETUNGSTEST, istVerspaetungstest, fuellPlan, spalteFuellen } from '$lib/unterricht';
+  import { kurznameIn, heuteISO } from '$lib/hilfen';
+  import { onMount, tick } from 'svelte';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -166,17 +169,20 @@
     { art: 'Präsentation', gruppe: 'sl' as Gruppe },
     { art: 'Abgabe', gruppe: 'sl' as Gruppe },
     { art: 'Referat', gruppe: 'sl' as Gruppe },
+    { art: VERSPAETUNGSTEST, gruppe: 'sl' as Gruppe },
     { art: 'Sonstiges', gruppe: 'sl' as Gruppe }
   ];
   let neu = $state({ art: 'Test', name: '', datum: '', gewicht: 1 });
   function neueAnlegen() {
     const a = ARTEN.find((x) => x.art === neu.art)!;
     const anzahl = kurs.leistungen.filter((l) => l.art === neu.art).length + 1;
-    const l: Leistung = { id: neueId(), name: neu.name.trim() || `${neu.art} ${anzahl}`, art: neu.art, gruppe: a.gruppe, gewicht: Number(neu.gewicht) || 1, datum: neu.datum || undefined };
+    // Verspätungstest ohne Datum: heute, sonst weiß „Alle füllen“ nicht, wer zu spät war (E155)
+    const datum = neu.datum || (neu.art === VERSPAETUNGSTEST ? heuteISO() : undefined);
+    const l: Leistung = { id: neueId(), name: neu.name.trim() || `${neu.art} ${anzahl}`, art: neu.art, gruppe: a.gruppe, gewicht: Number(neu.gewicht) || 1, datum };
     const letzte = kurs.leistungen.findLastIndex((x) => x.gruppe === a.gruppe);
     kurs.leistungen.splice(letzte + 1, 0, l);
     speichern();
-    dlg = null;
+    dlg = istVerspaetungstest(l) ? { l } : null; // gleich weiter zu „Alle füllen“
     neu = { art: 'Test', name: '', datum: '', gewicht: 1 };
     zeige(`${l.name} angelegt`, () => { kurs.leistungen.splice(kurs.leistungen.indexOf(l), 1); speichern(); });
   }
@@ -226,6 +232,35 @@
     dlg = 'neu';
   }
   if (page.url.searchParams.has('neu')) neuFuerHeute();
+
+  // „Alle füllen“ nur beim Verspätungstest (P9, E155): Pünktliche voller Wert, Verspätete der niedrigste, Fehlende leer
+  const kurz = $derived(kurznameIn(liste, d.einstellungen.kurzname));
+  const besterWert = $derived(fos ? skala.max : skala.min);
+  const schlechtesterWert = $derived(fos ? skala.min : skala.max);
+  let fuellWert = $state<number | null>(null);
+  function fuellen(l: Leistung) {
+    const p = fuellPlan(d, kurs, l, liste.map((s) => s.id));
+    const w = fuellWert ?? besterWert;
+    const zurueck = spalteFuellen(kurs, l, p, w, schlechtesterWert);
+    speichern();
+    dlg = null;
+    fuellWert = null;
+    zeige(`${l.name}: ${p.voll.length}× ${w}${p.spaet.length ? `, ${p.spaet.length}× ${schlechtesterWert} (verspätet)` : ''} eingetragen`, () => { zurueck(); speichern(); });
+  }
+
+  // Weitermachen (P10, E155): Heute verlinkt angefangene Spalten mit ?spalte=…, der Cursor steht im ersten leeren Feld
+  onMount(async () => {
+    const sp = page.url.searchParams.get('spalte');
+    if (!sp) return;
+    tabelleErzwingen = true;
+    await tick();
+    const li = eingabeSpalten.findIndex((l) => l.id === sp);
+    if (li < 0) return;
+    const si = liste.findIndex((s) => { const z = zelle(eingabeSpalten[li], s); return z?.wert === undefined && !z?.status; });
+    const f = feld(li, Math.max(0, si));
+    f?.scrollIntoView({ block: 'center', inline: 'center' });
+    f?.focus();
+  });
 
   // Endnote festlegen (E40, E46)
   function festlegen(s: Schueler, n: number | null) {
@@ -461,6 +496,29 @@
             <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" bind:value={l.gewicht} oninput={speichern} /></label>
           </div>
           <p class="klein leise">Spalten-Ø {zahl(spaltenSchnitt(l))} · eingetragen {liste.filter((s) => zelle(l, s)?.wert !== undefined || zelle(l, s)?.status).length} von {liste.length}</p>
+          {#if istVerspaetungstest(l)}
+            {@const p = fuellPlan(d, kurs, l, liste.map((s) => s.id))}
+            <div class="fuellen">
+              <b>Alle füllen</b>
+              {#if p.voll.length || p.spaet.length}
+                <p class="klein">Wer pünktlich da war, bekommt</p>
+                <div class="tasten">
+                  {#each skala.werte as w}<button class="taste" class:an={(fuellWert ?? besterWert) === w} class:rot={!bestanden(kurs.profil, w)} onclick={() => (fuellWert = w)}>{w}</button>{/each}
+                </div>
+                <ul class="klein fliste">
+                  <li><b>{p.voll.length}</b> pünktlich → {fuellWert ?? besterWert}</li>
+                  {#if p.spaet.length}<li><b>{p.spaet.length}</b> verspätet am {l.datum ? datumKurz(l.datum) : ''} → {schlechtesterWert}: {p.spaet.map((id) => { const s = liste.find((x) => x.id === id); return s ? kurz(s) : ''; }).join(', ')}</li>{/if}
+                  {#if p.fehlt.length}<li class="leise"><b>{p.fehlt.length}</b> fehlten, bleiben leer: {p.fehlt.map((id) => { const s = liste.find((x) => x.id === id); return s ? kurz(s) : ''; }).join(', ')}</li>{/if}
+                  {#if p.schon.length}<li class="leise"><b>{p.schon.length}</b> stehen schon drin und bleiben</li>{/if}
+                </ul>
+                {#if !l.datum}<p class="klein leise">Ohne Datum weiß L.E.O. nicht, wer zu spät kam. Oben ein Datum eintragen.</p>{/if}
+                <button class="knopf haupt" onclick={() => fuellen(l)}>{p.voll.length + p.spaet.length} Felder füllen</button>
+                <p class="klein leise">Danach nur noch die Ausnahmen in der Tabelle ändern. Rückgängig über den Hinweis unten.</p>
+              {:else}
+                <p class="klein leise">Alle Felder sind gefüllt{p.fehlt.length ? ` oder gehören zu Fehlenden (${p.fehlt.length})` : ''}.</p>
+              {/if}
+            </div>
+          {/if}
           <div class="zeile ende"><button class="knopf leise warn" onclick={() => loeschen(l)}>Löschen</button><span class="raum"></span><button class="knopf haupt" onclick={() => (dlg = null)}>Fertig</button></div>
         {:else if 's' in dlg}
           {@const s = dlg.s}
@@ -576,4 +634,7 @@
   .dialog p { margin: 12px 0 6px; }
   @media (max-width: 720px) { .seite { padding: 12px 12px 200px; } .formular.zwei { grid-template-columns: 1fr; } .kacheln { grid-template-columns: 1fr 1fr; } }
   .spaet-m { color: #8a6200; font-weight: 600; }
+  .fuellen { border: 1px solid var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-m); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .fuellen p { margin: 0; }
+  .fliste { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 </style>

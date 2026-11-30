@@ -60,6 +60,7 @@ export interface Kurs {
   stundenGehalten: number; // Basis der Fehlzeitenquote
   lernstoff: Record<string, Lernstoff>; // je Datum
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
+  hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
   sitzplan: Sitzplan; // Hauptplan (ohne Raum oder im häufigsten Raum)
   sitzplaene?: Sitzplan[]; // weitere Sitzordnungen derselben Klasse in anderen Räumen (E146)
@@ -278,6 +279,7 @@ export interface ZufallStand {
   runde: Record<string, number>; // Schüler → Aufrufe in dieser Runde
   rundeSeit: string; // ISO-Zeitpunkt
   gewichtet: boolean; // schwächere Mitarbeit und „zwischen zwei Noten“ öfter (E109)
+  stilleZuerst?: boolean; // wer länger nicht dran war (Aufmerksamkeitsradar, P7), wird zuerst gezogen
   protokoll: Aufruf[]; // neueste zuletzt, höchstens 400
 }
 

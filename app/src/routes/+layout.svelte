@@ -1,6 +1,8 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+  import { afterNavigate } from '$app/navigation';
+  import { merkenswert, ZULETZT } from '$lib/unterricht';
   import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern } from '$lib/speicher.svelte';
   import Hinweisleiste from '$lib/ui/Hinweisleiste.svelte';
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
@@ -45,6 +47,15 @@
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
     if (!sitzung.entsperrt) untrack(sperren); // verschlüsselt: Schlüssel und Daten aus dem Arbeitsspeicher
     else if (app.d) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); setTimeout(() => ferienHolen(), 3500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
+  });
+  // Weitermachen (P10, E155): die zuletzt geöffnete Eingabestelle je Gerät merken, Heute bietet sie danach an.
+  // Der Titel steht erst nach dem Zeichnen der Seite fest, daher kurz warten. Abmelden am fremden Rechner löscht alles mit „leo“.
+  afterNavigate(({ to }) => {
+    const pfad = to?.url.pathname ?? '';
+    if (!merkenswert(pfad)) return;
+    setTimeout(() => {
+      try { localStorage.setItem(ZULETZT, JSON.stringify({ pfad: pfad + (to?.url.search ?? ''), titel: document.title, zeit: Date.now() })); } catch { /* privat */ }
+    }, 400);
   });
   function tasten(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && sitzung.entsperrt) {

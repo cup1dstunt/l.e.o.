@@ -37,7 +37,7 @@ gleich('kalender ruht ohne stundenplan', istAn(ohnePlan, 'kalender'), false);
 gleich('kalender bleibt gewählt', gewaehlt(ohnePlan, 'kalender'), true);
 gleich('fehlt für kalender', fehltFuer(ohnePlan, 'kalender').map((m) => m.id), ['stundenplan']);
 gleich('hängt ab von stundenplan', haengtAb({}, 'stundenplan').map((m) => m.id), ['kalender']);
-gleich('hängt ab von muendlich', haengtAb({}, 'muendlich').map((m) => m.id), ['selbst']);
+gleich('hängt ab von muendlich', haengtAb({}, 'muendlich').map((m) => m.id), ['radar', 'selbst']);
 
 // Einschalten nimmt Nötiges mit, Ausschalten lässt Abhängige in Ruhe
 gleich('an nimmt mit', umschalten({ module: { stundenplan: false, kalender: false } }, 'kalender', true), { stundenplan: true, kalender: true });

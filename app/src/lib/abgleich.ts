@@ -80,6 +80,8 @@ export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?:
     out.einschaetzungen = mischenNachSchluessel(basis?.einschaetzungen, lokal.einschaetzungen, fern.einschaetzungen, fernNeuer);
   if (lokal.merker || fern.merker) // Merker für die nächste Stunde (V18): je Eintrag, Abhaken auf einem Gerät gilt überall
     out.merker = mischenListe(basis?.merker, lokal.merker ?? [], fern.merker ?? [], (x) => x.id, fernNeuer);
+  if (lokal.hausaufgaben || fern.hausaufgaben) // Hausaufgabenkontrolle (E155) je Stunde und Schüler
+    out.hausaufgaben = mischenNachSchluessel(basis?.hausaufgaben, lokal.hausaufgaben, fern.hausaufgaben, fernNeuer);
   if (lokal.nVermerk || fern.nVermerk) // N-Vermerk der Zeugniskonferenz je Schüler (E143)
     out.nVermerk = mischenNachSchluessel(basis?.nVermerk, lokal.nVermerk, fern.nVermerk, fernNeuer);
   if (lokal.selbst || fern.selbst) // Selbsteinschätzung je Monat (E116)

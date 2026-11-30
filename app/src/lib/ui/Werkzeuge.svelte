@@ -10,8 +10,9 @@
   import type { Kurs, Schueler, Gruppensatz } from '$lib/typen';
   import Beamer from './Beamer.svelte';
   import { untrack } from 'svelte';
+  import { istAn } from '$lib/module';
 
-  let { kurs, anwesend, gewaehlt = $bindable() }: { kurs: Kurs; anwesend: Schueler[]; gewaehlt?: string } = $props();
+  let { kurs, anwesend, stille = [], gewaehlt = $bindable() }: { kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string } = $props();
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const person = (id: string) => d.schueler.find((s) => s.id === id);
@@ -29,7 +30,11 @@
   function ziehen(): string | undefined {
     kurs.zufall ??= neuerStand(true);
     const ohne = anwesend.map((s) => s.id).filter((id) => !uebersprungen.includes(id));
-    const id = ziehe(kurs.zufall, ohne.length ? ohne : anwesend.map((s) => s.id), losVon) ?? undefined;
+    // Stille zuerst (Aufmerksamkeitsradar, E155): nur unter denen ziehen, die länger nicht dran waren und in der Runde noch Lose haben
+    const z = kurs.zufall;
+    const stillOffen = z.stilleZuerst ? ohne.filter((id) => stille.includes(id) && (z.gewichtet ? losVon(id) : 1) - (z.runde[id] ?? 0) > 0) : [];
+    const id = ziehe(kurs.zufall, stillOffen.length ? stillOffen : ohne.length ? ohne : anwesend.map((s) => s.id), losVon) ?? undefined;
+    stillGezogen = !!id && stillOffen.includes(id);
     aktuell = id;
     speichern();
     return id;
@@ -54,6 +59,12 @@
     speichern();
   }
   let protokollAuf = $state(false);
+  let stillGezogen = $state(false);
+  function stilleUmschalten() {
+    kurs.zufall ??= neuerStand(true);
+    kurs.zufall.stilleZuerst = !kurs.zufall.stilleZuerst;
+    speichern();
+  }
 
   // ---- Gruppen ----
   let art = $state<'groesse' | 'anzahl'>('groesse');
@@ -144,9 +155,12 @@
 </script>
 
 <section class="karte">
-  <div class="zeile kopf"><h2>Zufall</h2><button class="pille" aria-pressed={stand.gewichtet} onclick={gewichtUmschalten} title="Wer mündlich mittel oder schwächer steht, noch keine Bewertung hat oder zwischen zwei Noten liegt, bekommt mehr Lose">gewichtet</button></div>
+  <div class="zeile kopf"><h2>Zufall</h2>
+    {#if istAn(d.einstellungen, 'radar')}<button class="pille" aria-pressed={!!stand.stilleZuerst} onclick={stilleUmschalten} title="Wer länger nicht dran war (Aufmerksamkeitsradar), kommt zuerst dran">Stille zuerst{stand.stilleZuerst && stille.length ? ` · ${stille.length}` : ''}</button>{/if}
+    <button class="pille" aria-pressed={stand.gewichtet} onclick={gewichtUmschalten} title="Wer mündlich mittel oder schwächer steht, noch keine Bewertung hat oder zwischen zwei Noten liegt, bekommt mehr Lose">gewichtet</button></div>
   <p class="klein leise">nur Anwesende · über mehrere Stunden, bis alle dran waren</p>
   <p class="zufall">{aktuell ? kn(aktuell) : '…'}</p>
+  {#if aktuell && stillGezogen}<p class="klein leise">länger nicht dran</p>{/if}
   {#if grund && grund.gruende.length}<p class="klein leise">{grund.anzahl} Lose: {grund.gruende.join(', ')}</p>{/if}
   <p class="klein leise">{rs.dran} von {rs.von} in dieser Runde dran · seit {datumKurz(stand.rundeSeit)}</p>
   <div class="zeile wrap">
@@ -252,7 +266,8 @@
 {/if}
 
 <style>
-  .kopf { justify-content: space-between; }
+  .kopf { justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .kopf .pille { white-space: nowrap; }
   .zufall { font-size: 34px; font-weight: 800; margin: 10px 0 2px; }
   .wrap { flex-wrap: wrap; }
   .unten { margin-top: 10px; gap: 14px; }
