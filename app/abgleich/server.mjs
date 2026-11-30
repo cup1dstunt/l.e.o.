@@ -336,6 +336,72 @@ Object.assign(wege, {
   }
 });
 
+// ---------- Vertretungsblatt per Link (P13, E158) ----------
+// Das Gerät der Lehrkraft verschlüsselt das Blatt (AES-GCM, Schlüssel nur im Link hinter #). Der Server speichert je
+// Blatt eine Datei mit Konto, Ablaufdatum und Geheimtext: keine Namen, nichts lesbar. Abruf ohne Anmeldung nur mit der
+// zufälligen Id (128 Bit). Nach dem Ablaufdatum gibt es nichts mehr, die Datei wird beim Aufräumen gelöscht.
+const VERTRETUNG_MAX = 40; // offene Blätter je Konto
+const vertretungDatei = (id) => path.join(ORDNER, 'vertretung', id + '.json');
+const vertretungIdOk = (id) => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
+async function vertretungLaden(id) {
+  try { return JSON.parse(await fs.readFile(vertretungDatei(id), 'utf8')); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; }
+}
+async function alleVertretungen() {
+  try { return (await fs.readdir(path.join(ORDNER, 'vertretung'))).filter((n) => /^[0-9a-f]{32}\.json$/.test(n)).map((n) => n.slice(0, 32)); }
+  catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+}
+/** Abgelaufene Vertretungsblätter löschen (Tag nach dem Ablaufdatum). */
+export async function vertretungAufraeumen(jetzt = heute()) {
+  let n = 0;
+  for (const id of await alleVertretungen()) {
+    const v = await vertretungLaden(id).catch(() => undefined);
+    if (!v || v.bis < jetzt) { await fs.rm(vertretungDatei(id), { force: true }); n++; }
+  }
+  return n;
+}
+
+Object.assign(wege, {
+  // Lehrkraft legt ein Blatt ab (oder ersetzt es unter derselben Id)
+  'POST /abgleich/vertretung/ablegen': async (req, b) => {
+    const { k } = await ausToken(req);
+    if (!vertretungIdOk(b.id) || !istDatum(b.bis) || !istText(b.iv, 40) || !istText(b.geheim, 200_000)) throw new Fehler(400, 'Blatt unvollständig');
+    if (b.bis < heute()) throw new Fehler(400, 'Ablaufdatum liegt in der Vergangenheit');
+    const grenze = new Date(Date.now() + 31 * 864e5).toISOString().slice(0, 10);
+    if (b.bis > grenze) throw new Fehler(400, 'Höchstens 31 Tage gültig');
+    return nacheinander('vertretung:' + k.id, async () => {
+      const alt = await vertretungLaden(b.id);
+      if (alt && alt.konto !== k.id) throw new Fehler(403, 'Gehört zu einem anderen Konto');
+      if (!alt) {
+        let n = 0;
+        for (const id of await alleVertretungen()) { const v = await vertretungLaden(id).catch(() => undefined); if (v?.konto === k.id && v.bis >= heute()) n++; }
+        if (n >= VERTRETUNG_MAX) throw new Fehler(429, 'Zu viele offene Vertretungsblätter');
+      }
+      await fs.mkdir(path.join(ORDNER, 'vertretung'), { recursive: true });
+      const tmp = vertretungDatei(b.id) + '.' + randomBytes(4).toString('hex') + '.tmp';
+      await fs.writeFile(tmp, JSON.stringify({ v: 1, id: b.id, konto: k.id, bis: b.bis, iv: b.iv, geheim: b.geheim, abgelegt: new Date().toISOString() }));
+      await fs.rename(tmp, vertretungDatei(b.id));
+      return { ok: true };
+    });
+  },
+  // Lehrkraft zieht den Link zurück
+  'POST /abgleich/vertretung/loeschen': async (req, b) => {
+    const { k } = await ausToken(req);
+    if (!vertretungIdOk(b.id)) throw new Fehler(400, 'Id ungültig');
+    const v = await vertretungLaden(b.id);
+    if (v && v.konto !== k.id) throw new Fehler(403, 'Gehört zu einem anderen Konto');
+    if (v) await fs.rm(vertretungDatei(b.id), { force: true });
+    return { ok: true };
+  },
+  // Vertretungslehrkraft öffnet den Link (ohne Anmeldung)
+  'POST /abgleich/vertretung/holen': async (_req, b) => {
+    if (!vertretungIdOk(b.id)) throw new Fehler(404, 'Dieser Link ist ungültig.');
+    const v = await vertretungLaden(b.id);
+    if (!v) throw new Fehler(404, 'Dieser Link ist ungültig oder wurde zurückgezogen.');
+    if (v.bis < heute()) throw new Fehler(410, 'Dieser Link ist abgelaufen.');
+    return { iv: v.iv, geheim: v.geheim, bis: v.bis };
+  }
+});
+
 // ---------- Dateiinhalte (Dateiablage, V14) ----------
 // Je Konto ein Ordner, je Datei eine .bin mit verschlüsselten Bytes (12 Byte IV + AES-GCM). Lesbar sind nur id und Größe.
 const DATEI_MAX = 16 * 1024 * 1024 - 1024; // eine Datei, passt zu client_max_body_size 16m
@@ -425,7 +491,7 @@ export function dienst() {
     try {
       if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
       if (!weg) throw new Fehler(404, 'Unbekannt');
-      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') ? 64 * 1024 : MAX_KOERPER) : {});
+      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
     } catch (e) {
       status = e instanceof Fehler ? e.status : 500;
       antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
@@ -439,5 +505,7 @@ export function dienst() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   selbstAufraeumen().catch((e) => console.error(e));
   setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
+  vertretungAufraeumen().catch((e) => console.error(e));
+  setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
 }

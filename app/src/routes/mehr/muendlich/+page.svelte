@@ -4,7 +4,7 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { BAUSTEINE, STUFEN, bausteineVon } from '$lib/bausteine';
   import { VORLAGEN, alleRaster, rasterKopie, MAX_KRITERIEN } from '$lib/raster';
-  import { projektRasterAlle } from '$lib/projekt';
+  import { projektRasterAlle, MEDIAN_VORLAGEN } from '$lib/projekt';
   import type { Raster, RasterKriterium, Stufe } from '$lib/typen';
 
   const d = app.d!;
@@ -189,11 +189,18 @@
   <section class="karte" id="projektraster">
     <h2>Projektraster für die Gruppenarbeit</h2>
     <p class="klein leise">Damit bewertest du im Reiter „Gruppenarbeit“ Handlungsprodukt (einmal je Gruppe) und Arbeitsweise (je Person, mit der Beteiligung). Bereiche mit „je Person bewerten“ zählen zur Arbeitsweise, den Anteil legst du im Projekt fest. Vorlagen kopieren und anpassen; welches Raster ein Projekt nutzt, wählst du im Projekt.</p>
-    {#each projektRasterAlle(d) as r (r.id)}{@render rasterBlock(r)}{/each}
+    {#each projektRasterAlle(d).filter((r) => !(r.vorlage && r.herkunft)) as r (r.id)}{@render rasterBlock(r)}{/each}
+    <details class="median">
+      <summary><b>Weitere Vorlagen nach MEDIAN</b> <span class="klein leise">{MEDIAN_VORLAGEN.map((r) => r.name).join(', ')}</span></summary>
+      <p class="klein leise">Angelehnt an die Bewertungsmatrizen im MEDIAN-Methodenhandbuch, auf höchstens 5 Kriterien mit 4 Stufen verdichtet. Nur Anregung: zum Anpassen kopieren. Bereiche „je Person“ bewertest du für jedes Mitglied einzeln; bei „Präsentation mit Beobachtern“ ist das alles, die Gruppe kann dann auch aus einer Person bestehen.</p>
+      {#each MEDIAN_VORLAGEN as r (r.id)}{@render rasterBlock(r)}{/each}
+    </details>
   </section>
 </div>
 
 <style>
+  .median { border-top: 1px solid var(--leo-linie-fein); padding-top: 10px; }
+  .median summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .seite { padding: 24px 32px; max-width: 980px; display: flex; flex-direction: column; gap: 16px; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: var(--leo-text-s); color: var(--leo-leise); font-weight: 600; padding: 6px 4px; }

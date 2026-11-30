@@ -120,6 +120,7 @@
   <header class="kopf">
     <a href="/kurs/{kurs.id}" class="zurueck">‹ {kurs.name}</a>
     {#if kurse.length > 1}<select class="eingabe" bind:value={kursId}>{#each kurse as k}<option value={k.id}>{k.name}</option>{/each}</select>{/if}
+    {#if istAn(d.einstellungen, 'gespraech')}<span class="gk-raum"></span><a class="pille" href="/notenstand/{kurs.id}?s={s.id}">Notenstand</a><a class="knopf haupt gk" href="/gespraech/{s.id}?kurs={kurs.id}">Gespräch vorbereiten</a>{/if}
   </header>
 
   <div class="seite">
@@ -281,6 +282,8 @@
 {/if}
 
 <style>
+  .gk-raum { flex: 1; }
+  .gk { min-height: 38px; text-decoration: none; display: inline-flex; align-items: center; }
   .bestaetigt { gap: 6px; white-space: nowrap; cursor: pointer; min-height: var(--leo-ziel-touch); }
   .bestaetigt input { width: 20px; height: 20px; }
   .kopf { padding: 14px 32px 0; display: flex; gap: 14px; align-items: center; }

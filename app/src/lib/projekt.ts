@@ -41,10 +41,86 @@ export const PROJEKT_VORLAGEN: Raster[] = [
   }
 ];
 
+/** Weitere Vorlagen, angelehnt an die Bewertungsmatrizen im MEDIAN-Methodenhandbuch der Schule (P18, E159).
+ *  Nur Anregung: Kriterien und Gewichte grob aus den Punkteverteilungen übernommen, Texte selbst formuliert,
+ *  auf höchstens 5 Kriterien mit 4 Stufen verdichtet. Wer sie nutzen will, kopiert und passt sie an. */
+export const MEDIAN_VORLAGEN: Raster[] = [
+  {
+    id: 'mv-praesentation', name: 'Präsentation, ausführlich', fach: '', vorlage: true, art: 'projekt', herkunft: 'MEDIAN',
+    bereiche: [
+      { name: 'Aufbau und Inhalt', gewicht: 1, kriterien: [
+        k('mp-ziel', 'Ziel und Aufbau', ['Ziel klar, Einleitung weckt Interesse, Schluss mit Fazit, Zeit gut verteilt', 'Ziel erkennbar, Einleitung, Hauptteil und Schluss vorhanden', 'Ziel unklar oder ein Teil fehlt, Zeit schlecht verteilt', 'kein Ziel und kein Aufbau erkennbar']),
+        k('mp-inhalt', 'Inhaltliche Richtigkeit', ['(fast) keine Mängel', 'geringe Mängel', 'überschaubare Mängel', 'erhebliche Mängel'], 2),
+        k('mp-visual', 'Visualisierung und Medien', ['lesbar, einheitlich gestaltet, zeigt das Wesentliche', 'lesbar und passend', 'schwer lesbar oder überladen', 'fehlt oder lenkt ab'])
+      ] },
+      { name: 'Präsentationstechnik', gewicht: 1, einzeln: true, kriterien: [
+        k('mp-vortrag', 'Vortrag und Auftreten', ['frei, deutlich, Blickkontakt, sicheres Auftreten', 'meist frei und verständlich', 'oft abgelesen, leise oder unsicher', 'nur abgelesen, kaum zu verstehen']),
+        k('mp-fragen', 'Fachsprache und Rückfragen', ['Fachbegriffe sicher, Rückfragen souverän beantwortet', 'Fachbegriffe meist richtig, Rückfragen beantwortet', 'Fachbegriffe unsicher, Rückfragen nur teilweise', 'Rückfragen nicht beantwortet'])
+      ] }
+    ]
+  },
+  {
+    id: 'mv-beobachter', name: 'Präsentation mit Beobachtern', fach: '', vorlage: true, art: 'projekt', herkunft: 'MEDIAN',
+    bereiche: [
+      { name: 'Vortrag je Person (++ bis −)', gewicht: 1, einzeln: true, kriterien: [
+        k('mb-inhalt', 'Inhalt', ['++ sachlich richtig, Wichtiges ausführlich, Nebensachen kurz', '+ richtig, Gewichtung meist passend', '+− einzelne Fehler, Wichtiges zu kurz', '− sachliche Fehler, Wesentliches fehlt']),
+        k('mb-struktur', 'Struktur', ['++ roter Faden, zielgerichtet, schlüssig', '+ meist nachvollziehbar', '+− sprunghaft, Ziel unklar', '− kein roter Faden']),
+        k('mb-zuhoerer', 'Zuhörer ansprechen', ['++ weckt Interesse, gute Beispiele, Blick zu allen', '+ spricht die Zuhörer meist an', '+− wenig Bezug zu den Zuhörern, Blick einseitig', '− langweilig, Blick zur Wand']),
+        k('mb-sprechen', 'Sprechweise und Sprache', ['++ frei, deutlich, gutes Tempo mit Pausen, sichere Fachsprache', '+ verständlich, Tempo meist passend', '+− monoton, zu schnell oder stockend', '− undeutlich, liest ab']),
+        k('mb-haltung', 'Körpersprache', ['++ offen und ruhig, Gestik unterstützt', '+ meist sicher', '+− unruhig oder verschlossen', '− abgewandt, wirkt unbeteiligt'])
+      ] }
+    ]
+  },
+  {
+    id: 'mv-prozess', name: 'Arbeitsprozess', fach: '', vorlage: true, art: 'projekt', herkunft: 'MEDIAN',
+    bereiche: [
+      { name: 'Gruppenarbeit', gewicht: 1, einzeln: true, kriterien: [
+        k('mz-rolle', 'Rolle und Arbeitsverhalten', ['füllt die Rolle aktiv aus, arbeitet konzentriert, Material immer da', 'nimmt die Rolle wahr, arbeitet meist konzentriert', 'Rolle nur auf Erinnerung, oft abgelenkt', 'Rolle nicht übernommen, Material fehlt']),
+        k('mz-planung', 'Aufgaben teilen und Zeit', ['teilt Arbeitspakete sinnvoll (z. B. Kanban), hält alle Zeiten', 'beteiligt sich an der Planung, Zeiten meist gehalten', 'Planung kaum, Zeiten oft verpasst', 'keine Planung, Zeit verschenkt']),
+        k('mz-kommunikation', 'Kommunikation in der Gruppe', ['sachlich, kritik- und kompromissfähig, freundlicher Umgang', 'meist sachlich und freundlich', 'zieht sich zurück oder reagiert gereizt', 'stört oder blockiert die Gruppe'])
+      ] },
+      { name: 'Lernen und Reflexion', gewicht: 1, einzeln: true, kriterien: [
+        k('mz-lernen', 'Informationen und Hilfen nutzen', ['beschafft selbst Informationen, nutzt Hilfen und Feedback', 'nutzt angebotene Hilfen und Feedback', 'braucht viel Anstoß', 'nimmt Hilfen und Feedback nicht an']),
+        k('mz-reflexion', 'Reflexion und Probleme lösen', ['prüft Ziele regelmäßig, begründet Entscheidungen, löst Probleme selbst', 'reflektiert auf Nachfrage, sucht Lösungen', 'Reflexion oberflächlich, wartet auf Lösungen', 'keine Reflexion, gibt bei Problemen auf'])
+      ] }
+    ]
+  },
+  {
+    id: 'mv-podcast', name: 'Podcast', fach: '', vorlage: true, art: 'projekt', herkunft: 'MEDIAN',
+    bereiche: [
+      { name: 'Inhalt', gewicht: 1, kriterien: [
+        k('mc-inhalt', 'Fachlicher Inhalt und Recherche', ['richtig, gut recherchiert, mehrere Perspektiven, Quellen begründet', 'richtig und ausreichend recherchiert', 'lückenhaft oder einseitig', 'fehlerhaft, kaum recherchiert'], 2),
+        k('mc-konzept', 'Konzept', ['Zielgruppe, Ziel, Storyboard und Zuständigkeiten klar', 'Konzept und Storyboard vorhanden', 'Konzept lückenhaft', 'kein Konzept'])
+      ] },
+      { name: 'Umsetzung', gewicht: 1, kriterien: [
+        k('mc-aufbau', 'Aufbau und Podcastelemente', ['roter Faden, Intro und Outro, Gesprächsform passt, Zeit gut verteilt', 'nachvollziehbar, wichtige Elemente da', 'sprunghaft oder Elemente fehlen', 'kein Aufbau erkennbar'], 2),
+        k('mc-technik', 'Technik und Wirkung', ['saubere Aufnahme, passende Musik und Geräusche, hört sich gern an', 'gut verständlich', 'Störgeräusche oder Lautstärke schwankt', 'kaum verständlich'])
+      ] },
+      { name: 'Sprechen je Person', gewicht: 1, einzeln: true, kriterien: [
+        k('mc-sprechen', 'Sprechen und Anteil', ['deutlich, lebendig, trägt einen fairen Teil', 'verständlich, eigener Anteil hörbar', 'monoton oder kaum zu hören', 'kein eigener Anteil'])
+      ] }
+    ]
+  },
+  {
+    id: 'mv-pitch', name: 'Pitch', fach: '', vorlage: true, art: 'projekt', herkunft: 'MEDIAN',
+    bereiche: [
+      { name: 'Idee', gewicht: 1, kriterien: [
+        k('mi-idee', 'Idee klar und vollständig', ['in einem Satz verständlich, nichts Wichtiges fehlt', 'verständlich, kleine Lücken', 'unklar oder lückenhaft', 'nicht verständlich'], 2),
+        k('mi-relevanz', 'Zielgruppe und Nutzen', ['Zielgruppe genau benannt, Nutzen überzeugt', 'Zielgruppe und Nutzen erkennbar', 'Nutzen bleibt vage', 'kein Bezug zur Zielgruppe']),
+        k('mi-neu', 'Neu und lösungsorientiert', ['eigener, neuer Ansatz, löst das Problem nachvollziehbar', 'teilweise neu, Lösung erkennbar', 'bekannte Idee, Lösung unklar', 'keine Lösung erkennbar'], 2),
+        k('mi-zeit', 'Aufbau und Zeit', ['klarer Aufbau, Zeit genau eingehalten', 'Aufbau erkennbar, Zeit fast eingehalten', 'sprunghaft oder Zeit deutlich verfehlt', 'kein Aufbau, abgebrochen'])
+      ] },
+      { name: 'Auftreten je Person', gewicht: 1, einzeln: true, kriterien: [
+        k('mi-auftreten', 'Auftreten und Überzeugungskraft', ['Stimme und Körpersprache überzeugen, spricht Gefühle an', 'sicher und verständlich', 'unsicher, wenig überzeugend', 'kaum Auftreten'], 2)
+      ] }
+    ]
+  }
+];
+
 export const STANDARD_ANTEIL_PRODUKT = 50;
 
 export const projektRasterAlle = (d: Pick<Daten, 'einstellungen'>): Raster[] => [
-  ...(d.einstellungen.raster ?? []).filter((r) => r.art === 'projekt'), ...PROJEKT_VORLAGEN
+  ...(d.einstellungen.raster ?? []).filter((r) => r.art === 'projekt'), ...PROJEKT_VORLAGEN, ...MEDIAN_VORLAGEN
 ];
 
 export const projektRaster = (d: Pick<Daten, 'einstellungen'>, p: Pick<Projekt, 'rasterId'>): Raster =>
