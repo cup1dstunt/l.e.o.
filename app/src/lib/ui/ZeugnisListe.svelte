@@ -20,7 +20,7 @@
   let offen = $state<ZeugnisZeile | null>(null);
   const erg = $derived(offen ? rechne(quelle, offen.sid) : null);
   // Gesamt wie im Rechenweg darunter (FOS ganze Punkte, OSZ zwei Stellen); die Teile stehen im Rechenweg
-  const wertText = (x: number | null) => (x === null ? '–' : fos ? String(x) : zahl(x));
+  const wertText = (x: number | null) => (x === null ? '–' : fos || Number.isInteger(x) ? String(x) : zahl(x));
   const warnWert = (x: number | null) => x !== null && !bestanden(quelle.profil, x);
   function tasten(e: KeyboardEvent) {
     if (!offen) return;

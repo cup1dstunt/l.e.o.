@@ -61,7 +61,7 @@
     kurs.konferenz = an;
     speichern();
   }
-  const note = (z: SchuelerSchluss) => (z.erg.gesamt === null ? '–' : fos ? String(z.erg.gesamt) : zahl(z.erg.gesamt));
+  const note = (z: SchuelerSchluss) => (z.erg.gesamt === null ? '–' : fos || Number.isInteger(z.erg.gesamt) ? String(z.erg.gesamt) : zahl(z.erg.gesamt));
   const kurzStatus = (z: SchuelerSchluss) =>
     z.n ? 'N (Konferenz)' : z.endnote !== undefined ? `festgelegt ${z.endnote}` : z.eindeutig ? `Vorschlag ${z.vorschlag[0]}` : z.offen[0] ?? 'klären';
   function ansichtWechseln(a: 'festlegen' | 'liste') {

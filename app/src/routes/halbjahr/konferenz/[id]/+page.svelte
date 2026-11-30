@@ -64,7 +64,7 @@
   }
 
   const p = (x: number) => `${Math.round(x * 100)} %`;
-  const note = (z: KonferenzZeile) => (z.erg.gesamt === null ? '–' : fos ? String(z.erg.gesamt) : zahl(z.erg.gesamt));
+  const note = (z: KonferenzZeile) => (z.erg.gesamt === null ? '–' : fos || Number.isInteger(z.erg.gesamt) ? String(z.erg.gesamt) : zahl(z.erg.gesamt));
   const LAGE = { drueber: 'über 30 %', knapp: 'knapp', '': '' } as const;
 </script>
 

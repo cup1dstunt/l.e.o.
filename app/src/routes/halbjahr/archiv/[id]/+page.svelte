@@ -76,7 +76,7 @@
                 {#each gruppen as [g]}
                   {#each archiv.leistungen.filter((l) => l.gruppe === g) as l (l.id)}<td class:leise={!zelle(l.id, s.id)}>{zelle(l.id, s.id) || '·'}</td>{/each}
                 {/each}
-                <td class="ber" class:warn={e.gesamt !== null && !bestanden(archiv.profil, e.gesamt)}>{e.gesamt === null ? '–' : fos ? e.gesamt : zahl(e.gesamt)}</td>
+                <td class="ber" class:warn={e.gesamt !== null && !bestanden(archiv.profil, e.gesamt)}>{e.gesamt === null ? '–' : fos || Number.isInteger(e.gesamt) ? e.gesamt : zahl(e.gesamt)}</td>
                 <td class="end">{archiv.nVermerk?.[s.id] ? 'N' : archiv.endnoten[s.id] ?? '–'}</td>
                 <td class="klein">{prozent(archiv.fehl?.[s.id]?.quote ?? null)}</td>
               </tr>

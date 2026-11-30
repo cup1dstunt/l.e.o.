@@ -1,10 +1,12 @@
 // Rechenkern des Notenbuchs: reine Logik ohne Oberfläche, deshalb einzeln testbar.
-// Grundlage: docs/RECHENLOGIK.md, docs/UPZ_ANALYSE.md (E40, E41, E64, E65).
+// Grundlage: docs/RECHENLOGIK.md, docs/UPZ_ANALYSE.md (E40, E41, E64, E65, E128, E154).
 //
-// FOS: Notenpunkte 0–15, kaufmännisch gerundet in jeder Stufe wie die UPZ-Datei (4.4).
-// OSZ: Noten 1–6. Die UPZ rechnet hier mit Prozenten aus Rohpunkten. Weil im Prototyp ganze Noten
-//      eingetragen werden (E65), rechnet er vereinfacht mit dem gewichteten Notenschnitt ohne
-//      Zwischenrundung und schlägt am Ende die gerundete Note vor (bei ,50 entscheidet die Lehrkraft).
+// FOS: Notenpunkte 0–15. Jede Leistung ist eine ganze Note; Klausur-Ø, Tests, mündlich, AT und Gesamt
+//      werden in jeder Stufe kaufmännisch gerundet wie die UPZ-Datei (4.4). Keine Prozente (E154).
+// OSZ: Noten 1–6, gerechnet wird wie die UPZ mit Prozenten (E154): Klausuren und Tests über ihre Prozente
+//      (eingetragene Prozente/Punkte, sonst die Mitte der Notenstufe), mündlich als Notenschnitt, der erst
+//      beim Zusammenführen einmal in Prozent umgerechnet wird. Jede Stufe auf ganze Prozent abgerundet,
+//      die Note kommt aus dem OSZ-Schlüssel.
 
 import type { Gruppe, Kurs, Profil, Zelle } from './typen.ts';
 
@@ -36,6 +38,50 @@ export function zellWert(profil: Profil, z: Zelle | undefined): number | null {
   return z.wert ?? null;
 }
 
+
+// ---------- OSZ: Prozente wie in der UPZ (E154) ----------
+/** OSZ-Schlüssel der UPZ: ab so vielen Prozent gilt die Note (6 … 1). */
+export const OSZ_AB = [0, 9, 45, 55, 70, 85];
+const OSZ_NOTE = [6, 5, 4, 3, 2, 1];
+/** Prozentwert einer ganzen Note ohne Punkte: Mitte der Notenstufe, abgerundet. */
+export const OSZ_MITTE: Record<number, number> = { 1: 92, 2: 77, 3: 62, 4: 50, 5: 27, 6: 4 };
+// Notenschnitt → Prozent: ganze Noten liegen in der Mitte der Stufe, x,5 genau auf der Grenze
+const ANKER: [number, number][] = [[1, 92], [1.5, 85], [2, 77], [2.5, 70], [3, 62], [3.5, 55], [4, 50], [4.5, 45], [5, 27], [5.5, 9], [6, 4]];
+
+/** Ganze Prozent abschneiden wie UPZ ABRUNDEN(…; 2) auf Anteile. */
+export const abrunden = (x: number | null) => (x === null ? null : Math.floor(x + 1e-9));
+
+export function prozentZuOszNote(p: number): number {
+  let n = 6;
+  OSZ_AB.forEach((g, i) => { if (p >= g - 1e-9) n = OSZ_NOTE[i]; });
+  return n;
+}
+
+/** Notenschnitt (1,0–6,0) in ganze Prozent, stückweise linear zwischen den Ankern. */
+export function notenschnittZuProzent(n: number): number {
+  const x = Math.max(1, Math.min(6, n));
+  for (let i = 1; i < ANKER.length; i++) {
+    const [n1, p1] = ANKER[i - 1], [n2, p2] = ANKER[i];
+    if (x <= n2 + 1e-9) return Math.floor(p1 + ((x - n1) / (n2 - n1)) * (p2 - p1) + 1e-9);
+  }
+  return ANKER[ANKER.length - 1][1];
+}
+
+/** Prozent aus Punkten wie die UPZ: erreicht ÷ Höchstpunktzahl, auf ganze Prozent abgerundet. */
+export function prozentAusPunkten(erreicht: number, max: number): number | null {
+  if (!(max > 0) || erreicht < 0) return null;
+  return Math.floor((erreicht / max) * 100 + 1e-9);
+}
+
+/** Prozentwert einer Zelle in der OSZ: UE = 0 %, E/offen/leer zählt nicht, sonst Prozent oder Mitte der Notenstufe. */
+export function zellProzent(z: Zelle | undefined): number | null {
+  if (!z) return null;
+  if (z.status === 'UE') return 0;
+  if (z.status === 'E' || z.status === 'offen') return null;
+  if (z.prozent !== undefined) return z.prozent;
+  return z.wert !== undefined ? OSZ_MITTE[z.wert] ?? null : null;
+}
+
 export interface Posten {
   wert: number | null;
   gewicht: number;
@@ -58,13 +104,14 @@ export interface Ergebnis {
   sl: number | null;
   mitarbeit: number | null;
   sonstige: number | null;
-  gesamt: number | null; // FOS: ganze Zeugnispunkte; OSZ: exakter Schnitt
+  gesamt: number | null; // FOS: ganze Zeugnispunkte; OSZ: Note aus dem Zeugnis-Prozent
   gesamtExakt: number | null; // ohne Zwischenrundung, nur zur Information
   vorschlag: number[]; // eine Note, bei ,50 zwei (OSZ)
   weg: string[]; // Rechenweg in Worten
   fehlend: number; // leere Zellen in diesem Halbjahr
   nachschreiben: string[]; // Leistungen mit E
   schritte: Schritt[]; // Rechenweg zum Aufklappen, mit allen Zahlen
+  prozent?: { klausuren: number | null; sl: number | null; mitarbeit: number | null; sonstige: number | null; gesamt: number | null }; // nur OSZ
 }
 
 /** Ein Posten im Rechenweg: was eingeht, mit welchem Gewicht, oder warum nicht. */
@@ -81,7 +128,8 @@ export interface Schritt {
   id: 'klausuren' | 'mitarbeit' | 'sl' | 'at' | 'gesamt';
   titel: string;
   roh: number | null;
-  wert: number | null; // FOS gerundet, OSZ wie roh
+  wert: number | null; // FOS gerundet; OSZ die Note (aus dem Prozent, mündlich der Notenschnitt)
+  prozent?: number | null; // OSZ: ganze Prozent dieser Stufe
   posten: SchrittPosten[];
   formel: string; // z. B. „(8 × 1 + 6 × 0,5) : 1,5 = 7,33“
 }
@@ -117,7 +165,9 @@ export function gruppenPosten(kurs: Kurs, schuelerId: string, gruppe: Gruppe): P
 export const zahl = (x: number | null, stellen = 2) =>
   x === null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
 
+// Ab hier nur noch FOS: OSZ rechnet seit E154 in rechneOsz (Prozentkette).
 export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
+  if (kurs.profil === 'OSZ') return rechneOsz(kurs, schuelerId);
   const fos = kurs.profil === 'FOS';
   const r = (x: number | null) => (x === null ? null : fos ? kaufm(x) : x);
   // Klausuren : AT ist fest 50 : 50 (E83), frei ist nur mündlich : Tests
@@ -212,6 +262,107 @@ export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
   return { klausuren: kaRoh, sl: slRoh, mitarbeit: maRoh, sonstige: sonstRoh, gesamt, gesamtExakt, vorschlag, weg, fehlend, nachschreiben, schritte };
 }
 
+const proz = (x: number | null) => (x === null ? '–' : `${dez(x)} %`);
+
+/** OSZ wie die UPZ (E154): Prozentkette, mündlich als Notenschnitt, jede Stufe auf ganze Prozent abgerundet. */
+function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
+  const g = { ...kurs.gewichte, klausuren: 0.5, sonstige: 0.5 };
+  const zellen = (gruppe: Gruppe) => kurs.leistungen.filter((l) => l.gruppe === gruppe).map((l) => {
+    const z = kurs.zellen[zellSchluessel(l.id, schuelerId)];
+    return { l, z, gewicht: z?.gewicht ?? l.gewicht };
+  });
+  const grundVon = (z: Zelle | undefined, wert: number | null, gewicht: number) =>
+    z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich' : wert === null ? 'noch leer' : gewicht <= 0 ? 'Gewicht 0' : undefined;
+
+  // Klausuren und Tests: Prozente je Leistung
+  const prozentPosten = (gruppe: Gruppe): SchrittPosten[] => zellen(gruppe).map(({ l, z, gewicht }) => {
+    const wert = zellProzent(z);
+    const anzeige = z?.status === 'UE' ? 'UE = 0 %' : z?.status ? z.status
+      : z?.prozent !== undefined ? `${z.prozent} %${z.wert !== undefined ? ` (Note ${z.wert})` : ''}`
+      : z?.wert !== undefined ? `Note ${z.wert} → ${OSZ_MITTE[z.wert]} %` : '·';
+    const grund = grundVon(z, wert, gewicht);
+    return { name: l.name, anzeige, wert, gewicht, zaehlt: !grund, grund };
+  });
+  const pk = prozentPosten('klausuren'), ps = prozentPosten('sl');
+  const kaRoh = mittel(pk.filter((p) => p.zaehlt)), slRoh = mittel(ps.filter((p) => p.zaehlt));
+  const kaP = abrunden(kaRoh), slP = abrunden(slRoh);
+
+  // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel
+  const zm = zellen('mitarbeit');
+  const pm: SchrittPosten[] = zm.map(({ l, z, gewicht }) => {
+    const wert = zellWert('OSZ', z);
+    const grund = grundVon(z, wert, gewicht);
+    const anzeige = z?.status === 'UE' ? 'UE = 6' : z?.status ? z.status : z?.wert !== undefined ? String(z.wert) + (z.prozent !== undefined ? ` (${z.prozent} %)` : '') : '·';
+    return { name: l.name, anzeige, wert, gewicht, zaehlt: !grund, grund };
+  });
+  const maNote = mittel(pm.filter((p) => p.zaehlt));
+  const mitProzent = zm.filter(({ z }) => zellWert('OSZ', z) !== null);
+  const alleProzent = mitProzent.length > 0 && mitProzent.every(({ z }) => z?.prozent !== undefined || z?.status === 'UE');
+  const maP = maNote === null ? null : alleProzent
+    ? abrunden(mittel(mitProzent.map(({ z, gewicht }) => ({ wert: zellProzent(z), gewicht }))))
+    : notenschnittZuProzent(maNote);
+
+  const sonstRoh = mittel([{ wert: maP, gewicht: g.mitarbeit }, { wert: slP, gewicht: g.sl }]);
+  const sonstP = abrunden(sonstRoh);
+  const gesRoh = mittel([{ wert: kaP, gewicht: 0.5 }, { wert: sonstP, gewicht: 0.5 }]);
+  const gesP = abrunden(gesRoh);
+  const note = (p: number | null) => (p === null ? null : prozentZuOszNote(p));
+  const gesamt = note(gesP);
+
+  const pformel = (posten: SchrittPosten[], roh: number | null, ab: number | null) => {
+    const f = formel(posten, roh, null, false);
+    return roh === null ? f : `${f.replace(/ = [^=]+$/, '')} = ${proz(roh)}${ab !== null && Math.abs(ab - roh) > 1e-9 ? ` → ${ab} %` : ''} → Note ${note(ab)}`;
+  };
+  const mformel = maNote === null ? 'keine Note, zählt nicht'
+    : alleProzent ? `Mittel der eingetragenen Prozente = ${maP} % → Note ${note(maP)}`
+    : `${formel(pm, maNote, null, false)} → ${maP} % (Notenschnitt in Prozent) → Note ${note(maP)}`;
+  const zweig = (name: string, p: number | null, gewicht: number): SchrittPosten => ({
+    name, anzeige: p === null ? '·' : `${p} %`, wert: p, gewicht,
+    zaehlt: p !== null && gewicht > 0, grund: p === null ? 'leer, Zweig fällt weg' : gewicht <= 0 ? 'Gewicht 0' : undefined
+  });
+  const pa = [zweig('mündlich', maP, g.mitarbeit), zweig('Tests', slP, g.sl)];
+  const pg = [zweig('Klausuren', kaP, 0.5), zweig('AT', sonstP, 0.5)];
+  const ohneKlausur = kaP === null && sonstP !== null;
+  const schritte: Schritt[] = [
+    { id: 'klausuren', titel: 'Klausuren', roh: kaRoh, wert: note(kaP), prozent: kaP, posten: pk, formel: pformel(pk, kaRoh, kaP) },
+    { id: 'mitarbeit', titel: 'Mündliche Leistungen', roh: maNote, wert: maNote, prozent: maP, posten: pm, formel: mformel },
+    { id: 'sl', titel: 'Tests und Sonstiges', roh: slRoh, wert: note(slP), prozent: slP, posten: ps, formel: pformel(ps, slRoh, slP) },
+    { id: 'at', titel: 'AT (Sonstige Leistungen)', roh: sonstRoh, wert: note(sonstP), prozent: sonstP, posten: pa, formel: pformel(pa, sonstRoh, sonstP) },
+    { id: 'gesamt', titel: ohneKlausur ? 'Gesamtnote (vorläufig, noch keine Klausurnote)' : 'Gesamtnote', roh: gesRoh, wert: gesamt, prozent: gesP, posten: pg, formel: pformel(pg, gesRoh, gesP) }
+  ];
+  const weg = [
+    `Klausuren: ${proz(kaP)}`,
+    `Mündliche Leistungen: ${maNote === null ? 'leer, zählt nicht' : `${zahl(maNote)} → ${maP} %`}`,
+    `Tests und Sonstiges: ${proz(slP)}`,
+    `AT = mündlich × ${g.mitarbeit} + Tests × ${g.sl}: ${proz(sonstP)}`,
+    ohneKlausur ? `Gesamt vorläufig = nur AT, weil noch keine Klausurnote: ${proz(gesP)} → Note ${gesamt}`
+      : `Gesamt = Klausuren 50 % + AT 50 %: ${proz(gesP)}${gesamt !== null ? ` → Note ${gesamt}` : ''}`,
+    'OSZ-Profil: gerechnet wird wie die UPZ mit Prozenten, die Note kommt aus dem OSZ-Schlüssel.'
+  ];
+
+  let fehlend = 0;
+  const nachschreiben: string[] = [];
+  for (const l of kurs.leistungen) {
+    const z = kurs.zellen[zellSchluessel(l.id, schuelerId)];
+    if (!z || (z.wert === undefined && z.prozent === undefined && !z.status)) fehlend++;
+    if (z?.status === 'E' || z?.status === 'offen') nachschreiben.push(l.name);
+  }
+  return {
+    klausuren: note(kaP), sl: note(slP), mitarbeit: maNote, sonstige: note(sonstP), gesamt, gesamtExakt: gesamt,
+    vorschlag: gesamt === null ? [] : [gesamt], weg, fehlend, nachschreiben, schritte,
+    prozent: { klausuren: kaP, sl: slP, mitarbeit: maP, sonstige: sonstP, gesamt: gesP }
+  };
+}
+
+/** Kurztext einer Stufe für Listen: FOS Punkte, OSZ Note mit Prozent (mündlich der Notenschnitt). */
+export function stufenText(e: Ergebnis, stufe: 'klausuren' | 'mitarbeit' | 'sl' | 'sonstige' | 'gesamt', fos: boolean): string {
+  const w = e[stufe];
+  if (w === null) return '–';
+  if (fos) return stufe === 'gesamt' ? String(w) : zahl(w);
+  const p = e.prozent?.[stufe];
+  return stufe === 'mitarbeit' ? zahl(w) : p === null || p === undefined ? String(w) : `${w} (${p} %)`;
+}
+
 /** Monatsnote aus Smileys vorschlagen (E68, E72): Mittel der Stufen = Note 1–5. FOS rechnet in Notenpunkte um. */
 export function monatsVorschlag(profil: Profil, stufen: number[]): { note: number; wert: number } | null {
   if (stufen.length === 0) return null;
@@ -227,7 +378,7 @@ export function noetigeNote(kurs: Kurs, schuelerId: string, leistungId: string, 
   const erreicht = (x: number | null) => x !== null && (fos ? x >= ziel - 1e-9 : x <= ziel + 1e-9);
   const key = zellSchluessel(leistungId, schuelerId);
   const probe = (w: number) => {
-    const k = { ...kurs, zellen: { ...kurs.zellen, [key]: { ...kurs.zellen[key], wert: w, status: undefined } } };
+    const k = { ...kurs, zellen: { ...kurs.zellen, [key]: { ...kurs.zellen[key], wert: w, status: undefined, prozent: undefined } } };
     const e = rechne(k, schuelerId);
     return fos ? e.gesamt : e.vorschlag.length ? Math.min(...e.vorschlag) : null;
   };
@@ -263,7 +414,7 @@ export function rechneAngenommen(
   const zellen = { ...kurs.zellen };
   for (const [lid, w] of Object.entries(werte)) {
     const k = zellSchluessel(lid, schuelerId);
-    zellen[k] = { ...zellen[k], wert: w, status: undefined };
+    zellen[k] = { ...zellen[k], wert: w, status: undefined, prozent: undefined };
   }
   const leistungen = [...kurs.leistungen];
   extra.forEach((x, i) => {

@@ -154,6 +154,7 @@ Beispiele (FOS-Schlüssel):
 - OSZ: KA 1 mit 9 % (Note 5), KA 2 mit 75 % (Note 2): UPZ 42 % = **Note 5**; aus den Einzelnoten 3,5.
 
 Tests/Sonstiges sind in der FOS 20 % der Zeugnisnote (0,4 × 0,5), eine Abweichung dort verschiebt das Zeugnis um höchstens knapp einen halben Punkt, kann aber die Rundung kippen. Uneinheitlich in der UPZ selbst: Klausuren in Punkten, Tests in Prozent gemittelt.
+**Entschieden 30.11.2026 (E154):** FOS ganze Noten, OSZ Prozente wie UPZ, mündlich als Notenschnitt; Umsetzung siehe RECHENLOGIK 9.
 Konstantin (28.11.): In der FOS muss je Leistung mit ganzen Noten gerechnet werden; ob die Prozentrechnung zulässig ist, klärt er (FRAGEN_SCHULE, An Konstantin 12).
 
 ## 5 Was die Datei gut macht (und warum Kolleginnen und Kollegen sie nutzen)

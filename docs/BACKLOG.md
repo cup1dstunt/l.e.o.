@@ -305,7 +305,7 @@ Details: [UPZ_ANALYSE.md](UPZ_ANALYSE.md), Testwerte: [testfaelle/upz_referenzwe
 
 | # | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
-| UPZ-1 | **Rechenprofile OSZ und FOS** genau nach UPZ (E64), IHK nur als unauffällige Zusatzoption | K | 1 | M |
+| UPZ-1 | **Rechenprofile OSZ und FOS** genau nach UPZ (E64), IHK nur als unauffällige Zusatzoption. **30.11.2026 umgesetzt (E154):** FOS ganze Noten mit Runden in jeder Stufe, OSZ Prozentkette, Prozent/Punkte direkt in der Zelle | K | 1 | M |
 | UPZ-2 | **Notenschlüssel als Daten** je Bildungsgang (E63) | K | 1 | S |
 | UPZ-3 | **UPZ-Import** (Namen, Noten, Fehlzeiten aus der Excel-Datei), siehe I28. Entwurf 27.11. (V20): Namen und Noten ja, Fehlzeiten bewusst nicht (WebUntis) | K | 2 | M |
 | UPZ-4 | **Teilpunkte je Aufgabe** mit Aufgabenanalyse, Notenspiegel und Schlüssel mit halben Punkten | K | 2 | M |

@@ -255,7 +255,7 @@ export function blattText(b: Blatt, fos: boolean): string {
     `${b.s.vorname} ${b.s.nachname} · ${b.kurs.klasse || b.kurs.name} · ${b.kurs.fach} · ${b.raum.name}`,
     `Fehlzeiten: ${p(b.fz.quote)} (${b.fz.stunden} von ${b.fz.basis.gehalten} Std.), davon E ${b.std.E}, UE ${b.std.UE}, offen ${b.std.offen} Std.`,
     `Verspätungen (zählen nicht): ${b.versp.anzahl}×, ${b.versp.minuten} Min.`,
-    `Gesamt: ${b.erg.gesamt === null ? '–' : fos ? b.erg.gesamt : b.erg.gesamt.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${b.endnote !== undefined ? ` · Endnote ${b.endnote}` : ''}${b.n ? ' · Konferenz: N' : ''}`,
+    `Gesamt: ${b.erg.gesamt === null ? '–' : fos || Number.isInteger(b.erg.gesamt) ? b.erg.gesamt : b.erg.gesamt.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${b.endnote !== undefined ? ` · Endnote ${b.endnote}` : ''}${b.n ? ' · Konferenz: N' : ''}`,
     ...b.muster
   ];
   return zeilen.join('\n');

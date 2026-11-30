@@ -96,7 +96,7 @@ gleich('Note→NP', [noteZuNp(1, 1), noteZuNp(1), noteZuNp(2, -1), noteZuNp(4), 
 gleich('umrechnen NP→OSZ', umrechnen({ zahl: 9 }, { skala: 'np' }, 'OSZ', 'OSZ'), { wert: 3 });
 gleich('umrechnen Note→FOS', umrechnen({ zahl: 2, tendenz: 1 }, { skala: 'note' }, 'FOS', 'OSZ'), { wert: 12 });
 gleich('umrechnen Note 2,4→OSZ', umrechnen({ zahl: 2.4 }, { skala: 'note' }, 'OSZ', 'OSZ'), { wert: 2 });
-gleich('umrechnen 75 (Prozentzahl)→FOS', umrechnen({ zahl: 75 }, { skala: 'prozent', prozentAlsZahl: true }, 'FOS', 'FOS'), { wert: 11 });
+gleich('umrechnen 75 (Prozentzahl)→FOS', umrechnen({ zahl: 75 }, { skala: 'prozent', prozentAlsZahl: true }, 'FOS', 'FOS'), { wert: 11, prozent: 75 });
 gleich('umrechnen Status', umrechnen({ status: 'UE' }, { skala: 'np' }, 'FOS', 'FOS'), { status: 'UE' });
 
 // ---------- Zellen deuten ----------
@@ -144,7 +144,7 @@ gleich('UPZ Spalten', pU.spalten.map((s) => [s.id, s.name, s.gruppe, s.gewicht])
 const ka1 = pU.spalten[0];
 gleich('UPZ KA1 Datum', ka1.datum, '2025-12-09');
 gleich('UPZ KA1 Werte', ka1.werte, [{ zahl: 0.54 }, { zahl: 0.45 }, { status: 'UE' }, { status: 'E', text: 'krank' }]);
-gleich('UPZ KA1 in OSZ', ka1.werte.map((w) => umrechnen(w, ka1, 'OSZ', 'OSZ')), [{ wert: 4 }, { wert: 4 }, { status: 'UE' }, { status: 'E' }]);
+gleich('UPZ KA1 in OSZ', ka1.werte.map((w) => umrechnen(w, ka1, 'OSZ', 'OSZ')), [{ wert: 4, prozent: 54 }, { wert: 4, prozent: 45 }, { status: 'UE' }, { status: 'E' }]); // Prozent bleibt für die OSZ-Rechnung (E154)
 gleich('UPZ SL1 (0 Punkte zählt)', pU.spalten[1].werte, [{ zahl: 1 }, { zahl: 0.5 }, null, { zahl: 0 }]);
 gleich('UPZ Gewichte', pU.gewichte, { sl: 0.4, mitarbeit: 0.6 });
 gleich('UPZ Zeugnis laut Datei', pU.zeugnis, [3, 4, null, null]);
@@ -162,7 +162,7 @@ const upzFos = await xlsxLesen(mappe({
 })) as Mappe;
 const pF = paketAus(upzFos, 'upz.xlsx');
 gleich('UPZ FOS', [pF.profil, pF.schluessel, pF.spalten.map((s) => s.name)], ['FOS', 'FOS', ['Klausur 1', 'Mündlich (aus UPZ)']]);
-gleich('UPZ FOS Werte', pF.spalten.map((s) => umrechnen(s.werte[0], s, 'FOS', 'FOS')), [{ wert: 5 }, { wert: 14 }]);
+gleich('UPZ FOS Werte', pF.spalten.map((s) => umrechnen(s.werte[0], s, 'FOS', 'FOS')), [{ wert: 5, prozent: 45 }, { wert: 14, prozent: 90 }]);
 gleich('UPZ FOS Hinweis 50:50', pF.hinweise.some((h) => h.includes('fest 50 : 50')), true);
 
 // ---------- Fehlerfälle ----------
@@ -262,7 +262,7 @@ gleich('neue Spalte', k2.leistungen.find((l) => l.name === 'Vokabeltest'), { id:
 // mit Überschreiben: Stern bleibt
 const k3 = structuredClone(kurs);
 anwenden(structuredClone(schueler), k3, pU, ziele, v, { ueberschreiben: true, gewichte: true, neueId: () => 'm' + n++, heute: '2026-11-27' });
-gleich('überschrieben mit Stern', k3.zellen['l1:a'], { wert: 4, stern: 'Vorbehalt' });
+gleich('überschrieben mit Stern', k3.zellen['l1:a'], { wert: 4, prozent: 54, stern: 'Vorbehalt' });
 
 // Gewichte aus einer eigenen Tabelle mit 1 : 1 normiert
 const k4 = kursAnlegen('k4', { name: 'x', fach: 'x', klasse: 'x', profil: 'FOS' });

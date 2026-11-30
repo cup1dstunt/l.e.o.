@@ -4,7 +4,8 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, name, verspaetungenImMonat, verspaetungText, alter, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
-  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen } from '$lib/rechnen';
+  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText } from '$lib/rechnen';
+  import { prozentZuNp } from '$lib/import';
   import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import SchnittKachel from '$lib/ui/SchnittKachel.svelte';
@@ -63,10 +64,20 @@
     if (t === '') neu = behalte.gewicht || behalte.stern ? { ...behalte } : undefined;
     else if (t === 'E' || t === 'UE') neu = { ...behalte, status: t };
     else if (t === '?' || t === 'OFFEN') neu = { ...behalte, status: 'offen' }; // gefehlt, Status ungeklärt (E104)
+    else if (/%$|\//.test(t)) {
+      // Prozentrechner in der Zelle (E154): „72 %“ oder „34/40“ (Punkte von Höchstpunktzahl) → Prozent und Note nach Schlüssel
+      const m = t.match(/^(\d+(?:\.\d+)?)\s*(?:%|\/\s*(\d+(?:\.\d+)?))$/);
+      const p = m ? (m[2] !== undefined ? prozentAusPunkten(Number(m[1]), Number(m[2])) : Math.floor(Number(m[1]) + 1e-9)) : null;
+      if (p === null || p > 100) {
+        zeige('Prozent als „72 %“ oder Punkte als „34/40“ eingeben (höchstens 100 %)');
+        return false;
+      }
+      neu = { ...behalte, wert: kurs.profil === 'FOS' ? prozentZuNp(p / 100) : prozentZuOszNote(p), prozent: p };
+    }
     else {
       const n = Number(t);
       if (!Number.isInteger(n) || n < skala.min || n > skala.max) {
-        zeige(`Bitte ${skala.min} bis ${skala.max}, E, UE oder ? (offen) eingeben`);
+        zeige(`Bitte ${skala.min} bis ${skala.max}, Prozent (72 %), Punkte (34/40), E, UE oder ? (offen) eingeben`);
         return false;
       }
       neu = { ...behalte, wert: n };
@@ -250,8 +261,8 @@
         {#each liste as s}
           {@const e = ergebnisse[s.id]}
           <a class="lz" href="/schueler/{s.id}?kurs={kurs.id}">
-            <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise">Kl. {zahl(e.klausuren)} · mündl. {zahl(e.mitarbeit)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {zahl(e.sl)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
-            <div class="lnote zahl {ost(e.gesamt)}">{fos ? (e.gesamt ?? '–') : zahl(e.gesamt)}</div>
+            <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
+            <div class="lnote zahl {ost(e.gesamt)}">{e.gesamt ?? '–'}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
           </a>
         {/each}
       </div>
@@ -300,12 +311,13 @@
                         onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
                       {#if fall?.termin}<span class="nt" aria-hidden="true">{datumKurz(fall.termin.datum)}</span>{/if}
                       {#if z?.stern}<span class="stern" title={z.stern}>★</span>{/if}
+                      {#if z?.prozent !== undefined}<span class="pz" title="aus {z.prozent} % berechnet">{z.prozent}%</span>{/if}
                       {#if z?.gewicht !== undefined}<span class="eg">{gewText(z.gewicht) || '×1'}</span>{/if}
                     </td>
                   {/each}
                   {@const w = gi === 0 ? e.klausuren : gi === 1 ? e.mitarbeit : e.sl}
                   {@const gr = (['klausuren', 'mitarbeit', 'sl'] as const)[gi]}
-                  <td class="schnitt"><button class="ber {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{w === null ? '·' : zahl(w)}</button></td>
+                  <td class="schnitt"><button class="ber {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{/if}</button></td>
                 {/each}
                 <td class="ges">
                   <button class="gesb" onclick={() => (dlg = { s })}>
@@ -313,8 +325,8 @@
                       <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
                     {:else}
-                      <span class="gn {ost(e.gesamt)}">{zahl(e.gesamt)}</span>
-                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : e.vorschlag.length ? `Vorschlag ${e.vorschlag.join(' oder ')}${e.vorschlag.length > 1 ? '?' : ''}` : ''}</span>
+                      <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
+                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : e.prozent?.gesamt != null ? `${e.prozent.gesamt} %` : ''}</span>
                     {/if}
                     {#if kurs.endnoten[s.id] !== undefined && !e.vorschlag.includes(kurs.endnoten[s.id])}<span class="klein hinweis">★ Rechnung geändert</span>{/if}
                   </button>
@@ -334,7 +346,7 @@
           </tfoot>
         </table>
       </div>
-      <p class="klein leise">Eintippen wie in Excel: Zahl, E, UE oder ? (offen = gefehlt, Status ungeklärt, darf nachschreiben), Enter oder Pfeiltasten springen weiter. Klick auf eine Spalte ändert Name, Datum und Gewicht, Klick auf die Gesamtnote zeigt den Rechenweg.</p>
+      <p class="klein leise">Eintippen wie in Excel: Zahl, Prozent (72 %), Punkte (34/40), E, UE oder ? (offen = gefehlt, Status ungeklärt, darf nachschreiben), Enter oder Pfeiltasten springen weiter. Klick auf eine Spalte ändert Name, Datum und Gewicht, Klick auf die Gesamtnote zeigt den Rechenweg.</p>
     {/if}
   </div>
 
@@ -514,6 +526,8 @@
   .nt { position: absolute; left: 3px; bottom: 2px; font-size: 9px; color: var(--leo-akzent); font-weight: 700; pointer-events: none; }
   .stern { position: absolute; top: 2px; right: 4px; color: var(--leo-stern); font-size: 12px; pointer-events: none; }
   .eg { position: absolute; bottom: 2px; right: 4px; color: var(--leo-akzent); font-size: 10px; font-weight: 700; pointer-events: none; }
+  .pzs { display: block; font-size: 10px; color: var(--leo-leise); font-weight: 400; line-height: 1.1; }
+  .pz { position: absolute; bottom: 2px; left: 4px; color: var(--leo-leise); font-size: 10px; pointer-events: none; }
   .ber { color: var(--leo-berechnet); font-size: 13px; font-weight: 500; text-decoration: underline dotted; text-underline-offset: 3px; }
   .warn { color: var(--leo-warnung) !important; }
   .ges { position: sticky; right: 0; background: var(--leo-akzent-hell); border-left: 3px solid var(--leo-akzent); min-width: 130px; z-index: 2; }

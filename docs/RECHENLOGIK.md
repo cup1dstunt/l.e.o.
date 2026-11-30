@@ -124,6 +124,19 @@ Alles berechnet, nichts von Hand gepflegt (Leitsatz 8):
 3. ~~Noten 1–6 (Berufsschule)~~ laut UPZ: ganze Noten über einen Prozentschlüssel, keine Tendenzen in der Rechnung (Konstantin bestätigt noch).
 5. **Abiturprüfung:** eigene Gewichtung in den Excel-Tabellen der Schule. Konstantin versucht, die Dateien am 09.11.2026 zu bekommen.
 
+## 9 So rechnet L.E.O. seit 30.11.2026 (E154)
+
+**FOS (Notenpunkte):** Jede Leistung ist eine ganze Note, auch Tests, Vorträge und mündlich. Prozente dienen nur dazu, eine Einzelnote zu finden. Klausur-Ø, Tests, mündlich, AT und Gesamt werden in jeder Stufe kaufmännisch auf ganze Punkte gerundet, wie in der UPZ (`RUNDEN(…; 0)`, ,5 nach oben). Beispiel: Klausuren 7 und 10 → 8,5 → 9, weiter mit 9.
+
+**OSZ (Noten 1–6), wie die UPZ mit Prozenten:**
+1. Klausuren und Tests gehen mit ihrem **Prozentwert** ein. Der kommt aus der Zelle („72 %“ oder Punkte „34/40“, auf ganze Prozent abgerundet) oder aus der UPZ-Übernahme. Steht nur eine Note da, zählt die **Mitte der Notenstufe**: 1 = 92, 2 = 77, 3 = 62, 4 = 50, 5 = 27, 6 = 4 %. UE = 0 %.
+2. Klausur-Ø und Tests-Ø: gewichtetes Mittel der Prozente, auf ganze Prozent abgerundet.
+3. **Mündlich** bleibt ein **Notenschnitt** (z. B. 2,5) und wird erst beim Zusammenführen einmal in Prozent umgerechnet, linear zwischen den Stufenmitten, x,5 genau auf der Grenze (2,5 = 70 %, 3,5 = 55 %). Haben alle mündlichen Einträge einen Prozentwert (z. B. aus der UPZ), rechnet L.E.O. mit diesen.
+4. AT = mündlich % × Gewicht + Tests % × Gewicht, abgerundet. Gesamt = 0,5 × Klausuren % + 0,5 × AT %, abgerundet. Die Note kommt aus dem OSZ-Schlüssel (ab 85/70/55/45/9 %).
+5. Im Notenbuch steht immer die Note, der Prozentwert klein darunter und im Rechenweg.
+
+Geprüft: alle 14 OSZ-Schüler der Referenzwerte stimmen in Klausur-, SL-, AT- und Zeugnisprozent und Zeugnisnote mit der UPZ überein (`app/tests/rechnen.test.ts`). Abweichungen zur UPZ sind gewollt: Ohne mündlich oder ohne Klausur zeigt L.E.O. eine vorläufige Note (die UPZ keine), und „ue“ zählt überall als 0 %.
+
 ## 8 Abgleich mit der UPZ-Datei (09.11.2026)
 
 Die UPZ-Datei rechnet anders als E40 vorsieht: OSZ/IHK rechnen in **Prozent, auf 2 Stellen abgeschnitten**, FOS in **Notenpunkten mit Rundung in drei Stufen**. Entschieden (E64, E63): Der Rechenkern bekommt je Kurs ein **Rechenprofil** **OSZ** oder **FOS**, genau nach UPZ (von der Schulleitung abgesegnet, verbindlich). IHK nur als unauffällige Zusatzoption, kein „L.E.O.-Standard“. Notenschlüssel sind Daten, Gewichte frei einstellbar. Offen bleibt, ob das iDoceo-Notenbuch von Konstantin (E40) als weiteres Profil bleibt. Testwerte stehen in [testfaelle/upz_referenzwerte.json](testfaelle/upz_referenzwerte.json) (nur mit LibreOffice nachgerechnet, nicht mit Excel). Einzelheiten und Rückfragen: [UPZ_ANALYSE.md](UPZ_ANALYSE.md).
