@@ -96,7 +96,7 @@ gleich('Rundweg mit Material', zusammensetzen(saetze)?.material, d.material);
 const ohne = new Map(saetze); ohne.delete('material');
 gleich('alter Stand ohne Material: leere Liste', zusammensetzen(ohne)?.material, []);
 
-// Tafelbild (E163): fortlaufender Titel je Stunde
+// Tafelbild (E164): fortlaufender Titel je Stunde
 {
   const tb = (titel: string, datum = '2026-12-01', kursId = 'k1') => ({ id: titel + datum, kursId, ort: 'stunde', datum, titel, art: 'datei', erstellt: '' }) as Material;
   gleich('Tafelbild erstes', tafelbildTitel([], 'k1', '2026-12-01'), 'Tafelbild');

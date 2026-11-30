@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Werkzeuge der Live-Stunde: fairer Zufall (P5, E109) und Gruppen (P7, P8), dazu die Tafel-Ansicht (P6, PF25, E163).
+  // Werkzeuge der Live-Stunde: fairer Zufall (P5, E109) und Gruppen (P7, P8), dazu die Tafel-Ansicht (P6, PF25, E164).
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { kurznameIn, name, datumKurz, heuteISO } from '$lib/hilfen';
   import { rechne } from '$lib/rechnen';
@@ -14,7 +14,7 @@
   import { untrack } from 'svelte';
   import { istAn } from '$lib/module';
 
-  // tafel: Tafel-Ansicht offen (true) oder aus der Ablaufleiste mit einer Phase geöffnet (E163); die Live-Stunde setzt es auch selbst.
+  // tafel: Tafel-Ansicht offen (true) oder aus der Ablaufleiste mit einer Phase geöffnet (E164); die Live-Stunde setzt es auch selbst.
   let { kurs, anwesend, stille = [], gewaehlt = $bindable(), tafel = $bindable(false), lernstoff, phasen = [] }: {
     kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string;
     tafel?: boolean | { i: number; rest: number }; lernstoff?: Lernstoff; phasen?: Phase[];

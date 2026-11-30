@@ -1,4 +1,4 @@
-// Stundenablauf mit Phasen (E163): ganz optional. Nur wenn in der Planung je Block Schritte mit Minuten stehen,
+// Stundenablauf mit Phasen (E164): ganz optional. Nur wenn in der Planung je Block Schritte mit Minuten stehen,
 // zeigt die Live-Stunde eine schmale Leiste. Eingabe als Text, eine Zeile je Schritt: „10 Einstieg“ oder „Einstieg 10“.
 // Reine Regeln ohne Speicher und Browser.
 

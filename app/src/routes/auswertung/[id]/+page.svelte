@@ -38,7 +38,7 @@
   const inNote = (sp: Spiegel, n: number) => Object.entries(sp.werte).filter(([w]) => spiegelNote(kurs.profil, Number(w)) === n).flatMap(([, s]) => s);
   let offen = $state<string | null>(null); // aufgeklappte Leistung
   const hoehe = (sp: Spiegel, i: number) => `${(sp.noten[i] / Math.max(1, ...sp.noten)) * 100}%`;
-  const ART: Record<HinweisArt, string> = { unter: 'unter der Grenze', kippe: 'auf der Kippe', abfall: 'Leistungsabfall', grenze: 'an der Grenze', verstummt: 'mündlich still', fehlzeiten: 'Fehlzeiten' };
+  const ART: Record<HinweisArt, string> = { unter: 'unter der Grenze', kippe: 'auf der Kippe', abfall: 'Leistungsabfall', grenze: 'an der Grenze', verstummt: 'mündlich still', fehlzeiten: 'Fehlzeiten', fehltMehr: 'fehlt öfter' };
   // Schwellen der Hinweise: gelten für alle Klassen, Plus/Minus statt Eintippen
   let schwellenOffen = $state(false);
   function schwelle(k: keyof Schwellen, r: 1 | -1) {
@@ -233,7 +233,7 @@
 
     <section class="karte breit">
       <div class="zeile"><h2 class="raum">Genauer hinsehen</h2><button class="pille nicht-drucken" aria-pressed={schwellenOffen} onclick={() => (schwellenOffen = !schwellenOffen)}>Schwellen anpassen</button></div>
-      <p class="klein leise">Leise Hinweise, keine Bewertung: Leistungsabfall (letzte Note {abfallText} unter dem eigenen Schnitt), letzte Note an der Grenze ({grenzeText}, zum Vorwarnen), seit {schw.stillTage} Tagen mündlich still, Fehlzeiten ab {schw.fehlzeitenAb} %, Gesamtnote unter der Grenze oder auf der Kippe.</p>
+      <p class="klein leise">Leise Hinweise, keine Bewertung: Leistungsabfall (letzte Note {abfallText} unter dem eigenen Schnitt), letzte Note an der Grenze ({grenzeText}, zum Vorwarnen), seit {schw.stillTage} Tagen mündlich still, Fehlzeiten ab {schw.fehlzeitenAb} %, zuletzt öfter gefehlt (mindestens 4 Std. in 4 Wochen, mehr als anderthalbmal so viel wie davor), Gesamtnote unter der Grenze oder auf der Kippe.</p>
       {#if schwellenOffen}
         <div class="detail schwellen nicht-drucken">
           {#each SCHWELLE_TEXT as x (x.k)}
@@ -307,7 +307,7 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .hchip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--leo-r-pill); background: var(--leo-taste); color: var(--leo-tinte); }
   .hchip.unter, .hchip.abfall { background: var(--leo-warnung-hell); color: var(--leo-warnung); }
-  .hchip.kippe, .hchip.fehlzeiten, .hchip.grenze { background: var(--leo-stern-hell); color: #8a6200; }
+  .hchip.kippe, .hchip.fehlzeiten, .hchip.grenze, .hchip.fehltMehr { background: var(--leo-stern-hell); color: #8a6200; }
   .schwellen { display: grid; gap: 6px; }
   .sz { display: grid; grid-template-columns: minmax(150px, 220px) auto 90px auto 1fr; gap: 8px; align-items: center; }
   .sz b { text-align: center; }

@@ -71,6 +71,7 @@ export interface Kurs {
   zellen: Record<string, Zelle>; // Schlüssel `${leistungId}:${schuelerId}`
   endnoten: Record<string, number>; // festgelegte Endnote je Schüler
   stundenGehalten: number; // Basis der Fehlzeitenquote
+  eintritt?: Record<string, string>; // später eingetreten oder gewechselt (F14, E163): ISO-Datum je Schüler, Quote erst ab da
   lernstoff: Record<string, Lernstoff>; // je Datum
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
@@ -123,8 +124,8 @@ export interface Lernstoff {
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
   taetigkeiten?: string[]; // Tätigkeitsbereiche der kognitiven Landkarte (P20, E160), ids aus planungshilfe.ts
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
-  ablauf?: string; // optionaler Stundenablauf (E163), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
-  tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E163)
+  ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
+  tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
 }
 
 /** Merker für die nächste Stunde einer Klasse (Modul „Wo wir stehengeblieben sind“, V18). */

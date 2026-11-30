@@ -90,7 +90,7 @@
     if (t && linkAus(t)) { linkText = t; neu = true; }
   }
 
-  // Einfügen mit Strg+V / Cmd+V (E163), etwa ein kopiertes Tafelbild aus der Mail. Nur in der Live-Stunde, nicht in Eingabefeldern.
+  // Einfügen mit Strg+V / Cmd+V (E164), etwa ein kopiertes Tafelbild aus der Mail. Nur in der Live-Stunde, nicht in Eingabefeldern.
   function einfuegen(e: ClipboardEvent) {
     if (!live || ohneNeu) return;
     const ziel = e.target as HTMLElement | null;

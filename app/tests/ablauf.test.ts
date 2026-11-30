@@ -1,4 +1,4 @@
-// Prüft den optionalen Stundenablauf (E163): Phasen aus Text lesen, aktuelle Phase bestimmen.
+// Prüft den optionalen Stundenablauf (E164): Phasen aus Text lesen, aktuelle Phase bestimmen.
 // Aufruf: npm test
 import { ablaufLesen, phaseJetzt, summe } from '../src/lib/ablauf.ts';
 

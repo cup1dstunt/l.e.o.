@@ -145,8 +145,8 @@
         {@render children()}
       {/if}
     </main>
+    <Hinweisleiste />
   </div>
-  <Hinweisleiste />
   <Suche bind:offen={sitzung.suche} />
   {#if fremd.warten}
     <!-- Fremder Rechner (E143): Abmelden wartet, weil noch nicht alles auf dem Server ist. Kein Dialog, eine Leiste. -->

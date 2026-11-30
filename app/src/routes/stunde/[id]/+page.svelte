@@ -260,7 +260,7 @@
     speichern();
     zeige(`„${m.text}“ ${wort}`, () => { zurueck?.(); speichern(); });
   }
-  // Stunde beenden in einem Schritt (E163, ersetzt den Hinweis aus E153): Endet die Stunde, während die Seite offen ist,
+  // Stunde beenden in einem Schritt (E164, ersetzt den Hinweis aus E153): Endet die Stunde, während die Seite offen ist,
   // oder tippt man „Stunde beenden“, klappt oben eine Karte auf: Stand, Hausaufgabe (Vorschlag aus der Planung), Tafelbild.
   // Kein Dialog, alles wird beim Tippen gespeichert, „Fertig“ klappt sie nur zu.
   let abschluss = $state(false);
@@ -295,9 +295,9 @@
     abschluss = true;
   });
 
-  // Tafel-Ansicht (E163): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
+  // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
   let tafel = $state<boolean | { i: number; rest: number }>(false);
-  // Stundenablauf (E163): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
+  // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
   // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
   const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
   let ablaufNeu = $state<{ ab: number; beginn: number } | null>(null);
@@ -839,7 +839,7 @@
   .kennz.ha { font-size: 11px; font-weight: 700; }
   .kennz.oft { font-size: 11px; color: var(--leo-warnung); font-weight: 700; }
   .haoft { color: var(--leo-warnung); font-weight: 600; }
-  /* Stundenablauf (E163): schmale Leiste, Breite je Phase nach Minuten */
+  /* Stundenablauf (E164): schmale Leiste, Breite je Phase nach Minuten */
   .ablauf { display: flex; align-items: center; gap: 10px; }
   .phasen { flex: 1; display: flex; gap: 4px; min-width: 0; }
   .phase { position: relative; overflow: hidden; flex-basis: 0; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-tinte); text-align: left; cursor: pointer; }
@@ -851,7 +851,7 @@
   .pmin { font-size: 12px; color: var(--leo-leise); white-space: nowrap; }
   .phase.an .pmin { color: var(--leo-akzent); font-weight: 700; }
   .stapel :global(.tafelbild) { align-self: flex-start; }
-  /* Stunde beenden (E163) */
+  /* Stunde beenden (E164) */
   .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 150px; }
   .abschluss h2 { margin: 0; }
   .abraster { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Tafelbild an die Stunde hängen (E163): am Handy/iPad öffnet sich direkt die Kamera, am PC die Dateiauswahl
+  // Tafelbild an die Stunde hängen (E164): am Handy/iPad öffnet sich direkt die Kamera, am PC die Dateiauswahl
   // (z. B. das Bild oder PDF, das die interaktive Tafel per Mail geschickt hat). Große Fotos werden verkleinert,
   // damit Gerät und Abgleich nicht volllaufen. Landet als Material dieser Stunde in der Dateiablage.
   import { app, speichern, zeige, dateiAblegen, neueId } from '$lib/speicher.svelte';

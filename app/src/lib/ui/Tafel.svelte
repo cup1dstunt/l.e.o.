@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E163) für die interaktive Tafel: Aufgabe, Timer, Namenziehen als Rad,
+  // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, Timer, Namenziehen als Rad,
   // Gruppen und Klausur-Uhr (E139). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
   import { onMount, untrack } from 'svelte';
   import { kurznameIn } from '$lib/hilfen';
@@ -9,7 +9,7 @@
   import type { Phase } from '$lib/ablauf';
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
-  // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E163).
+  // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
   let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase }: {
     kurs: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void; schliessen: () => void;
@@ -91,7 +91,7 @@
       if (rest === 0) { laeuft = false; clearInterval(tick); ton(); }
     }, 250);
   }
-  // ---- Aufgabe (E163) ----
+  // ---- Aufgabe (E164) ----
   // Groß für die Klasse. Gespeichert am Lernstoff des Tages, damit sie nach dem Schließen bleibt.
   let aufgabe = $state(untrack(() => lernstoff?.tafel ?? ''));
   let aufgabeBearbeiten = $state(untrack(() => !aufgabe.trim()));

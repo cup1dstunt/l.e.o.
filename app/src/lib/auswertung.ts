@@ -5,6 +5,7 @@
 import type { Daten, Einstellungen, Kurs, Leistung, Profil } from './typen.ts';
 import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA } from './rechnen.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
+import { fehlVerlauf, fehltMehr, fehltMehrText } from './alltag.ts';
 
 /** Note 1–6 für den Notenspiegel. FOS-Punkte werden nach der UPZ-Tabelle umgesetzt, OSZ ganzzahlig gerundet. */
 export const spiegelNote = (profil: Profil, wert: number) => (profil === 'FOS' ? npZuNote(wert) : Math.min(6, Math.max(1, Math.round(wert))));
@@ -138,7 +139,7 @@ export function anwesenheitKurz(d: Daten, kurs: Kurs, ids: string[], s: Schwelle
   return r;
 }
 
-export type HinweisArt = 'abfall' | 'grenze' | 'verstummt' | 'fehlzeiten' | 'kippe' | 'unter';
+export type HinweisArt = 'abfall' | 'grenze' | 'verstummt' | 'fehlzeiten' | 'fehltMehr' | 'kippe' | 'unter';
 export interface Hinweis { sid: string; art: HinweisArt; text: string }
 
 const TAG = 86_400_000;
@@ -222,6 +223,21 @@ export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: 
     }
     const fz = fehlzeitenVon(d, kurs.id, sid);
     if (fz.quote >= s.fehlzeitenAb / 100 - 1e-9) raus.push({ sid, art: 'fehlzeiten', text: `Fehlzeiten ${Math.round(fz.quote * 100)} %` });
+    const fv = fehlVerlauf(d, kurs.id, sid, heute);
+    if (fehltMehr(fv)) raus.push({ sid, art: 'fehltMehr', text: fehltMehrText(fv) });
+  }
+  return raus;
+}
+
+/** Note fällt und Fehlzeiten steigen (F6, E163): Wer hat einen Noten-Hinweis (Abfall, an oder unter der Grenze) und fehlt
+ *  zuletzt deutlich öfter? Diese Schüler stehen in der Frühwarnung als „braucht Aufmerksamkeit“ oben. */
+export function brauchtAufmerksamkeit(h: Hinweis[]): { sid: string; note: Hinweis[]; fehlt: Hinweis }[] {
+  const raus: { sid: string; note: Hinweis[]; fehlt: Hinweis }[] = [];
+  for (const sid of new Set(h.map((x) => x.sid))) {
+    const eigene = h.filter((x) => x.sid === sid);
+    const fehlt = eigene.find((x) => x.art === 'fehltMehr');
+    const note = eigene.filter((x) => x.art === 'abfall' || x.art === 'grenze' || x.art === 'unter');
+    if (fehlt && note.length) raus.push({ sid, note, fehlt });
   }
   return raus;
 }

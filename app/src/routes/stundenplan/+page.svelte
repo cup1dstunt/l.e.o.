@@ -47,6 +47,15 @@
 
   let tag = $state(Math.min(5, wtVon(start.datum)));
 
+  // Handy (KW6, E163): Passt die Woche nicht in die Breite, steht der heutige Tag (bzw. der Bezugstag) beim Öffnen vorn
+  let box = $state<HTMLElement>();
+  $effect(() => {
+    void woche; void ansicht;
+    if (!box || box.scrollWidth <= box.clientWidth + 4) return;
+    const ziel = box.querySelector<HTMLElement>(`.tagkopf[data-datum="${start.datum}"]`) ?? box.querySelector<HTMLElement>('.tagkopf.heute');
+    box.scrollLeft = ziel ? Math.max(0, ziel.offsetLeft - 4) : 0;
+  });
+
   const zeiten = $derived([...new Set([...echterPlan(d).map((s) => s.beginn), ...tage.flatMap((t) => tagesplan(d, t.datum).map((s) => s.beginn))])].sort((a, b) => minuten(a) - minuten(b)));
   const kurs = (id: string) => d.kurse.find((k) => k.id === id);
 
@@ -102,12 +111,12 @@
   {#if !echterPlan(d).length}
     <section class="karte"><p>Noch kein Stundenplan. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> abgleichen.</p></section>
   {:else if ansicht === 'woche'}
-    <div class="rasterbox">
+    <div class="rasterbox" bind:this={box}>
       <div class="raster" style:grid-template-rows="auto repeat({zeiten.length}, minmax(74px, auto))">
         <div style:grid-area="1 / 1"></div>
         {#each tage as t}
           {@const st = stand(t)}
-          <div class="tagkopf" class:heute={t.datum === heute} style:grid-area="1 / {t.nr + 1}">
+          <div class="tagkopf" class:heute={t.datum === heute} data-datum={t.datum} style:grid-area="1 / {t.nr + 1}">
             <button class="tagknopf" onclick={() => { tag = t.nr; ansicht = 'tag'; }} title="{LANG[t.nr - 1]} als Tagesansicht öffnen">
               <span class="wtag">{LANG[t.nr - 1]}</span>
               <span class="datum zahl">{t.kurz}</span>
@@ -218,7 +227,7 @@
   .tagwahl .pille { justify-content: center; padding: 0 6px; }
   @media (max-width: 720px) { .nurgross { display: none; } }
   .pille.heute:not([aria-pressed='true']) { border-color: var(--leo-akzent); color: var(--leo-akzent); }
-  .rasterbox { overflow-x: auto; }
+  .rasterbox { overflow-x: auto; position: relative; }
   .raster { display: grid; grid-template-columns: 56px repeat(5, minmax(130px, 1fr)); gap: 6px; min-width: 720px; }
   .tagkopf { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px 8px; border-radius: var(--leo-r-m); min-width: 0; }
   .tagkopf.heute { background: var(--leo-akzent-hell); }
