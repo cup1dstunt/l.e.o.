@@ -1,6 +1,6 @@
 // Prüft die Regeln der Dateiablage (V14, docs/MODUL_DATEIABLAGE.md) ohne Browser.
 // Aufruf: npm test
-import { materialFuer, materialListe, anzahlFuer, kennzeichen, zeigbar, groesseText, titelAusName, linkAus, titelAusLink, alsGezeigt, zuletztGezeigt, gezeigtAm, verschieben, kopieFuer, reiheEntfernt, dateienInBenutzung, ortText } from '../src/lib/material.ts';
+import { materialFuer, materialListe, anzahlFuer, kennzeichen, zeigbar, groesseText, titelAusName, linkAus, titelAusLink, alsGezeigt, zuletztGezeigt, gezeigtAm, verschieben, kopieFuer, reiheEntfernt, dateienInBenutzung, ortText, tafelbildTitel } from '../src/lib/material.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen, zusammensetzen, datensatz, ARTEN, type Art, type Datensatz } from '../src/lib/ablage.ts';
 import type { Material } from '../src/lib/typen.ts';
@@ -95,6 +95,15 @@ for (const [art, mm] of teile) saetze.set(art, [...mm].map(([id, json], pos) => 
 gleich('Rundweg mit Material', zusammensetzen(saetze)?.material, d.material);
 const ohne = new Map(saetze); ohne.delete('material');
 gleich('alter Stand ohne Material: leere Liste', zusammensetzen(ohne)?.material, []);
+
+// Tafelbild (E164): fortlaufender Titel je Stunde
+{
+  const tb = (titel: string, datum = '2026-12-01', kursId = 'k1') => ({ id: titel + datum, kursId, ort: 'stunde', datum, titel, art: 'datei', erstellt: '' }) as Material;
+  gleich('Tafelbild erstes', tafelbildTitel([], 'k1', '2026-12-01'), 'Tafelbild');
+  gleich('Tafelbild zweites', tafelbildTitel([tb('Tafelbild')], 'k1', '2026-12-01'), 'Tafelbild 2');
+  gleich('Tafelbild drittes', tafelbildTitel([tb('Tafelbild'), tb('Tafelbild 2'), tb('Arbeitsblatt')], 'k1', '2026-12-01'), 'Tafelbild 3');
+  gleich('Tafelbild anderer Tag', tafelbildTitel([tb('Tafelbild', '2026-11-30')], 'k1', '2026-12-01'), 'Tafelbild');
+}
 
 console.log(`material: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

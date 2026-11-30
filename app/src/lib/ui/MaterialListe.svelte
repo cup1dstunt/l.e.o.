@@ -65,7 +65,7 @@
         if (f.size > MAX_DATEI) { zeige(`${f.name}: größer als 15 MB, lieber als Link ablegen`); continue; }
         try {
           const datei = await dateiAblegen(f);
-          anlegen({ titel: titelAusName(f.name), art: 'datei', datei });
+          anlegen({ titel: /^image\.(png|jpe?g|gif|webp)$/i.test(f.name) ? 'Eingefügtes Bild' : titelAusName(f.name), art: 'datei', datei });
           n++;
         } catch (e) { zeige((e as Error).message); }
       }
@@ -88,6 +88,15 @@
     if (fs?.length) { dateienDazu(fs); return; }
     const t = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain');
     if (t && linkAus(t)) { linkText = t; neu = true; }
+  }
+
+  // Einfügen mit Strg+V / Cmd+V (E164), etwa ein kopiertes Tafelbild aus der Mail. Nur in der Live-Stunde, nicht in Eingabefeldern.
+  function einfuegen(e: ClipboardEvent) {
+    if (!live || ohneNeu) return;
+    const ziel = e.target as HTMLElement | null;
+    if (ziel?.closest('input, textarea, [contenteditable="true"]')) return;
+    const fs = e.clipboardData?.files;
+    if (fs?.length) { e.preventDefault(); dateienDazu(fs); }
   }
 
   async function oeffnen(m: Material, herunter = false) {
@@ -118,6 +127,8 @@
   }
   const andereKlassen = $derived(d.kurse.filter((k) => k.id !== kurs.id));
 </script>
+
+<svelte:window onpaste={einfuegen} />
 
 <div class="ablage" class:ziehen role="group" aria-label="Material"
   ondragover={(e) => { e.preventDefault(); ziehen = true; }} ondragleave={() => (ziehen = false)} ondrop={fallen}>
@@ -168,7 +179,7 @@
     <div class="neu">
       <div class="zeile wrap">
         <button class="knopf" onclick={() => dateiFeld?.click()} disabled={laedt}>{laedt ? 'wird abgelegt …' : 'Datei wählen'}</button>
-        <span class="klein leise">oder hierher ziehen · bis 15 MB · keine Schülerarbeiten oder Schülerdaten</span>
+        <span class="klein leise">oder hierher ziehen{live ? ' oder einfügen (Strg+V)' : ''} · bis 15 MB · keine Schülerarbeiten oder Schülerdaten</span>
       </div>
       <input type="file" multiple hidden bind:this={dateiFeld} onchange={(e) => { dateienDazu(e.currentTarget.files); e.currentTarget.value = ''; }} />
       <form class="link" onsubmit={linkDazu}>
