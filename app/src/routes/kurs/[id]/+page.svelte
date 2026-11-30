@@ -223,6 +223,8 @@
       {#if istAn(d.einstellungen, 'muendlich')}<button class="pille" onclick={() => (dlg = 'monat')}>Monatsnote vorschlagen</button>{/if}
       {#if istAn(d.einstellungen, 'ewh')}<a class="pille" href="/ewh/{kurs.id}">Aus EWH übernehmen</a>{/if}
       {#if istAn(d.einstellungen, 'import')}<a class="pille" href="/import?kurs={kurs.id}">Aus Datei übernehmen</a>{/if}
+      <a class="pille" href="/halbjahr/{kurs.id}">Notenschluss</a>
+      {#if kurs.halbjahre?.length}<a class="pille" href="/halbjahr/archiv/{kurs.id}">Archiv {kurs.halbjahre[0].name}</a>{/if}
       <button class="knopf haupt" onclick={() => (dlg = 'neu')}>+ Leistung</button>
     {/snippet}
   </KursKopf>
@@ -442,6 +444,7 @@
             <p class="klein"><span class="stern-i">★</span> {kurs.leistungen.find((l) => k.startsWith(l.id + ':'))?.name}: {z.stern}</p>
           {/each}
           <WasWaereWenn {kurs} sid={s.id} />
+          {#if kurs.halbjahre?.[0]?.schueler.includes(s.id)}{@const a = kurs.halbjahre[0]}<p class="klein leise">{a.name}: Endnote {a.nVermerk?.[s.id] ? 'N' : a.endnoten[s.id] ?? 'nicht festgelegt'} (Richtwert)</p>{/if}
           <p class="klein leise">Endnote festlegen {e.vorschlag.length > 1 ? '(genau ,50: du entscheidest)' : ''}</p>
           <div class="tasten">
             {#each skala.werte as w}

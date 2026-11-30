@@ -74,6 +74,28 @@ export interface Kurs {
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
   exportKlassen?: string[]; // Klassen (klein, ohne Leerzeichen), deren Export eingelesen wurde: dann gilt der Export als vollständige Liste
   untisStunden?: string[]; // echte Termine laut WebUntis im Schuljahr, `${datum}|${beginn}|${ende}` (auch Blockwochen, A/B-Wochen)
+  // Halbjahresende (E143)
+  nVermerk?: Record<string, true>; // Zeugniskonferenz hat „N“ beschlossen: Zeugnisliste zeigt N statt der Note
+  konferenz?: boolean; // 30-%-Regel und Zeugniskonferenz in dieser Klasse; fehlt = FOS oder Klasse beginnt mit „KA“ (E134)
+  halbjahre?: HalbjahrArchiv[]; // abgeschlossene Halbjahre, neueste zuerst, nur noch zum Lesen
+  archiviert?: string; // ISO-Datum: Klasse beendet, erscheint nur noch im Archiv
+}
+
+/** Ein abgeschlossenes Halbjahr einer Klasse (E143): Notenbuch zum Lesen, Endnoten, Fehlzeiten beim Abschluss. */
+export interface HalbjahrArchiv {
+  id: string; // `${Startjahr des Schuljahres}-${1|2}`, z. B. „2026-1“
+  name: string; // „1. Hj. 2026/27“
+  von: string;
+  bis: string;
+  abgeschlossen: string; // ISO-Zeitpunkt
+  profil: Profil;
+  gewichte: Gewichte;
+  schueler: string[];
+  leistungen: Leistung[];
+  zellen: Record<string, Zelle>;
+  endnoten: Record<string, number>;
+  nVermerk?: Record<string, true>;
+  fehl?: Record<string, { stunden: number; gehalten: number; quote: number }>; // Stand beim Abschluss
 }
 
 /** Was in einer Stunde dran ist (PB15) und wo man stehengeblieben ist (PB1). */
@@ -370,6 +392,8 @@ export interface Einstellungen {
   ferien?: FreieZeit[]; // freie Tage laut WebUntis (getHolidays), ergänzen die Berliner Ferien (E130)
   ferienBerlin?: { liste: FreieZeit[]; von: string; bis: string; abgerufen: string }; // Schulferien Berlin, zuletzt abgerufen (ferien.ts, E130)
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
+  notenschluss?: string; // Notenschluss der Schule (ISO-Datum), Halbjahresende (E143)
+  zeugnisListe?: { reihe: 'nachname' | 'vorname'; spalten: 'alle' | 'noten' }; // zuletzt gewählte Form der Zeugnisliste
   klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr im Beamer (E139)
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen des Beamers bleibt (E139)
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls

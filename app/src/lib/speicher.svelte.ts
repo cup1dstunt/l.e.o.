@@ -376,6 +376,12 @@ export async function zuruecksetzen() {
   speichern();
 }
 
+/** Vor größeren Schritten (Halbjahreswechsel, E143) einen Stand ablegen, wiederherstellbar unter Mehr › Sicherung. */
+export async function standVorher() {
+  await fertigSpeichern();
+  await standAnlegen('vorher').catch(() => {});
+}
+
 /** Testklasse entfernen (E126), vorher einen Stand ablegen. */
 export async function testklasseWeg(id: string) {
   await fertigSpeichern();
@@ -853,6 +859,46 @@ export async function trennen() {
   clearTimeout(abgleichZeit);
   if (v) rufen('abmelden', { token: v.token, body: {} }).catch(() => { /* offline: schadet nicht */ });
   await vorgang(['tresor', 'ausgang'], (t) => { t.objectStore('tresor').delete('abgleich'); t.objectStore('ausgang').clear(); });
+}
+
+/**
+ * Fremder Rechner (E143): Beim Abmelden alles von diesem Gerät löschen. Mit Abgleich wird vorher gesendet;
+ * bleibt etwas ungesendet, kommt `warten` zurück und erst `trotzdem` löscht auch das. Danach liegt nichts mehr von
+ * L.E.O. im Browser: keine Daten, keine Stände, keine Dateien, kein Schlüssel, keine gemerkten Zugänge.
+ * Die App-Hülle im Zwischenspeicher bleibt (sie enthält keine persönlichen Daten).
+ */
+export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; warten?: number }> {
+  await fertigSpeichern();
+  if (verbindung) {
+    if (abgleich.online) await abgleichen().catch(() => { /* zählt unten */ });
+    const n = await ausstehend();
+    if (n && !trotzdem) return { ok: false, warten: n };
+    const v = verbindung;
+    verbindung = undefined;
+    abgleich.verbunden = false;
+    abgleich.warten = 0;
+    clearTimeout(abgleichZeit);
+    await rufen('abmelden', { token: v.token, body: {} }).catch(() => { /* offline: Anmeldung verfällt auf dem Server */ });
+  }
+  angehalten = true; // ab hier wird nichts mehr geschrieben
+  clearTimeout(zeitgeber);
+  schluessel = undefined;
+  rohAktiv = undefined;
+  tresor = undefined;
+  zuletzt = new Map();
+  const db = await dbOffen?.catch(() => undefined);
+  db?.close();
+  dbOffen = undefined;
+  const weg = (name: string) => new Promise<void>((res) => {
+    const r = indexedDB.deleteDatabase(name);
+    r.onsuccess = r.onerror = () => res();
+    r.onblocked = () => setTimeout(res, 1500); // anderer Tab hält die Datenbank offen: sie wird gelöscht, sobald er schließt
+  });
+  await weg(DB);
+  await weg(DB_ALT);
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('leo')) localStorage.removeItem(k); } catch { /* privat */ }
+  try { sessionStorage.clear(); } catch { /* egal */ }
+  return { ok: true };
 }
 
 /** Anzahl noch nicht gesendeter Änderungen (für die Anzeige). */

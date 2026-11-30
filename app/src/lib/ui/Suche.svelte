@@ -16,11 +16,11 @@
     const namen = new Map<string, number>();
     for (const s of d.schueler) namen.set(name(s), (namen.get(name(s)) ?? 0) + 1);
     for (const s of d.schueler) {
-      const k = d.kurse.find((x) => x.schueler.includes(s.id));
+      const k = d.kurse.find((x) => !x.archiviert && x.schueler.includes(s.id)) ?? d.kurse.find((x) => x.schueler.includes(s.id));
       const zusatz = (namen.get(name(s)) ?? 0) > 1 ? (s.geburt ? ` · geb. ${s.geburt.slice(0, 4)}` : ' · gleicher Name') : ''; // B4
       liste.push({ text: name(s), neben: `Schüler · ${k?.klasse ?? ''}${zusatz}`, href: `/schueler/${s.id}?kurs=${k?.id}` });
     }
-    for (const k of d.kurse) {
+    for (const k of d.kurse.filter((x) => !x.archiviert)) {
       liste.push({ text: k.name, neben: 'Klasse · Notenbuch', href: `/kurs/${k.id}` });
       liste.push({ text: k.name, neben: 'Klasse · Stunde', href: `/stunde/${k.id}` });
       liste.push({ text: k.name, neben: 'Klasse · Sitzplan', href: `/sitzplan/${k.id}` });

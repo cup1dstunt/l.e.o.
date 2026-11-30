@@ -4,7 +4,7 @@
   import { name, alter } from '$lib/hilfen';
   const d = app.d!;
   let suche = $state('');
-  const kursVon = (sid: string) => d.kurse.filter((k) => k.schueler.includes(sid));
+  const kursVon = (sid: string) => d.kurse.filter((k) => !k.archiviert && k.schueler.includes(sid));
   const treffer = $derived(
     [...d.schueler].sort((a, b) => a.nachname.localeCompare(b.nachname, 'de'))
       .filter((s) => (name(s) + ' ' + kursVon(s.id).map((k) => k.name).join(' ')).toLowerCase().includes(suche.toLowerCase()))

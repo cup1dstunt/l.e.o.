@@ -71,8 +71,11 @@ export const istTestKurs = (k: Pick<Kurs, 'id' | 'untis' | 'test'>) => !!k.test 
 /** Stundenplan für Heute und die Wochenansicht (E126): Sobald echte Stunden da sind, fallen die der Testklassen heraus. */
 export function echterPlan(d: Daten): Stunde[] {
   const test = new Set((d.kurse ?? []).filter(istTestKurs).map((k) => k.id));
-  const echt = d.stundenplan.filter((s) => !test.has(s.kursId));
-  return echt.length ? echt : d.stundenplan;
+  // Beendete Klassen (Halbjahreswechsel, E143) haben keine Stunden mehr, auch wenn WebUntis sie noch kurz führt
+  const weg = new Set((d.kurse ?? []).filter((k) => k.archiviert).map((k) => k.id));
+  const plan = d.stundenplan.filter((s) => !weg.has(s.kursId));
+  const echt = plan.filter((s) => !test.has(s.kursId));
+  return echt.length ? echt : plan;
 }
 
 export type StundeHeute = Stunde & { ausfall: boolean; tagText?: string };
@@ -100,6 +103,51 @@ export function stundenHeute(d: Daten, jetzt = new Date()) {
   return { heute, laeuft, naechste, ausfallJetzt, min };
 }
 
+export interface Zeitraum { id: string; nr: 1 | 2; name: string; von: string; bis: string }
+
+/** Erster Tag des 2. Halbjahres eines Schuljahres (Startjahr), einstellbar unter Mehr, Standard 1. Februar. */
+export function halbjahrGrenze(d: Pick<Daten, 'einstellungen'>, startjahr: number): string {
+  const g = d.einstellungen?.halbjahrGrenze;
+  return g && g.startsWith(String(startjahr + 1)) ? g : `${startjahr + 1}-02-01`;
+}
+
+const tagVerschieben = (iso: string, n: number) => { const t = new Date(iso + 'T12:00'); t.setDate(t.getDate() + n); return isoDatum(t); };
+
+/**
+ * Halbjahr, in dem ein Datum liegt (E143). WebUntis liefert mit `halbjahrVon/-Bis` das Schuljahr; passt das Datum
+ * hinein, gelten dessen Grenzen, sonst ein Schuljahr vom 1. August bis 31. Juli.
+ */
+export function halbjahrRaum(d: Pick<Daten, 'einstellungen'>, datum: string): Zeitraum {
+  const u = d.einstellungen?.untis;
+  const inUntis = !!u?.halbjahrVon && !!u?.halbjahrBis && datum >= u.halbjahrVon && datum <= u.halbjahrBis;
+  const j = Number(datum.slice(0, 4));
+  const start = inUntis ? Number(u!.halbjahrVon.slice(0, 4)) : Number(datum.slice(5, 7)) >= 8 ? j : j - 1;
+  const sjVon = inUntis ? u!.halbjahrVon : `${start}-08-01`;
+  const sjBis = inUntis ? u!.halbjahrBis : `${start + 1}-07-31`;
+  const grenze = halbjahrGrenze(d, start);
+  const sj = `${start}/${String(start + 1).slice(2)}`;
+  return datum < grenze
+    ? { id: `${start}-1`, nr: 1, name: `1. Hj. ${sj}`, von: sjVon, bis: tagVerschieben(grenze, -1) }
+    : { id: `${start}-2`, nr: 2, name: `2. Hj. ${sj}`, von: grenze, bis: sjBis };
+}
+
+/** Das folgende Halbjahr. */
+export function naechsterRaum(d: Pick<Daten, 'einstellungen'>, r: Zeitraum): Zeitraum {
+  const n = halbjahrRaum(d, tagVerschieben(r.bis, 1));
+  // Sommerferien gehören noch zum alten Schuljahr: dann gleich das 1. Halbjahr des neuen
+  return n.id === r.id ? halbjahrRaum(d, `${Number(r.id.slice(0, 4)) + 1}-08-01`) : n;
+}
+
+/**
+ * Laufendes Halbjahr einer Klasse: nach Datum, aber ist dieses Halbjahr für die Klasse schon abgeschlossen
+ * (Halbjahreswechsel vor dem Stichtag), gilt das nächste (E143).
+ */
+export function laufenderRaum(d: Pick<Daten, 'einstellungen'>, kurs: Pick<Kurs, 'halbjahre'> | undefined, jetzt = new Date()): Zeitraum {
+  let r = halbjahrRaum(d, isoDatum(jetzt));
+  for (let i = 0; i < 3 && kurs?.halbjahre?.some((a) => a.id === r.id); i++) r = naechsterRaum(d, r);
+  return r;
+}
+
 export type Stundenbasis = {
   gehalten: number; // Unterrichtseinheiten, die schon vorbei sind (ohne Ausfälle)
   geplant?: number; // alle Einheiten im Halbjahr laut WebUntis (ohne Ausfälle), nur mit echten Terminen
@@ -115,10 +163,10 @@ export type Stundenbasis = {
  * nur einen Teil des Halbjahres da sind, und für Fächer oder Lernfelder, die nur ein halbes Halbjahr laufen: Sie haben
  * nur in ihrem Zeitraum Termine. Ohne Termine (eigene Klasse, älterer Abgleich) gilt die Zahl vom letzten Abgleich.
  */
-export function stundenbasis(d: Daten, kurs: Kurs, jetzt = new Date()): Stundenbasis {
+export function stundenbasis(d: Daten, kurs: Kurs, jetzt = new Date(), raum?: Zeitraum): Stundenbasis {
   if (!kurs.untisStunden?.length) return { gehalten: kurs.stundenGehalten || 0, beendet: false, quelle: 'abgleich' };
-  const hjVon = d.einstellungen?.untis?.halbjahrVon || '0000';
-  const hjBis = d.einstellungen?.untis?.halbjahrBis || '9999';
+  const r = raum ?? laufenderRaum(d, kurs, jetzt);
+  const hjVon = r.von, hjBis = r.bis;
   const ausfaelle = new Set(d.einstellungen?.untis?.ausfaelle ?? []);
   const heute = isoDatum(jetzt);
   const min = jetzt.getHours() * 60 + jetzt.getMinutes();
@@ -140,16 +188,17 @@ export function stundenbasis(d: Daten, kurs: Kurs, jetzt = new Date()): Stundenb
 /** Ab wann „N“ droht: mehr als 30 % (E62). */
 export const FEHL_GRENZE = 0.3;
 
-export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetzt = new Date()) {
+export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetzt = new Date(), raum?: Zeitraum) {
   const kurs = d.kurse.find((k) => k.id === kursId)!;
-  // Nur das laufende Halbjahr: Eigene Einträge aus dem 1. Halbjahr gehören nicht in die Quote des 2. (E129)
-  const hjVon = d.einstellungen?.untis?.halbjahrVon || '0000';
-  const hjBis = d.einstellungen?.untis?.halbjahrBis || '9999';
+  // Nur das laufende Halbjahr: Eigene Einträge aus dem 1. Halbjahr gehören nicht in die Quote des 2. (E129).
+  // WebUntis liefert das ganze Schuljahr, deshalb hier auf das Halbjahr beschränken (E143).
+  const r = raum ?? laufenderRaum(d, kurs, jetzt);
+  const hjVon = r.von, hjBis = r.bis;
   const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId && f.datum >= hjVon && f.datum <= hjBis);
   // Hat WebUntis für den Tag einen Eintrag, gilt dieser; die eigene Erfassung zählt dann nicht doppelt
   const ausUntis = new Set(alle.filter((f) => f.quelle === 'untis').map((f) => f.datum));
   const liste = alle.filter((f) => f.quelle === 'untis' || !ausUntis.has(f.datum)).sort((a, b) => a.datum.localeCompare(b.datum));
-  const basis = stundenbasis(d, kurs, jetzt);
+  const basis = stundenbasis(d, kurs, jetzt, r);
   const stunden = liste.reduce((a, f) => a + f.stunden, 0);
   const quote = basis.gehalten ? Math.min(1, stunden / basis.gehalten) : 0;
   // Mit dem ganzen Plan: höchstens so viele Fehlstunden gehen noch, ohne über 30 % zu kommen. Negativ = schon sicher drüber.
@@ -171,7 +220,8 @@ export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetz
 /** „Unterricht 24.08. bis 09.10. · Block beendet“, für Blockklassen und halbjährige Lernfelder. Leer, wenn der Zeitraum fast das ganze Halbjahr ist. */
 export function zeitraumText(d: Daten, b: Stundenbasis) {
   if (!b.von || !b.bis) return '';
-  const hjVon = d.einstellungen?.untis?.halbjahrVon, hjBis = d.einstellungen?.untis?.halbjahrBis;
+  const r = halbjahrRaum(d, b.von);
+  const hjVon = r.von, hjBis = r.bis;
   const tage = (a: string, z: string) => (new Date(z + 'T12:00').getTime() - new Date(a + 'T12:00').getTime()) / 864e5;
   // Erste oder letzte Stunde mehr als drei Wochen vom Halbjahresrand weg: Die Klasse ist nur einen Teil des Halbjahres da
   const teil = !!hjVon && !!hjBis && (tage(hjVon, b.von) > 21 || tage(b.bis, hjBis) > 21);

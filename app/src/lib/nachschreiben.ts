@@ -47,7 +47,7 @@ export function nachschreibLage(d: Daten) {
   for (const t of termine) for (const k of t.faelle) terminVon.set(k, t);
   const faelle: Fall[] = [];
   const hinweise: Hinweis[] = [];
-  for (const kurs of d.kurse) {
+  for (const kurs of d.kurse.filter((k) => !k.archiviert)) { // beendete Klassen (E143) nicht mehr
     for (const leistung of kurs.leistungen.filter((l) => l.gruppe === 'klausuren')) {
       for (const sid of kurs.schueler) {
         const schueler = d.schueler.find((s) => s.id === sid);

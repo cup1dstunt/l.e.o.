@@ -23,6 +23,7 @@ Grundsätze:
 |---|---|---|---|---|
 | Kern | Klassen und Schüler | Klassen, Schülerkarte, Suche, Notizen | – | immer |
 | Kern | Notenbuch | Reiter „Noten“, Rechenweg, Endnote | – | immer |
+| Kern | Halbjahresende | Notenschluss, Zeugnisliste, Halbjahreswechsel, Archiv (E143) | – | immer |
 | Unterricht | Live-Stunde | Reiter „Stunde“, Knöpfe auf Heute | – | an |
 | Unterricht | Wo wir stehengeblieben sind | Band oben in der Stunde, Karte „Für die nächste Stunde“, Nachtrag und Stand auf Heute, Stand und Verlauf in Klassen ([MODUL_STUNDENSTAND.md](MODUL_STUNDENSTAND.md)) | – | an |
 | Unterricht | Sitzplan | Reiter „Sitzplan“, Sitzplan-Ansicht in der Stunde | – | an |

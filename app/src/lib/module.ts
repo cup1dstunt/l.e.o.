@@ -4,7 +4,7 @@
 import type { Einstellungen } from './typen.ts';
 
 export const MODUL_IDS = [
-  'klassen', 'notenbuch',
+  'klassen', 'notenbuch', 'halbjahr',
   'stunde', 'stand', 'muendlich', 'selbst', 'sitzplan', 'zufall', 'gruppenarbeit',
   'anwesenheit', 'nachschreiben', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
@@ -42,6 +42,8 @@ export const MODULE: Modul[] = [
   { id: 'klassen', name: 'Klassen und Schüler', text: 'Klassenlisten, Schülerkarte, Suche, Notizen.', bereich: 'kern', kern: true, standard: true },
   { id: 'notenbuch', name: 'Notenbuch', text: 'Leistungen, Gesamtnote mit Rechenweg, Endnote. Rechnet wie die Schulvorgabe (Klausuren : Sonstige 50 : 50).', bereich: 'kern', kern: true, standard: true,
     pfade: ['/kurs/'], reiter: { text: 'Noten', pfad: '/kurs/', aktiv: 'noten' } },
+  { id: 'halbjahr', name: 'Halbjahresende', text: 'Notenschluss je Klasse mit Rechenweg und Hinweis bei über 30 % Fehlzeiten, Zeugnisliste zum Kopieren, Halbjahreswechsel mit Archiv.', bereich: 'kern', kern: true, standard: true,
+    pfade: ['/halbjahr'] },
 
   { id: 'stunde', name: 'Live-Stunde', text: 'Die laufende Stunde auf einem Bildschirm: Anwesenheit antippen, Zeitbalken, Lernstoff und Hausaufgabe.', bereich: 'unterricht', standard: true,
     pfade: ['/stunde/'], reiter: { text: 'Stunde', pfad: '/stunde/', aktiv: 'stunde' } },

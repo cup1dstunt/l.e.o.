@@ -7,6 +7,14 @@
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn } from '$lib/module';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
+  import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
+  // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
+  let loeschenSicher = $state(false);
+  async function jetztLoeschen() {
+    if (!loeschenSicher) { loeschenSicher = true; return; }
+    loeschenSicher = false;
+    await loeschenUndAbmelden(false);
+  }
   const d = app.d!;
   let altPw = $state('');
   let neuPw = $state('');
@@ -70,6 +78,12 @@
       {/each}
     </div>
     <div class="zeile wrap"><button class="knopf" onclick={() => (sitzung.entsperrt = false)}>Jetzt sperren</button></div>
+    <div class="fremd">
+      <label class="zeile schalter"><input type="checkbox" checked={fremd.an} onchange={(e) => fremdSetzen(e.currentTarget.checked)} /> <span><b>Fremder Rechner:</b> beim Abmelden alles löschen</span></label>
+      <p class="klein leise">Für Rechner, die nicht deine sind (Lehrerzimmer, Vertretungsraum). Statt „Sperren“ steht dann „Abmelden“: L.E.O. schickt vorher alle Änderungen an den Server und löscht danach Daten, Stände, Dateien, Schlüssel und gemerkte Zugänge aus diesem Browser. Das gilt auch, wenn L.E.O. nach {d.einstellungen.sperreMinuten || 15} Minuten ohne Eingabe sperrt. Gilt nur für dieses Gerät.</p>
+      {#if fremd.an && !abgleich.verbunden}<p class="klein warn"><b>Ohne Abgleich</b> sind deine Daten danach nirgends mehr. Vorher eine Sicherung herunterladen oder den Abgleich einrichten.</p>{/if}
+      <div class="zeile wrap"><button class="knopf leise warn" disabled={fremd.laeuft} onclick={jetztLoeschen}>{loeschenSicher ? (abgleich.verbunden ? 'Wirklich abmelden und löschen?' : 'Wirklich alles löschen? Ohne Abgleich ist es weg') : 'Jetzt abmelden und alles von diesem Gerät löschen'}</button>{#if loeschenSicher}<button class="knopf leise" onclick={() => (loeschenSicher = false)}>Abbrechen</button>{/if}</div>
+    </div>
     <form class="pw" onsubmit={pwAendern}>
       <p class="klein leise">Passwort ändern</p>
       <input class="eingabe" type="password" autocomplete="current-password" placeholder="Bisheriges Passwort" bind:value={altPw} />
@@ -125,6 +139,9 @@
   .wrap { margin: 10px 0; }
   .schalter { margin-top: 16px; }
   .schalter input { width: 20px; height: 20px; accent-color: var(--leo-akzent); }
+  .fremd { border-top: 1px solid var(--leo-linie-fein); margin: 14px 0; padding-top: 4px; }
+  .fremd p { margin: 6px 0; }
+  .fremd .schalter { margin-top: 10px; }
   .pw { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
   .warn { color: var(--leo-warnung); }
   .klein.leise { margin: 14px 0 6px; }

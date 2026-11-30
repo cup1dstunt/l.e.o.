@@ -14,6 +14,8 @@
   import { isoDatum } from '$lib/hilfen';
   import { stundenAdresse, testklasse, istTestKurs } from '$lib/stundenzeit';
   import { goto } from '$app/navigation';
+  import { notenschlussHinweis } from '$lib/halbjahr';
+  import { abmeldeText, abmelden } from '$lib/fremd.svelte';
   import { letzteStunde, seitText, faelligeMerker, ohneStand, standSetzen, vorschlaege } from '$lib/stand';
 
   const d = app.d!;
@@ -34,7 +36,7 @@
   }
   // Frühwarnliste (I37): unter der Grenze oder auf der Kippe, über alle Kurse; Testklassen nur, solange es keine echten gibt (E126)
   const frueh = $derived(
-    (d.kurse.some((k) => !istTestKurs(k)) ? d.kurse.filter((k) => !istTestKurs(k)) : d.kurse).flatMap((k) => k.schueler.map((sid) => {
+    (d.kurse.some((k) => !istTestKurs(k) && !k.archiviert) ? d.kurse.filter((k) => !istTestKurs(k) && !k.archiviert) : d.kurse.filter((k) => !k.archiviert)).flatMap((k) => k.schueler.map((sid) => {
       const w = warnungen(k, rechne(k, sid)).filter((x) => x.art !== 'wenig' && x.art !== 'ohneKlausur');
       const s = d.schueler.find((x) => x.id === sid)!;
       return w.length ? { s, k, w } : null;
@@ -114,7 +116,10 @@
   // Offene Punkte: offene Monatsnoten
   const offen = $derived.by(() => {
     const liste: { text: string; href: string }[] = [];
-    for (const k of d.kurse) {
+    // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
+    const ns = notenschlussHinweis(d, jetzt);
+    if (ns) liste.push({ text: `Notenschluss ${ns.tage === 0 ? 'heute' : ns.tage === 1 ? 'morgen' : `in ${ns.tage} Tagen`} (${datumWt(d.einstellungen.notenschluss!)}): ${ns.offen} von ${ns.klassen} Klassen noch offen`, href: '/halbjahr' });
+    for (const k of d.kurse.filter((x) => !x.archiviert)) {
       const monat = jetzt.toISOString().slice(0, 7);
       const ml = k.leistungen.find((l) => l.monat === monat);
       if (ml && k.schueler.some((s) => k.zellen[zellSchluessel(ml.id, s)]?.wert === undefined))
@@ -128,7 +133,7 @@
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
   <button class="pille" onclick={() => (sitzung.suche = true)}>Suchen <b>Strg K</b></button>
-  <button class="pille" onclick={() => (sitzung.entsperrt = false)}>Sperren</button>
+  <button class="pille" onclick={abmelden}>{abmeldeText()}</button>
   {/snippet}
 </Seitenkopf>
 

@@ -280,7 +280,7 @@ export interface KlassenZeile {
 
 /** Alle eigenen Klassen nebeneinander (Seite „Auswertung“). */
 export function klassenVergleich(d: Daten, s: Schwellen = SCHWELLEN_STANDARD): KlassenZeile[] {
-  return d.kurse.map((kurs) => {
+  return d.kurse.filter((k) => !k.archiviert).map((kurs) => {
     const ids = kurs.schueler;
     const g = gesamtStatistik(kurs, ids);
     const a = anwesenheitKurz(d, kurs, ids, s);
