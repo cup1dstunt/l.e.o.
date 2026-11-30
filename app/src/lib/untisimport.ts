@@ -5,7 +5,7 @@
 import type { Daten, Fehlzeit, Kurs, Leistung, Schueler, Stunde, Termin, Verspaetung } from './typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from './kalender.ts';
 import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
-import { ausVorlage, verteilen } from './sitzplan.ts';
+import { ausVorlage } from './sitzplan.ts';
 import { BEISPIEL_KURSE, istBeispielSchueler } from './beispiel.ts';
 import { schluessel } from './ablage.ts';
 
@@ -729,7 +729,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
         zellen: {}, endnoten: {}, stundenGehalten: k.gehalten, lernstoff: {}, uebergang: null,
         sitzplan: ausVorlage('reihen'), untis: { klasseId: k.klasseId, fachId: k.fachId, ...(k.klassen ? { klassen: k.klassen } : {}) }
       };
-      verteilen(neu.sitzplan, [...ids].sort((a, b) => nach(d, a).localeCompare(nach(d, b), 'de')));
+      // Niemand wird automatisch gesetzt: Die Lehrkraft legt den Raum an und setzt dann selbst (30.11.2026)
       d.kurse.push(neu);
       kurs = neu;
       kurseNeu++;
@@ -812,5 +812,3 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     verspaetungen: d.verspaetungen.filter((v) => v.quelle === 'untis').length, stammdaten, pruefungen
   };
 }
-
-const nach = (d: Daten, id: string) => d.schueler.find((s) => s.id === id)?.nachname ?? '';
