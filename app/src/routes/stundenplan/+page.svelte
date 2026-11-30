@@ -2,9 +2,8 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn } from '$lib/module';
   import { app } from '$lib/speicher.svelte';
-  import { minuten, WOCHENTAGE, echterPlan } from '$lib/hilfen';
+  import { minuten, WOCHENTAGE, echterPlan, tagesplan, type StundeHeute } from '$lib/hilfen';
   import { stundenAdresse } from '$lib/stundenzeit';
-  import type { Stunde } from '$lib/typen';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { eintraege as kalEintraege, amTag } from '$lib/kalender';
@@ -48,24 +47,22 @@
 
   let tag = $state(Math.min(5, wtVon(start.datum)));
 
-  const zeiten = $derived([...new Set(echterPlan(d).map((s) => s.beginn))].sort((a, b) => minuten(a) - minuten(b)));
+  const zeiten = $derived([...new Set([...echterPlan(d).map((s) => s.beginn), ...tage.flatMap((t) => tagesplan(d, t.datum).map((s) => s.beginn))])].sort((a, b) => minuten(a) - minuten(b)));
   const kurs = (id: string) => d.kurse.find((k) => k.id === id);
-  const ausfaelle = $derived(new Set(d.einstellungen.untis?.ausfaelle ?? []));
 
   const stand = (t: { nr: number; datum: string }) => tagesStand(eintraege(t).map((s) => ({ ...s, ausfall: s.zustand === 'ausfall' })), t.datum, jetzt);
   const LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
   const terminLink = (e: { href?: string; datum: string }, datum: string) => e.href ?? (kalenderAn ? `/kalender?tag=${datum}` : undefined);
 
-  type Eintrag = Stunde & { datum: string; zustand: '' | 'jetzt' | 'vorbei' | 'ausfall' };
+  // Tagesgenau aus WebUntis, wo vorhanden (E149): Vertretungen, Verlegungen und Ausfälle stimmen dann für jeden Tag
+  type Eintrag = StundeHeute & { datum: string; zustand: '' | 'jetzt' | 'vorbei' | 'ausfall' };
   function eintraege(t: { nr: number; datum: string }): Eintrag[] {
-    return echterPlan(d)
-      .filter((s) => s.tag === t.nr && kurs(s.kursId))
-      .sort((a, b) => minuten(a.beginn) - minuten(b.beginn))
+    return tagesplan(d, t.datum)
+      .filter((s) => !s.kursId || kurs(s.kursId))
       .map((s) => {
-        const ausfall = ausfaelle.has(`${s.kursId}|${t.datum}|${s.beginn}`);
         const lauf = t.datum === heute && minuten(s.beginn) <= minJetzt && minJetzt < minuten(s.ende);
         const vorbei = t.datum < heute || (t.datum === heute && minuten(s.ende) <= minJetzt);
-        return { ...s, datum: t.datum, zustand: ausfall ? 'ausfall' : lauf ? 'jetzt' : vorbei ? 'vorbei' : '' };
+        return { ...s, datum: t.datum, zustand: s.ausfall ? 'ausfall' : lauf ? 'jetzt' : vorbei ? 'vorbei' : '' };
       });
   }
   const termineWoche = $derived(kalenderAn ? kalEintraege(d, tage[0].datum, tage[4].datum) : []);
@@ -130,14 +127,27 @@
         {#each zeiten as z, zi}
           <div class="zeit zahl klein leise" style:grid-area="{zi + 2} / 1">{z}</div>
           {#each tage as t}
-            {@const s = eintraege(t).find((x) => x.beginn === z)}
-            {#if s}
-              {@const k = kurs(s.kursId)!}
-              <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)} style:grid-area="{zi + 2} / {t.nr + 1}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
-                <b>{k.klasse}</b><span>{k.fach}</span>
-                <span class="klein leise">{s.beginn}–{s.ende}{k.raum ? ` · ${k.raum}` : ''}</span>
-                {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{/if}
-              </a>
+            {@const da = eintraege(t).filter((x) => x.beginn === z)}
+            {#if da.length}
+              <!-- Mehrere Stunden zur selben Zeit (z. B. Ausfall und Vertretung) stehen untereinander statt übereinander -->
+              <div class="stapel" style:grid-area="{zi + 2} / {t.nr + 1}">
+                {#each da as s}
+                  {#if s.kursId}
+                    {@const k = kurs(s.kursId)!}
+                    <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)} style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+                      <b>{k.klasse}</b><span>{k.fach}</span>
+                      <span class="klein leise">{s.beginn}–{s.ende}{(s.raum || k.raum) ? ` · ${s.raum || k.raum}` : ''}</span>
+                      {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
+                    </a>
+                  {:else}
+                    <span class="st vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" title="Vertretung laut WebUntis">
+                      <b>{s.titel}</b>
+                      <span class="klein leise">{s.beginn}–{s.ende}{s.raum ? ` · ${s.raum}` : ''}</span>
+                      <span class="klein hinweis">{s.zustand === 'ausfall' ? 'Ausfall' : 'Vertretung'}</span>
+                    </span>
+                  {/if}
+                {/each}
+              </div>
             {:else}
               <div class="zelle" class:heute={t.datum === heute} style:grid-area="{zi + 2} / {t.nr + 1}"></div>
             {/if}
@@ -163,18 +173,27 @@
         <a class="termin gross {e.art}" class:ufrei={e.frei} class:fremd={e.termin?.fremd} href={terminLink(e, tagWahl.datum)}>{e.beginn ? e.beginn + ' · ' : 'ganztägig · '}{e.titel}{e.klasse ? ` · ${e.klasse}` : ''}{e.frei ? ' · unterrichtsfrei' : ''}</a>
       {/each}
       {#each tagListe as s, i}
-        {@const k = kurs(s.kursId)!}
         {@const vor = tagListe[i - 1]}
         {#if vor && minuten(s.beginn) - minuten(vor.ende) > 30}<div class="frei klein leise">Frei {vor.ende}–{s.beginn}</div>{/if}
+        {#if !s.kursId}
+          <div class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+            <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
+            <span class="mitte"><b>{s.titel}</b><br /><span class="klein leise">{s.raum ? `Raum ${s.raum} · ` : ''}Vertretung laut WebUntis{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
+              {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}</span>
+            <span></span>
+          </div>
+        {:else}
+        {@const k = kurs(s.kursId)!}
         <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)}>
           <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
           <span class="mitte">
             <b>{k.klasse}</b> {k.fach}<br />
-            <span class="klein leise">{k.raum ? `Raum ${k.raum} · ` : ''}Schüler ({k.schueler.length}){s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
+            <span class="klein leise">{(s.raum || k.raum) ? `Raum ${s.raum || k.raum} · ` : ''}Schüler ({k.schueler.length}){s.vertretung ? ' · Vertretung' : ''}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
             {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}
           </span>
           <span class="klein leise">{s.zustand === 'ausfall' ? '' : 'öffnen ›'}</span>
         </a>
+        {/if}
       {:else}
         <section class="karte"><p class="leise">An diesem Tag keine Stunden.</p></section>
       {/each}
@@ -245,6 +264,9 @@
   .st.jetzt::after { content: ''; position: absolute; inset: 0 0 auto 0; height: var(--p); background: color-mix(in srgb, var(--leo-papier) 55%, transparent); border-bottom: 2px solid var(--leo-akzent); transition: height .6s ease; pointer-events: none; }
   .st.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
   .st.ausfall b { text-decoration: line-through; }
+  .stapel { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .stapel .st { flex: 1; }
+  .st.vertretung { border-style: dashed; cursor: default; }
   .hinweis { color: var(--leo-warnung); font-weight: 600; }
   .liste { display: grid; gap: 8px; max-width: 620px; }
   .stk { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }

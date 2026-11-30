@@ -171,6 +171,8 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   const wt = (t: number) => new Date(isoAusUntis(t) + 'T12:00').getDay();
   gleich('Vertretung nicht im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '08:00'), false);
   gleich('reguläre FOS-Stunde im Wochenmuster', pk.stunden.some((x) => x.key === '2-10' && x.beginn === '10:00' && x.tag === wt(t4)), true);
+  gleich('Tagesdaten: Vertretung markiert', (pk.tage ?? []).some((x) => x.key === '2-10' && x.beginn === '08:00' && x.vertretung), true);
+  gleich('Tagesdaten: Ausfall markiert', (pk.tage ?? []).some((x) => x.key === '1-10' && x.beginn === '08:00' && x.ausfall), true);
   gleich('Vertretung zählt fürs Klassenbuch', (pk.termine ?? []).some((x) => x.key === '2-10' && x.beginn === '08:00'), true);
 
   // Alte Fehlzuordnung wird aufgeräumt, sobald die Klasse aus dem Export bekannt ist

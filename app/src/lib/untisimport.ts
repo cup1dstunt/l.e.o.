@@ -2,7 +2,7 @@
 // Datenschutz: Das Lehrerkonto sieht die ganze Schule. Übernommen wird nur, was zu den EIGENEN Stunden gehört;
 // alles andere wird direkt nach dem Abruf im Arbeitsspeicher verworfen und nie gespeichert.
 // Ehrlich: Die Zuordnung über das Lehrerkürzel ist aus dem Verbindungstest abgeleitet, aber noch nicht mit echten Daten geprüft.
-import type { Daten, Fehlzeit, Kurs, Leistung, Schueler, Stunde, Termin, Verspaetung } from './typen.ts';
+import type { Daten, Fehlzeit, Kurs, Leistung, Schueler, Stunde, Termin, UntisTag, Verspaetung } from './typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from './kalender.ts';
 import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
 import { alleSitzplaene, ausVorlage } from './sitzplan.ts';
@@ -121,6 +121,10 @@ export interface Paket {
   verspaetungen: { key: string; untisId: number; datum: string; ankunft: string; minuten: number }[];
   ausfaelle: { key: string; datum: string; beginn: string }[];
   termine?: { key: string; datum: string; beginn: string; ende: string }[]; // alle eigenen Stunden im Schuljahr (Semesterplanung)
+  // eigene Stunden je Tag rund um heute (E149), mit Klasse, Raum, Ausfall und Vertretung; fehlt = altes Paket
+  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; vertretung?: boolean }[];
+  tageVon?: string;
+  tageBis?: string;
   ferien?: { name: string; von: string; bis: string }[]; // Ferien und Feiertage (getHolidays)
   pruefungen?: Pruefung[]; // Prüfungen der eigenen Klassen (V17); fehlt = Abruf nicht möglich, alter Stand bleibt
   stammdaten: string[]; // CSV-Texte, falls der Bericht automatisch abrufbar war
@@ -129,6 +133,9 @@ export interface Paket {
 
 /** Wie weit der kurze Abgleich zurückschaut: Berufsschulfrist 14 Tage plus Zeit, bis die Klassenleitung einträgt. */
 export const KURZ_TAGE = 28;
+/** Zeitraum der tagesgenauen Stunden (E149) */
+export const TAGE_ZURUECK = 7;
+export const TAGE_VORAUS = 21;
 
 export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
@@ -263,6 +270,10 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const termine: Paket['termine'] = [];
   const in14 = untisDatumAus(new Date(heute.getTime() + 14 * 864e5));
   const vor14 = untisDatumAus(new Date(heute.getTime() - 14 * 864e5));
+  // Tagesgenaue Stunden für Heute und Stundenplan (E149): eine Woche zurück, drei Wochen voraus
+  const tageAb = Math.max(von, untisDatumAus(new Date(heute.getTime() - TAGE_ZURUECK * 864e5)));
+  const tageBis = Math.min(bis, untisDatumAus(new Date(heute.getTime() + TAGE_VORAUS * 864e5)));
+  const tage: NonNullable<Paket['tage']> = [];
   // Ins Wochenmuster kommt ein Platz (Wochentag, Beginn, Klasse) nur, wenn er im Zeitfenster regulär belegt ist oder
   // eine Vertretung dort mindestens 3-mal vorkommt (längere Vertretung). Eine einzelne Vertretung stand sonst jede
   // Woche im Stundenplan (Bug 30.11.2026).
@@ -289,6 +300,12 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       raumZaehler.set(key, z);
     }
     termine.push({ key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime) });
+    if (s.date >= tageAb && s.date <= tageBis) {
+      tage.push({
+        key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), titel: `${klasse} ${fach}`.trim(),
+        ...(raum ? { raum } : {}), ...(s.code === 'cancelled' ? { ausfall: true } : {}), ...(istVertretung(s, sz.person.id) ? { vertretung: true } : {})
+      });
+    }
     const wochentag = new Date(isoAusUntis(s.date) + 'T12:00').getDay();
     const platz = `${wochentag}-${zeitAusUntis(s.startTime)}-${key}`;
     if (s.code === 'cancelled') {
@@ -462,6 +479,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     // Einzelne Vertretungsstunden in fremden Klassen sind keine eigenen Klassen: mindestens 3 Stunden im Halbjahr
     kurse: [...kurse.values()].filter((k) => k.anzahl >= 3),
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,
+    tage, tageVon: isoAusUntis(tageAb), tageBis: isoAusUntis(tageBis),
     ...(abIso ? { klassenbuchAb: abIso } : {})
   };
 }
@@ -800,7 +818,15 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     schule: opt.schule, benutzer: opt.benutzer, kuerzel: p.kuerzel, abgerufen: jetzt,
     ...(vollAbgerufen ? { vollAbgerufen } : {}),
     halbjahrVon: p.von, halbjahrBis: p.bis,
-    ausfaelle: p.ausfaelle.map((a) => `${kid.get(a.key)}|${a.datum}|${a.beginn}`).filter((x) => !x.startsWith('undefined'))
+    ausfaelle: p.ausfaelle.map((a) => `${kid.get(a.key)}|${a.datum}|${a.beginn}`).filter((x) => !x.startsWith('undefined')),
+    ...(p.tage ? {
+      tage: p.tage.map((t) => {
+        const kursId = kid.get(t.key);
+        return { datum: t.datum, beginn: t.beginn, ende: t.ende, ...(kursId ? { kursId } : {}), titel: t.titel,
+          ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) } satisfies UntisTag;
+      }),
+      tageVon: p.tageVon, tageBis: p.tageBis
+    } : {})
   };
 
   const aufgeraeumt = p.klassenbuchAb ? 0 : nichtMehrBelegtEntfernen(d, p, kid, sid);
