@@ -192,7 +192,7 @@
       </div>
       <div class="zeile wrap">
         <span class="klein leise">Klassen:</span>
-        {#each d.kurse as k}<button class="chip" aria-pressed={form.kursIds?.includes(k.id)} onclick={() => klasseUmschalten(k.id)}>{k.klasse} {k.fach}</button>{/each}
+        {#each d.kurse.filter((x) => !x.archiviert) as k}<button class="chip" aria-pressed={form.kursIds?.includes(k.id)} onclick={() => klasseUmschalten(k.id)}>{k.klasse} {k.fach}</button>{/each}
       </div>
       <label class="zeile klein"><input type="checkbox" bind:checked={form.unterrichtFrei} /> Unterricht fällt aus ({form.kursIds?.length ? 'nur die gewählten Klassen' : 'alle eigenen Klassen'}), zählt in der Semesterplanung nicht als Block</label>
       <label class="feld"><span>Notiz</span><input bind:value={form.notiz} placeholder="Raum, Material, …" disabled={abgeglichen} /></label>

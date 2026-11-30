@@ -1,0 +1,69 @@
+# Modul Halbjahresende (E143)
+
+Stand: Entwurf 30.11.2026, Test durch Konstantin offen. Gebraucht im Januar 2027.
+
+## Wozu
+
+Am Halbjahresende muss jede Lehrkraft für jede Klasse die Endnoten festlegen, sie in die Excel der Schule übertragen und danach mit leerem Notenbuch ins neue Halbjahr gehen, ohne das alte zu verlieren. L.E.O. führt durch diese drei Schritte.
+
+## Wo es auftaucht
+
+- **Klassen:** Knopf „Halbjahresende“ oben, unten unauffällig „Früher: … · Archiv öffnen“.
+- **Notenbuch einer Klasse:** Pillen „Notenschluss“ und „Archiv 1. Hj. …“.
+- **Heute:** ab 21 Tage vor dem Notenschluss ein offener Punkt „Notenschluss in N Tagen: x von y Klassen noch offen“.
+- Kernmodul, nicht abschaltbar (gehört zum Notenbuch).
+
+## 1. Notenschluss je Klasse (`/halbjahr/[id]`)
+
+- Datum des Notenschlusses trägt die Lehrkraft unter Halbjahresende ein (kein Standard). Ohne Datum gibt es keinen Hinweis auf Heute.
+- Liste aller Schüler mit Filter Alle / Offen / Klären. Je Schüler: Gesamtnote mit Rechenweg (bisheriger Rechenkern, Klausuren : AT/Sonstige fest 50:50), Vorschlag, Fehlzeitenquote.
+- Notentasten setzen die Endnote und springen zum nächsten offenen Schüler. Tastatur: ↑/↓, Enter übernimmt den Vorschlag.
+- **„n eindeutige übernehmen“** nur für Schüler mit genau einem Vorschlag, mindestens einer Klausurnote, ohne offenes Nachschreiben, ohne leere Zellen und ohne Sterne. Alle anderen stehen unter „Klären“ mit dem Grund.
+- Spalten, in denen noch niemand einen Eintrag hat (z. B. Klausur 2 noch nicht geschrieben), zählen nicht als „fehlt“, die Übersicht weist sie als „ganz leer“ aus.
+- **30-%-Regel:** über 30 % Fehlzeiten (auch entschuldigt, Verspätungen zählen nicht) erscheint „N möglich (Konferenz)“. Nur in FOS- und KA-Klassen (E134); KA wird am Klassennamen erkannt, je Klasse umschaltbar. Den Schalter „Konferenz hat N beschlossen“ setzt die Lehrkraft; L.E.O. setzt nie von sich aus N.
+- Die Endnote des Vorhalbjahres steht beim Festlegen als Richtwert (N19).
+
+## 2. Zeugnisliste
+
+- Reiter „Zeugnisliste“ im Notenschluss und im Archiv.
+- Reihenfolge Nachname oder Vorname (wird gemerkt).
+- **Nur Noten kopieren:** die Noten untereinander, passend für eine vorhandene Notenspalte in Excel.
+- **Ganze Tabelle kopieren:** Nr., Nachname, Vorname, Note/Punkte, Fehlzeiten, Hinweis, Tabulator-getrennt.
+- **Drucken:** schlichte Liste mit Stand.
+- Fehlt eine Endnote, bleibt die Zelle leer, die Liste warnt vorher.
+- Nur für die eigene Lehrkraft (E29). Die genaue Form der Schul-Excel übernimmt L.E.O., sobald die Vorlage da ist (P3).
+
+## 3. Halbjahr wechseln
+
+- Je Klasse **Weiterführen** (neues Halbjahr) oder **Beenden** (Klasse verschwindet aus Heute, Klassen, Stundenplan, Suche). Vorschlag: im 2. Halbjahr beenden, sonst beenden nur, wenn WebUntis im nächsten Halbjahr keine Stunden hat.
+- Warnung, wenn noch Endnoten fehlen. Bestätigen mit zweimal Tippen, kein Dialog.
+- Vorher legt L.E.O. einen Sicherungsstand an. Rückgängig geht, solange im neuen Halbjahr noch keine Note steht.
+- Neues Halbjahr: Leistungen Klausur 1, Klausur 2 und, falls die Klasse sie hatte, Monatsnoten; Gewichte bleiben.
+- Das alte Halbjahr liegt im **Archiv** nur zum Lesen: Notenbuch, Rechenweg je Schüler, Zeugnisliste. Beendete Klassen lassen sich zurückholen.
+- Smileys, Fehlzeiten, Verspätungen und Notizen hängen am Schüler und bleiben sichtbar.
+
+## Fehlzeitenquote je Halbjahr
+
+WebUntis liefert als „Halbjahr“ eigentlich das Schuljahr. Die Quote lief deshalb bisher über das ganze Schuljahr. Jetzt gilt das Halbjahr (Grenze 1. Februar, ohne WebUntis 1.8.–31.1. und 1.2.–31.7.). Im Archiv steht die Quote vom Tag des Abschlusses.
+
+## Fremder Rechner
+
+- Bei der Anmeldung (Konto) und unter Mehr: „Fremder Rechner: beim Abmelden alles löschen“.
+- Abmelden gleicht erst ab. Warten noch Änderungen, erscheint eine Leiste „Nochmal senden / Trotzdem löschen / Abbrechen“.
+- Danach löscht L.E.O. die Datenbanken, den Schlüssel und alle eigenen Einstellungen im Browser und zeigt „Abgemeldet. Auf diesem Rechner ist nichts mehr von L.E.O. gespeichert.“
+- Greift auch beim automatischen Sperren nach Inaktivität.
+
+## Daten
+
+- `Kurs.halbjahre[]` (`HalbjahrArchiv`: Leistungen, Zellen, Endnoten, N-Vermerke, Fehlzeiten je Schüler, Gewichte, Profil), `Kurs.archiviert`, `Kurs.nVermerk`, `Kurs.konferenz`.
+- `Einstellungen.notenschluss`, `Einstellungen.zeugnisListe`.
+- Abgleich: `nVermerk` wird je Schüler zusammengeführt, das Archiv wandert mit der Klasse.
+- Logik in `app/src/lib/halbjahr.ts`, Tests in `app/tests/halbjahr.test.ts` (Fantasiedaten).
+
+## Offen und ungetestet
+
+- Abgleich mit dem Server beim Abmelden auf fremdem Rechner (wartende Änderungen) nur gedanklich durchgespielt, nicht mit echtem Server getestet.
+- Echte WebUntis-Daten (Halbjahresgrenze, Stunden im nächsten Halbjahr) nicht getestet.
+- KA-Erkennung am Klassennamen ist eine Vermutung.
+- Form der Schul-Excel fehlt (kommt 1.12.).
+- Notenschluss-Datum könnte später aus dem IServ-/WebUntis-Kalender kommen, bisher von Hand.

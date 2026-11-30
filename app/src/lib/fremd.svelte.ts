@@ -1,0 +1,54 @@
+// Fremder Rechner (E143): Wer sich an einem Rechner anmeldet, der nicht der eigene ist (Lehrerzimmer, Vertretungsraum),
+// lässt beim Abmelden nichts zurück. Die Einstellung gilt nur für dieses Gerät und diesen Browser (localStorage),
+// sie wird nicht abgeglichen. Aus ist „Sperren“ wie bisher: Daten bleiben verschlüsselt im Gerät.
+import { sitzung } from './sitzung.svelte';
+import { geraetLeeren, zeige } from './speicher.svelte';
+
+const MERK = 'leo-fremd';
+function gemerkt() {
+  try { return localStorage.getItem(MERK) === '1'; } catch { return false; }
+}
+
+/** an: beim Abmelden alles löschen; warten: ungesendete Änderungen beim letzten Versuch (dann fragt die Leiste nach). */
+export const fremd = $state({ an: gemerkt(), warten: 0, laeuft: false });
+
+export function fremdSetzen(an: boolean) {
+  fremd.an = an;
+  try { if (an) localStorage.setItem(MERK, '1'); else localStorage.removeItem(MERK); } catch { /* privat */ }
+}
+
+export const abmeldeText = () => (fremd.an ? 'Abmelden' : 'Sperren');
+
+/** Knopf in Navigation und auf Heute: am fremden Rechner abmelden und löschen, sonst sperren. */
+export async function abmelden() {
+  if (!fremd.an) { sitzung.entsperrt = false; return; }
+  await loeschenUndAbmelden(false);
+}
+
+/** Löscht alles und lädt neu. Liegen noch ungesendete Änderungen, wird nichts gelöscht, außer mit `trotzdem`. */
+export async function loeschenUndAbmelden(trotzdem: boolean): Promise<boolean> {
+  if (fremd.laeuft) return false;
+  fremd.laeuft = true;
+  try {
+    const r = await geraetLeeren(trotzdem);
+    if (!r.ok) {
+      fremd.warten = r.warten ?? 0;
+      return false;
+    }
+    fremd.warten = 0;
+    sitzung.entsperrt = false;
+    location.replace('/?abgemeldet=1');
+    return true;
+  } catch (e) {
+    zeige('Löschen fehlgeschlagen: ' + (e as Error).message);
+    return false;
+  } finally {
+    fremd.laeuft = false;
+  }
+}
+
+/** Sperre nach Inaktivität am fremden Rechner: löschen, wenn alles gesendet ist, sonst nur sperren (Daten bleiben verschlüsselt). */
+export async function automatischAbmelden() {
+  const ok = await loeschenUndAbmelden(false);
+  if (!ok) { fremd.warten = 0; sitzung.entsperrt = false; }
+}

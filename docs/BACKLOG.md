@@ -71,7 +71,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | N16 | Alter in Jahren und Monaten an der Schülerzeile | K (Screenshots) | 1 | S |
 | N17 | **Notensystem je Bildungsgang** (Berufsschule, FOS/DQ, später IBA/WK): 0–15 oder 1–6, Notenspiegel in Prozent, Bestehensgrenze | K | 1 | M |
 | N18 | Standard-Vorlage nach Schulvorgabe: 50 % schriftlich, 50 % AT | K | 1 | S |
-| N19 | **Kurse über Halbjahre**: Vorhalbjahresnote automatisch als Richtwert, frühere Halbjahre auf Wunsch einblendbar | K | 1 | M |
+| N19 | **Kurse über Halbjahre**: Vorhalbjahresnote automatisch als Richtwert, frühere Halbjahre auf Wunsch einblendbar (Entwurf E143) | K | 1 | M |
 | N20 | **Schnelltest in zwei Tipps** (z. B. Verspätungstest: Anwesende voller Wert, Verspätete 0, dann Ausnahmen) | K | 1 | S |
 | N21 | **Schnelleingabe**: Zahl tippen → nächster Schüler, große Zahlentasten auf dem Handy, Tastatur am PC, kein Scrollrad | K | 1 | M |
 | N22 | Gewichtsregler je Note/Test mit Live-Vorschau der Gesamtnoten | K, C | 2 | S |
@@ -203,7 +203,7 @@ Details in [IDEEN.md](IDEEN.md). Herkunft C, von Konstantin angenommen.
 | I10 | **Aufmerksamkeitsradar** (lange nicht bewertet/aufgerufen) | 2 | S |
 | I11 | Halbjahresrückblick je Kurs | 3 | M |
 | I12 | **Wischgesten** in Listen | 1 | S |
-| I13 | **Notenschluss-Assistent** | 2 | M |
+| I13 | **Notenschluss-Assistent** (Entwurf E143) | 2 | M |
 | I14 | Klausurrückgabe mit Genehmigungshinweis (> 1/3 unter 5) | 2 | S |
 | I15 | Gesprächsvorbereitung je Schüler | 3 | S |
 | I16 | Vertretungsinfo: Lesezugang auf Zeit, keine Noten | 3 | M |
@@ -234,7 +234,7 @@ Beschreibung in [IDEEN](IDEEN.md) Abschnitt 7. Herkunft C.
 | I42 | **Nachteilsausgleich**: dezentes Symbol, Details per Mouse-over/Antippen, eingetragen von Klassenleitung oder Kurslehrkraft (E36) | 1 | S |
 | I43 | Schultermine als Fristen, zentral gepflegt | 2 | S |
 | I44 | Abwesend bei der **Klassenarbeit** (nicht Test) → automatisch Nachschreiberliste | 1 | S |
-| I45 | Kursstart-Assistent fürs neue Halbjahr | 1 | M |
+| I45 | Kursstart-Assistent fürs neue Halbjahr (Entwurf E143) | 1 | M |
 
 ## Themen zum Planen (08.11.2026, Herkunft C, von Konstantin ins Backlog)
 
@@ -264,7 +264,7 @@ Konstantin: „Das sind genau die QoL-Features, die mir in iDoceo fehlen, davon 
 | Q10 | Bausteine mit Platzhalter (`{Vorname}`) und zuletzt benutzte oben | C | 2 | S |
 | Q11 | Spracheingabe von Noten („Ali zwölf, Berta neun“), lokal verarbeitet | C | 3 | M |
 | Q12 | Namensspalte fixiert, Spaltengruppen ein- und ausklappbar | C | 1 | S |
-| Q13 | Zeugnisliste (alle Endnoten eines Kurses) mit einem Tipp kopieren oder exportieren | C | 2 | S |
+| Q13 | Zeugnisliste (alle Endnoten eines Kurses) mit einem Tipp kopieren oder exportieren (Entwurf E143) | C | 2 | S |
 | Q14 | Abgaben-Zähler mit „fehlt noch“-Liste (Arbeitsproben, Hausaufgaben) | C | 2 | S |
 | Q15 | Dunkelmodus, Schriftgröße je Gerät | C | 2 | S |
 | Q16 | Geburtstagshinweis in „Heute“ (Alter ist ohnehin da) | C | 3 | S |
@@ -431,10 +431,10 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 |---|---|---|---|---|---|
 | P1 | Review-Befunde R5–R9 schließen (gleichnamige SuS, Klasse nach WebUntis-Trennung, eigener Stundenplan-Eintrag, Eingabe beim Abgleich, Import-Rückgängig) | C | 1 | M | Entwurf (E136) |
 | P2 | Speicherstand sichtbar: „Alles gesichert“ / „offline, 3 Eingaben warten“ (I23) | C, K | 1 | S | Entwurf (E137) |
-| P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | wartet auf Excel (1.12.) |
+| P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | Entwurf ohne Schul-Excel (E143), Form folgt mit Excel (1.12.) |
 | P4 | Konferenzvorbereitung (nur FOS- und KA-Klassen, E134): Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Konzept |
-| P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Konzept |
-| P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | offen |
+| P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Entwurf (E143) |
+| P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | Entwurf (E143), mit „Fremder Rechner“ |
 | P7 | Aufmerksamkeitsradar in der Live-Stunde und auf Heute, wahlweise im Zufall bevorzugt (I10) | C, K | 3 | S | offen |
 | P8 | Hausaufgabenkontrolle: durch die Reihen tippen, Zähler, Hinweis nach 3× (M5, M6), eigenes Modul | B, K | 3 | S–M | offen |
 | P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | offen |

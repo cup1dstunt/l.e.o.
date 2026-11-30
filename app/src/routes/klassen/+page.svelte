@@ -58,7 +58,7 @@
   type Zeile = { k: Kurs; nb: ReturnType<typeof naechste>; laeuft: boolean; nach: number };
   const zeilen = $derived.by(() => {
     const ohneTermin = nachAn ? nachschreibLage(d).ohneTermin : [];
-    return d.kurse.map((k): Zeile => {
+    return d.kurse.filter((k) => !k.archiviert).map((k): Zeile => { // beendete Klassen stehen im Archiv (E143)
       const nb = naechste(k);
       const laeuft = !!nb && nb.datum === heute && minuten(nb.beginn) <= minJetzt && minJetzt < minuten(nb.ende);
       return { k, nb, laeuft, nach: ohneTermin.filter((f) => f.kurs.id === k.id).length };
@@ -96,6 +96,12 @@
   });
   const tests = $derived(zeilen.filter((z) => istTestKurs(z.k)));
   const anzahlEcht = $derived(zeilen.length - tests.length);
+  // Archiv (E143): unauffällig unten, aber abrufbar
+  const archivZahl = $derived.by(() => {
+    const halbjahre = d.kurse.reduce((a, k) => a + (k.halbjahre?.length ?? 0), 0);
+    const beendet = d.kurse.filter((k) => k.archiviert).length;
+    return halbjahre || beendet ? { halbjahre, beendet } : null;
+  });
 
   function wann(z: Zeile) {
     if (!z.nb) return '';
@@ -109,6 +115,7 @@
   {#snippet rechts()}
     {#if istAn(d.einstellungen, 'import')}<a class="knopf leise" href="/import">Aus Datei übernehmen</a>{/if}
     {#if istAn(d.einstellungen, 'statistik')}<a class="knopf" href="/auswertung">Klassen vergleichen</a>{/if}
+    <a class="knopf" href="/halbjahr">Halbjahresende</a>
   {/snippet}
 </Seitenkopf>
 
@@ -141,6 +148,9 @@
         {#each tests as z (z.k.id)}{@render kachel(z)}{/each}
       </div>
     </section>
+  {/if}
+  {#if archivZahl}
+    <p class="archiv klein leise">Früher: {archivZahl.halbjahre} {archivZahl.halbjahre === 1 ? 'abgeschlossenes Halbjahr' : 'abgeschlossene Halbjahre'}{archivZahl.beendet ? `, ${archivZahl.beendet} beendete ${archivZahl.beendet === 1 ? 'Klasse' : 'Klassen'}` : ''} · <a href="/halbjahr/archiv">Archiv öffnen</a></p>
   {/if}
 </div>
 
@@ -192,6 +202,7 @@
 <style>
   .seite { padding: 24px 32px; max-width: 1640px; }
   .leer { margin-top: 18px; }
+  .archiv { margin-top: var(--leo-a6); }
   .ordnen { display: flex; align-items: center; flex-wrap: wrap; gap: var(--leo-a2); margin-top: var(--leo-a4); }
   .ordnen .klein { margin-right: var(--leo-a1); }
 

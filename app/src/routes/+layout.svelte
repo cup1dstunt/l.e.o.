@@ -13,6 +13,7 @@
   import { iservAbgleichen } from '$lib/iserv.svelte';
   import { ferienHolen } from '$lib/ferien.svelte';
   import { onMount, untrack } from 'svelte';
+  import { fremd, abmelden, abmeldeText, automatischAbmelden, loeschenUndAbmelden } from '$lib/fremd.svelte';
 
   let { children } = $props();
   let breite = $state(1200);
@@ -26,7 +27,9 @@
     const t = setInterval(() => {
       if (sitzung.wachHalten) letzteAktivitaet = Date.now(); // Timer/Klausur-Uhr im Beamer läuft (E139)
       const min = app.d?.einstellungen.sperreMinuten ?? 15;
-      if (sitzung.entsperrt && min > 0 && Date.now() - letzteAktivitaet > min * 60_000) sitzung.entsperrt = false;
+      if (sitzung.entsperrt && min > 0 && Date.now() - letzteAktivitaet > min * 60_000) {
+        if (fremd.an) automatischAbmelden(); else sitzung.entsperrt = false; // fremder Rechner (E143): nichts zurücklassen
+      }
       else if (sitzung.entsperrt && Date.now() - letzteAktivitaet < 20_000) lebenszeichen();
     }, 15_000);
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, aktiv);
@@ -77,7 +80,7 @@
   }
   const aktiv = (href: string) =>
     href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
-    : href === '/klassen' ? /^\/(klassen|kurs|planung|sitzplan|auswertung|ewh|import)/.test(page.url.pathname)
+    : href === '/klassen' ? /^\/(klassen|kurs|planung|sitzplan|auswertung|ewh|import|halbjahr)/.test(page.url.pathname)
     : page.url.pathname.startsWith(href);
   const lage = $derived(breite < 720 ? 'unten' : (app.d?.einstellungen.navigation ?? 'links'));
 </script>
@@ -106,9 +109,13 @@
         <span>Suche</span>
       </button>
       {#if lage !== 'unten'}
-        <button class="navknopf sperre" onclick={() => (sitzung.entsperrt = false)} aria-label="Sperren">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-          <span>Sperren</span>
+        <button class="navknopf sperre" onclick={abmelden} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
+          {#if fremd.an}
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10" /></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+          {/if}
+          <span>{abmeldeText()}</span>
         </button>
         <Speicherstand />
       {/if}
@@ -130,6 +137,17 @@
   </div>
   <Hinweisleiste />
   <Suche bind:offen={sitzung.suche} />
+  {#if fremd.warten}
+    <!-- Fremder Rechner (E143): Abmelden wartet, weil noch nicht alles auf dem Server ist. Kein Dialog, eine Leiste. -->
+    <div class="karte abmeldeleiste" role="status">
+      <p><b>Noch nicht abgemeldet.</b> {fremd.warten === 1 ? 'Eine Änderung ist' : `${fremd.warten} Änderungen sind`} noch nicht auf dem Server (offline?). Löschen würde {fremd.warten === 1 ? 'sie' : 'sie'} verlieren.</p>
+      <div class="zeile">
+        <button class="knopf haupt" disabled={fremd.laeuft} onclick={() => loeschenUndAbmelden(false)}>Nochmal senden</button>
+        <button class="knopf leise warn" disabled={fremd.laeuft} onclick={() => loeschenUndAbmelden(true)}>Trotzdem löschen</button>
+        <button class="knopf leise" onclick={() => (fremd.warten = 0)}>Abbrechen</button>
+      </div>
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -154,5 +172,9 @@
   .aus h1 { font-size: 20px; margin: 0; }
   .aus p { margin: 0; line-height: 1.5; }
   @media (max-width: 720px) { .aus { margin: 16px; } }
+  .abmeldeleiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--unten, 0px)); z-index: 45; width: min(560px, calc(100% - 32px)); box-shadow: var(--leo-schatten-pop); display: flex; flex-direction: column; gap: 10px; }
+  .abmeldeleiste p { margin: 0; line-height: 1.5; }
+  @media (max-width: 720px) { .abmeldeleiste { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+  .abmeldeleiste .zeile { flex-wrap: wrap; gap: 8px; }
   .fehler { background: var(--leo-warnung-hell); color: var(--leo-warnung); padding: 10px 16px; }
 </style>
