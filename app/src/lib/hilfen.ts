@@ -1,28 +1,32 @@
-import type { Daten, Kurs, Schueler, Stunde } from './typen.ts';
+import type { Daten, Kurs, KurznameArt, Schueler, Stunde } from './typen.ts';
 import { BEISPIEL_KURSE } from './beispiel.ts';
 
 export const name = (s: Schueler) => `${s.vorname} ${s.nachname}`;
-export const kurzname = (s: Schueler) => `${s.vorname} ${s.nachname[0]}.`;
+/** Abgekürzter Name: „Anna M.“ oder, wenn die Lehrkraft lieber Nachnamen nutzt, „Muster A.“ (Einstellung `kurzname`). */
+export const kurzname = (s: Schueler, art: KurznameArt = 'vorname') =>
+  art === 'nachname' ? `${s.nachname} ${s.vorname[0] ?? ''}.` : `${s.vorname} ${s.nachname[0] ?? ''}.`;
 
-/** Kurznamen, die in einer Liste eindeutig sind (Testrunde B4): erst mehr Buchstaben vom Nachnamen,
+/** Kurznamen, die in einer Liste eindeutig sind (Testrunde B4): erst mehr Buchstaben vom abgekürzten Namen,
  *  bei ganz gleichem Namen das Geburtsjahr bzw. eine laufende Nummer. */
-export function kurznameIn(alle: Schueler[]): (s: Schueler) => string {
+export function kurznameIn(alle: Schueler[], art: KurznameArt = 'vorname'): (s: Schueler) => string {
+  const voll = (s: Schueler) => (art === 'nachname' ? s.nachname : s.vorname);
+  const abk = (s: Schueler) => (art === 'nachname' ? s.vorname : s.nachname);
   const fest = new Map<string, string>();
   const gruppen = new Map<string, Schueler[]>();
-  for (const s of alle) { const k = kurzname(s); gruppen.set(k, [...(gruppen.get(k) ?? []), s]); }
+  for (const s of alle) { const k = kurzname(s, art); gruppen.set(k, [...(gruppen.get(k) ?? []), s]); }
   for (const [k, liste] of gruppen) {
     if (liste.length === 1) { fest.set(liste[0].id, k); continue; }
     for (const s of liste) {
       let n = 2;
-      while (n < s.nachname.length && liste.some((x) => x !== s && x.vorname === s.vorname && x.nachname.slice(0, n) === s.nachname.slice(0, n))) n++;
+      while (n < abk(s).length && liste.some((x) => x !== s && voll(x) === voll(s) && abk(x).slice(0, n) === abk(s).slice(0, n))) n++;
       const gleich = liste.filter((x) => x.vorname === s.vorname && x.nachname === s.nachname);
-      if (gleich.length < 2) { fest.set(s.id, `${s.vorname} ${s.nachname.slice(0, n)}${n < s.nachname.length ? '.' : ''}`); continue; }
+      if (gleich.length < 2) { fest.set(s.id, `${voll(s)} ${abk(s).slice(0, n)}${n < abk(s).length ? '.' : ''}`); continue; }
       const jahre = gleich.map((x) => x.geburt?.slice(0, 4) ?? '');
       const jahrHilft = jahre.every((j) => j) && new Set(jahre).size === jahre.length;
-      fest.set(s.id, `${kurzname(s)} ${jahrHilft ? `(${s.geburt.slice(2, 4)})` : `(${gleich.indexOf(s) + 1})`}`);
+      fest.set(s.id, `${kurzname(s, art)} ${jahrHilft ? `(${s.geburt.slice(2, 4)})` : `(${gleich.indexOf(s) + 1})`}`);
     }
   }
-  return (s: Schueler) => fest.get(s.id) ?? kurzname(s);
+  return (s: Schueler) => fest.get(s.id) ?? kurzname(s, art);
 }
 /** Volle Namen (Vor- und Nachname), bei ganz gleichem Namen mit Geburtsjahr bzw. laufender Nummer. Für die Stunde (28.11.). */
 export function namenIn(alle: Schueler[]): (s: Schueler) => string {

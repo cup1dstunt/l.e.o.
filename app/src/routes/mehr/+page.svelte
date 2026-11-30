@@ -60,6 +60,12 @@
         <button class="pille" aria-pressed={d.einstellungen.theme === w} onclick={() => { d.einstellungen.theme = w as 'system'; speichern(); }}>{t}</button>
       {/each}
     </div>
+    <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>
+    <div class="zeile">
+      {#each [['vorname', 'Vorname zuerst: Anna M.'], ['nachname', 'Nachname zuerst: Muster A.']] as [w, t]}
+        <button class="pille" aria-pressed={(d.einstellungen.kurzname ?? 'vorname') === w} onclick={() => { d.einstellungen.kurzname = w as 'vorname'; speichern(); }}>{t}</button>
+      {/each}
+    </div>
     <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Beim Abschließen der Stunde zeigen, wer noch keinen Smiley hat</label>
   </section>
 

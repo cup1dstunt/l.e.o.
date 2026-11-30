@@ -13,7 +13,7 @@
 
   let { kurs, anwesend, gewaehlt = $bindable() }: { kurs: Kurs; anwesend: Schueler[]; gewaehlt?: string } = $props();
   const d = app.d!;
-  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)))); // eindeutig bei gleichen Namen (B4)
+  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const person = (id: string) => d.schueler.find((s) => s.id === id);
   const kn = (id: string) => { const s = person(id); return s ? kurzname(s) : '?'; };
 

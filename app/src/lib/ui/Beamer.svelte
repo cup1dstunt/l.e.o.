@@ -11,7 +11,7 @@
     ziehen: () => string | undefined; neuBilden: () => void; schliessen: () => void;
   } = $props();
   const d = app.d!;
-  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)))); // eindeutig bei gleichen Namen (B4)
+  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
   let reiter = $state<'zufall' | 'gruppen' | 'timer' | 'klausur'>('zufall');
