@@ -2,7 +2,8 @@
 // Aufruf: npm test
 import { ausVorlage, setzen, feldUmschalten, aufstellungWechseln, rasterLage, gangUmschalten, kanteUmschalten, groesseAendern, layoutAnwenden,
   raumZuordnen, raumSpeichern, raumEntfernen, planFuer, alleSitzplaene, alsVorlage, ausEigener } from '../src/lib/sitzplan.ts';
-import type { Kurs, Sitzplan } from '../src/lib/typen.ts';
+import type { Kurs, Schueler, Sitzplan } from '../src/lib/typen.ts';
+import { kurznameIn } from '../src/lib/hilfen.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -128,6 +129,15 @@ gleich('andere Größe: alle ohne Platz', aufstellungWechseln(alt, ausVorlage('u
   const q: Sitzplan = ausVorlage('leer');
   setzen(q, 'z', 0);
   gleich('anderer Aufbau ohne Tisch', layoutAnwenden(q, { spalten: 8, reihen: 6, tische: Array(48).fill(false) }), 1);
+}
+
+// ---------- Abgekürzte Namen: Vor- oder Nachname zuerst (30.11.2026) ----------
+{
+  const sus = [['a', 'Anna', 'Muster'], ['b', 'Anton', 'Muster'], ['c', 'Ben', 'Beispiel'], ['d', 'Anna', 'Mahler']]
+    .map(([id, vorname, nachname]) => ({ id, vorname, nachname, geschlecht: 'd', geburt: '', mailDienst: '' }) as unknown as Schueler);
+  const v = kurznameIn(sus), n = kurznameIn(sus, 'nachname');
+  gleich('Vorname zuerst', sus.map(v), ['Anna Mu.', 'Anton M.', 'Ben B.', 'Anna Ma.']);
+  gleich('Nachname zuerst', sus.map(n), ['Muster Ann.', 'Muster Ant.', 'Beispiel B.', 'Mahler A.']);
 }
 
 console.log(`sitzplan: ${ok} ok, ${fehler} Fehler`);

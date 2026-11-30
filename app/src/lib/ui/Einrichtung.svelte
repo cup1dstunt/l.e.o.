@@ -91,6 +91,14 @@
 
     {:else}
       <h1 id="einr-titel">Gut zu wissen</h1>
+      <div class="namenwahl">
+        <p><b>Wie sollen Namen abgekürzt werden?</b> <span class="klein leise">Im Sitzplan und in kurzen Hinweisen. Später unter Mehr änderbar.</span></p>
+        <div class="zeile">
+          {#each [['vorname', 'Anna M.', 'Vorname zuerst'], ['nachname', 'Muster A.', 'Nachname zuerst']] as [w, bsp, t]}
+            <button class="pille" aria-pressed={(d.einstellungen.kurzname ?? 'vorname') === w} onclick={() => { d.einstellungen.kurzname = w as 'vorname'; speichern(); }}>{t}: {bsp}</button>
+          {/each}
+        </div>
+      </div>
       {#if weg}
         <ul class="tipps">{#each weg.tipps as t}<li>{t}</li>{/each}</ul>
       {/if}
@@ -103,6 +111,8 @@
 </div>
 
 <style>
+  .namenwahl { display: flex; flex-direction: column; gap: var(--leo-a2); }
+  .namenwahl p { margin: 0; }
   .flaeche { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
   .box { width: min(720px, 100%); display: flex; flex-direction: column; gap: var(--leo-a4); padding: var(--leo-a5) var(--leo-a6); }
   .kopf { display: flex; align-items: center; gap: var(--leo-a3); }

@@ -67,7 +67,7 @@
     zeige(`Sitzordnung für ${name} entfernt`, zurueck);
   }
   const liste = $derived(schuelerVon(d, kurs));
-  const kurzname = $derived(kurznameIn(liste)); // eindeutig bei gleichen Namen (B4)
+  const kurzname = $derived(kurznameIn(liste, d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const platzVon = (sid: string) => Object.entries(sp.belegung).find(([, v]) => v === sid)?.[0];
   const ohnePlatz = $derived(liste.filter((s) => platzVon(s.id) === undefined));
   let gewaehlt = $state<string | null>(null); // Schüler-ID zum Setzen per Antippen
@@ -348,6 +348,9 @@
   .vname { width: 160px; min-height: 36px; }
   .mini { width: 32px; height: 32px; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-s); margin: 0 4px; }
   .bereich { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
+  /* Raumplan bleibt stehen, nur die Liste „Ohne Platz“ scrollt (30.11.2026) */
+  .raumplan { position: sticky; top: 12px; }
+  aside { position: sticky; top: 12px; max-height: calc(100dvh - 24px - var(--unten, 0px)); overflow-y: auto; overscroll-behavior: contain; }
   .tafel { text-align: center; border-top: 3px solid var(--leo-linie); margin: 16px 20% 12px; padding-top: 4px; }
   .sicht { margin: 0 0 12px; text-align: center; }
   .wisch { overflow-x: auto; }
@@ -386,5 +389,12 @@
   .namen { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .name { text-align: left; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 10px 12px; cursor: grab; }
   aside h2 { display: flex; gap: 8px; align-items: baseline; }
-  @media (max-width: 900px) { .bereich { grid-template-columns: 1fr; } .seite { padding: 12px; } .zelle { font-size: 11px; min-height: 48px; padding: 2px; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.2; } .raster { --fuge: 4px; --gang: 18px; } }
+  @media (max-width: 900px) {
+    .bereich { grid-template-columns: 1fr; }
+    .raumplan { top: 0; z-index: 5; max-height: 62dvh; overflow: auto; box-shadow: 0 6px 12px -8px rgb(0 0 0 / 0.25); }
+    aside { position: static; max-height: none; overflow: visible; }
+    aside .namen { flex-direction: row; flex-wrap: wrap; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }
+    aside .name { padding: 8px 10px; }
+  }
+  @media (max-width: 900px) { .seite { padding: 12px; } .zelle { font-size: 11px; min-height: 48px; padding: 2px; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.2; } .raster { --fuge: 4px; --gang: 18px; } }
 </style>
