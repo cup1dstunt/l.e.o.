@@ -1,19 +1,83 @@
-// Vorlagen für Tischaufstellungen (E86). Jede Vorlage ist ein Raster; Tische lassen sich danach einzeln ein- und ausschalten.
+// Vorlagen für Tischaufstellungen (E86). Seit E162 ist jedes Feld ein freier Platz: Es gibt keinen Zustand „leer“ mehr,
+// die Aufstellung entsteht aus Rastergröße und Gängen; Schüler werden nur noch hineingezogen.
 import type { Daten, EigeneVorlage, Kante, KantenArt, Kurs, Raum, RaumLayout, Sitzplan } from './typen.ts';
 
-export const VORLAGEN: { id: string; name: string; spalten: number; reihen: number; tisch: (s: number, r: number) => boolean }[] = [
-  { id: 'reihen', name: 'Reihen (2er-Tische)', spalten: 8, reihen: 5, tisch: (s) => s !== 2 && s !== 5 },
-  { id: 'u', name: 'U-Form', spalten: 9, reihen: 6, tisch: (s, r) => (r >= 1 && (s === 0 || s === 8)) || r === 5 },
-  { id: 'gruppen', name: 'Gruppentische (4er)', spalten: 8, reihen: 8, tisch: (s, r) => s % 3 !== 2 && r % 3 !== 2 },
-  { id: 'doppel-u', name: 'Doppel-U', spalten: 10, reihen: 7, tisch: (s, r) => ((s === 0 || s === 9) && r >= 1) || r === 6 || ((s === 3 || s === 6) && r >= 2 && r <= 4) || (r === 4 && s >= 3 && s <= 6) },
-  { id: 'leer', name: 'Eigene (leer)', spalten: 8, reihen: 6, tisch: () => false }
+export const VORLAGEN: { id: string; name: string; spalten: number; reihen: number; gangSpalten?: number[]; gangReihen?: number[] }[] = [
+  { id: 'reihen', name: 'Reihen (2er-Tische)', spalten: 6, reihen: 5, gangSpalten: [1, 3] },
+  { id: 'gruppen', name: 'Gruppentische (4er)', spalten: 6, reihen: 6, gangSpalten: [1, 3], gangReihen: [1, 3] },
+  { id: 'leer', name: 'Raster ohne Gänge', spalten: 6, reihen: 5 }
 ];
 
 export function ausVorlage(id: string): Sitzplan {
   const v = VORLAGEN.find((x) => x.id === id) ?? VORLAGEN[0];
-  const tische: boolean[] = [];
-  for (let r = 0; r < v.reihen; r++) for (let s = 0; s < v.spalten; s++) tische.push(v.tisch(s, r));
-  return { vorlage: v.id, spalten: v.spalten, reihen: v.reihen, tische, belegung: {} };
+  return {
+    vorlage: v.id, spalten: v.spalten, reihen: v.reihen, tische: Array(v.spalten * v.reihen).fill(true), belegung: {},
+    ...(v.gangSpalten ? { gangSpalten: [...v.gangSpalten] } : {}),
+    ...(v.gangReihen ? { gangReihen: [...v.gangReihen] } : {})
+  };
+}
+
+/**
+ * Raster neu zusammensetzen (E162): `sp` und `re` nennen für jede neue Spalte bzw. Reihe die alte Nummer (-1 = neu).
+ * Alle Felder sind danach freie Plätze, die Belegung wandert mit. Ein Gang bleibt zwischen zwei Spalten, wenn vorher
+ * zwischen ihnen einer lag; mit `luecke` wird auch eine herausgenommene Spalte oder Reihe zum Gang (Umstellung alter Pläne).
+ */
+function umbauen<T extends RaumLayout & { belegung?: Record<number, string> }>(p: T, sp: number[], re: number[], luecke = false): T {
+  const gaenge = (alt: number[] | undefined, neu: number[]) => {
+    const g = new Set(alt ?? []);
+    const out: number[] = [];
+    for (let k = 0; k < neu.length - 1; k++) {
+      const a = neu[k], b = neu[k + 1];
+      if (a < 0 || b < 0) continue;
+      let an = luecke && b > a + 1;
+      for (let x = a; x < b && !an; x++) if (g.has(x)) an = true;
+      if (an) out.push(k);
+    }
+    return out;
+  };
+  const gs = gaenge(p.gangSpalten, sp), gr = gaenge(p.gangReihen, re);
+  if (p.belegung) {
+    const belegung: Record<number, string> = {};
+    for (const [k, sid] of Object.entries(p.belegung)) {
+      const i = Number(k);
+      const s = sp.indexOf(i % p.spalten), r = re.indexOf(Math.floor(i / p.spalten));
+      if (s >= 0 && r >= 0) belegung[r * sp.length + s] = sid;
+    }
+    p.belegung = belegung;
+  }
+  p.spalten = sp.length;
+  p.reihen = re.length;
+  p.tische = Array(sp.length * re.length).fill(true);
+  if (gs.length) p.gangSpalten = gs; else delete p.gangSpalten;
+  if (gr.length) p.gangReihen = gr; else delete p.gangReihen;
+  return p;
+}
+
+const folge = (n: number) => Array.from({ length: n }, (_, i) => i);
+const besetzt = (p: RaumLayout & { belegung?: Record<number, string> }, art: 'spalte' | 'reihe', x: number) =>
+  Object.keys(p.belegung ?? {}).some((k) => (art === 'spalte' ? Number(k) % p.spalten : Math.floor(Number(k) / p.spalten)) === x);
+
+/**
+ * Alte Pläne umstellen (E162): Spalten und Reihen ganz ohne Tisch waren Gänge und werden zu Gängen, alle übrigen
+ * Felder freie Plätze. Niemand verliert seinen Platz. Schon umgestellte Pläne bleiben unverändert.
+ */
+export function nurFreiePlaetze<T extends RaumLayout & { belegung?: Record<number, string> }>(p: T): T {
+  if (p.tische.length === p.spalten * p.reihen && p.tische.every(Boolean)) return p;
+  const tisch = (s: number, r: number) => !!p.tische[r * p.spalten + s] || p.belegung?.[r * p.spalten + s] !== undefined;
+  const sp = folge(p.spalten).filter((s) => folge(p.reihen).some((r) => tisch(s, r)));
+  const re = folge(p.reihen).filter((r) => folge(p.spalten).some((s) => tisch(s, r)));
+  if (sp.length < 2 || re.length < 2) return umbauen(p, folge(p.spalten), folge(p.reihen));
+  return umbauen(p, sp, re, true);
+}
+
+/** Alle Sitzpläne, Räume und eigenen Vorlagen umstellen (beim Laden, E162). */
+export function alleUmstellen(d: Pick<Daten, 'einstellungen' | 'kurse'>) {
+  for (const k of d.kurse) for (const p of alleSitzplaene(k)) {
+    nurFreiePlaetze(p);
+    if (p.vorlage === 'u' || p.vorlage === 'doppel-u') p.vorlage = 'leer';
+  }
+  for (const r of d.einstellungen.raeume ?? []) nurFreiePlaetze(r);
+  for (const v of d.einstellungen.eigeneVorlagen ?? []) nurFreiePlaetze(v);
 }
 
 /** Nur der Raumaufbau, als Kopie (Tische, Gänge, Fenster, Tür). */
@@ -60,12 +124,6 @@ export function setzen(plan: Sitzplan, sid: string, ziel: number) {
   plan.belegung[ziel] = sid;
 }
 
-/** Leeres Feld antippen: wird ein freier Platz. Freien Platz antippen: wieder leer. Besetzte Plätze bleiben. */
-export function feldUmschalten(plan: Sitzplan, i: number) {
-  if (plan.belegung[i]) return;
-  plan.tische[i] = !plan.tische[i];
-}
-
 /**
  * Raumaufbau auf einen Sitzplan übertragen (andere Größe, andere Tische). Wer auf einem Feld sitzt, das an derselben
  * Stelle (Reihe, Spalte) weiter ein Tisch ist, bleibt sitzen. Gibt zurück, wie viele dadurch keinen Platz mehr haben.
@@ -87,17 +145,37 @@ export function layoutAnwenden(plan: Sitzplan, l: RaumLayout): number {
   return weg;
 }
 
-/** Raster vergrößern oder verkleinern (oben und rechts in Rasterzählung). Tische, Gänge und Fenster bleiben, wo sie waren. */
-export function groesseAendern(plan: Sitzplan, spalten: number, reihen: number): number {
-  const sp = Math.max(2, Math.min(14, spalten)), re = Math.max(2, Math.min(12, reihen));
-  const tische: boolean[] = [];
-  for (let r = 0; r < re; r++) for (let s = 0; s < sp; s++) tische.push(r < plan.reihen && s < plan.spalten ? plan.tische[r * plan.spalten + s] : false);
-  return layoutAnwenden(plan, {
-    spalten: sp, reihen: re, tische,
-    gangSpalten: (plan.gangSpalten ?? []).filter((g) => g < sp - 1),
-    gangReihen: (plan.gangReihen ?? []).filter((g) => g < re - 1),
-    kanten: plan.kanten
-  });
+export const GRENZE = { spalte: [2, 14], reihe: [2, 12] } as const;
+
+/**
+ * Welche Spalte bzw. Reihe beim Verkleinern wegfällt (E162): nur eine, in der in keinem der Pläne jemand sitzt,
+ * zuerst hinten bzw. am Rand mit der höchsten Nummer. -1 = keine frei (dann wird nicht verkleinert).
+ */
+export function wegfallend(plaene: Sitzplan[], art: 'spalte' | 'reihe'): number {
+  const p = plaene[0];
+  for (let x = (art === 'spalte' ? p.spalten : p.reihen) - 1; x >= 0; x--) if (!plaene.some((q) => besetzt(q, art, x))) return x;
+  return -1;
+}
+
+/**
+ * Raster um eine Spalte oder Reihe größer oder kleiner machen, für alle Pläne mit diesem Aufbau (derselbe Raum).
+ * Größer: neue Spalte bzw. Reihe hinten, lauter freie Plätze. Kleiner: nur eine Spalte bzw. Reihe ohne Schüler fällt
+ * weg (siehe `wegfallend`); sitzt überall jemand, bleibt alles, wie es ist. Niemand verliert dabei seinen Platz.
+ */
+export function rasterAendern(plaene: Sitzplan[], art: 'spalte' | 'reihe', schritt: 1 | -1): 'ok' | 'grenze' | 'besetzt' {
+  const p = plaene[0];
+  const n = art === 'spalte' ? p.spalten : p.reihen;
+  const [min, max] = GRENZE[art];
+  if (n + schritt < min || n + schritt > max) return 'grenze';
+  let neu: number[];
+  if (schritt > 0) neu = [...folge(n), -1];
+  else {
+    const x = wegfallend(plaene, art);
+    if (x < 0) return 'besetzt';
+    neu = folge(n).filter((i) => i !== x);
+  }
+  for (const q of plaene) art === 'spalte' ? umbauen(q, neu, folge(q.reihen)) : umbauen(q, folge(q.spalten), neu);
+  return 'ok';
 }
 
 /** Gang zwischen zwei Spalten oder Reihen an- und ausschalten (ein Tipp, E146). */
@@ -229,14 +307,12 @@ export function rasterLage(plan: RaumLayout, opt: { min?: number; leer?: string;
   };
 }
 
-/** Neue Tischaufstellung übernehmen. Wer auf einem Feld sitzt, das auch in der neuen Aufstellung ein Tisch ist,
- *  bleibt sitzen; alle anderen kommen nach „Ohne Platz“. Es wird niemand automatisch verteilt. */
+/** Neue Tischaufstellung übernehmen. Wer auf einem Feld sitzt, das es an derselben Stelle (Reihe, Spalte) auch in der
+ *  neuen Aufstellung gibt, bleibt sitzen; alle anderen kommen nach „Ohne Platz“. Es wird niemand automatisch verteilt. */
 export function aufstellungWechseln(alt: Sitzplan, neu: Sitzplan): Sitzplan {
-  const belegung: Record<number, string> = {};
-  if (alt.spalten === neu.spalten && alt.reihen === neu.reihen) {
-    for (const [i, sid] of Object.entries(alt.belegung)) if (neu.tische[Number(i)]) belegung[Number(i)] = sid;
-  }
-  return { ...neu, belegung, ...(alt.raum ? { raum: alt.raum } : {}) };
+  const plan: Sitzplan = { ...neu, belegung: { ...alt.belegung }, spalten: alt.spalten, reihen: alt.reihen, ...(alt.raum ? { raum: alt.raum } : {}) };
+  layoutAnwenden(plan, neu);
+  return plan;
 }
 
 /** Reihenfolge der Plätze in Lehrersicht (E91): um 180° gedreht, vorne ist unten, links und rechts aus Sicht der Lehrkraft. */

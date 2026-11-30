@@ -9,7 +9,7 @@ import type { Tresor, Datenschluessel, GeheimSatz, GeheimText } from './tresor.t
 import type { Daten, Kurs, Material } from './typen.ts';
 import { MAX_DATEI, dateienInBenutzung, zeigbar } from './material.ts';
 import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
-import { ausVorlage } from './sitzplan.ts';
+import { ausVorlage, alleUmstellen } from './sitzplan.ts';
 import { rasterTexteUmstellen } from './raster.ts';
 import { bausteineUmstellen } from './bausteine.ts';
 import * as sich from './sicherung.ts';
@@ -28,6 +28,7 @@ function migrieren(d: Daten): Daten {
   rasterTexteUmstellen(d.einstellungen.raster); // Kopien alter Vorlagen: Lehrkrafttext ohne Ich-Form (E127)
   bausteineUmstellen(d.einstellungen.bausteine); // „macht in der Gruppe kaum mit“ → „lenkt andere ab“ (E152)
   for (const k of d.kurse) kursMigrieren(k);
+  alleUmstellen(d); // Sitzpläne: jedes Feld ein freier Platz, Leerspalten werden Gänge (E162)
   return d;
 }
 function kursMigrieren(k: Kurs) {
