@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { taetigkeitName, methodeName } from '$lib/planungshilfe';
   import { istAn } from '$lib/module';
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId, materialOeffnen } from '$lib/speicher.svelte';
@@ -378,7 +379,7 @@
         {/if}
       </div>
     {:else if block && reiheText(block)}
-      <div class="stehen geplant"><b>Heute geplant</b> <span class="leise klein">{reiheText(block)}</span>{#if lernstoff?.text}<p>{lernstoff.text}</p>{/if}</div>
+      <div class="stehen geplant"><b>Heute geplant</b> <span class="leise klein">{reiheText(block)}</span>{#if lernstoff?.text}<p>{lernstoff.text}</p>{/if}{#if lernstoff?.methoden?.length || lernstoff?.taetigkeiten?.length}<p class="klein leise">{[...(lernstoff.taetigkeiten ?? []).map(taetigkeitName), ...(lernstoff.methoden ?? []).map(methodeName)].join(' · ')}</p>{/if}</div>
     {/if}
 
     {#if sitzModus === 'hausaufgaben'}

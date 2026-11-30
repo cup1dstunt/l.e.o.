@@ -120,6 +120,8 @@ export interface Lernstoff {
   text: string; // Thema / Stoff
   hausaufgabe: string;
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
+  taetigkeiten?: string[]; // Tätigkeitsbereiche der kognitiven Landkarte (P20, E160), ids aus planungshilfe.ts
+  methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
 }
 
 /** Merker für die nächste Stunde einer Klasse (Modul „Wo wir stehengeblieben sind“, V18). */
