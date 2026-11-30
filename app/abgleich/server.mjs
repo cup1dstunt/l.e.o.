@@ -254,15 +254,26 @@ export async function selbstAufraeumen(jetzt = heute()) {
   }
   return n;
 }
-function bogenOk(b) {
-  if (!b || typeof b !== 'object' || !istText(b.titel, 120) || !istDatum(b.frist) || !Array.isArray(b.kriterien)) return false;
-  if (b.kriterien.length < 1 || b.kriterien.length > 8) return false;
-  if (!b.kriterien.every((k) => k && istText(k.id, 60) && istText(k.name, 80) && Array.isArray(k.stufen) && k.stufen.length === 4 && k.stufen.every((t) => istText(t, 300)))) return false;
-  const s = b.schluessel;
+function schluesselOk(s) {
   return !!s && s.kty === 'EC' && s.crv === 'P-256' && istText(s.x, 100) && istText(s.y, 100) && !('d' in s);
 }
+/** Kann-Liste (P19, E161): Punkte mit Level und Bereich, offene Schlussfragen. Gleicher Weg wie der Bogen. */
+function kannBogenOk(b) {
+  if (!Array.isArray(b.punkte) || b.punkte.length < 1 || b.punkte.length > 30) return false;
+  if (!b.punkte.every((p) => p && istText(p.id, 60) && istText(p.text, 240) && [1, 2, 3].includes(p.level) && ['fach', 'ueber'].includes(p.bereich))) return false;
+  if (!Array.isArray(b.fragen) || b.fragen.length > 5 || !b.fragen.every((f) => istText(f, 200))) return false;
+  return schluesselOk(b.schluessel);
+}
+function bogenOk(b) {
+  if (!b || typeof b !== 'object' || !istText(b.titel, 120) || !istDatum(b.frist)) return false;
+  if (b.art === 'kann') return kannBogenOk(b);
+  if (b.art !== undefined || !Array.isArray(b.kriterien)) return false;
+  if (b.kriterien.length < 1 || b.kriterien.length > 8) return false;
+  if (!b.kriterien.every((k) => k && istText(k.id, 60) && istText(k.name, 80) && Array.isArray(k.stufen) && k.stufen.length === 4 && k.stufen.every((t) => istText(t, 300)))) return false;
+  return schluesselOk(b.schluessel);
+}
 function geheimOk(a) {
-  return a && typeof a === 'object' && istText(a.iv, 40) && istText(a.geheim, 8000) && a.epk && a.epk.kty === 'EC' && a.epk.crv === 'P-256' && istText(a.epk.x, 100) && istText(a.epk.y, 100) && !('d' in a.epk);
+  return a && typeof a === 'object' && istText(a.iv, 40) && istText(a.geheim, 24000) && a.epk && a.epk.kty === 'EC' && a.epk.crv === 'P-256' && istText(a.epk.x, 100) && istText(a.epk.y, 100) && !('d' in a.epk);
 }
 async function rundeVomKonto(req, id) {
   const { k } = await ausToken(req);

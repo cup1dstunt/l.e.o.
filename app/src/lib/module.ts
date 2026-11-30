@@ -5,7 +5,7 @@ import type { Einstellungen } from './typen.ts';
 
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
-  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'sitzplan', 'zufall', 'gruppenarbeit',
+  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'kannliste', 'sitzplan', 'zufall', 'gruppenarbeit',
   'anwesenheit', 'nachschreiben', 'klausur', 'gespraech', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
@@ -58,6 +58,8 @@ export const MODULE: Modul[] = [
     braucht: ['stunde'] },
   { id: 'selbst', name: 'Selbsteinschätzung', text: 'Schüler schätzen sich per Link ein, du siehst das Selbstbild neben deinem Raster. Braucht den eigenen Server.', bereich: 'unterricht', standard: true,
     braucht: ['muendlich'] },
+  { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
+    pfade: ['/kannliste/'] },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Beamer-Ansicht.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
   { id: 'gruppenarbeit', name: 'Gruppenarbeit', text: 'Projekte über mehrere Stunden mit Projektraster, Note fürs Notenbuch, Rückmeldung per Mail.', bereich: 'unterricht', standard: true,

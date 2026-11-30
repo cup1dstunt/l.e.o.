@@ -49,6 +49,14 @@
   .stand { font-size: 13px; color: var(--leo-leise); white-space: nowrap; }
   .fehler { background: var(--leo-warnung-hell); color: var(--leo-warnung); border-color: transparent; }
   .fertig { text-align: center; padding: 32px 16px; }
+  .kann { padding: 10px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .kann:first-of-type { border-top: 0; }
+  .kann p { margin: 0 0 8px; }
+  .lv { display: inline-block; min-width: 30px; text-align: center; font-size: 12px; font-weight: 700; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: 999px; padding: 1px 6px; margin-right: 4px; }
+  .drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .drei button { font: inherit; font-size: 14px; color: inherit; background: var(--leo-taste); border: 1px solid var(--leo-linie); border-radius: 10px; min-height: 44px; padding: 4px; cursor: pointer; }
+  .drei button[aria-pressed="true"] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
+  .drei button:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
   .fertig .haken { font-size: 44px; color: var(--leo-akzent); line-height: 1; }
 </style>
 </head>
@@ -92,6 +100,7 @@
     if (bogen.abgegeben) return meldung('Schon abgegeben', 'Du hast diese Selbsteinschätzung schon abgeschickt. Ändern geht nicht mehr.', 'hinweis');
     if (bogen.abgelaufen) return meldung('Frist abgelaufen', `Die Selbsteinschätzung ging bis ${fristLang(bogen.frist)}. Sprich bitte deine Lehrkraft an.`);
     const hash = await linkHash(token);
+    if (bogen.art === 'kann') return kannListe(bogen, hash);
     const wahl = {};
     const n = bogen.kriterien.length;
     const knopf = $(`<button class="los" disabled>Abschicken</button>`);
@@ -131,6 +140,61 @@
       knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
       try {
         const antwort = await verschluesseln(bogen.schluessel, hash, { stufen: wahl, kommentar: kommentar.value.trim().slice(0, 500) });
+        await rufen('abgeben', { t: token, antwort });
+        fertig();
+      } catch (e) {
+        if (e.status === 409) return meldung('Schon abgegeben', e.message, 'hinweis');
+        knopf.textContent = 'Noch einmal versuchen'; knopf.disabled = false;
+        fuss.before($(`<section class="karte fehler klein">${esc(e.message)}</section>`));
+      }
+    };
+  }
+  // Kann-Liste (P19, E161): je Punkt vollständig / teilweise / noch nicht, dann offene Fragen. Keine Note.
+  function kannListe(bogen, hash) {
+    document.title = 'Kann-Liste · L.E.O.';
+    const marke = () => $(`<p class="marke">L.E.O. · Kann-Liste</p>`);
+    const LV = ['', 'I', 'II', 'III'];
+    const wahl = {};
+    const n = bogen.punkte.length;
+    const knopf = $(`<button class="los" disabled>Abschicken</button>`);
+    const stand = $(`<span class="stand">0 von ${n}</span>`);
+    const neu = () => { const k = Object.keys(wahl).length; stand.textContent = `${k} von ${n}`; knopf.disabled = k < n; };
+    const teile = [
+      marke(),
+      $(`<h1>${esc(bogen.titel)}</h1>`),
+      $(`<p class="leise klein" style="margin:0">Bis ${esc(fristLang(bogen.frist))}</p>`),
+      $(`<section class="karte hinweis klein">Geh jeden Punkt durch: Kannst du das <b>vollständig</b>, <b>teilweise</b> oder <b>noch nicht</b>? Das ist <b>keine Note</b>. Es zeigt dir, was du noch üben solltest, und deiner Lehrkraft, wo die Klasse steht. Level I = Grundlagen, II = Anwenden, III = Weiterdenken.</section>`)
+    ];
+    for (const [bereich, name] of [['fach', 'Fachlich'], ['ueber', 'Überfachlich']]) {
+      const ps = bogen.punkte.filter((p) => p.bereich === bereich);
+      if (!ps.length) continue;
+      const karte = $(`<section class="karte"><h2>${name}<span class="nr">${ps.length} ${ps.length === 1 ? "Punkt" : "Punkte"}</span></h2></section>`);
+      for (const p of ps) {
+        const z = $(`<div class="kann"><p><span class="lv">${LV[p.level]}</span> ${esc(p.text)}</p><div class="drei" role="group" aria-label="${esc(p.text)}"></div></div>`);
+        const box = z.querySelector('.drei');
+        for (const [w, t] of [[3, 'vollständig'], [2, 'teilweise'], [1, 'noch nicht']]) {
+          const b = $(`<button type="button" aria-pressed="false">${t}</button>`);
+          b.onclick = () => { wahl[p.id] = w; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); neu(); };
+          box.append(b);
+        }
+        karte.append(z);
+      }
+      teile.push(karte);
+    }
+    const felder = (bogen.fragen ?? []).map((f) => $(`<textarea maxlength="600" placeholder="freiwillig"></textarea>`));
+    if (felder.length) {
+      const kk = $(`<section class="karte"><h2>Zum Schluss<span class="nr">freiwillig</span></h2></section>`);
+      bogen.fragen.forEach((f, i) => { kk.append($(`<p class="klein" style="margin:10px 0 4px"><b>${esc(f)}</b></p>`), felder[i]); });
+      teile.push(kk);
+    }
+    const fuss = $(`<div class="fuss"></div>`);
+    fuss.append(knopf, stand);
+    teile.push(fuss);
+    seite.replaceChildren(...teile);
+    knopf.onclick = async () => {
+      knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
+      try {
+        const antwort = await verschluesseln(bogen.schluessel, hash, { kann: wahl, fragen: felder.map((f) => f.value.trim().slice(0, 600)) });
         await rufen('abgeben', { t: token, antwort });
         fertig();
       } catch (e) {

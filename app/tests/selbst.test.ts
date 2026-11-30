@@ -121,6 +121,27 @@ try {
   gleich('Aufräumen löscht alte Runden (Frist + 60 Tage)', await selbstAufraeumen(), 1);
   gleich('aktuelle Runde bleibt', readdirSync(path.join(ordner, 'selbst')).length, 1);
 
+  // Kann-Liste (P19, E161): gleicher Weg, Bogen mit Art „kann“
+  {
+    const { kannBogen, kannAntwortSaeubern } = await import('../src/lib/kannliste.ts');
+    const kl: any = { id: 'kl', titel: 'Unit 7', punkte: [{ id: 'p1', text: 'Ich kann Vokabeln zu Umwelt nutzen', level: 1, bereich: 'fach' }, { id: 'p2', text: 'Ich kann im Team Aufgaben verteilen', level: 2, bereich: 'ueber' }], fragen: ['Mein größter Lernerfolg war …'] };
+    const kb = kannBogen({ fach: 'Englisch', klasse: 'FOS-X' }, kl, zukunft, paar.oeffentlich);
+    const id3 = neueRundenId();
+    const t3 = neuerToken(id3);
+    const h3 = await linkHash(t3);
+    gleich('Kann-Bogen ohne Punkte abgelehnt', await status(() => rufen('selbst/runde', { basis: b, token: lk, body: { id: id3, bogen: { ...kb, punkte: [] }, links: [h3] } })), 400);
+    gleich('Kann-Bogen mit Level 4 abgelehnt', await status(() => rufen('selbst/runde', { basis: b, token: lk, body: { id: id3, bogen: { ...kb, punkte: [{ ...kb.punkte[0], level: 4 }] }, links: [h3] } })), 400);
+    gleich('Kann-Bogen anlegen', await status(() => rufen('selbst/runde', { basis: b, token: lk, body: { id: id3, bogen: kb, links: [h3] } })), 200);
+    const g3 = await rufen<any>('selbst/bogen', { basis: b, body: { t: t3 } });
+    gleich('Schüler sieht Kann-Liste', [g3.art, g3.punkte.length, g3.fragen], ['kann', 2, ['Mein größter Lernerfolg war …']]);
+    const a3 = await verschluesseln(g3.schluessel, await linkHashSchueler(t3), { kann: { p1: 3, p2: 1 }, fragen: ['Vokabeln sitzen'] });
+    gleich('Kann-Liste abgeben', await status(() => rufen('selbst/abgeben', { basis: b, body: { t: t3, antwort: a3 } })), 200);
+    const x3 = (await rufen<any>('selbst/antworten', { basis: b, token: lk, body: { id: id3 } })).antworten[h3];
+    const roh = await antwortLesen(paar.privat, x3.antwort, h3);
+    gleich('Lehrkraft liest die Kann-Antwort', kannAntwortSaeubern(roh as any, ['p1', 'p2'], 1, 'z'), { kann: { p1: 3, p2: 1 }, fragen: ['Vokabeln sitzen'], zeit: 'z' });
+    await rufen('selbst/beenden', { basis: b, token: lk, body: { id: id3 } });
+  }
+
   // Beenden
   gleich('fremdes Konto darf nicht beenden', await status(() => rufen('selbst/beenden', { basis: b, token: andere, body: { id } })), 403);
   await rufen('selbst/beenden', { basis: b, token: lk, body: { id } });

@@ -86,6 +86,7 @@ export interface Kurs {
   muendlich?: MuendlichEinstellung; // Raster und Schwelle für die mündlichen Leistungen (FB7, E110)
   einschaetzungen?: Record<string, RasterEinschaetzung>; // Schlüssel `${monat}:${schuelerId}`
   selbst?: Record<string, SelbstRunde>; // Selbsteinschätzung per Link (FB7b, E116), Schlüssel = Monat
+  kannListen?: KannListe[]; // Kann-Listen je Reihe oder Klausur (P19, E161), neueste zuerst
   vertretungen?: Record<string, { id: string; schluessel: string; basis: string; erstellt: string }>; // Vertretungslinks (P13, E158), Schlüssel = Datum
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
@@ -227,6 +228,33 @@ export interface MuendlichEinstellung {
 /** Eine Runde Selbsteinschätzung (FB7b, E116): ein Monat, ein Raster, ein Einmal-Link je Schüler.
  *  Auf dem Server liegen nur Bogen (Kriterien ohne Namen), Hashes der Links und verschlüsselte Antworten.
  *  Wer zu welchem Link gehört und der Schlüssel zum Lesen stehen nur hier. */
+/** Kann-Liste (P19, E161): „Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich ein, nicht benotet. */
+export interface KannListe {
+  id: string;
+  titel: string;
+  reiheId?: string; // gehört zu einer Unterrichtsreihe
+  leistungId?: string; // oder bereitet eine Klausur vor
+  punkte: KannPunkt[];
+  fragen: string[]; // Schlussfragen (offen), z. B. „Mein größter Lernerfolg …“
+  runde?: KannRunde; // per Link verschickt
+  erstellt: string;
+}
+export interface KannPunkt { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber' }
+/** Runde wie bei der Selbsteinschätzung: Server sieht nur Punkte ohne Namen, Hashes der Links, verschlüsselte Antworten. */
+export interface KannRunde {
+  id: string;
+  frist: string;
+  basis: string;
+  privat: JsonWebKey;
+  links: Record<string, SelbstLink>; // Schüler-id → Link
+  antworten: Record<string, KannAntwort>;
+  erstellt: string;
+  geholt?: string;
+  beendet?: string;
+}
+/** 3 = vollständig, 2 = teilweise, 1 = noch nicht. */
+export interface KannAntwort { kann: Record<string, 1 | 2 | 3>; fragen: string[]; zeit: string }
+
 export interface SelbstRunde {
   id: string; // Runde auf dem Server (Zufall, verrät nichts über die Klasse)
   monat: string;
