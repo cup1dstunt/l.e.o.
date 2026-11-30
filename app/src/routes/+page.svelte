@@ -5,7 +5,8 @@
   import { stundenHeute, datumKurz, datumWt, name, minuten, heuteISO } from '$lib/hilfen';
   import { nachschreibLage, terminSicht } from '$lib/nachschreiben';
   import { sitzung } from '$lib/sitzung.svelte';
-  import { zellSchluessel, rechne, warnungen } from '$lib/rechnen';
+  import { zellSchluessel } from '$lib/rechnen';
+  import { hinweise, brauchtAufmerksamkeit, schwellenVon } from '$lib/auswertung';
   import Zeitbalken from '$lib/ui/Zeitbalken.svelte';
   import { onMount } from 'svelte';
   import { naechsterBlock, reiheText } from '$lib/semester';
@@ -19,6 +20,7 @@
   import { letzteStunde, seitText, faelligeMerker, ohneStand, standSetzen, vorschlaege } from '$lib/stand';
   import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
   import { kurznameIn } from '$lib/hilfen';
+  import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
 
   const d = app.d!;
   let jetzt = $state(new Date());
@@ -36,16 +38,29 @@
     speichern();
     goto(`/stunde/${id}?test=${Date.now()}`);
   }
-  // Frühwarnliste (I37): unter der Grenze oder auf der Kippe, über alle Kurse; Testklassen nur, solange es keine echten gibt (E126)
+  const hISO = heuteISO();
+  // Frühwarnliste (I37): unter der Grenze oder auf der Kippe, über alle Kurse; Testklassen nur, solange es keine echten gibt (E126).
+  // Dazu „braucht Aufmerksamkeit“ (F6, E163): Note fällt und zuletzt öfter gefehlt, steht oben.
+  const schw = $derived(schwellenVon(d.einstellungen));
   const frueh = $derived(
-    (d.kurse.some((k) => !istTestKurs(k) && !k.archiviert) ? d.kurse.filter((k) => !istTestKurs(k) && !k.archiviert) : d.kurse.filter((k) => !k.archiviert)).flatMap((k) => k.schueler.map((sid) => {
-      const w = warnungen(k, rechne(k, sid)).filter((x) => x.art !== 'wenig' && x.art !== 'ohneKlausur');
-      const s = d.schueler.find((x) => x.id === sid)!;
-      return w.length ? { s, k, w } : null;
-    })).filter((x) => x !== null)
+    (d.kurse.some((k) => !istTestKurs(k) && !k.archiviert) ? d.kurse.filter((k) => !istTestKurs(k) && !k.archiviert) : d.kurse.filter((k) => !k.archiviert)).flatMap((k) => {
+      const h = hinweise(d, k, k.schueler, hISO, schw);
+      const auf = brauchtAufmerksamkeit(h);
+      return k.schueler.map((sid) => {
+        const a = auf.find((x) => x.sid === sid);
+        const w = h.filter((x) => x.sid === sid && (x.art === 'unter' || x.art === 'kippe'));
+        const s = d.schueler.find((x) => x.id === sid);
+        if (!s || (!a && !w.length)) return null;
+        const texte = a ? [...a.note.map((x) => x.text), a.fehlt.text] : w.map((x) => x.text.replace('Gesamtnote ', ''));
+        return { s, k, aufmerksam: !!a, rot: !!a || w.some((x) => x.art === 'unter'), texte };
+      });
+    }).filter((x) => x !== null).sort((a, b) => Number(b.aufmerksam) - Number(a.aufmerksam))
   );
 
-  const hISO = heuteISO();
+  // Wochenrückblick (PB11, E163): Freitag bis Sonntag als Kachel, sonst über „Woche“ oben
+  const woche = $derived(rueckblickZeit(jetzt) ? wochenRueckblick(d, hISO) : null);
+  const wocheOhne = $derived(woche ? woche.klassen.reduce((a, k) => a + k.ohneMuendlich.length, 0) : 0);
+  const wocheLuecken = $derived(woche ? woche.klassen.reduce((a, k) => a + k.leistungen.filter((l) => l.fehlen).length, 0) : 0);
   const heuteMitarbeit = $derived(d.mitarbeit.filter((e) => e.zeit.slice(0, 10) === hISO).length);
   const heuteFehlt = $derived(d.fehlzeiten.filter((f) => f.datum === hISO).length);
   const heuteZuSpaet = $derived(d.verspaetungen.filter((v) => v.datum === hISO).length);
@@ -157,6 +172,7 @@
 <Seitenkopf titel="Heute" info="{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}">
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
+  <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Woche</a>
   <button class="pille" onclick={() => (sitzung.suche = true)}>Suchen <b>Strg K</b></button>
   <button class="pille" onclick={abmelden}>{abmeldeText()}</button>
   {/snippet}
@@ -306,6 +322,17 @@
       </div>
     </section>
 
+    {#if woche}
+    <section class="karte">
+      <a class="titelzeile" href="/woche"><h2 class="raum">Diese Woche</h2><span class="klein">Rückblick ›</span></a>
+      <div class="zahlen">
+        {#if an('muendlich')}<a href="/woche"><b class="zahl">{woche.muendlich}</b><span class="klein leise">mündliche Bewertungen</span></a>{/if}
+        {#if an('muendlich')}<a href="/woche"><b class="zahl" class:gold={wocheOhne > 0}>{wocheOhne}</b><span class="klein leise">ohne mündlichen Eintrag</span></a>{/if}
+        <a href="/woche"><b class="zahl" class:gold={wocheLuecken > 0}>{wocheLuecken}</b><span class="klein leise">Notenspalten mit Lücken</span></a>
+      </div>
+    </section>
+    {/if}
+
     {#if an('nachschreiben')}
     <section class="karte">
       <a class="titelzeile" href="/nachschreiben"><h2 class="raum">Nachschreiben</h2><span class="klein">öffnen ›</span></a>
@@ -334,10 +361,15 @@
       <h2>Frühwarnung</h2>
       {#if frueh.length === 0}<p class="leise">Niemand unter der Grenze oder auf der Kippe.</p>{/if}
       <ul class="liste">
-        {#each frueh as f}
-          <li><a href="/schueler/{f.s.id}?kurs={f.k.id}">{name(f.s)}</a><span class="klein {f.w[0].art === 'unter' ? 'rot' : 'gold'}">{f.w.map((x) => x.text).join(', ')}</span><span class="klein leise mini2">{f.k.klasse}</span></li>
+        {#each frueh as f (f.k.id + f.s.id)}
+          <li class:auf={f.aufmerksam}>
+            <span class="raum"><a href="/schueler/{f.s.id}?kurs={f.k.id}">{name(f.s)}</a>{#if f.aufmerksam} <span class="marke-auf">braucht Aufmerksamkeit</span>{/if}
+              <span class="klein block {f.rot ? 'rot' : 'gold'}">{f.texte.join(' · ')}</span></span>
+            <span class="klein leise mini2">{f.k.klasse}</span>
+          </li>
         {/each}
       </ul>
+      {#if frueh.some((f) => f.aufmerksam)}<p class="klein leise">Braucht Aufmerksamkeit: Die Note fällt oder liegt an der Grenze, und in den letzten vier Wochen hat sie oder er deutlich öfter gefehlt als davor.</p>{/if}
     </section>
 
     {#if kalenderAn}
@@ -401,6 +433,8 @@
   .rot { color: var(--leo-warnung); font-weight: 600; }
   .gold { color: #8a6200; font-weight: 600; }
   .mini2 { margin-left: auto; }
+  .block { display: block; font-weight: 500; }
+  .marke-auf { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); white-space: nowrap; }
   @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } .laeuft { grid-row: auto; } .seite { padding: 16px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; }
   .weiter h2 { margin-bottom: 10px; }

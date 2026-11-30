@@ -226,7 +226,10 @@ export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetz
   const kurs = d.kurse.find((k) => k.id === kursId)!;
   // Nur das laufende Halbjahr: Eigene Einträge aus dem 1. Halbjahr gehören nicht in die Quote des 2. (E129).
   // WebUntis liefert das ganze Schuljahr, deshalb hier auf das Halbjahr beschränken (E143).
-  const r = raum ?? laufenderRaum(d, kurs, jetzt);
+  const r0 = raum ?? laufenderRaum(d, kurs, jetzt);
+  // Später eingetreten oder gewechselt (F14, E163): Nenner und Fehlzeiten erst ab dem ersten Tag in der Klasse
+  const ein = kurs.eintritt?.[schuelerId];
+  const r = ein && ein > r0.von && ein <= r0.bis ? { ...r0, von: ein } : r0;
   const hjVon = r.von, hjBis = r.bis;
   const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId && f.datum >= hjVon && f.datum <= hjBis);
   // Hat WebUntis für den Tag einen Eintrag, gilt dieser; die eigene Erfassung zählt dann nicht doppelt
@@ -247,7 +250,9 @@ export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetz
     basis,
     spielraum: erlaubt === undefined ? undefined : erlaubt - stunden,
     /** Quote am Ende des Zeitraums, wenn ab jetzt nichts mehr fehlt (untere Grenze) */
-    quoteEnde: basis.geplant ? stunden / basis.geplant : undefined
+    quoteEnde: basis.geplant ? stunden / basis.geplant : undefined,
+    /** Ab diesem Tag zählt die Quote, wenn der Schüler später dazugekommen ist */
+    ab: r !== r0 ? r.von : undefined
   };
 }
 
@@ -267,7 +272,8 @@ export function zeitraumText(d: Daten, b: Stundenbasis) {
 /** Rechenweg unter der Quote: Zeitraum, gehaltene von geplanten Stunden, Spielraum bis 30 % (E129). */
 export function basisText(d: Daten, fz: ReturnType<typeof fehlzeitenVon>) {
   const b = fz.basis;
-  const teile = [zeitraumText(d, b), b.geplant ? `${b.gehalten} von ${b.geplant} geplanten Std. gehalten` : `${b.gehalten} gehaltene Std.`];
+  const ab = fz.ab ? `in der Klasse seit ${fz.ab.slice(8, 10)}.${fz.ab.slice(5, 7)}.` : '';
+  const teile = [ab, zeitraumText(d, b), b.geplant ? `${b.gehalten} von ${b.geplant} geplanten Std. gehalten` : `${b.gehalten} gehaltene Std.`];
   if (fz.spielraum !== undefined && !b.beendet) {
     teile.push(fz.spielraum < 0 ? 'auch ohne weitere Fehlstunden über 30 %'
       : fz.spielraum === 0 ? 'jede weitere Fehlstunde führt über 30 %'

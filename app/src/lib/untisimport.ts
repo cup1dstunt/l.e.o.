@@ -791,7 +791,15 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       kurs = neu;
       kurseNeu++;
     } else {
-      for (const i of ids) if (!kurs.schueler.includes(i) && gehoertInKurs(d.schueler.find((x) => x.id === i), kurs, bekannt)) kurs.schueler.push(i);
+      // Neu in einer Klasse, die schon Unterricht hatte: später eingetreten oder gewechselt (F14, E163). Die Quote zählt ab
+      // heute, die Lehrkraft kann den Tag in der Schülerkarte ändern oder entfernen.
+      const h = new Date();
+      const heute = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+      const lief = (kurs.untisStunden ?? []).some((z) => z < heute) || kurs.stundenGehalten > 0;
+      for (const i of ids) if (!kurs.schueler.includes(i) && gehoertInKurs(d.schueler.find((x) => x.id === i), kurs, bekannt)) {
+        kurs.schueler.push(i);
+        if (lief) (kurs.eintritt ??= {})[i] = heute;
+      }
       kurs.stundenGehalten = k.gehalten;
       if (k.raum) kurs.raum = k.raum;
     }
