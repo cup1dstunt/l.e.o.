@@ -16,6 +16,7 @@
   import { VERSPAETUNGSTEST, istVerspaetungstest, fuellPlan, spalteFuellen } from '$lib/unterricht';
   import { kurznameIn, heuteISO } from '$lib/hilfen';
   import { onMount, tick } from 'svelte';
+  import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -64,6 +65,7 @@
     const key = zellSchluessel(l.id, s.id);
     const alt = kurs.zellen[key] ? { ...kurs.zellen[key] } : undefined;
     const behalte = { gewicht: alt?.gewicht, stern: alt?.stern };
+    const vorher = rechne(kurs, s.id).gesamt;
     let neu: Zelle | undefined;
     if (t === '') neu = behalte.gewicht || behalte.stern ? { ...behalte } : undefined;
     else if (t === 'E' || t === 'UE') neu = { ...behalte, status: t };
@@ -90,7 +92,16 @@
       for (const k of Object.keys(neu) as (keyof Zelle)[]) if (neu[k] === undefined) delete neu[k];
       kurs.zellen[key] = neu;
     } else delete kurs.zellen[key];
-    if (JSON.stringify(alt) !== JSON.stringify(neu)) speichern();
+    if (JSON.stringify(alt) !== JSON.stringify(neu)) {
+      speichern();
+      // Rutscht die Gesamtnote damit unter die Grenze oder wieder darüber? Kurzer Hinweis unten, kein Dialog (P11, Q6, E163)
+      const nachher = rechne(kurs, s.id).gesamt;
+      const wechsel = grenzWechsel(kurs.profil, vorher, nachher);
+      if (wechsel && nachher !== null) zeige(grenzText(kurs.profil, kurz(s), nachher, wechsel), () => {
+        if (alt) kurs.zellen[key] = alt; else delete kurs.zellen[key];
+        speichern();
+      });
+    }
     return true;
   }
 
@@ -269,6 +280,15 @@
     speichern();
   }
   const ost = (x: number | null) => (x !== null && !bestanden(kurs.profil, x) ? 'warn' : '');
+  // Fehlende Werte je angefangener Spalte (P11, Q5, E163); wer am Tag fehlte, regelt das Nachschreiben
+  const fehlend = $derived(Object.fromEntries(kurs.leistungen.map((l) => [l.id, fehlendInSpalte(kurs, l, liste.map((s) => s.id), d.fehlzeiten)])));
+  async function zuLuecke(l: Leistung) {
+    if (l.gruppe === 'mitarbeit' && !muendlichOffen) { muendlichUmschalten(); await tick(); }
+    const si = liste.findIndex((s) => s.id === fehlend[l.id]?.[0]);
+    const f = feld(eingabeSpalten.indexOf(l), Math.max(0, si));
+    f?.scrollIntoView({ block: 'center', inline: 'center' });
+    f?.focus();
+  }
   const spaltenSchnitt = (l: Leistung) => mittel(liste.map((s) => ({ wert: zellWert(kurs.profil, zelle(l, s)), gewicht: 1 })));
 </script>
 
@@ -376,7 +396,10 @@
             <tr>
               <th class="name leise">Ø Kurs</th>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe}
-                {#each gruppe as l}<td class="leise">{zahl(spaltenSchnitt(l), 1)}</td>{/each}
+                {#each gruppe as l}
+                  {@const f = fehlend[l.id] ?? []}
+                  <td class="leise">{zahl(spaltenSchnitt(l), 1)}{#if f.length}<button class="fehlt" title="Noch ohne Wert: {f.map((sid) => kurz(liste.find((x) => x.id === sid)!)).join(', ')}" onclick={() => zuLuecke(l)}>{fehltText(f.length)}</button>{/if}</td>
+                {/each}
                 <td></td>
               {/each}
               <td class="ges"></td>
@@ -556,6 +579,7 @@
 {/if}
 
 <style>
+  .fehlt { display: block; margin: 2px auto 0; padding: 1px 6px; border: 0; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: #8a6200; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
   .leer { margin-bottom: 14px; }
   .seite { padding: 18px 32px 200px; }
   .tabwrap { padding: 0; overflow: auto; max-height: calc(100dvh - 190px); }

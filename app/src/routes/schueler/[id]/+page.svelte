@@ -52,6 +52,21 @@
   const fehlListe = $derived(
     fehlOffen === 'E' || fehlOffen === 'UE' || fehlOffen === 'offen' ? fz?.liste.filter((f) => f.status === fehlOffen) ?? [] : fz?.liste ?? []
   );
+  // Später eingetreten oder gewechselt (F14, E163): Quote ab dem ersten Tag in der Klasse
+  let eintrittOffen = $state(false);
+  const ein = $derived(kurs?.eintritt?.[s.id]);
+  function eintrittSetzen(datum: string) {
+    if (!kurs) return;
+    const alt = kurs.eintritt?.[s.id];
+    if (datum) (kurs.eintritt ??= {})[s.id] = datum;
+    else if (kurs.eintritt) { delete kurs.eintritt[s.id]; if (!Object.keys(kurs.eintritt).length) delete kurs.eintritt; }
+    eintrittOffen = false;
+    speichern();
+    zeige(datum ? `Quote zählt ab ${datumKurz(datum)}` : 'Quote zählt wieder ab Halbjahresbeginn', () => {
+      if (alt) (kurs.eintritt ??= {})[s.id] = alt; else if (kurs.eintritt) delete kurs.eintritt[s.id];
+      speichern();
+    });
+  }
   // Nachschreiben (F8): Fälle dieses Schülers in dieser Klasse
   const meineFaelle = $derived(kurs ? nachschreibLage(d).faelle.filter((f) => f.schueler.id === s.id && f.kurs.id === kurs.id) : []);
   const fallZu = (lid: string) => meineFaelle.find((f) => f.leistung.id === lid);
@@ -217,6 +232,16 @@
         <span class="mark" style:left="50%">20 %</span><span class="mark" style:left="75%">30 %</span>
       </div>
       <p class="klein leise">{basisText(d, fz)}</p>
+      {#if ein || eintrittOffen}
+        <div class="zeile eintritt klein">
+          <label class="leise" for="eintritt">In der Klasse seit</label>
+          <input id="eintritt" type="date" value={ein ?? ''} onchange={(e) => eintrittSetzen((e.currentTarget as HTMLInputElement).value)} />
+          {#if ein}<button class="link" onclick={() => eintrittSetzen('')}>entfernen</button>{/if}
+          <span class="leise">{!ein ? 'Tag wählen, ab dem die Quote zählt.' : fz.basis.quelle === 'untis' ? 'Die Quote zählt erst ab diesem Tag.' : 'Wirkt, sobald die Termine aus WebUntis da sind (nächster Abgleich).'}</span>
+        </div>
+      {:else}
+        <button class="link klein" onclick={() => (eintrittOffen = true)}>Später in die Klasse gekommen?</button>
+      {/if}
       {#if fz.quote > 0.3}<p class="klein warn">Über 30 %: „N“ im Halbjahreszeugnis möglich, Zeugniskonferenz entscheidet (E62).</p>{/if}
       <div class="zeile">
         <p class="klein leise raum">Nach Wochentag</p>
@@ -282,6 +307,9 @@
 {/if}
 
 <style>
+  .link { background: none; border: 0; padding: 0; font-family: inherit; font-size: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; align-self: flex-start; }
+  .eintritt { flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .eintritt input { font: inherit; padding: 4px 8px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-tinte); }
   .gk-raum { flex: 1; }
   .gk { min-height: 38px; text-decoration: none; display: inline-flex; align-items: center; }
   .bestaetigt { gap: 6px; white-space: nowrap; cursor: pointer; min-height: var(--leo-ziel-touch); }

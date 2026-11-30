@@ -131,7 +131,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | F3 | Mustererkennung: Wochentage, Fächer/Stunden, vor/nach Ferien, vor Klausuren | B | 2 | M |
 | F4 | Nachschreiber-Checkliste (Nachschreibedatei, Klausur angelegt und gedruckt, Mail) | B | 1 | S |
 | F5 | Status E/UE zur Klausur automatisch aus WebUntis | K | 1 | S |
-| F6 | Frühwarnliste: Note fällt + Fehlzeiten steigen → „braucht Aufmerksamkeit“ | C | 2 | M |
+| F6 | Frühwarnliste: Note fällt + Fehlzeiten steigen → „braucht Aufmerksamkeit“. Entwurf (E163) | C | 2 | M |
 | F7 | Fehlzeiten-Zusammenfassung je Klasse als PDF für die Klassenleitung | C | 3 | S |
 | F8 | ✅ umgesetzt 20.11. (E107). **Nachschreiben (Modul 1, geplant 20.11.):** Nachschreibeliste je Klasse für alle, die bei einer Klausur fehlen mit Status E **oder offen** (E104). Lehrkraft wählt Schüler per Antippen und legt Termin fest (Datum, Uhrzeit, Raum; ein Termin für mehrere Schüler, auch klassenübergreifend). Erinnerung sofort, nicht erst nach Ablauf der Entschuldigungsfrist | K | 1 | M |
 | F9 | ✅ umgesetzt 20.11. (E107). **Mail erst nach festgelegtem Nachschreibetermin** (nie automatisch nach dem Fehlen): Entwurf mit Textbaustein, nur an die schulische Adresse, Versand erst nach Klick der Lehrkraft (E105) | K | 1 | S |
@@ -139,7 +139,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | F11 | ✅ umgesetzt 20.11. (E107). 30-%-Übersicht der ganzen Klasse als zweiter Teil von Modul 1 (eigene Planung) | C | 1 | M |
 | F12 | ✅ umgesetzt 25.11. (E117). **Nachschreibe-Mail individuell anpassbar:** Vorlagen je Status (E / offen) und eigene, Platzhalter antippen, Vorschau, Hinweis je Termin, Entwurf je Schüler vor dem Senden änderbar | K | 1 | S |
 | F13 | ✅ umgesetzt 28.11. (E129). **Fehlzeitenquote für Blockklassen und halbjährige Lernfelder:** Nenner aus den echten WebUntis-Terminen, nur vorbei gegangene Stunden, nur dieses Halbjahr, Spielraum bis 30 % | K | 1 | S |
-| F14 | **Später eingetretene oder gewechselte Schüler:** Nenner ab dem ersten Tag in der Klasse statt ab Halbjahresbeginn (braucht Eintrittsdatum, z. B. aus dem Stammdaten-Bericht) | C | 2 | S |
+| F14 | **Später eingetretene oder gewechselte Schüler:** Nenner ab dem ersten Tag in der Klasse statt ab Halbjahresbeginn. Entwurf (E163): Tag vom WebUntis-Abgleich, in der Schülerkarte änderbar | C | 2 | S |
 
 ## Kalender & Organisation
 
@@ -366,7 +366,7 @@ Quelle: Thread „Abgespeckten Prototyp für Unraid bauen“ und Feature-Brainst
 | PB8 | **Fairer Zufall:** nur Anwesende, niemand doppelt, bis alle dran waren | C, K bestätigt | 1 | S | im Prototyp |
 | PB9 | **Gesprächsvorbereitung:** eine Seite je Schüler mit Noten, Fehlzeiten, Mitarbeit, Notizen für Eltern- oder Schülergespräch (verzahnt mit PF15 PDF-Report) | C, K bestätigt | 2 | M | offen |
 | PB10 | **Bausteine zu Formulierungen:** aus gesammelten Textbausteinen Sätze für Rückmeldung oder Gespräch vorschlagen, ohne Schülernamen an KI-Dienste | C, K bestätigt | 3 | M | offen |
-| PB11 | **Wochenrückblick:** was diese Woche erfasst wurde, wer ohne Mitarbeitseintrag blieb, offene Nachschreiber | C, K bestätigt | 2 | S | offen |
+| PB11 | **Wochenrückblick:** was diese Woche erfasst wurde, wer ohne Mitarbeitseintrag blieb, offene Nachschreiber | C, K bestätigt | 2 | S | Entwurf (E163) |
 | PB12 | **Verschlüsselter Export** der lokalen Daten (Passwort), weil die Daten nur im Gerät liegen (E79) | C, K bestätigt | 1 | M | gebaut 20.11. (F3, E102): verschlüsselte Datei + 7 Tagesstände |
 | PB13 | **Stundenplan als Wochenübersicht oder Liste**, gekoppelt mit WebUntis/IServ | K | 1 | M | Woche/Tag umschaltbar im Prototyp (19.11., Entwurf A+B), Quelle WebUntis |
 | PB14 | **Kalender** mit WebUntis/IServ gekoppelt, um Stunden dort vorzubereiten (ergänzt PF13, E76) | K | 2 | L | im Prototyp (E115): Monat im Stundenplan, ICS-Datei hin und zurück |
@@ -420,7 +420,7 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | KW3 | Wochenplan: Tag und Datum größer, Klick öffnet Tagesansicht, Tagesbalken nach Uhrzeit | K | 1 | S | Entwurf (E125) |
 | KW4 | Klasse an Terminen anzeigen, z. B. „Prüfung IT-Systeme (andere Lehrkraft) · KA25-i“ | K | 1 | S | Entwurf (E125) |
 | KW5 | Schülerzahl in Klammern: „Schüler (24)“ | K | 2 | S | Entwurf (E125) |
-| KW6 | Wochenraster auf dem Handy: automatisch zum heutigen Tag scrollen | C | 3 | S | offen |
+| KW6 | Wochenraster auf dem Handy: automatisch zum heutigen Tag scrollen | C | 3 | S | Entwurf (E163) |
 | KW7 | Ferien und Feiertage Berlin von L.E.O. selbst, IServ-Ferien entfallen; monatlicher Abruf (OpenHolidays API), eingebaut bis 2029/30 | K | 1 | S | Entwurf (E130) |
 
 ## Aus den Vorschlägen vom 29.11.2026 (Umsetzungsplan Winter 2026/27)
@@ -439,16 +439,16 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P8 | Hausaufgabenkontrolle: durch die Reihen tippen, Zähler, Hinweis nach 3× (M5, M6), eigenes Modul | B, K | 3 | S–M | Entwurf (E155) |
 | P9 | „Alle füllen“ nur bei Leistungsart Verspätungstest (Q4 eingeschränkt) | C, K | 3 | S | Entwurf (E155) |
 | P10 | Weitermachen: Erinnerung auf Heute an unterbrochene Eingaben (I21) | C, K | 3 | S | Entwurf (E155) |
-| P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Konstantin schaut |
+| P11 | Hinweise „fehlen noch n Werte“ und „damit unter 5 Punkte“ (Q5, Q6) | C | ? | S | Entwurf (E163) |
 | P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | Entwurf (E156) |
 | P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Entwurf: Gesprächsblatt + Notenstand (E157), Vertretungsblatt per Link/Mail/PDF (E158) |
 | P14 | Ausbildungsbetrieb als Kontakt am Schüler | C | 4 | ? | Frage an Schule |
 | P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | später |
 | P17 | Notengebung in Willkommens- und IBA-Klassen abbilden (keine Klausuren; Regeln klärt Konstantin) | K | ? | ? | Konstantin klärt |
-| P18 | Raster-Vorlagen aus MEDIAN (Präsentation, Präsentation mit Beobachterrolle, Prozess, Podcast, Pitch) als optionale, anpassbare Startvorlagen für Projekt- und Leistungsraster; eigenes Raster bleibt Standard | K | 4–5 | S–M | Entwurf (E159) |
-| P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | Entwurf (E161) |
-| P20 | Kognitive Landkarte in der Planung: Tätigkeitsbereiche (Argumentieren, Erkunden, Urteilen, Ordnen …) als Hilfe, Aufgaben einer Reihe abwechslungsreich zu planen | K | 5 | S | Entwurf (E160) |
-| P21 | Methoden und Arbeitstechniken aus MEDIAN an Stunde/Reihe hängen (Planung), Exit-Tickets mit MEDIAN-Satzanfängen als Fragenvorrat | K | 5 | S–M | Entwurf (E160), Exit-Tickets mit P15 |
+| P18 | Raster-Vorlagen aus MEDIAN (Präsentation, Präsentation mit Beobachterrolle, Prozess, Podcast, Pitch) als optionale, anpassbare Startvorlagen für Projekt- und Leistungsraster; eigenes Raster bleibt Standard | K | 4–5 | S–M | gemergt (E159, PR #81) |
+| P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | gemergt (E161, PR #83) |
+| P20 | Kognitive Landkarte in der Planung: Tätigkeitsbereiche (Argumentieren, Erkunden, Urteilen, Ordnen …) als Hilfe, Aufgaben einer Reihe abwechslungsreich zu planen | K | 5 | S | gemergt (E160, PR #82) |
+| P21 | Methoden und Arbeitstechniken aus MEDIAN an Stunde/Reihe hängen (Planung), Exit-Tickets mit MEDIAN-Satzanfängen als Fragenvorrat | K | 5 | S–M | gemergt (E160, PR #82), Exit-Tickets mit P15 |
 | P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30) | K | 6 | M | erst wenn Funktionen komplett |
 
 ## Offen

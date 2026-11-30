@@ -71,6 +71,7 @@ export interface Kurs {
   zellen: Record<string, Zelle>; // Schlüssel `${leistungId}:${schuelerId}`
   endnoten: Record<string, number>; // festgelegte Endnote je Schüler
   stundenGehalten: number; // Basis der Fehlzeitenquote
+  eintritt?: Record<string, string>; // später eingetreten oder gewechselt (F14, E163): ISO-Datum je Schüler, Quote erst ab da
   lernstoff: Record<string, Lernstoff>; // je Datum
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
