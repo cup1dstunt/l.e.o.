@@ -34,6 +34,7 @@ Grundsätze:
 | Organisation | Fehlzeiten und Verspätungen | Reiter „Anwesenheit“, Abschnitt in der Schülerkarte | – | an |
 | Organisation | Nachschreiben | Seite Nachschreiben, Kachel auf Heute, Links in Notenbuch und Schülerkarte | – | an |
 | Organisation | Klausurauswertung | Seite `/klausur/…`, Kachel in der Klausurspalte des Notenbuchs, Link in der Auswertung | – | an |
+| Im Unterricht | Kann-Liste | Seite `/kannliste/…`, Pille im Notenbuch; Schülerbogen `/e/` (Art „kann“) | – | an |
 | Organisation | Gespräche und Ausdrucke | Seiten `/gespraech/…`, `/notenstand/…` und `/vertretung/…`, Knöpfe in Schülerkarte, Pillen im Notenbuch; Vertretungsseite `/v/` ohne Anmeldung | – | an |
 | Organisation | Stundenplan | Navigationspunkt „Stundenplan“ | – | an |
 | Organisation | Kalender | Monat im Stundenplan, „Demnächst“ auf Heute | Stundenplan | an |

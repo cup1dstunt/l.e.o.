@@ -446,7 +446,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | später |
 | P17 | Notengebung in Willkommens- und IBA-Klassen abbilden (keine Klausuren; Regeln klärt Konstantin) | K | ? | ? | Konstantin klärt |
 | P18 | Raster-Vorlagen aus MEDIAN (Präsentation, Präsentation mit Beobachterrolle, Prozess, Podcast, Pitch) als optionale, anpassbare Startvorlagen für Projekt- und Leistungsraster; eigenes Raster bleibt Standard | K | 4–5 | S–M | Entwurf (E159) |
-| P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | offen |
+| P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | Entwurf (E161) |
 | P20 | Kognitive Landkarte in der Planung: Tätigkeitsbereiche (Argumentieren, Erkunden, Urteilen, Ordnen …) als Hilfe, Aufgaben einer Reihe abwechslungsreich zu planen | K | 5 | S | Entwurf (E160) |
 | P21 | Methoden und Arbeitstechniken aus MEDIAN an Stunde/Reihe hängen (Planung), Exit-Tickets mit MEDIAN-Satzanfängen als Fragenvorrat | K | 5 | S–M | Entwurf (E160), Exit-Tickets mit P15 |
 | P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30) | K | 6 | M | erst wenn Funktionen komplett |
