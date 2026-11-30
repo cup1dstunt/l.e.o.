@@ -1,6 +1,6 @@
 // Prüft das Kriterienraster der mündlichen Leistungen (FB7, E110). Aufruf: npm test
 import { VORLAGEN, rasterTexteUmstellen, rasterErgebnis, belege, monatsSpalte, rasterFuer, rasterKopie, mindestSmileys, rasterDerEinschaetzung, MAX_KRITERIEN, kriteriumGewicht } from '../src/lib/raster.ts';
-import { BAUSTEINE } from '../src/lib/bausteine.ts';
+import { BAUSTEINE, bausteineUmstellen } from '../src/lib/bausteine.ts';
 import { verspaetungenImMonat, verspaetungText } from '../src/lib/hilfen.ts';
 import { kursMischen } from '../src/lib/abgleich.ts';
 import type { Kurs, Raster } from '../src/lib/typen.ts';
@@ -143,6 +143,18 @@ const kurs = (): Kurs => ({
   ] } as unknown as Parameters<typeof verspaetungenImMonat>[0];
   gleich('Verspätungen im Monat', verspaetungText(verspaetungenImMonat(d, 'k', 's', '2026-11')), '2× zu spät, 30 Min. (04.11., 18.11.)');
   gleich('keine Verspätung', verspaetungText(verspaetungenImMonat(d, 'k', 's', '2026-12')), '');
+}
+
+// E152: „lenkt andere ab“ ersetzt „macht in der Gruppe kaum mit“ (Stufe 4)
+{
+  const vier = BAUSTEINE.filter((x) => x.stufe === 4).map((x) => x.text);
+  gleich('Startsatz Stufe 4', [vier.includes('lenkt andere ab'), vier.includes('macht in der Gruppe kaum mit')], [true, false]);
+  const eigene = [{ text: 'macht in der Gruppe kaum mit', stufe: 4 as const, kriterium: 'Zusammenarbeit' }, { text: 'eigener', stufe: 4 as const }];
+  gleich('eigene Liste nachgezogen', [bausteineUmstellen(eigene), eigene.map((x) => x.text)], [1, ['lenkt andere ab', 'eigener']]);
+  gleich('nur einmal', bausteineUmstellen(eigene), 0);
+  const doppelt = [{ text: 'macht in der Gruppe kaum mit', stufe: 4 as const }, { text: 'lenkt andere ab', stufe: 4 as const }];
+  bausteineUmstellen(doppelt);
+  gleich('schon vorhanden: alter weg', doppelt.map((x) => x.text), ['lenkt andere ab']);
 }
 
 console.log(`raster: ${ok} ok, ${fehler} Fehler`);
