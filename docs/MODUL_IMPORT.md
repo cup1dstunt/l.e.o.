@@ -2,6 +2,8 @@
 
 > **28.11.2026 (E123):** Kein eigener iDoceo-Import. Konstantin: „ein Usecase, den kaum jemand braucht“, er selbst fängt in L.E.O. neu an. Ein Excel-Export aus einem anderen Werkzeug geht weiter als eigene Tabelle. Die UPZ ist der Maßstab für die Berechnung (E64 bestätigt), der Umbau des Rechenkerns folgt nach den Fragen in Abschnitt 6.
 
+> **30.11.2026 (E154):** Entschieden und umgesetzt: FOS ganze Noten, OSZ Prozente wie die UPZ. Der Import behält den Prozentwert an der Zelle, damit OSZ-Klassen aus der UPZ genau wie die Datei weiterrechnen.
+
 > **28.11.2026 (E128):** Der Umbau des Rechenkerns auf die UPZ-Prozentkette ruht, bis Konstantin geklärt hat, ob die Prozentrechnung zulässig ist. Die Fragen in 6.5 sind zurückgestellt. Der Import selbst bleibt unverändert.
 
 > Stand 27.11.2026. Plan und Umsetzung im Prototyp (Entwurfs-PR). Gilt als Vorschlag **V20**, bis Konstantin zustimmt.

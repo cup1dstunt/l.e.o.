@@ -1,6 +1,6 @@
 <script lang="ts">
   // Was-wäre-wenn (I36, Feedback 9 und 10): Werte für offene Leistungen annehmen, auch zusätzliche Leistungen. Speichert nichts.
-  import { rechne, rechneAngenommen, noetigeNote, zellSchluessel, zahl, SKALA, bestanden } from '$lib/rechnen';
+  import { rechne, rechneAngenommen, noetigeNote, zellSchluessel, zahl, SKALA, bestanden, stufenText } from '$lib/rechnen';
   import type { Gruppe, Kurs } from '$lib/typen';
   let { kurs, sid, gruppe }: { kurs: Kurs; sid: string; gruppe?: Gruppe } = $props();
 
@@ -35,7 +35,7 @@
   );
   const geaendert = $derived(Object.values(annahmen).some((v) => v !== '') || extra.some((x) => x.wert !== ''));
   const gw = (e: ReturnType<typeof rechne>, g?: Gruppe) => (g === 'klausuren' ? e.klausuren : g === 'mitarbeit' ? e.mitarbeit : g === 'sl' ? e.sl : null);
-  const ges = (e: ReturnType<typeof rechne>) => (fos ? (e.gesamt === null ? '–' : String(e.gesamt)) : zahl(e.gesamt));
+  const ges = (e: ReturnType<typeof rechne>) => stufenText(e, 'gesamt', fos);
   const ost = (x: number | null) => (x !== null && !bestanden(kurs.profil, x) ? 'warn' : '');
 </script>
 
@@ -74,7 +74,7 @@
   </div>
   {#if offen.length === 0 && extra.length === 0}<p class="klein leise">Keine offene Leistung. Nimm eine weitere an.</p>{/if}
   <div class="ergebnis zahl">
-    {#if gruppe}<span>Ø {zahl(gw(vorher, gruppe))} → <b class={ost(gw(nachher, gruppe))}>{zahl(gw(nachher, gruppe))}</b></span>{/if}
+    {#if gruppe}<span>Ø {stufenText(vorher, gruppe, fos)} → <b class={ost(gw(nachher, gruppe))}>{stufenText(nachher, gruppe, fos)}</b></span>{/if}
     <span>Gesamt {ges(vorher)} → <b class={ost(nachher.gesamt)}>{geaendert ? ges(nachher) : '…'}</b></span>
   </div>
 </div>

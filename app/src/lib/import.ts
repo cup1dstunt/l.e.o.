@@ -105,7 +105,10 @@ export function umrechnen(w: IWert | null, spalte: Pick<ISpalte, 'skala' | 'proz
   const z = w.zahl;
   if (spalte.skala === 'prozent') {
     const anteil = Math.max(0, spalte.prozentAlsZahl ? z / 100 : z);
-    return { wert: fos ? prozentZuNp(anteil) : prozentZuNote(anteil, schluessel === 'IHK' ? 'IHK' : 'OSZ') };
+    // Prozent bleibt an der Zelle, damit die OSZ wie die UPZ damit weiterrechnet (E154); IHK nur als Note
+    const prozent = Math.floor(abrunden2(anteil) * 100 + 1e-7);
+    if (fos) return { wert: prozentZuNp(anteil), prozent };
+    return schluessel === 'IHK' ? { wert: prozentZuNote(anteil, 'IHK') } : { wert: prozentZuNote(anteil, 'OSZ'), prozent };
   }
   if (spalte.skala === 'np') {
     const np = Math.max(0, Math.min(15, kaufm(z)));

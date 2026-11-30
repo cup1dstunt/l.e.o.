@@ -11,7 +11,7 @@
   // Nur der Anfangszustand: welche Stufen beim Öffnen schon aufgeklappt sind
   // svelte-ignore state_referenced_locally
   let auf = $state<Record<string, boolean>>(Object.fromEntries(offen.map((id) => [id, true])));
-  const wert = (s: Schritt) => (s.wert === null ? '–' : fos ? String(s.wert) : zahl(s.wert));
+  const wert = (s: Schritt) => (s.wert === null ? '–' : fos ? String(s.wert) : `${s.id === 'mitarbeit' ? zahl(s.wert) : s.wert}${s.prozent != null ? ` · ${s.prozent} %` : ''}`);
   const warn = (s: Schritt) => s.wert !== null && !bestanden(profil, s.wert);
   // Klausuren, mündlich, Tests sind die Zutaten; AT und Gesamt bauen darauf auf
   const ebene = (s: Schritt) => (s.id === 'mitarbeit' || s.id === 'sl' ? 1 : 0);
@@ -38,7 +38,7 @@
             {/each}
             {#if s.posten.length === 0}<li class="aus"><span class="pn">noch keine Leistung angelegt</span></li>{/if}
           </ul>
-          {#if s.id === 'gesamt'}<p class="klein leise">Klausuren : AT ist fest 50 : 50 (Schulvorgabe).{fos ? ' FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).' : ' OSZ (vereinfacht): ohne Zwischenrundung, bei ,50 entscheidest du.'}</p>{/if}
+          {#if s.id === 'gesamt'}<p class="klein leise">Klausuren : AT ist fest 50 : 50 (Schulvorgabe).{fos ? ' FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).' : ' OSZ: gerechnet wird wie die UPZ mit Prozenten, jede Stufe auf ganze Prozent abgerundet. Noten ohne Punkte zählen mit der Mitte ihrer Stufe, mündlich geht als Notenschnitt ein und wird erst hier in Prozent umgerechnet.'}</p>{/if}
           {#if s.id === 'at'}<p class="klein leise">Die Gewichtung mündlich : Tests stellst du unter „Profil · Gewichte“ ein.</p>{/if}
         </div>
       {/if}

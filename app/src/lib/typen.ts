@@ -32,6 +32,7 @@ export interface Leistung {
 
 export interface Zelle {
   wert?: number;
+  prozent?: number; // erreichte Prozent (0–100, ganze Zahl wie in der UPZ), wenn aus Punkten berechnet; OSZ rechnet damit (E154)
   status?: 'E' | 'UE' | 'offen'; // offen = gefehlt, Entschuldigung noch ungeklärt; darf nachschreiben (E104)
   gewicht?: number; // Einzelgewicht, ersetzt das Spaltengewicht für diesen Schüler
   stern?: string; // Vorbehalt (E42)
