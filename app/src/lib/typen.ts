@@ -103,7 +103,7 @@ export interface HalbjahrArchiv {
 export interface Lernstoff {
   text: string; // Thema / Stoff
   hausaufgabe: string;
-  stand?: string; // „Wo wir stehengeblieben sind“, beim Abschließen der Stunde gespeichert
+  stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
 }
 
 /** Merker für die nächste Stunde einer Klasse (Modul „Wo wir stehengeblieben sind“, V18). */

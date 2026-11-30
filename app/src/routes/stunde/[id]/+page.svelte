@@ -221,7 +221,7 @@
     zeige(mehrBlock ? `${r.titel}: ein Block mehr, der Plan verschiebt sich` : 'zurückgenommen');
   }
   // Wo wir stehengeblieben sind (Modul „stand“, V18): oben der Stand der letzten Stunde, rechts der Stand für die nächste.
-  // Der neue Stand wird beim Tippen gespeichert, „Stunde abschließen“ ist dafür nicht mehr nötig.
+  // Der neue Stand wird beim Tippen gespeichert.
   const standAn = $derived(istAn(d.einstellungen, 'stand'));
   const vorher = $derived(standAn ? letzteStunde(kurs, heute) : undefined);
   const davor = $derived(vorher && tageZwischen(vorher.datum, heute) >= LANGE_PAUSE ? verlauf(kurs, ablageAn ? d.material : [], vorher.datum, 4).slice(1) : []);
@@ -253,13 +253,19 @@
     speichern();
     zeige(`„${m.text}“ ${wort}`, () => { zurueck?.(); speichern(); });
   }
-  function abschliessen() {
-    speichern();
-    const teile = ['Stunde gespeichert'];
+  // „Stunde abschließen“ entfällt (30.11.2026): Alles wird beim Tippen gespeichert. Den Hinweis, wer noch keinen Smiley
+  // hat und ob der Stand fehlt, zeigt L.E.O. einmal von selbst, wenn die Stunde endet und die Seite offen ist.
+  let endeGemeldet = '';
+  $effect(() => {
+    const schluessel = `${kurs?.id}|${slot.datum}|${slot.beginn}`;
+    if (slot.art !== 'vorbei' || endeGemeldet === schluessel) return;
+    if (minJetzt - minuten(slot.ende) > 10) { endeGemeldet = schluessel; return; } // Seite erst später geöffnet: nichts melden
+    endeGemeldet = schluessel;
+    const teile: string[] = [];
     if (muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis) teile.push(`${ohneEintrag} ohne mündliche Bewertung`);
     if (standAn && !standText.trim()) teile.push('noch kein Stand für das nächste Mal');
-    zeige(teile.join(' · '));
-  }
+    if (teile.length) zeige(`Stunde zu Ende · ${teile.join(' · ')}`);
+  });
   let nurMitarbeit = $state(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich'));
   let nurOhne = $state(false);
 
@@ -281,7 +287,6 @@
       <button class="pille" aria-pressed={nurOhne} onclick={() => (nurOhne = !nurOhne)}>Noch nicht bewertet <b>{ohneEintrag}</b></button>
       <button class="pille" aria-pressed={nurMitarbeit} onclick={() => (nurMitarbeit = !nurMitarbeit)}>Nur mündlich</button>
       {/if}
-      <button class="knopf haupt" onclick={abschliessen}>Stunde abschließen</button>
       {/if}
     {/snippet}
   </KursKopf>
