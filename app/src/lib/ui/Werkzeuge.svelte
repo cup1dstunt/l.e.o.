@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Werkzeuge der Live-Stunde: fairer Zufall (P5, E109) und Gruppen (P7, P8), dazu die Beamer-Ansicht (P6, PF25).
+  // Werkzeuge der Live-Stunde: fairer Zufall (P5, E109) und Gruppen (P7, P8), dazu die Tafel-Ansicht (P6, PF25, E164).
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { kurznameIn, name, datumKurz, heuteISO } from '$lib/hilfen';
   import { rechne } from '$lib/rechnen';
@@ -8,11 +8,17 @@
   import { laufendesProjekt, satzAbgleichen } from '$lib/projekt';
   import { goto } from '$app/navigation';
   import type { Kurs, Schueler, Gruppensatz } from '$lib/typen';
-  import Beamer from './Beamer.svelte';
+  import Tafel from './Tafel.svelte';
+  import type { Phase } from '$lib/ablauf';
+  import type { Lernstoff } from '$lib/typen';
   import { untrack } from 'svelte';
   import { istAn } from '$lib/module';
 
-  let { kurs, anwesend, stille = [], gewaehlt = $bindable() }: { kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string } = $props();
+  // tafel: Tafel-Ansicht offen (true) oder aus der Ablaufleiste mit einer Phase geöffnet (E164); die Live-Stunde setzt es auch selbst.
+  let { kurs, anwesend, stille = [], gewaehlt = $bindable(), tafel = $bindable(false), lernstoff, phasen = [] }: {
+    kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string;
+    tafel?: boolean | { i: number; rest: number }; lernstoff?: Lernstoff; phasen?: Phase[];
+  } = $props();
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const person = (id: string) => d.schueler.find((s) => s.id === id);
@@ -151,7 +157,6 @@
   }
   const klasse = $derived(kurs.schueler.map(person).filter((s): s is Schueler => !!s).sort((a, b) => a.nachname.localeCompare(b.nachname, 'de')));
 
-  let beamer = $state(false);
 </script>
 
 <section class="karte">
@@ -170,7 +175,7 @@
   <div class="zeile wrap unten">
     <button class="link klein" onclick={() => (protokollAuf = !protokollAuf)}>{protokollAuf ? 'Protokoll zu' : `Protokoll (${stand.protokoll.length})`}</button>
     <button class="link klein" onclick={neueRunde}>Neue Runde</button>
-    <button class="link klein" onclick={() => (beamer = true)}>Beamer</button>
+    <button class="link klein" onclick={() => (tafel = true)}>Tafel</button>
   </div>
   {#if protokollAuf}
     <ol class="prot klein">
@@ -261,8 +266,8 @@
   </div>
 {/if}
 
-{#if beamer}
-  <Beamer {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} schliessen={() => (beamer = false)} />
+{#if tafel}
+  <Tafel {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} {lernstoff} {phasen} phase={typeof tafel === 'object' ? tafel : undefined} schliessen={() => (tafel = false)} />
 {/if}
 
 <style>

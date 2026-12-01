@@ -104,7 +104,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | P3 | Sitzplan-Generator mit Regeln: nicht nebeneinander, weit auseinander, vorne, nah beieinander, fester Platz, Mischung Geschlecht/Leistung | B | 2 | M |
 | P4 | Klausur-Sitzplan (abwechselnd, Abstand, Nachteilsausgleich) | C | 3 | S |
 | P5 | Zufall ohne Wiederholung bis alle dran waren, optional gewichtet, nur Anwesende, Protokoll (gebaut 20.11., E109) | K, B | 1 | S |
-| P6 | Beamer-Ansicht für Zufall und Gruppen (gebaut 20.11. mit Rad und Timer, E109; eigene Minuten E138, Klausur-Uhr E139 im Entwurf 29.11.) | C | 2 | S |
+| P6 | Beamer-Ansicht für Zufall und Gruppen (gebaut 20.11. mit Rad und Timer, E109; eigene Minuten E138, Klausur-Uhr E139 im Entwurf 29.11.; seit 30.11. „Tafel-Ansicht“ mit Reiter Aufgabe, E164) | C | 2 | S |
 | P7 | Gruppen: zufällig, leistungsgemischt, geschlechterausgewogen, Konflikt- und Wunschlisten (gebaut 20.11., E109) | K, B | 1 | M |
 | P8 | Gruppen im Sitzplan abbilden (gebaut 20.11.: G1, G2 … in der Live-Stunde, E109) | B | 2 | S |
 | P9 | **Projektgruppen / Gruppenarbeitsmodul** (im Prototyp seit 25.11., E118; offen: Selbst-/Partnereinschätzung per Link mit FB7b) über mehrere Blöcke bis ein Semester (z. B. Präsentationen), kriteriengeleitet benotet. Vorschlag 25.11.: gespeicherten Gruppensatz zum Projekt erweitern (Titel, Zeitraum, Raster z. B. „Präsentation“, vom Kürzen auf 12 Sätze ausgenommen), Bewertung daneben speichern: Gruppennote, Abweichung je Mitglied, optional Selbst-/Peer-Einschätzung über den Link aus FB7b; Note zählt wohl unter Tests/Sonstiges (zu klären) | B, K | 1 | M |
@@ -114,7 +114,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 
 | # | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
-| T1 | **Zeitleiste** mit Phasen, Countdown, Beamer-Ansicht | B | 1 | M |
+| T1 | **Zeitleiste** mit Phasen, Countdown, Beamer-Ansicht (schlanke, optionale Fassung im Entwurf 30.11., E164) | B | 1 | M |
 | T2 | **Stundenabschluss**: Fortschrittsmarke je Kurs, Hausaufgabe ja/nein | B | 1 | S |
 | T3 | Abläufe als Vorlage speichern | C | 2 | S |
 | T7 | **Kursübersicht mit Kacheln** (Noten, Mitarbeit, Anwesenheit, Hausaufgaben, Notizen, Sitzplan, Entwicklung) | K | 1 | M |
@@ -390,7 +390,7 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | FB6 | Anwesenheit da/fehlt, Verspätung mit Uhrzeit (E84); E/UE später aus WebUntis | K | 1 | S | in 0.5; Zeitvorschläge jetzt/+5…+30 min (19.11.) |
 | FB7 | **Mündliche Leistungen kriterienorientiert:** Rasterbogen (Kriterien, Mitarbeit ist eines), Selbsteinschätzungsbogen für Schüler zum Verteilen, Vergleich Selbst-/Fremdeinschätzung (E85, verzahnt mit BEWERTUNGSBOEGEN.md) | K | 1 | L | Raster springt ein (E110) im Prototyp, 25.11.2026; Selbsteinschätzung per Link gebaut (FB7b, E116) |
 | FB7b | **Selbsteinschätzung per Link** (E111): Einmal-Link per Mail an die IServ-Adresse, Formular auf dem eigenen Server, Antworten verschlüsselt ohne Namen, Erinnerung an die Fehlenden, Selbst- und Fremdbild nebeneinander mit markierten Abweichungen | K | 1 | L | gebaut 25.11.2026 (E116), ungetestet auf Unraid und echten Schülerhandys |
-| FB7c | **Raster vorbefüllen** aus Smileys und Bausteinen je Kriterium (Weg 3), Lehrkraft bestätigt oder tippt um | K, C | 2 | M | Entwurf (E164) |
+| FB7c | **Raster vorbefüllen** aus Smileys und Bausteinen je Kriterium (Weg 3), Lehrkraft bestätigt oder tippt um | K, C | 2 | M | Entwurf (E165) |
 | FB7d | **Raster aus Word/PDF hochladen** und als Entwurf übernehmen (BEWERTUNGSBOEGEN 4) | K | 2 | M | offen |
 | FB8 | Klausuren : AT fest 50 : 50, nur mündlich : Tests frei (E83) | K | 1 | S | in 0.5 |
 | FB9 | Einzelgewicht frei eingeben | K | 1 | S | in 0.5 |

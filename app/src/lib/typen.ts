@@ -124,6 +124,8 @@ export interface Lernstoff {
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
   taetigkeiten?: string[]; // Tätigkeitsbereiche der kognitiven Landkarte (P20, E160), ids aus planungshilfe.ts
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
+  ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
+  tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
 }
 
 /** Merker für die nächste Stunde einer Klasse (Modul „Wo wir stehengeblieben sind“, V18). */
@@ -465,8 +467,8 @@ export interface Einstellungen {
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
   notenschluss?: string; // Notenschluss der Schule (ISO-Datum), Halbjahresende (E143)
   zeugnisListe?: { reihe: 'nachname' | 'vorname'; spalten: 'alle' | 'noten' }; // zuletzt gewählte Form der Zeugnisliste
-  klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr im Beamer (E139)
-  klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen des Beamers bleibt (E139)
+  klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr in der Tafel-Ansicht (E139)
+  klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)

@@ -9,11 +9,14 @@
   import Smiley from '$lib/ui/Smiley.svelte';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import type { MitarbeitEintrag, Stufe, Schueler } from '$lib/typen';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { stundeBestimmen, erfassbar, zeitstempel, stundenZahl, terminText, stundenAdresse, istTestKurs, testklasse } from '$lib/stundenzeit';
   import { rasterLage, planFuer, alleSitzplaene, gleicherRaum } from '$lib/sitzplan';
   import Werkzeuge from '$lib/ui/Werkzeuge.svelte';
+  import Tafel from '$lib/ui/Tafel.svelte';
+  import TafelbildKnopf from '$lib/ui/TafelbildKnopf.svelte';
+  import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
   import { blockAm, reiheText } from '$lib/semester';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import { materialListe, zuletztGezeigt, alsGezeigt } from '$lib/material';
@@ -241,10 +244,10 @@
   const thema = $derived(lernstoff?.text?.trim() || block?.reihe?.titel || '');
   const standVorschlaege = $derived(standVorschlaegeFuer(thema));
   function standTippen() { standSetzen(kurs, heute, standText); speichern(); }
-  function standVorschlag(v: { wert: string; offen: boolean }) {
+  function standVorschlag(v: { wert: string; offen: boolean }, feld = standFeld) {
     standText = v.wert;
     standTippen();
-    if (v.offen && standFeld) { const f = standFeld; setTimeout(() => { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }); }
+    if (v.offen && feld) { const f = feld; setTimeout(() => { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }); }
   }
   let merkerText = $state('');
   function merken(text = merkerText) {
@@ -257,19 +260,68 @@
     speichern();
     zeige(`„${m.text}“ ${wort}`, () => { zurueck?.(); speichern(); });
   }
-  // „Stunde abschließen“ entfällt (30.11.2026): Alles wird beim Tippen gespeichert. Den Hinweis, wer noch keinen Smiley
-  // hat und ob der Stand fehlt, zeigt L.E.O. einmal von selbst, wenn die Stunde endet und die Seite offen ist.
+  // Stunde beenden in einem Schritt (E164, ersetzt den Hinweis aus E153): Endet die Stunde, während die Seite offen ist,
+  // oder tippt man „Stunde beenden“, klappt oben eine Karte auf: Stand, Hausaufgabe (Vorschlag aus der Planung), Tafelbild.
+  // Kein Dialog, alles wird beim Tippen gespeichert, „Fertig“ klappt sie nur zu.
+  let abschluss = $state(false);
+  let abschlussEl = $state<HTMLElement>();
+  let abschlussFeld = $state<HTMLTextAreaElement>();
+  let geplanteHA = $state('');
+  let haFuer = '';
+  $effect.pre(() => {
+    if (kurs && haFuer !== kurs.id + heute) { haFuer = kurs.id + heute; geplanteHA = kurs.lernstoff[heute]?.hausaufgabe?.trim() ?? ''; abschluss = false; }
+  });
+  const naechsteGeplant = $derived.by(() => {
+    const k = Object.keys(kurs?.lernstoff ?? {}).filter((x) => x > heute && kurs.lernstoff[x]?.text?.trim()).sort()[0];
+    return k ? { datum: k, text: kurs.lernstoff[k].text.trim() } : undefined;
+  });
+  async function beenden() {
+    abschluss = true;
+    await tick();
+    abschlussEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function haSetzen(t: string) { if (lernstoff) { lernstoff.hausaufgabe = t; speichern(); } }
+  function abschlussFertig() {
+    abschluss = false;
+    speichern();
+    zeige(standAn && standText.trim() ? 'Gespeichert · die nächste Stunde beginnt damit' : 'Gespeichert');
+  }
   let endeGemeldet = '';
   $effect(() => {
     const schluessel = `${kurs?.id}|${slot.datum}|${slot.beginn}`;
     if (slot.art !== 'vorbei' || endeGemeldet === schluessel) return;
     if (minJetzt - minuten(slot.ende) > 10) { endeGemeldet = schluessel; return; } // Seite erst später geöffnet: nichts melden
     endeGemeldet = schluessel;
-    const teile: string[] = [];
-    if (muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis) teile.push(`${ohneEintrag} ohne mündliche Bewertung`);
-    if (standAn && !standText.trim()) teile.push('noch kein Stand für das nächste Mal');
-    if (teile.length) zeige(`Stunde zu Ende · ${teile.join(' · ')}`);
+    abschluss = true;
   });
+
+  // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
+  let tafel = $state<boolean | { i: number; rest: number }>(false);
+  // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
+  // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
+  const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
+  let ablaufNeu = $state<{ ab: number; beginn: number } | null>(null);
+  let ablaufFuer = '';
+  const ablaufSchluessel = () => `leo-ablauf:${kurs?.id}:${heute}:${slot.beginn}`;
+  $effect.pre(() => {
+    const k = ablaufSchluessel();
+    if (ablaufFuer === k) return;
+    ablaufFuer = k;
+    try { const t = sessionStorage.getItem(k); ablaufNeu = t ? JSON.parse(t) : null; } catch { ablaufNeu = null; }
+  });
+  const minGenau = $derived(jetzt.getHours() * 60 + jetzt.getMinutes() + jetzt.getSeconds() / 60);
+  const phaseNun = $derived(phasen.length ? phaseJetzt(phasen, ablaufNeu?.beginn ?? minuten(slot.beginn), minGenau, ablaufNeu?.ab ?? 0) : undefined);
+  function phaseHier(i: number) {
+    jetzt = new Date();
+    ablaufNeu = { ab: i, beginn: minGenau };
+    try { sessionStorage.setItem(ablaufSchluessel(), JSON.stringify(ablaufNeu)); } catch { /* ohne Merken */ }
+    zeige(`${phasen[i].titel} läuft ab jetzt`);
+  }
+  function phaseAnTafel() {
+    if (!phaseNun) return;
+    tafel = { i: phaseNun.i, rest: phaseNun.vorbei || minGenau < (ablaufNeu?.beginn ?? minuten(slot.beginn)) ? phasen[phaseNun.i].min : phaseNun.rest };
+  }
+
   // Aufmerksamkeitsradar (P7, E155): wer seit drei Stunden weder bewertet noch aufgerufen wurde, nur Anwesende
   const radarAn = $derived(istAn(d.einstellungen, 'radar'));
   const stille = $derived(radarAn && erfassbar(slot) ? radar(d, kurs, anwesend.map((s) => s.id), heute) : []);
@@ -298,6 +350,7 @@
 
   let nurMitarbeit = $state(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich'));
   let nurOhne = $state(false);
+  const werkzeugeDa = $derived(zufallAn && !nurMitarbeit); // sonst zeigt die Seite die Tafel-Ansicht selbst
 
 </script>
 
@@ -350,8 +403,62 @@
         <span class="raum"></span>
         {#if slot.art === 'test'}<button class="pille" onclick={teststunde}>Neu starten</button>
         {:else if istTest}<button class="pille" onclick={teststunde}>Als Teststunde starten</button>{/if}
+        <button class="pille" onclick={() => (tafel = true)} title="Große Ansicht für die Klasse: Aufgabe, Timer, Zufall, Gruppen. Ohne Noten und Notizen.">Tafel-Ansicht</button>
+        <button class="pille" aria-pressed={abschluss} onclick={() => (abschluss ? (abschluss = false) : beenden())}>Stunde beenden</button>
       </div>
     </div>
+    {#if phasen.length && !nachgetragen}
+      <div class="ablauf" role="group" aria-label="Ablauf der Stunde">
+        <div class="phasen">
+          {#each phasen as p, i}
+            {@const an = phaseNun?.i === i && !phaseNun.vorbei}
+            <button class="phase" class:an class:fertig={!!phaseNun && (i < phaseNun.i || phaseNun.vorbei)} style:flex-grow={p.min} onclick={() => phaseHier(i)} title="Hier sind wir: „{p.titel}“ beginnt jetzt">
+              {#if an}<span class="pfuell" style:width="{Math.min(100, (phaseNun!.seit / p.min) * 100)}%"></span>{/if}
+              <span class="ptitel">{p.titel}</span>
+              <span class="pmin zahl">{an ? `noch ${Math.max(1, Math.ceil(phaseNun!.rest))}′` : `${p.min}′`}</span>
+            </button>
+          {/each}
+        </div>
+        <button class="pille" onclick={phaseAnTafel} title="Phase mit Timer groß an die Tafel">An die Tafel</button>
+      </div>
+    {/if}
+    {#if abschluss}
+      <section class="karte abschluss" bind:this={abschlussEl} aria-label="Stunde beenden">
+        <div class="zeile wrap">
+          <h2 class="raum">Stunde beenden</h2>
+          {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}<button class="pille" aria-pressed={nurOhne} onclick={() => (nurOhne = !nurOhne)}>{ohneEintrag} noch ohne mündliche Bewertung</button>{/if}
+        </div>
+        <div class="abraster">
+          {#if standAn}
+            <div class="feld">
+              <span>Wo seid ihr stehengeblieben?</span>
+              {#if standVorschlaege.length}
+                <div class="vorschlag" role="group" aria-label="Stand antippen">
+                  {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v, abschlussFeld)}>{v.text}</button>{/each}
+                </div>
+              {/if}
+              <textarea rows="2" bind:this={abschlussFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen" aria-label="Wo seid ihr stehengeblieben?"></textarea>
+            </div>
+          {/if}
+          {#if lernstoff}
+            <div class="feld">
+              <span>Hausaufgabe bis zum nächsten Mal</span>
+              <div class="vorschlag" role="group" aria-label="Hausaufgabe antippen">
+                {#if geplanteHA}<button class="chip" aria-pressed={lernstoff.hausaufgabe.trim() === geplanteHA} onclick={() => haSetzen(geplanteHA)}>Wie geplant: {geplanteHA}</button>{/if}
+                <button class="chip" aria-pressed={!lernstoff.hausaufgabe.trim()} onclick={() => haSetzen('')}>Keine</button>
+              </div>
+              <input class="eingabe" bind:value={lernstoff.hausaufgabe} oninput={speichern} placeholder="z. B. AB Seite 2, Nr. 3" aria-label="Hausaufgabe" />
+            </div>
+          {/if}
+        </div>
+        {#if naechsteGeplant}<p class="klein leise naechst">Nächstes Mal geplant ({datumWt(naechsteGeplant.datum)}): {naechsteGeplant.text}</p>{/if}
+        <div class="zeile wrap abende">
+          {#if ablageAn}<TafelbildKnopf {kurs} datum={heute} />{/if}
+          <span class="raum klein leise">Wird beim Tippen gespeichert.</span>
+          <button class="knopf haupt" onclick={abschlussFertig}>Fertig</button>
+        </div>
+      </section>
+    {/if}
     {#if standAn && (vorher || merkerJetzt.length)}
       <div class="stehen">
         <div class="zeile wrap stehkopf">
@@ -505,7 +612,7 @@
 
       {#if !nurMitarbeit}
         <aside>
-          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} />{/if}
+          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} />{/if}
           {#if lernstoff}
           <section class="karte stapel">
             <h2>Lernstoff</h2>
@@ -517,6 +624,7 @@
           <section class="karte stapel">
             <h2>Material</h2>
             <MaterialListe {kurs} eintraege={material} ziel={{ ort: 'stunde', datum: heute }} live leer="Für heute liegt nichts bereit. Neues hängt an dieser Stunde." />
+            <TafelbildKnopf {kurs} datum={heute} klasse="pille tafelbild" />
           </section>
           {/if}
           {#if standAn}
@@ -547,6 +655,10 @@
     </div>
     {/if}
   </div>
+
+  {#if tafel && !werkzeugeDa}
+    <Tafel {kurs} {lernstoff} {phasen} phase={typeof tafel === 'object' ? tafel : undefined} schliessen={() => (tafel = false)} />
+  {/if}
 
   {#if verspaetung}
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && verspaetungZu()}>
@@ -727,4 +839,25 @@
   .kennz.ha { font-size: 11px; font-weight: 700; }
   .kennz.oft { font-size: 11px; color: var(--leo-warnung); font-weight: 700; }
   .haoft { color: var(--leo-warnung); font-weight: 600; }
+  /* Stundenablauf (E164): schmale Leiste, Breite je Phase nach Minuten */
+  .ablauf { display: flex; align-items: center; gap: 10px; }
+  .phasen { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  .phase { position: relative; overflow: hidden; flex-basis: 0; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-tinte); text-align: left; cursor: pointer; }
+  .phase.fertig { background: var(--leo-flaeche-leise); color: var(--leo-leise); }
+  .phase.an { border: 2px solid var(--leo-akzent); }
+  .pfuell { position: absolute; inset: 0 auto 0 0; background: var(--leo-akzent-hell); }
+  .ptitel, .pmin { position: relative; }
+  .ptitel { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pmin { font-size: 12px; color: var(--leo-leise); white-space: nowrap; }
+  .phase.an .pmin { color: var(--leo-akzent); font-weight: 700; }
+  .stapel :global(.tafelbild) { align-self: flex-start; }
+  /* Stunde beenden (E164) */
+  .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 150px; }
+  .abschluss h2 { margin: 0; }
+  .abraster { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .abraster .vorschlag { margin: 4px 0 6px; }
+  .abraster textarea, .abraster input { width: 100%; }
+  .naechst { margin: 0; }
+  .abende { gap: 10px; }
+  @media (max-width: 720px) { .abraster { grid-template-columns: 1fr; } .ablauf { flex-direction: column; align-items: stretch; } .ablauf > .pille { align-self: flex-start; } .ptitel { font-size: 12px; } .phase { padding: 4px 6px; } }
 </style>

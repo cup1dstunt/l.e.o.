@@ -60,7 +60,7 @@ export const MODULE: Modul[] = [
     braucht: ['muendlich'] },
   { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
     pfade: ['/kannliste/'] },
-  { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Beamer-Ansicht.', bereich: 'unterricht', standard: true,
+  { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Tafel-Ansicht.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
   { id: 'gruppenarbeit', name: 'Gruppenarbeit', text: 'Projekte über mehrere Stunden mit Projektraster, Note fürs Notenbuch, Rückmeldung per Mail.', bereich: 'unterricht', standard: true,
     pfade: ['/gruppenarbeit/'], reiter: { text: 'Gruppenarbeit', pfad: '/gruppenarbeit/', aktiv: 'gruppenarbeit' } },

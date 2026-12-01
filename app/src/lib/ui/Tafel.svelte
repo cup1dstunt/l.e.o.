@@ -1,20 +1,26 @@
 <script lang="ts">
-  // Beamer-Ansicht (P6, PF25, E78): nur Namenziehen als Rad, Gruppen, Timer und Klausur-Uhr (E139). Keine Noten, keine Bewertungen.
+  // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, Timer, Namenziehen als Rad,
+  // Gruppen und Klausur-Uhr (E139). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
   import { onMount, untrack } from 'svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { app, speichern } from '$lib/speicher.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
-  import type { Kurs, Schueler } from '$lib/typen';
+  import type { Kurs, Lernstoff, Schueler } from '$lib/typen';
+  import type { Phase } from '$lib/ablauf';
 
-  let { kurs, anwesend, gruppen, aktuell, ziehen, neuBilden, schliessen }: {
-    kurs: Kurs; anwesend: Schueler[]; gruppen: string[][]; aktuell?: string;
-    ziehen: () => string | undefined; neuBilden: () => void; schliessen: () => void;
+  // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
+  // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
+  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase }: {
+    kurs: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
+    ziehen?: () => string | undefined; neuBilden?: () => void; schliessen: () => void;
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number };
   } = $props();
+  const mitZufall = untrack(() => !!ziehen);
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'zufall' | 'gruppen' | 'timer' | 'klausur'>('zufall');
+  let reiter = $state<'aufgabe' | 'zufall' | 'gruppen' | 'timer' | 'klausur'>(untrack(() => (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe')));
   let el: HTMLDivElement;
 
   onMount(() => {
@@ -40,7 +46,7 @@
   let dreht = $state(false);
   let gezeigt = $state<string | undefined>(untrack(() => aktuell));
   function drehen() {
-    if (dreht || !rad.length) return;
+    if (dreht || !rad.length || !ziehen) return;
     const id = ziehen();
     if (!id) return;
     const i = Math.max(0, rad.indexOf(id));
@@ -85,6 +91,31 @@
       if (rest === 0) { laeuft = false; clearInterval(tick); ton(); }
     }, 250);
   }
+  // ---- Aufgabe (E164) ----
+  // Groß für die Klasse. Gespeichert am Lernstoff des Tages, damit sie nach dem Schließen bleibt.
+  let aufgabe = $state(untrack(() => lernstoff?.tafel ?? ''));
+  let aufgabeBearbeiten = $state(untrack(() => !aufgabe.trim()));
+  function aufgabeSetzen(t: string) {
+    aufgabe = t;
+    if (lernstoff) { lernstoff.tafel = t.trim() ? t : undefined; speichern(); }
+  }
+  const aufgabeVorschlaege = $derived([
+    ...phasen.map((p) => p.titel),
+    ...(lernstoff?.text?.trim() ? [lernstoff.text.trim()] : []),
+    ...(lernstoff?.hausaufgabe?.trim() ? [`Hausaufgabe: ${lernstoff.hausaufgabe.trim()}`] : [])
+  ].filter((v, i, a) => v !== aufgabe.trim() && a.indexOf(v) === i));
+  /** Phase auf die Tafel: Aufgabe = Titel der Phase, Timer mit ihren Minuten (oder dem Rest), läuft sofort. */
+  function phaseZeigen(i: number, restMin?: number) {
+    const p = phasen[i];
+    if (!p) return;
+    aufgabeSetzen(p.titel);
+    aufgabeBearbeiten = false;
+    setzen(p.min);
+    if (restMin !== undefined) rest = Math.max(1, Math.round(restMin * 60));
+    startStopp();
+  }
+  onMount(() => { if (phase) phaseZeigen(phase.i, phase.rest); });
+
   function ton() {
     try {
       const ctx = new AudioContext();
@@ -160,19 +191,50 @@
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
-<div class="beamer" bind:this={el} role="dialog" aria-modal="true" aria-label="Beamer-Ansicht">
+<div class="beamer" bind:this={el} role="dialog" aria-modal="true" aria-label="Tafel-Ansicht">
   <header>
     <b>{kurs.name}</b>
     <div class="umschalter" role="group" aria-label="Ansicht">
+      <button aria-pressed={reiter === 'aufgabe'} onclick={() => (reiter = 'aufgabe')}>Aufgabe</button>
+      <button aria-pressed={reiter === 'timer'} onclick={() => (reiter = 'timer')}>Timer</button>
+      {#if mitZufall}
       <button aria-pressed={reiter === 'zufall'} onclick={() => (reiter = 'zufall')}>Namen ziehen</button>
       <button aria-pressed={reiter === 'gruppen'} onclick={() => (reiter = 'gruppen')}>Gruppen</button>
-      <button aria-pressed={reiter === 'timer'} onclick={() => (reiter = 'timer')}>Timer</button>
+      {/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
     </div>
     <button class="knopf leise" onclick={schliessen}>Schließen</button>
   </header>
 
-  {#if reiter === 'zufall'}
+  {#if reiter === 'aufgabe'}
+    <main class="aufgabe" class:bearb={aufgabeBearbeiten}>
+      {#if aufgabeBearbeiten}
+        <section class="einrichten karte">
+          <label class="feld"><span>Was soll an der Tafel stehen?</span>
+            <textarea class="eingabe" rows="3" value={aufgabe} oninput={(e) => aufgabeSetzen(e.currentTarget.value)} placeholder="z. B. Lest M2 und markiert drei Argumente."></textarea>
+          </label>
+          {#if aufgabeVorschlaege.length}
+            <div class="zeile wrap"><span class="klein leise">Übernehmen</span>
+              {#each aufgabeVorschlaege as v}<button class="pille" onclick={() => aufgabeSetzen(v)}>{v}</button>{/each}
+            </div>
+          {/if}
+          {#if phasen.length}
+            <div class="zeile wrap"><span class="klein leise">Phase mit Timer</span>
+              {#each phasen as p, i}<button class="pille" onclick={() => phaseZeigen(i)}>{p.titel} · {p.min} min</button>{/each}
+            </div>
+          {/if}
+        </section>
+      {:else if aufgabe.trim()}
+        <p class="auftext">{aufgabe}</p>
+      {:else}
+        <p class="leer">Noch keine Aufgabe.</p>
+      {/if}
+      {#if laeuft || (rest > 0 && rest < dauer)}
+        <button class="minitimer" onclick={() => (reiter = 'timer')} aria-label="Zum Timer"><b class:aus={rest === 0}>{mmss(rest)}</b><span class="balken"><span class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></span></span></button>
+      {/if}
+      <button class="knopf {aufgabeBearbeiten ? 'haupt' : 'leise'}" onclick={() => (aufgabeBearbeiten = !aufgabeBearbeiten)}>{aufgabeBearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
+    </main>
+  {:else if reiter === 'zufall'}
     <main class="zufall">
       {#if rad.length}
         <div class="radbox">
@@ -205,7 +267,7 @@
           {/each}
         </div>
       {:else}<p class="leer">Noch keine Gruppen.</p>{/if}
-      <button class="knopf leise" onclick={neuBilden}>Neu bilden</button>
+      {#if neuBilden}<button class="knopf leise" onclick={neuBilden}>Neu bilden</button>{/if}
     </main>
   {:else if reiter === 'klausur'}
     <main class="klausur" class:bearb={bearbeiten}>
@@ -252,6 +314,7 @@
     </main>
   {:else}
     <main class="timer">
+      {#if aufgabe.trim()}<p class="aufzeile">{aufgabe}</p>{/if}
       <p class="zeit" class:aus={rest === 0}>{mmss(rest)}</p>
       <div class="balken"><div class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></div></div>
       <div class="zeile wrap mitte-z">
@@ -267,6 +330,11 @@
         <button class="knopf haupt gross" onclick={startStopp}>{laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter'}</button>
         <button class="knopf leise" onclick={() => setzen(dauer / 60)}>Zurück</button>
       </div>
+      {#if phasen.length}
+        <div class="zeile wrap mitte-z"><span class="klein leise">Phase</span>
+          {#each phasen as p, i}<button class="pille" aria-pressed={aufgabe === p.titel && dauer === p.min * 60} onclick={() => phaseZeigen(i)}>{p.titel} · {p.min} min</button>{/each}
+        </div>
+      {/if}
     </main>
   {/if}
 </div>
@@ -323,6 +391,16 @@
   .bearb .rest b { font-size: clamp(36px, 5vw, 64px); }
   .bearb .hinweise li { font-size: clamp(16px, 1.8vw, 22px); }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
+  .aufgabe { flex-direction: column; gap: 24px; }
+  .auftext { font-size: clamp(32px, 5.2vw, 84px); font-weight: 700; line-height: 1.25; margin: 0; max-width: 1400px; text-align: center; white-space: pre-line; overflow-wrap: break-word; }
+  .aufgabe.bearb { justify-content: flex-start; }
+  .aufgabe textarea { font-size: 20px; width: 100%; resize: vertical; }
+  .aufzeile { font-size: clamp(22px, 3vw, 44px); font-weight: 700; margin: 0; text-align: center; max-width: 1200px; white-space: pre-line; }
+  .minitimer { display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; color: inherit; }
+  .minitimer b { font-size: clamp(48px, 8vw, 120px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .minitimer b.aus { color: var(--leo-warnung); }
+  .minitimer .balken { width: min(600px, 80vw); height: 10px; border-radius: 99px; background: var(--leo-taste); overflow: hidden; display: block; }
+  .minitimer .voll { display: block; }
   .eigen { padding: 0 12px 0 6px; cursor: text; }
   .eigen:focus-within, .eigen.aktiv { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .eigen input { width: 3.4em; min-height: 26px; border: 0; background: transparent; font: inherit; color: var(--leo-tinte); text-align: right; padding: 0; }

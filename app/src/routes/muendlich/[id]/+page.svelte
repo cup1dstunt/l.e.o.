@@ -80,7 +80,7 @@
     kurs.einschaetzungen[schluessel] = { rasterId: raster.id, stufen: neu, zeit: new Date().toISOString() };
     speichern();
   }
-  // Vorbefüllen (FB7c, E164): Vorschlag je Kriterium aus Bausteinen, Hausaufgaben und Smileys; bestätigen oder umtippen
+  // Vorbefüllen (FB7c, E165): Vorschlag je Kriterium aus Bausteinen, Hausaufgaben und Smileys; bestätigen oder umtippen
   const vor = $derived(akt ? rasterVorschlaege(d, kurs, raster, bausteine, akt.s.id, monat) : {});
   const vorOffen = $derived(Object.keys(vor).filter((kid) => stufen[kid] === undefined).length);
   function vorschlaegeUebernehmen() {

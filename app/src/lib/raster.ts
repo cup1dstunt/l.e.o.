@@ -191,7 +191,7 @@ export function rasterKopie(r: Raster, id: string): Raster {
   return kopie;
 }
 
-// ---------- Vorbefüllen (FB7c, E164) ----------
+// ---------- Vorbefüllen (FB7c, E165) ----------
 export interface RasterVorschlag {
   stufe: 1 | 2 | 3 | 4;
   quelle: 'bausteine' | 'hausaufgaben' | 'smileys';
@@ -203,7 +203,7 @@ export const smileyZuStufe = (s: number) => 4 - ((s - 1) * 3) / 4;
 const runden4 = (x: number) => Math.min(4, Math.max(1, Math.round(x + 1e-9))) as 1 | 2 | 3 | 4;
 
 /**
- * Vorschlag je aktivem Kriterium aus dem Monat (FB7c, E164). Die Lehrkraft bestätigt oder tippt um, nichts wird von selbst gesetzt.
+ * Vorschlag je aktivem Kriterium aus dem Monat (FB7c, E165). Die Lehrkraft bestätigt oder tippt um, nichts wird von selbst gesetzt.
  * - Bausteine, die dem Kriterium zugeordnet sind: Schnitt ihrer Smiley-Stufen, umgerechnet auf die Rasterstufe.
  * - Hausaufgaben: Anteil gemachter Hausaufgaben an den im Monat aufgegebenen (Lernstoff), unvollständig zählt halb.
  * - Sonst, wenn es Smileys gibt: der Smiley-Schnitt des Monats (schwächer, als solcher gekennzeichnet).

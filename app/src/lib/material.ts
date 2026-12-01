@@ -133,3 +133,9 @@ export function ortText(m: Material, kurs: Kurs | undefined, datumText: (iso: st
   const r = kurs?.reihen?.find((x) => x.id === m.reiheId);
   return 'Reihe ' + (r?.titel || 'ohne Titel');
 }
+
+/** Titel für ein Tafelbild der Stunde (E164): „Tafelbild“, beim zweiten „Tafelbild 2“ usw. */
+export function tafelbildTitel(liste: Material[], kursId: string, datum: string): string {
+  const n = liste.filter((m) => m.kursId === kursId && m.ort === 'stunde' && m.datum === datum && /^Tafelbild( \d+)?$/.test(m.titel)).length;
+  return n ? `Tafelbild ${n + 1}` : 'Tafelbild';
+}

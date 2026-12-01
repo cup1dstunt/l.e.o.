@@ -19,6 +19,7 @@ Grundsätze:
 | Wo | Was |
 |---|---|
 | Live-Stunde, oben | Gelbes Band „Wo wir stehengeblieben sind“: Stand mit Datum („vor 2 Wochen“), Hausaufgabe bis heute, Merker zum Abhaken, heute geplant (Planung), zuletzt gezeigt (Dateiablage). Ab 14 Tagen Pause: „Lange Pause · Stunden davor“ klappt die vorigen Stunden auf |
+| Live-Stunde, oben (Ende) | Karte „Stunde beenden“ (E164): Stand und Hausaufgabe in einem Schritt, Vorschläge aus der Planung, Foto vom Tafelbild. Per Knopf oder von selbst, wenn die Stunde bei offener Seite endet |
 | Live-Stunde, rechts | Karte „Für die nächste Stunde“: Vorschläge „Wie geplant“ / „Nur zum Teil“, Feld für den Stand, „Reihe braucht 1 Block mehr“ (Planung), Merker „Nicht vergessen beim nächsten Mal“ mit drei häufigen zum Antippen |
 | Heute, Kachel „Läuft gerade / Als Nächstes“ | Stand, Hausaufgabe und offene Merker der Klasse |
 | Heute, Karte „Wo seid ihr stehengeblieben?“ | erscheint nur, wenn Stunden von heute vorbei sind und keinen Stand haben (Blockstunden zählen als eine, Ausfälle nicht). Ein Tipp auf „Wie geplant“ speichert, sonst Feld + Enter, mit Rückgängig |
