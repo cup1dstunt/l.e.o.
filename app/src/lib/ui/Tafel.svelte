@@ -1,37 +1,46 @@
 <script lang="ts">
-  // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, Timer, Namenziehen als Rad,
-  // Gruppen und Klausur-Uhr (E139). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
+  // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, PDF (E171), Timer,
+  // Namenziehen als Rad, Gruppen und Klausur-Uhr (E139). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
+  // Schließen führt immer auf Heute (E171): Der Bildschirm wird gespiegelt, Notenbuch oder Mündlich dürfen danach nicht erscheinen.
   import { onMount, untrack } from 'svelte';
+  import { goto } from '$app/navigation';
   import { kurznameIn } from '$lib/hilfen';
   import { app, speichern } from '$lib/speicher.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
-  import type { Kurs, Lernstoff, Schueler } from '$lib/typen';
+  import type { Kurs, Lernstoff, Material, Schueler } from '$lib/typen';
   import type { Phase } from '$lib/ablauf';
   import { istAn } from '$lib/module';
   import { exitLink, exitOffen } from '$lib/interaktiv';
   import QrCode from './QrCode.svelte';
   import MethodeTafel from './MethodeTafel.svelte';
+  import PdfTafel from './PdfTafel.svelte';
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
   // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
   // `start`: mit diesem Reiter öffnen (Methode oder Exit-Ticket aus dem Modul Interaktiv, E167).
-  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase, start }: {
-    kurs: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
-    ziehen?: () => string | undefined; neuBilden?: () => void; schliessen: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit';
+  // Ohne `kurs` (Tafel aus der Navigation ohne laufende Stunde, E171): nur Aufgabe, PDF, Timer und Klausur-Uhr.
+  // `material`: Dateiablage der Stunde, ihre PDFs stehen im Reiter PDF zur Auswahl; `datum` merkt sie als gezeigt.
+  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum }: {
+    kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
+    ziehen?: () => string | undefined; neuBilden?: () => void;
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf';
+    material?: Material[]; datum?: string;
   } = $props();
+  function schliessen() { goto('/'); }
   const mitZufall = untrack(() => !!ziehen);
   const d = app.d!;
-  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
+  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs?.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'aufgabe' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
+  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
   // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
   const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
   const exit = $derived(interaktiv && lernstoff?.exit && exitOffen(lernstoff.exit) ? lernstoff.exit : undefined);
   const exitAdresse = $derived(exit ? exitLink(exit.basis, exit.token) : '');
   let el: HTMLDivElement;
+  let pdfBesucht = $state(untrack(() => reiter === 'pdf'));
+  $effect(() => { if (reiter === 'pdf') pdfBesucht = true; });
 
   onMount(() => {
     el?.requestFullscreen?.().catch(() => {});
@@ -203,9 +212,10 @@
 
 <div class="beamer" bind:this={el} role="dialog" aria-modal="true" aria-label="Tafel-Ansicht">
   <header>
-    <b>{kurs.name}</b>
+    <b>{kurs?.name ?? 'Tafel'}</b>
     <div class="umschalter" role="group" aria-label="Ansicht">
       <button aria-pressed={reiter === 'aufgabe'} onclick={() => (reiter = 'aufgabe')}>Aufgabe</button>
+      <button aria-pressed={reiter === 'pdf'} onclick={() => (reiter = 'pdf')}>PDF</button>
       <button aria-pressed={reiter === 'timer'} onclick={() => (reiter = 'timer')}>Timer</button>
       {#if mitZufall}
       <button aria-pressed={reiter === 'zufall'} onclick={() => (reiter = 'zufall')}>Namen ziehen</button>
@@ -215,8 +225,11 @@
       {#if exit}<button aria-pressed={reiter === 'exit'} onclick={() => (reiter = 'exit')}>Exit-Ticket</button>{/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
     </div>
-    <button class="knopf leise" onclick={schliessen}>Schließen</button>
+    <button class="knopf leise" onclick={schliessen} title="Schließen und zur Startseite Heute">Schließen</button>
   </header>
+
+  <!-- PDF bleibt geladen, wenn man kurz zum Timer wechselt (E171) -->
+  {#if pdfBesucht}<div class="pdfhuelle" hidden={reiter !== 'pdf'}><PdfTafel {material} {datum} aktiv={reiter === 'pdf'} /></div>{/if}
 
   {#if reiter === 'aufgabe'}
     <main class="aufgabe" class:bearb={aufgabeBearbeiten}>
@@ -262,6 +275,8 @@
         </div>
       {:else}<p class="leer">Kein offenes Exit-Ticket.</p>{/if}
     </main>
+  {:else if reiter === 'pdf'}
+    <!-- oben als dauerhafte Hülle -->
   {:else if reiter === 'zufall'}
     <main class="zufall">
       {#if rad.length}
@@ -368,6 +383,8 @@
 </div>
 
 <style>
+  .pdfhuelle { flex: 1; min-height: 0; display: flex; }
+  .pdfhuelle[hidden] { display: none; }
   .beamer { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   header b { font-size: 18px; }

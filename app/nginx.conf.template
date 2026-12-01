@@ -37,6 +37,13 @@ server {
     add_header Cache-Control "public, max-age=31536000, immutable";
     include /etc/nginx/snippets/leo-kopf.conf;
   }
+  # PDF-Anzeige (E171): pdf.js-Worker endet auf .mjs, das kennt mime.types nicht überall. Mit nosniff muss der Typ stimmen.
+  location ~ ^/_app/immutable/.+\.mjs$ {
+    types { }
+    default_type application/javascript;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    include /etc/nginx/snippets/leo-kopf.conf;
+  }
   location = /service-worker.js {
     add_header Cache-Control "no-cache";
     include /etc/nginx/snippets/leo-kopf.conf;
