@@ -299,7 +299,8 @@
   });
 
   // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
-  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit'>(false);
+  // ?tafel=1 (Navigation „Tafel“ bei laufender Stunde, E171): gleich mit der Tafel-Ansicht öffnen
+  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit'>(page.url.searchParams.has('tafel'));
   // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
   // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
   const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
@@ -615,7 +616,7 @@
 
       {#if !nurMitarbeit}
         <aside>
-          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} />{/if}
+          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} />{/if}
           {#if interaktivAn && lernstoff}
             <MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => (tafel = 'methode')} />
             <ExitKarte {kurs} {lernstoff} datum={heute} anTafel={() => (tafel = 'exit')} />
@@ -664,7 +665,7 @@
   </div>
 
   {#if tafel && !werkzeugeDa}
-    <Tafel {kurs} {anwesend} {lernstoff} {phasen} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} schliessen={() => (tafel = false)} />
+    <Tafel {kurs} {anwesend} {lernstoff} {phasen} {material} datum={heute} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
   {/if}
 
   {#if verspaetung}

@@ -30,6 +30,7 @@ Grundsätze: nicht an iDoceo orientiert (E34), viel drin, nichts überladen (E38
 | **Warnung** | `--leo-warnung` | #b23a2a | Werte unter 5 (bzw. über 4 bei 1–6), UE |
 | **Stern** | `--leo-stern` | #c58b00 | Vorbehalt ★, Hinweis-Schritte. Nur für Symbole, nicht für Text (Kontrast zu gering) |
 | Auswahl | `--leo-auswahl` | #fff6d6 | aktuelle Zeile / aktueller Schüler bei der Eingabe |
+| Textmarker | nur in `PdfTafel.svelte` | #ffd83d / #8ee08e / #ff9fcf | Gelb, Grün, Rosa zum Hervorheben im PDF an der Tafel (E171), nur auf dem immer weißen Blatt, multipliziert wie ein echter Marker. Sonst nirgends |
 | Marke Grau / Rot | `--leo-marke-*` | #868889 / #b10814 | **nur im Logo**. Das Schulrot wird in der Bedienung nicht benutzt, damit es nicht wie eine Warnung wirkt |
 
 Dunkelmodus: Werte stehen in `tokens.css`, Umschalten per System oder `data-theme`. Noch nicht in Konzeptbildern geprüft.
