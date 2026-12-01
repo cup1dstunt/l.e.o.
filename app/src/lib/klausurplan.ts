@@ -52,7 +52,7 @@ export function wegZurKlausur(bloecke: PlanBlock[], heute: string, klausurDatum?
       reiheJe.push(null);
     } else {
       spalten.push({ art: 'block', datum: b.datum, nr: ++nr });
-      reiheJe.push(b.reihe);
+      reiheJe.push(b.reihe?.puffer ? undefined : b.reihe);
     }
   }
   const erste = spalten.find((s) => s.art === 'block');
@@ -79,7 +79,7 @@ export function ampelText(w: WegZurKlausur): string {
   if (w.ampel === 'leer') return 'Noch keine Reihe bis zur Klausur geplant.';
   if (w.ampel === 'rot') return `${w.zuSpaet.map((r) => r.titel || 'Eine Reihe').join(', ')} ${w.zuSpaet.length === 1 ? 'wird' : 'werden'} vor der Klausur nicht fertig.`;
   if (w.ampel === 'gelb') return 'Passt genau, aber ohne Puffer. Ein Ausfall und es wird eng.';
-  return `Passt. ${w.puffer} Block${w.puffer === 1 ? '' : 'e'} Puffer.`;
+  return `Passt. ${w.puffer} ${w.puffer === 1 ? "Block" : "Blöcke"} Puffer.`;
 }
 
 // ---------- Klausur-Assistent ----------
@@ -99,7 +99,8 @@ export function rechnung(themen: Thema[], verfuegbar: number): { gewaehlt: numbe
  * Neue Reihenfolge nach dem Assistenten: begonnene Reihen bleiben vorn, dann die gewählten Themen (markiert „vor der
  * Klausur“), dahinter die übrigen alten Reihen. Gewählte alte Reihen behalten ihre id (Material, Kann-Liste).
  */
-export function reihenNachAssistent(alt: Reihe[], begonnen: Set<string>, themen: Thema[], klausurDatum: string, neueId: (i: number) => string): Reihe[] {
+export function reihenNachAssistent(alt: Reihe[], begonnen: Set<string>, themen: Thema[], klausurDatum: string, neueId: (i: number) => string, puffer = 0): Reihe[] {
+  alt = alt.filter((r) => !(r.puffer && r.vorKlausur === klausurDatum)); // alter Puffer dieser Klausur wird neu gesetzt
   const vorn = alt.filter((r) => begonnen.has(r.id));
   const gewaehlt: Reihe[] = themen.filter((t) => t.an && t.bloecke > 0 && !(t.reihe && begonnen.has(t.reihe.id))).map((t, i) => {
     const r: Reihe = t.reihe ? { ...t.reihe } : { id: neueId(i), titel: t.titel.trim() || 'Thema', bloecke: 1 };
@@ -110,6 +111,12 @@ export function reihenNachAssistent(alt: Reihe[], begonnen: Set<string>, themen:
   });
   const genommen = new Set(gewaehlt.map((r) => r.id));
   const rest = alt.filter((r) => !begonnen.has(r.id) && !genommen.has(r.id));
+  // Puffer vor der letzten gewählten Reihe (meist die Wiederholung), damit die Wiederholung direkt vor der Klausur liegt
+  if (puffer > 0) {
+    const p: Reihe = { id: neueId(999), titel: 'Puffer', bloecke: puffer, puffer: true, vorKlausur: klausurDatum };
+    const wdh = gewaehlt.findIndex((r) => /wiederholung/i.test(r.titel));
+    if (wdh >= 0) gewaehlt.splice(wdh, 0, p); else gewaehlt.push(p);
+  }
   return [...vorn, ...gewaehlt, ...rest];
 }
 

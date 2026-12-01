@@ -13,21 +13,29 @@
   } = $props();
 
   // Werte beim Öffnen festhalten: der Assistent arbeitet auf einer Momentaufnahme
+  // svelte-ignore state_referenced_locally
   const klausur = bloecke.find((b) => b.datum === klausurDatum && b.klausur)!;
+  // svelte-ignore state_referenced_locally
   const vorKlausur = bloecke.filter((b) => b.datum >= heute && b.datum < klausurDatum && b.zustand === 'unterricht' && !b.klausur);
+  // svelte-ignore state_referenced_locally
   const begonnen = new Set(stand.filter((s) => s.fertig > 0).map((s) => s.reihe.id));
+  // svelte-ignore state_referenced_locally
   const laufend = stand.filter((s) => begonnen.has(s.reihe.id) && s.fertig < s.reihe.bloecke)
-    .map((s) => ({ reihe: s.reihe, rest: vorKlausur.filter((b) => b.reihe?.id === s.reihe.id).length }));
-  const verfuegbar = vorKlausur.length - laufend.reduce((a, x) => a + x.rest, 0);
+    .map((s) => ({ reihe: s.reihe, fertig: s.fertig, rest: vorKlausur.filter((b) => b.reihe?.id === s.reihe.id).length }));
+  let reste = $state(laufend.map((l) => l.rest)); // laufende Reihen lassen sich vor der Klausur kürzen
+  const verfuegbar = $derived(vorKlausur.length - reste.reduce((a, x) => a + x, 0));
 
+  // svelte-ignore state_referenced_locally
   const eigeneTitel = new Set((kurs.reihen ?? []).map((r) => r.titel.trim().toLowerCase()));
+  // svelte-ignore state_referenced_locally
   const andere = d.kurse.filter((k) => k.id !== kurs.id && !k.archiviert && k.fach.trim().toLowerCase() === kurs.fach.trim().toLowerCase())
     .flatMap((k) => (k.reihen ?? []).map((r) => ({ r, k })))
     .filter((x, i, l) => x.r.titel.trim() && !eigeneTitel.has(x.r.titel.trim().toLowerCase()) && l.findIndex((y) => y.r.titel === x.r.titel) === i)
     .slice(0, 6);
 
+  // svelte-ignore state_referenced_locally
   let themen = $state<(Thema & { info: string })[]>([
-    ...(kurs.reihen ?? []).filter((r) => !begonnen.has(r.id)).map((r) => ({
+    ...(kurs.reihen ?? []).filter((r) => !begonnen.has(r.id) && !r.puffer).map((r) => ({
       id: r.id, titel: r.titel, bloecke: r.bloecke, herkunft: 'reihe' as const, reihe: r,
       an: r.vorKlausur === klausurDatum || vorKlausur.some((b) => b.reihe?.id === r.id),
       info: r.herkunft ? `aus dem Curriculum (${r.herkunft.lernfeld})` : 'schon in der Planung'
@@ -36,10 +44,11 @@
     ...andere.map(({ r, k }, i) => ({ id: 'x' + i, titel: r.titel, bloecke: r.bloecke, herkunft: 'vorrat' as const, an: false, info: `wie in ${k.name}` }))
   ]);
   if (!themen.some((t) => /wiederholung/i.test(t.titel)))
-    themen.push({ id: 'wdh', titel: 'Wiederholung vor der Klausur', bloecke: 1, herkunft: 'wiederholung', an: verfuegbar > 3, info: 'direkt vor dem Termin' });
+    themen.push({ id: 'wdh', titel: 'Wiederholung vor der Klausur', bloecke: 1, herkunft: 'wiederholung', an: vorKlausur.length - laufend.reduce((a, x) => a + x.rest, 0) > 3, info: 'direkt vor dem Termin' });
 
   let neuTitel = $state('');
   const leistung = klausur.leistungen.find((l) => l.art === 'Klausur');
+  // svelte-ignore state_referenced_locally
   const kannDa = !!leistung && (kurs.kannListen ?? []).some((k) => k.leistungId === leistung.id);
   let kannAnlegen = $state(!!leistung && !kannDa);
   const r = $derived(rechnung(themen, verfuegbar));
@@ -58,8 +67,9 @@
     // Wiederholung immer ans Ende der gewählten Themen
     const reihenfolge = [...themen.filter((t) => t.herkunft !== 'wiederholung'), ...themen.filter((t) => t.herkunft === 'wiederholung')];
     const basis = Date.now().toString(36);
-    const neueReihen = reihenNachAssistent(kurs.reihen ?? [], begonnen, reihenfolge, klausurDatum, (i) => `r${basis}${i}`);
+    const neueReihen = reihenNachAssistent(kurs.reihen ?? [], begonnen, reihenfolge, klausurDatum, (i) => `r${basis}${i}`, Math.max(0, r.puffer));
     const genommen = new Set(reihenfolge.filter((t) => t.an && t.herkunft === 'vorrat' && t.reihe).map((t) => t.reihe!.id));
+    laufend.forEach((l, i) => { if (reste[i] < l.rest) { const r = neueReihen.find((x) => x.id === l.reihe.id); if (r) r.bloecke = l.fertig + reste[i]; } });
     kurs.reihen = neueReihen;
     if (kurs.vorrat) kurs.vorrat = kurs.vorrat.filter((v) => !genommen.has(v.id));
     if (kannAnlegen && leistung) {
@@ -76,10 +86,15 @@
 <div class="hintergrund" role="presentation" onclick={(e) => e.target === e.currentTarget && onschliessen()}>
   <div class="schweben dialog breit" role="dialog" aria-modal="true" aria-label="Auf die Klausur hin planen">
     <div class="zeile"><h2 class="raum">Auf die Klausur hin planen</h2><button class="knopf leise mini" onclick={onschliessen} aria-label="Schließen">×</button></div>
-    <p class="klein leise">{klausurName(klausur)} am {datumWt(klausurDatum)} · {vorKlausur.length} Blöcke bis dahin{laufend.length ? `, davon ${vorKlausur.length - verfuegbar} für laufende Reihen` : ''}. Alles bleibt danach änderbar.</p>
+    <p class="klein leise">{klausurName(klausur)} am {datumWt(klausurDatum)} · {vorKlausur.length} Blöcke bis dahin{laufend.length ? `, davon ${vorKlausur.length - verfuegbar} für laufende Reihen (kürzbar)` : ''}. Alles bleibt danach änderbar.</p>
 
-    {#each laufend as l}
-      <div class="thema fest"><span class="cb an">✓</span><span><b>{l.reihe.titel || 'Reihe ohne Titel'}</b><span class="klein leise">läuft schon</span></span><span class="zahl">{l.rest}</span><span></span></div>
+    {#each laufend as l, i}
+      <div class="thema fest"><span class="cb an">✓</span><span class="name"><b>{l.reihe.titel || 'Reihe ohne Titel'}</b><span class="klein leise">läuft schon · {l.fertig} gehalten{reste[i] < l.rest ? ` · wird auf ${l.fertig + reste[i]} Blöcke gekürzt` : ', bis zur Klausur noch'}</span></span>
+        <span class="zaehler">
+          <button class="knopf leise mini" onclick={() => (reste[i] = Math.max(0, reste[i] - 1))} aria-label="einen Block weniger">−</button>
+          <b class="zahl">{reste[i]}</b>
+          <button class="knopf leise mini" onclick={() => (reste[i] = Math.min(l.rest, reste[i] + 1))} disabled={reste[i] >= l.rest} aria-label="einen Block mehr">+</button>
+        </span><span></span></div>
     {/each}
     <div class="klein leise kopfz"><span></span><span>Was kommt dran?</span><span>Blöcke</span><span></span></div>
     {#each themen as t, i (t.id)}
@@ -104,8 +119,9 @@
 
     <div class="rechnung">
       <div class="zahlen"><div><b class="zahl">{verfuegbar}</b><span class="klein leise">frei</span></div><div><b class="zahl">{r.gewaehlt}</b><span class="klein leise">gewählt</span></div><div><b class="zahl" class:warn={r.puffer < 0}>{Math.abs(r.puffer)}</b><span class="klein leise">{r.puffer < 0 ? 'zu viel' : 'Puffer'}</span></div></div>
-      <div class="ampel {r.ampel}"><span class="punkt"></span>{r.ampel === 'rot' ? `${-r.puffer} Block${r.puffer === -1 ? '' : 'e'} zu viel: kürzen oder ein Thema abwählen.` : r.ampel === 'gelb' ? `Knapp. Empfohlen sind ${pufferEmpfehlung(verfuegbar)} Puffer für Ausfälle.` : r.ampel === 'leer' ? 'Noch kein Thema gewählt.' : `Passt mit ${r.puffer} Puffer.`}</div>
+      <div class="ampel {r.ampel}"><span class="punkt"></span>{r.ampel === 'rot' ? `${-r.puffer} ${r.puffer === -1 ? "Block" : "Blöcke"} zu viel: kürzen oder ein Thema abwählen.` : r.ampel === 'gelb' ? `Knapp. Empfohlen sind ${pufferEmpfehlung(verfuegbar)} Puffer für Ausfälle.` : r.ampel === 'leer' ? 'Noch kein Thema gewählt.' : `Passt mit ${r.puffer} Puffer.`}</div>
     </div>
+    {#if r.puffer > 0}<p class="klein leise">Der Puffer kommt als eigene Reihe „Puffer“ vor die Wiederholung. Fällt ein Block aus, wird er kleiner, der Rest bleibt.</p>{/if}
     {#if leistung && !kannDa}
       <label class="zeile klein"><input type="checkbox" bind:checked={kannAnlegen} /> Kann-Liste zur Klausur aus den Themen anlegen (danach in Ruhe umformulieren)</label>
     {/if}

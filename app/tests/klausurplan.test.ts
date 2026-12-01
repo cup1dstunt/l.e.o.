@@ -50,6 +50,11 @@ const C: any = { id: 'c', titel: 'Alt', bloecke: 1 };
 const neu = reihenNachAssistent([C, A, B], new Set(['c']), themen, '2027-01-21', (i) => 'n' + i);
 gleich('Reihenfolge', neu.map((r) => [r.id, r.bloecke, r.vorKlausur ?? '']), [['c', 1, ''], ['a', 2, '2027-01-21'], ['n1', 3, '2027-01-21'], ['b', 3, '2027-01-21']]);
 gleich('alte Reihe unverändert', A.vorKlausur, undefined);
+const W: any = { id: 'w', titel: 'Wiederholung', bloecke: 1 };
+const mitP = reihenNachAssistent([C, { id: 'altp', titel: 'Puffer', bloecke: 3, puffer: true, vorKlausur: '2027-01-21' }], new Set(['c']), [...themen, { id: 'w', titel: 'Wiederholung', bloecke: 1, an: true, herkunft: 'wiederholung', reihe: W }], '2027-01-21', (i) => 'n' + i, 2);
+gleich('Puffer vor Wiederholung, alter Puffer weg', mitP.map((r) => r.id + (r.puffer ? ':P' + r.bloecke : '')), ['c', 'a', 'n1', 'n999:P2', 'w']);
+const pb = bloecke.map((b) => (b.datum === '2027-01-12' ? { ...b, reihe: { id: 'p', titel: 'Puffer', bloecke: 1, puffer: true } } : b)).map((b) => (b.datum === '2027-01-26' ? { ...b, reihe: undefined } : b));
+gleich('Puffer-Reihe zählt als Puffer', [wegZurKlausur(pb, '2026-12-01')!.puffer, wegZurKlausur(pb, '2026-12-01')!.zeilen.at(-1)!.reihe], [1, undefined]);
 
 const formate: any[] = [{ id: 'f1', name: 'Mediation', fach: 'Englisch' }, { id: 'f2', name: 'Formal letter', fach: 'englisch' }, { id: 'f3', name: 'Erörterung', fach: 'Deutsch' }];
 gleich('je Fach', formateFuer(formate, 'Englisch ').map((f) => f.id), ['f1', 'f2']);

@@ -18,7 +18,9 @@ export function crc32(b: Uint8Array): number {
 }
 
 /** Dateien (Name → Inhalt) als ZIP-Archiv. Namen in UTF-8 (Bit 11). */
-export function zipSchreiben(dateien: [string, Uint8Array][]): Uint8Array {
+export function zipSchreiben(dateien: [string, Uint8Array][], jetzt = new Date()): Uint8Array {
+  const zeit = (jetzt.getHours() << 11) | (jetzt.getMinutes() << 5) | (jetzt.getSeconds() >> 1);
+  const tag = ((jetzt.getFullYear() - 1980) << 9) | ((jetzt.getMonth() + 1) << 5) | jetzt.getDate();
   const enc = new TextEncoder();
   const teile: Uint8Array[] = [];
   const verzeichnis: Uint8Array[] = [];
@@ -28,12 +30,12 @@ export function zipSchreiben(dateien: [string, Uint8Array][]): Uint8Array {
     const crc = crc32(inhalt);
     const kopf = new Uint8Array(30 + n.length);
     const v = new DataView(kopf.buffer);
-    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true); v.setUint16(10, zeit, true); v.setUint16(12, tag, true);
     v.setUint32(14, crc, true); v.setUint32(18, inhalt.length, true); v.setUint32(22, inhalt.length, true);
     v.setUint16(26, n.length, true); kopf.set(n, 30);
     const z = new Uint8Array(46 + n.length);
     const w = new DataView(z.buffer);
-    w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true);
+    w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true); w.setUint16(12, zeit, true); w.setUint16(14, tag, true);
     w.setUint32(16, crc, true); w.setUint32(20, inhalt.length, true); w.setUint32(24, inhalt.length, true);
     w.setUint16(28, n.length, true); w.setUint32(42, pos, true); z.set(n, 46);
     teile.push(kopf, inhalt);

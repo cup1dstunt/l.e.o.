@@ -131,10 +131,10 @@ export function termineVerteilen(frei: string[], bloecke: number[]): ({ von: str
 
 // ---------- Export: gelaufene Planung als Lernfeld (P26) ----------
 
-export interface ExportBlock { datum: string; einheiten: number; thema: string; methoden: string[]; ablauf?: string }
+export interface ExportBlock { datum: string; bloecke?: number; einheiten: number; thema: string; methoden: string[]; ablauf?: string }
 export interface ExportReihe {
   reihe: Reihe;
-  bloecke: ExportBlock[]; // gehaltene Blöcke der Reihe; leer = nur geplant
+  bloecke: ExportBlock[]; // gehaltene Tage der Reihe (bloecke = Blöcke an dem Tag); leer = nur geplant
   kann?: KannListe;
   material: Material[]; // mit Datei, kommt ins ZIP
 }
@@ -169,7 +169,7 @@ export function lernfeldExport(opt: { titel: string; kuerzel: string; vorlage?: 
   let block = 1, nid = 1, dateiNr = 1, summe = 0;
   const dateien: { id: number; material: Material }[] = [];
   const units = opt.reihen.map((r, i) => {
-    const n = r.bloecke.length || r.reihe.bloecke;
+    const n = r.bloecke.reduce((a, b) => a + (b.bloecke ?? 1), 0) || r.reihe.bloecke;
     const stunden = r.bloecke.length ? r.bloecke.reduce((a, b) => a + b.einheiten, 0) : r.reihe.herkunft?.stunden || r.reihe.bloecke * 2;
     summe += stunden;
     const start = block, finish = block + n - 1;

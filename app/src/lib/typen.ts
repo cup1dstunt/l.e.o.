@@ -169,6 +169,7 @@ export interface Reihe {
   id: string;
   titel: string;
   bloecke: number;
+  puffer?: boolean; // Platzhalter für Ausfälle vor der Klausur (Klausur-Assistent, E169); schrumpft, wenn Blöcke ausfallen
   vorKlausur?: string; // Datum der Klausur, vor der die Reihe fertig sein soll (Klausur-Assistent, E169)
   herkunft?: ReiheHerkunft; // aus dem schulinternen Curriculum übernommen (IServ-Export, E169)
 }
