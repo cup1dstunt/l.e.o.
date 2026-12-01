@@ -203,6 +203,19 @@ async function fertigSpeichern() {
   await offenesSpeichern;
 }
 
+/**
+ * Sofort sichern (E172): wenn die App in den Hintergrund geht, der Tab schließt oder gesperrt wird.
+ * Schreibt ohne die übliche kurze Wartezeit und schickt die Änderungen gleich an den Server,
+ * damit das nächste Gerät den Stand schon hat (sonst erst, wenn dieses Gerät wieder geöffnet wird).
+ */
+export async function sofortSichern() {
+  await fertigSpeichern();
+  if (!verbindung || !schluessel || !app.d || angehalten) return;
+  await abgleichen();
+  // Lief gerade schon ein Abgleich, sind die letzten Änderungen evtl. noch nicht dabei: einmal nachschieben
+  if (abgleich.warten && !abgleich.fehler) await abgleichen();
+}
+
 // Der entsperrte Schlüssel bleibt in diesem Tab (sessionStorage), damit Neuladen nicht abmeldet.
 // Er verfällt mit der Sperre, beim Schließen des Tabs und nach der Sperrzeit ohne Lebenszeichen.
 const MERK = 'leo-schluessel';
@@ -326,6 +339,8 @@ export async function sperren() {
   try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();
+  // vor dem Sperren noch an den Server, höchstens 4 Sekunden warten (offline läuft es beim Entsperren nach)
+  if (verbindung && schluessel) await Promise.race([sofortSichern().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   schluessel = undefined;
   rohAktiv = undefined;
   app.d = null;

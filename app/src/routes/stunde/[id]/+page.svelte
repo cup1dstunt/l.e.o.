@@ -9,7 +9,7 @@
   import Smiley from '$lib/ui/Smiley.svelte';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import type { MitarbeitEintrag, Stufe, Schueler } from '$lib/typen';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { stundeBestimmen, erfassbar, zeitstempel, stundenZahl, terminText, stundenAdresse, istTestKurs, testklasse } from '$lib/stundenzeit';
   import { rasterLage, planFuer, alleSitzplaene, gleicherRaum } from '$lib/sitzplan';
@@ -269,6 +269,15 @@
   let abschluss = $state(false);
   let abschlussEl = $state<HTMLElement>();
   let abschlussFeld = $state<HTMLTextAreaElement>();
+  // Kommt ein neuer Stand vom anderen Gerät (Abgleich), das Feld nachführen, solange hier niemand darin tippt (E172).
+  // Sonst würde der alte Text beim nächsten Tippen den neueren Stand überschreiben.
+  $effect.pre(() => {
+    const fern = kurs?.lernstoff[heute]?.stand ?? '';
+    untrack(() => {
+      const tippt = document.activeElement && (document.activeElement === standFeld || document.activeElement === abschlussFeld);
+      if (!tippt && fern !== standText.trim()) standText = fern;
+    });
+  });
   let geplanteHA = $state('');
   let haFuer = '';
   $effect.pre(() => {
