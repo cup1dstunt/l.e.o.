@@ -1,0 +1,278 @@
+<!doctype html>
+<!-- L.E.O. Mitmachen für Schüler (Interaktiv Stufe 1, E173). Eigenständige Seite ohne die App: kein Konto, keine fremden Dienste.
+     Per QR-Code (Token hinter #) oder sechsstelligem Code. Standard „mit Namen“: Kurznamen aus der Klasse antippen, die
+     Lehrkraft sieht, wer was geschrieben hat. Antworten werden im Browser verschlüsselt (/e/krypto.js), der Server liest sie nicht.
+     Gegenstück: src/lib/mitmachen.ts und src/lib/mitlauf.svelte.ts. Farben aus design/tokens.css (Richtung A), hier abgeschrieben. -->
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Mitmachen · L.E.O.</title>
+<style>
+  :root {
+    --leo-papier: #f5f3ee; --leo-karte: #ffffff; --leo-flaeche-leise: #fbfaf7; --leo-taste: #f1efe9;
+    --leo-tinte: #1d2125; --leo-leise: #6b7074; --leo-linie: #e3dfd6; --leo-linie-fein: #ece9e2;
+    --leo-akzent: #2f5d62; --leo-akzent-hell: #e3eeee; --leo-auf-akzent: #ffffff;
+    --leo-warnung: #b23a2a; --leo-warnung-hell: #fbeae6; --leo-stern: #c58b00; --leo-stern-hell: #fff8e3;
+    --leo-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --leo-papier: #15181b; --leo-karte: #1d2125; --leo-flaeche-leise: #22272b; --leo-taste: #2a3035;
+      --leo-tinte: #eceae4; --leo-leise: #9aa0a4; --leo-linie: #343b40; --leo-linie-fein: #2b3136;
+      --leo-akzent: #7fb5b9; --leo-akzent-hell: #233638; --leo-auf-akzent: #10181a;
+      --leo-warnung: #ec8b7c; --leo-warnung-hell: #3a2420; --leo-stern: #e2b23c; --leo-stern-hell: #33301f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--leo-papier); color: var(--leo-tinte); font-family: var(--leo-schrift); font-size: 16px; line-height: 1.45; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 12px; }
+  .marke { font-size: 12px; color: var(--leo-leise); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+  .ich { font-size: 13px; color: var(--leo-leise); background: none; border: 0; padding: 4px 0; cursor: pointer; font: inherit; font-size: 13px; }
+  .ich b { color: var(--leo-tinte); }
+  h1 { font-size: 22px; margin: 0 0 12px; line-height: 1.25; }
+  .leise { color: var(--leo-leise); }
+  .klein { font-size: 13px; }
+  .karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .hinweis { background: var(--leo-akzent-hell); border-color: transparent; }
+  .fehler { background: var(--leo-warnung-hell); color: var(--leo-warnung); border-color: transparent; }
+  .code { display: flex; gap: 6px; margin: 16px 0; }
+  .code input { flex: 1; min-width: 0; text-align: center; font: inherit; font-size: 30px; font-weight: 700; letter-spacing: .3em; padding: 12px 0 12px .3em; border-radius: 12px; border: 2px solid var(--leo-linie); background: var(--leo-karte); color: inherit; }
+  .code input:focus { outline: none; border-color: var(--leo-akzent); }
+  .namen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .namen button { font: inherit; color: inherit; text-align: left; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 12px; min-height: 48px; cursor: pointer; }
+  .namen button:disabled { background: var(--leo-taste); color: var(--leo-leise); opacity: .6; cursor: default; }
+  .wahl { display: flex; flex-direction: column; gap: 10px; }
+  .wahl button { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; font-size: 17px; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 14px; min-height: 58px; cursor: pointer; }
+  .wahl button[aria-pressed="true"] { background: var(--leo-akzent-hell); border: 2px solid var(--leo-akzent); font-weight: 650; }
+  .bu { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .skala button { font: inherit; font-size: 24px; font-weight: 700; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; min-height: 64px; cursor: pointer; }
+  .skala button[aria-pressed="true"] { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
+  .pole { display: flex; justify-content: space-between; font-size: 13px; color: var(--leo-leise); margin-top: 6px; }
+  input.feld, textarea { width: 100%; font: inherit; font-size: 18px; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  textarea { min-height: 110px; resize: vertical; }
+  input.feld:focus, textarea:focus { outline: none; border: 2px solid var(--leo-akzent); padding: 11px; }
+  button:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  .fuss { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--leo-papier) 30%); padding: 20px 0 8px; margin-top: auto; }
+  .los { width: 100%; font: inherit; font-weight: 600; min-height: 52px; border-radius: 12px; border: 0; background: var(--leo-akzent); color: var(--leo-auf-akzent); cursor: pointer; }
+  .los:disabled { opacity: .45; cursor: default; }
+  .leiser { width: 100%; font: inherit; min-height: 46px; border-radius: 12px; border: 1px solid var(--leo-linie); background: var(--leo-karte); color: inherit; cursor: pointer; margin-top: 8px; }
+  .mitte { text-align: center; margin-top: 18vh; }
+  .haken { width: 88px; height: 88px; border-radius: 50%; background: var(--leo-akzent); color: var(--leo-auf-akzent); display: grid; place-items: center; font-size: 46px; margin: 0 auto 14px; }
+  .warten { width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--leo-akzent-hell); border-top-color: var(--leo-akzent); margin: 0 auto 16px; animation: dreh 1.4s linear infinite; }
+  @keyframes dreh { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .warten { animation: none; } }
+</style>
+</head>
+<body>
+<main id="seite"><p class="marke">L.E.O. · Mitmachen</p><p class="leise">Wird geladen …</p></main>
+<script type="module">
+  import { linkHash, verschluesseln } from '/e/krypto.js';
+  const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const seite = document.getElementById('seite');
+  const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
+  const BU = (i) => String.fromCharCode(65 + i);
+  // Zustand: nur im Arbeitsspeicher; im Browser bleibt je Runde die Sitz-Kennung, damit ein Neuladen nicht neu anmeldet.
+  const z = { r: null, titel: '', schluessel: null, hash: '', namen: null, sitz: null, name: null, nr: 0, beantwortet: false, aendern: false, uhr: null };
+  let start = decodeURIComponent(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  const speicher = {
+    holen: (r) => { try { return localStorage.getItem('leo-mit-' + r); } catch { return null; } },
+    setzen: (r, s) => { try { localStorage.setItem('leo-mit-' + r, s); } catch {} },
+    weg: (r) => { try { localStorage.removeItem('leo-mit-' + r); } catch {} }
+  };
+
+  async function rufen(pfad, body) {
+    let r;
+    try { r = await fetch('/abgleich/mit/' + pfad, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); }
+    catch { const e = new Error('Keine Verbindung. Bitte prüfe dein Internet.'); e.status = 0; throw e; }
+    let j = {};
+    try { j = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error(j.fehler || `Fehler ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+  function kopf() {
+    const k = $(`<div class="kopf"><span class="marke">L.E.O. · Mitmachen</span></div>`);
+    if (z.name) {
+      const b = $(`<button class="ich" type="button">Du bist <b>${esc(z.name)}</b> · ändern</button>`);
+      b.onclick = () => namenZeigen();
+      k.append(b);
+    }
+    return k;
+  }
+  function zeigen(...teile) { seite.replaceChildren(kopf(), ...teile); }
+  function meldung(titel, text, art = 'fehler') { zeigen($(`<section class="karte ${art}"><h2 style="margin:0 0 6px;font-size:17px">${esc(titel)}</h2><p style="margin:0">${esc(text)}</p></section>`)); }
+
+  // ---------- 1. Öffnen per Link oder Code ----------
+  function codeEingabe(fehler) {
+    const feld = $(`<input inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Code von der Tafel" />`);
+    const los = $(`<button class="los" disabled>Mitmachen</button>`);
+    feld.oninput = () => { los.disabled = feld.value.replace(/\D/g, '').length !== 6; };
+    const f = $(`<form></form>`);
+    f.onsubmit = (e) => { e.preventDefault(); if (!los.disabled) { z.zugang = { c: feld.value.replace(/\D/g, '') }; oeffnen(z.zugang); } };
+    const box = $(`<div class="code"></div>`); box.append(feld);
+    f.append(box, los);
+    zeigen($(`<h1>Code von der Tafel eingeben</h1>`), ...(fehler ? [$(`<section class="karte fehler klein">${esc(fehler)}</section>`)] : []), f,
+      $(`<p class="leise klein">Oder den QR-Code an der Tafel scannen. Kein Konto, keine App.</p>`));
+    feld.focus();
+  }
+  async function oeffnen(zugang) {
+    if (!crypto?.subtle) return meldung('Bitte über https öffnen', 'Scanne den QR-Code noch einmal.');
+    let o;
+    try { o = await rufen('oeffnen', zugang); }
+    catch (e) { return zugang.c ? codeEingabe(e.message) : meldung('Runde nicht verfügbar', e.message); }
+    Object.assign(z, { r: o.r, titel: o.titel, schluessel: o.schluessel, namen: o.namen, hash: await linkHash(o.r) });
+    z.sitz = speicher.holen(o.r);
+    if (z.sitz) {
+      const l = await rufen('lage', { r: z.r, sitz: z.sitz }).catch(() => ({ neu: true }));
+      if (!l.neu) { z.name = l.name; return laufen(); }
+    }
+    if (!z.namen) return platzNehmen(null);
+    namenZeigen();
+  }
+
+  // ---------- 2. Namen antippen ----------
+  async function namenZeigen(fehler) {
+    clearInterval(z.uhr);
+    if (z.namen === null) return;
+    const liste = $(`<div class="namen"></div>`);
+    for (const [i, n] of z.namen.entries()) {
+      const b = $(`<button type="button">${esc(n.n)}</button>`);
+      if (!n.frei && n.n !== z.name) b.disabled = true;
+      b.onclick = () => platzNehmen(i);
+      liste.append(b);
+    }
+    const neu = $(`<button class="leiser" type="button">Liste neu laden</button>`);
+    neu.onclick = () => namenNeu();
+    zeigen($(`<h1>${esc(z.titel)}: Wer bist du?</h1>`),
+      $(`<p class="leise klein" style="margin:-6px 0 12px">Tippe deinen Namen an. Grau = schon vergeben.</p>`),
+      ...(fehler ? [$(`<section class="karte fehler klein">${esc(fehler)}</section>`)] : []),
+      liste, neu,
+      $(`<section class="karte hinweis klein">Deine Lehrkraft sieht, was du schreibst, und deinen Namen dazu. An der Tafel stehen keine Namen. Keine Note.</section>`));
+  }
+  async function namenNeu() {
+    // Namen mit aktuellem Stand holen: über den gespeicherten Zugang ist kein zweiter Code nötig
+    try { const o = await rufen('oeffnen', z.zugang); z.namen = o.namen; } catch {}
+    namenZeigen();
+  }
+  async function platzNehmen(platz) {
+    try {
+      const p = await rufen('platz', { r: z.r, platz, ...(z.sitz ? { sitz: z.sitz } : {}) });
+      z.sitz = p.sitz; z.name = p.name;
+      speicher.setzen(z.r, p.sitz);
+      z.nr = 0;
+      laufen();
+    } catch (e) {
+      if (e.status === 404) return meldung('Runde beendet', e.message, 'hinweis');
+      if (z.namen) { await namenNeu(); return namenZeigen(e.message); }
+      meldung('Das hat nicht geklappt', e.message);
+    }
+  }
+
+  // ---------- 3. Fragen beantworten ----------
+  function laufen() {
+    clearInterval(z.uhr);
+    lage();
+    z.uhr = setInterval(lage, 2000);
+  }
+  let fehlerZaehler = 0;
+  async function lage() {
+    let l;
+    try { l = await rufen('lage', { r: z.r, sitz: z.sitz }); fehlerZaehler = 0; }
+    catch (e) {
+      if (e.status === 404) { clearInterval(z.uhr); speicher.weg(z.r); return meldung('Runde beendet', 'Danke fürs Mitmachen! Du kannst dieses Fenster schließen.', 'hinweis'); }
+      if (++fehlerZaehler === 3) zeigen($(`<section class="karte fehler klein">${esc(e.message)} Wir versuchen es weiter …</section>`));
+      return;
+    }
+    if (l.neu) { clearInterval(z.uhr); speicher.weg(z.r); z.sitz = null; z.name = null; if (z.namen) { await namenNeu(); return namenZeigen('Bitte tippe deinen Namen noch einmal an.'); } return platzNehmen(null); }
+    z.name = l.name;
+    const f = l.frage;
+    const key = f ? `${f.nr}:${f.offen}:${l.beantwortet}` : 'leer';
+    if (key === z.key && !z.neuZeichnen) return; // nichts geändert: Eingabe nicht stören
+    z.key = key; z.neuZeichnen = false;
+    if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    if (l.beantwortet && !(z.aendern && z.nr === f.nr)) return angekommen(f);
+    z.aendern = false;
+    z.nr = f.nr;
+    frageZeigen(f);
+  }
+  function warten(text) {
+    zeigen($(`<div class="mitte"><div class="warten" aria-hidden="true"></div><h1>${esc(z.titel)}</h1><p class="leise">${esc(text)}</p></div>`));
+  }
+  function angekommen(f) {
+    const b = $(`<button class="leiser" type="button">Antwort ändern</button>`);
+    b.onclick = () => { z.aendern = true; z.nr = f.nr; z.key = ''; frageZeigen(f); };
+    const box = $(`<div class="mitte"><div class="haken">✓</div><h1>Angekommen</h1><p class="leise">Schau zur Tafel. Die nächste Frage erscheint hier von selbst.</p></div>`);
+    box.append(b);
+    zeigen(box);
+  }
+  function frageZeigen(f) {
+    let wert;
+    const los = $(`<button class="los" disabled>Abschicken</button>`);
+    const bereit = (ok) => { los.disabled = !ok; };
+    const teile = [$(`<h1>${esc(f.text)}</h1>`)];
+    if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein') {
+      const o = f.art === 'janein' ? JANEIN : f.optionen;
+      const w = $(`<div class="wahl" role="group"></div>`);
+      o.forEach((t, i) => {
+        const b = $(`<button type="button" aria-pressed="false">${f.art === 'janein' ? '' : `<span class="bu">${BU(i)}</span>`}<span>${esc(t)}</span></button>`);
+        b.onclick = () => { wert = i; w.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); bereit(true); };
+        w.append(b);
+      });
+      teile.push(w);
+    } else if (f.art === 'skala') {
+      const w = $(`<div class="skala" role="group"></div>`);
+      for (let i = 0; i < 5; i++) {
+        const b = $(`<button type="button" aria-pressed="false">${i + 1}</button>`);
+        b.onclick = () => { wert = i; w.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); bereit(true); };
+        w.append(b);
+      }
+      teile.push(w, $(`<div class="pole"><span>1 = gar nicht</span><span>5 = voll und ganz</span></div>`));
+    } else if (f.art === 'wortwolke') {
+      const n = f.max || 3;
+      const felder = Array.from({ length: n }, (_, i) => $(`<input class="feld" maxlength="30" autocomplete="off" placeholder="${i ? 'noch ein Wort (freiwillig)' : 'ein Wort'}" />`));
+      const pruefen = () => { wert = felder.map((x) => x.value.trim()).filter(Boolean); bereit(wert.length > 0); };
+      felder.forEach((x) => (x.oninput = pruefen));
+      teile.push($(`<p class="leise klein" style="margin:-4px 0 8px">Bis zu ${n} Wort${n === 1 ? '' : 'e'}</p>`), ...felder);
+    } else if (f.art === 'schaetzen') {
+      const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
+      x.oninput = () => { const v = Number(x.value.replace(/\s/g, '').replace(',', '.')); wert = v; bereit(x.value.trim() !== '' && Number.isFinite(v)); };
+      teile.push(x);
+    } else {
+      const x = $(`<textarea maxlength="280" placeholder="Ein paar Worte"></textarea>`);
+      x.oninput = () => { wert = x.value.trim(); bereit(!!wert); };
+      teile.push(x, $(`<p class="leise klein" style="margin:0">Höchstens 280 Zeichen</p>`));
+    }
+    const fuss = $(`<div class="fuss"></div>`);
+    fuss.append(los);
+    teile.push(fuss);
+    zeigen(...teile);
+    los.onclick = async () => {
+      los.disabled = true; los.textContent = 'Wird gesendet …';
+      try {
+        const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
+        await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
+        z.aendern = false;
+        z.key = `${f.nr}:true:true`;
+        angekommen(f);
+      } catch (e) {
+        if (e.status === 410) { z.key = ''; return lage(); }
+        if (e.status === 409) { z.key = ''; return lage(); }
+        los.textContent = 'Noch einmal versuchen'; los.disabled = false;
+        fuss.before($(`<section class="karte fehler klein">${esc(e.message)}</section>`));
+      }
+    };
+  }
+
+  // ---------- Start ----------
+  if (/^[0-9a-f]{16}\.[\w-]{20,}$/.test(start)) { z.zugang = { t: start }; oeffnen(z.zugang); }
+  else if (/^\d{6}$/.test(start)) { z.zugang = { c: start }; oeffnen(z.zugang); }
+  else codeEingabe();
+</script>
+</body>
+</html>

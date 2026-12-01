@@ -69,6 +69,18 @@ server {
     add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
   }
 
+  # Mitmachen (Interaktiv Stufe 1, E173): Blitzfragen am Handy, Code oder Token hinter #.
+  # Die Tafel zeigt die Kurzadresse „…/m“ zum Abtippen: ohne Schrägstrich sonst die App statt der Schülerseite.
+  location = /m { return 302 /m/; }
+  location /m/ {
+    try_files $uri $uri/index.html =404;
+    add_header Cache-Control "no-store" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+  }
+
   # Vertretungsblatt per Link (P13, E158): eigenständige Seite, Schlüssel steht hinter # und erreicht den Server nie.
   location /v/ {
     try_files $uri $uri/index.html =404;
@@ -87,6 +99,7 @@ server {
     error_page 429 = @leo_zu_viele;
     proxy_pass http://127.0.0.1:8129;
     proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Real-IP $remote_addr; # echte Absender-IP (real_ip), für die Code-Sperre bei Mitmachen (E173)
     proxy_buffering off;
     proxy_read_timeout 60s;
     client_max_body_size 16m;

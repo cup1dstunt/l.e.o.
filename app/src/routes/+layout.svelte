@@ -85,13 +85,15 @@
     { href: '/', text: 'Heute', icon: 'M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18' },
     // Tafel-Ansicht prominent (E171): öffnet die laufende Stunde mit Tafel, sonst eine Tafel ohne Klasse. Nicht in der Leiste unten am Handy.
     { href: '/tafel', text: 'Tafel', icon: 'M3 4h18v12H3z M12 16v4 M8 20h8 M7 8h6 M7 11h9' },
+    // Kategorie Interaktiv (E173): Mitmachen, Exit-Tickets, Methoden. Am Handy nicht in der Leiste unten (gestartet wird in der Live-Stunde).
+    { href: '/interaktiv', text: 'Interaktiv', icon: 'M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M10 17h4 M9 9l2 2 4-4', modul: 'interaktiv' },
     { href: '/stundenplan', text: 'Stundenplan', icon: 'M4 5h16v15H4z M4 10h16 M4 15h16 M10 5v15', modul: 'stundenplan' },
     { href: '/kalender', text: 'Kalender', icon: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2 M8 17h2', modul: 'kalender' },
     { href: '/klassen', text: 'Klassen', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z' },
     { href: '/schueler', text: 'Schüler', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8 M4 21c0-4 4-6 8-6s8 2 8 6' },
     { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01' }
   ];
-  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && !(n.href === '/tafel' && lage === 'unten')));
+  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && !((n.href === '/tafel' || n.href === '/interaktiv') && lage === 'unten')));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
   const gesperrt = $derived.by(() => {
     const m = modulFuerPfad(page.url.pathname);

@@ -143,7 +143,7 @@ Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur versc
 
 Beispiel: `https://leo.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.
 
-**Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/`, das Exit-Ticket `/x/` (nur Fragen ohne Namen, Antworten als Geheimtext), das Vertretungsblatt `/v/` (nur Geheimtext, Schlüssel im Link) und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
+**Was von außen erreichbar ist:** die App-Dateien (ohne Daten), der Abgleich-Dienst (nur mit Gerätetoken, Inhalte Ende-zu-Ende verschlüsselt), der Schülerbogen `/e/`, das Exit-Ticket `/x/` (nur Fragen ohne Namen, Antworten als Geheimtext), Mitmachen `/m/` (Fragen und Kurznamen der Liste, Antworten als Geheimtext, nur im Arbeitsspeicher), das Vertretungsblatt `/v/` (nur Geheimtext, Schlüssel im Link) und die festen Durchreicher zu WebUntis, IServ und den Ferien (gehen nur an diese eine Adresse, keine freie Weiterleitung). Ohne dein Passwort sieht niemand Noten oder Namen.
 
 **Vorher wichtig:** Der Browser trennt Daten nach Adresse. Unter `https://leo.kolacloud.de` sieht er die Daten von `http://192.168.…:8128` **nicht**. Entweder zuerst unter der alten Adresse **Mehr › Sicherung herunterladen** und unter der neuen **Sicherung einspielen**, oder (wenn der Abgleich schon läuft) unter der neuen Adresse einfach mit Benutzername und Passwort anmelden. WebUntis-Schlüssel und IServ-Anmeldung neu eingeben.
 
@@ -235,6 +235,10 @@ Die Vertretung öffnet `https://<deine-adresse>/v/#<id>.<schlüssel>` ohne Anmel
 ## Exit-Ticket per QR (P15, E167)
 
 Die Klasse scannt `https://<deine-adresse>/x/#<id>.<token>` von der Tafel, ohne Anmeldung. Gleiche Adresse wie für die Schülerlinks. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/x/`, neue Wege `/abgleich/exit/…`). Der Server legt je Ticket eine Datei unter `daten/exit/` ab (Fragen ohne Namen, Hash des Links, verschlüsselte Antworten, höchstens 60), „Beenden“ löscht sie, sonst räumt er 7 Tage nach Ablauf auf. Die Schüler-Handys brauchen Internet und müssen die Adresse erreichen (also die öffentliche Adresse, nicht die IP im Heimnetz). Ungetestet auf dem Unraid.
+
+## Mitmachen an der Tafel (P15, E173)
+
+Die Klasse scannt `https://<deine-adresse>/m/#<raum>` von der Tafel oder tippt den 6-stelligen Code unter `https://<deine-adresse>/m` ein. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/m/`, neue Wege `/abgleich/mit/…`). Im Nginx Proxy Manager ist nichts extra einzustellen: die Handys fragen alle 2 Sekunden nach, es gibt keine stehende Verbindung. Der Server hält die Räume nur im Arbeitsspeicher (Neustart des Containers beendet laufende Runden, die schon geholten Antworten bleiben auf dem Gerät der Lehrkraft). Er sieht Titel, Fragen und die Kurznamen der Liste, Antworten nur verschlüsselt. Nach 30 falschen Codes in 10 Minuten sperrt er eine Adresse kurz. Ungetestet auf dem Unraid und mit echten Handys.
 
 ## Selbsteinschätzung der Schüler per Link (FB7b, E116)
 

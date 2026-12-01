@@ -464,6 +464,173 @@ async function exitVomLink(t) {
   return r;
 }
 
+// ---------- Mitmachen (Interaktiv Stufe 1, E173): Blitzfragen per QR-Code oder Code ----------
+// Nur im Arbeitsspeicher, nie auf der Festplatte. „Beenden“ löscht den Raum, sonst räumt der Server nach 4 Stunden ohne
+// Lehrkraft-Aktivität auf. Antworten kommen verschlüsselt an (ECDH + AES-GCM wie beim Exit-Ticket), nur das Gerät der
+// Lehrkraft kann sie lesen. Der Server kennt nur die Kurznamen der Klasse (Vorname + Anfangsbuchstabe), solange der Raum läuft,
+// und welcher Platz geantwortet hat, nicht was.
+const MIT_MAX_RAEUME = 5; // offene Räume je Konto
+const MIT_MAX_PLAETZE = 60;
+const MIT_MAX_ANTWORTEN = 1500; // je Raum über alle Fragen
+const MIT_HALTEN_MS = 4 * 3600_000;
+const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz']);
+const raeume = new Map(); // id → Raum
+const mitCodes = new Map(); // sechsstelliger Code → id
+const codeVersuche = new Map(); // Absender → { n, bis }
+export { mitAufraeumen };
+
+function mitAufraeumen(jetzt = Date.now()) {
+  let n = 0;
+  for (const [id, r] of raeume) if (r.zuletzt + MIT_HALTEN_MS < jetzt) { mitLoeschen(id); n++; }
+  for (const [ip, v] of codeVersuche) if (v.bis < jetzt) codeVersuche.delete(ip);
+  return n;
+}
+function mitLoeschen(id) {
+  const r = raeume.get(id);
+  if (r) mitCodes.delete(r.code);
+  raeume.delete(id);
+}
+function neuerCode() {
+  for (let i = 0; i < 50; i++) {
+    const c = String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
+    if (!mitCodes.has(c)) return c;
+  }
+  throw new Fehler(503, 'Gerade kein Code frei, bitte gleich noch einmal');
+}
+function mitFrageOk(f) {
+  if (f === null) return true;
+  if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
+  if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > 6 || !f.optionen.every((o) => istText(o, 120)))) return false;
+  if ((f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2)) return false;
+  if (f.max !== undefined && !(Number.isInteger(f.max) && f.max >= 1 && f.max <= 3)) return false;
+  return typeof f.offen === 'boolean';
+}
+const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...(f.optionen ? { optionen: f.optionen } : {}), ...(f.max ? { max: f.max } : {}), offen: f.offen };
+async function mitVomKonto(req, id) {
+  const { k } = await ausToken(req);
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Fehler(400, 'Raum ungültig');
+  const r = raeume.get(id);
+  if (r && r.konto !== k.id) throw new Fehler(403, 'Dieser Raum gehört zu einem anderen Konto');
+  return { k, r };
+}
+function mitRaum(id) {
+  const r = typeof id === 'string' && /^[0-9a-f]{16}$/.test(id) ? raeume.get(id) : undefined;
+  if (!r) throw new Fehler(404, 'Diese Runde ist beendet oder der Code stimmt nicht.');
+  return r;
+}
+function absender(req) {
+  return String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '').trim();
+}
+
+Object.assign(wege, {
+  // Lehrkraft öffnet einen Raum für die Stunde (oder ändert Titel und Namensliste, z. B. für Nachzügler)
+  'POST /abgleich/mit/start': async (req, b) => {
+    const { k, r } = await mitVomKonto(req, b.id);
+    if (!istText(b.titel, 120) || !schluesselOk(b.schluessel) || typeof b.link !== 'string' || !/^[0-9a-f]{64}$/.test(b.link)) throw new Fehler(400, 'Raum unvollständig');
+    const namen = b.namen === null ? null : b.namen;
+    if (namen !== null && (!Array.isArray(namen) || namen.length < 1 || namen.length > MIT_MAX_PLAETZE || !namen.every((n) => istText(n, 40)))) throw new Fehler(400, 'Namensliste ungültig');
+    mitAufraeumen();
+    if (!r) {
+      let n = 0;
+      for (const x of raeume.values()) if (x.konto === k.id) n++;
+      if (n >= MIT_MAX_RAEUME) throw new Fehler(429, 'Zu viele offene Runden. Bitte alte beenden.');
+      const code = neuerCode();
+      const neu = { id: b.id, konto: k.id, code, link: b.link, titel: b.titel, schluessel: b.schluessel, namen, sitze: new Map(), frage: null, antworten: [], zuletzt: Date.now() };
+      raeume.set(b.id, neu);
+      mitCodes.set(code, b.id);
+      return { code };
+    }
+    // Plätze bleiben gültig, solange es sie in der neuen Liste noch gibt
+    if (namen && r.namen) for (const [s, x] of r.sitze) if (x.platz >= namen.length) r.sitze.delete(s);
+    Object.assign(r, { titel: b.titel, namen, zuletzt: Date.now() });
+    return { code: r.code };
+  },
+  // Lehrkraft stellt die aktuelle Frage (oder schließt sie mit offen: false, oder null = keine Frage)
+  'POST /abgleich/mit/frage': async (req, b) => {
+    const { r } = await mitVomKonto(req, b.id);
+    if (!r) throw new Fehler(404, 'Runde nicht gefunden (beendet oder Server neu gestartet)');
+    if (!mitFrageOk(b.frage)) throw new Fehler(400, 'Frage unvollständig');
+    r.frage = b.frage;
+    r.zuletzt = Date.now();
+    return { ok: true };
+  },
+  // Lehrkraft holt neue Antworten ab Nummer `ab` und sieht, welche Namen vergeben sind
+  'POST /abgleich/mit/stand': async (req, b) => {
+    const { r } = await mitVomKonto(req, b.id);
+    if (!r) throw new Fehler(404, 'Runde nicht gefunden (beendet oder Server neu gestartet)');
+    const ab = Number.isInteger(b.ab) && b.ab >= 0 ? b.ab : 0;
+    return { code: r.code, antworten: r.antworten.slice(ab).map(({ sitz, ...a }) => a), gesamt: r.antworten.length, belegt: [...new Set([...r.sitze.values()].map((x) => x.platz))].filter((p) => p >= 0), dabei: r.sitze.size };
+  },
+  // Lehrkraft gibt einen Namen wieder frei (falls jemand den falschen angetippt hat)
+  'POST /abgleich/mit/freigeben': async (req, b) => {
+    const { r } = await mitVomKonto(req, b.id);
+    if (!r || !Number.isInteger(b.platz)) throw new Fehler(400, 'Platz ungültig');
+    for (const [s, x] of r.sitze) if (x.platz === b.platz) r.sitze.delete(s);
+    return { ok: true };
+  },
+  'POST /abgleich/mit/beenden': async (req, b) => {
+    const { r } = await mitVomKonto(req, b.id);
+    if (r) mitLoeschen(r.id);
+    return { ok: true };
+  },
+  // Schüler öffnet per Link (t) oder Code (c), ohne Anmeldung
+  'POST /abgleich/mit/oeffnen': async (req, b) => {
+    let r;
+    if (typeof b.c === 'string') {
+      const ip = absender(req);
+      const v = codeVersuche.get(ip) ?? { n: 0, bis: Date.now() + 10 * 60_000 };
+      if (v.n >= 30 && v.bis > Date.now()) throw new Fehler(429, 'Zu viele Versuche. Bitte den QR-Code scannen oder in ein paar Minuten noch einmal.');
+      const c = b.c.replace(/\D/g, '');
+      r = raeume.get(mitCodes.get(c));
+      if (!r) { v.n++; codeVersuche.set(ip, v); }
+    } else {
+      const m = /^([0-9a-f]{16})\.([\w-]{20,})$/.exec(String(b.t ?? ''));
+      r = m ? raeume.get(m[1]) : undefined;
+      if (r && r.link !== linkSha(m[0])) r = undefined;
+    }
+    if (!r) throw new Fehler(404, 'Diese Runde ist beendet oder der Code stimmt nicht.');
+    const belegt = new Set([...r.sitze.values()].map((x) => x.platz));
+    return { r: r.id, titel: r.titel, schluessel: r.schluessel, namen: r.namen ? r.namen.map((n, i) => ({ n, frei: !belegt.has(i) })) : null };
+  },
+  // Schüler nimmt einen Platz (Namen) oder bekommt als anonymer Teilnehmer eine Kennung
+  'POST /abgleich/mit/platz': async (_req, b) => {
+    const r = mitRaum(b.r);
+    const alt = typeof b.sitz === 'string' && r.sitze.has(b.sitz) ? b.sitz : undefined;
+    if (r.namen) {
+      if (!Number.isInteger(b.platz) || b.platz < 0 || b.platz >= r.namen.length) throw new Fehler(400, 'Name ungültig');
+      for (const [s, x] of r.sitze) if (x.platz === b.platz && s !== alt) throw new Fehler(409, 'Dieser Name ist schon vergeben. Ist es deiner? Sag es deiner Lehrkraft.');
+    }
+    if (!alt && r.sitze.size >= MIT_MAX_PLAETZE * 2) throw new Fehler(429, 'Die Runde ist voll.');
+    const sitz = alt ?? randomBytes(16).toString('base64url');
+    r.wer = (r.wer ?? 0) + (alt ? 0 : 1);
+    r.sitze.set(sitz, { platz: r.namen ? b.platz : -1, wer: alt ? r.sitze.get(alt).wer : r.wer });
+    return { sitz, name: r.namen ? r.namen[b.platz] : null };
+  },
+  // Schüler fragt alle paar Sekunden nach der aktuellen Frage
+  'POST /abgleich/mit/lage': async (_req, b) => {
+    const r = mitRaum(b.r);
+    const x = typeof b.sitz === 'string' ? r.sitze.get(b.sitz) : undefined;
+    if (!x) return { neu: true, titel: r.titel };
+    const platz = x.platz;
+    const f = r.frage;
+    const beantwortet = !!f && r.antworten.some((a) => a.nr === f.nr && a.sitz === b.sitz);
+    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, frage: oeffentlicheFrage(f), beantwortet };
+  },
+  // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
+  'POST /abgleich/mit/antwort': async (_req, b) => {
+    const r = mitRaum(b.r);
+    if (!geheimOk(b.antwort) || b.antwort.geheim.length > 4000) throw new Fehler(400, 'Antwort unvollständig');
+    const x = typeof b.sitz === 'string' ? r.sitze.get(b.sitz) : undefined;
+    if (!x) throw new Fehler(409, 'Bitte wähle deinen Namen noch einmal.');
+    if (!r.frage || r.frage.nr !== b.nr || !r.frage.offen) throw new Fehler(410, 'Diese Frage ist schon geschlossen.');
+    if (r.antworten.length >= MIT_MAX_ANTWORTEN) throw new Fehler(429, 'Es sind schon genug Antworten da.');
+    // Nur anhängen: L.E.O. nimmt je Teilnehmer und Frage die letzte Antwort. Höchstens 5 Änderungen je Frage.
+    if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= 6) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
+    r.antworten.push({ nr: b.nr, platz: x.platz, wer: x.wer, sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
+    return { ok: true };
+  }
+});
+
 Object.assign(wege, {
   // Lehrkraft startet ein Ticket (oder ändert Fragen und Ablaufzeit, Antworten bleiben)
   'POST /abgleich/exit/start': async (req, b) => {
@@ -609,7 +776,7 @@ export function dienst() {
     try {
       if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
       if (!weg) throw new Fehler(404, 'Unbekannt');
-      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
+      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
     } catch (e) {
       status = e instanceof Fehler ? e.status : 500;
       antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
@@ -625,6 +792,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   vertretungAufraeumen().catch((e) => console.error(e));
   exitAufraeumen().catch((e) => console.error(e));
+  setInterval(() => mitAufraeumen(), 10 * 60_000).unref();
   setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
