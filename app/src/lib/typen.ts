@@ -91,6 +91,9 @@ export interface Kurs {
   vertretungen?: Record<string, { id: string; schluessel: string; basis: string; erstellt: string }>; // Vertretungslinks (P13, E158), Schlüssel = Datum
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
+  vorrat?: Reihe[]; // Bausteine, die (noch) nicht eingeplant sind, z. B. abgewählte Sequenzen eines Lernfelds (E169)
+  formatGeprueft?: Record<string, string>; // Format-id → Datum, an dem es geprüft wurde (E169)
+  lernfeldVorlage?: LernfeldVorlage; // Feldbeschriftungen des zuletzt importierten Lernfelds, für den Export (E169)
   exportKlassen?: string[]; // Klassen (klein, ohne Leerzeichen), deren Export eingelesen wurde: dann gilt der Export als vollständige Liste
   untisStunden?: string[]; // echte Termine laut WebUntis im Schuljahr, `${datum}|${beginn}|${ende}` (auch Blockwochen, A/B-Wochen)
   // Halbjahresende (E143)
@@ -128,6 +131,7 @@ export interface Lernstoff {
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
   exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E167)
   methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
+  formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
 }
 
 /** Exit-Ticket per QR (P15, E167): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
@@ -165,7 +169,26 @@ export interface Reihe {
   id: string;
   titel: string;
   bloecke: number;
+  vorKlausur?: string; // Datum der Klausur, vor der die Reihe fertig sein soll (Klausur-Assistent, E169)
+  herkunft?: ReiheHerkunft; // aus dem schulinternen Curriculum übernommen (IServ-Export, E169)
 }
+
+/** Sequenz aus einem IServ-Lernfeld-Export (E169): Felder der Schulvorlage bleiben mit ihrer Beschriftung erhalten. */
+export interface ReiheHerkunft {
+  lernfeld: string; // Titel des Lernfelds
+  kuerzel?: string;
+  nr: string; // Nummer der Sequenz, z. B. „4.1“
+  uuid?: string; // zum Wiedererkennen beim nächsten Import
+  stunden?: number; // laut Curriculum
+  felder: { label: string; text: string }[]; // Thema, Beschreibung, Kompetenzen, Szenario … wie in der Vorlage
+}
+
+/** Vorlage eines IServ-Curriculums: Beschriftungen der Felder je Sequenz und je Phase (E169). */
+export interface LernfeldVorlage { id?: number; titel: string; uuid?: string; sequenz: VorlagenFeld[]; phase: VorlagenFeld[] }
+export interface VorlagenFeld { id: number; ord: number; label: string; hidden?: boolean; uuid?: string }
+
+/** Wiederkehrendes Format eines Fachs (E169), z. B. Mediation in Englisch: eingeführt, geübt, geprüft je Klasse. */
+export interface Format { id: string; name: string; fach: string }
 
 /** Material je Stunde (Modul Dateiablage, V14): Datei oder Link an Reihe, Stunde oder Klasse. */
 export interface Material {
@@ -495,6 +518,7 @@ export interface Einstellungen {
   methodenMaterial?: string; // Link zur Methodensammlung der Schule, z. B. TaskCards-Pinnwand (P15, E167)
   klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr in der Tafel-Ansicht (E139)
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
+  formate?: Format[]; // wiederkehrende Formate je Fach (E169), legt jede Lehrkraft selbst an
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)
