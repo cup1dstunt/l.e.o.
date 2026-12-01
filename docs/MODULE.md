@@ -30,7 +30,7 @@ Grundsätze:
 | Unterricht | Mündliche Leistungen | Reiter „Mündlich“, Smileys in der Stunde, Monatsnote vorschlagen, Abschnitt in der Schülerkarte, Mehr › Mündliche Leistungen | – | an |
 | Unterricht | Selbsteinschätzung | Schalter und Karte im Reiter „Mündlich“ | Mündliche Leistungen | an |
 | Unterricht | Zufall und Gruppen | Zufall, Gruppen, Beamer in der Stunde | Live-Stunde | an |
-| Unterricht | Interaktiv | Karten „Methode“ und „Exit-Ticket“ in der Live-Stunde, Reiter „Methode“ und „Exit-Ticket“ in der Tafel-Ansicht; Schülerseite `/x/` ohne Anmeldung (E166) | Live-Stunde | an |
+| Unterricht | Interaktiv | Karten „Methode“ und „Exit-Ticket“ in der Live-Stunde, Reiter „Methode“ und „Exit-Ticket“ in der Tafel-Ansicht; Schülerseite `/x/` ohne Anmeldung (E167) | Live-Stunde | an |
 | Unterricht | Gruppenarbeit | Reiter „Gruppenarbeit“ | – | an |
 | Organisation | Fehlzeiten und Verspätungen | Reiter „Anwesenheit“, Abschnitt in der Schülerkarte | – | an |
 | Organisation | Nachschreiben | Seite Nachschreiben, Kachel auf Heute, Links in Notenbuch und Schülerkarte | – | an |

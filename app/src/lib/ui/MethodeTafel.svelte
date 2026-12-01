@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Methode groß an der Tafel (P15, E166): Gruppenpuzzle mit Stamm- und Expertengruppen, Lerntempoduett zum Antippen
+  // Methode groß an der Tafel (P15, E167): Gruppenpuzzle mit Stamm- und Expertengruppen, Lerntempoduett zum Antippen
   // (auch direkt an der interaktiven Tafel), Placemat mit Phasen, Stationen. Nur Namen, nie Noten.
   import { speichern } from '$lib/speicher.svelte';
   import { helfer, BUCHSTABEN, expertengruppen, stammgruppen, tempoTippen } from '$lib/interaktiv';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Exit-Ticket per QR in der Live-Stunde (P15, I5, E166). Fragen antippen, starten, QR an die Tafel. Die Antworten kommen
+  // Exit-Ticket per QR in der Live-Stunde (P15, I5, E167). Fragen antippen, starten, QR an die Tafel. Die Antworten kommen
   // anonym und verschlüsselt über den eigenen Server, L.E.O. holt sie alle 15 Sekunden, solange das Ticket offen ist.
   import { onDestroy, untrack } from 'svelte';
   import { app, abgleich, speichern, zeige, dienstRufen } from '$lib/speicher.svelte';

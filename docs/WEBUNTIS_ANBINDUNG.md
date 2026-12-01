@@ -189,3 +189,19 @@ Abbildung in L.E.O.: „entsch.“ und „entsch. aPP“ → **E**, „nicht ent
 2. Anmeldung über IServ (OpenID Connect), alternativ Benutzer mit Schlüssel möglich.
 3. Status E/UE wird von der Klassenleitung gesetzt, vorher „ungeklärt“; Fristen FOS 3 Tage, Berufsschule 14 Tage (3.3).
    Wunsch: in L.E.O. erfasste Anwesenheit an WebUntis senden (3.4).
+
+## 9 Stundenplan-Fehler 1.12.2026 und was L.E.O. jetzt prüft (E166)
+
+Meldung: Heute zeigte Di 1.12. im 3. Block (12:00–13:30) Englisch 2Fos25-1, laut WebUntis Freiblock.
+
+Gefundene Ursachen im Code (ohne Zugriff auf echtes WebUntis, Bestätigung über die Tagesprüfung steht aus):
+
+1. **Vertretene eigene Stunde.** `getTimetable` für die eigene Person liefert eine Stunde, die eine andere Lehrkraft übernimmt, weiter mit – nur steht man selbst dann als `orgid` (ursprüngliche Lehrkraft) und eine andere Nummer als `id` drin, häufig ohne `code`. L.E.O. prüfte nur `code: 'cancelled'` und hielt die Stunde für regulären Unterricht. Jetzt: `ohneMich()` → frei (`ausfall` + `abgegeben`). Offene Vertretung (`id: 0`) zählt ebenso. Ohne Lehrkraft-Nummern wird nichts geschlossen.
+2. **Alter Stand von einem anderen Gerät.** Die Einstellungen (mit `untis.tage`) sind beim Serverabgleich ein Datensatz. Änderte ein Gerät mit altem WebUntis-Stand irgendeine Einstellung, überschrieb es den frischen Stundenplan der anderen Geräte. Jetzt: `einstellungenMischen()` nimmt den WebUntis-Teil immer vom jüngeren `abgerufen`.
+3. **Stiller Altstand.** Ohne gemerkten Schlüssel auf dem Gerät gibt es keinen Auto-Abgleich; Heute zeigte den alten Stand ohne Hinweis. Jetzt: Hinweis ab 3 Stunden Alter mit Link zum Abgleich.
+
+Geprüft und unauffällig: Zeitzonen (Datum als `JJJJMMTT`, Uhrzeit als Zahl, keine UTC-Umrechnung), Zeitraster (Blöcke kommen als Start/Ende je Stunde), Zwischenspeicher (Tagesdaten werden bei jedem Abgleich ganz ersetzt).
+
+**Tagesprüfung** (Mehr › WebUntis): fragt `getTimetable` für einen Tag und zeigt je Stunde `code`, `lstype`/`activityType`/`statflags`, Texte und die Rolle der eigenen Person (ich / ich vertrete / andere statt mir / offen statt mir). Kopierbar ohne Schüler und Kürzel. Damit lässt sich jeder weitere Fehler am echten Datensatz klären.
+
+**Andere Schnittstellen:** Die offizielle Untis-API (developer.untis.com) ist nur für Integrationspartner mit Vertrag und Freischaltung durch die Schule gedacht, nicht für einzelne Lehrkräfte. SchoolUtils/WebUntis (npm) nutzt dieselbe JSON-RPC-Schnittstelle wie L.E.O. (`getTimetable`) und zusätzlich die interne REST-Wochenansicht; ein Wechsel brächte keine anderen Daten. Die REST-Wochenansicht (`cellState`) bleibt eine Möglichkeit für einen Gegencheck, falls die Tagesprüfung Lücken zeigt; der REST-Token scheiterte im Verbindungstest vom 18.11.

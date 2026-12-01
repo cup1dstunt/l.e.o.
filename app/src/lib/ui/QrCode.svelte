@@ -1,5 +1,5 @@
 <script lang="ts">
-  // QR-Code als SVG (P15, E166). Immer dunkel auf weiß mit Ruhezone, damit Handykameras ihn auch im dunklen Modus lesen.
+  // QR-Code als SVG (P15, E167). Immer dunkel auf weiß mit Ruhezone, damit Handykameras ihn auch im dunklen Modus lesen.
   import qrcode from 'qrcode-generator';
   let { text, groesse = 220, titel = 'QR-Code' }: { text: string; groesse?: number | string; titel?: string } = $props();
   const qr = $derived.by(() => {

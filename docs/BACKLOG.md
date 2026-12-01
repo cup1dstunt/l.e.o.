@@ -120,7 +120,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 | T7 | **Kursübersicht mit Kacheln** (Noten, Mitarbeit, Anwesenheit, Hausaufgaben, Notizen, Sitzplan, Entwicklung) | K | 1 | M |
 | T4 | „Heute“-Startseite mit Stunden, Hinweisen, offenen Aufgaben | C | 1 | M |
 | T5 | Stundencockpit: Sitzplan, Anwesenheit, Ablauf, Zufall, Gruppen auf einem Bildschirm | C | 2 | M |
-| T6 | Exit-Ticket per QR-Code (Entwurf mit P15, E166) | C | 3 | M |
+| T6 | Exit-Ticket per QR-Code (Entwurf mit P15, E167) | C | 3 | M |
 
 ## Fehlzeiten
 
@@ -193,9 +193,9 @@ Details in [IDEEN.md](IDEEN.md). Herkunft C, von Konstantin angenommen.
 |---|---|---|---|
 | I1 | Schulressourcen-Kachel (MEDIAN, Notenspiegel, Formulare), je Schule gepflegt | 2 | S |
 | I2 | Methode an die Stunde hängen (MEDIAN-Karte verlinkt) | 2 | S |
-| I3 | Methoden-Helfer: Gruppenpuzzle (Stamm-/Expertengruppen), Lerntempoduett, Placemat, Stationen-Laufzettel (Entwurf mit P15, E166) | 2 | M |
+| I3 | Methoden-Helfer: Gruppenpuzzle (Stamm-/Expertengruppen), Lerntempoduett, Placemat, Stationen-Laufzettel (Entwurf mit P15, E167) | 2 | M |
 | I4 | Bewertungsmatrix passend zum Projekt als Bogen und Notenspalte | 3 | M |
-| I5 | Exit Ticket digital per QR (Entwurf mit P15, E166) | 3 | M |
+| I5 | Exit Ticket digital per QR (Entwurf mit P15, E167) | 3 | M |
 | I6 | Kann-Liste je Einheit mit Klassenstand | 3 | M |
 | I7 | **Schülerkarte von überall** | 1 | M |
 | I8 | Verlaufslinien im Notenbuch über alle Halbjahre | 1 | S |
@@ -443,7 +443,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P12 | Modul Klausurauswertung (E134): Notenspiegel, Schnitt, Drittel beim Eintragen; bis ein Drittel durchgefallen → Einreichungsbogen + Vorschlag 3 Arbeiten (gut/mittel/schlecht), mehr → Genehmigungsformular (alle Arbeiten + Erwartungshorizont); Vordrucke automatisch ausgefüllt, aus EWH übernommen | C, K | 4 | M | Entwurf (E156) |
 | P13 | Modul Gespräche und Ausdrucke: Vertretungsblatt, Gesprächsblatt je SuS, Notenstand zum Mitgeben (I15, I16, I39); gemeinsame Druckvorlage | C, K | 4 | M–L | Entwurf: Gesprächsblatt + Notenstand (E157), Vertretungsblatt per Link/Mail/PDF (E158) |
 | P14 | Ausbildungsbetrieb als Kontakt am Schüler | C | 4 | ? | Frage an Schule |
-| P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | Entwurf (E166): Exit-Ticket per QR, Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel; Umfrage/Wortwolke/Quiz/Wahl später |
+| P15 | Modul Interaktiv: Methodenhelfer mit TaskCards-Material (I3), Exit-Tickets (I5), später Umfrage/Wortwolke/Quiz/Klassensprecherwahl per QR über Unraid, anonym | K, C | 5 | L | Entwurf (E167): Exit-Ticket per QR, Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel; Umfrage/Wortwolke/Quiz/Wahl später |
 | P17 | Notengebung in Willkommens- und IBA-Klassen abbilden (keine Klausuren; Regeln klärt Konstantin) | K | ? | ? | Konstantin klärt |
 | P18 | Raster-Vorlagen aus MEDIAN (Präsentation, Präsentation mit Beobachterrolle, Prozess, Podcast, Pitch) als optionale, anpassbare Startvorlagen für Projekt- und Leistungsraster; eigenes Raster bleibt Standard | K | 4–5 | S–M | gemergt (E159, PR #81) |
 | P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | gemergt (E161, PR #83) |

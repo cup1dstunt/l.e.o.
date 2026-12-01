@@ -413,7 +413,7 @@ Object.assign(wege, {
   }
 });
 
-// ---------- Exit-Ticket per QR (P15, E166) ----------
+// ---------- Exit-Ticket per QR (P15, E167) ----------
 // Ein Link für die ganze Klasse (QR an der Tafel), ohne Anmeldung. Eine Datei je Ticket in ORDNER/exit: Bogen (Fragen ohne
 // Namen, öffentlicher Schlüssel), Hash des Links, Ablaufzeit und die im Schüler-Browser verschlüsselten Antworten.
 // Höchstens 60 Antworten je Ticket, Abgabe bis zur Ablaufzeit (spätestens 24 Stunden), Aufräumen 7 Tage danach.

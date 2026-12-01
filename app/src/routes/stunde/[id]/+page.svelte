@@ -126,7 +126,7 @@
   const sp = $derived(raumWahl !== null ? planFuer(kurs, raumWahl) : planFuer(kurs, raumDerStunde));
   const sitzLage = $derived(rasterLage(sp, { min: 46 }));
   const zufallAn = $derived(istAn(d.einstellungen, 'zufall'));
-  const interaktivAn = $derived(istAn(d.einstellungen, 'interaktiv')); // Methodenhelfer und Exit-Ticket (P15, E166)
+  const interaktivAn = $derived(istAn(d.einstellungen, 'interaktiv')); // Methodenhelfer und Exit-Ticket (P15, E167)
   const ansicht = $derived(sitzplanAn ? d.einstellungen.liveAnsicht : 'liste');
   let sitzModus = $state<'anwesenheit' | 'mitarbeit' | 'hausaufgaben'>(page.url.searchParams.has('ha') && istAn(app.d?.einstellungen, 'hausaufgaben') ? 'hausaufgaben' : page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich') ? 'mitarbeit' : 'anwesenheit');
   function platzKlick(s: Schueler) {

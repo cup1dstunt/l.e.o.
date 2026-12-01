@@ -14,7 +14,7 @@ import { rasterTexteUmstellen } from './raster.ts';
 import { bausteineUmstellen } from './bausteine.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
-import { entscheiden, kursMischen, rufen, geraetName, DienstFehler, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
 
 /** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
 function migrieren(d: Daten): Daten {
@@ -621,6 +621,21 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     const kopf = l ? { geaendert: l.geaendert } : a ? { geaendert: a.geaendert, geloescht: true } : undefined;
     const e = entscheiden(art, f, kopf, !!a);
     if (e === 'nichts') { if (a && a.geaendert === f.geaendert) ausWeg.push(key); continue; }
+    // Einstellungen: WebUntis-Stand immer vom jüngeren Abgleich behalten, egal welches Gerät zuletzt etwas geändert hat
+    if (art === 'einstellungen' && l && !f.geloescht && (e === 'uebernehmen' || e === 'behalten')) {
+      const ls = await tresorFn.entschluesseln(k, art, l);
+      const fs = await tresorFn.entschluesseln(k, art, f.satz!);
+      const sieger = (e === 'uebernehmen' ? fs : ls).daten as Daten['einstellungen'];
+      const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen');
+      if (JSON.stringify(gemischt.untis) !== JSON.stringify(sieger.untis)) {
+        const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l.geaendert) + 1));
+        const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
+        schreibe.push({ art, id: f.id, satz: await tresorFn.verschluesseln(k, art, neu) });
+        ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz });
+        ins.push({ art, id: f.id, satz: neu });
+        continue;
+      }
+    }
     if (e === 'behalten') continue;
     if (e === 'uebernehmen') {
       if (a) ausWeg.push(key);

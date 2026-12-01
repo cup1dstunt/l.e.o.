@@ -126,11 +126,11 @@ export interface Lernstoff {
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
   ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
-  exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E166)
-  methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E166)
+  exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E167)
+  methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
 }
 
-/** Exit-Ticket per QR (P15, E166): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
+/** Exit-Ticket per QR (P15, E167): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
 export interface ExitTicket {
   id: string; // 16 Hex-Zeichen, Datei auf dem Server
   token: string; // Link-Token (Id + Zufall), steht im QR-Code
@@ -146,7 +146,7 @@ export interface ExitTicket {
 }
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
 
-/** Stand eines Methodenhelfers in der Stunde (P15, I3, E166). */
+/** Stand eines Methodenhelfers in der Stunde (P15, I3, E167). */
 export type MethodeStand =
   | { art: 'puzzle'; themen: string[]; mitglieder: { sid: string; stamm: number; thema: number }[]; phase: 'stamm' | 'experten' | 'zurueck' }
   | { art: 'tempo'; wartet: string[]; paare: string[][] }
@@ -492,7 +492,7 @@ export interface Einstellungen {
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
   notenschluss?: string; // Notenschluss der Schule (ISO-Datum), Halbjahresende (E143)
   zeugnisListe?: { reihe: 'nachname' | 'vorname'; spalten: 'alle' | 'noten' }; // zuletzt gewählte Form der Zeugnisliste
-  methodenMaterial?: string; // Link zur Methodensammlung der Schule, z. B. TaskCards-Pinnwand (P15, E166)
+  methodenMaterial?: string; // Link zur Methodensammlung der Schule, z. B. TaskCards-Pinnwand (P15, E167)
   klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr in der Tafel-Ansicht (E139)
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
@@ -556,6 +556,7 @@ export interface UntisTag {
   titel: string; // „KA25i, KA25m Englisch“
   raum?: string;
   ausfall?: boolean;
+  abgegeben?: boolean; // eine andere Lehrkraft übernimmt die Stunde, man selbst hat frei (Bug 1.12.2026); dann auch ausfall
   vertretung?: boolean;
   zusammen?: string; // Klassen der Stunde, wenn mehrere zusammengelegt sind
   eigeneKlassen?: string[]; // eigene Klassen (Kurs-IDs) dieser Stunde, wenn das Fach ein anderes ist

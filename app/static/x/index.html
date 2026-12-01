@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- L.E.O. Exit-Ticket für Schüler (P15, E166).
+<!-- L.E.O. Exit-Ticket für Schüler (P15, E167).
      Eigenständige Seite ohne die App: keine Anmeldung, keine Namen, keine fremden Dienste. Ein Link für die ganze Klasse,
      der Token steht hinter #. Die Antwort wird im Browser verschlüsselt (ECDH P-256 + AES-GCM, /e/krypto.js).
      Farben aus design/tokens.css (Richtung A), hier abgeschrieben, weil die Seite ohne App-Bundle auskommt. -->
@@ -66,7 +66,7 @@
   <p class="leise" id="laden">Wird geladen …</p>
 </main>
 <script type="module">
-  // Exit-Ticket (P15, E166): ein Link für die ganze Klasse, anonym. Keine Anmeldung, kein Name. Die Antwort wird hier im
+  // Exit-Ticket (P15, E167): ein Link für die ganze Klasse, anonym. Keine Anmeldung, kein Name. Die Antwort wird hier im
   // Browser verschlüsselt (gleiches Verfahren wie die Selbsteinschätzung, /e/krypto.js). Gegenstück: src/lib/interaktiv.ts.
   import { linkHash, verschluesseln } from '/e/krypto.js';
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };

@@ -232,7 +232,7 @@ Ungetestet: Ich habe keinen Zugriff auf dein Unraid und konnte das Image hier ni
 
 Die Vertretung öffnet `https://<deine-adresse>/v/#<id>.<schlüssel>` ohne Anmeldung. Es gilt dieselbe Adresse wie für die Schülerlinks (Mündlich › Selbsteinschätzung › Adresse, sonst die Adresse der App). Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/v/` und neue Wege `/abgleich/vertretung/…`). Der Server legt nur Geheimtext unter `daten/vertretung/` ab und räumt ihn nach dem Tag weg. Ungetestet auf dem Unraid.
 
-## Exit-Ticket per QR (P15, E166)
+## Exit-Ticket per QR (P15, E167)
 
 Die Klasse scannt `https://<deine-adresse>/x/#<id>.<token>` von der Tafel, ohne Anmeldung. Gleiche Adresse wie für die Schülerlinks. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/x/`, neue Wege `/abgleich/exit/…`). Der Server legt je Ticket eine Datei unter `daten/exit/` ab (Fragen ohne Namen, Hash des Links, verschlüsselte Antworten, höchstens 60), „Beenden“ löscht sie, sonst räumt er 7 Tage nach Ablauf auf. Die Schüler-Handys brauchen Internet und müssen die Adresse erreichen (also die öffentliche Adresse, nicht die IP im Heimnetz). Ungetestet auf dem Unraid.
 

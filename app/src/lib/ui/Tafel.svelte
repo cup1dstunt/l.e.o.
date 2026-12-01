@@ -14,7 +14,7 @@
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
   // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
-  // `start`: mit diesem Reiter öffnen (Methode oder Exit-Ticket aus dem Modul Interaktiv, E166).
+  // `start`: mit diesem Reiter öffnen (Methode oder Exit-Ticket aus dem Modul Interaktiv, E167).
   let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase, start }: {
     kurs: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void; schliessen: () => void;
@@ -26,7 +26,7 @@
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
   let reiter = $state<'aufgabe' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
-  // Modul Interaktiv (P15, E166): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
+  // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
   const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
   const exit = $derived(interaktiv && lernstoff?.exit && exitOffen(lernstoff.exit) ? lernstoff.exit : undefined);

@@ -123,3 +123,16 @@ export function geraetName(ua = typeof navigator === 'undefined' ? '' : navigato
   const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   return `${sys}, ${br}`;
 }
+
+/**
+ * Einstellungen von zwei Geräten zusammenführen (Bug 1.12.2026): Es gilt der neuere Satz, aber der WebUntis-Teil
+ * (`untis`, mit den tagesgenauen Stunden) kommt immer vom jüngeren WebUntis-Abgleich. Sonst schrieb ein Gerät, auf dem
+ * nur eine Einstellung geändert wurde, seinen alten Stundenplan-Stand über den frischen eines anderen Geräts.
+ */
+export function einstellungenMischen<T extends { untis?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean): T {
+  const sieger = fernNeuer ? fern : lokal;
+  const lu = lokal?.untis?.abgerufen ?? '';
+  const fu = fern?.untis?.abgerufen ?? '';
+  const untis = lu > fu ? lokal.untis : fu > lu ? fern.untis : sieger.untis;
+  return { ...sieger, ...(untis ? { untis } : {}) };
+}

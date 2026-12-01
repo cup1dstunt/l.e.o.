@@ -122,7 +122,7 @@ export interface Paket {
   ausfaelle: { key: string; datum: string; beginn: string }[];
   termine?: { key: string; datum: string; beginn: string; ende: string }[]; // alle eigenen Stunden im Schuljahr (Semesterplanung)
   // eigene Stunden je Tag rund um heute (E149), mit Klasse, Raum, Ausfall und Vertretung; fehlt = altes Paket
-  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; vertretung?: boolean; klassen?: number[]; fachId?: number; klasse?: string }[];
+  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; abgegeben?: boolean; vertretung?: boolean; klassen?: number[]; fachId?: number; klasse?: string }[];
   tageVon?: string;
   tageBis?: string;
   ferien?: { name: string; von: string; bis: string }[]; // Ferien und Feiertage (getHolidays)
@@ -291,6 +291,10 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     // ersten Klasse, dadurch standen z. B. FOS-Schüler in der KA-Klasse.
     const klIds = [...new Set((s.kl as any[]).map((k) => k?.id).filter((x): x is number => typeof x === 'number'))];
     const key = kursKey(kl.id, su.id, klIds);
+    // Frei hat die Lehrkraft, wenn die Stunde ausfällt ODER eine andere Lehrkraft sie übernimmt (Bug 1.12.2026):
+    // WebUntis liefert die vertretene Stunde weiter im eigenen Plan, aber ohne `code`, nur mit `orgid` = ich.
+    const abgegeben = s.code !== 'cancelled' && ohneMich(s, sz.person.id);
+    const frei = s.code === 'cancelled' || abgegeben;
     const klasse = s.kl.map((k: any) => k.name || klassen.get(k.id) || '').filter(Boolean).join(', ');
     const fach = (su.id ? faecher.get(su.id) : '') || su.longname || su.longName || su.name || '';
     if (!kurse.has(key)) kurse.set(key, { klasseId: kl.id, ...(klIds.length > 1 ? { klassen: klIds } : {}), fachId: su.id, name: `${klasse} ${fach}`.trim(), fach, klasse, raum: '', gehalten: 0, anzahl: 0, schueler: new Set() });
@@ -306,12 +310,13 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       tage.push({
         key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), titel: `${klasse} ${fach}`.trim(),
         klassen: klIds, fachId: su.id, klasse,
-        ...(raum ? { raum } : {}), ...(s.code === 'cancelled' ? { ausfall: true } : {}), ...(istVertretung(s, sz.person.id) ? { vertretung: true } : {})
+        ...(raum ? { raum } : {}), ...(frei ? { ausfall: true } : {}), ...(abgegeben ? { abgegeben: true } : {}),
+        ...(!frei && istVertretung(s, sz.person.id) ? { vertretung: true } : {})
       });
     }
     const wochentag = new Date(isoAusUntis(s.date) + 'T12:00').getDay();
     const platz = `${wochentag}-${zeitAusUntis(s.startTime)}-${key}`;
-    if (s.code === 'cancelled') {
+    if (frei) {
       ausfaelle.push({ key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime) });
       continue;
     }
@@ -503,7 +508,7 @@ export function tageZuordnen(d: Pick<Daten, 'kurse'>, tage: NonNullable<Paket['t
   const aus: UntisTag[] = [];
   for (const t of tage) {
     const basis: UntisTag = { datum: t.datum, beginn: t.beginn, ende: t.ende, titel: t.titel,
-      ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) };
+      ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.abgegeben ? { abgegeben: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) };
     const zusammen = (t.klassen?.length ?? 0) > 1 && t.klasse ? { zusammen: t.klasse } : {};
     const direkt = kid.get(t.key);
     if (direkt) { aus.push({ ...basis, kursId: direkt, ...zusammen }); continue; }
@@ -529,6 +534,55 @@ export function istVertretung(s: any, ichId: number): boolean {
   if (['oh', 'sb', 'bs'].includes(s?.lstype)) return true; // Sprechstunde, Bereitschaft, Aufsicht: kein Unterricht der Klasse
   return (s?.te ?? []).some((t: any) => t?.id === ichId && t?.orgid !== undefined && t?.orgid !== null && t.orgid !== ichId);
 }
+/**
+ * Unterrichtet eine andere Lehrkraft diese Stunde aus dem eigenen Stundenplan (Bug 1.12.2026)? Dann steht man selbst
+ * nur noch als `orgid` (ursprüngliche Lehrkraft) drin, nicht mehr als `id`; eine offene Vertretung hat `id: 0`.
+ * WebUntis setzt dabei oft keinen `code`, die Stunde sah deshalb wie regulärer Unterricht aus, obwohl man frei hat.
+ * Ohne Lehrkraft-Nummern (fehlende Rechte) wird nichts geschlossen: dann gilt die Stunde wie bisher als eigene.
+ */
+export function ohneMich(s: any, ichId: number): boolean {
+  const te = ((s?.te ?? []) as any[]).filter((t) => t && typeof t === 'object');
+  if (!ichId || !te.some((t) => typeof t.id === 'number')) return false;
+  return !te.some((t) => t.id === ichId);
+}
+
+/** Was L.E.O. aus einer Stunde des eigenen Plans macht, mit den Rohfeldern dazu (Tagesprüfung unter Mehr › WebUntis). */
+export interface TagZeile { zeit: string; klasse: string; fach: string; leo: string; ich: string; code: string; art: string; texte: string }
+
+/**
+ * Tagesprüfung: zeigt für einen Tag jede Stunde des eigenen Plans mit den Feldern, nach denen L.E.O. entscheidet.
+ * Nur Stundenplandaten, keine Schüler. Andere Lehrkräfte erscheinen nur als „andere“, ohne Kürzel.
+ */
+export async function tagPruefen(sz: Pick<Sitzung, 'r' | 'person'>, datum: string): Promise<TagZeile[]> {
+  const n = Number(datum.replaceAll('-', ''));
+  const sp = alsListe(await sz.r('getTimetable', {
+    options: {
+      element: { id: sz.person.id, type: sz.person.typ || 2 }, startDate: n, endDate: n,
+      showSubstText: true, showLsText: true, showInfo: true, showStudentgroup: true,
+      klasseFields: ['id', 'name'], subjectFields: ['id', 'name', 'longname'], teacherFields: ['id']
+    }
+  })) as any[];
+  const ich = sz.person.id;
+  return sp.sort((a, b) => a.startTime - b.startTime).map((s) => {
+    const te = ((s.te ?? []) as any[]).filter((t) => t && typeof t === 'object');
+    const rolle = te.map((t) => t.id === ich ? (t.orgid !== undefined && t.orgid !== null && t.orgid !== ich ? 'ich (vertrete)' : 'ich')
+      : t.orgid === ich ? (t.id ? 'andere statt mir' : 'offen statt mir') : 'andere').join(', ') || 'keine Angabe';
+    const abgegeben = s.code !== 'cancelled' && ohneMich(s, ich);
+    const leo = s.code === 'cancelled' ? 'Ausfall' : abgegeben ? 'frei (vertreten)' : istVertretung(s, ich) ? 'Vertretung' : 'Unterricht';
+    return {
+      zeit: `${zeitAusUntis(s.startTime)}–${zeitAusUntis(s.endTime)}`,
+      klasse: ((s.kl ?? []) as any[]).map((k) => k?.name).filter(Boolean).join(', '),
+      fach: s.su?.[0]?.longname || s.su?.[0]?.name || s.lstext || '',
+      leo, ich: rolle, code: s.code ?? '', art: [s.lstype, s.activityType, s.statflags].filter(Boolean).join(' · '),
+      texte: [s.substText, s.lstext, s.info].filter((x) => typeof x === 'string' && x.trim()).join(' · ').slice(0, 80)
+    };
+  });
+}
+
+/** Tagesprüfung als Text zum Kopieren (keine Namen, keine Kürzel). */
+export const tagBericht = (datum: string, z: TagZeile[]) =>
+  [`L.E.O. Tagesprüfung WebUntis ${datum}`, ...z.map((x) => `${x.zeit} | ${x.klasse} ${x.fach} | L.E.O.: ${x.leo} | Lehrkraft: ${x.ich} | code: ${x.code || '–'} | ${x.art || '–'} | ${x.texte || '–'}`)].join('\n');
+
 /** Texte, mit denen WebUntis abweichende Stunden kennzeichnet: „zusätzliche Unterrichtsstunde“, „Zusatzunterricht“,
  *  „Vertretung“, „statt …“, „Verlegung“ (E151). Groß/klein egal. */
 export const ABWEICHUNG_TEXT = /zus[äa]tzlich|zusatz|vertret|\bstatt\b|verleg|sondereinsatz|mitbetreuung/i;

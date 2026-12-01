@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Methodenhelfer in der Live-Stunde (P15, I3, E166): Gruppenpuzzle, Lerntempoduett, Placemat, Stationenlernen.
+  // Methodenhelfer in der Live-Stunde (P15, I3, E167): Gruppenpuzzle, Lerntempoduett, Placemat, Stationenlernen.
   // Einteilen per Antippen, groß an die Tafel, Laufzettel zum Drucken. Der Stand hängt am Lernstoff des Tages.
   import { untrack } from 'svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';

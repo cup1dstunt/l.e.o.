@@ -1,4 +1,4 @@
-// Modul Interaktiv (Winterplan P15, Backlog I3, I5, E166): Exit-Tickets per QR und Methodenhelfer für die Live-Stunde.
+// Modul Interaktiv (Winterplan P15, Backlog I3, I5, E167): Exit-Tickets per QR und Methodenhelfer für die Live-Stunde.
 // Exit-Ticket: ein Link für die ganze Klasse (QR an der Tafel), anonym. Die Schülerseite (static/x/index.html) verschlüsselt
 // die Antwort im Browser mit dem öffentlichen Schlüssel des Tickets wie bei der Selbsteinschätzung (E116). Der Server sieht
 // weder Namen noch Antworten, nur das Gerät der Lehrkraft kann sie lesen.

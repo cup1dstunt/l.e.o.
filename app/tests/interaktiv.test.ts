@@ -1,4 +1,4 @@
-// Prüft das Modul Interaktiv (P15, E166): Exit-Ticket (Fragen, Auswertung, Verschlüsselung, Endpunkte im Abgleich-Dienst
+// Prüft das Modul Interaktiv (P15, E167): Exit-Ticket (Fragen, Auswertung, Verschlüsselung, Endpunkte im Abgleich-Dienst
 // mit echtem HTTP-Server) und die Methodenhelfer (Gruppenpuzzle, Lerntempoduett, Stationen, Laufzettel).
 // Aufruf: npm test. Alle Namen erfunden.
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';

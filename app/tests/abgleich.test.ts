@@ -3,7 +3,7 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { entscheiden, kursMischen, rufen, geraetName } from '../src/lib/abgleich.ts';
+import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName } from '../src/lib/abgleich.ts';
 import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis, oeffnen, umpacken, rohText, dateiVerschluesseln, dateiEntschluesseln } from '../src/lib/tresor.ts';
 import { datensatz } from '../src/lib/ablage.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
@@ -177,6 +177,16 @@ try {
 } finally {
   server.close();
   rmSync(ordner, { recursive: true, force: true });
+}
+
+// Bug 1.12.2026: alter WebUntis-Stand eines anderen Geräts überschreibt nicht den frischen
+{
+  const frisch = { farbe: 'a', untis: { abgerufen: '2026-12-01T06:00:00Z', tage: ['neu'] } };
+  const alt = { farbe: 'b', untis: { abgerufen: '2026-11-27T06:00:00Z', tage: ['alt'] } };
+  gleich('fern neuer, aber alter Stand', einstellungenMischen(frisch, alt, true), { farbe: 'b', untis: frisch.untis });
+  gleich('lokal neuer, fern frischer', einstellungenMischen(alt, frisch, false), { farbe: 'b', untis: frisch.untis });
+  gleich('normal', einstellungenMischen(alt, frisch, true), frisch);
+  gleich('ohne untis', einstellungenMischen({ farbe: 'a' } as any, { farbe: 'b' } as any, true), { farbe: 'b' });
 }
 
 console.log(`abgleich: ${ok} ok, ${fehler} Fehler`);
