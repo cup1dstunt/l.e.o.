@@ -17,7 +17,7 @@
   // tafel: Tafel-Ansicht offen (true) oder aus der Ablaufleiste mit einer Phase geöffnet (E164); die Live-Stunde setzt es auch selbst.
   let { kurs, anwesend, stille = [], gewaehlt = $bindable(), tafel = $bindable(false), lernstoff, phasen = [] }: {
     kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string;
-    tafel?: boolean | { i: number; rest: number }; lernstoff?: Lernstoff; phasen?: Phase[];
+    tafel?: boolean | { i: number; rest: number } | 'methode' | 'exit'; lernstoff?: Lernstoff; phasen?: Phase[];
   } = $props();
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
@@ -267,7 +267,7 @@
 {/if}
 
 {#if tafel}
-  <Tafel {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} {lernstoff} {phasen} phase={typeof tafel === 'object' ? tafel : undefined} schliessen={() => (tafel = false)} />
+  <Tafel {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} {lernstoff} {phasen} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} schliessen={() => (tafel = false)} />
 {/if}
 
 <style>
