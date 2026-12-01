@@ -12,6 +12,13 @@
   import { istAn } from '$lib/module';
   import { ablaufLesen, summe } from '$lib/ablauf';
   import { TAETIGKEITEN, METHODEN, taetigkeitName, methodeName, umschalten, reiheMischung } from '$lib/planungshilfe';
+  import ZeitstrahlKlausur from '$lib/ui/ZeitstrahlKlausur.svelte';
+  import KlausurAssistent from '$lib/ui/KlausurAssistent.svelte';
+  import LernfeldImport from '$lib/ui/LernfeldImport.svelte';
+  import LernfeldExport from '$lib/ui/LernfeldExport.svelte';
+  import FormateKarte from '$lib/ui/FormateKarte.svelte';
+  import { lernfeldLesen, type Lernfeld } from '$lib/curriculum';
+  import { formateFuer } from '$lib/klausurplan';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -93,6 +100,40 @@
     hilfe(datum, 'methoden', t);
     eigeneMethode = '';
   }
+  // Planen auf die Klausur hin, Curriculum, Formate (E169)
+  let assistentFuer = $state<string | null>(null);
+  let lernfeld = $state<Lernfeld | null>(null);
+  let exportOffen = $state(false);
+  let offenHerkunft = $state<string | null>(null);
+  const formate = $derived(formateFuer(d.einstellungen.formate, kurs.fach));
+  const geplantRest = $derived(kommend.filter((b) => b.zustand === 'unterricht' && !b.klausur && b.reihe).length);
+  async function lernfeldWaehlen(e: Event) {
+    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    (e.currentTarget as HTMLInputElement).value = '';
+    if (!f) return;
+    try { lernfeld = await lernfeldLesen(new Uint8Array(await f.arrayBuffer())); }
+    catch (x) { zeige((x as Error).message); }
+  }
+  function formatUmschalten(datum: string, id: string) {
+    const e = (kurs.lernstoff[datum] ??= { text: '', hausaufgabe: '' });
+    e.formate = e.formate?.includes(id) ? e.formate.filter((x) => x !== id) : [...(e.formate ?? []), id];
+    if (!e.formate.length) delete e.formate;
+    speichern();
+  }
+  function ausVorrat(id: string) {
+    const r = kurs.vorrat?.find((x) => x.id === id);
+    if (!r) return;
+    kurs.vorrat = kurs.vorrat!.filter((x) => x.id !== id);
+    kurs.reihen = [...(kurs.reihen ?? []), r];
+    speichern();
+  }
+  function vorratWeg(id: string) { kurs.vorrat = kurs.vorrat!.filter((x) => x.id !== id); speichern(); }
+  function inVorrat(r: Reihe) {
+    kurs.reihen = kurs.reihen!.filter((x) => x !== r);
+    kurs.vorrat = [...(kurs.vorrat ?? []), r];
+    speichern();
+    zeige(`„${r.titel || 'Reihe'}“ liegt im Vorrat`, () => { kurs.vorrat = kurs.vorrat!.filter((x) => x !== r); kurs.reihen = [...(kurs.reihen ?? []), r]; speichern(); });
+  }
   const quelle = $derived(kurs.untisStunden?.length ? 'echte Termine aus WebUntis' : 'Wochenmuster des Stundenplans');
 </script>
 
@@ -131,6 +172,10 @@
       </p>
     </section>
 
+    {#if hjNr === aktuellesHalbjahr(d, heute).nr}
+      <ZeitstrahlKlausur bloecke={plan.bloecke} {heute} kursId={kurs.id} ton={(id) => reihenIndex.get(id) ?? 0} kannListen={kurs.kannListen ?? []} onassistent={(dt) => (assistentFuer = dt)} />
+    {/if}
+
     <section class="karte">
       <div class="zeile"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Reihenfolge und Blöcke je Reihe. Klausur- und Ausfallblöcke werden übersprungen.</span></div>
       <ul class="reihen">
@@ -151,14 +196,22 @@
               {:else if st}<span class="leise">{st.fertig} von {r.bloecke} gehalten</span>{/if}
             </span>
             <span class="aktionen">
+              {#if r.herkunft}<button class="pille" aria-expanded={offenHerkunft === r.id} onclick={() => (offenHerkunft = offenHerkunft === r.id ? null : r.id)} title="Angaben aus dem schulinternen Curriculum">Curriculum</button>{/if}
               {#if ablageAn}
                 {@const n = eigenesMaterial.filter((m) => m.ort === 'reihe' && m.reiheId === r.id).length}
                 <button class="pille" aria-expanded={offenReihe === r.id} onclick={() => (offenReihe = offenReihe === r.id ? null : r.id)} title="Material der Reihe">Material{n ? ` ${n}` : ''}</button>
               {/if}
               <button class="knopf leise mini" onclick={() => schieben(r, -1)} disabled={i === 0} aria-label="nach oben">↑</button>
               <button class="knopf leise mini" onclick={() => schieben(r, 1)} disabled={i === (kurs.reihen?.length ?? 0) - 1} aria-label="nach unten">↓</button>
+              <button class="knopf leise mini" onclick={() => inVorrat(r)} aria-label="in den Vorrat legen" title="aus der Planung nehmen, im Vorrat behalten">⤓</button>
               <button class="knopf leise mini" onclick={() => entfernen(r)} aria-label="Reihe entfernen">×</button>
             </span>
+            {#if offenHerkunft === r.id && r.herkunft}
+              <div class="material herkunft">
+                <p class="klein leise">{r.herkunft.lernfeld}{r.herkunft.nr ? ` · Sequenz ${r.herkunft.nr}` : ''}{r.herkunft.stunden ? ` · ${r.herkunft.stunden} Std. laut Curriculum` : ''}</p>
+                {#each r.herkunft.felder as f}<div class="hfeld"><span class="klein leise">{f.label}</span><p>{f.text}</p></div>{/each}
+              </div>
+            {/if}
             {#if mi.markiert}
               <div class="mischung klein">
                 {#each TAETIGKEITEN as t}<span class="tk" class:null={!mi.zahl[t.id]} title="{t.frage} {t.beispiele}">{t.name} <b>{mi.zahl[t.id]}</b></span>{/each}
@@ -176,9 +229,21 @@
       </ul>
       <div class="zeile wrap">
         <button class="knopf leise" onclick={reiheNeu}>+ Reihe</button>
-        <span class="klein leise">Geplant {plan.geplant} Blöcke, verfügbar {plan.unterricht - plan.klausuren} (ohne Klausuren).</span>
+        <label class="knopf leise datei">Lernfeld aus IServ<input type="file" accept=".zip,.json,application/zip,application/json" onchange={lernfeldWaehlen} /></label>
+        <span class="klein leise raum">Geplant {plan.geplant} Blöcke, verfügbar {plan.unterricht - plan.klausuren} (ohne Klausuren).</span>
+        {#if kurs.reihen?.length}<button class="pille" onclick={() => (exportOffen = true)} title="Gelaufene Planung als Lernfeld für das schulinterne Curriculum">Als Lernfeld exportieren</button>{/if}
       </div>
+      {#if kurs.vorrat?.length}
+        <div class="vorrat">
+          <span class="klein leise">Vorrat (nicht eingeplant):</span>
+          {#each kurs.vorrat as v (v.id)}
+            <span class="chip vor"><button class="los" onclick={() => ausVorrat(v.id)} title="ans Ende der Planung">+ {v.titel || 'ohne Titel'} · {v.bloecke}</button><button class="los leise" onclick={() => vorratWeg(v.id)} aria-label="{v.titel} aus dem Vorrat löschen">×</button></span>
+          {/each}
+        </div>
+      {/if}
     </section>
+
+    <FormateKarte {d} {kurs} {heute} />
 
     <section class="karte">
       <div class="zeile"><h2 class="raum">Kommende Blöcke</h2><span class="klein leise">{geplant} mit Thema · steht in der Live-Stunde unter „Lernstoff“</span></div>
@@ -193,6 +258,7 @@
               {#if !(i > 0 && kommend[i - 1].datum === b.datum)}
                 {#each e?.taetigkeiten ?? [] as t}<span class="chip tk">{taetigkeitName(t)}</span>{/each}
                 {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
+                {#each formate.filter((f) => e?.formate?.includes(f.id)) as f}<span class="chip tk">{f.name}</span>{/each}
                 {#if ablaufLesen(e?.ablauf).length}<span class="chip">Ablauf {summe(ablaufLesen(e?.ablauf))}′</span>{/if}
               {/if}
               {#if b.zustand === 'unterricht' && e && !(i > 0 && kommend[i - 1].datum === b.datum)}
@@ -221,6 +287,10 @@
                   {#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe(b.datum, 'taetigkeiten', t.id)} title={t.beispiele}>{t.name}</button>{/each}
                 </div>
                 {#each TAETIGKEITEN.filter((t) => e.taetigkeiten?.includes(t.id)) as t}<p class="klein"><b>{t.name}:</b> {t.frage} <span class="leise">Zum Beispiel {t.beispiele}.</span></p>{:else}<p class="klein leise">Tipp: Über eine Reihe hinweg alle fünf Bereiche einmal vorkommen lassen.</p>{/each}
+                {#if formate.length}
+                  <div class="klein leise">Format (eingeführt oder geübt)</div>
+                  <div class="zeile wrap">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(b.datum, f.id)}>{f.name}</button>{/each}</div>
+                {/if}
                 <div class="klein leise">Methode</div>
                 <div class="zeile wrap">
                   {#each METHODEN.filter((m) => m.art === 'methode') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.datum, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
@@ -291,6 +361,15 @@
       {/if}
     </section>
   </div>
+  {#if assistentFuer}
+    <KlausurAssistent {d} {kurs} bloecke={plan.bloecke} stand={plan.stand} {heute} klausurDatum={assistentFuer} onschliessen={() => (assistentFuer = null)} />
+  {/if}
+  {#if lernfeld}
+    <LernfeldImport {d} {kurs} lf={lernfeld} bloecke={plan.bloecke} {heute} {geplantRest} onschliessen={() => (lernfeld = null)} />
+  {/if}
+  {#if exportOffen}
+    <LernfeldExport {d} {kurs} bloecke={plan.bloecke} {heute} onschliessen={() => (exportOffen = false)} />
+  {/if}
 {/if}
 
 <style>
@@ -356,5 +435,14 @@
     .aktionen { grid-column: 3; grid-row: 2; }
     .zeitraum { grid-column: 2 / 4; grid-row: 3; }
   }
+  .datei { position: relative; overflow: hidden; cursor: pointer; }
+  .datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .vorrat { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+  .chip.vor { padding: 0 4px 0 0; gap: 0; border-style: dashed; }
+  .los { border: 0; background: transparent; padding: 0 10px; min-height: 32px; color: var(--leo-tinte); }
+  .los.leise { color: var(--leo-leise); padding: 0 6px; }
+  .herkunft { display: flex; flex-direction: column; gap: 6px; }
+  .hfeld p { margin: 2px 0 0; white-space: pre-line; font-size: var(--leo-text-m); }
+  .herkunft > p { margin: 0; }
   .ablauf textarea { width: 100%; font-variant-numeric: tabular-nums; }
 </style>
