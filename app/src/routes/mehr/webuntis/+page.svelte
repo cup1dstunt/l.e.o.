@@ -223,7 +223,8 @@
   {#if ergebnis || stand}
     <section class="karte">
       <h2>Abgleich</h2>
-      {#if stand}<p class="klein leise">Stand {new Date(stand.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Kürzel {stand.kuerzel || 'nicht erkannt'} · Halbjahr {stand.halbjahrVon.split('-').reverse().join('.')} bis {stand.halbjahrBis.split('-').reverse().join('.')}</p>{/if}
+      {#if stand}<p class="klein leise">Stand {new Date(stand.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Kürzel {stand.kuerzel || 'nicht erkannt'} · Halbjahr {stand.halbjahrVon.split('-').reverse().join('.')} bis {stand.halbjahrBis.split('-').reverse().join('.')}</p>
+        {#if stand.gegencheck}<p class="klein leise">Gegencheck mit der WebUntis-Wochenansicht: {stand.gegencheck.wochen ? `${stand.gegencheck.wochen} Wochen verglichen${stand.gegencheck.korrigiert ? `, ${stand.gegencheck.korrigiert} Stunde${stand.gegencheck.korrigiert === 1 ? '' : 'n'} als frei erkannt` : ', keine Abweichung'}` : 'Wochenansicht nicht erreichbar, nur Stundenplan-Abfrage genutzt'}</p>{/if}{/if}
       {#if ergebnis}
         <div class="kacheln">
           <a class="kachel" href="/klassen"><b class="zahl anzahl">{ergebnis.kurse}</b><span class="klein leise">Klassen{ergebnis.kurseNeu ? `, ${ergebnis.kurseNeu} neu` : ''}</span></a>
@@ -333,11 +334,11 @@
     {#if tagZeilen?.length}
       <div class="tabelle">
         <table class="klein">
-          <thead><tr><th>Zeit</th><th>Stunde</th><th>L.E.O.</th><th>Lehrkraft laut WebUntis</th><th>Kennzeichen</th></tr></thead>
+          <thead><tr><th>Zeit</th><th>Stunde</th><th>L.E.O.</th><th>Webansicht</th><th>Lehrkraft laut WebUntis</th><th>Kennzeichen</th></tr></thead>
           <tbody>
             {#each tagZeilen as z}
               <tr class:frei={z.leo !== 'Unterricht' && z.leo !== 'Vertretung'}>
-                <td class="zahl">{z.zeit}</td><td>{z.klasse} {z.fach}</td><td><b>{z.leo}</b></td><td>{z.ich}</td>
+                <td class="zahl">{z.zeit}</td><td>{z.klasse} {z.fach}</td><td><b>{z.leo}</b></td><td>{z.web}</td><td>{z.ich}</td>
                 <td class="leise">{[z.code, z.art, z.texte].filter(Boolean).join(' · ') || '–'}</td>
               </tr>
             {/each}
