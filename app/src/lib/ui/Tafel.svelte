@@ -7,20 +7,30 @@
   import { sitzung } from '$lib/sitzung.svelte';
   import type { Kurs, Lernstoff, Schueler } from '$lib/typen';
   import type { Phase } from '$lib/ablauf';
+  import { istAn } from '$lib/module';
+  import { exitLink, exitOffen } from '$lib/interaktiv';
+  import QrCode from './QrCode.svelte';
+  import MethodeTafel from './MethodeTafel.svelte';
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
   // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
-  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase }: {
+  // `start`: mit diesem Reiter öffnen (Methode oder Exit-Ticket aus dem Modul Interaktiv, E167).
+  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, schliessen, lernstoff, phasen = [], phase, start }: {
     kurs: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void; schliessen: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number };
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit';
   } = $props();
   const mitZufall = untrack(() => !!ziehen);
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'aufgabe' | 'zufall' | 'gruppen' | 'timer' | 'klausur'>(untrack(() => (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe')));
+  let reiter = $state<'aufgabe' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
+  // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
+  const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
+  const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
+  const exit = $derived(interaktiv && lernstoff?.exit && exitOffen(lernstoff.exit) ? lernstoff.exit : undefined);
+  const exitAdresse = $derived(exit ? exitLink(exit.basis, exit.token) : '');
   let el: HTMLDivElement;
 
   onMount(() => {
@@ -201,6 +211,8 @@
       <button aria-pressed={reiter === 'zufall'} onclick={() => (reiter = 'zufall')}>Namen ziehen</button>
       <button aria-pressed={reiter === 'gruppen'} onclick={() => (reiter = 'gruppen')}>Gruppen</button>
       {/if}
+      {#if methodeDa}<button aria-pressed={reiter === 'methode'} onclick={() => (reiter = 'methode')}>Methode</button>{/if}
+      {#if exit}<button aria-pressed={reiter === 'exit'} onclick={() => (reiter = 'exit')}>Exit-Ticket</button>{/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
     </div>
     <button class="knopf leise" onclick={schliessen}>Schließen</button>
@@ -233,6 +245,22 @@
         <button class="minitimer" onclick={() => (reiter = 'timer')} aria-label="Zum Timer"><b class:aus={rest === 0}>{mmss(rest)}</b><span class="balken"><span class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></span></span></button>
       {/if}
       <button class="knopf {aufgabeBearbeiten ? 'haupt' : 'leise'}" onclick={() => (aufgabeBearbeiten = !aufgabeBearbeiten)}>{aufgabeBearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
+    </main>
+  {:else if reiter === 'methode' && methodeDa && lernstoff}
+    <MethodeTafel {lernstoff} {anwesend} {kn} />
+  {:else if reiter === 'exit' || reiter === 'methode'}
+    <main class="exit">
+      {#if exit}
+        <div class="qrbox"><QrCode text={exitAdresse} groesse={600} titel="QR-Code zum Exit-Ticket" /></div>
+        <div class="exittext">
+          <p class="exitkopf">Exit-Ticket</p>
+          <p class="leise">Scannen, antworten, fertig. Anonym, keine Note.</p>
+          {#if exit.skala}<p class="exitfrage">Wie gut hast du das heute verstanden?</p>{/if}
+          {#each exit.fragen as f}<p class="exitfrage">{f}</p>{/each}
+          <p class="exitzahl"><b>{exit.antworten.length}</b> Antwort{exit.antworten.length === 1 ? '' : 'en'}</p>
+          <p class="klein leise adresse">{exitAdresse.replace(/#.*/, '')}</p>
+        </div>
+      {:else}<p class="leer">Kein offenes Exit-Ticket.</p>{/if}
     </main>
   {:else if reiter === 'zufall'}
     <main class="zufall">
@@ -401,6 +429,17 @@
   .minitimer b.aus { color: var(--leo-warnung); }
   .minitimer .balken { width: min(600px, 80vw); height: 10px; border-radius: 99px; background: var(--leo-taste); overflow: hidden; display: block; }
   .minitimer .voll { display: block; }
+  .exit { gap: 40px; }
+  .qrbox { background: #fff; border-radius: var(--leo-r-xl); padding: 8px; }
+  .qrbox :global(svg) { width: min(62vh, 80vw); height: auto; }
+  .exittext { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+  .exittext p { margin: 0; }
+  .exitkopf { font-size: clamp(32px, 4vw, 56px); font-weight: 800; }
+  .exittext .leise { font-size: clamp(16px, 1.8vw, 22px); }
+  .exitfrage { font-size: clamp(18px, 2vw, 26px); font-weight: 600; border-left: 5px solid var(--leo-akzent); padding-left: 12px; }
+  .exitzahl { font-size: clamp(20px, 2.2vw, 28px); margin-top: 8px !important; }
+  .exitzahl b { font-size: 1.6em; color: var(--leo-akzent); }
+  .adresse { word-break: break-all; }
   .eigen { padding: 0 12px 0 6px; cursor: text; }
   .eigen:focus-within, .eigen.aktiv { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .eigen input { width: 3.4em; min-height: 26px; border: 0; background: transparent; font: inherit; color: var(--leo-tinte); text-align: right; padding: 0; }
