@@ -1,6 +1,6 @@
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
-import { artAusUntis, istVertretung, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
+import { artAusUntis, istVertretung, ohneMich, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
 
@@ -30,6 +30,16 @@ gleich('Zusatzunterricht per lstext', istVertretung({ lstext: 'Zusatzunterricht'
 gleich('Bereitschaft', istVertretung({ lstype: 'sb', te: [{ id: 77 }] }, 77), true);
 gleich('Prüfung ist keine Vertretung', istVertretung({ lstype: 'ex', te: [{ id: 77 }] }, 77), false);
 gleich('beliebiger Stundentext zählt nicht', istVertretung({ lstext: 'Gruppe A', te: [{ id: 77 }] }, 77), false);
+
+// Bug 1.12.2026: andere Lehrkraft übernimmt meine Stunde → ich habe frei
+gleich('vertreten durch andere', ohneMich({ te: [{ id: 13, orgid: 77 }] }, 77), true);
+gleich('offene Vertretung (id 0)', ohneMich({ te: [{ id: 0, orgid: 77 }] }, 77), true);
+gleich('ich selbst', ohneMich({ te: [{ id: 77 }] }, 77), false);
+gleich('Doppelsteckung', ohneMich({ te: [{ id: 77 }, { id: 13 }] }, 77), false);
+gleich('ich vertrete', ohneMich({ te: [{ id: 77, orgid: 12 }] }, 77), false);
+gleich('ohne Lehrkraft-Nummern nichts schließen', ohneMich({ te: [{ name: 'X' }] }, 77), false);
+gleich('ohne te nichts schließen', ohneMich({}, 77), false);
+gleich('Kollegin übernimmt, ich steckte doppelt', ohneMich({ te: [{ id: 13 }, { id: 14, orgid: 77 }] }, 77), true);
 
 gleich('iso', isoAusUntis(20261118), '2026-11-18');
 gleich('zeit', zeitAusUntis(815), '08:15');
@@ -392,5 +402,45 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('R7 gespeichert wie angezeigt', zerlegen(dd).get('stundenplan')!.size, dd.stundenplan.length);
 }
 
+
+// Bug 1.12.2026: Di 3. Block Englisch 2Fos25-1 übernimmt eine andere Lehrkraft, WebUntis setzt keinen code
+{
+  const tag = (n: number) => { const x = new Date(Date.now() - n * 864e5); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); };
+  const heute = tag(0);
+  const ich = { id: 77, name: 'Abc' };
+  const FOS = { id: 2, name: '2Fos25-1' }, EN = { id: 10, name: 'E', longname: 'Englisch' };
+  const plan = [
+    ...[7, 14].map((n) => ({ date: tag(n), kl: [FOS], su: [EN], te: [ich], ro: [], startTime: 1200, endTime: 1330 })),
+    { date: heute, kl: [FOS], su: [EN], te: [{ id: 13, name: 'Xyz', orgid: 77, orgname: 'Abc' }], ro: [], startTime: 1200, endTime: 1330 },
+    { date: heute, kl: [FOS], su: [EN], te: [ich], ro: [], startTime: 800, endTime: 930 }
+  ];
+  const sz: any = {
+    schule: 'x', benutzer: 'abc', person: { typ: 2, id: 77 }, rechte: 0, abmelden: async () => {},
+    rest: async () => { throw new Error('nicht da'); },
+    r: async (m: string, p: any) => {
+      if (m === 'getCurrentSchoolyear') return { startDate: tag(40), endDate: tag(-60) };
+      if (m === 'getKlassen') return [FOS];
+      if (m === 'getSubjects') return [{ ...EN, longName: EN.longname }];
+      if (m === 'getRooms' || m === 'getHolidays' || m === 'getExamTypes' || m === 'getExams' || m === 'getTimetableWithAbsences' || m === 'getStudents') return [];
+      if (m === 'getTimetable') return plan.filter((x) => x.date >= p.options.startDate && x.date <= p.options.endDate);
+      throw new Error(m);
+    }
+  };
+  const pk = await holen(sz, () => {});
+  const iso = isoAusUntis(heute);
+  const block3 = (pk.tage ?? []).find((t) => t.datum === iso && t.beginn === '12:00');
+  gleich('3. Block heute frei', [block3?.ausfall, block3?.abgegeben, block3?.vertretung], [true, true, undefined]);
+  gleich('1. Block heute regulär', (pk.tage ?? []).find((t) => t.datum === iso && t.beginn === '08:00')?.ausfall, undefined);
+  gleich('als Ausfall vermerkt', pk.ausfaelle.some((a) => a.datum === iso && a.beginn === '12:00'), true);
+  const d = beispielDaten(new Date());
+  uebernehmen(d, pk, { beispielEntfernen: true, benutzer: 'x', schule: 'x' });
+  const { tagesplan } = await import('../src/lib/hilfen.ts');
+  const st = tagesplan(d, iso).filter((s) => s.beginn === '12:00');
+  gleich('Heute: 3. Block nur als frei', st.map((s) => [s.ausfall, !!s.abgegeben]), [[true, true]]);
+  // Tagesprüfung
+  const z = await tagPruefen(sz, iso);
+  gleich('Tagesprüfung', z.map((x) => [x.zeit, x.leo, x.ich]), [['08:00–09:30', 'Unterricht', 'ich'], ['12:00–13:30', 'frei (vertreten)', 'andere statt mir']]);
+  gleich('Bericht ohne Kürzel', /Xyz|Abc/.test(tagBericht(iso, z)), false);
+}
 console.log(`${ok} Übernahme-Prüfungen bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

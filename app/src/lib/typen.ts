@@ -530,6 +530,7 @@ export interface UntisTag {
   titel: string; // „KA25i, KA25m Englisch“
   raum?: string;
   ausfall?: boolean;
+  abgegeben?: boolean; // eine andere Lehrkraft übernimmt die Stunde, man selbst hat frei (Bug 1.12.2026); dann auch ausfall
   vertretung?: boolean;
   zusammen?: string; // Klassen der Stunde, wenn mehrere zusammengelegt sind
   eigeneKlassen?: string[]; // eigene Klassen (Kurs-IDs) dieser Stunde, wenn das Fach ein anderes ist

@@ -1,6 +1,6 @@
 // Prüft, wann der automatische WebUntis-Abgleich läuft und was die Hinweisleiste meldet (WU2).
 // Aufruf: npm test
-import { faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel } from '../src/lib/untisauto.ts';
+import { faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis } from '../src/lib/untisauto.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -44,6 +44,16 @@ const fz = (id: string, status: 'E' | 'UE' | 'offen') => ({ id, kursId: 'k', sch
 const alt = { a: 'offen' as const, b: 'offen' as const, c: 'E' as const };
 gleich('Wechsel', statusWechsel(alt, [fz('a', 'E'), fz('b', 'UE'), fz('c', 'E'), fz('d', 'offen')]), { entschuldigt: 1, unentschuldigt: 1 });
 gleich('Meldung mit Wechsel', meldung({ ...v, status: alt }, { ...e, offen: 0 }, [fz('a', 'E'), fz('b', 'UE'), fz('c', 'E')]), 'WebUntis: 1 jetzt entschuldigt, 1 jetzt unentschuldigt');
+
+// Bug 1.12.2026: alter Stundenplan-Stand wird auf Heute sichtbar
+{
+  const jetzt = new Date(2026, 11, 1, 11, 0);
+  gleich('frisch: kein Hinweis', standHinweis(new Date(2026, 11, 1, 9, 30).toISOString(), jetzt), '');
+  gleich('ohne Stand kein Hinweis', standHinweis(undefined, jetzt), '');
+  gleich('gestern', standHinweis(new Date(2026, 10, 30, 18, 5).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: gestern, 18:05 Uhr. Änderungen seitdem fehlen.');
+  gleich('ältere Tage', standHinweis(new Date(2026, 10, 27, 7, 0).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: Fr 27.11., 07:00 Uhr. Änderungen seitdem fehlen.');
+  gleich('heute früh', standHinweis(new Date(2026, 11, 1, 6, 0).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: heute, 06:00 Uhr. Änderungen seitdem fehlen.');
+}
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

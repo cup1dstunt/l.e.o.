@@ -1,9 +1,9 @@
 <script lang="ts">
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
-  import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, type Ergebnis } from '$lib/untisimport';
+  import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
-  import { name } from '$lib/hilfen';
+  import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
   import { app, zeige, speichern, geheimHolen, geheimSetzen, leerStarten, abgleich as abgleichStatus } from '$lib/speicher.svelte';
@@ -156,6 +156,23 @@
     }
   }
 
+  // ---------- Tagesprüfung (Bug 1.12.2026): Was sagt WebUntis zu einem Tag, was macht L.E.O. daraus? ----------
+  let pruefTag = $state(isoDatum(new Date()));
+  let tagZeilen = $state<TagZeile[] | null>(null);
+  let tagLaeuft = $state(false);
+  let tagFehler = $state('');
+  async function tagAnsehen() {
+    if (!pruefen()) return;
+    tagLaeuft = true; tagFehler = ''; tagZeilen = null;
+    try {
+      const sz = await anmelden({ schule, benutzer, art, geheim });
+      try { tagZeilen = await tagPruefen(sz, pruefTag); } finally { await sz.abmelden(); }
+    } catch (e) { tagFehler = fehlerMeldung(e); } finally { tagLaeuft = false; }
+  }
+  async function tagKopieren() {
+    try { await navigator.clipboard.writeText(tagBericht(pruefTag, tagZeilen ?? [])); zeige('Tagesprüfung kopiert'); } catch { zeige('Kopieren nicht erlaubt'); }
+  }
+
   async function kopieren() {
     berichtText = bericht(ergebnisse);
     try { await navigator.clipboard.writeText(berichtText); zeige('Bericht kopiert'); } catch { zeige('Kopieren nicht erlaubt, Text unten markieren'); }
@@ -303,6 +320,33 @@
     </section>
   {/if}
 
+  <section class="karte">
+    <h2>Stundenplan eines Tages prüfen</h2>
+    <p class="klein leise">Zeigt jede Stunde deines Plans so, wie WebUntis sie liefert, und was L.E.O. daraus macht. Stimmt etwas nicht, kopier den Text und schick ihn Claude. Er enthält keine Schüler und keine Kürzel.</p>
+    <div class="zeile wrap">
+      <input class="eingabe" type="date" bind:value={pruefTag} aria-label="Tag" />
+      <button class="knopf" onclick={tagAnsehen} disabled={tagLaeuft}>{tagLaeuft ? 'Frage WebUntis …' : 'Tag prüfen'}</button>
+      {#if tagZeilen?.length}<button class="knopf leise" onclick={tagKopieren}>Kopieren</button>{/if}
+    </div>
+    {#if tagFehler}<p class="klein warn">{tagFehler}</p>{/if}
+    {#if tagZeilen && !tagZeilen.length}<p class="klein">WebUntis meldet für diesen Tag keine Stunden in deinem Plan.</p>{/if}
+    {#if tagZeilen?.length}
+      <div class="tabelle">
+        <table class="klein">
+          <thead><tr><th>Zeit</th><th>Stunde</th><th>L.E.O.</th><th>Lehrkraft laut WebUntis</th><th>Kennzeichen</th></tr></thead>
+          <tbody>
+            {#each tagZeilen as z}
+              <tr class:frei={z.leo !== 'Unterricht' && z.leo !== 'Vertretung'}>
+                <td class="zahl">{z.zeit}</td><td>{z.klasse} {z.fach}</td><td><b>{z.leo}</b></td><td>{z.ich}</td>
+                <td class="leise">{[z.code, z.art, z.texte].filter(Boolean).join(' · ') || '–'}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+  </section>
+
   {#if ergebnisse.length || laeuft}
     <section class="karte">
       <div class="zeile kopf">
@@ -383,6 +427,10 @@
   .spalten { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-bottom: 8px; }
   .spalten label { display: flex; flex-direction: column; gap: 2px; }
   textarea.eingabe { width: 100%; margin: 8px 0; }
+  .tabelle { overflow-x: auto; margin-top: 12px; }
+  .tabelle table { border-collapse: collapse; width: 100%; }
+  .tabelle th, .tabelle td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--leo-linie-fein); vertical-align: top; }
+  .tabelle tr.frei td { color: var(--leo-leise); }
   .bericht { width: 100%; margin-top: 10px; font-family: var(--leo-schrift-mono); font-size: 12px; }
   @media (max-width: 720px) { .seite { padding: 16px; } .kacheln { grid-template-columns: 1fr 1fr; } }
 </style>
