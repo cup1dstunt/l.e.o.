@@ -834,6 +834,7 @@
   .chip { cursor: pointer; }
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }
+  .bereich > * { min-width: 0; }
   @media (max-width: 1000px) { .bereich { grid-template-columns: 1fr; } }
   @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
   .keine { display: flex; flex-direction: column; gap: 10px; }

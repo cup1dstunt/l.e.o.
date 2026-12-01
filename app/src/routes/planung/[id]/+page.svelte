@@ -374,6 +374,7 @@
 
 <style>
   .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
+  .seite > :global(*) { min-width: 0; max-width: 100%; }
   .kennzahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .kennzahlen div { display: flex; flex-direction: column; gap: 2px; }
   .kennzahlen b { font-size: 28px; font-weight: 750; }

@@ -74,7 +74,7 @@
   .ampel.rot { background: var(--leo-warnung-hell); color: var(--leo-warnung); }
   .punkt { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
   .leiste { margin: 14px 0 10px; gap: 6px; }
-  .rollen { overflow-x: auto; }
+  .rollen { overflow-x: auto; max-width: 100%; }
   .gitter { display: grid; gap: 6px 0; min-width: min-content; grid-auto-rows: auto; }
   .spalte { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 11px; color: var(--leo-leise); background: var(--leo-flaeche-leise); border-left: 1px solid var(--leo-linie-fein); text-align: center; line-height: 1.25; }
   .spalte b { color: var(--leo-tinte); font-size: 12px; }

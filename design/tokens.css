@@ -36,7 +36,7 @@
   /* Schrift */
   --leo-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --leo-schrift-mono: ui-monospace, Menlo, Consolas, monospace;
-  --leo-text-xs: 11px; --leo-text-s: 12px; --leo-text-m: 14px; --leo-text-l: 16px;
+  --leo-text-xs: 12px; --leo-text-s: 12px; /* xs vorher 11 px, UI-Runde 01.12.: Erklärtexte nicht kleiner als 12 px */ --leo-text-m: 14px; --leo-text-l: 16px;
   --leo-text-xl: 22px; --leo-text-note: 15px; --leo-text-endnote: 17px;
 
   /* Abstände (4er-Raster) */
