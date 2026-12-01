@@ -2,14 +2,15 @@
   // PDF an der Tafel (E171): eine Seite groß, blättern, Textstellen mit dem Textmarker hervorheben.
   // Die Datei bleibt im Gerät: aus der Dateiablage der Stunde oder als eigene Datei, nichts wird hochgeladen.
   // Markierungen liegen nur im Browser dieses Geräts (je Material bzw. je Dateiname und Größe).
-  import { onMount, untrack } from 'svelte';
+  import { onMount, untrack, tick } from 'svelte';
   import { dateiHolen, speichern } from '$lib/speicher.svelte';
   import { alsGezeigt } from '$lib/material';
   import type { Material } from '$lib/typen';
-  import { FARBEN, markieren, getroffen, markierungenLesen, markerSchluessel, massstab } from '$lib/pdfmarker';
-  import type { Farbe, Markierung, Punkt, Rechteck } from '$lib/pdfmarker';
+  import { FARBEN, markieren, getroffen, markierungenLesen, texteLesen, markerSchluessel, massstab, TEXT_GROESSE } from '$lib/pdfmarker';
+  import type { Farbe, Markierung, Punkt, Rechteck, TextFeld } from '$lib/pdfmarker';
 
-  let { material = [], datum, aktiv }: { material?: Material[]; datum?: string; aktiv: boolean } = $props();
+  // timerDaneben: die Tafel zeigt rechts neben dem PDF den Timer (und die Aufgabe), E171
+  let { material = [], datum, aktiv, timerDaneben = $bindable(false) }: { material?: Material[]; datum?: string; aktiv: boolean; timerDaneben?: boolean } = $props();
 
   // Lösungen und Erwartungshorizonte nie in der Auswahl an der Tafel (die Klasse sieht die Liste mit)
   const pdfs = $derived(material.filter((m) => m.art === 'datei' && m.datei?.typ === 'application/pdf' && !m.loesung));
@@ -32,9 +33,12 @@
   let seite = $state(1);
   let art = $state<'seite' | 'breite'>('seite');
   let zoom = $state(1);
-  let werkzeug = $state<'lesen' | Farbe | 'radierer'>('lesen');
+  let werkzeug = $state<'lesen' | Farbe | 'text' | 'radierer'>('lesen');
   let marken = $state<Markierung[]>([]);
-  let verlauf: ({ art: 'dazu' } | { art: 'weg'; m: Markierung; i: number } | { art: 'alle'; liste: Markierung[] })[] = [];
+  let texte = $state<TextFeld[]>([]);
+  let bearbeite = $state(-1); // Index des Textes, der gerade getippt wird
+  // Rückgängig: Stand vor jeder Änderung
+  let verlauf: { m: Markierung[]; t: TextFeld[] }[] = [];
   let rueckDa = $state(false);
   let laedt = $state('');
   let fehler = $state('');
@@ -64,6 +68,8 @@
       zoom = 1;
       quelle = q;
       marken = markierungenLesen(lesen(markerSchluessel(q)));
+      texte = texteLesen(lesen(markerSchluessel(q) + ':text'));
+      bearbeite = -1;
       verlauf = []; rueckDa = false;
       freigeben(alt);
     } catch (e) {
@@ -160,12 +166,17 @@
   function lesen(k: string) { try { return localStorage.getItem(k); } catch { return null; } }
   function merken() {
     if (!quelle) return;
-    try { localStorage.setItem(markerSchluessel(quelle), JSON.stringify(marken)); } catch { /* privat: nur für diese Sitzung */ }
+    try {
+      localStorage.setItem(markerSchluessel(quelle), JSON.stringify(marken));
+      localStorage.setItem(markerSchluessel(quelle) + ':text', JSON.stringify(texte.filter((t) => t.t.trim())));
+    } catch { /* privat: nur für diese Sitzung */ }
   }
   let zug = $state<{ von: Punkt; bis: Punkt } | null>(null);
   let stuecke: Rechteck[] = [];
   const vorschau = $derived(zug ? markieren(zug.von, zug.bis, stuecke) : []);
   const hier = $derived(marken.filter((m) => m.s === seite));
+  const texteHier = $derived(texte.map((t, i) => ({ t, i })).filter((x) => x.t.s === seite));
+  function vorher() { verlauf.push({ m: JSON.parse(JSON.stringify(marken)), t: JSON.parse(JSON.stringify(texte)) }); rueckDa = true; }
 
   function punkt(e: PointerEvent): Punkt {
     const r = blatt!.getBoundingClientRect();
@@ -181,8 +192,8 @@
   function radieren(p: Punkt) {
     const i = getroffen(marken, seite, p);
     if (i < 0) return;
-    const [m] = marken.splice(i, 1);
-    verlauf.push({ art: 'weg', m, i }); rueckDa = true;
+    vorher();
+    marken.splice(i, 1);
     merken();
   }
   function runter(e: PointerEvent) {
@@ -191,6 +202,7 @@
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const p = punkt(e);
     if (werkzeug === 'radierer') { radieren(p); zug = { von: p, bis: p }; return; }
+    if (werkzeug === 'text') { textNeu(p); return; }
     stuecke = textStuecke();
     zug = { von: p, bis: p };
   }
@@ -204,27 +216,56 @@
     if (!zug) return;
     const { von, bis } = zug;
     zug = null;
-    if (werkzeug === 'lesen' || werkzeug === 'radierer') return;
+    if (werkzeug === 'lesen' || werkzeug === 'radierer' || werkzeug === 'text') return;
     if (Math.hypot(bis.x - von.x, bis.y - von.y) < 0.01) return; // Antippen markiert nichts
+    vorher();
     marken.push({ s: seite, f: werkzeug, r: markieren(von, bis, stuecke) });
-    verlauf.push({ art: 'dazu' }); rueckDa = true;
     merken();
   }
   function rueckgaengig() {
     const v = verlauf.pop();
     rueckDa = verlauf.length > 0;
     if (!v) return;
-    if (v.art === 'dazu') marken.pop();
-    else if (v.art === 'weg') marken.splice(Math.min(v.i, marken.length), 0, v.m);
-    else marken = v.liste;
+    bearbeite = -1;
+    marken = v.m; texte = v.t;
     merken();
   }
   function seiteLeeren() {
-    if (!hier.length) return;
-    verlauf.push({ art: 'alle', liste: [...marken] }); rueckDa = true;
+    if (!hier.length && !texteHier.length) return;
+    vorher();
+    bearbeite = -1;
     marken = marken.filter((m) => m.s !== seite);
+    texte = texte.filter((t) => t.s !== seite);
     merken();
   }
+
+  // ---- Text tippen (E171) ----
+  // Antippen mit „Text“ setzt ein Feld an die Stelle, Tastatur der Tafel oder des Geräts. Leer verlassen = weg.
+  async function textNeu(p: Punkt) {
+    vorher();
+    texte.push({ s: seite, x: Math.min(0.95, Math.max(0, p.x)), y: Math.min(0.97, Math.max(0, p.y - TEXT_GROESSE * 0.6)), t: '' });
+    bearbeite = texte.length - 1;
+    await tick();
+    (blatt?.querySelector('textarea.notiz') as HTMLTextAreaElement | null)?.focus();
+  }
+  async function textAntippen(i: number) {
+    if (werkzeug === 'radierer') { vorher(); texte.splice(i, 1); bearbeite = -1; merken(); return; }
+    if (werkzeug !== 'text') return;
+    vorher();
+    bearbeite = i;
+    await tick();
+    (blatt?.querySelector('textarea.notiz') as HTMLTextAreaElement | null)?.focus();
+  }
+  function textFertig(i: number) {
+    if (bearbeite !== i) return;
+    bearbeite = -1;
+    if (!texte[i]?.t.trim()) {
+      texte.splice(i, 1);
+      verlauf.pop(); rueckDa = verlauf.length > 0; // leeres Feld war keine Änderung
+    }
+    merken();
+  }
+  const zeilenVon = (t: string) => t.split('\n');
   let ziehtDrueber = $state(false);
 </script>
 
@@ -232,7 +273,7 @@
   {#if doc && quelle}
     <div class="leiste">
       <button class="knopf leise" onclick={andere} title="Andere PDF öffnen">‹ PDFs</button>
-      <span class="name" title={quelle.name}>{quelle.name}</span>
+      {#if !timerDaneben}<span class="name" title={quelle.name}>{quelle.name}</span>{/if}
       <div class="gruppe" role="group" aria-label="Seite">
         <button class="rund" onclick={() => blaettern(-1)} disabled={seite <= 1} aria-label="Vorige Seite">‹</button>
         <span class="zahl">{seite} / {seiten}</span>
@@ -251,10 +292,12 @@
         {#each FARBEN as f}
           <button aria-pressed={werkzeug === f} onclick={() => (werkzeug = f)} aria-label="Textmarker {FARBNAME[f]}"><span class="tupfer {f}"></span>{FARBNAME[f]}</button>
         {/each}
+        <button aria-pressed={werkzeug === 'text'} onclick={() => (werkzeug = 'text')} title="Antippen und tippen">Text</button>
         <button aria-pressed={werkzeug === 'radierer'} onclick={() => (werkzeug = 'radierer')}>Radierer</button>
       </div>
       <button class="knopf leise" onclick={rueckgaengig} disabled={!rueckDa}>Rückgängig</button>
-      {#if hier.length}<button class="knopf leise" onclick={seiteLeeren}>Seite leeren</button>{/if}
+      {#if hier.length || texteHier.length}<button class="knopf leise" onclick={seiteLeeren}>Seite leeren</button>{/if}
+      <button class="knopf leise timerknopf" aria-pressed={timerDaneben} onclick={() => (timerDaneben = !timerDaneben)} title="Timer und Aufgabe rechts neben dem PDF einblenden">{timerDaneben ? 'Timer ✓' : '+ Timer'}</button>
     </div>
     <div class="bereich" bind:this={bereichEl} bind:clientWidth={bereichB} bind:clientHeight={bereichH}>
       <div class="blatt" bind:this={blatt} style:width="{groesse.b}px" style:height="{groesse.h}px">
@@ -264,6 +307,17 @@
           {#if zug && werkzeug !== 'lesen' && werkzeug !== 'radierer'}{#each vorschau as r}<rect x={r.x} y={r.y} width={r.b} height={r.h} class="{werkzeug} vor" />{/each}{/if}
         </svg>
         <div class="textLayer" bind:this={textEl}></div>
+        {#each texteHier as { t, i } (i)}
+          {#if bearbeite === i}
+            <textarea class="notiz" style:left="{t.x * 100}%" style:top="{t.y * 100}%" style:font-size="{groesse.h * TEXT_GROESSE}px"
+              rows={zeilenVon(t.t).length} style:width="{Math.max(6, ...zeilenVon(t.t).map((z) => z.length)) + 2}ch"
+              value={t.t} oninput={(e) => { texte[i].t = e.currentTarget.value; merken(); }} onblur={() => textFertig(i)}
+              onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }} aria-label="Text auf dem Blatt"></textarea>
+          {:else}
+            <button class="notiz fest" class:tippbar={werkzeug === 'text' || werkzeug === 'radierer'} style:left="{t.x * 100}%" style:top="{t.y * 100}%"
+              style:font-size="{groesse.h * TEXT_GROESSE}px" onclick={() => textAntippen(i)} tabindex={werkzeug === 'text' || werkzeug === 'radierer' ? 0 : -1}>{t.t}</button>
+          {/if}
+        {/each}
         {#if werkzeug !== 'lesen'}
           <div class="stift" class:radierer={werkzeug === 'radierer'} role="presentation"
             onpointerdown={runter} onpointermove={bewegen} onpointerup={hoch} onpointercancel={() => (zug = null)}></div>
@@ -315,6 +369,11 @@
   .marken rect { opacity: .85; }
   .marken rect.vor { opacity: .6; }
   .marken .gelb { fill: var(--marker-gelb); } .marken .gruen { fill: var(--marker-gruen); } .marken .rosa { fill: var(--marker-rosa); }
+  /* Getippter Text: Petrol wie die Bedienung, fest (das Blatt ist immer weiß) */
+  .notiz { position: absolute; z-index: 3; margin: 0; padding: 0 .15em; font-family: var(--leo-schrift); font-weight: 600; line-height: 1.25; color: #2f5d62; white-space: pre; text-align: left; }
+  textarea.notiz { background: rgba(255, 255, 255, .9); border: 2px solid #2f5d62; border-radius: 4px; resize: none; overflow: hidden; outline: none; }
+  .notiz.fest { background: transparent; border: 0; pointer-events: none; cursor: default; }
+  .notiz.fest.tippbar { pointer-events: auto; cursor: text; outline: 1px dashed rgba(47, 93, 98, .4); }
   .stift { position: absolute; inset: 0; touch-action: none; cursor: crosshair; z-index: 2; }
   .stift.radierer { cursor: cell; }
   .wahl { width: min(760px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 24px; }
@@ -334,5 +393,6 @@
   .textLayer :global(.markedContent) { display: contents; }
   .textLayer :global(::selection) { background: rgba(47, 93, 98, .25); }
   /* Handy: nur Blättern und Marker, die Seite passt immer ganz */
-  @media (max-width: 520px) { .name, .gross-wahl { display: none; } .umschalter button { padding: 0 10px; } }
+  .timerknopf[aria-pressed='true'] { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  @media (max-width: 520px) { .name, .gross-wahl, .timerknopf { display: none; } .umschalter button { padding: 0 10px; } }
 </style>

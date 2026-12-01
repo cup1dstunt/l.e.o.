@@ -6,6 +6,10 @@ export interface Punkt { x: number; y: number }
 export const FARBEN = ['gelb', 'gruen', 'rosa'] as const;
 export type Farbe = (typeof FARBEN)[number];
 export interface Markierung { s: number; f: Farbe; r: Rechteck[] } // s = Seite (ab 1)
+/** Getippter Text auf dem Blatt (E171): linke obere Ecke normiert, Schriftgröße folgt der Seitenhöhe. */
+export interface TextFeld { s: number; x: number; y: number; t: string }
+/** Schriftgröße getippter Texte als Anteil der Seitenhöhe (A4 hoch etwa 13 pt, an der Tafel gut lesbar). */
+export const TEXT_GROESSE = 0.022;
 
 /** Ohne Textebene (eingescanntes Blatt): so hoch ist ein waagerechter Strich mindestens. */
 export const MIN_HOEHE = 0.02;
@@ -124,6 +128,17 @@ export function markierungenLesen(text: string | null): Markierung[] {
     if (!Array.isArray(x)) return [];
     return x.filter((m) => m && Number.isInteger(m.s) && m.s > 0 && (FARBEN as readonly string[]).includes(m.f) && Array.isArray(m.r) &&
       m.r.every((r: Rechteck) => [r.x, r.y, r.b, r.h].every((v) => typeof v === 'number' && Number.isFinite(v))));
+  } catch { return []; }
+}
+
+/** Gespeicherte Texte prüfen; leere fallen weg. */
+export function texteLesen(text: string | null): TextFeld[] {
+  if (!text) return [];
+  try {
+    const x = JSON.parse(text);
+    if (!Array.isArray(x)) return [];
+    return x.filter((f) => f && Number.isInteger(f.s) && f.s > 0 && typeof f.t === 'string' && f.t.trim() &&
+      [f.x, f.y].every((v) => typeof v === 'number' && v >= 0 && v <= 1));
   } catch { return []; }
 }
 

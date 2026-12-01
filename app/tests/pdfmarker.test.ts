@@ -1,6 +1,6 @@
 // Prüft das Markieren im PDF an der Tafel (E171): Zeilen bilden, Zug folgt dem Text, Radierer, Speicher, Maßstab.
 // Aufruf: npm test
-import { zeilen, markieren, getroffen, markierungenLesen, markerSchluessel, massstab, MIN_HOEHE } from '../src/lib/pdfmarker.ts';
+import { zeilen, markieren, getroffen, markierungenLesen, texteLesen, markerSchluessel, massstab, MIN_HOEHE } from '../src/lib/pdfmarker.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -67,6 +67,10 @@ gleich('lesen kaputt', markierungenLesen('{'), []);
 gleich('lesen prüft', markierungenLesen(JSON.stringify([...liste, { s: 0, f: 'gelb', r: [] }, { s: 1, f: 'lila', r: [] }])).length, 2);
 gleich('Schlüssel Material', markerSchluessel({ materialId: 'm1', name: 'a.pdf', groesse: 3 }), 'leo-pdf-marker:m:m1');
 gleich('Schlüssel Datei', markerSchluessel({ name: 'a.pdf', groesse: 3 }), 'leo-pdf-marker:f:a.pdf:3');
+
+// Getippte Texte
+gleich('Texte prüfen', texteLesen(JSON.stringify([{ s: 1, x: 0.1, y: 0.2, t: 'Hallo' }, { s: 1, x: 0.1, y: 0.2, t: '  ' }, { s: 1, x: 2, y: 0, t: 'x' }])).length, 1);
+gleich('Texte kaputt', texteLesen('x'), []);
 
 // Maßstab: A4 hochkant in einem Querformat-Bereich
 const a4 = { b: 595, h: 842 };

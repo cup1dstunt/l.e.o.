@@ -40,6 +40,7 @@
   const exitAdresse = $derived(exit ? exitLink(exit.basis, exit.token) : '');
   let el: HTMLDivElement;
   let pdfBesucht = $state(untrack(() => reiter === 'pdf'));
+  let timerDaneben = $state(false);
   $effect(() => { if (reiter === 'pdf') pdfBesucht = true; });
 
   onMount(() => {
@@ -229,7 +230,27 @@
   </header>
 
   <!-- PDF bleibt geladen, wenn man kurz zum Timer wechselt (E171) -->
-  {#if pdfBesucht}<div class="pdfhuelle" hidden={reiter !== 'pdf'}><PdfTafel {material} {datum} aktiv={reiter === 'pdf'} /></div>{/if}
+  {#if pdfBesucht}
+    <div class="pdfhuelle" hidden={reiter !== 'pdf'}>
+      <PdfTafel {material} {datum} aktiv={reiter === 'pdf'} bind:timerDaneben />
+      {#if timerDaneben}
+        <!-- Neben dem PDF (16:9-Tafeln haben rechts Platz): derselbe Timer wie im Reiter Timer, dazu die Aufgabe -->
+        <aside class="daneben" aria-label="Timer neben dem PDF">
+          {#if aufgabe.trim()}<p class="dan-aufgabe">{aufgabe}</p>{/if}
+          <p class="dan-zeit" class:aus={rest === 0}>{mmss(rest)}</p>
+          <div class="balken"><div class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></div></div>
+          <div class="zeile wrap mitte-z">
+            {#each [1, 3, 5, 10, 15] as m}<button class="pille" aria-pressed={dauer === m * 60} onclick={() => setzen(m)}>{m}′</button>{/each}
+          </div>
+          <div class="zeile mitte-z">
+            <button class="knopf haupt" onclick={startStopp}>{laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter'}</button>
+            <button class="knopf leise" onclick={() => setzen(dauer / 60)}>Zurück</button>
+          </div>
+          <button class="link klein" onclick={() => (timerDaneben = false)}>ausblenden</button>
+        </aside>
+      {/if}
+    </div>
+  {/if}
 
   {#if reiter === 'aufgabe'}
     <main class="aufgabe" class:bearb={aufgabeBearbeiten}>
@@ -383,7 +404,13 @@
 </div>
 
 <style>
-  .pdfhuelle { flex: 1; min-height: 0; display: flex; }
+  .pdfhuelle { flex: 1; min-height: 0; display: flex; gap: 16px; }
+  .daneben { flex: 0 0 clamp(240px, 22vw, 420px); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 0; min-width: 0; }
+  .daneben .balken { width: 100%; }
+  .dan-zeit { font-size: clamp(64px, 8vw, 160px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
+  .dan-zeit.aus { color: var(--leo-warnung); }
+  .dan-aufgabe { font-size: clamp(18px, 1.8vw, 32px); font-weight: 700; margin: 0; text-align: center; white-space: pre-line; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
+  @media (max-width: 900px) { .pdfhuelle { flex-direction: column; } .daneben { flex: none; } }
   .pdfhuelle[hidden] { display: none; }
   .beamer { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
