@@ -89,6 +89,7 @@ export interface Kurs {
   selbst?: Record<string, SelbstRunde>; // Selbsteinschätzung per Link (FB7b, E116), Schlüssel = Monat
   kannListen?: KannListe[]; // Kann-Listen je Reihe oder Klausur (P19, E161), neueste zuerst
   vertretungen?: Record<string, { id: string; schluessel: string; basis: string; erstellt: string }>; // Vertretungslinks (P13, E158), Schlüssel = Datum
+  schulExcel?: import('./schulexcel.ts').SchulExcelWahl; // Schul-Excel der Klasse (P3, E170): Blatt, Halbjahr, Zuordnung der Zeilen 4–43
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
   reihen?: Reihe[]; // Semesterplanung (PB16, E114): Unterrichtsreihen in Reihenfolge
   vorrat?: Reihe[]; // Bausteine, die (noch) nicht eingeplant sind, z. B. abgewählte Sequenzen eines Lernfelds (E169)
