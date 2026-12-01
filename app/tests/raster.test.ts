@@ -1,5 +1,5 @@
 // Prüft das Kriterienraster der mündlichen Leistungen (FB7, E110). Aufruf: npm test
-import { VORLAGEN, rasterTexteUmstellen, rasterErgebnis, belege, monatsSpalte, rasterFuer, rasterKopie, mindestSmileys, rasterDerEinschaetzung, MAX_KRITERIEN, kriteriumGewicht } from '../src/lib/raster.ts';
+import { VORLAGEN, rasterTexteUmstellen, rasterErgebnis, belege, monatsSpalte, rasterFuer, rasterKopie, mindestSmileys, rasterDerEinschaetzung, MAX_KRITERIEN, kriteriumGewicht, rasterVorschlaege, vorschlaegeEinsetzen, smileyZuStufe } from '../src/lib/raster.ts';
 import { BAUSTEINE, bausteineUmstellen } from '../src/lib/bausteine.ts';
 import { verspaetungenImMonat, verspaetungText } from '../src/lib/hilfen.ts';
 import { kursMischen } from '../src/lib/abgleich.ts';
@@ -155,6 +155,32 @@ const kurs = (): Kurs => ({
   const doppelt = [{ text: 'macht in der Gruppe kaum mit', stufe: 4 as const }, { text: 'lenkt andere ab', stufe: 4 as const }];
   bausteineUmstellen(doppelt);
   gleich('schon vorhanden: alter weg', doppelt.map((x) => x.text), ['lenkt andere ab']);
+}
+
+
+// ---------- Vorbefüllen (FB7c, E165) ----------
+{
+  const r = VORLAGEN[0];
+  const ks = r.bereiche.flatMap((b) => b.kriterien);
+  const kv: any = { id: 'kv', schueler: ['x'], muendlich: { zusatz: ['hausaufgaben'] }, lernstoff: {
+    '2026-11-03': { text: '', hausaufgabe: 'S. 12' }, '2026-11-10': { text: '', hausaufgabe: 'S. 14' }, '2026-11-17': { text: '', hausaufgabe: '' }, '2026-10-20': { text: '', hausaufgabe: 'alt' }
+  }, hausaufgaben: { '2026-11-10:x': 'fehlt', '2026-10-20:x': 'fehlt' } };
+  const dv: any = { mitarbeit: [
+    { kursId: 'kv', schuelerId: 'x', zeit: '2026-11-04T09:00', stufe: 1, bausteine: ['meldet sich durchgehend von selbst'] },
+    { kursId: 'kv', schuelerId: 'x', zeit: '2026-11-11T09:00', stufe: 2, bausteine: ['beteiligt sich regelmäßig', 'arbeitet erst nach Aufforderung'] },
+    { kursId: 'kv', schuelerId: 'x', zeit: '2026-10-11T09:00', stufe: 5, bausteine: ['beteiligt sich kaum'] }
+  ] };
+  const v = rasterVorschlaege(dv, kv, r, BAUSTEINE, 'x', '2026-11');
+  gleich('Smiley 1 → Stufe 4, Smiley 5 → Stufe 1', [smileyZuStufe(1), smileyZuStufe(5), smileyZuStufe(3)], [4, 1, 2.5]);
+  gleich('Beteiligung aus 2 Bausteinen (Smiley 1 und 2 → 4 und 3,25) = 4', [v.beteiligung?.stufe, v.beteiligung?.quelle, v.beteiligung?.text], [4, 'bausteine', 'aus 2 Bausteinen']);
+  gleich('Arbeitsverhalten aus „erst nach Aufforderung“ (Smiley 3) = 3', v.arbeitsverhalten?.stufe, 3);
+  gleich('Hausaufgaben: 2 aufgegeben, 1 fehlt → 50 % → Stufe 2', [v.hausaufgaben?.stufe, v.hausaufgaben?.text], [2, '2 aufgegeben, 1× ohne']);
+  const ohneBaustein = ks.filter((kr) => !['beteiligung', 'arbeitsverhalten', 'hausaufgaben'].includes(kr.id) && kr.id in v);
+  gleich('übrige Kriterien aus dem Smiley-Schnitt (1,5 → 3,6 → 4)', ohneBaustein.every((kr) => v[kr.id].quelle === 'smileys' && v[kr.id].stufe === 4), true);
+  gleich('ohne Smileys und Bausteine: kein Vorschlag', Object.keys(rasterVorschlaege({ mitarbeit: [] } as any, { ...kv, lernstoff: {} }, r, BAUSTEINE, 'x', '2026-11')).length, 0);
+  const st: Record<string, 1 | 2 | 3 | 4> = { beteiligung: 2 };
+  const n = vorschlaegeEinsetzen(st, v);
+  gleich('Einsetzen lässt gewählte Stufen stehen', [st.beteiligung, st.arbeitsverhalten, n], [2, 3, Object.keys(v).length - 1]);
 }
 
 console.log(`raster: ${ok} ok, ${fehler} Fehler`);

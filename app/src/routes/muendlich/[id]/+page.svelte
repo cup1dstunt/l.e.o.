@@ -8,7 +8,7 @@
   import { bausteineVon } from '$lib/bausteine';
   import {
     alleRaster, rasterFuer, mindestSmileys, rasterErgebnis, einschaetzungSchluessel, smileysImMonat, belege,
-    monatsSpalte, monatsNameLang, STANDARD_MINDEST, rasterDerEinschaetzung, kriteriumAktiv, kriteriumGewicht
+    monatsSpalte, monatsNameLang, STANDARD_MINDEST, rasterDerEinschaetzung, kriteriumAktiv, kriteriumGewicht, rasterVorschlaege, vorschlaegeEinsetzen
   } from '$lib/raster';
   import type { Schueler } from '$lib/typen';
   import { projektHinweise } from '$lib/projekt';
@@ -79,6 +79,20 @@
     if (neu[kid] === st) delete neu[kid]; else neu[kid] = st;
     kurs.einschaetzungen[schluessel] = { rasterId: raster.id, stufen: neu, zeit: new Date().toISOString() };
     speichern();
+  }
+  // Vorbefüllen (FB7c, E165): Vorschlag je Kriterium aus Bausteinen, Hausaufgaben und Smileys; bestätigen oder umtippen
+  const vor = $derived(akt ? rasterVorschlaege(d, kurs, raster, bausteine, akt.s.id, monat) : {});
+  const vorOffen = $derived(Object.keys(vor).filter((kid) => stufen[kid] === undefined).length);
+  function vorschlaegeUebernehmen() {
+    if (!akt) return;
+    kurs.einschaetzungen ??= {};
+    const alt = kurs.einschaetzungen[schluessel];
+    const k = schluessel;
+    const neu = { ...(alt?.rasterId === raster.id ? alt.stufen : {}) };
+    const n = vorschlaegeEinsetzen(neu, vor);
+    kurs.einschaetzungen[k] = { rasterId: raster.id, stufen: neu, zeit: new Date().toISOString() };
+    speichern();
+    zeige(`${n} Vorschl${n === 1 ? 'ag' : 'äge'} übernommen, bitte prüfen`, () => { if (alt) kurs.einschaetzungen![k] = alt; else delete kurs.einschaetzungen![k]; speichern(); });
   }
   function verwerfen() {
     if (!akt || !kurs.einschaetzungen?.[schluessel]) return;
@@ -198,6 +212,12 @@
           <div class="zeile wrap"><h2 class="raum">{name(akt.s)} · {raster.name}</h2>{#if raster.id !== rasterKlasse.id}<span class="klein leise">(eingeschätzt mit diesem Raster)</span>{/if}
             {#if sm.length}<span class="smileys">{#each sm.slice(0, 8) as e (e.id)}<Smiley stufe={e.stufe} groesse={20} />{/each}{#if sm.length > 8}<span class="klein leise">+{sm.length - 8}</span>{/if}</span>{/if}
           </div>
+          {#if vorOffen}
+            <div class="vorleiste">
+              <span class="klein raum">Vorschlag für {vorOffen} {vorOffen === 1 ? 'Kriterium' : 'Kriterien'} aus Bausteinen, Hausaufgaben und Smileys dieses Monats (gestrichelt).</span>
+              <button class="knopf" onclick={vorschlaegeUebernehmen}>Vorschläge übernehmen</button>
+            </div>
+          {/if}
           {#each raster.bereiche as b (b.name)}
             <h3>{b.name}</h3>
             {#each b.kriterien as kr (kr.id)}
@@ -205,10 +225,10 @@
               {@const an = kriteriumAktiv(kurs, kr)}
               {@const vg = vgl.find((x) => x.id === kr.id)}
               <div class="krit" class:aus={!an}>
-                <div class="kname"><b>{kr.name}</b>{#if an}<button class="gchip" onclick={() => (gewOffen = true)} title="Gewicht ändern">×{gz(kriteriumGewicht(kurs, kr))}</button>{/if}{#if kr.optional}<button class="pille mini" aria-pressed={an} onclick={() => zusatzUmschalten(kr.id)}>{an ? 'eingeschaltet' : 'einschalten'}</button>{/if}{#if vg && vg.abstand !== null && Math.abs(vg.abstand) >= 2}<span class="abw block">{abwText(vg.abstand)}</span>{/if}{#if bl.length && an}<span class="klein leise block">{#each bl as t, i}{i ? ' · ' : ''}<span class:spaet={verspaetet(t)}>{t}</span>{/each}</span>{/if}</div>
+                <div class="kname"><b>{kr.name}</b>{#if an}<button class="gchip" onclick={() => (gewOffen = true)} title="Gewicht ändern">×{gz(kriteriumGewicht(kurs, kr))}</button>{/if}{#if kr.optional}<button class="pille mini" aria-pressed={an} onclick={() => zusatzUmschalten(kr.id)}>{an ? 'eingeschaltet' : 'einschalten'}</button>{/if}{#if vg && vg.abstand !== null && Math.abs(vg.abstand) >= 2}<span class="abw block">{abwText(vg.abstand)}</span>{/if}{#if an && vor[kr.id] && stufen[kr.id] === undefined}<span class="klein vortext block">Vorschlag Stufe {vor[kr.id].stufe} · {vor[kr.id].text}</span>{/if}{#if bl.length && an}<span class="klein leise block">{#each bl as t, i}{i ? ' · ' : ''}<span class:spaet={verspaetet(t)}>{t}</span>{/each}</span>{/if}</div>
                 <div class="stufen" role="group" aria-label={kr.name}>
                   {#each [4, 3, 2, 1] as st, i}
-                    <button class="stufe" class:selbst={an && selbstSt[kr.id] === st} disabled={!an} aria-pressed={an && stufen[kr.id] === st} title={STUFE_NAME[st]} onclick={() => waehle(kr.id, st as 1 | 2 | 3 | 4)}>
+                    <button class="stufe" class:selbst={an && selbstSt[kr.id] === st} class:vor={an && stufen[kr.id] === undefined && vor[kr.id]?.stufe === st} class:schwach={vor[kr.id]?.quelle === 'smileys'} disabled={!an} aria-pressed={an && stufen[kr.id] === st} title={STUFE_NAME[st]} onclick={() => waehle(kr.id, st as 1 | 2 | 3 | 4)}>
                       <b>{st}</b> <span>{kr.stufen[i]}</span>{#if an && selbstSt[kr.id] === st}<i class="sm" title="So sieht sich der Schüler">selbst</i>{/if}
                     </button>
                   {/each}
@@ -271,6 +291,10 @@
 {/if}
 
 <style>
+  .vorleiste { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 10px 0 4px; border: 1px dashed var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); }
+  .vortext { color: var(--leo-akzent); font-weight: 600; }
+  .stufe.vor { outline: 2px dashed var(--leo-akzent); outline-offset: -2px; }
+  .stufe.vor.schwach { outline-color: color-mix(in srgb, var(--leo-akzent) 55%, transparent); }
   .seite { padding: 20px 32px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; align-items: flex-end; }
   .einst p { margin: 10px 0 0; }
