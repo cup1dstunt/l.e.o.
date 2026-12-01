@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import { afterNavigate } from '$app/navigation';
   import { merkenswert, ZULETZT } from '$lib/unterricht';
-  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern } from '$lib/speicher.svelte';
+  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern, sofortSichern } from '$lib/speicher.svelte';
   import Hinweisleiste from '$lib/ui/Hinweisleiste.svelte';
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
   import Suche from '$lib/ui/Suche.svelte';
@@ -38,10 +38,17 @@
     // Abgleich (F4): jede Minute, beim Zurückkehren in den Tab und wenn das Netz wieder da ist
     // WebUntis (WU2): dieselben Anlässe; ob ein Abruf dran ist (30 Minuten), entscheidet untisAutoVersuchen selbst
     const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); } }, 60_000);
-    const sichtbar = () => { if (!document.hidden && sitzung.entsperrt) { abgleichPlanen(300); untisAutoVersuchen(); iservAbgleichen(); } };
+    // Geht die App in den Hintergrund (App-Wechsel, Bildschirm aus, Tab zu), wird sofort gespeichert und abgeglichen (E172):
+    // nichts hängt dann an „Stunde beenden“ oder an der kurzen Wartezeit beim Tippen.
+    const weg = () => { if (app.d) sofortSichern().catch(() => {}); };
+    const sichtbar = () => {
+      if (document.hidden) return weg();
+      if (sitzung.entsperrt) { abgleichPlanen(300); untisAutoVersuchen(); iservAbgleichen(); }
+    };
     document.addEventListener('visibilitychange', sichtbar);
+    addEventListener('pagehide', weg);
     addEventListener('online', sichtbar);
-    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('online', sichtbar); };
+    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); };
   });
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
