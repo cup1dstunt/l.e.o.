@@ -1,6 +1,6 @@
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
-import { artAusUntis, istVertretung, ohneMich, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
+import { artAusUntis, istVertretung, ohneMich, wochenZustaende, webZustandFuer, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
 
@@ -442,5 +442,58 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('Tagesprüfung', z.map((x) => [x.zeit, x.leo, x.ich]), [['08:00–09:30', 'Unterricht', 'ich'], ['12:00–13:30', 'frei (vertreten)', 'andere statt mir']]);
   gleich('Bericht ohne Kürzel', /Xyz|Abc/.test(tagBericht(iso, z)), false);
 }
+// E168: Gegencheck mit der Wochenansicht (Format wie SchoolUtils/WebUntis getTimetableForWeek)
+{
+  const per = (startTime: number, el: any[], mehr: any = {}) => ({ date: 20261201, startTime, endTime: startTime + 130, elements: el, cellState: 'STANDARD', is: { standard: true }, ...mehr });
+  const ich = (state = 'REGULAR') => ({ type: 2, id: 77, orgId: 0, state });
+  const antwort = { data: { result: { data: { elementPeriods: { 77: [
+    per(800, [{ type: 1, id: 2 }, ich()]),
+    per(1000, [{ type: 1, id: 2 }, ich()], { cellState: 'CANCEL', is: { cancelled: true } }),
+    per(1200, [{ type: 1, id: 2 }, { type: 2, id: 13, orgId: 77, state: 'SUBSTITUTED' }], { cellState: 'SUBSTITUTION' }),
+    per(1400, [{ type: 1, id: 3 }, { type: 2, id: 77, orgId: 12, state: 'SUBSTITUTED' }], { cellState: 'SUBSTITUTION' }),
+    per(1545, [{ type: 1, id: 2 }, ich('ABSENT'), { type: 2, id: 0, orgId: 77, missing: true }])
+  ] } } } } };
+  const z = wochenZustaende(antwort, 77);
+  gleich('Web regulär', webZustandFuer(z, 20261201, 800, [2]), 'regulaer');
+  gleich('Web entfällt', webZustandFuer(z, 20261201, 1000, [2]), 'ausfall');
+  gleich('Web vertreten durch andere', webZustandFuer(z, 20261201, 1200, [2]), 'vertreten');
+  gleich('Web ich vertrete', webZustandFuer(z, 20261201, 1400, [3]), 'regulaer');
+  gleich('Web ich abwesend, offen', webZustandFuer(z, 20261201, 1545, [2]), 'vertreten');
+  gleich('Web unbekannte Stunde', webZustandFuer(z, 20261201, 900, [2]), undefined);
+  gleich('Web kaputte Antwort', wochenZustaende('<html>', 77).size, 0);
+
+  // Ganzer Abgleich: JSON-RPC zeigt Unterricht ohne Kennzeichen, die Wochenansicht sagt „entfällt“ → frei
+  const tag = (n: number) => { const x = new Date(Date.now() - n * 864e5); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); };
+  const heute = tag(0);
+  const FOS = { id: 2, name: '2Fos25-1' }, EN = { id: 10, name: 'E', longname: 'Englisch' };
+  const plan = [{ date: heute, kl: [FOS], su: [EN], te: [{ id: 77, name: 'Abc' }], ro: [], startTime: 1200, endTime: 1330 },
+    { date: heute, kl: [FOS], su: [EN], te: [{ id: 77, name: 'Abc' }], ro: [], startTime: 800, endTime: 930 }];
+  const webAntwort = { data: { result: { data: { elementPeriods: { 77: [
+    { date: heute, startTime: 1200, endTime: 1330, elements: [{ type: 1, id: 2 }, { type: 2, id: 77, state: 'REGULAR' }], cellState: 'CANCEL', is: { cancelled: true } },
+    { date: heute, startTime: 800, endTime: 930, elements: [{ type: 1, id: 2 }, { type: 2, id: 77, state: 'REGULAR' }], cellState: 'STANDARD', is: { standard: true } }
+  ] } } } } };
+  let webAufrufe = 0;
+  const sz: any = {
+    schule: 'x', benutzer: 'abc', person: { typ: 2, id: 77 }, rechte: 0, abmelden: async () => {},
+    rest: async (pfad: string) => { if (pfad.startsWith('api/public/timetable/weekly/data')) { webAufrufe++; return webAntwort; } throw new Error('nicht da'); },
+    r: async (m: string, p: any) => {
+      if (m === 'getCurrentSchoolyear') return { startDate: tag(40), endDate: tag(-60) };
+      if (m === 'getKlassen') return [FOS];
+      if (m === 'getSubjects') return [{ ...EN, longName: EN.longname }];
+      if (m === 'getTimetable') return plan.filter((x) => x.date >= p.options.startDate && x.date <= p.options.endDate);
+      if (['getRooms', 'getHolidays', 'getExamTypes', 'getExams', 'getTimetableWithAbsences', 'getStudents'].includes(m)) return [];
+      throw new Error(m);
+    }
+  };
+  const pk = await holen(sz, () => {});
+  const iso = isoAusUntis(heute);
+  gleich('Gegencheck macht 3. Block frei', (pk.tage ?? []).find((t) => t.datum === iso && t.beginn === '12:00')?.ausfall, true);
+  gleich('Gegencheck lässt 1. Block', (pk.tage ?? []).find((t) => t.datum === iso && t.beginn === '08:00')?.ausfall, undefined);
+  gleich('Gegencheck gezählt', [pk.gegencheck?.wochen, pk.gegencheck?.korrigiert], [4, 1]);
+  gleich('vier Wochen abgefragt', webAufrufe, 4);
+  const zeilen = await tagPruefen(sz, iso);
+  gleich('Tagesprüfung mit Webansicht', zeilen.map((x) => [x.zeit, x.leo, x.web]), [['08:00–09:30', 'Unterricht', 'regulär'], ['12:00–13:30', 'Ausfall', 'entfällt']]);
+}
+
 console.log(`${ok} Übernahme-Prüfungen bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

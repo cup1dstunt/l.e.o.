@@ -226,6 +226,7 @@ export const PRUEFUNGEN: Omit<Pruefung, 'status'>[] = [
   { id: 'zeitraster', titel: 'Zeitraster', wofuer: 'Stundenleiste, Semesterplanung', aufruf: 'getTimegridUnits' },
   { id: 'ferien', titel: 'Ferien', wofuer: 'Semesterplanung (Blockzählung)', aufruf: 'getHolidays' },
   { id: 'stundenplan', titel: 'Eigener Stundenplan', wofuer: 'Heute, Live-Stunde, Stundenplan', aufruf: 'getTimetable (diese und nächste Woche)' },
+  { id: 'wochenansicht', titel: 'Wochenansicht (Webseite)', wofuer: 'Gegencheck Ausfall/Vertretung (E168)', aufruf: 'GET api/public/timetable/weekly/data' },
   { id: 'klassen', titel: 'Klassen', wofuer: 'Klassen übernehmen, Klassenleitung', aufruf: 'getKlassen' },
   { id: 'faecher', titel: 'Fächer', wofuer: 'Klasse + Fach', aufruf: 'getSubjects' },
   { id: 'raeume', titel: 'Räume', wofuer: 'Sitzplan-Raumvorlagen', aufruf: 'getRooms' },
@@ -347,6 +348,16 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
     const texte = [...new Set(sp.flatMap((s: any) => [s?.code, s?.substText, s?.lstext, s?.info].filter((x) => typeof x === 'string' && x.trim())).map((x: string) => x.trim().slice(0, 40)))].slice(0, 8);
     ergebnis('stundenplan', { status: sp.length ? 'ok' : 'leer', anzahl: sp.length, felder: felder(sp), extra: { Ausfälle: ausfall, 'Vertretung/Änderung': vertretung, ...(texte.length ? { Kennzeichen: texte.join(' · ') } : {}) } });
   } catch (e) { fang('stundenplan', e); }
+
+  // 5b Wochenansicht der Webseite (wie SchoolUtils/WebUntis getTimetableForWeek), Gegencheck E168
+  try {
+    if (!person?.id) throw new UntisFehler('–', 'Ohne Personennummer keine Wochenansicht');
+    const tag = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`;
+    const j = await rest(`api/public/timetable/weekly/data?elementType=${person.typ || 2}&elementId=${person.id}&date=${tag}&formatId=1`);
+    const p = j?.data?.result?.data?.elementPeriods?.[person.id];
+    if (!Array.isArray(p)) throw new UntisFehler('html', 'Keine Wochenansicht in der Antwort');
+    ergebnis('wochenansicht', { status: p.length ? 'ok' : 'leer', anzahl: p.length, felder: felder(p), extra: verteilung(p, 'cellState') });
+  } catch (e) { fang('wochenansicht', e); }
 
   // 6 Klassen (teacher1/teacher2 = Klassenleitung)
   try {

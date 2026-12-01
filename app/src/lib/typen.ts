@@ -538,6 +538,7 @@ export interface UntisStand {
   // Echte eigene Stunden je Datum (E149), von `tageVon` bis `tageBis`. Heute und Stundenplan nehmen in diesem Zeitraum
   // diese Liste statt des Wochenmusters: So stimmen Vertretungen, Verlegungen und Ausfälle tagesgenau.
   tage?: UntisTag[];
+  gegencheck?: { wochen: number; fehler: number; korrigiert: number }; // Wochenansicht der WebUntis-Webseite (E168)
   tageVon?: string;
   tageBis?: string;
 }
