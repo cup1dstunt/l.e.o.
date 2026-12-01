@@ -453,6 +453,8 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P22 | Planung vertiefen: einfaches Planen auf eine Klausur hin, grafische Aufbereitung bzw. Planungsassistent (gesondert brainstormen); Übertrag ins nächste Halbjahr/Schuljahr anbieten, nicht prominent | K | 5 | M–L | in Planung (1.12.) |
 | P23 | Import des schulinternen Curriculums aus IServ inkl. Materialien (Beispiel: exportiertes Lernfeld von Konstantin) | K | 5 | M | Format wird geklärt |
 | P24 | Referendariatsmodus (Vorbereitungsdienst Berlin, berufliche Schule): nur gemeinsam mit Konstantin konzipieren, Ablauf vorher erfragen | K | ? | L | später |
+| P25 | Freie Planung ohne ausgearbeitetes Curriculum (FOS-Prüfungsfächer, wechselnde Themen): Assistent mit freien Themen und eigenem Vorrat, Formate-Spur je Fach/Bildungsgang (eingeführt/geübt/geprüft je Klasse), gehaltene Stunden als Grundlage | K | 5 | M–L | Konzept (1.12.) |
+| P26 | Export der gelaufenen Planung als IServ-Lernfeld (gleiches Format wie IServ-Export) mit Vorschau, damit das schulinterne Curriculum aktuell bleibt; IServ-Annahme ungetestet | K | 5 | M | Konzept (1.12.) |
 
 ## Offen
 
