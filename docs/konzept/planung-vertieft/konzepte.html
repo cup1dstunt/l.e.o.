@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Planung vertieft – drei Konzepte</title>
+<link rel="stylesheet" href="../../../design/tokens.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--leo-schrift);color:var(--leo-tinte);background:#ddd;font-size:var(--leo-text-m)}
+.screen{background:var(--leo-papier);margin:0 0 40px;position:relative;overflow:hidden}
+.pc{width:1400px;display:flex;min-height:900px}
+.handy{width:390px;min-height:844px}
+nav.side{width:94px;flex:none;background:var(--leo-karte);border-right:1px solid var(--leo-linie);padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:18px}
+nav.side .logo{width:28px;height:28px;border:4px solid var(--leo-marke-rot);border-radius:50%;border-right-color:transparent;margin-bottom:12px}
+nav.side a{font-size:13px;color:var(--leo-leise);text-align:center;display:block;padding:8px 6px;border-radius:12px;width:78px}
+nav.side a i{display:block;width:20px;height:20px;border:2px solid currentColor;border-radius:5px;margin:0 auto 5px}
+nav.side a.on{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+main{flex:1;min-width:0}
+header.kopf{background:var(--leo-karte);border-bottom:1px solid var(--leo-linie);padding:18px 32px 0}
+header.kopf h1{font-size:var(--leo-text-xl);font-weight:700;display:flex;align-items:baseline;gap:12px}
+header.kopf h1 small{font-size:14px;color:var(--leo-leise);font-weight:400}
+.tabs{display:flex;gap:30px;margin-top:14px}
+.tabs span{padding:0 2px 12px;color:var(--leo-leise);font-size:15px}
+.tabs span.on{color:var(--leo-tinte);font-weight:600;border-bottom:3px solid var(--leo-akzent)}
+.inhalt{padding:24px 32px;display:flex;flex-direction:column;gap:18px}
+.karte{background:var(--leo-karte);border:1px solid var(--leo-linie);border-radius:var(--leo-r-l);padding:20px 22px}
+.karte h2{font-size:17px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}
+.karte h2 small{font-size:12px;font-weight:400;color:var(--leo-leise)}
+.leise{color:var(--leo-leise)}
+.klein{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--leo-linie);background:var(--leo-karte);font-size:13px;white-space:nowrap}
+.pill.akzent{background:var(--leo-akzent);color:#fff;border-color:var(--leo-akzent)}
+.pill.hell{background:var(--leo-akzent-hell);border-color:transparent;color:var(--leo-akzent)}
+.pill.stern{background:var(--leo-stern-hell);border-color:#ecd9a0;color:#7a5600}
+.pill.warn{background:var(--leo-warnung-hell);border-color:#efc5bc;color:var(--leo-warnung)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--leo-linie);background:var(--leo-karte);font-size:14px;font-weight:500}
+.btn.haupt{background:var(--leo-akzent);color:#fff;border-color:var(--leo-akzent)}
+.zahlen{display:flex;gap:56px;align-items:flex-end}
+.zahlen b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.zahlen span{font-size:13px;color:var(--leo-leise)}
+.ampel{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.ampel.gelb{background:var(--leo-stern-hell);color:#7a5600}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+/* Reihenfarben (Petrol-Abstufungen, keine neuen Farben) */
+.r1{--r:#2f5d62}.r2{--r:#5d8a8e}.r3{--r:#8fb0b2}.r4{--r:#4a5258}
+/* Konzept 1 Zeitstrahl */
+.strahl{display:grid;grid-template-columns:150px repeat(14,1fr);gap:0;border:1px solid var(--leo-linie-fein);border-radius:10px;overflow:hidden}
+.strahl .zk{font-size:11px;color:var(--leo-leise);padding:8px 4px;text-align:center;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise);line-height:1.3}
+.strahl .zk b{display:block;color:var(--leo-tinte);font-size:12px}
+.strahl .zk.heute{background:var(--leo-auswahl)}
+.strahl .zk.ferien{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.strahl .zk.kl{background:var(--leo-akzent);color:#fff}.strahl .zk.kl b{color:#fff}
+.strahl .rn{padding:10px 12px;font-size:13px;font-weight:600;border-top:1px solid var(--leo-linie-fein);display:flex;align-items:center;gap:8px}
+.strahl .rn:before{content:"";width:4px;height:18px;border-radius:2px;background:var(--r)}
+.strahl .zelle{border-top:1px solid var(--leo-linie-fein);border-left:1px solid var(--leo-linie-fein);padding:7px 3px}
+.balken{height:30px;border-radius:7px;background:var(--r);color:#fff;font-size:12px;display:flex;align-items:center;padding:0 10px;justify-content:space-between;font-weight:500}
+.balken.puffer{background:repeating-linear-gradient(135deg,var(--leo-stern-hell) 0 6px,#fff 6px 12px);color:#7a5600;border:1px dashed #d9b85a}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.phase{display:grid;grid-template-columns:70px 1fr 60px;gap:10px;padding:10px 0;border-top:1px solid var(--leo-linie-fein);align-items:center}
+.phase .min{font-weight:600;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.kann{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--leo-linie-fein);align-items:flex-start}
+.kann .h{width:18px;height:18px;border-radius:5px;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;background:var(--leo-akzent)}
+.kann .h.leer{background:transparent;border:2px solid var(--leo-warnung)}
+.kann .wo{margin-left:auto;font-size:12px;color:var(--leo-leise);white-space:nowrap}
+/* Konzept 2 Bausteine */
+.k2{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+.vorrat .reiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px;margin-bottom:12px}
+.vorrat .reiter span{flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:13px;color:var(--leo-leise)}
+.vorrat .reiter span.on{background:#fff;color:var(--leo-tinte);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bs{border:1px solid var(--leo-linie);border-left:4px solid var(--r);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.bs b{font-size:13px;display:block}
+.bs .m{font-size:12px;color:var(--leo-leise);margin-top:3px}
+.bs.zieh{box-shadow:var(--leo-schatten-pop);transform:rotate(-2deg);position:absolute;width:250px;z-index:5}
+.bs.drin{opacity:.45}
+.woche{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.wsp{background:var(--leo-flaeche-leise);border:1px solid var(--leo-linie-fein);border-radius:12px;padding:10px}
+.wsp h3{font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between}
+.wsp h3 small{font-weight:400;color:var(--leo-leise)}
+.slot{border-radius:9px;background:#fff;border:1px solid var(--leo-linie);padding:8px 10px;margin-bottom:8px;border-left:4px solid var(--r);min-height:62px}
+.slot .d{font-size:11px;color:var(--leo-leise)}
+.slot b{font-size:12.5px;display:block;margin-top:2px;line-height:1.3}
+.slot .ic{font-size:11px;color:var(--leo-leise);margin-top:4px}
+.slot.frei{border:1.5px dashed var(--leo-linie);border-left:1.5px dashed var(--leo-linie);background:transparent;color:var(--leo-leise);font-size:12px}
+.slot.ziel{border:1.5px dashed var(--leo-akzent);background:var(--leo-akzent-hell)}
+.slot.klausur{background:var(--leo-akzent);color:#fff;border-color:var(--leo-akzent)}
+.slot.klausur .d{color:#cfe0e0}
+.wsp.ferien{background:repeating-linear-gradient(135deg,#efece5 0 8px,#f7f5f0 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--leo-leise);font-size:13px}
+.zielleiste{display:flex;align-items:center;gap:22px}
+.balk{flex:1;height:10px;border-radius:5px;background:var(--leo-taste);overflow:hidden;display:flex}
+.balk i{display:block;height:100%}
+.feld{border-top:1px solid var(--leo-linie-fein);padding:10px 0}
+.feld .l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--leo-leise);margin-bottom:4px}
+.pop{position:absolute;background:#fff;border-radius:14px;box-shadow:var(--leo-schatten-dialog);border:1px solid var(--leo-linie);padding:20px 22px;width:470px}
+/* Konzept 3 Assistent */
+.schritte{display:flex;gap:0;margin-bottom:6px}
+.schritte div{flex:1;padding:12px 14px;border-bottom:3px solid var(--leo-linie);color:var(--leo-leise);font-size:13px}
+.schritte div b{display:block;font-size:14px;color:var(--leo-tinte)}
+.schritte div.fertig{border-color:var(--leo-akzent-hell)}
+.schritte div.on{border-color:var(--leo-akzent);color:var(--leo-akzent)}
+.thema{display:grid;grid-template-columns:24px 1fr 150px 130px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--leo-linie-fein)}
+.cb{width:20px;height:20px;border-radius:6px;background:var(--leo-akzent);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.cb.aus{background:#fff;border:2px solid var(--leo-linie)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper span{width:32px;height:32px;border:1px solid var(--leo-linie);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.stepper b{width:26px;text-align:center;font-size:16px}
+.vorschlag{display:flex;height:44px;border-radius:10px;overflow:hidden;gap:2px}
+.vorschlag i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px;background:var(--r)}
+.agenda .z{display:grid;grid-template-columns:150px 1fr 220px 120px;gap:14px;padding:12px 0;border-top:1px solid var(--leo-linie-fein);align-items:center}
+.agenda .z.heute{background:var(--leo-auswahl);margin:0 -22px;padding:12px 22px}
+.ok{color:var(--leo-akzent);font-weight:600;font-size:13px}
+/* Import */
+.dialog-hg{position:absolute;inset:0;background:rgba(29,33,37,.35)}
+.dialog{position:absolute;left:180px;top:60px;width:1080px;background:#fff;border-radius:16px;box-shadow:var(--leo-schatten-dialog);padding:26px 28px}
+.imp{display:grid;grid-template-columns:24px 50px 1fr 120px 150px 90px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+/* Handy */
+.hk{background:var(--leo-karte);border-bottom:1px solid var(--leo-linie);padding:14px 16px 0}
+.hk h1{font-size:18px}
+.hk .tabs{gap:18px;overflow:hidden}
+.hk .tabs span{font-size:14px;white-space:nowrap}
+.hinhalt{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.hblock{display:flex;gap:10px;padding:10px 12px;background:#fff;border:1px solid var(--leo-linie);border-radius:12px;border-left:4px solid var(--r)}
+.hblock .dt{width:56px;flex:none;font-size:12px;color:var(--leo-leise)}
+.hblock .dt b{display:block;color:var(--leo-tinte);font-size:14px}
+.hnav{position:absolute;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid var(--leo-linie);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--leo-leise)}
+.hnav .on{color:var(--leo-akzent);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ============ Gemeinsame Bausteine werden per Kopie wiederholt ============ -->
+
+<!-- KONZEPT 1: ZEITSTRAHL BIS ZUR KLAUSUR -->
+<section class="screen pc" id="k1-pc">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>2FOS 25-1 Englisch <small>Fantasiedaten · FOS</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt">
+ <div class="karte">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <div class="zahlen">
+    <div><b>Do 21.01.</b><span>Klausur 2 · 3 UStd.</span></div>
+    <div><b>14</b><span>Blöcke bis zur Klausur</span></div>
+    <div><b>12</b><span>verplant</span></div>
+    <div><b>2</b><span>Puffer</span></div>
+   </div>
+   <div class="ampel"><span class="dot"></span>Passt. Du bist im Plan.</div>
+  </div>
+ </div>
+
+ <div class="karte">
+  <h2>Weg zur Klausur <small>Balken ziehen verlängert oder kürzt eine Reihe · Ferien und Ausfälle überspringt L.E.O.</small></h2>
+  <div class="strahl">
+   <div class="zk" style="text-align:left;padding-left:12px"><b>Block</b>Datum</div>
+   <div class="zk heute"><b>1</b>Di 01.12.</div><div class="zk"><b>2</b>Mi 02.12.</div><div class="zk"><b>3</b>Do 03.12.</div><div class="zk"><b>4</b>Di 08.12.</div><div class="zk"><b>5</b>Do 10.12.</div><div class="zk"><b>6</b>Di 15.12.</div><div class="zk"><b>7</b>Do 17.12.</div>
+   <div class="zk ferien"><b>–</b>Ferien</div>
+   <div class="zk"><b>8</b>Di 05.01.</div><div class="zk"><b>9</b>Do 07.01.</div><div class="zk"><b>10</b>Di 12.01.</div><div class="zk"><b>11</b>Do 14.01.</div><div class="zk"><b>12</b>Di 19.01.</div>
+   <div class="zk kl"><b>KA</b>Do 21.01.</div>
+
+   <div class="rn r1">Unit 7 · Global challenges</div>
+   <div class="zelle" style="grid-column:span 4"><div class="balken r1" style="--r:#2f5d62"><span>Blöcke 1–4 · Diskussion, Debatte</span><span>⇔</span></div></div>
+   <div class="zelle" style="grid-column:span 10"></div>
+
+   <div class="rn r2">Unit 8 · Mediation</div>
+   <div class="zelle" style="grid-column:span 4"></div>
+   <div class="zelle" style="grid-column:span 6"><div class="balken r2" style="--r:#5d8a8e"><span>Blöcke 5–9 · Mediation schriftlich</span><span>⇔</span></div></div>
+   <div class="zelle" style="grid-column:span 4"></div>
+
+   <div class="rn r4">Wiederholung</div>
+   <div class="zelle" style="grid-column:span 10"></div>
+   <div class="zelle" style="grid-column:span 1"><div class="balken r4" style="--r:#4a5258"><span>10</span></div></div>
+   <div class="zelle" style="grid-column:span 3"></div>
+
+   <div class="rn">Puffer</div>
+   <div class="zelle" style="grid-column:span 11"></div>
+   <div class="zelle" style="grid-column:span 2"><div class="balken puffer"><span>11–12 frei</span></div></div>
+   <div class="zelle"></div>
+  </div>
+ </div>
+
+ <div class="grid2">
+  <div class="karte">
+   <h2>Block 5 · Do 10.12. · 08:00–09:30 <small>Unit 8 · Mediation · 1 von 5</small></h2>
+   <div class="feld"><div class="l">Ziel (aus der Kann-Liste)</div>Ich kann die Kernaussagen eines deutschen Textes adressatengerecht auf Englisch wiedergeben.</div>
+   <div class="feld" style="padding-bottom:0"><div class="l">Ablauf</div></div>
+   <div class="phase"><span class="leise">Einstieg</span><span>Bild-Impuls, Think-Pair-Share</span><span class="min">10′</span></div>
+   <div class="phase"><span class="leise">Erarbeitung</span><span>Mediation Task 1, Placemat</span><span class="min">45′</span></div>
+   <div class="phase"><span class="leise">Sicherung</span><span>Checkliste Mediation an der Tafel</span><span class="min">20′</span></div>
+   <div class="phase"><span class="leise">Abschluss</span><span>Exit-Ticket „Was macht gute Mediation aus?“</span><span class="min">15′</span></div>
+   <div class="feld"><div class="l">Material und Hausaufgabe</div><div class="chips"><span class="pill">📄 Mediation_Task1.pdf</span><span class="pill">📄 Checkliste.docx</span><span class="pill hell">Methode: Placemat</span><span class="pill">HA: Text S. 84 vorbereiten</span></div></div>
+  </div>
+  <div class="karte">
+   <h2>Klausurstoff <small>Kann-Liste Klausur 2 · 5 von 6 eingeplant</small></h2>
+   <div class="kann"><span class="h">✓</span><span>Ich kann Pro- und Contra-Argumente zu globalen Themen formulieren.</span><span class="wo">Block 1–2</span></div>
+   <div class="kann"><span class="h">✓</span><span>Ich kann in einer Debatte auf Gegenargumente reagieren.</span><span class="wo">Block 3–4</span></div>
+   <div class="kann"><span class="h">✓</span><span>Ich kann Kernaussagen eines deutschen Textes auf Englisch wiedergeben.</span><span class="wo">Block 5–6</span></div>
+   <div class="kann"><span class="h">✓</span><span>Ich kann Textsorte und Adressat bei der Mediation beachten.</span><span class="wo">Block 7–8</span></div>
+   <div class="kann"><span class="h">✓</span><span>Ich kann einen formellen Brief strukturieren.</span><span class="wo">Block 9</span></div>
+   <div class="kann"><span class="h leer"></span><span>Ich kann Diagramme beschreiben und deuten.</span><span class="wo" style="color:var(--leo-warnung)">fehlt · in Puffer legen?</span></div>
+  </div>
+ </div>
+</div>
+</main>
+</section>
+
+<section class="screen handy" id="k1-handy">
+<div class="hk"><h1>2FOS 25-1 Englisch</h1><div class="tabs" style="margin-top:10px"><span>Noten</span><span>Stunde</span><span class="on">Planung</span><span>Mündlich</span></div></div>
+<div class="hinhalt">
+ <div class="karte" style="padding:14px 16px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Klausur 2 · Do 21.01.</b><span class="leise klein">noch 14 Blöcke</span></div>
+  <div class="balk" style="margin:12px 0 8px;height:12px"><i style="width:28%;background:#2f5d62"></i><i style="width:36%;background:#5d8a8e"></i><i style="width:8%;background:#4a5258"></i><i style="width:14%;background:#e2c46b"></i></div>
+  <div class="ampel" style="font-size:13px;padding:8px 12px"><span class="dot"></span>Im Plan · 2 Blöcke Puffer</div>
+ </div>
+ <div class="leise klein" style="margin-top:4px">DIESE WOCHE</div>
+ <div class="hblock r1" style="--r:#2f5d62;background:var(--leo-auswahl)"><div class="dt"><b>Di 01.</b>heute</div><div><b style="font-size:14px">Pro und Contra sammeln</b><div class="leise klein">Unit 7 · Block 1 · 2 Material</div></div></div>
+ <div class="hblock r1" style="--r:#2f5d62"><div class="dt"><b>Mi 02.</b>08:00</div><div><b style="font-size:14px">Argumente stärken</b><div class="leise klein">Unit 7 · Block 2 · HA S. 80</div></div></div>
+ <div class="hblock r1" style="--r:#2f5d62"><div class="dt"><b>Do 03.</b>08:00</div><div><b style="font-size:14px">Fishbowl-Debatte</b><div class="leise klein">Unit 7 · Block 3</div></div></div>
+ <div class="leise klein" style="margin-top:4px">NÄCHSTE WOCHE</div>
+ <div class="hblock r1" style="--r:#2f5d62"><div class="dt"><b>Di 08.</b>08:00</div><div><b style="font-size:14px">Debatte · Auswertung</b><div class="leise klein">Unit 7 · Block 4</div></div></div>
+ <div class="hblock r2" style="--r:#5d8a8e"><div class="dt"><b>Do 10.</b>08:00</div><div><b style="font-size:14px">Mediation: Einstieg</b><div class="leise klein">Unit 8 · Block 5 · Ablauf geplant</div></div></div>
+</div>
+<div class="hnav"><span>Heute</span><span>Plan</span><span class="on">Klassen</span><span>Mehr</span></div>
+</section>
+
+<!-- KONZEPT 2: BAUSTEINE UND WOCHENBRETT -->
+<section class="screen pc" id="k2-pc">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>2FOS 25-1 Englisch <small>Fantasiedaten · FOS</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt">
+ <div class="karte" style="padding:14px 22px">
+  <div class="zielleiste">
+   <b style="white-space:nowrap">Ziel: Klausur 2 · Do 21.01.</b>
+   <div class="balk"><i style="width:72%;background:var(--leo-akzent)"></i><i style="width:14%;background:#e2c46b"></i></div>
+   <span class="pill hell">12 von 14 Blöcken belegt</span><span class="pill stern">2 frei</span><span class="pill warn">1 Kann-Satz fehlt</span>
+  </div>
+ </div>
+ <div class="k2" style="position:relative">
+  <div class="karte vorrat">
+   <h2>Bausteine</h2>
+   <div class="reiter"><span class="on">Curriculum</span><span>Meine Reihen</span><span>Methoden</span></div>
+   <div class="pill" style="width:100%;margin-bottom:12px;color:var(--leo-leise)">🔍 Baustein suchen</div>
+   <div class="leise klein" style="margin-bottom:6px">LERNFELD AUS ISERV · ENGLISCH FOS 12</div>
+   <div class="bs r2" style="--r:#5d8a8e"><b>8.1 Mediation: Grundlagen</b><div class="m">2 Blöcke · 3 Material · Kann-Satz 3</div></div>
+   <div class="bs r2 drin" style="--r:#5d8a8e"><b>8.2 Mediation: Adressat und Textsorte</b><div class="m">2 Blöcke · eingeplant</div></div>
+   <div class="bs r3" style="--r:#8fb0b2"><b>8.3 Diagramme beschreiben</b><div class="m">1 Block · 2 Material · Kann-Satz 6</div></div>
+   <div class="bs r3" style="--r:#8fb0b2"><b>8.4 Formal letter</b><div class="m">1 Block · 1 Material</div></div>
+   <div class="leise klein" style="margin:12px 0 6px">AUS DEM VORJAHR · 2FOS 24-1</div>
+   <div class="bs r4" style="--r:#4a5258"><b>Wiederholung Klausur (Stationen)</b><div class="m">1 Block · Notiz: „lief gut, 10 Min. mehr“</div></div>
+  </div>
+  <div class="karte">
+   <h2>Wochen bis zur Klausur <small>Baustein auf einen Block ziehen · Block antippen zum Ausplanen</small></h2>
+   <div class="woche">
+    <div class="wsp"><h3>KW 49 <small>30.11.</small></h3>
+     <div class="slot r1" style="--r:#2f5d62;background:var(--leo-auswahl)"><div class="d">Di 01.12. · heute</div><b>Pro und Contra sammeln</b><div class="ic">📄 2 · ✓ geplant</div></div>
+     <div class="slot r1" style="--r:#2f5d62"><div class="d">Mi 02.12.</div><b>Argumente stärken</b><div class="ic">📄 1 · ✓ geplant</div></div>
+     <div class="slot r1" style="--r:#2f5d62"><div class="d">Do 03.12.</div><b>Fishbowl-Debatte</b><div class="ic">Methode · Thema</div></div></div>
+    <div class="wsp"><h3>KW 50 <small>07.12.</small></h3>
+     <div class="slot r1" style="--r:#2f5d62"><div class="d">Di 08.12.</div><b>Debatte · Auswertung</b><div class="ic">nur Thema</div></div>
+     <div class="slot r2" style="--r:#5d8a8e"><div class="d">Do 10.12.</div><b>8.1 Mediation: Grundlagen</b><div class="ic">📄 3 · aus Curriculum</div></div></div>
+    <div class="wsp"><h3>KW 51 <small>14.12.</small></h3>
+     <div class="slot r2" style="--r:#5d8a8e"><div class="d">Di 15.12.</div><b>8.1 Mediation (Teil 2)</b><div class="ic">📄 3</div></div>
+     <div class="slot r2" style="--r:#5d8a8e"><div class="d">Do 17.12.</div><b>8.2 Adressat und Textsorte</b><div class="ic">📄 2</div></div></div>
+    <div class="wsp ferien">Weihnachtsferien</div>
+    <div class="wsp"><h3>KW 2 <small>04.01.</small></h3>
+     <div class="slot r2" style="--r:#5d8a8e"><div class="d">Di 05.01.</div><b>8.2 (Teil 2)</b><div class="ic">📄 2</div></div>
+     <div class="slot frei ziel"><div class="d">Do 07.01.</div>hier ablegen</div></div>
+   </div>
+   <div class="woche" style="margin-top:12px">
+    <div class="wsp"><h3>KW 3 <small>11.01.</small></h3>
+     <div class="slot r2" style="--r:#5d8a8e"><div class="d">Di 12.01.</div><b>8.4 Formal letter</b><div class="ic">📄 1</div></div>
+     <div class="slot frei"><div class="d">Do 14.01.</div>frei</div></div>
+    <div class="wsp"><h3>KW 4 <small>18.01.</small></h3>
+     <div class="slot r4" style="--r:#4a5258"><div class="d">Di 19.01.</div><b>Wiederholung (Stationen)</b><div class="ic">aus dem Vorjahr</div></div>
+     <div class="slot klausur"><div class="d">Do 21.01.</div><b>Klausur 2</b><div class="ic" style="color:#cfe0e0">3 UStd. · Kann-Liste verteilt</div></div></div>
+    <div class="wsp" style="grid-column:span 3;display:flex;align-items:center;gap:14px;padding:16px">
+     <span class="pill stern">Tipp</span><span class="klein">Ein Block fällt aus? L.E.O. schiebt alles um einen Block nach hinten und nimmt dafür einen freien Block. Du bestätigst nur.</span></div>
+   </div>
+  </div>
+  <div class="bs r3 zieh" style="--r:#8fb0b2;left:1040px;top:200px;width:200px"><b>8.3 Diagramme beschreiben</b><div class="m">1 Block · 2 Material · Kann-Satz 6</div></div>
+ </div>
+</div>
+</main>
+</section>
+
+<section class="screen pc" id="k2-baustein">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>MK 25-2 Medienprodukt realisieren <small>Fantasiedaten · Berufsschule</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt">
+ <div class="karte" style="opacity:.5;height:700px"><h2>Wochen bis zur Lernerfolgskontrolle</h2></div>
+</div>
+</main>
+<div class="dialog-hg"></div>
+<div class="pop" style="left:380px;top:110px;width:720px">
+ <div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div><span class="pill hell">Curriculum · Sequenz 4.1</span><h2 style="font-size:20px;margin-top:10px">Recht im Web (Gruppenpuzzle)</h2>
+  <div class="leise">Phase 4 · Iterieren und Prüfen · 3 Std. · laut Curriculum Block 9 bis 11</div></div>
+  <span class="btn">×</span>
+ </div>
+ <div class="feld" style="margin-top:14px"><div class="l">Szenario</div>Die Seite soll veröffentlicht werden. Die Gruppen klären im Gruppenpuzzle, welche rechtlichen Anforderungen gelten.</div>
+ <div class="feld"><div class="l">Fachkompetenzen</div>• Die SuS recherchieren rechtliche Anforderungen. • Die SuS erklären sie in Expertengruppen. • Die SuS prüfen die eigene Seite.</div>
+ <div class="feld"><div class="l">Organisatorische Hinweise</div>Je etwa 45 Min. neben den Iterationen, über drei Blöcke verteilt.</div>
+ <div class="feld"><div class="l">Kompetenzen und Verknüpfung</div><div class="chips"><span class="pill">1.3 Team und Kooperation</span><span class="pill">3.3 Kaufmännisches Handeln</span><span class="pill">LF 6.11 Recht online</span></div></div>
+ <div class="feld"><div class="l">Material (kommt in die Dateiablage des Blocks)</div><div class="chips"><span class="pill">📄 AA04_Recht_im_Web_Gruppenpuzzle.docx</span><span class="pill hell">Methode: Gruppenpuzzle</span></div></div>
+ <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;align-items:center">
+  <span class="leise klein" style="margin-right:auto">Änderungen gelten nur für deine Klasse, das Curriculum bleibt unverändert.</span>
+  <span class="btn">Auf 2 Blöcke kürzen</span><span class="btn haupt">Ab Di 12.01. einplanen</span>
+ </div>
+</div>
+</section>
+
+<!-- KONZEPT 3: KLAUSUR-ASSISTENT UND NACHSTEUERN -->
+<section class="screen pc" id="k3-assistent">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>2FOS 25-1 Englisch <small>Fantasiedaten · FOS</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt">
+ <div class="karte">
+  <h2 style="font-size:20px">Auf die Klausur hin planen <small>dauert etwa 3 Minuten · jederzeit änderbar</small></h2>
+  <div class="schritte">
+   <div class="fertig"><b>1 · Termin</b>Do 21.01. · 14 Blöcke</div>
+   <div class="on"><b>2 · Was kommt dran?</b>Themen und Gewicht</div>
+   <div><b>3 · Vorschlag</b>L.E.O. verteilt</div>
+   <div><b>4 · Fertig</b>Kann-Liste, Stunden</div>
+  </div>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 380px;gap:18px">
+  <div class="karte">
+   <h2>Was soll in die Klausur? <small>Vorschläge aus Curriculum, Kann-Liste und Vorjahr</small></h2>
+   <div class="thema" style="border:0;font-size:12px;color:var(--leo-leise)"><span></span><span>Thema</span><span>Blöcke</span><span>Herkunft</span></div>
+   <div class="thema"><span class="cb">✓</span><span><b>Argumentieren und debattieren</b><div class="leise klein">2 Kann-Sätze · läuft schon (Unit 7)</div></span><span class="stepper"><span>−</span><b>4</b><span>+</span></span><span class="pill">Unit 7</span></div>
+   <div class="thema"><span class="cb">✓</span><span><b>Mediation</b><div class="leise klein">2 Kann-Sätze · Prüfungsschwerpunkt</div></span><span class="stepper"><span>−</span><b>4</b><span>+</span></span><span class="pill hell">Curriculum</span></div>
+   <div class="thema"><span class="cb">✓</span><span><b>Formal letter</b><div class="leise klein">1 Kann-Satz</div></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span class="pill hell">Curriculum</span></div>
+   <div class="thema"><span class="cb">✓</span><span><b>Diagramme beschreiben</b><div class="leise klein">1 Kann-Satz · im Vorjahr 2 Blöcke gebraucht</div></span><span class="stepper"><span>−</span><b>2</b><span>+</span></span><span class="pill">Vorjahr</span></div>
+   <div class="thema"><span class="cb aus"></span><span class="leise"><b>Film analysieren</b><div class="klein">nicht in dieser Klausur</div></span><span class="stepper" style="opacity:.4"><span>−</span><b>0</b><span>+</span></span><span class="pill">Curriculum</span></div>
+   <div class="thema"><span class="cb">✓</span><span><b>Wiederholung vor der Klausur</b><div class="leise klein">empfohlen · direkt vor dem Termin</div></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span class="pill">L.E.O.</span></div>
+   <div style="display:flex;justify-content:space-between;margin-top:16px"><span class="btn">Zurück</span><span class="btn haupt">Vorschlag ansehen</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:18px">
+   <div class="karte">
+    <h2>Rechnung</h2>
+    <div class="zahlen" style="gap:30px"><div><b>14</b><span>verfügbar</span></div><div><b>12</b><span>gewählt</span></div><div><b style="color:var(--leo-akzent)">2</b><span>Puffer</span></div></div>
+    <div class="vorschlag" style="margin-top:14px"><i style="flex:4;--r:#2f5d62">4</i><i style="flex:4;--r:#5d8a8e">4</i><i style="flex:1;--r:#8fb0b2">1</i><i style="flex:2;--r:#8fb0b2">2</i><i style="flex:1;--r:#4a5258">W</i><i style="flex:2;background:#e2c46b;color:#5a4200">P</i></div>
+    <div class="ampel" style="margin-top:14px"><span class="dot"></span>Passt mit 2 Blöcken Puffer</div>
+    <p class="leise klein" style="margin-top:10px">Ein Puffer pro sechs Blöcke hat sich bewährt (Ausfälle, Feiertage, Wandertage).</p>
+   </div>
+   <div class="karte">
+    <h2>Danach gibt es automatisch</h2>
+    <div class="kann"><span class="h">✓</span><span>Kann-Liste zur Klausur mit 6 Sätzen</span></div>
+    <div class="kann"><span class="h">✓</span><span>Thema und Material in jeder Stunde</span></div>
+    <div class="kann"><span class="h">✓</span><span>Klausurtermin im Kalender und auf Heute</span></div>
+    <div class="kann"><span class="h">✓</span><span>Erinnerung: Klausur eine Woche vorher fertig?</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+</main>
+</section>
+
+<section class="screen pc" id="k3-nachsteuern">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>2FOS 25-1 Englisch <small>Fantasiedaten · FOS</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt">
+ <div class="karte" style="border-color:#ecd9a0;background:var(--leo-stern-hell)">
+  <div style="display:flex;align-items:center;gap:18px">
+   <div style="flex:1"><b style="font-size:16px">Du bist einen Block hinter dem Plan.</b>
+   <div class="klein" style="margin-top:4px;color:#5a4200">Do 03.12. ist ausgefallen (WebUntis). Bis zur Klausur am 21.01. bleiben 13 statt 14 Blöcke. Vorschlag: einen Puffer nutzen, alles andere bleibt.</div></div>
+   <span class="btn">Anders lösen</span><span class="btn haupt">Puffer nutzen</span>
+  </div>
+ </div>
+ <div class="karte agenda">
+  <h2>Nächste Blöcke <small>Thema, Ziel und Material stehen schon drin · antippen zum Ändern</small></h2>
+  <div class="z heute"><div><b>Di 08.12.</b><div class="leise klein">08:00–09:30 · Block 3</div></div><div><b>Fishbowl-Debatte</b><div class="leise klein">Ziel: Ich kann in einer Debatte auf Gegenargumente reagieren.</div></div><div class="chips"><span class="pill">📄 Rollenkarten</span><span class="pill hell">Fishbowl</span></div><span class="ok">✓ bereit</span></div>
+  <div class="z"><div><b>Do 10.12.</b><div class="leise klein">08:00–09:30 · Block 4</div></div><div><b>Debatte · Auswertung</b><div class="leise klein">Ziel: Argumente gewichten · Exit-Ticket</div></div><div class="chips"><span class="pill">📄 Feedbackbogen</span></div><span class="ok">✓ bereit</span></div>
+  <div class="z"><div><b>Di 15.12.</b><div class="leise klein">08:00–09:30 · Block 5</div></div><div><b>Mediation: Grundlagen</b><div class="leise klein">aus Curriculum 8.1 · Ablauf noch offen</div></div><div class="chips"><span class="pill">📄 3 Material</span></div><span class="pill stern">Ablauf fehlt</span></div>
+  <div class="z"><div><b>Do 17.12.</b><div class="leise klein">08:00–09:30 · Block 6</div></div><div><b>Mediation: Grundlagen (Teil 2)</b><div class="leise klein">aus Curriculum 8.1</div></div><div class="chips"><span class="pill">📄 1 Material</span></div><span class="pill stern">Ablauf fehlt</span></div>
+  <div class="z" style="opacity:.55"><div><b>Weihnachtsferien</b><div class="leise klein">21.12.–02.01.</div></div><div></div><div></div><div></div></div>
+  <div class="z"><div><b>Di 05.01.</b><div class="leise klein">08:00–09:30 · Block 7</div></div><div><b>Mediation: Adressat und Textsorte</b><div class="leise klein">aus Curriculum 8.2</div></div><div class="chips"><span class="pill">📄 2 Material</span></div><span class="pill stern">Ablauf fehlt</span></div>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px">
+  <div class="karte"><h2>Klausur 2 · Do 21.01.</h2><div class="zahlen" style="gap:28px"><div><b>13</b><span>Blöcke übrig</span></div><div><b>5/6</b><span>Kann-Sätze</span></div></div></div>
+  <div class="karte"><h2>Klausur vorbereiten</h2><div class="kann"><span class="h">✓</span><span>Aufgaben entworfen</span></div><div class="kann"><span class="h leer" style="border-color:var(--leo-linie)"></span><span>Erwartungshorizont</span><span class="wo">bis 14.01.</span></div></div>
+  <div class="karte"><h2>Vorjahr</h2><p class="klein">Mediation hat 2FOS 24-1 <b>5 statt 4 Blöcke</b> gebraucht. Notiz: „Mehr Zeit für Adressatenbezug.“</p></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- IMPORT-VORSCHAU (für alle Konzepte gleich) -->
+<section class="screen pc" id="import-vorschau">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>MK 25-2 Medienprodukt realisieren <small>Fantasiedaten · Berufsschule</small></h1>
+<div class="tabs"><span>Noten</span><span>Stunde</span><span>Sitzplan</span><span>Mündlich</span><span>Anwesenheit</span><span class="on">Planung</span></div></header>
+<div class="inhalt"><div class="karte" style="height:780px"></div></div>
+</main>
+<div class="dialog-hg"></div>
+<div class="dialog">
+ <div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div><div class="leise klein">LERNFELD AUS ISERV ÜBERNEHMEN · VORSCHAU</div><h2 style="font-size:21px;margin-top:4px">Medienprodukt realisieren (MPR)</h2>
+  <div class="leise" style="margin-top:2px">14 Sequenzen · 40 Std. · 17 Materialien · Vorlage „Fachorientierter Unterricht“</div></div>
+  <span class="btn">×</span>
+ </div>
+ <div style="display:flex;gap:14px;margin:18px 0 6px;align-items:center">
+  <div class="ampel gelb" style="flex:1"><span class="dot"></span>Das Lernfeld braucht 20 Blöcke. Die Klasse hat bis zum Halbjahresende 18. Zwei Sequenzen kürzen oder ins nächste Halbjahr schieben.</div>
+  <span class="pill">Start ab <b>Mo 04.01.</b> ▾</span>
+ </div>
+ <div class="imp" style="border:0;color:var(--leo-leise);font-size:12px"><span></span><span>Nr.</span><span>Sequenz</span><span>Blöcke</span><span>Termine</span><span>Material</span></div>
+ <div class="imp"><span class="cb">✓</span><span>1.1</span><span><b>Onboarding, Persona und Konzeptpapier</b></span><span class="stepper"><span>−</span><b>2</b><span>+</span></span><span>04.01.–05.01.</span><span>📄 3</span></div>
+ <div class="imp"><span class="cb">✓</span><span>1.2</span><span><b>UX und UI</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>05.01.</span><span>📄 1</span></div>
+ <div class="imp"><span class="cb">✓</span><span>1.3</span><span><b>Verlagsleitungssitzung</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>11.01.</span><span>–</span></div>
+ <div class="imp"><span class="cb">✓</span><span>2.1</span><span><b>Mockups und Beiträge</b></span><span class="stepper"><span>−</span><b>3</b><span>+</span></span><span>12.01.–19.01.</span><span>–</span></div>
+ <div class="imp"><span class="cb">✓</span><span>3.1</span><span><b>Meeting mit dem Webdesign-Team und Briefing</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>25.01.</span><span>–</span></div>
+ <div class="imp"><span class="cb">✓</span><span>3.2</span><span><b>Erste Iteration und Abnahme</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>26.01.</span><span>–</span></div>
+ <div class="imp"><span class="cb">✓</span><span>4.1</span><span><b>Recht im Web (Gruppenpuzzle)</b></span><span class="stepper"><span>−</span><b>3</b><span>+</span></span><span>01.02.–08.02.</span><span>📄 1</span></div>
+ <div class="imp"><span class="cb">✓</span><span>4.2</span><span><b>Kosten und Zielgruppe in der Praxis</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>09.02.</span><span>📄 1</span></div>
+ <div class="imp"><span class="cb">✓</span><span>4.3</span><span><b>Customer Journey und Content-Check</b></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span>15.02.</span><span>📄 2</span></div>
+ <div class="imp" style="opacity:.6"><span class="cb aus"></span><span>4.4</span><span><b>Kennzahlen</b> <span class="pill" style="margin-left:6px">→ 2. Halbjahr</span></span><span class="stepper"><span>−</span><b>1</b><span>+</span></span><span class="leise">später</span><span>📄 2</span></div>
+ <div class="imp leise"><span></span><span>…</span><span>4 weitere Sequenzen</span><span></span><span></span><span></span></div>
+ <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;align-items:center">
+  <span class="leise klein" style="margin-right:auto">Noch nichts gespeichert. Felder, Kompetenzen und Material werden je Block übernommen; deine späteren Änderungen bleiben bei einem neuen Import erhalten.</span>
+  <span class="btn">Abbrechen</span><span class="btn haupt">18 Blöcke übernehmen</span>
+ </div>
+</div>
+</section>
+
+</body>
+</html>
