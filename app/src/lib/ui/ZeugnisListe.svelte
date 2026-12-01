@@ -7,6 +7,8 @@
   import { heuteISO, datumKurz } from '$lib/hilfen';
   import { rechne, zahl, bestanden } from '$lib/rechnen';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
+  import { mappeAusDatei } from '$lib/xlsx';
+  import { schulExcelLesen, wahlBilden, excelSpalte, excelSpaltenText, ohneExcel, zielZelle, type ExcelNote } from '$lib/schulexcel';
 
   let { kurs, archiv, titel }: { kurs: Kurs; archiv?: HalbjahrArchiv; titel: string } = $props();
   const d = app.d!;
@@ -29,6 +31,66 @@
       const i = zeilen.findIndex((z) => z.sid === offen!.sid) + (e.key === 'ArrowDown' ? 1 : -1);
       if (zeilen[i]) { offen = zeilen[i]; e.preventDefault(); }
     }
+  }
+
+  // ---------- Schul-Excel (P3, E170) ----------
+  // Die Datei wird nur im Gerät gelesen (Werte, keine Makros) und nicht gespeichert; gemerkt wird nur die Zuordnung.
+  const sx = $derived(kurs.schulExcel);
+  let eingabe = $state<HTMLInputElement>();
+  let liest = $state(false);
+  let ansichtWahl = $state<'liste' | 'excel' | null>(null);
+  const ansicht = $derived(ansichtWahl ?? (kurs.schulExcel ? 'excel' : 'liste'));
+  const exNoten = $derived.by(() => {
+    const ids = archiv?.schueler ?? kurs.schueler;
+    const end = archiv?.endnoten ?? kurs.endnoten;
+    const nv = archiv ? archiv.nVermerk : kurs.nVermerk;
+    return new Map<string, ExcelNote>(ids.map((id) => [id, { note: end[id] !== undefined ? String(end[id]) : '', n: !!nv?.[id] }]));
+  });
+  const nameVon = (sid: string) => { const s = d.schueler.find((x) => x.id === sid); return s ? `${s.nachname}, ${s.vorname}` : '?'; };
+  const exZeilen = $derived(sx ? excelSpalte(sx, exNoten, nameVon) : []);
+  const exOhne = $derived(sx ? ohneExcel(sx, archiv?.schueler ?? kurs.schueler) : []);
+  const fachblatt = $derived(sx?.faecher.find((f) => f.blatt === sx.blatt));
+  const profilPasst = $derived(!sx || (sx.bildungsgang === 'F') === fos);
+
+  async function excelLesen() {
+    const f = eingabe?.files?.[0];
+    if (!f) return;
+    liest = true;
+    try {
+      const m = await mappeAusDatei(new Uint8Array(await f.arrayBuffer()), f.name);
+      if ('fehler' in m) { zeige(m.fehler); return; }
+      const x = schulExcelLesen(m);
+      if ('fehler' in x) { zeige(x.fehler); return; }
+      const ids = archiv?.schueler ?? kurs.schueler;
+      const sch = ids.map((id) => d.schueler.find((s) => s.id === id)).filter((s) => !!s);
+      kurs.schulExcel = wahlBilden(x, f.name, kurs, sch, kurs.schulExcel);
+      speichern();
+      const n = kurs.schulExcel.reihe.filter(Boolean).length;
+      ansichtWahl = 'excel';
+      zeige(`Schul-Excel gelesen: ${n} von ${ids.length} Schülern zugeordnet.`);
+    } finally {
+      liest = false;
+      if (eingabe) eingabe.value = '';
+    }
+  }
+  function exSetzen(teil: { blatt?: string; hj?: number }) {
+    if (!kurs.schulExcel) return;
+    kurs.schulExcel = { ...kurs.schulExcel, ...teil };
+    speichern();
+  }
+  async function inZwischenablage(text: string): Promise<boolean> {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const t = document.createElement('textarea');
+      t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove();
+      return ok;
+    }
+  }
+  async function excelKopieren() {
+    if (!sx) return;
+    if (!(await inZwischenablage(excelSpaltenText(exZeilen)))) { zeige('Kopieren ging nicht. Bitte die Werte von Hand übertragen.'); return; }
+    zeige(`Kopiert. In der Schul-Excel Blatt „${sx.blatt.trim()}“, Zelle ${zielZelle(sx.hj)} anklicken und einfügen (Strg+V).`);
   }
 
   function reiheSetzen(r: Reihe) {
@@ -63,17 +125,75 @@
 
 <section class="karte zl">
   <div class="zeile kopfzeile nicht-drucken">
-    <div class="pillen" role="group" aria-label="Reihenfolge">
-      <span class="klein leise">Reihenfolge</span>
-      <button class="pille" aria-pressed={wahl.reihe === 'nachname'} onclick={() => reiheSetzen('nachname')}>Nachname</button>
-      <button class="pille" aria-pressed={wahl.reihe === 'vorname'} onclick={() => reiheSetzen('vorname')}>Vorname</button>
+    <div class="pillen" role="group" aria-label="Ansicht">
+      <button class="pille" aria-pressed={ansicht === 'liste'} onclick={() => (ansichtWahl = 'liste')}>Liste</button>
+      <button class="pille" aria-pressed={ansicht === 'excel'} onclick={() => (ansichtWahl = 'excel')}>Schul-Excel</button>
     </div>
-    <span class="raum"></span>
-    <button class="knopf haupt" onclick={() => kopieren('noten')}>Nur Noten kopieren</button>
-    <button class="knopf" onclick={() => kopieren('alle')}>Ganze Tabelle kopieren</button>
-    <button class="knopf leise" onclick={() => window.print()}>Drucken</button>
+    {#if ansicht === 'liste'}
+      <div class="pillen" role="group" aria-label="Reihenfolge">
+        <span class="klein leise">Reihenfolge</span>
+        <button class="pille" aria-pressed={wahl.reihe === 'nachname'} onclick={() => reiheSetzen('nachname')}>Nachname</button>
+        <button class="pille" aria-pressed={wahl.reihe === 'vorname'} onclick={() => reiheSetzen('vorname')}>Vorname</button>
+      </div>
+      <span class="raum"></span>
+      <button class="knopf haupt" onclick={() => kopieren('noten')}>Nur Noten kopieren</button>
+      <button class="knopf" onclick={() => kopieren('alle')}>Ganze Tabelle kopieren</button>
+      <button class="knopf leise" onclick={() => window.print()}>Drucken</button>
+    {/if}
   </div>
   {#if fehlt}<p class="klein warn nicht-drucken">{fehlt === 1 ? 'Eine Endnote fehlt' : `${fehlt} Endnoten fehlen`} noch. Beim Kopieren bleibt die Zelle leer.</p>{/if}
+  {#if ansicht === 'excel'}
+  <div class="sx nicht-drucken">
+    <input type="file" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" bind:this={eingabe} onchange={excelLesen} hidden />
+    {#if !sx}
+      <div class="zeile">
+        <span class="raum klein leise">Wähle die Notentabelle der Schule für diese Klasse (.xlsm mit Blatt „Namen“). L.E.O. ordnet die Noten genau den Zeilen dort zu. Die Datei wird nur in diesem Gerät gelesen, nichts wird hochgeladen, geteilt oder in die Datei geschrieben.</span>
+        <button class="knopf" disabled={liest} onclick={() => eingabe?.click()}>{liest ? 'Liest …' : 'Schul-Excel wählen'}</button>
+      </div>
+    {:else}
+      <div class="zeile sx-kopf">
+        <b>Schul-Excel</b>
+        <span class="klein leise">{sx.datei}</span>
+        <span class="raum"></span>
+        <button class="knopf leise" disabled={liest} onclick={() => eingabe?.click()}>Neu einlesen</button>
+      </div>
+      <div class="zeile sx-wahl">
+        <label class="klein">Blatt
+          <select class="eingabe kl" value={sx.blatt} onchange={(e) => exSetzen({ blatt: (e.currentTarget as HTMLSelectElement).value })}>
+            {#each sx.faecher as f (f.blatt)}<option value={f.blatt}>{f.kuerzel}{f.zeugnis !== f.kuerzel ? ` · ${f.zeugnis}` : ''}</option>{/each}
+          </select>
+        </label>
+        <div class="pillen" role="group" aria-label="Halbjahr der Ausbildung">
+          <span class="klein leise">Halbjahr</span>
+          {#each Array.from({ length: sx.halbjahre }, (_, i) => i + 1) as h (h)}
+            <button class="pille" aria-pressed={sx.hj === h} onclick={() => exSetzen({ hj: h })}>{h}.</button>
+          {/each}
+        </div>
+        <span class="raum"></span>
+        <button class="knopf haupt" onclick={excelKopieren}>Für Schul-Excel kopieren</button>
+      </div>
+      <p class="klein">Einfügen in Blatt <b>{sx.blatt.trim()}</b>{fachblatt && fachblatt.zeugnis !== fachblatt.kuerzel ? ` (${fachblatt.zeugnis})` : ''}, Zelle <b>{zielZelle(sx.hj)}</b>. Das füllt „Note“ und „min.70%“ des {sx.hj}. Halbjahres; N bei „min.70%“ kommt aus dem Konferenzbeschluss.</p>
+      {#if !profilPasst}<p class="klein warn">Die Excel ist {sx.bildungsgang === 'F' ? 'eine FOS-Tabelle (0–15 Punkte)' : 'keine FOS-Tabelle (Noten 1–6)'}, die Klasse rechnet aber {fos ? 'als FOS' : 'als OSZ'}. Bitte die Datei prüfen.</p>{/if}
+      {#if exOhne.length}<p class="klein warn">Nicht in der Excel gefunden: {exOhne.map(nameVon).join('; ')}. Diese Noten bitte von Hand eintragen.</p>{/if}
+      <div class="tabwrap">
+        <table class="zahl">
+          <thead><tr><th class="nr">Zeile</th><th class="links">Name</th><th>{sx.bildungsgang === 'F' ? 'Punkte' : 'Note'}</th><th>min.70%</th><th class="links hw">Hinweis</th></tr></thead>
+          <tbody>
+            {#each exZeilen as z (z.zeile)}
+              <tr class:fremd={!z.sid}>
+                <td class="nr leise">{z.zeile}</td>
+                <td class="links">{z.name || '–'}</td>
+                <td class="note" class:leer={z.note === ''}>{z.note || '–'}</td>
+                <td class="note n">{z.min70}</td>
+                <td class="links klein hw" class:warn={!!z.hinweis && z.hinweis !== 'verlassen (laut Excel)'}>{z.hinweis}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+  </div>
+  {:else}
   <p class="nur-drucken klein">{titel} · Stand {datumKurz(heuteISO())} · nur für die eigene Lehrkraft</p>
   <div class="tabwrap">
     <table class="zahl">
@@ -92,7 +212,8 @@
       </tbody>
     </table>
   </div>
-  <p class="klein leise nicht-drucken">„Nur Noten“ legt die Noten in dieser Reihenfolge untereinander in die Zwischenablage, passend für eine vorhandene Notenspalte. Die genaue Form der Schul-Excel übernimmt L.E.O., sobald die Vorlage da ist. Fehlzeiten: Anteil der gehaltenen Stunden{archiv ? ' beim Abschluss des Halbjahres' : ' in diesem Halbjahr'}, auch entschuldigt, Verspätungen zählen nicht.</p>
+  <p class="klein leise nicht-drucken">„Nur Noten“ legt die Noten in dieser Reihenfolge untereinander in die Zwischenablage, passend für eine vorhandene Notenspalte. Für die Notentabelle der Schule: Ansicht „Schul-Excel“. Fehlzeiten: Anteil der gehaltenen Stunden{archiv ? ' beim Abschluss des Halbjahres' : ' in diesem Halbjahr'}, auch entschuldigt, Verspätungen zählen nicht.</p>
+  {/if}
 </section>
 
 {#if offen && erg}
@@ -120,6 +241,12 @@
 <style>
   .zl { display: flex; flex-direction: column; gap: 12px; }
   .kopfzeile { flex-wrap: wrap; gap: 8px; }
+  .sx { display: flex; flex-direction: column; gap: 10px; }
+  .sx .zeile { flex-wrap: wrap; gap: 8px; }
+  .sx-wahl label { display: flex; align-items: center; gap: 6px; }
+  .sx-wahl select { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-s); background: var(--leo-karte); padding: 6px 8px; max-width: 100%; }
+  .sx-wahl .pillen { flex-wrap: wrap; }
+  tr.fremd td { color: var(--leo-leise); }
   .pillen { display: flex; align-items: center; gap: 6px; }
   .pillen .klein { margin-right: 4px; }
   .tabwrap { overflow-x: auto; }

@@ -431,7 +431,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 |---|---|---|---|---|---|
 | P1 | Review-Befunde R5–R9 schließen (gleichnamige SuS, Klasse nach WebUntis-Trennung, eigener Stundenplan-Eintrag, Eingabe beim Abgleich, Import-Rückgängig) | C | 1 | M | Entwurf (E136) |
 | P2 | Speicherstand sichtbar: „Alles gesichert“ / „offline, 3 Eingaben warten“ (I23) | C, K | 1 | S | Entwurf (E137) |
-| P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | Entwurf ohne Schul-Excel (E143), Form folgt mit Excel (1.12.) |
+| P3 | Zeugnisliste: Endnoten einer Klasse in Form der Schul-Excel kopieren (Q13, G20) | C, K | 2 | S | Entwurf mit Schul-Excel gebaut (E170, 1.12.), Test offen; IBA offen |
 | P4 | Konferenzvorbereitung (nur FOS- und KA-Klassen, E134): Klassenübersicht + gründliche Seite je SuS über 30 % (Fehlzeiten nach Monat/Wochentag mit E/UE/offen, Verspätungen getrennt, Leistungsentwicklung, Notizen), druckbar (I11) | C, K | 2 | M | Entwurf (E144) |
 | P5 | Notenschluss-Assistent: Termin, Checkliste je Klasse, führt zur Stelle (I13); vorher eigens konzipieren | C, K | 2 | M | Entwurf (E143) |
 | P6 | Halbjahreswechsel: Assistent fürs 2. Halbjahr, alte Klassen archiviert (unauffällig, aber abrufbar) (I45) | C, K | 2 | M | Entwurf (E143), mit „Fremder Rechner“ |

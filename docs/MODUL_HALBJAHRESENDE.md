@@ -32,7 +32,8 @@ Am Halbjahresende muss jede Lehrkraft für jede Klasse die Endnoten festlegen, s
 - **Drucken:** schlichte Liste mit Stand.
 - Fehlt eine Endnote, bleibt die Zelle leer, die Liste warnt vorher.
 - Name antippen öffnet die Schülerkarte als Kachel über der Liste (Gesamt, Endnote, Fehlzeiten, Hinweis, Rechenweg; ↑/↓ blättert, Esc schließt) mit Weg zur ganzen Schülerkarte. Auch im Archiv.
-- Nur für die eigene Lehrkraft (E29). Die genaue Form der Schul-Excel übernimmt L.E.O., sobald die Vorlage da ist (P3).
+- Nur für die eigene Lehrkraft (E29).
+- **Ansicht „Schul-Excel“ (E170):** Notentabelle der Schule für die Klasse wählen (wird nur im Gerät gelesen). L.E.O. zeigt die Noten in der Reihenfolge der Zeilen 4–43, mit Blatt (Fach) und Halbjahr der Ausbildung zur Wahl. „Für Schul-Excel kopieren“ füllt ab der angezeigten Zelle (z. B. D4) die Spalten „Note“ und „min.70%“ (N laut Konferenz). Fehlende oder fremde Namen und unpassende Werte werden angezeigt. Code: `lib/schulexcel.ts`.
 
 ## 3. Halbjahr wechseln
 
@@ -85,5 +86,5 @@ WebUntis liefert als „Halbjahr“ eigentlich das Schuljahr. Die Quote lief des
 - Abgleich mit dem Server beim Abmelden auf fremdem Rechner (wartende Änderungen) nur gedanklich durchgespielt, nicht mit echtem Server getestet.
 - Echte WebUntis-Daten (Halbjahresgrenze, Stunden im nächsten Halbjahr) nicht getestet.
 - KA-Erkennung am Klassennamen ist eine Vermutung.
-- Form der Schul-Excel fehlt (kommt 1.12.).
+- Schul-Excel (E170) nur mit den 7 Vorlagen (fast ohne Namen) und einer nachgebauten Datei getestet; Einfügen in die echte, geschützte xlsm in Excel noch nicht ausprobiert. IBA-Klassen nicht abgedeckt.
 - Notenschluss-Datum könnte später aus dem IServ-/WebUntis-Kalender kommen, bisher von Hand.

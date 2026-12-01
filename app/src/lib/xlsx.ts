@@ -91,7 +91,7 @@ function blattLesen(name: string, xml: string, geteilt: string[]): Blatt {
     let w: Wert | undefined;
     if (t === 'inlineStr') w = texte(innen);
     else {
-      const v = /<v>([\s\S]*?)<\/v>/.exec(innen)?.[1];
+      const v = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(innen)?.[1];
       if (v === undefined) continue; // Formel ohne gespeicherten Wert oder leere, nur formatierte Zelle
       if (t === 's') w = geteilt[Number(v)] ?? '';
       else if (t === 'str') w = xmlText(v);
