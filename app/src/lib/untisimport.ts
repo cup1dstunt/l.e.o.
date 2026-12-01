@@ -112,7 +112,7 @@ export function stammdatenEinlesen(d: Daten, text: string): { gelesen: number; z
 
 export interface Paket {
   kuerzel: string;
-  gegencheck?: Gegencheck; // Abgleich mit der Wochenansicht der WebUntis-Webseite (E167)
+  gegencheck?: Gegencheck; // Abgleich mit der Wochenansicht der WebUntis-Webseite (E168)
   von: string;
   bis: string;
   kurse: { klasseId: number; klassen?: number[]; fachId: number; name: string; fach: string; klasse: string; raum: string; gehalten: number; anzahl: number; schueler: Set<number> }[];
@@ -248,7 +248,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       .filter((f) => f.bis >= isoAusUntis(von) && f.von <= isoAusUntis(bis));
   } catch { /* ohne Ferien weiter */ }
 
-  // Gegencheck (E167): Wochenansicht der WebUntis-Webseite, letzte Woche bis übernächste Woche
+  // Gegencheck (E168): Wochenansicht der WebUntis-Webseite, letzte Woche bis übernächste Woche
   melde('Wochenansicht von WebUntis');
   const web = await wochenansichtHolen(sz, [-7, 0, 7, 14].map((n) => isoAusUntis(untisDatumAus(new Date(heute.getTime() + n * 864e5)))));
   const gegencheck: Gegencheck = { wochen: web.wochen, fehler: web.fehler, korrigiert: 0 };
@@ -543,7 +543,7 @@ export function istVertretung(s: any, ichId: number): boolean {
   if (['oh', 'sb', 'bs'].includes(s?.lstype)) return true; // Sprechstunde, Bereitschaft, Aufsicht: kein Unterricht der Klasse
   return (s?.te ?? []).some((t: any) => t?.id === ichId && t?.orgid !== undefined && t?.orgid !== null && t.orgid !== ichId);
 }
-// ---------- Gegencheck mit der Wochenansicht der WebUntis-Webseite (E167) ----------
+// ---------- Gegencheck mit der Wochenansicht der WebUntis-Webseite (E168) ----------
 // Dieselbe Abfrage nutzt die WebUntis-Webseite und die Bibliothek SchoolUtils/WebUntis (getTimetableForWeek):
 // GET /WebUntis/api/public/timetable/weekly/data. Dort ist jede Stunde ausdrücklich als regulär, vertreten oder
 // entfallen gekennzeichnet (`cellState`, `is`, je Lehrkraft `state`/`orgId`).

@@ -226,7 +226,7 @@ export const PRUEFUNGEN: Omit<Pruefung, 'status'>[] = [
   { id: 'zeitraster', titel: 'Zeitraster', wofuer: 'Stundenleiste, Semesterplanung', aufruf: 'getTimegridUnits' },
   { id: 'ferien', titel: 'Ferien', wofuer: 'Semesterplanung (Blockzählung)', aufruf: 'getHolidays' },
   { id: 'stundenplan', titel: 'Eigener Stundenplan', wofuer: 'Heute, Live-Stunde, Stundenplan', aufruf: 'getTimetable (diese und nächste Woche)' },
-  { id: 'wochenansicht', titel: 'Wochenansicht (Webseite)', wofuer: 'Gegencheck Ausfall/Vertretung (E167)', aufruf: 'GET api/public/timetable/weekly/data' },
+  { id: 'wochenansicht', titel: 'Wochenansicht (Webseite)', wofuer: 'Gegencheck Ausfall/Vertretung (E168)', aufruf: 'GET api/public/timetable/weekly/data' },
   { id: 'klassen', titel: 'Klassen', wofuer: 'Klassen übernehmen, Klassenleitung', aufruf: 'getKlassen' },
   { id: 'faecher', titel: 'Fächer', wofuer: 'Klasse + Fach', aufruf: 'getSubjects' },
   { id: 'raeume', titel: 'Räume', wofuer: 'Sitzplan-Raumvorlagen', aufruf: 'getRooms' },
@@ -349,7 +349,7 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
     ergebnis('stundenplan', { status: sp.length ? 'ok' : 'leer', anzahl: sp.length, felder: felder(sp), extra: { Ausfälle: ausfall, 'Vertretung/Änderung': vertretung, ...(texte.length ? { Kennzeichen: texte.join(' · ') } : {}) } });
   } catch (e) { fang('stundenplan', e); }
 
-  // 5b Wochenansicht der Webseite (wie SchoolUtils/WebUntis getTimetableForWeek), Gegencheck E167
+  // 5b Wochenansicht der Webseite (wie SchoolUtils/WebUntis getTimetableForWeek), Gegencheck E168
   try {
     if (!person?.id) throw new UntisFehler('–', 'Ohne Personennummer keine Wochenansicht');
     const tag = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`;

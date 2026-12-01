@@ -442,7 +442,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('Tagesprüfung', z.map((x) => [x.zeit, x.leo, x.ich]), [['08:00–09:30', 'Unterricht', 'ich'], ['12:00–13:30', 'frei (vertreten)', 'andere statt mir']]);
   gleich('Bericht ohne Kürzel', /Xyz|Abc/.test(tagBericht(iso, z)), false);
 }
-// E167: Gegencheck mit der Wochenansicht (Format wie SchoolUtils/WebUntis getTimetableForWeek)
+// E168: Gegencheck mit der Wochenansicht (Format wie SchoolUtils/WebUntis getTimetableForWeek)
 {
   const per = (startTime: number, el: any[], mehr: any = {}) => ({ date: 20261201, startTime, endTime: startTime + 130, elements: el, cellState: 'STANDARD', is: { standard: true }, ...mehr });
   const ich = (state = 'REGULAR') => ({ type: 2, id: 77, orgId: 0, state });

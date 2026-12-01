@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- L.E.O. Exit-Ticket für Schüler (P15, E167).
+     Eigenständige Seite ohne die App: keine Anmeldung, keine Namen, keine fremden Dienste. Ein Link für die ganze Klasse,
+     der Token steht hinter #. Die Antwort wird im Browser verschlüsselt (ECDH P-256 + AES-GCM, /e/krypto.js).
+     Farben aus design/tokens.css (Richtung A), hier abgeschrieben, weil die Seite ohne App-Bundle auskommt. -->
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Exit-Ticket · L.E.O.</title>
+<style>
+  :root {
+    --leo-papier: #f5f3ee; --leo-karte: #ffffff; --leo-flaeche-leise: #fbfaf7; --leo-taste: #f1efe9;
+    --leo-tinte: #1d2125; --leo-leise: #6b7074; --leo-linie: #e3dfd6; --leo-linie-fein: #ece9e2;
+    --leo-akzent: #2f5d62; --leo-akzent-hell: #e3eeee; --leo-auf-akzent: #ffffff;
+    --leo-warnung: #b23a2a; --leo-warnung-hell: #fbeae6; --leo-stern-hell: #fff8e3;
+    --leo-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --leo-papier: #15181b; --leo-karte: #1d2125; --leo-flaeche-leise: #22272b; --leo-taste: #2a3035;
+      --leo-tinte: #eceae4; --leo-leise: #9aa0a4; --leo-linie: #343b40; --leo-linie-fein: #2b3136;
+      --leo-akzent: #7fb5b9; --leo-akzent-hell: #233638; --leo-auf-akzent: #10181a;
+      --leo-warnung: #ec8b7c; --leo-warnung-hell: #3a2420; --leo-stern-hell: #33301f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--leo-papier); color: var(--leo-tinte); font-family: var(--leo-schrift); font-size: 16px; line-height: 1.45; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+  .marke { font-size: 12px; color: var(--leo-leise); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; margin: 8px 0 12px; }
+  h1 { font-size: 22px; margin: 0 0 4px; line-height: 1.25; }
+  .leise { color: var(--leo-leise); }
+  .klein { font-size: 13px; }
+  .karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .hinweis { background: var(--leo-akzent-hell); border-color: transparent; }
+  h2 { font-size: 16px; margin: 0 0 10px; display: flex; justify-content: space-between; gap: 8px; }
+  h2 .nr { color: var(--leo-leise); font-weight: 500; font-size: 13px; }
+  .wahl { display: flex; flex-direction: column; gap: 8px; }
+  .wahl button { text-align: left; font: inherit; color: inherit; background: var(--leo-taste); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 12px 14px; min-height: 48px; cursor: pointer; }
+  .wahl button[aria-pressed="true"] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
+  .wahl button:focus-visible, .los:focus-visible, textarea:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  textarea { width: 100%; font: inherit; color: inherit; background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 10px; min-height: 90px; resize: vertical; }
+  .fuss { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--leo-papier) 30%); padding: 20px 0 8px; display: flex; align-items: center; gap: 12px; }
+  .los { flex: 1; font: inherit; font-weight: 600; min-height: 50px; border-radius: 10px; border: 0; background: var(--leo-akzent); color: var(--leo-auf-akzent); cursor: pointer; }
+  .los:disabled { opacity: .45; cursor: default; }
+  .stand { font-size: 13px; color: var(--leo-leise); white-space: nowrap; }
+  .fehler { background: var(--leo-warnung-hell); color: var(--leo-warnung); border-color: transparent; }
+  .fertig { text-align: center; padding: 32px 16px; }
+  .kann { padding: 10px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .kann:first-of-type { border-top: 0; }
+  .kann p { margin: 0 0 8px; }
+  .lv { display: inline-block; min-width: 30px; text-align: center; font-size: 12px; font-weight: 700; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: 999px; padding: 1px 6px; margin-right: 4px; }
+  .drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .drei button { font: inherit; font-size: 14px; color: inherit; background: var(--leo-taste); border: 1px solid var(--leo-linie); border-radius: 10px; min-height: 44px; padding: 4px; cursor: pointer; }
+  .drei button[aria-pressed="true"] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
+  .drei button:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  .fertig .haken { font-size: 44px; color: var(--leo-akzent); line-height: 1; }
+  .zeile3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+</style>
+</head>
+<body>
+<main id="seite">
+  <p class="marke">L.E.O. · Exit-Ticket</p>
+  <p class="leise" id="laden">Wird geladen …</p>
+</main>
+<script type="module">
+  // Exit-Ticket (P15, E167): ein Link für die ganze Klasse, anonym. Keine Anmeldung, kein Name. Die Antwort wird hier im
+  // Browser verschlüsselt (gleiches Verfahren wie die Selbsteinschätzung, /e/krypto.js). Gegenstück: src/lib/interaktiv.ts.
+  import { linkHash, verschluesseln } from '/e/krypto.js';
+  const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const seite = document.getElementById('seite');
+  const token = decodeURIComponent(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  const marke = () => $(`<p class="marke">L.E.O. · Exit-Ticket</p>`);
+  // Nur ein Merker in diesem Browser, damit niemand aus Versehen doppelt abschickt. Kein Name, nichts sonst.
+  const merkerName = 'leo-exit-' + token.slice(0, 16);
+  const merken = () => { try { localStorage.setItem(merkerName, '1'); } catch {} };
+  const schonDa = () => { try { return localStorage.getItem(merkerName) === '1'; } catch { return false; } };
+
+  async function rufen(pfad, body) {
+    let r;
+    try { r = await fetch('/abgleich/exit/' + pfad, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); }
+    catch { throw new Error('Keine Verbindung. Bitte prüfe dein Internet und versuche es noch einmal.'); }
+    let j = {};
+    try { j = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error(j.fehler || `Fehler ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+  function meldung(titel, text, art = 'fehler') {
+    seite.replaceChildren(marke(), $(`<section class="karte ${art}"><h2>${esc(titel)}</h2><p style="margin:0">${esc(text)}</p></section>`));
+  }
+  function fertig() {
+    seite.replaceChildren(marke(), $(`<section class="karte fertig"><div class="haken">✓</div><h1>Danke!</h1><p class="leise">Deine Antwort ist angekommen, ohne deinen Namen. Du kannst dieses Fenster schließen.</p></section>`));
+  }
+
+  async function start(trotzdem = false) {
+    if (!crypto?.subtle) return meldung('Bitte über https öffnen', 'Das Exit-Ticket braucht eine sichere Verbindung. Scanne den QR-Code noch einmal.');
+    if (!/^[0-9a-f]{16}\.[\w-]{20,}$/.test(token)) return meldung('Link unvollständig', 'Bitte scanne den QR-Code noch einmal oder tippe den Link genau ab.');
+    let bogen;
+    try { bogen = await rufen('bogen', { t: token }); }
+    catch (e) { return meldung('Exit-Ticket nicht verfügbar', e.message); }
+    if (!bogen.offen) return meldung('Schon geschlossen', 'Dieses Exit-Ticket nimmt keine Antworten mehr an.', 'hinweis');
+    if (schonDa() && !trotzdem) {
+      const k = $(`<section class="karte hinweis"><h2>Schon abgeschickt</h2><p style="margin:0 0 10px">Von diesem Gerät kam schon eine Antwort. Teilt ihr euch ein Gerät?</p><button class="los" type="button">Weitere Antwort schreiben</button></section>`);
+      k.querySelector('button').onclick = () => start(true);
+      return seite.replaceChildren(marke(), $(`<h1>${esc(bogen.titel)}</h1>`), k);
+    }
+    const hash = await linkHash(token);
+    let skala;
+    const knopf = $(`<button class="los" disabled>Abschicken</button>`);
+    const felder = bogen.fragen.map(() => $(`<textarea maxlength="600" placeholder="Schreib ein paar Worte"></textarea>`));
+    const pruefen = () => { knopf.disabled = !skala && !felder.some((f) => f.value.trim()); };
+    felder.forEach((f) => (f.oninput = pruefen));
+    const teile = [marke(), $(`<h1>${esc(bogen.titel)}</h1>`),
+      $(`<section class="karte hinweis klein">Anonym: Deine Lehrkraft sieht nicht, wer was geschrieben hat. Das ist <b>keine Note</b>. Es hilft, die nächste Stunde zu planen.</section>`)];
+    if (bogen.skala) {
+      const k = $(`<section class="karte"><h2>Wie gut hast du das heute verstanden?</h2><div class="drei" role="group" aria-label="Wie gut verstanden"></div></section>`);
+      const box = k.querySelector('.drei');
+      for (const [w, t] of [[3, 'gut verstanden'], [2, 'teilweise'], [1, 'noch nicht']]) {
+        const b = $(`<button type="button" aria-pressed="false">${t}</button>`);
+        b.onclick = () => { skala = w; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pruefen(); };
+        box.append(b);
+      }
+      teile.push(k);
+    }
+    bogen.fragen.forEach((f, i) => { const k = $(`<section class="karte"><h2>${esc(f)}</h2></section>`); k.append(felder[i]); teile.push(k); });
+    const fuss = $(`<div class="fuss"></div>`);
+    fuss.append(knopf);
+    teile.push(fuss);
+    seite.replaceChildren(...teile);
+    knopf.onclick = async () => {
+      knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
+      try {
+        const antwort = await verschluesseln(bogen.schluessel, hash, { skala, texte: felder.map((f) => f.value.trim().slice(0, 600)) });
+        await rufen('abgeben', { t: token, antwort });
+        merken();
+        fertig();
+      } catch (e) {
+        if (e.status === 410 || e.status === 429) return meldung('Schon geschlossen', e.message, 'hinweis');
+        knopf.textContent = 'Noch einmal versuchen'; knopf.disabled = false;
+        fuss.before($(`<section class="karte fehler klein">${esc(e.message)}</section>`));
+      }
+    };
+  }
+  start();
+</script>
+</body>
+</html>

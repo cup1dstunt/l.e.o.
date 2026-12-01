@@ -206,7 +206,7 @@ Geprüft und unauffällig: Zeitzonen (Datum als `JJJJMMTT`, Uhrzeit als Zahl, ke
 
 **Andere Schnittstellen:** Die offizielle Untis-API (developer.untis.com) ist nur für Integrationspartner mit Vertrag und Freischaltung durch die Schule gedacht, nicht für einzelne Lehrkräfte. SchoolUtils/WebUntis (npm) nutzt dieselbe JSON-RPC-Schnittstelle wie L.E.O. (`getTimetable`) und zusätzlich die interne REST-Wochenansicht; ein Wechsel brächte keine anderen Daten. Die REST-Wochenansicht (`cellState`) bleibt eine Möglichkeit für einen Gegencheck, falls die Tagesprüfung Lücken zeigt; der REST-Token scheiterte im Verbindungstest vom 18.11.
 
-### 9a Gegencheck mit der Wochenansicht (E167)
+### 9a Gegencheck mit der Wochenansicht (E168)
 
 Aus dem Code von SchoolUtils/WebUntis (npm `webuntis` 2.2.1) übernommen: dieselbe Anmeldung (`getUserData2017` mit Einmalcode) und `getTimetable` wie L.E.O.; zusätzlich `getTimetableForWeek` = `GET /WebUntis/api/public/timetable/weekly/data?elementType=2&elementId=<ich>&date=JJJJ-MM-TT&formatId=1` mit der Sitzung. Antwort: `data.result.data.elementPeriods[<ich>]`, je Stunde `cellState` (STANDARD, SUBSTITUTION, ROOMSUBSTITUTION, CANCEL, FREE …), `is.{standard,substitution,cancelled,free,event}` und `elements` mit Klassen (type 1) und Lehrkräften (type 2, `state` REGULAR/SUBSTITUTED/ABSENT, `orgId`).
 

@@ -413,6 +413,113 @@ Object.assign(wege, {
   }
 });
 
+// ---------- Exit-Ticket per QR (P15, E167) ----------
+// Ein Link für die ganze Klasse (QR an der Tafel), ohne Anmeldung. Eine Datei je Ticket in ORDNER/exit: Bogen (Fragen ohne
+// Namen, öffentlicher Schlüssel), Hash des Links, Ablaufzeit und die im Schüler-Browser verschlüsselten Antworten.
+// Höchstens 60 Antworten je Ticket, Abgabe bis zur Ablaufzeit (spätestens 24 Stunden), Aufräumen 7 Tage danach.
+const EXIT_MAX = 20; // offene Tickets je Konto
+const EXIT_MAX_ANTWORTEN = 60;
+const EXIT_HALTEN_MS = 7 * 864e5;
+const exitDatei = (id) => path.join(ORDNER, 'exit', id + '.json');
+async function exitLaden(id) {
+  try { return JSON.parse(await fs.readFile(exitDatei(id), 'utf8')); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; }
+}
+async function exitSichern(r) {
+  await fs.mkdir(path.dirname(exitDatei(r.id)), { recursive: true });
+  const tmp = exitDatei(r.id) + '.' + randomBytes(4).toString('hex') + '.tmp';
+  await fs.writeFile(tmp, JSON.stringify(r));
+  await fs.rename(tmp, exitDatei(r.id));
+}
+async function alleExits() {
+  try { return (await fs.readdir(path.join(ORDNER, 'exit'))).filter((n) => /^[0-9a-f]{16}\.json$/.test(n)).map((n) => n.slice(0, 16)); }
+  catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+}
+/** Tickets 7 Tage nach Ablauf löschen. */
+export async function exitAufraeumen(jetzt = Date.now()) {
+  let n = 0;
+  for (const id of await alleExits()) {
+    const r = await exitLaden(id).catch(() => undefined);
+    if (!r || Date.parse(r.bis) + EXIT_HALTEN_MS < jetzt) { await fs.rm(exitDatei(id), { force: true }); n++; }
+  }
+  return n;
+}
+function exitBogenOk(b) {
+  if (!b || typeof b !== 'object' || !istText(b.titel, 120) || typeof b.skala !== 'boolean') return false;
+  if (!Array.isArray(b.fragen) || b.fragen.length > 3 || !b.fragen.every((f) => istText(f, 200))) return false;
+  if (!b.fragen.length && !b.skala) return false;
+  return schluesselOk(b.schluessel);
+}
+async function exitVomKonto(req, id) {
+  const { k } = await ausToken(req);
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Fehler(400, 'Ticket ungültig');
+  const r = await exitLaden(id);
+  if (r && r.konto !== k.id) throw new Fehler(403, 'Dieses Ticket gehört zu einem anderen Konto');
+  return { k, r };
+}
+async function exitVomLink(t) {
+  const m = /^([0-9a-f]{16})\.([\w-]{20,})$/.exec(String(t ?? ''));
+  if (!m) throw new Fehler(404, 'Dieser Link ist ungültig.');
+  const r = await exitLaden(m[1]);
+  if (!r || r.link !== linkSha(m[0])) throw new Fehler(404, 'Dieser Link ist ungültig oder das Exit-Ticket ist schon beendet.');
+  return r;
+}
+
+Object.assign(wege, {
+  // Lehrkraft startet ein Ticket (oder ändert Fragen und Ablaufzeit, Antworten bleiben)
+  'POST /abgleich/exit/start': async (req, b) => {
+    const { k } = await exitVomKonto(req, b.id);
+    if (!exitBogenOk(b.bogen)) throw new Fehler(400, 'Exit-Ticket unvollständig');
+    if (typeof b.link !== 'string' || !/^[0-9a-f]{64}$/.test(b.link)) throw new Fehler(400, 'Link ungültig');
+    const bis = Date.parse(b.bis);
+    if (!Number.isFinite(bis) || bis < Date.now()) throw new Fehler(400, 'Ablaufzeit liegt in der Vergangenheit');
+    if (bis > Date.now() + 24 * 3600_000) throw new Fehler(400, 'Höchstens 24 Stunden gültig');
+    return nacheinander('exit:' + b.id, async () => {
+      let r = await exitLaden(b.id);
+      if (!r) {
+        let n = 0;
+        for (const id of await alleExits()) { const x = await exitLaden(id).catch(() => undefined); if (x?.konto === k.id && Date.parse(x.bis) >= Date.now()) n++; }
+        if (n >= EXIT_MAX) throw new Fehler(429, 'Zu viele offene Exit-Tickets. Bitte alte beenden.');
+        r = { v: 1, id: b.id, konto: k.id, angelegt: new Date().toISOString(), antworten: [] };
+      }
+      r.bogen = b.bogen;
+      r.link = b.link;
+      r.bis = new Date(bis).toISOString();
+      await exitSichern(r);
+      return { ok: true, antworten: r.antworten.length };
+    });
+  },
+  // Lehrkraft holt die verschlüsselten Antworten
+  'POST /abgleich/exit/antworten': async (req, b) => {
+    const { r } = await exitVomKonto(req, b.id);
+    if (!r) throw new Fehler(404, 'Exit-Ticket nicht gefunden (abgelaufen oder beendet)');
+    return { antworten: r.antworten, bis: r.bis };
+  },
+  // Lehrkraft beendet: alles auf dem Server weg
+  'POST /abgleich/exit/beenden': async (req, b) => {
+    const { r } = await exitVomKonto(req, b.id);
+    if (r) await nacheinander('exit:' + b.id, () => fs.rm(exitDatei(b.id), { force: true }));
+    return { ok: true };
+  },
+  // Schüler öffnet das Ticket (ohne Anmeldung, nur mit Link)
+  'POST /abgleich/exit/bogen': async (_req, b) => {
+    const r = await exitVomLink(b.t);
+    return { ...r.bogen, offen: Date.now() <= Date.parse(r.bis) && r.antworten.length < EXIT_MAX_ANTWORTEN };
+  },
+  // Schüler gibt ab (anonym, jede Abgabe ist eine neue Antwort)
+  'POST /abgleich/exit/abgeben': async (_req, b) => {
+    if (!geheimOk(b.antwort) || b.antwort.geheim.length > 8000) throw new Fehler(400, 'Antwort unvollständig');
+    const r0 = await exitVomLink(b.t);
+    return nacheinander('exit:' + r0.id, async () => {
+      const r = await exitVomLink(b.t);
+      if (Date.now() > Date.parse(r.bis)) throw new Fehler(410, 'Das Exit-Ticket ist schon geschlossen.');
+      if (r.antworten.length >= EXIT_MAX_ANTWORTEN) throw new Fehler(429, 'Es sind schon genug Antworten da.');
+      r.antworten.push({ zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
+      await exitSichern(r);
+      return { ok: true };
+    });
+  }
+});
+
 // ---------- Dateiinhalte (Dateiablage, V14) ----------
 // Je Konto ein Ordner, je Datei eine .bin mit verschlüsselten Bytes (12 Byte IV + AES-GCM). Lesbar sind nur id und Größe.
 const DATEI_MAX = 16 * 1024 * 1024 - 1024; // eine Datei, passt zu client_max_body_size 16m
@@ -502,7 +609,7 @@ export function dienst() {
     try {
       if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
       if (!weg) throw new Fehler(404, 'Unbekannt');
-      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
+      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
     } catch (e) {
       status = e instanceof Fehler ? e.status : 500;
       antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
@@ -517,6 +624,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   selbstAufraeumen().catch((e) => console.error(e));
   setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   vertretungAufraeumen().catch((e) => console.error(e));
+  exitAufraeumen().catch((e) => console.error(e));
+  setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
 }

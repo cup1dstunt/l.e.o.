@@ -126,7 +126,32 @@ export interface Lernstoff {
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
   ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
+  exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E167)
+  methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
 }
+
+/** Exit-Ticket per QR (P15, E167): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
+export interface ExitTicket {
+  id: string; // 16 Hex-Zeichen, Datei auf dem Server
+  token: string; // Link-Token (Id + Zufall), steht im QR-Code
+  basis: string; // Adresse des Servers für den Link
+  privat: JsonWebKey; // privater Schlüssel, nur auf den Geräten der Lehrkraft
+  fragen: string[];
+  skala: boolean; // „Wie gut hast du das heute verstanden?“
+  bis: string; // ISO-Zeitpunkt, danach nimmt der Server nichts mehr an
+  erstellt: string;
+  antworten: ExitAntwort[]; // entschlüsselt, ohne Namen
+  geholt?: string;
+  beendet?: string; // auf dem Server gelöscht
+}
+export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
+
+/** Stand eines Methodenhelfers in der Stunde (P15, I3, E167). */
+export type MethodeStand =
+  | { art: 'puzzle'; themen: string[]; mitglieder: { sid: string; stamm: number; thema: number }[]; phase: 'stamm' | 'experten' | 'zurueck' }
+  | { art: 'tempo'; wartet: string[]; paare: string[][] }
+  | { art: 'placemat'; gruppen: string[][]; phase: 0 | 1 | 2 }
+  | { art: 'stationen'; thema: string; stationen: { name: string; pflicht: boolean }[] };
 
 /** Merker für die nächste Stunde einer Klasse (Modul „Wo wir stehengeblieben sind“, V18). */
 export interface Merker {
@@ -467,6 +492,7 @@ export interface Einstellungen {
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
   notenschluss?: string; // Notenschluss der Schule (ISO-Datum), Halbjahresende (E143)
   zeugnisListe?: { reihe: 'nachname' | 'vorname'; spalten: 'alle' | 'noten' }; // zuletzt gewählte Form der Zeugnisliste
+  methodenMaterial?: string; // Link zur Methodensammlung der Schule, z. B. TaskCards-Pinnwand (P15, E167)
   klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr in der Tafel-Ansicht (E139)
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
@@ -512,7 +538,7 @@ export interface UntisStand {
   // Echte eigene Stunden je Datum (E149), von `tageVon` bis `tageBis`. Heute und Stundenplan nehmen in diesem Zeitraum
   // diese Liste statt des Wochenmusters: So stimmen Vertretungen, Verlegungen und Ausfälle tagesgenau.
   tage?: UntisTag[];
-  gegencheck?: { wochen: number; fehler: number; korrigiert: number }; // Wochenansicht der WebUntis-Webseite (E167)
+  gegencheck?: { wochen: number; fehler: number; korrigiert: number }; // Wochenansicht der WebUntis-Webseite (E168)
   tageVon?: string;
   tageBis?: string;
 }
