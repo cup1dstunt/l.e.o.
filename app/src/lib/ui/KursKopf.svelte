@@ -10,7 +10,8 @@
   $effect(() => {
     void aktiv;
     const a = nav?.querySelector<HTMLElement>('a.aktiv');
-    if (nav && a && a.offsetLeft + a.offsetWidth > nav.clientWidth - 32) nav.scrollLeft = a.offsetLeft - 16;
+    // in die Mitte holen, damit links und rechts Nachbarn zu sehen sind (UI-Runde 01.12.: vorher begann die Reihe mitten im Wort)
+    if (nav && a && a.offsetLeft + a.offsetWidth > nav.clientWidth - 32) nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2);
   });
 </script>
 

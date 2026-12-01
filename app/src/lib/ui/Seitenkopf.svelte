@@ -41,14 +41,35 @@
     el.addEventListener('scroll', pruefen, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', pruefen); };
   });
+
+  // Am Handy (UI-Runde 01.12.): nur der Hauptknopf steht im Kopf, alles andere liegt hinter „⋯“.
+  // Kein Dialog: die Knöpfe klappen als Liste unter dem Kopf auf, ein Tipp daneben schließt sie wieder.
+  let menue = $state(false);
+  let neben = $state(0);
+  $effect(() => {
+    const el = leiste;
+    if (!el) return;
+    const zaehlen = () => (neben = Array.from(el.children).filter((k) => !k.classList.contains('haupt') && !k.classList.contains('bleibt')).length);
+    zaehlen();
+    const mo = new MutationObserver(zaehlen);
+    mo.observe(el, { childList: true, subtree: false, attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  });
+  let rahmen = $state<HTMLElement>();
+  function aussen(e: PointerEvent) { if (menue && rahmen && !rahmen.contains(e.target as Node)) menue = false; }
 </script>
+
+<svelte:window onpointerdown={aussen} />
 
 <header class="kopf" class:aktionszeile={aktionsZeile} class:kurstitel={klein}>
   <div class="titelzeile">
     {#if zurueck}<a class="zurueck" href={zurueck.href}>‹ {zurueck.text}</a>{/if}
     <h1>{titel}</h1>
     <span class="info leise">{info}</span>
-    <div class="aktionen" class:mehr bind:this={leiste}>{@render rechts?.()}</div>
+    <div class="aktionsrahmen" class:leer={!rechts} bind:this={rahmen}>
+      <div class="aktionen" class:mehr class:offen={menue} bind:this={leiste} onclick={() => (menue = false)} role="presentation">{@render rechts?.()}</div>
+      {#if neben}<button class="menueknopf" class:an={menue} aria-expanded={menue} aria-label="Weitere Aktionen" onclick={() => (menue = !menue)}>⋯</button>{/if}
+    </div>
   </div>
   {#if unten}{@render unten()}{/if}
 </header>
@@ -70,24 +91,28 @@
   h1 { grid-area: titel; font-size: var(--leo-text-xl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .kurstitel h1 { font-size: 20px; }
   .info { grid-area: info; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .aktionsrahmen { grid-area: aktionen; justify-self: end; margin-left: 12px; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; position: relative; }
+  .aktionsrahmen.leer { display: none; }
+  .menueknopf { display: none; }
   .aktionen {
-    grid-area: aktionen; justify-self: end; margin-left: 12px; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
+    justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
     overflow-x: auto; scrollbar-width: none; padding: 2px 0;
   }
   .aktionen::-webkit-scrollbar { display: none; }
   .aktionen > :global(*) { flex-shrink: 0; white-space: nowrap; }
   .aktionen.mehr { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
   .aktionen:empty { display: none; }
+  @media (pointer: coarse) { .kopf { --zeile: 48px; } }
 
   /* Klassenansicht unter 1100 px: Knöpfe in eigener, immer vorhandener Zeile */
   @media (max-width: 1100px) {
     .aktionszeile .titelzeile { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'zurueck titel info' 'aktionen aktionen aktionen'; height: auto; grid-template-rows: var(--zeile) var(--zeile); }
-    .aktionszeile .aktionen { justify-self: start; margin-left: 0; }
-    .aktionszeile .aktionen:empty { display: flex; }
+    .aktionszeile .aktionsrahmen { justify-self: start; margin-left: 0; }
+    .aktionszeile .aktionsrahmen.leer { display: flex; }
   }
 
   @media (max-width: 720px) {
-    .kopf { --zeile: 40px; padding: 8px 16px 0; }
+    .kopf { --zeile: 44px; padding: 8px 16px 0; }
     .kopf:not(:has(:global(.reiter))) { padding-bottom: 8px; }
     h1 { font-size: 20px; }
     /* Nebeninfo in eigener Zeile, immer gleich hoch (auch leer) */
@@ -95,6 +120,18 @@
     .info { font-size: var(--leo-text-s); line-height: 18px; margin-left: 0; }
     /* Hauptknopf zuerst, damit er ohne Wischen zu sehen ist */
     .aktionen > :global(.knopf.haupt) { order: -1; }
+    /* Nur Hauptknopf (und was `bleibt` trägt, z. B. ein Umschalter) + „⋯“, der Rest klappt als Liste auf */
+    .aktionen { overflow: visible; mask-image: none !important; -webkit-mask-image: none !important; }
+    .aktionen:not(.offen) > :global(:not(.haupt):not(.bleibt)) { display: none; }
+    .aktionen.offen {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; flex-direction: column; align-items: stretch; gap: 6px;
+      min-width: 220px; max-width: calc(100vw - 32px); padding: 10px; background: var(--leo-karte); border: 1px solid var(--leo-linie);
+      border-radius: var(--leo-r-l); box-shadow: var(--leo-schatten-pop);
+    }
+    .aktionen.offen > :global(*) { justify-content: flex-start; min-height: 44px; white-space: normal; }
+    .aktionszeile .aktionen.offen { left: 0; right: auto; }
+    .menueknopf { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-tinte); font-size: 20px; font-weight: 700; line-height: 1; }
+    .menueknopf.an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
     .aktionszeile .titelzeile { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: var(--zeile) 18px 50px; grid-template-areas: 'zurueck titel' 'info info' 'aktionen aktionen'; }
   }
 </style>

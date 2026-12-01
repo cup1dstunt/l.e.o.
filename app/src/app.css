@@ -76,3 +76,14 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .trend.besser { color: var(--leo-akzent); }
 .trend.schlechter { color: var(--leo-warnung); }
 .trend.gleich { color: var(--leo-leise); }
+
+/* Tippziele (DESIGN.md 4, UI-Runde 01.12.): auf Touch-Geräten mindestens 44 px. Am PC mit Maus bleibt alles kompakt. */
+@media (pointer: coarse) {
+  .knopf, .pille, .chip { min-height: var(--leo-ziel-touch); }
+  .feld input, .feld select, input.eingabe { min-height: var(--leo-ziel-touch); }
+  .tipp { min-height: var(--leo-ziel-touch); display: inline-flex; align-items: center; }
+}
+/* Nur am Handy (untere Leiste) sichtbar, z. B. Sperren im Kopf, weil es dort in der Navigation fehlt */
+@media (min-width: 720px) { .nur-handy { display: none !important; } }
+/* Tastenhinweise wie „Strg K“ nur mit Maus und Tastatur */
+@media (pointer: coarse) { .taste { display: none !important; } }

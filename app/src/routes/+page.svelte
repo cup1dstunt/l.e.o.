@@ -174,8 +174,8 @@
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
   <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Woche</a>
-  <button class="pille" onclick={() => (sitzung.suche = true)}>Suchen <b>Strg K</b></button>
-  <button class="pille" onclick={abmelden}>{abmeldeText()}</button>
+  <!-- Suche und Sperren stehen in der Navigation (UI-Runde 01.12.). Am Handy fehlt dort Sperren, daher nur dort hier oben. -->
+  <button class="pille nur-handy" onclick={abmelden}>{abmeldeText()}</button>
   {/snippet}
 </Seitenkopf>
 
@@ -239,7 +239,7 @@
           {@const mk = faelligeMerker(k, hauptDatum)}
           {#if v?.stand || v?.hausaufgabe || mk.length}
             <div class="uebergang">
-              <span class="klein leise">Wo ihr stehengeblieben seid{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
+              <span class="klein leise">Wo wir stehengeblieben sind{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
               {#if v?.stand}<p>{v.stand}</p>{/if}
               {#if v?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe:</span> {v.hausaufgabe}</p>{/if}
               {#if mk.length}<p class="klein"><span class="leise">Nicht vergessen:</span> {mk.map((m) => m.text).join(' · ')}</p>{/if}
@@ -262,9 +262,9 @@
         <div class="knoepfe">
           {#if an('stunde')}
             <a class="knopf haupt" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Stunde öffnen</a>
-            <a class="knopf" href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&mitarbeit=1">{an('muendlich') ? 'Mündlich/Anwesenheit' : 'Anwesenheit'}</a>
+            <a class="knopf" href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&mitarbeit=1">{an('muendlich') ? 'Mündlich und Anwesenheit' : 'Anwesenheit'}</a>
           {/if}
-          <a class="knopf" class:haupt={!an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
+          <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
           <a class="knopf leise" href="/kurs/{k.id}">Noten</a>
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
@@ -296,14 +296,14 @@
 
     {#if nachtrag.length}
     <section class="karte stand">
-      <h2>Wo seid ihr stehengeblieben?</h2>
+      <h2>Wo sind wir stehengeblieben?</h2>
       <p class="klein leise">Diese Stunden sind vorbei und haben noch keinen Stand für das nächste Mal.</p>
       <ul class="liste">
         {#each nachtrag as n (n.kursId)}
           {@const k = kurs(n.kursId)}
           {@const vs = vorschlaege(themaHeute(n.kursId))}
           <li class="nachtrag">
-            <div class="zeile wrap"><b>{k.klasse} {k.fach}</b><span class="klein leise zahl">{n.beginn} bis {n.ende}</span></div>
+            <div class="zeile wrap"><b>{k.klasse} {k.fach}</b><span class="klein leise zahl">{n.anzahl > 1 ? `${n.anzahl} Stunden, ${n.beginn} bis ${n.ende}` : `${n.beginn} bis ${n.ende}`}</span></div>
             {#if vs.length}<div class="zeile wrap">
               {#each vs as v}<button class="chip" onclick={() => nachtragVorschlag(n.kursId, v)} title={v.offen ? 'Text ergänzen' : `Speichert „${v.wert}“`}>{v.text}</button>{/each}
             </div>{/if}
@@ -317,6 +317,7 @@
     </section>
     {/if}
 
+    {#if heuteMitarbeit || heuteFehlt || heuteZuSpaet}
     <section class="karte">
       <h2>Heute erfasst</h2>
       <div class="zahlen">
@@ -325,6 +326,7 @@
         <div><b class="zahl">{heuteZuSpaet}</b><span class="klein leise">verspätet</span></div>
       </div>
     </section>
+    {/if}
 
     {#if woche}
     <section class="karte">
@@ -353,13 +355,15 @@
     </section>
     {/if}
 
+    <!-- Leere Karten zeigt Heute nicht (UI-Runde 01.12.): „Offen“ erscheint nur, wenn etwas offen ist -->
+    {#if offen.length}
     <section class="karte">
       <h2>Offen</h2>
-      {#if offen.length === 0}<p class="leise">Nichts offen.</p>{/if}
       <ul class="liste">
         {#each offen as o}<li><a href={o.href}>{o.text}</a></li>{/each}
       </ul>
     </section>
+    {/if}
 
     <section class="karte">
       <h2>Frühwarnung</h2>
@@ -410,7 +414,7 @@
   .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; }
   .mini-balken span { display: block; height: 100%; background: var(--leo-auf-akzent); }
   .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .zahlen div, .zahlen a { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+  .zahlen div, .zahlen a { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; overflow-wrap: anywhere; }
   .titelzeile { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
   .titelzeile .klein { color: var(--leo-akzent); }
   .zahlen b { font-size: 26px; font-weight: 750; }

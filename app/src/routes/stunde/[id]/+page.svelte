@@ -374,7 +374,7 @@
     {#snippet rechts()}
       {#if erfassbar(slot)}
       {#if sitzplanAn}
-      <div class="umschalter" role="group" aria-label="Ansicht">
+      <div class="umschalter bleibt" role="group" aria-label="Ansicht">
         <button aria-pressed={d.einstellungen.liveAnsicht === 'liste'} onclick={() => { d.einstellungen.liveAnsicht = 'liste'; speichern(); }}>Alphabet</button>
         <button aria-pressed={d.einstellungen.liveAnsicht === 'sitzplan'} onclick={() => { d.einstellungen.liveAnsicht = 'sitzplan'; speichern(); }}>Sitzplan</button>
       </div>
@@ -444,13 +444,13 @@
         <div class="abraster">
           {#if standAn}
             <div class="feld">
-              <span>Wo seid ihr stehengeblieben?</span>
+              <span>Wo sind wir stehengeblieben?</span>
               {#if standVorschlaege.length}
                 <div class="vorschlag" role="group" aria-label="Stand antippen">
                   {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v, abschlussFeld)}>{v.text}</button>{/each}
                 </div>
               {/if}
-              <textarea rows="2" bind:this={abschlussFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen" aria-label="Wo seid ihr stehengeblieben?"></textarea>
+              <textarea rows="2" bind:this={abschlussFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen" aria-label="Wo sind wir stehengeblieben?"></textarea>
             </div>
           {/if}
           {#if lernstoff}
@@ -652,7 +652,7 @@
                 {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v)}>{v.text}</button>{/each}
               </div>
             {/if}
-            <label class="feld"><span>Wo seid ihr stehengeblieben? (nur für dich)</span><textarea rows="2" bind:this={standFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen"></textarea></label>
+            <label class="feld"><span>Wo sind wir stehengeblieben? (nur für dich)</span><textarea rows="2" bind:this={standFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen"></textarea></label>
             <span class="klein leise">Wird beim Tippen gespeichert. Die nächste Stunde {kurs.klasse} {kurs.fach} beginnt damit.</span>
             {#if block?.reihe}
               <button class="pille" aria-pressed={mehrBlock} onclick={blockMehr} title="Die Reihe braucht länger: alle folgenden Blöcke rücken einen weiter">{mehrBlock ? `✓ ${block.reihe.titel} +1 Block` : `${block.reihe.titel} braucht 1 Block mehr`}</button>
