@@ -21,6 +21,7 @@
   import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
   import { kurznameIn } from '$lib/hilfen';
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
+  import { standHinweis } from '$lib/untisauto';
 
   const d = app.d!;
   let jetzt = $state(new Date());
@@ -186,6 +187,9 @@
       <div class="zeile"><a class="knopf haupt" href="/mehr/webuntis">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
     </section>
   {/if}
+  {#if plan.heute.length && standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
+    <p class="standhinweis klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
+  {/if}
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
       {#each plan.heute as s}
@@ -201,8 +205,8 @@
           </svelte:element>
         {:else}
           {@const k = kurs(s.kursId)}
-          <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
-            <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}</span>
+          <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.abgegeben ? 'Eine andere Lehrkraft übernimmt die Stunde (laut WebUntis)' : s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
+            <span class="zahl klein">{s.beginn}{s.abgegeben ? ' · frei, vertreten' : s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}</span>
             <b>{k.klasse} {k.fach}</b>{#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
             {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
           </a>
@@ -223,7 +227,7 @@
         {#if haupt.zusammen || haupt.vertretung}<p class="klein leise">{haupt.vertretung ? 'Vertretung' : ''}{haupt.vertretung && haupt.zusammen ? ' · ' : ''}{haupt.zusammen ? `zusammen: ${haupt.zusammen}` : ''}</p>{/if}
         {#if plan.ausfallJetzt && !plan.laeuft}
           {@const a = kurs(plan.ausfallJetzt.kursId)}
-          <p class="ausfallhinweis klein">{a.klasse} {a.fach} ({plan.ausfallJetzt.beginn} bis {plan.ausfallJetzt.ende}) fällt laut WebUntis aus.</p>
+          <p class="ausfallhinweis klein">{a.klasse} {a.fach} ({plan.ausfallJetzt.beginn} bis {plan.ausfallJetzt.ende}) {plan.ausfallJetzt.abgegeben ? 'übernimmt laut WebUntis eine andere Lehrkraft, du hast frei.' : 'fällt laut WebUntis aus.'}</p>
         {/if}
         {#if plan.laeuft}
           <Zeitbalken beginn={haupt.beginn} ende={haupt.ende} jetzt={plan.min} />
@@ -401,6 +405,7 @@
   .stunde.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
   .stunde.vertretung { border-style: dashed; cursor: default; }
   .stunde.ausfall b { text-decoration: line-through; }
+  .standhinweis { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); color: var(--leo-leise); }
   .ausfallhinweis { margin: 0; padding: 8px 12px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); color: var(--leo-leise); }
   .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; }
   .mini-balken span { display: block; height: 100%; background: var(--leo-auf-akzent); }

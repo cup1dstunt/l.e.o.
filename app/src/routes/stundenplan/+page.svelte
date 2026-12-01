@@ -147,7 +147,7 @@
                       <b>{k.klasse}</b><span>{k.fach}</span>
                       <span class="klein leise">{s.beginn}–{s.ende}{(s.raum || k.raum) ? ` · ${s.raum || k.raum}` : ''}</span>
                       {#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
-                      {#if s.zustand === 'ausfall'}<span class="klein hinweis">Ausfall</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
+                      {#if s.zustand === 'ausfall'}<span class="klein hinweis">{s.abgegeben ? 'frei, vertreten' : 'Ausfall'}</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
                     </a>
                   {:else}
                     {@const eigene = s.eigeneKlassen?.[0]}
@@ -192,7 +192,7 @@
           <svelte:element this={eigene ? 'a' : 'div'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
             <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
             <span class="mitte"><b>{s.titel}</b><br /><span class="klein leise">{s.raum ? `Raum ${s.raum} · ` : ''}{eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
-              {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}</span>
+              {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">{s.abgegeben ? 'frei, vertreten laut WebUntis' : 'Ausfall laut WebUntis'}</span>{/if}</span>
             <span class="klein leise">{eigene ? 'Sitzplan ›' : ''}</span>
           </svelte:element>
         {:else}
@@ -202,7 +202,7 @@
           <span class="mitte">
             <b>{k.klasse}</b> {k.fach}{#if s.zusammen} <span class="klein">· zusammen: {s.zusammen}</span>{/if}<br />
             <span class="klein leise">{(s.raum || k.raum) ? `Raum ${s.raum || k.raum} · ` : ''}Schüler ({k.schueler.length}){s.vertretung ? ' · Vertretung' : ''}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
-            {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">Ausfall laut WebUntis</span>{/if}
+            {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">{s.abgegeben ? 'frei, vertreten laut WebUntis' : 'Ausfall laut WebUntis'}</span>{/if}
           </span>
           <span class="klein leise">{s.zustand === 'ausfall' ? '' : 'öffnen ›'}</span>
         </a>

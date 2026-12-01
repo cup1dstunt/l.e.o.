@@ -88,3 +88,20 @@ export function meldung(v: Vorher, e: Ergebnis, nachher?: Fehlzeit[]): string {
   if (!teile.length) return '';
   return `WebUntis: ${teile.join(', ')}${e.offen ? ` (${e.offen} offen)` : ''}`;
 }
+
+/**
+ * Hinweis auf „Heute“, wenn der Stundenplan nicht frisch aus WebUntis kommt (Bug 1.12.2026): Ohne gemerkten Schlüssel
+ * auf diesem Gerät läuft kein automatischer Abgleich, und Heute zeigte still einen Stand von vor Tagen.
+ * Leer, wenn der Stand höchstens `maxStunden` alt ist oder es keinen gibt.
+ */
+export function standHinweis(abgerufen: string | undefined, jetzt = new Date(), maxStunden = 3): string {
+  if (!abgerufen) return '';
+  const t = new Date(abgerufen);
+  if (Number.isNaN(t.getTime()) || jetzt.getTime() - t.getTime() <= maxStunden * 3600_000) return '';
+  const zeit = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  const gestern = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 1);
+  const tag = t.toDateString() === jetzt.toDateString() ? 'heute'
+    : t.toDateString() === gestern.toDateString() ? 'gestern'
+    : `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][t.getDay()]} ${t.getDate()}.${t.getMonth() + 1}.`;
+  return `Stundenplan-Stand aus WebUntis: ${tag}, ${zeit} Uhr. Änderungen seitdem fehlen.`;
+}
