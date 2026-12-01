@@ -522,6 +522,8 @@ export interface Einstellungen {
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
   formate?: Format[]; // wiederkehrende Formate je Fach (E169), legt jede Lehrkraft selbst an
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
+  ersteSchritteWeg?: boolean; // Karte „Erste Schritte“ auf Heute ausgeblendet (UI-Runde 01.12.)
+  sicherungsdatei?: string; // wann zuletzt eine Sicherungsdatei heruntergeladen wurde (ISO), für „Erste Schritte“
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)
   kalender?: KalenderAbgleich; // Abgleich mit IServ und WebUntis (K3, K10, V17)

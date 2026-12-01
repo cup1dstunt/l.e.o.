@@ -49,7 +49,7 @@
   $effect(() => {
     const el = leiste;
     if (!el) return;
-    const zaehlen = () => (neben = Array.from(el.children).filter((k) => !k.classList.contains('haupt') && !k.classList.contains('bleibt')).length);
+    const zaehlen = () => (neben = Array.from(el.children).filter((k) => !k.classList.contains('haupt') && !k.classList.contains('bleibt') && !k.classList.contains('umschalter')).length);
     zaehlen();
     const mo = new MutationObserver(zaehlen);
     mo.observe(el, { childList: true, subtree: false, attributes: true, attributeFilter: ['class'] });
@@ -122,7 +122,7 @@
     .aktionen > :global(.knopf.haupt) { order: -1; }
     /* Nur Hauptknopf (und was `bleibt` trägt, z. B. ein Umschalter) + „⋯“, der Rest klappt als Liste auf */
     .aktionen { overflow: visible; mask-image: none !important; -webkit-mask-image: none !important; }
-    .aktionen:not(.offen) > :global(:not(.haupt):not(.bleibt)) { display: none; }
+    .aktionen:not(.offen) > :global(:not(.haupt):not(.bleibt):not(.umschalter)) { display: none; }
     .aktionen.offen {
       position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; flex-direction: column; align-items: stretch; gap: 6px;
       min-width: 220px; max-width: calc(100vw - 32px); padding: 10px; background: var(--leo-karte); border: 1px solid var(--leo-linie);

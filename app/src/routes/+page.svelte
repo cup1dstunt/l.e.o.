@@ -24,6 +24,22 @@
   import { standHinweis } from '$lib/untisauto';
 
   const d = app.d!;
+  // Erste Schritte (UI-Runde 01.12.): kleine Karte für neue Kolleginnen und Kollegen, hakt sich selbst ab und verschwindet.
+  const echteKurse = $derived(d.kurse.filter((k) => !k.archiviert && !istTestKurs(k)));
+  let alsApp = $state(false);
+  onMount(() => { try { alsApp = matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true; } catch { /* alt */ } });
+  const schritte = $derived([
+    { text: 'Klassen holen', hilfe: 'aus WebUntis oder einer Datei (UPZ, Excel, iDoceo)', fertig: echteKurse.length > 0, href: '/mehr/webuntis' },
+    { text: 'Erste Leistung eintragen', hilfe: 'eine Spalte im Notenbuch anlegen', fertig: echteKurse.some((k) => k.leistungen.length > 0), href: echteKurse[0] ? `/kurs/${echteKurse[0].id}?neu=1` : '/klassen' },
+    { text: 'Sicherungsdatei ablegen', hilfe: 'einmal herunterladen, z. B. in die IServ-Dateien', fertig: !!d.einstellungen.sicherungsdatei, href: '/mehr#sicherung' },
+    { text: 'L.E.O. als App aufs Gerät holen', hilfe: 'iPad/iPhone: Teilen › Zum Home-Bildschirm. PC: Installieren in der Adresszeile', fertig: alsApp, href: '/mehr#ueber' }
+  ]);
+  const ersteSchritteZeigen = $derived(!d.einstellungen.ersteSchritteWeg && schritte.some((s) => !s.fertig));
+  function ersteSchritteWeg() {
+    d.einstellungen.ersteSchritteWeg = true;
+    speichern();
+    zeige('Erste Schritte ausgeblendet', () => { d.einstellungen.ersteSchritteWeg = false; speichern(); });
+  }
   let jetzt = $state(new Date());
   onMount(() => {
     const t = setInterval(() => (jetzt = new Date()), 30_000);
@@ -180,7 +196,19 @@
 </Seitenkopf>
 
 <div class="seite">
-  {#if !d.kurse.length}
+  {#if ersteSchritteZeigen}
+    <section class="karte erste" aria-label="Erste Schritte">
+      <div class="zeile"><h2 class="raum">Erste Schritte</h2><span class="klein leise zahl">{schritte.filter((s) => s.fertig).length} von {schritte.length}</span><button class="weg" onclick={ersteSchritteWeg} aria-label="Erste Schritte ausblenden" title="Ausblenden">×</button></div>
+      <ol class="schritte">
+        {#each schritte as s (s.text)}
+          <li class:fertig={s.fertig}>
+            <span class="haken" aria-hidden="true">{s.fertig ? '✓' : ''}</span>
+            {#if s.fertig}<span><b>{s.text}</b></span>{:else}<a href={s.href}><b>{s.text}</b><span class="klein leise">{s.hilfe}</span></a>{/if}
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {:else if !d.kurse.length}
     <section class="karte leer">
       <h2>Noch keine Klassen</h2>
       <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
@@ -398,6 +426,14 @@
 </div>
 
 <style>
+  .erste { margin-bottom: 16px; }
+  .schritte { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  .schritte li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); }
+  .schritte li.fertig { background: var(--leo-flaeche-leise); color: var(--leo-leise); }
+  .schritte a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--leo-tinte); }
+  .haken { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--leo-linie); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .fertig .haken { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  @media (max-width: 720px) { .schritte { grid-template-columns: 1fr 1fr; } .schritte a .klein { display: none; } .schritte li { padding: 8px 10px; } }
   .leer { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
   .leer p { margin: 0; }
   .seite { padding: 20px 32px 40px; max-width: 1500px; }

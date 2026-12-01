@@ -236,6 +236,16 @@
   const vorher = $derived(standAn ? letzteStunde(kurs, heute) : undefined);
   const davor = $derived(vorher && tageZwischen(vorher.datum, heute) >= LANGE_PAUSE ? verlauf(kurs, ablageAn ? d.material : [], vorher.datum, 4).slice(1) : []);
   let davorZeigen = $state(false);
+  // Stand-Karte einklappbar (UI-Runde 01.12.): einmal gelesen, dann nur noch eine Zeile. Gilt je Klasse und Tag auf diesem Gerät.
+  const standZuSchluessel = $derived(`leo-stand-zu-${kurs.id}-${heute}`);
+  let standZu = $state(false);
+  $effect(() => { try { standZu = localStorage.getItem(standZuSchluessel) === '1'; } catch { standZu = false; } });
+  function standKlappen() {
+    standZu = !standZu;
+    try { if (standZu) localStorage.setItem(standZuSchluessel, '1'); else localStorage.removeItem(standZuSchluessel); } catch { /* privat */ }
+  }
+  // Am Handy und iPad stehen Zufall und Gruppen unter der Klasse: ein Knopf unten springt hin
+  let werkzeugEl = $state<HTMLElement>();
   const merkerJetzt = $derived(standAn ? faelligeMerker(kurs, heute) : []);
   const merkerNeu = $derived((kurs?.merker ?? []).filter((m) => m.seit >= heute));
   let standText = $state('');
@@ -473,9 +483,10 @@
       </section>
     {/if}
     {#if standAn && (vorher || merkerJetzt.length)}
-      <div class="stehen">
+      <div class="stehen" class:zu={standZu}>
         <div class="zeile wrap stehkopf">
           <b>Wo wir stehengeblieben sind</b>
+          <button class="klapp" aria-expanded={!standZu} onclick={standKlappen}>{standZu ? 'aufklappen' : 'einklappen'}</button>
           {#if vorher}<span class="leise klein">{datumWt(vorher.standDatum)} · {seitText(vorher.standDatum, heute)}</span>{/if}
           {#if davor.length}<button class="pille klein" aria-pressed={davorZeigen} onclick={() => (davorZeigen = !davorZeigen)}>{davorZeigen ? 'davor ausblenden' : `Lange Pause · ${davor.length === 1 ? 'die Stunde' : `${davor.length} Stunden`} davor`}</button>{/if}
         </div>
@@ -625,6 +636,7 @@
 
       {#if !nurMitarbeit}
         <aside>
+          <span class="anker-werkzeug" bind:this={werkzeugEl}></span>
           {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} />{/if}
           {#if interaktivAn && lernstoff}
             <MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => (tafel = 'methode')} />
@@ -748,6 +760,9 @@
       </div>
     </div>
   {/if}
+  {#if zufallAn && !nurMitarbeit && !tafel}
+    <button class="knopf zum-werkzeug" onclick={() => werkzeugEl?.scrollIntoView({ behavior: 'smooth' })}>Zufall und Gruppen ↓</button>
+  {/if}
 {/if}
 
 <style>
@@ -806,10 +821,19 @@
   .zeitfeld { font-size: 20px; }
   .klein-dlg { width: min(440px, 100%); }
   .wrap { flex-wrap: wrap; }
-  .stehen { background: var(--leo-stern-hell); border: 1px solid #ecd28a; border-radius: var(--leo-r-l); padding: 12px 18px; }
+  .stehen { background: var(--leo-stern-hell); border: 1px solid color-mix(in srgb, var(--leo-stern) 40%, var(--leo-stern-hell)); border-radius: var(--leo-r-l); padding: 12px 18px; }
   .stehen p { margin: 4px 0 0; font-size: 15px; }
   .zuletzt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
   .stehkopf { gap: 10px; }
+  .klapp { order: 9; margin-left: auto; background: none; border: 0; color: var(--leo-akzent); font: inherit; font-size: var(--leo-text-s); font-weight: 600; padding: 6px 4px; min-height: 32px; cursor: pointer; }
+  /* Eingeklappt: nur Kopf und eine Zeile Stand */
+  .stehen.zu > :not(.stehkopf):not(.standtext) { display: none; }
+  .stehen.zu .standtext { margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zum-werkzeug { display: none; }
+  @media (max-width: 1000px) {
+    .zum-werkzeug { display: inline-flex; position: fixed; right: 16px; bottom: calc(16px + var(--unten, 0px) + env(safe-area-inset-bottom)); z-index: 25; box-shadow: var(--leo-schatten-pop); }
+    .anker-werkzeug { display: block; scroll-margin-top: 120px; }
+  }
   .merkzeile input { min-width: 0; }
   .standtext { font-weight: 600; }
   .merker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }

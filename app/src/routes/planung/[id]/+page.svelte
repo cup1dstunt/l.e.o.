@@ -428,7 +428,7 @@
     .seite { padding: 12px; }
     .plan li, .plan.alt li { grid-template-columns: 1fr; }
     .kennzahlen { grid-template-columns: repeat(3, 1fr); }
-    .reihen li { grid-template-columns: 10px 1fr auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
+    .reihen li { grid-template-columns: 10px minmax(0, 1fr) auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
     .reihen li .farbe { grid-row: 1 / span 4; height: 100%; }
     .mischung { grid-column: 2 / 4; }
     .reihen li input { grid-column: 2 / 4; }
