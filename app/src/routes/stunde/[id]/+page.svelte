@@ -27,6 +27,10 @@
   import type { Merker } from '$lib/typen';
   import { radar, stilleText, haVon, haWeiter, haZaehler, haText, HA_SCHWELLE } from '$lib/unterricht';
   import { halbjahrRaum } from '$lib/hilfen';
+  import { einzelDazu, einzelVon, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
+  import { SKALA } from '$lib/rechnen';
+  import { rundenStand, neuerStand } from '$lib/zufall';
+  import type { Sitzplan } from '$lib/typen';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -128,13 +132,66 @@
   const sitzLage = $derived(rasterLage(sp, { min: 46 }));
   const zufallAn = $derived(istAn(d.einstellungen, 'zufall'));
   const interaktivAn = $derived(istAn(d.einstellungen, 'interaktiv')); // Methodenhelfer und Exit-Ticket (P15, E167)
-  const ansicht = $derived(sitzplanAn ? d.einstellungen.liveAnsicht : 'liste');
+  // Sitzplan ist Standard (E175). Am Handy passt der Sitzplan nicht gut: dort Liste als Standard, eigene Wahl je Gerätegröße.
+  let breite = $state(1280);
+  const handy = $derived(breite < 720);
+  const gewaehlteAnsicht = $derived(handy ? (d.einstellungen.liveAnsichtHandy ?? 'liste') : d.einstellungen.liveAnsicht);
+  const ansicht = $derived(sitzplanAn ? gewaehlteAnsicht : 'liste');
+  function ansichtWaehlen(a: 'liste' | 'sitzplan') {
+    if (handy) d.einstellungen.liveAnsichtHandy = a; else d.einstellungen.liveAnsicht = a;
+    speichern();
+  }
   let sitzModus = $state<'anwesenheit' | 'mitarbeit' | 'hausaufgaben'>(page.url.searchParams.has('ha') && istAn(app.d?.einstellungen, 'hausaufgaben') ? 'hausaufgaben' : page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich') ? 'mitarbeit' : 'anwesenheit');
+  // Im Sitzplan öffnet Antippen die Schülerkarte (Anwesenheit, Smileys, Leistung, E175). Nur die Hausaufgabenkontrolle
+  // tippt direkt; „Platz tauschen“ wartet auf den Zielplatz.
   function platzKlick(s: Schueler) {
-    if (sitzModus === 'anwesenheit') anwesenheitKlick(s);
-    else if (sitzModus === 'hausaufgaben') haTippen(s);
+    if (umsetzen) { umsetzenNach(sitzVon(s.id)); return; }
+    if (sitzModus === 'hausaufgaben') haTippen(s);
     else oeffnen(s);
   }
+
+  // ---- Sitzordnung nur für heute (E175): Tische bleiben, Schüler sitzen in dieser Stunde woanders ----
+  const raumSchluessel = (p: Sitzplan) => p.raum ?? '';
+  const heuteGilt = $derived(kurs.sitzHeute && kurs.sitzHeute.datum === heute && kurs.sitzHeute.raum === raumSchluessel(sp) ? kurs.sitzHeute : undefined);
+  /** Belegung dieser Stunde: Plan, darüber die Änderungen von heute. Wer fehlt, sitzt nicht (Platz wird frei). */
+  const belegungHeute = $derived.by(() => {
+    const b: Record<number, string> = {};
+    const platzVon = new Map<string, number>();
+    for (const [i, sid] of Object.entries(sp.belegung)) if (sid) platzVon.set(sid, Number(i));
+    if (heuteGilt) for (const [sid, i] of Object.entries(heuteGilt.platz)) platzVon.set(sid, i);
+    for (const [sid, i] of platzVon) if (!fehlt(sid) && liste.some((x) => x.id === sid) && b[i] === undefined) b[i] = sid;
+    return b;
+  });
+  const sitzVon = (sid: string) => { for (const [i, x] of Object.entries(belegungHeute)) if (x === sid) return Number(i); return -1; };
+  const verschoben = (sid: string) => !!heuteGilt && heuteGilt.platz[sid] !== undefined && Object.entries(sp.belegung).find(([, x]) => x === sid)?.[0] !== String(heuteGilt.platz[sid]);
+  let umsetzen = $state<Schueler | null>(null);
+  /** Schüler auf einen Tisch setzen, nur für heute. Sitzt dort jemand, tauschen beide. */
+  function setzenHeute(sid: string, ziel: number) {
+    const von = sitzVon(sid);
+    if (von === ziel) return;
+    const alt = kurs.sitzHeute ? JSON.parse(JSON.stringify(kurs.sitzHeute)) : undefined;
+    if (!heuteGilt) kurs.sitzHeute = { datum: heute, raum: raumSchluessel(sp), platz: {} };
+    const p = kurs.sitzHeute!.platz;
+    const dort = belegungHeute[ziel];
+    p[sid] = ziel;
+    if (dort && von >= 0) p[dort] = von;
+    speichern();
+    const s = liste.find((x) => x.id === sid);
+    zeige(`${s ? kurzname(s) : ''} sitzt heute ${dort ? 'getauscht' : 'woanders'}`, () => { kurs.sitzHeute = alt; speichern(); });
+  }
+  function umsetzenNach(ziel: number) {
+    if (!umsetzen || ziel < 0) { umsetzen = null; return; }
+    setzenHeute(umsetzen.id, ziel);
+    umsetzen = null;
+  }
+  function sitzordnungZurueck() {
+    const alt = kurs.sitzHeute;
+    kurs.sitzHeute = undefined;
+    speichern();
+    zeige('Sitzordnung wie im Plan', () => { kurs.sitzHeute = alt; speichern(); });
+  }
+  let ziehtId = $state<string | null>(null); // Ziehen mit der Maus (PC); am Tablet „Platz tauschen“ in der Schülerkarte
+  const nichtImRaum = $derived(liste.filter((s) => fehlt(s.id)));
   function verspaetungSpeichern() {
     if (!verspaetung) return;
     const { s, zeit } = verspaetung;
@@ -167,8 +224,28 @@
       else if (e.stufe !== stufe) { e.stufe = stufe; speichern(); }
     }
     fenster = { s };
+    leistungAuf = false;
   }
   const fensterEintrag = $derived(fenster ? letzter(fenster.s.id) : undefined);
+  // Leistung eintragen (E175): landet in der Sammelspalte „Einzelleistungen“, keine neue Spalte je Eintrag
+  let leistungAuf = $state(false);
+  let leistungArt = $state(EINZEL_ARTEN[0]);
+  let leistungEigene = $state('');
+  const skala = $derived(SKALA[kurs.profil]);
+  const fensterEinzel = $derived(fenster ? einzelVon(kurs, fenster.s.id) : []);
+  function leistungSetzen(wert: number) {
+    if (!fenster) return;
+    const s = fenster.s;
+    const art = leistungArt === 'eigene' ? leistungEigene.trim() || 'Einzelleistung' : leistungArt;
+    const zurueck = einzelDazu(kurs, s.id, { id: neueId(), datum: heute, art, wert }, neueId());
+    speichern();
+    zeige(`${kurzname(s)}: ${art} ${wert} · im Notenbuch unter Einzelleistungen`, () => { zurueck(); speichern(); });
+  }
+  function leistungWeg(id: string) {
+    if (!fenster) return;
+    einzelWeg(kurs, fenster.s.id, id);
+    speichern();
+  }
   function fensterStufe(stufe: Stufe) {
     if (!fenster) return;
     const e = fensterEintrag;
@@ -245,8 +322,6 @@
     standZu = !standZu;
     try { if (standZu) localStorage.setItem(standZuSchluessel, '1'); else localStorage.removeItem(standZuSchluessel); } catch { /* privat */ }
   }
-  // Am Handy und iPad stehen Zufall und Gruppen unter der Klasse: ein Knopf unten springt hin
-  let werkzeugEl = $state<HTMLElement>();
   const merkerJetzt = $derived(standAn ? faelligeMerker(kurs, heute) : []);
   const merkerNeu = $derived((kurs?.merker ?? []).filter((m) => m.seit >= heute));
   let standText = $state('');
@@ -320,7 +395,7 @@
 
   // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
   // ?tafel=1 (Navigation „Tafel“ bei laufender Stunde, E171): gleich mit der Tafel-Ansicht öffnen
-  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen'>(page.url.searchParams.has('tafel'));
+  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen' | 'timer'>(page.url.searchParams.has('tafel'));
   // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
   // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
   const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
@@ -376,9 +451,61 @@
   let nurOhne = $state(false);
   const werkzeugeDa = $derived(zufallAn && !nurMitarbeit); // sonst zeigt die Seite die Tafel-Ansicht selbst
 
+  // ---- Werkzeuge als Kacheln (E175) ----
+  // Full HD: Spalte rechts; iPad und Handy: Band unter der Klasse. Ein Werkzeug öffnet schwebend über der Seite,
+  // Antippen daneben schließt es. Die Werkzeuge bleiben im Hintergrund geladen (Zufall, Mitmachen laufen weiter).
+  type WerkzeugId = 'zufall' | 'gruppen' | 'timer' | 'mitmachen' | 'methode' | 'tafel' | 'exit' | 'naechste' | 'material' | 'lernstoff';
+  let werkzeug = $state<WerkzeugId | null>(null);
+  const kurzVor = $derived(erfassbar(slot) && (slot.art === 'live' || slot.art === 'test') && minuten(slot.ende) - minJetzt <= 10 && minuten(slot.ende) > minJetzt);
+  const zufallStand = $derived(rundenStand(kurs.zufall ?? neuerStand(true), anwesend.map((s) => s.id)));
+  const werkzeugGruppen = $derived.by(() => {
+    const k = (id: WerkzeugId, name: string, status: string, laeuft = false) => ({ id, name, status, laeuft });
+    const jetzt = [
+      ...(zufallAn ? [k('zufall', 'Zufall', zufallName ? kurzname(zufallName) : `${zufallStand.dran} von ${zufallStand.von} dran`, !!zufallName), k('gruppen', 'Gruppen', kurs.gruppenAktiv ? 'im Sitzplan' : 'bilden', !!kurs.gruppenAktiv)] : []),
+      k('timer', 'Timer', 'an der Tafel'),
+      ...(interaktivAn && lernstoff ? [k('mitmachen', 'Mitmachen', 'Umfrage, Wortwolke …'), k('methode', 'Methode', 'Puzzle, Placemat …')] : []),
+      k('tafel', 'Tafel', 'Ansicht für die Klasse')
+    ];
+    const schluss = [
+      ...(interaktivAn && lernstoff ? [k('exit', 'Exit-Ticket', 'anonym, per QR-Code')] : []),
+      ...(standAn ? [k('naechste', 'Nächste Stunde', standText.trim() ? 'Stand eingetragen' : 'Stand, Merker')] : [])
+    ];
+    const bereit = [
+      ...(ablageAn ? [k('material', 'Material', material.length ? `${material.length} bereit` : 'nichts bereit')] : []),
+      ...(lernstoff ? [k('lernstoff', 'Lernstoff', lernstoff.text.trim() ? 'eingetragen' : 'Inhalt, Hausaufgabe')] : [])
+    ];
+    return [{ titel: 'Jetzt im Unterricht', liste: jetzt }, { titel: 'Zum Schluss', liste: schluss, schluss: true }, { titel: 'Vorbereitet', liste: bereit }].filter((g) => g.liste.length);
+  });
+  // Symbole der Kacheln (eigene Linien, 24er Raster, Strichstärke wie die Navigation)
+  const ICON: Record<WerkzeugId, string> = {
+    zufall: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/>',
+    gruppen: '<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M11.5 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/>',
+    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M18.5 6.5l1.5-1.5"/>',
+    mitmachen: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 6.5h4M2.5 9a6 6 0 0 0 0 6M21.5 9a6 6 0 0 1 0 6"/>',
+    methode: '<path d="M5 5h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H5v-5a2 2 0 1 1 0-4z"/>',
+    tafel: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4M7 8h6M7 11h9"/>',
+    exit: '<path d="M4 7a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z"/><path d="M9 12h6"/>',
+    naechste: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    material: '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+    lernstoff: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'
+  };
+  const WERKZEUG_TITEL: Record<WerkzeugId, string> = { zufall: 'Zufall', gruppen: 'Gruppen', timer: 'Timer', mitmachen: 'Mitmachen', methode: 'Methode', tafel: 'Tafel', exit: 'Exit-Ticket', naechste: 'Für die nächste Stunde', material: 'Material', lernstoff: 'Lernstoff' };
+  function werkzeugAuf(id: WerkzeugId) {
+    if (id === 'timer') { werkzeug = null; tafel = 'timer'; return; }
+    if (id === 'tafel') { werkzeug = null; tafel = true; return; }
+    werkzeug = werkzeug === id ? null : id;
+  }
+  // Escape schließt Werkzeug, Schülerkarte und Platztausch (Klick daneben ebenso, E175)
+  function taste(ev: KeyboardEvent) {
+    if (ev.key !== 'Escape') return;
+    if (umsetzen) umsetzen = null;
+    else if (werkzeug) werkzeug = null;
+  }
+
 </script>
 
 <svelte:head><title>{kurs?.name} · Stunde</title></svelte:head>
+<svelte:window bind:innerWidth={breite} onkeydown={taste} />
 
 {#if kurs}
   <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
@@ -386,8 +513,8 @@
       {#if erfassbar(slot)}
       {#if sitzplanAn}
       <div class="umschalter bleibt" role="group" aria-label="Ansicht">
-        <button aria-pressed={d.einstellungen.liveAnsicht === 'liste'} onclick={() => { d.einstellungen.liveAnsicht = 'liste'; speichern(); }}>Alphabet</button>
-        <button aria-pressed={d.einstellungen.liveAnsicht === 'sitzplan'} onclick={() => { d.einstellungen.liveAnsicht = 'sitzplan'; speichern(); }}>Sitzplan</button>
+        <button aria-pressed={gewaehlteAnsicht === 'sitzplan'} onclick={() => ansichtWaehlen('sitzplan')}>Sitzplan</button>
+        <button aria-pressed={gewaehlteAnsicht === 'liste'} onclick={() => ansichtWaehlen('liste')}>Alphabet</button>
       </div>
       {/if}
       {#if haAn}<button class="pille" aria-pressed={sitzModus === 'hausaufgaben'} onclick={haUmschalten} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>{/if}
@@ -548,46 +675,59 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if muendlichAn || haAn}
-            <div class="umschalter" role="group" aria-label="Antippen bedeutet">
-              <button aria-pressed={sitzModus === 'anwesenheit'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit</button>
-              {#if muendlichAn}<button aria-pressed={sitzModus === 'mitarbeit'} onclick={() => (sitzModus = 'mitarbeit')}>Mündlich</button>{/if}
-              {#if haAn}<button aria-pressed={sitzModus === 'hausaufgaben'} onclick={() => (sitzModus = 'hausaufgaben')}>HA</button>{/if}
-            </div>
+            {#if nichtImRaum.length}
+              <div class="nir" role="group" aria-label="Nicht im Raum">
+                <span class="klein leise">Nicht im Raum</span>
+                {#each nichtImRaum as s (s.id)}
+                  <button class="nchip" onclick={() => anwesenheitKlick(s)} title="Kommt doch: Ankunft eintragen, dann sitzt {kurzname(s)} wieder am Platz"><s>{vollname(s)}</s> <b>kommt doch</b></button>
+                {/each}
+              </div>
             {/if}
-            <span class="klein leise">{sitzModus === 'anwesenheit' ? 'Antippen: fehlt · nochmal: kommt später' : sitzModus === 'hausaufgaben' ? 'Antippen: ohne HA · nochmal: unvollständig' : 'Antippen: Smiley, Bausteine, Kommentar'}</span>
+            <span class="raum"></span>
+            {#if heuteGilt && Object.keys(heuteGilt.platz).length}<button class="pille umgesetzt" onclick={sitzordnungZurueck} title="Nur heute umgesetzt. Antippen stellt den Plan wieder her.">Sitzordnung heute geändert · zurücksetzen</button>{/if}
           </div>
+          {#if umsetzen}
+            <div class="umsetzleiste"><span>Wohin setzt sich <b>{kurzname(umsetzen)}</b> heute? Platz antippen.</span><button class="pille" onclick={() => (umsetzen = null)}>Abbrechen</button></div>
+          {/if}
+          {#if sitzModus === 'hausaufgaben'}<p class="klein leise">Hausaufgaben: Antippen = ohne HA · nochmal: unvollständig · nochmal: gemacht</p>{/if}
           <div class="wisch"><div class="sitze" class:fenster-links={sp.kanten?.links === 'fenster'} class:fenster-rechts={sp.kanten?.rechts === 'fenster'} class:fenster-hinten={sp.kanten?.hinten === 'fenster'}
             class:tuer-links={sp.kanten?.links === 'tuer'} class:tuer-rechts={sp.kanten?.rechts === 'tuer'} class:tuer-hinten={sp.kanten?.hinten === 'tuer'}
             style:grid-template-columns={sitzLage.spalten} style:grid-template-rows={sitzLage.reihen}>
             {#each sp.tische as tisch, i (i)}
-              {@const sid = sp.belegung[i]}
+              {@const sid = belegungHeute[i]}
               {@const s = sid ? d.schueler.find((x) => x.id === sid) : undefined}
               {@const z = sitzLage.zelle(i)}
               {#if !tisch}<div style:grid-column={z.spalte} style:grid-row={z.reihe}></div>
-              {:else if !s}<div class="platz frei" style:grid-column={z.spalte} style:grid-row={z.reihe}></div>
+              {:else if !s}
+                <button class="platz frei" class:ziel={!!umsetzen || !!ziehtId} style:grid-column={z.spalte} style:grid-row={z.reihe} disabled={!umsetzen && !ziehtId}
+                  onclick={() => umsetzenNach(i)} ondragover={(ev) => ziehtId && ev.preventDefault()} ondrop={(ev) => { ev.preventDefault(); if (ziehtId) setzenHeute(ziehtId, i); ziehtId = null; }}
+                  aria-label="Freier Platz">{umsetzen || ziehtId ? 'hierhin' : ''}</button>
               {:else}
-                {@const f = fehlt(s.id)}
                 {@const v = zuSpaet(s.id)}
                 {@const e = letzter(s.id)}
-                {@const h = sitzModus === 'hausaufgaben' && !f ? ha(s.id) : undefined}
-                <button class="platz" style:grid-column={z.spalte} style:grid-row={z.reihe} class:fehlt={!!f} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} class:ohneha={h === 'fehlt'} class:teilsha={h === 'teils'} onclick={() => platzKlick(s)}
-                  aria-label="{name(s)}: {f ? 'fehlt' : v ? `${v.minuten} min verspätet` : 'da'}{h ? `, ${HA_TEXT[h]}` : ''}{stillVon.has(s.id) ? ', länger nicht dran' : ''}">
+                {@const h = !fehlt(s.id) ? ha(s.id) : undefined}
+                <button class="platz" style:grid-column={z.spalte} style:grid-row={z.reihe} class:spaet={!!v} class:gewaehlt={zufallName?.id === s.id} class:ohneha={h === 'fehlt'} class:teilsha={h === 'teils'}
+                  class:verschoben={verschoben(s.id)} class:ziel={!!umsetzen && umsetzen.id !== s.id} class:quelle={umsetzen?.id === s.id}
+                  draggable={!handy} ondragstart={(ev) => { ziehtId = s.id; ev.dataTransfer?.setData('text/plain', s.id); }} ondragend={() => (ziehtId = null)}
+                  ondragover={(ev) => ziehtId && ziehtId !== s.id && ev.preventDefault()} ondrop={(ev) => { ev.preventDefault(); if (ziehtId) setzenHeute(ziehtId, i); ziehtId = null; }}
+                  onclick={() => platzKlick(s)}
+                  aria-label="{name(s)}{v ? `, ${v.minuten} min verspätet` : ''}{e ? ', heute mündlich bewertet' : ''}{h ? `, ${HA_TEXT[h]}` : ''}{stillVon.has(s.id) ? ', länger nicht dran' : ''}">
                   <span class="pn">{#if gruppeVon.get(s.id)}<b class="gnr">G{gruppeVon.get(s.id)}</b> {/if}{vollname(s)}</span>
                   <span class="pu">
                     {#if stillVon.has(s.id) && sitzModus !== 'hausaufgaben'}<span class="still" title={stilleText(stillVon.get(s.id)!)}></span>{/if}
-                    {#if h}<span class="kennz ha">{HA_TEXT[h]}</span>{:else if sitzModus === 'hausaufgaben' && !f && haZahl(s.id).fehlt >= HA_SCHWELLE}<span class="kennz oft">{haZahl(s.id).fehlt}×</span>{/if}
-                    {#if f}<span class="kennz ue">fehlt</span>{:else if v}<span class="kennz">+{v.minuten}′</span>{/if}
-                    {#if e && !f}<Smiley stufe={e.stufe} groesse={24} />{/if}
+                    {#if e}<span class="bewertet" title="heute mündlich bewertet">✓</span>{/if}
+                    {#if h}<span class="kennz ha">{HA_TEXT[h]}</span>{:else if sitzModus === 'hausaufgaben' && haZahl(s.id).fehlt >= HA_SCHWELLE}<span class="kennz oft">{haZahl(s.id).fehlt}×</span>{/if}
+                    {#if v}<span class="kennz">+{v.minuten}′</span>{/if}
+                    {#if verschoben(s.id)}<span class="heute">heute</span>{/if}
                   </span>
                 </button>
               {/if}
             {/each}
           </div></div>
           <div class="tafel klein leise">Lehrertisch · Tafel</div>
-          {@const ohnePlatz = liste.filter((x) => !Object.values(sp.belegung).includes(x.id))}
+          {@const ohnePlatz = liste.filter((x) => !fehlt(x.id) && sitzVon(x.id) < 0)}
           {#if ohnePlatz.length}<p class="klein leise">Ohne Platz: {ohnePlatz.map(vollname).join(', ')} · <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>{/if}
-          <p class="klein leise hilfe">Oben umschalten, was Antippen bedeutet. <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>
+          <p class="klein leise hilfe">Antippen öffnet die Schülerkarte: Anwesenheit, Smileys, Leistung. {handy ? '' : 'Namen ziehen setzt jemanden nur für heute um, die Tische bleiben. '}✓ = heute schon mündlich bewertet. <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>
         {:else}
         <div class="raster">
           {#each (nurOhne ? liste.filter((x) => !letzter(x.id) && !fehlt(x.id)) : liste) as s (s.id)}
@@ -635,53 +775,24 @@
         {/if}
       </section>
 
-      {#if !nurMitarbeit}
-        <aside>
-          <span class="anker-werkzeug" bind:this={werkzeugEl}></span>
-          {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} />{/if}
-          {#if interaktivAn && lernstoff}
-            <MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => (tafel = 'methode')} />
-            <MitmachenKarte {kurs} {lernstoff} {anwesend} anTafel={() => (tafel = 'mitmachen')} />
-            <ExitKarte {kurs} {lernstoff} datum={heute} anTafel={() => (tafel = 'exit')} />
-          {/if}
-          {#if lernstoff}
-          <section class="karte stapel">
-            <h2>Lernstoff</h2>
-            <label class="feld"><span>Inhalt der Stunde</span><textarea rows="3" bind:value={lernstoff.text} oninput={speichern} placeholder="Tippen oder diktieren"></textarea></label>
-            <label class="feld"><span>Hausaufgabe</span><input bind:value={lernstoff.hausaufgabe} oninput={speichern} /></label>
-          </section>
-          {/if}
-          {#if ablageAn}
-          <section class="karte stapel">
-            <h2>Material</h2>
-            <MaterialListe {kurs} eintraege={material} ziel={{ ort: 'stunde', datum: heute }} live leer="Für heute liegt nichts bereit. Neues hängt an dieser Stunde." />
-            <TafelbildKnopf {kurs} datum={heute} klasse="pille tafelbild" />
-          </section>
-          {/if}
-          {#if standAn}
-          <section class="karte stapel">
-            <h2>Für die nächste Stunde</h2>
-            {#if standVorschlaege.length}
-              <div class="vorschlag" role="group" aria-label="Stand antippen">
-                {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v)}>{v.text}</button>{/each}
+      {#if !nurMitarbeit && erfassbar(slot)}
+        <div class="werkzeuge" class:ende={kurzVor} role="group" aria-label="Werkzeuge">
+          {#each werkzeugGruppen as g (g.titel)}
+            <div class="wgruppe" style:--n={g.liste.length}>
+              <span class="wgtitel">{g.titel}</span>
+              <div class="wkacheln">
+                {#each g.liste as w (w.id)}
+                  <button class="wk" class:an={werkzeug === w.id} class:bald={g.schluss && kurzVor} aria-expanded={werkzeug === w.id} onclick={() => werkzeugAuf(w.id)}>
+                    <svg class="wki" viewBox="0 0 24 24" aria-hidden="true">{@html ICON[w.id]}</svg>
+                    <span class="wkn">{w.name}</span>
+                    <span class="wks">{w.status}</span>
+                    {#if w.laeuft}<span class="punkt" aria-hidden="true"></span>{/if}
+                  </button>
+                {/each}
               </div>
-            {/if}
-            <label class="feld"><span>Wo sind wir stehengeblieben? (nur für dich)</span><textarea rows="2" bind:this={standFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen"></textarea></label>
-            <span class="klein leise">Wird beim Tippen gespeichert. Die nächste Stunde {kurs.klasse} {kurs.fach} beginnt damit.</span>
-            {#if block?.reihe}
-              <button class="pille" aria-pressed={mehrBlock} onclick={blockMehr} title="Die Reihe braucht länger: alle folgenden Blöcke rücken einen weiter">{mehrBlock ? `✓ ${block.reihe.titel} +1 Block` : `${block.reihe.titel} braucht 1 Block mehr`}</button>
-            {/if}
-            <div class="feld">
-              <span>Nicht vergessen beim nächsten Mal</span>
-              <div class="zeile merkzeile"><input class="eingabe raum" bind:value={merkerText} onkeydown={(e) => e.key === 'Enter' && merken()} placeholder="z. B. Tests zurückgeben" aria-label="Neuer Merker" /><button class="knopf" onclick={() => merken()} disabled={!merkerText.trim()}>Merken</button></div>
-              <div class="vorschlag" role="group" aria-label="Merker antippen">
-                {#each MERKER_VORSCHLAEGE.filter((t) => !(kurs.merker ?? []).some((m) => m.text === t)) as t}<button class="chip" onclick={() => merken(t)}>+ {t}</button>{/each}
-              </div>
-              {#each merkerNeu as m (m.id)}<span class="chip gemerkt">{m.text}<button class="weg" aria-label="„{m.text}“ entfernen" onclick={() => abhaken(m, 'entfernt')}>×</button></span>{/each}
             </div>
-          </section>
-          {/if}
-        </aside>
+          {/each}
+        </div>
       {/if}
     </div>
     {/if}
@@ -725,6 +836,30 @@
           <button class="pille" aria-pressed={!!f} onclick={() => fehltSetzen(s)}>fehlt</button>
           <button class="pille" aria-pressed={!!v} onclick={() => verspaetungAusKarte(s)}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
         </div>
+        {#if !f}
+          <div class="zeile wrap kartenknoepfe">
+            <button class="knopf leise" aria-expanded={leistungAuf} onclick={() => (leistungAuf = !leistungAuf)}>Leistung eintragen{fensterEinzel.length ? ` (${fensterEinzel.length})` : ''}</button>
+            {#if ansicht === 'sitzplan' && !handy && sitzVon(s.id) >= 0}<button class="knopf leise" onclick={() => { umsetzen = s; fenster = null; }} title="Nur für diese Stunde, die Tische bleiben">Platz tauschen (nur heute)</button>{/if}
+          </div>
+          {#if leistungAuf}
+            <div class="leistung">
+              <div class="chips" role="group" aria-label="Art der Leistung">
+                {#each EINZEL_ARTEN as a}<button class="chip" aria-pressed={leistungArt === a} onclick={() => (leistungArt = a)}>{a}</button>{/each}
+                <button class="chip" aria-pressed={leistungArt === 'eigene'} onclick={() => (leistungArt = 'eigene')}>Eigene …</button>
+              </div>
+              {#if leistungArt === 'eigene'}<input class="eingabe" bind:value={leistungEigene} placeholder="z. B. Lesetest" aria-label="Eigene Art" />{/if}
+              <div class="notentasten" role="group" aria-label="Note antippen speichert">
+                {#each skala.werte as w}<button class="nt" class:unter={kurs.profil === 'FOS' ? w < 5 : w > 4} onclick={() => leistungSetzen(w)}>{w}</button>{/each}
+              </div>
+              <p class="klein leise">Antippen speichert. Landet im Notenbuch in der Spalte „Einzelleistungen“ (Tests/Sonstiges), eine Spalte für alle einzelnen Einträge im Halbjahr. Wer keinen hat, zählt dort nicht mit.</p>
+              {#if fensterEinzel.length}
+                <ul class="einzel">
+                  {#each fensterEinzel as x (x.id)}<li><span>{datumKurz(x.datum)} · {x.art}</span><b class="zahl">{x.wert}</b><button class="weg" onclick={() => leistungWeg(x.id)} aria-label="Eintrag {x.art} entfernen">×</button></li>{/each}
+                </ul>
+              {/if}
+            </div>
+          {/if}
+        {/if}
         {#if haAn && (haZahl(s.id).fehlt || haZahl(s.id).teils)}<p class="klein" class:haoft={haZahl(s.id).fehlt >= HA_SCHWELLE}>Hausaufgaben im Halbjahr: {haText(haZahl(s.id))}</p>{/if}
         {#if stillVon.has(s.id)}<p class="klein leise">Länger nicht dran: {stilleText(stillVon.get(s.id)!)}</p>{/if}
         {#if spaetMonat(s.id).anzahl}<p class="klein spaethinweis">Verspätungen im Monat: {verspaetungText(spaetMonat(s.id))}</p>{/if}
@@ -762,8 +897,57 @@
       </div>
     </div>
   {/if}
-  {#if zufallAn && !nurMitarbeit && !tafel}
-    <button class="knopf zum-werkzeug" onclick={() => werkzeugEl?.scrollIntoView({ behavior: 'smooth' })}>Zufall und Gruppen ↓</button>
+  <!-- Schwebendes Werkzeugfenster (E175): immer geladen, sichtbar nur mit gewähltem Werkzeug; Antippen daneben schließt -->
+  {#if !nurMitarbeit && erfassbar(slot)}
+    <div class="werkhg" class:offen={!!werkzeug} role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (werkzeug = null)}>
+      <div class="schweben werkfenster" role="dialog" aria-modal={werkzeug ? 'true' : undefined} aria-label={werkzeug ? WERKZEUG_TITEL[werkzeug] : 'Werkzeug'} aria-hidden={!werkzeug}>
+        <div class="zeile wfkopf">
+          {#if werkzeug}<svg class="wki" viewBox="0 0 24 24" aria-hidden="true">{@html ICON[werkzeug]}</svg><h2 class="raum">{WERKZEUG_TITEL[werkzeug]}</h2>{/if}
+          <button class="zu" onclick={() => (werkzeug = null)} aria-label="Schließen">×</button>
+        </div>
+        {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} zeige={werkzeug === 'zufall' ? 'zufall' : werkzeug === 'gruppen' ? 'gruppen' : 'keins'} />{/if}
+        {#if interaktivAn && lernstoff}
+          <div hidden={werkzeug !== 'methode'}><MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => { werkzeug = null; tafel = 'methode'; }} /></div>
+          <div hidden={werkzeug !== 'mitmachen'}><MitmachenKarte {kurs} {lernstoff} {anwesend} anTafel={() => { werkzeug = null; tafel = 'mitmachen'; }} /></div>
+          <div hidden={werkzeug !== 'exit'}><ExitKarte {kurs} {lernstoff} datum={heute} anTafel={() => { werkzeug = null; tafel = 'exit'; }} /></div>
+        {/if}
+        {#if werkzeug === 'lernstoff' && lernstoff}
+          <section class="karte stapel">
+            <label class="feld"><span>Inhalt der Stunde</span><textarea rows="3" bind:value={lernstoff.text} oninput={speichern} placeholder="Tippen oder diktieren"></textarea></label>
+            <label class="feld"><span>Hausaufgabe</span><input bind:value={lernstoff.hausaufgabe} oninput={speichern} /></label>
+          </section>
+        {/if}
+        {#if werkzeug === 'material' && ablageAn}
+          <section class="karte stapel">
+            <MaterialListe {kurs} eintraege={material} ziel={{ ort: 'stunde', datum: heute }} live leer="Für heute liegt nichts bereit. Neues hängt an dieser Stunde." />
+            <TafelbildKnopf {kurs} datum={heute} klasse="pille tafelbild" />
+          </section>
+        {/if}
+        {#if werkzeug === 'naechste' && standAn}
+          <section class="karte stapel">
+            {#if standVorschlaege.length}
+              <div class="vorschlag" role="group" aria-label="Stand antippen">
+                {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v)}>{v.text}</button>{/each}
+              </div>
+            {/if}
+            <label class="feld"><span>Wo sind wir stehengeblieben? (nur für dich)</span><textarea rows="2" bind:this={standFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen"></textarea></label>
+            <span class="klein leise">Wird beim Tippen gespeichert. Die nächste Stunde {kurs.klasse} {kurs.fach} beginnt damit.</span>
+            {#if block?.reihe}
+              <button class="pille" aria-pressed={mehrBlock} onclick={blockMehr} title="Die Reihe braucht länger: alle folgenden Blöcke rücken einen weiter">{mehrBlock ? `✓ ${block.reihe.titel} +1 Block` : `${block.reihe.titel} braucht 1 Block mehr`}</button>
+            {/if}
+            <div class="feld">
+              <span>Nicht vergessen beim nächsten Mal</span>
+              <div class="zeile merkzeile"><input class="eingabe raum" bind:value={merkerText} onkeydown={(e) => e.key === 'Enter' && merken()} placeholder="z. B. Tests zurückgeben" aria-label="Neuer Merker" /><button class="knopf" onclick={() => merken()} disabled={!merkerText.trim()}>Merken</button></div>
+              <div class="vorschlag" role="group" aria-label="Merker antippen">
+                {#each MERKER_VORSCHLAEGE.filter((t) => !(kurs.merker ?? []).some((m) => m.text === t)) as t}<button class="chip" onclick={() => merken(t)}>+ {t}</button>{/each}
+              </div>
+              {#each merkerNeu as m (m.id)}<span class="chip gemerkt">{m.text}<button class="weg" aria-label="„{m.text}“ entfernen" onclick={() => abhaken(m, 'entfernt')}>×</button></span>{/each}
+            </div>
+          </section>
+        {/if}
+        <p class="klein leise wfhilfe">Antippen daneben schließt. {werkzeug === 'zufall' || werkzeug === 'mitmachen' ? 'Läuft im Hintergrund weiter, die Kachel zeigt den Stand.' : ''}</p>
+      </div>
+    </div>
   {/if}
 {/if}
 
@@ -775,7 +959,9 @@
   .fuellung.voll { border-right: 0; }
   .rest { font-size: var(--leo-text-xl); font-weight: 700; }
   .balken.test .fuellung { background: var(--leo-stern-hell); border-right-color: var(--leo-stern); }
-  .bereich { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+  /* Werkzeuge (E175): ab Full HD Spalte rechts, darunter als Band unter der Klasse (klebt unten) */
+  .bereich { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+  @media (min-width: 1400px) { .bereich:not(.breit) { grid-template-columns: 1fr 440px; } .werkzeuge { position: sticky; top: 16px; } }
   .bereich.breit { grid-template-columns: 1fr; }
   .schueler { padding: 16px; }
   .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 10px; }
@@ -793,7 +979,6 @@
   .bs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fehltext { padding: 8px 0; }
   .hilfe { margin: 14px 4px 0; }
-  aside { display: flex; flex-direction: column; gap: 16px; }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 14px; min-height: 34px; color: var(--leo-leise); }
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
@@ -808,7 +993,72 @@
   .sitze.tuer-rechts { border-right: 4px solid var(--leo-tinte); }
   .sitze.tuer-hinten { border-top: 4px solid var(--leo-tinte); }
   .platz { min-height: 64px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
-  .platz.frei { background: var(--leo-flaeche-leise); border-style: dashed; }
+  .platz.frei { background: transparent; border: 1.5px dashed var(--leo-linie); color: var(--leo-akzent); font-weight: 600; font-size: 12px; align-items: center; justify-content: center; }
+  .platz.frei:disabled { opacity: 1; cursor: default; }
+  .platz.ziel { box-shadow: 0 0 0 3px var(--leo-akzent-hell); border-color: var(--leo-akzent); }
+  .platz.quelle { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); }
+  .platz.verschoben { border: 1.5px dashed var(--leo-akzent); }
+  .platz[draggable='true'] { cursor: grab; }
+  .bewertet { width: 20px; height: 20px; border-radius: 50%; background: var(--leo-akzent-hell); color: var(--leo-akzent); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+  .heute { font-size: 11px; color: var(--leo-akzent); font-weight: 650; margin-left: auto; }
+  .nir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-flaeche-leise); }
+  .nchip { min-height: 40px; padding: 0 12px; border-radius: var(--leo-r-pill); border: 0; background: var(--leo-taste); color: var(--leo-leise); display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .nchip b { color: var(--leo-akzent); font-size: 12px; font-weight: 650; }
+  .umgesetzt { border: 1px dashed var(--leo-akzent); color: var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 600; }
+  .umsetzleiste { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; background: var(--leo-akzent-hell); border-radius: var(--leo-r-m); padding: 6px 6px 6px 12px; margin: 8px 0; }
+  .werkzeuge { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 10px 12px 12px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); }
+  .wgruppe { flex: var(--n) 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .wgtitel { font-size: 12px; color: var(--leo-leise); padding-left: 2px; }
+  .wkacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .wk { position: relative; min-height: 72px; padding: 9px 10px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-flaeche-leise); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; color: var(--leo-tinte); }
+  .wk:hover { border-color: var(--leo-akzent); }
+  .wk.an { background: var(--leo-akzent-hell); border: 2px solid var(--leo-akzent); padding: 8px 9px; }
+  .wk.bald { background: var(--leo-stern-hell); border-color: #e2c76d; }
+  .wki { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--leo-akzent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wkn { font-weight: 650; font-size: 14px; margin-top: 2px; }
+  .wks { font-size: 12px; color: var(--leo-leise); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .punkt { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); }
+  @media (min-width: 1400px) {
+    .werkzeuge { flex-direction: column; }
+    .wgruppe { flex: none; }
+    .wkacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 721px) and (max-width: 1399px) { .wgruppe:first-child { flex-basis: 100%; } .wgruppe:first-child .wkacheln { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
+  @media (max-width: 1399px) { .werkzeuge { position: sticky; bottom: calc(8px + var(--unten, 0px)); z-index: 5; box-shadow: 0 -6px 18px rgba(0,0,0,.06); } }
+  @media (max-width: 720px) {
+    .werkzeuge { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px; bottom: calc(var(--unten, 0px) + env(safe-area-inset-bottom)); margin: 0 -12px; border-radius: 0; border-left: 0; border-right: 0; }
+    .wgruppe { flex: none; }
+    .wgtitel { display: none; }
+    .wkacheln { display: flex; gap: 8px; }
+    .wk { width: 96px; min-height: 60px; flex: none; }
+    .wks { display: none; }
+  }
+  /* Schwebendes Fenster: geschlossen unsichtbar, aber geladen (die Tafel-Ansicht darin bleibt sichtbar) */
+  .werkhg { position: fixed; inset: 0; z-index: 40; display: grid; place-items: start center; padding: 72px 16px 16px; background: rgba(29,33,37,.18); overflow-y: auto; }
+  .werkhg:not(.offen) { background: none; pointer-events: none; visibility: hidden; }
+  .werkfenster { width: min(760px, 100%); padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+  .werkhg:not(.offen) .werkfenster { pointer-events: none; }
+  .werkfenster :global(section.karte) { border: 0; padding: 0; background: none; }
+  .werkfenster :global(section.karte > .kopf h2), .werkfenster :global(section.karte > h2), .werkfenster :global(section.karte > .zeile > h2:first-child) { display: none; }
+  .wfkopf { align-items: center; gap: 10px; }
+  .wfkopf h2 { margin: 0; font-size: 18px; }
+  .zu { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); font-size: 20px; line-height: 1; }
+  .wfhilfe { margin: 4px 0 0; }
+  @media (max-width: 720px) {
+    .werkhg { place-items: end stretch; padding: 40px 0 0; }
+    .werkfenster { width: 100%; border-radius: var(--leo-r-xl) var(--leo-r-xl) 0 0; max-height: 88vh; overflow-y: auto; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  }
+  /* Leistung eintragen in der Schülerkarte (E175) */
+  .kartenknoepfe { margin-top: 10px; }
+  .leistung { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--leo-linie-fein); display: flex; flex-direction: column; gap: 8px; }
+  .notentasten { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nt { width: 44px; height: 44px; border-radius: var(--leo-r-m); border: 0; background: var(--leo-taste); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .nt.unter { color: var(--leo-warnung); }
+  .nt:active { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .einzel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .einzel li { display: flex; align-items: center; gap: 10px; }
+  .einzel li span { flex: 1; }
+  .einzel .weg { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); }
   .platz.fehlt { background: var(--leo-taste); color: var(--leo-leise); }
   .platz.spaet { border-color: #e3bf3c; }
   .spaetm { font-size: var(--leo-text-xs); background: var(--leo-stern-hell); color: #8a6200; font-weight: 600; border-radius: var(--leo-r-pill); padding: 2px 8px; white-space: nowrap; }
@@ -831,11 +1081,6 @@
   /* Eingeklappt: nur Kopf und eine Zeile Stand */
   .stehen.zu > :not(.stehkopf):not(.standtext) { display: none; }
   .stehen.zu .standtext { margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .zum-werkzeug { display: none; }
-  @media (max-width: 1000px) {
-    .zum-werkzeug { display: inline-flex; position: fixed; right: 16px; bottom: calc(16px + var(--unten, 0px) + env(safe-area-inset-bottom)); z-index: 25; box-shadow: var(--leo-schatten-pop); }
-    .anker-werkzeug { display: block; scroll-margin-top: 120px; }
-  }
   .merkzeile input { min-width: 0; }
   .standtext { font-weight: 600; }
   .merker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
@@ -848,7 +1093,6 @@
   .stehen.geplant { background: var(--leo-flaeche-leise); border-color: var(--leo-linie-fein); }
   .gnr { color: var(--leo-akzent); font-size: 11px; margin-right: 3px; }
   .stapel { display: flex; flex-direction: column; gap: 10px; }
-  .stapel h2 { margin-bottom: 2px; }
   .anwzeile { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
   .grosse { display: flex; gap: 8px; flex-wrap: wrap; }
   .sm.gross { padding: 4px; }
@@ -861,7 +1105,6 @@
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }
   .bereich > * { min-width: 0; }
-  @media (max-width: 1000px) { .bereich { grid-template-columns: 1fr; } }
   @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
   .keine { display: flex; flex-direction: column; gap: 10px; }
   .keine h2, .keine p { margin: 0; }

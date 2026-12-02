@@ -22,7 +22,9 @@ function migrieren(d: Daten): Daten {
   d.nachschreiben ??= [];
   d.termine ??= [];
   d.material ??= [];
-  d.einstellungen.liveAnsicht ??= 'liste';
+  d.einstellungen.liveAnsicht ??= 'sitzplan';
+  // Live-Stunde (E175): Sitzplan ist jetzt Standard, einmalig umstellen; danach gilt wieder die eigene Wahl
+  if (!d.einstellungen.liveSitzplanStandard) { d.einstellungen.liveAnsicht = 'sitzplan'; d.einstellungen.liveSitzplanStandard = true; }
   d.einstellungen.sperreMinuten ??= 15;
   d.einstellungen.eingerichtet ??= true; // vorhandene Daten aus der Zeit vor dem Einrichtungsassistenten
   rasterTexteUmstellen(d.einstellungen.raster); // Kopien alter Vorlagen: Lehrkrafttext ohne Ich-Form (E127)

@@ -6,13 +6,14 @@ Grundsätze: nicht an iDoceo orientiert (E34), viel drin, nichts überladen (E38
 
 ---
 
-## 1 Haltung in fünf Sätzen
+## 1 Haltung in sechs Sätzen
 
 1. **Ruhig.** Warmes Papier als Hintergrund, weiße Karten, feine Linien. Farbe nur dort, wo sie etwas bedeutet.
 2. **Zahlen zuerst.** Noten sind das Wichtigste auf dem Bildschirm: groß, fett, in gleich breiten Ziffern.
 3. **Eine Akzentfarbe für die Bedienung** (Petrol). Was aktiv, gewählt oder der Hauptknopf ist, ist Petrol, sonst nichts.
 4. **Bedeutungsfarben sind reserviert.** Rot heißt „unter der Grenze / UE“, Gold heißt „Vorbehalt / Hinweis“. Nie zur Dekoration.
-5. **Nichts unterbricht.** Hinweise erscheinen klein neben dem Inhalt oder als kurze Leiste unten mit „Rückgängig“, nie als Nachfrage-Dialog.
+5. **Antippen daneben schließt.** Jedes schwebende Fenster, Blatt oder Menü schließt bei einem Klick daneben und mit Escape (E175).
+6. **Nichts unterbricht.** Hinweise erscheinen klein neben dem Inhalt oder als kurze Leiste unten mit „Rückgängig“, nie als Nachfrage-Dialog.
 
 ## 2 Farben
 
@@ -77,6 +78,7 @@ Dunkelmodus: Werte stehen in `tokens.css`, Umschalten per System oder `data-them
 | **Feld** | Rahmen, kleine Beschriftung oben, Wert fett; Fokus = Petrol-Rand 2 px | 7 |
 | **Hauptknopf / Nebenknopf** | Petrol gefüllt / Petrol umrandet. Pro Fenster höchstens ein Hauptknopf | 6, 7 |
 | **Textbaustein-Chip** | Pille im hellen Ton seiner Smiley-Stufe (`--leo-mit-N`) mit kräftigem Streifen links (`--leo-mitv-N`); jede der 5 Stufen hat ihre eigene Farbe. In der Stunde nach Stufe gruppiert, vor jeder Gruppe ein kleines Smiley (E131). Keine neuen Farben, nur die vorhandenen Mitarbeitstöne | – |
+| **Werkzeug-Kachel** | Rahmen, leise Fläche, Petrol-Symbol 22 px, Name fett, darunter Stand (12 px); gewählt = Petrol-Rand 2 px + Akzent hell; läuft = Petrol-Punkt oben rechts; „Zum Schluss“ kurz vor Ende in Stern hell. Full HD Spalte (3 je Reihe), sonst Band (E175) | – |
 | **Untere Leiste (Handy)** | Heute, Kurse, Schüler, Mehr; aktiv = Petrol fett | 4 |
 
 Bildnummern = Dateien `docs/konzept/notenbuch-<Nr>-*.png`.

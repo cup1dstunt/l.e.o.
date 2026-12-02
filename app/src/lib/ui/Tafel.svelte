@@ -24,7 +24,7 @@
   let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum }: {
     kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen';
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer';
     material?: Material[]; datum?: string;
   } = $props();
   function schliessen() { goto('/'); }
@@ -418,6 +418,7 @@
   .dan-aufgabe { font-size: clamp(18px, 1.8vw, 32px); font-weight: 700; margin: 0; text-align: center; white-space: pre-line; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
   @media (max-width: 900px) { .pdfhuelle { flex-direction: column; } .daneben { flex: none; } }
   .pdfhuelle[hidden] { display: none; }
+  .beamer { visibility: visible; } /* bleibt sichtbar, auch wenn das schwebende Werkzeugfenster der Live-Stunde zu ist (E175) */
   .beamer { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   header b { font-size: 18px; }
