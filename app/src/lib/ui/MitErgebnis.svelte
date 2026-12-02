@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Ergebnis einer Blitzfrage (E173). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
+  // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern } from '$lib/speicher.svelte';
   import { auswerten, grob, sichtbar, zahl } from '$lib/mitmachen';

@@ -472,7 +472,9 @@
   .gwert { min-width: 32px; text-align: center; }
   .gfuss { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
   .dialog h2 { margin-bottom: 12px; }
-  @media (max-width: 1150px) { .spalten { grid-template-columns: 230px 1fr; } .projekt { grid-column: 1 / -1; position: static; } }
+  @media (max-width: 1150px) { .spalten { grid-template-columns: 230px 1fr; } .projekt { grid-column: 1 / -1; position: static; } .krit { grid-template-columns: 1fr; gap: 6px; } }
+  /* Stufentexte brechen um statt rechts aus dem Bild zu laufen (UI-Runde 01.12.) */
+  .stufe { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
   @media (max-width: 720px) {
     .seite { padding: 16px; }
     .spalten { grid-template-columns: 1fr; }

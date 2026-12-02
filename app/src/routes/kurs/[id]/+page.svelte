@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MehrMenue from '$lib/ui/MehrMenue.svelte';
   import { page } from '$app/state';
   import { istAn } from '$lib/module';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
@@ -299,13 +300,16 @@
   <KursKopf {kurs} aktiv="noten">
     {#snippet rechts()}
       <button class="pille" onclick={() => (dlg = 'gewichte')}>Profil <b>{kurs.profil}</b> · Gewichte</button>
-      {#if istAn(d.einstellungen, 'muendlich')}<button class="pille" onclick={() => (dlg = 'monat')}>Monatsnote vorschlagen</button>{/if}
-      {#if istAn(d.einstellungen, 'ewh')}<a class="pille" href="/ewh/{kurs.id}">Aus EWH übernehmen</a>{/if}
-      {#if istAn(d.einstellungen, 'import')}<a class="pille" href="/import?kurs={kurs.id}">Aus Datei übernehmen</a>{/if}
-      {#if istAn(d.einstellungen, 'kannliste')}<a class="pille" href="/kannliste/{kurs.id}">Kann-Liste</a>{/if}
-      {#if istAn(d.einstellungen, 'gespraech')}<a class="pille" href="/notenstand/{kurs.id}">Notenstand</a><a class="pille" href="/vertretung/{kurs.id}">Vertretung</a>{/if}
-      <a class="pille" href="/halbjahr/{kurs.id}">Notenschluss</a>
-      {#if kurs.halbjahre?.length}<a class="pille" href="/halbjahr/archiv/{kurs.id}">Archiv {kurs.halbjahre[0].name}</a>{/if}
+      <!-- Selteneres hinter „Mehr zur Klasse“ (UI-Runde 01.12.): der Kopf läuft sonst schon am PC über -->
+      <MehrMenue text="Mehr zur Klasse">
+        {#if istAn(d.einstellungen, 'muendlich')}<button class="pille" onclick={() => (dlg = 'monat')}>Monatsnote vorschlagen</button>{/if}
+        {#if istAn(d.einstellungen, 'ewh')}<a class="pille" href="/ewh/{kurs.id}">Aus EWH übernehmen</a>{/if}
+        {#if istAn(d.einstellungen, 'import')}<a class="pille" href="/import?kurs={kurs.id}">Aus Datei übernehmen</a>{/if}
+        {#if istAn(d.einstellungen, 'kannliste')}<a class="pille" href="/kannliste/{kurs.id}">Kann-Liste</a>{/if}
+        {#if istAn(d.einstellungen, 'gespraech')}<a class="pille" href="/notenstand/{kurs.id}">Notenstand</a><a class="pille" href="/vertretung/{kurs.id}">Vertretung</a>{/if}
+        <a class="pille" href="/halbjahr/{kurs.id}">Notenschluss</a>
+        {#if kurs.halbjahre?.length}<a class="pille" href="/halbjahr/archiv/{kurs.id}">Archiv {kurs.halbjahre[0].name}</a>{/if}
+      </MehrMenue>
       <button class="knopf haupt" onclick={() => (dlg = 'neu')}>+ Leistung</button>
     {/snippet}
   </KursKopf>

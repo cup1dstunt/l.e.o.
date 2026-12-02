@@ -24,6 +24,22 @@
   import { standHinweis } from '$lib/untisauto';
 
   const d = app.d!;
+  // Erste Schritte (UI-Runde 01.12.): kleine Karte für neue Kolleginnen und Kollegen, hakt sich selbst ab und verschwindet.
+  const echteKurse = $derived(d.kurse.filter((k) => !k.archiviert && !istTestKurs(k)));
+  let alsApp = $state(false);
+  onMount(() => { try { alsApp = matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true; } catch { /* alt */ } });
+  const schritte = $derived([
+    { text: 'Klassen holen', hilfe: 'aus WebUntis oder einer Datei (UPZ, Excel, iDoceo)', fertig: echteKurse.length > 0, href: '/mehr/webuntis' },
+    { text: 'Erste Leistung eintragen', hilfe: 'eine Spalte im Notenbuch anlegen', fertig: echteKurse.some((k) => k.leistungen.length > 0), href: echteKurse[0] ? `/kurs/${echteKurse[0].id}?neu=1` : '/klassen' },
+    { text: 'Sicherungsdatei ablegen', hilfe: 'einmal herunterladen, z. B. in die IServ-Dateien', fertig: !!d.einstellungen.sicherungsdatei, href: '/mehr#sicherung' },
+    { text: 'L.E.O. als App aufs Gerät holen', hilfe: 'iPad/iPhone: Teilen › Zum Home-Bildschirm. PC: Installieren in der Adresszeile', fertig: alsApp, href: '/mehr#ueber' }
+  ]);
+  const ersteSchritteZeigen = $derived(!d.einstellungen.ersteSchritteWeg && schritte.some((s) => !s.fertig));
+  function ersteSchritteWeg() {
+    d.einstellungen.ersteSchritteWeg = true;
+    speichern();
+    zeige('Erste Schritte ausgeblendet', () => { d.einstellungen.ersteSchritteWeg = false; speichern(); });
+  }
   let jetzt = $state(new Date());
   onMount(() => {
     const t = setInterval(() => (jetzt = new Date()), 30_000);
@@ -174,13 +190,25 @@
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
   <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Woche</a>
-  <button class="pille" onclick={() => (sitzung.suche = true)}>Suchen <b>Strg K</b></button>
-  <button class="pille" onclick={abmelden}>{abmeldeText()}</button>
+  <!-- Suche und Sperren stehen in der Navigation (UI-Runde 01.12.). Am Handy fehlt dort Sperren, daher nur dort hier oben. -->
+  <button class="pille nur-handy" onclick={abmelden}>{abmeldeText()}</button>
   {/snippet}
 </Seitenkopf>
 
 <div class="seite">
-  {#if !d.kurse.length}
+  {#if ersteSchritteZeigen}
+    <section class="karte erste" aria-label="Erste Schritte">
+      <div class="zeile"><h2 class="raum">Erste Schritte</h2><span class="klein leise zahl">{schritte.filter((s) => s.fertig).length} von {schritte.length}</span><button class="weg" onclick={ersteSchritteWeg} aria-label="Erste Schritte ausblenden" title="Ausblenden">×</button></div>
+      <ol class="schritte">
+        {#each schritte as s (s.text)}
+          <li class:fertig={s.fertig}>
+            <span class="haken" aria-hidden="true">{s.fertig ? '✓' : ''}</span>
+            {#if s.fertig}<span><b>{s.text}</b></span>{:else}<a href={s.href}><b>{s.text}</b><span class="klein leise">{s.hilfe}</span></a>{/if}
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {:else if !d.kurse.length}
     <section class="karte leer">
       <h2>Noch keine Klassen</h2>
       <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
@@ -239,7 +267,7 @@
           {@const mk = faelligeMerker(k, hauptDatum)}
           {#if v?.stand || v?.hausaufgabe || mk.length}
             <div class="uebergang">
-              <span class="klein leise">Wo ihr stehengeblieben seid{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
+              <span class="klein leise">Wo wir stehengeblieben sind{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
               {#if v?.stand}<p>{v.stand}</p>{/if}
               {#if v?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe:</span> {v.hausaufgabe}</p>{/if}
               {#if mk.length}<p class="klein"><span class="leise">Nicht vergessen:</span> {mk.map((m) => m.text).join(' · ')}</p>{/if}
@@ -262,9 +290,9 @@
         <div class="knoepfe">
           {#if an('stunde')}
             <a class="knopf haupt" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Stunde öffnen</a>
-            <a class="knopf" href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&mitarbeit=1">{an('muendlich') ? 'Mündlich/Anwesenheit' : 'Anwesenheit'}</a>
+            <a class="knopf" href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&mitarbeit=1">{an('muendlich') ? 'Mündlich und Anwesenheit' : 'Anwesenheit'}</a>
           {/if}
-          <a class="knopf" class:haupt={!an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
+          <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
           <a class="knopf leise" href="/kurs/{k.id}">Noten</a>
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
@@ -296,14 +324,14 @@
 
     {#if nachtrag.length}
     <section class="karte stand">
-      <h2>Wo seid ihr stehengeblieben?</h2>
+      <h2>Wo sind wir stehengeblieben?</h2>
       <p class="klein leise">Diese Stunden sind vorbei und haben noch keinen Stand für das nächste Mal.</p>
       <ul class="liste">
         {#each nachtrag as n (n.kursId)}
           {@const k = kurs(n.kursId)}
           {@const vs = vorschlaege(themaHeute(n.kursId))}
           <li class="nachtrag">
-            <div class="zeile wrap"><b>{k.klasse} {k.fach}</b><span class="klein leise zahl">{n.beginn} bis {n.ende}</span></div>
+            <div class="zeile wrap"><b>{k.klasse} {k.fach}</b><span class="klein leise zahl">{n.anzahl > 1 ? `${n.anzahl} Stunden, ${n.beginn} bis ${n.ende}` : `${n.beginn} bis ${n.ende}`}</span></div>
             {#if vs.length}<div class="zeile wrap">
               {#each vs as v}<button class="chip" onclick={() => nachtragVorschlag(n.kursId, v)} title={v.offen ? 'Text ergänzen' : `Speichert „${v.wert}“`}>{v.text}</button>{/each}
             </div>{/if}
@@ -317,6 +345,7 @@
     </section>
     {/if}
 
+    {#if heuteMitarbeit || heuteFehlt || heuteZuSpaet}
     <section class="karte">
       <h2>Heute erfasst</h2>
       <div class="zahlen">
@@ -325,6 +354,7 @@
         <div><b class="zahl">{heuteZuSpaet}</b><span class="klein leise">verspätet</span></div>
       </div>
     </section>
+    {/if}
 
     {#if woche}
     <section class="karte">
@@ -353,13 +383,15 @@
     </section>
     {/if}
 
+    <!-- Leere Karten zeigt Heute nicht (UI-Runde 01.12.): „Offen“ erscheint nur, wenn etwas offen ist -->
+    {#if offen.length}
     <section class="karte">
       <h2>Offen</h2>
-      {#if offen.length === 0}<p class="leise">Nichts offen.</p>{/if}
       <ul class="liste">
         {#each offen as o}<li><a href={o.href}>{o.text}</a></li>{/each}
       </ul>
     </section>
+    {/if}
 
     <section class="karte">
       <h2>Frühwarnung</h2>
@@ -394,6 +426,14 @@
 </div>
 
 <style>
+  .erste { margin-bottom: 16px; }
+  .schritte { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  .schritte li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); }
+  .schritte li.fertig { background: var(--leo-flaeche-leise); color: var(--leo-leise); }
+  .schritte a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--leo-tinte); }
+  .haken { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--leo-linie); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .fertig .haken { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  @media (max-width: 720px) { .schritte { grid-template-columns: 1fr 1fr; } .schritte a .klein { display: none; } .schritte li { padding: 8px 10px; } }
   .leer { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
   .leer p { margin: 0; }
   .seite { padding: 20px 32px 40px; max-width: 1500px; }
@@ -410,7 +450,7 @@
   .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; }
   .mini-balken span { display: block; height: 100%; background: var(--leo-auf-akzent); }
   .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .zahlen div, .zahlen a { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+  .zahlen div, .zahlen a { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; overflow-wrap: anywhere; }
   .titelzeile { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
   .titelzeile .klein { color: var(--leo-akzent); }
   .zahlen b { font-size: 26px; font-weight: 750; }

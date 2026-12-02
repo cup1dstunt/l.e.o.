@@ -39,7 +39,7 @@
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
   const exit = $derived(interaktiv && lernstoff?.exit && exitOffen(lernstoff.exit) ? lernstoff.exit : undefined);
   const exitAdresse = $derived(exit ? exitLink(exit.basis, exit.token) : '');
-  // Mitmachen (E173): Reiter, solange eine Runde läuft
+  // Mitmachen (E174): Reiter, solange eine Runde läuft
   const mit = $derived(interaktiv && lernstoff?.mitmachen && !lernstoff.mitmachen.beendet ? lernstoff.mitmachen : undefined);
   let el: HTMLDivElement;
   let pdfBesucht = $state(untrack(() => reiter === 'pdf'));

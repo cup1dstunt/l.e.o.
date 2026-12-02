@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E173): Blitzfrage in Sekunden starten, alle antworten am Handy.
+  // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
   // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';

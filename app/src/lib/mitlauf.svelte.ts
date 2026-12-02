@@ -1,4 +1,4 @@
-// Mitmachen (E173): Verbindung zum eigenen Server für den laufenden Raum der Stunde. Karte in der Live-Stunde und
+// Mitmachen (E174): Verbindung zum eigenen Server für den laufenden Raum der Stunde. Karte in der Live-Stunde und
 // Tafel-Ansicht nutzen denselben Stand, damit nichts doppelt geholt wird. Abfrage alle 2 Sekunden, solange eine Frage offen ist,
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';

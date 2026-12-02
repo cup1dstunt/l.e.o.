@@ -464,7 +464,7 @@ async function exitVomLink(t) {
   return r;
 }
 
-// ---------- Mitmachen (Interaktiv Stufe 1, E173): Blitzfragen per QR-Code oder Code ----------
+// ---------- Mitmachen (Interaktiv Stufe 1, E174): Blitzfragen per QR-Code oder Code ----------
 // Nur im Arbeitsspeicher, nie auf der Festplatte. „Beenden“ löscht den Raum, sonst räumt der Server nach 4 Stunden ohne
 // Lehrkraft-Aktivität auf. Antworten kommen verschlüsselt an (ECDH + AES-GCM wie beim Exit-Ticket), nur das Gerät der
 // Lehrkraft kann sie lesen. Der Server kennt nur die Kurznamen der Klasse (Vorname + Anfangsbuchstabe), solange der Raum läuft,

@@ -76,3 +76,25 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .trend.besser { color: var(--leo-akzent); }
 .trend.schlechter { color: var(--leo-warnung); }
 .trend.gleich { color: var(--leo-leise); }
+
+/* Tippziele (DESIGN.md 4, UI-Runde 01.12.): auf Touch-Geräten mindestens 44 px. Am PC mit Maus bleibt alles kompakt. */
+@media (pointer: coarse) {
+  .knopf, .pille, .chip { min-height: var(--leo-ziel-touch); }
+  .feld input, .feld select, input.eingabe { min-height: var(--leo-ziel-touch); }
+  .tipp { min-height: var(--leo-ziel-touch); display: inline-flex; align-items: center; }
+}
+/* Nur am Handy (untere Leiste) sichtbar, z. B. Sperren im Kopf, weil es dort in der Navigation fehlt */
+@media (min-width: 720px) { .nur-handy { display: none !important; } }
+/* Tastenhinweise wie „Strg K“ nur mit Maus und Tastatur */
+@media (pointer: coarse) { .taste { display: none !important; } }
+
+.zeile.wrap { flex-wrap: wrap; }
+/* Lesbarkeit am Handy (UI-Runde 01.12.): kleine Texte eine Stufe größer */
+@media (max-width: 720px) { :root { --leo-text-s: 13px; --leo-text-xs: 12px; } }
+/* Restliche kleine Tippziele auf Touch (UI-Runde 01.12., gemessen auf iPad und Handy):
+   Anwesenheit „da“, Namen in der Stunde, Textlinks, −/+ in der Planung, Material-Pillen, Stufen in der Gruppenarbeit, Monate in der Schülerkarte.
+   Sitzplan-Gangschalter bleiben bewusst klein (liegen im Raster zwischen den Plätzen). */
+@media (pointer: coarse) {
+  .umschalter > button, .anw, .nm, button.link, .mini, .pille.mat, .ms, .mname, .mz, .klapp, .x, .weg { min-height: var(--leo-ziel-touch) !important; }
+  .mini, .ms, .x, .weg { min-width: var(--leo-ziel-touch) !important; }
+}

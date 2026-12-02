@@ -274,12 +274,14 @@
           <button class="knopf leise" type="button" onclick={() => (neuerName = null)}>Abbrechen</button>
         </form>
       {/if}
-      <div class="zeile klein">Raster
+      <!-- Raster beschriftet (UI-Runde 01.12.): vorher „− 6 + × − 5 +“ ohne Erklärung -->
+      <div class="zeile klein rastergroesse" role="group" aria-label="Rastergröße">
+        <span class="paar"><span class="leise">Spalten</span>
         <button class="mini" class:gesperrt={!kleinerGeht.spalte} disabled={sp.spalten <= GRENZE.spalte[0]} onclick={() => groesse('spalte', -1)}
-          aria-label={kleinerGeht.spalte ? 'Spalte weniger (nur eine leere)' : 'Spalte weniger: in jeder Spalte sitzt jemand'}>−</button>{sp.spalten}<button class="mini" disabled={sp.spalten >= GRENZE.spalte[1]} onclick={() => groesse('spalte', 1)} aria-label="Spalte mehr">+</button>
-        ×
+          aria-label={kleinerGeht.spalte ? 'Spalte weniger (nur eine leere)' : 'Spalte weniger: in jeder Spalte sitzt jemand'}>−</button><b class="zahl">{sp.spalten}</b><button class="mini" disabled={sp.spalten >= GRENZE.spalte[1]} onclick={() => groesse('spalte', 1)} aria-label="Spalte mehr">+</button></span>
+        <span class="paar"><span class="leise trenn">Reihen</span>
         <button class="mini" class:gesperrt={!kleinerGeht.reihe} disabled={sp.reihen <= GRENZE.reihe[0]} onclick={() => groesse('reihe', -1)}
-          aria-label={kleinerGeht.reihe ? 'Reihe weniger (nur eine leere)' : 'Reihe weniger: in jeder Reihe sitzt jemand'}>−</button>{sp.reihen}<button class="mini" disabled={sp.reihen >= GRENZE.reihe[1]} onclick={() => groesse('reihe', 1)} aria-label="Reihe mehr">+</button>
+          aria-label={kleinerGeht.reihe ? 'Reihe weniger (nur eine leere)' : 'Reihe weniger: in jeder Reihe sitzt jemand'}>−</button><b class="zahl">{sp.reihen}</b><button class="mini" disabled={sp.reihen >= GRENZE.reihe[1]} onclick={() => groesse('reihe', 1)} aria-label="Reihe mehr">+</button></span>
       </div>
       <span class="raum"></span>
       <button class="knopf leise" onclick={() => neuVerteilen('abc')}>Alphabetisch setzen</button>
@@ -359,7 +361,12 @@
   .vname { width: 160px; min-height: 36px; }
   .mini:disabled { opacity: 0.35; }
   .mini.gesperrt { color: var(--leo-leise); border-style: dashed; }
-  .mini { width: 32px; height: 32px; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-s); margin: 0 4px; }
+  .rastergroesse { flex-wrap: wrap; gap: 2px; }
+  .rastergroesse { column-gap: 14px; row-gap: 6px; }
+  .paar { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .rastergroesse b { min-width: 20px; text-align: center; font-size: var(--leo-text-m); }
+  @media (pointer: coarse) { .mini { width: 44px !important; height: 44px !important; } }
+  .mini { width: 36px; height: 36px; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-s); margin: 0 4px; }
   .bereich { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
   /* Raumplan bleibt stehen, nur die Liste „Ohne Platz“ scrollt (30.11.2026) */
   .raumplan { position: sticky; top: 12px; }

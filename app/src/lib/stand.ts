@@ -132,12 +132,13 @@ interface Slot { kursId: string; beginn: string; ende: string; ausfall?: boolean
 /** Je Klasse die heutigen Stunden zusammengefasst; offen, wenn die letzte vorbei ist und kein Stand für heute da ist. */
 export function ohneStand(kurse: Pick<Kurs, 'id' | 'lernstoff'>[], heuteSlots: Slot[], minJetzt: number, heute: string) {
   const min = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
-  const je = new Map<string, { kursId: string; beginn: string; ende: string }>();
+  const je = new Map<string, { kursId: string; beginn: string; ende: string; anzahl: number }>();
   for (const s of heuteSlots) {
     if (s.ausfall) continue;
     const a = je.get(s.kursId);
-    if (!a) je.set(s.kursId, { kursId: s.kursId, beginn: s.beginn, ende: s.ende });
+    if (!a) je.set(s.kursId, { kursId: s.kursId, beginn: s.beginn, ende: s.ende, anzahl: 1 });
     else {
+      a.anzahl += 1;
       if (min(s.beginn) < min(a.beginn)) a.beginn = s.beginn;
       if (min(s.ende) > min(a.ende)) a.ende = s.ende;
     }

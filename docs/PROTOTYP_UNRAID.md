@@ -236,7 +236,7 @@ Die Vertretung öffnet `https://<deine-adresse>/v/#<id>.<schlüssel>` ohne Anmel
 
 Die Klasse scannt `https://<deine-adresse>/x/#<id>.<token>` von der Tafel, ohne Anmeldung. Gleiche Adresse wie für die Schülerlinks. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/x/`, neue Wege `/abgleich/exit/…`). Der Server legt je Ticket eine Datei unter `daten/exit/` ab (Fragen ohne Namen, Hash des Links, verschlüsselte Antworten, höchstens 60), „Beenden“ löscht sie, sonst räumt er 7 Tage nach Ablauf auf. Die Schüler-Handys brauchen Internet und müssen die Adresse erreichen (also die öffentliche Adresse, nicht die IP im Heimnetz). Ungetestet auf dem Unraid.
 
-## Mitmachen an der Tafel (P15, E173)
+## Mitmachen an der Tafel (P15, E174)
 
 Die Klasse scannt `https://<deine-adresse>/m/#<raum>` von der Tafel oder tippt den 6-stelligen Code unter `https://<deine-adresse>/m` ein. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/m/`, neue Wege `/abgleich/mit/…`). Im Nginx Proxy Manager ist nichts extra einzustellen: die Handys fragen alle 2 Sekunden nach, es gibt keine stehende Verbindung. Der Server hält die Räume nur im Arbeitsspeicher (Neustart des Containers beendet laufende Runden, die schon geholten Antworten bleiben auf dem Gerät der Lehrkraft). Er sieht Titel, Fragen und die Kurznamen der Liste, Antworten nur verschlüsselt. Nach 30 falschen Codes in 10 Minuten sperrt er eine Adresse kurz. Ungetestet auf dem Unraid und mit echten Handys.
 

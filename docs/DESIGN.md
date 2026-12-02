@@ -101,3 +101,22 @@ Nach der Auswahl von Richtung A. Vollständige Vorgaben, Bausteine und Prototyp-
 - **Navigation** wählbar: Seitenleiste, Reiterleiste, untere Leiste, links oder rechts (E54). Aktiv = Petrol, nicht Schulrot.
 - **Logo:** Doppellogo für große Flächen, Wortmarke in der Kopfzeile, App-Symbol in der Navigation (E47).
 - **Schülerübersicht** und **Notenbuch** nach den Mockups N3 und N4 sind Vorlage (E49).
+
+## 8 Ergänzungen vom 01.12.2026 (E173, UI-Runde vor der Einführung)
+
+- **Tippziele auf Touch:** `@media (pointer: coarse)` hebt Knopf, Pille, Chip und Felder auf `--leo-ziel-touch` (44 px). Neue kleine Ziele dort mit aufnehmen (app.css).
+- **Seitenkopf am Handy:** Hauptknopf (`.knopf.haupt`) und Umschalter (`.umschalter` oder Klasse `bleibt`) bleiben sichtbar, alles andere wandert hinter „⋯“.
+- **„Mehr …“-Menü (`MehrMenue.svelte`):** seltene Aktionen eines Kopfes. Am Handy lösen sich die Einträge in die ⋯-Liste auf.
+- **Leere Karten** auf Übersichtsseiten nicht zeigen. Leere Zustände mit einem Satz und einem Knopf.
+- **Schrift:** nichts unter 12 px außer Kennzeichen in Tabellenzellen und Sitzplan-Plätzen; `.nur-handy` und `.taste` (Tastenhinweis nur mit Maus) als Hilfsklassen.
+
+### Begriffe (verbindlich)
+
+| So | Nicht |
+|---|---|
+| Wo wir stehengeblieben sind / Wo sind wir stehengeblieben? | Wo ihr stehengeblieben seid, Wo seid ihr … |
+| Klasse | Kurs (nur im Code) |
+| Live-Stunde (Modul), Stunde (Reiter, Knopf) | – |
+| Mündliche Leistungen, kurz „mündlich“ | Mitarbeit |
+| Sonstige Leistungen (AT) | AT (Sonstige) |
+| Tests und Sonstiges | – |

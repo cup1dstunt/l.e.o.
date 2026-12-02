@@ -1,4 +1,4 @@
-// Mitmachen (Modul Interaktiv, Stufe 1 „Blitzfragen“, E173): eine Frage, alle antworten am eigenen Handy.
+// Mitmachen (Modul Interaktiv, Stufe 1 „Blitzfragen“, E174): eine Frage, alle antworten am eigenen Handy.
 // Ein Raum je Stunde (QR-Code oder sechsstelliger Code), darin beliebig viele Fragen nacheinander.
 // Standard „mit Namen“: Schüler tippen ihren Kurznamen aus der Klassenliste an. Die Lehrkraft sieht, wer was geschrieben hat,
 // die Tafel zeigt keine Namen. „Anonym“ für ehrliche Rückmeldungen: dann erscheinen freie Texte an der Tafel erst nach Freigabe.

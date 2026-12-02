@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Kategorie Interaktiv (E173): Heimat für alles, was Schüler am eigenen Handy machen. Gestartet wird in der Live-Stunde,
+  // Kategorie Interaktiv (E174): Heimat für alles, was Schüler am eigenen Handy machen. Gestartet wird in der Live-Stunde,
   // hier liegen die gemerkten Fragen und der Verlauf aller Runden (ohne Namen). Stufe 2 bringt die Sammlung mit Quiz-Reihen.
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';

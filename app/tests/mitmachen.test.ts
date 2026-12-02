@@ -1,4 +1,4 @@
-// Prüft Mitmachen (Interaktiv Stufe 1, E173) ohne Browser: Eingabe, Auswertung, Wortfilter, Namen nach „Beenden“
+// Prüft Mitmachen (Interaktiv Stufe 1, E174) ohne Browser: Eingabe, Auswertung, Wortfilter, Namen nach „Beenden“
 // und die Wege im Abgleich-Dienst mit echter Verschlüsselung (Schülerseite → Server → Lehrkraft).
 // Aufruf: npm test
 import { mkdtempSync, rmSync } from 'node:fs';

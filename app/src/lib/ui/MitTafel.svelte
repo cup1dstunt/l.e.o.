@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Mitmachen an der Tafel (E173): Frage groß, Ergebnis live, rechts QR-Code und Code. Nie Namen.
+  // Mitmachen an der Tafel (E174): Frage groß, Ergebnis live, rechts QR-Code und Code. Nie Namen.
   import { mitLauf, mitBeobachten, letzteFrage, offeneFrage } from '$lib/mitlauf.svelte';
   import { mitLink, mitAdresse, codeZeigen, artName } from '$lib/mitmachen';
   import MitErgebnis from './MitErgebnis.svelte';

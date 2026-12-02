@@ -132,7 +132,7 @@ export interface Lernstoff {
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
   exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E167)
   methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
-  mitmachen?: MitRaum; // Blitzfragen der Stunde (Interaktiv Stufe 1, E173)
+  mitmachen?: MitRaum; // Blitzfragen der Stunde (Interaktiv Stufe 1, E174)
   formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
 }
 
@@ -152,7 +152,7 @@ export interface ExitTicket {
 }
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
 
-/** Mitmachen (Interaktiv Stufe 1, E173, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
+/** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
 export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz';
 export interface MitVorlage { art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number }
 export interface MitRaum {
@@ -527,7 +527,7 @@ export interface Stunde {
 export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
-  mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E173)
+  mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
@@ -557,6 +557,8 @@ export interface Einstellungen {
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
   formate?: Format[]; // wiederkehrende Formate je Fach (E169), legt jede Lehrkraft selbst an
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
+  ersteSchritteWeg?: boolean; // Karte „Erste Schritte“ auf Heute ausgeblendet (UI-Runde 01.12.)
+  sicherungsdatei?: string; // wann zuletzt eine Sicherungsdatei heruntergeladen wurde (ISO), für „Erste Schritte“
   eingerichtet?: boolean; // false = Einrichtungsassistent beim ersten Start noch offen; fehlt = ältere Daten, gilt als eingerichtet
   herkunft?: 'papier' | 'idoceo' | 'upz' | 'excel' | 'neu'; // womit die Lehrkraft vorher gearbeitet hat (Einrichtung)
   kalender?: KalenderAbgleich; // Abgleich mit IServ und WebUntis (K3, K10, V17)
