@@ -59,6 +59,11 @@
   // Der Titel steht erst nach dem Zeichnen der Seite fest, daher kurz warten. Abmelden am fremden Rechner löscht alles mit „leo“.
   afterNavigate(({ to }) => {
     const pfad = to?.url.pathname ?? '';
+    // Letzte Seite vor der Tafel (E176), ohne Tafel und ohne ?tafel
+    if (pfad && !pfad.startsWith('/tafel') && !to?.url.searchParams.has('tafel')) {
+      const ziel = pfad + (to?.url.search ?? '');
+      setTimeout(() => { sitzung.vorTafel = { pfad: ziel, titel: pfad === '/' ? 'Heute' : document.title.replace(/ · L\.E\.O\.$/, '') }; }, 400);
+    }
     if (!merkenswert(pfad)) return;
     setTimeout(() => {
       // ohne ?tafel: „Zurück zu …“ auf Heute soll nie wieder die Tafel-Ansicht aufmachen (E171)
