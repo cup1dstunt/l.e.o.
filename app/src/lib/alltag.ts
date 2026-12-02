@@ -21,7 +21,8 @@ const drin = (kurs: Pick<Kurs, 'zellen'>, lid: string, sid: string) => {
  * Beispiel ein Test nächste Woche) und meldet nichts. Wer am Tag der Leistung laut Fehlzeiten fehlte, steht hier
  * nicht: Das regelt das Nachschreiben.
  */
-export function fehlendInSpalte(kurs: Pick<Kurs, 'id' | 'zellen'>, l: Pick<Leistung, 'id' | 'datum'>, ids: string[], fehlzeiten: Daten['fehlzeiten'] = []): string[] {
+export function fehlendInSpalte(kurs: Pick<Kurs, 'id' | 'zellen'>, l: Pick<Leistung, 'id' | 'datum' | 'sammel'>, ids: string[], fehlzeiten: Daten['fehlzeiten'] = []): string[] {
+  if (l.sammel) return []; // Einzelleistungen (E175): leer heißt „kein Eintrag“, nicht „vergessen“
   if (!ids.some((sid) => drin(kurs, l.id, sid))) return [];
   return ids.filter((sid) => !drin(kurs, l.id, sid) && !(l.datum && fehlzeiten.some((f) => f.kursId === kurs.id && f.schuelerId === sid && f.datum === l.datum)));
 }

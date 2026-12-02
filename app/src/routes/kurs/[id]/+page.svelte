@@ -18,6 +18,7 @@
   import { kurznameIn, heuteISO } from '$lib/hilfen';
   import { onMount, tick } from 'svelte';
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
+  import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -46,7 +47,23 @@
   /** Sichtbare Spalten je Gruppe */
   const sicht = $derived({ klausuren: spalten.klausuren, mitarbeit: muendlichOffen ? spalten.mitarbeit : [], sl: spalten.sl });
   // Reihenfolge der Eingabespalten für die Tastatur (nur sichtbare)
-  const eingabeSpalten = $derived([...sicht.klausuren, ...sicht.mitarbeit, ...sicht.sl]);
+  const eingabeSpalten = $derived([...sicht.klausuren, ...sicht.mitarbeit, ...sicht.sl].filter((l) => !l.sammel)); // Sammelspalte (E175) ohne Tippfeld
+  // Sammelspalte „Einzelleistungen“ (E175): Klick zeigt die einzelnen Einträge, dort auch hinzufügen und löschen
+  let sammel = $state<{ s: Schueler } | null>(null);
+  let sammelArt = $state('Abfrage');
+  let sammelWert = $state('');
+  function sammelDazu() {
+    if (!sammel || sammelWert === '') return;
+    einzelDazu(kurs, sammel.s.id, { id: neueId(), datum: heuteISO(), art: sammelArt.trim() || 'Einzelleistung', wert: Number(sammelWert) }, neueId());
+    sammelWert = '';
+    speichern();
+  }
+  function sammelWeg(id: string) {
+    if (!sammel) return;
+    einzelWeg(kurs, sammel.s.id, id);
+    speichern();
+  }
+  const komma = (x: number) => String(x).replace('.', ',');
   const ergebnisse = $derived(Object.fromEntries(liste.map((s) => [s.id, rechne(kurs, s.id)])));
   const g = $derived(kurs.gewichte);
   const pz = (a: number, b: number) => Math.round((a / (a + b || 1)) * 100) + ' %';
@@ -368,9 +385,13 @@
                     {@const li = eingabeSpalten.indexOf(l)}
                     {@const fall = l.gruppe === 'klausuren' ? fallVon(l, s) : undefined}
                     <td class="zelle" class:monat={l.gruppe === 'mitarbeit'} class:ue={z?.status === 'UE'} class:e={z?.status === 'E' || z?.status === 'offen' || fall?.quelle === 'fehlzeit'} class:rot={z?.wert !== undefined && !bestanden(kurs.profil, z.wert)}>
+                      {#if l.sammel}
+                      <button class="sammelz" onclick={() => (sammel = { s })} title="Einzelleistungen: {z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine'}">{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
+                      {:else}
                       <input data-p="{li}-{si}" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
                         onfocus={(ev) => { aktiv = { l, s }; sternText = z?.stern ?? ''; (ev.currentTarget as HTMLInputElement).select(); }}
                         onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
+                      {/if}
                       {#if fall?.termin}<span class="nt" aria-hidden="true">{datumKurz(fall.termin.datum)}</span>{/if}
                       {#if z?.stern}<span class="stern" title={z.stern}>★</span>{/if}
                       {#if z?.prozent !== undefined}<span class="pz" title="aus {z.prozent} % berechnet">{z.prozent}%</span>{/if}
@@ -580,9 +601,38 @@
       </div>
     </div>
   {/if}
+  {#if sammel}
+    {@const ss = sammel.s}
+    {@const ez = kurs.leistungen.find((x) => x.sammel)}
+    {@const liste2 = ez ? kurs.zellen[zellSchluessel(ez.id, ss.id)]?.eintraege ?? [] : []}
+    <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (sammel = null)}>
+      <div class="schweben dialog" role="dialog" aria-modal="true" aria-label="Einzelleistungen {name(ss)}">
+        <h2>Einzelleistungen · {name(ss)}</h2>
+        <p class="klein leise">Eine Spalte für alle einzelnen Leistungen im Halbjahr (Tests/Sonstiges). Die Zelle zeigt den Schnitt{kurs.profil === 'OSZ' ? ' (Prozent wie die UPZ)' : ''}. Eintragen geht auch in der Live-Stunde über die Schülerkarte.</p>
+        {#if liste2.length}
+          <ul class="sammelliste">
+            {#each liste2 as x (x.id)}<li><span>{datumKurz(x.datum)} · {x.art}</span><b class="zahl">{x.wert}</b><button class="weg" onclick={() => sammelWeg(x.id)} aria-label="{x.art} entfernen">×</button></li>{/each}
+          </ul>
+        {:else}<p class="klein leise">Noch kein Eintrag.</p>{/if}
+        <div class="zeile wrap">
+          <input class="eingabe" list="sammelarten" bind:value={sammelArt} aria-label="Art" />
+          <datalist id="sammelarten">{#each EINZEL_ARTEN as a}<option value={a}></option>{/each}</datalist>
+          <select class="eingabe" bind:value={sammelWert} aria-label="Wert"><option value="">Wert …</option>{#each skala.werte as w}<option value={String(w)}>{w}</option>{/each}</select>
+          <button class="knopf" disabled={sammelWert === ''} onclick={sammelDazu}>Hinzufügen</button>
+        </div>
+        <div class="zeile ende"><button class="knopf haupt" onclick={() => (sammel = null)}>Fertig</button></div>
+      </div>
+    </div>
+  {/if}
 {/if}
 
 <style>
+  .sammelz { width: 100%; min-height: 36px; border: 0; background: none; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--leo-tinte); position: relative; }
+  .sammelz .anz { position: absolute; top: 2px; right: 4px; font-size: 10px; font-weight: 600; color: var(--leo-akzent); }
+  .sammelliste { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sammelliste li { display: flex; align-items: center; gap: 10px; }
+  .sammelliste li span { flex: 1; }
+  .sammelliste .weg { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); }
   .fehlt { display: block; margin: 2px auto 0; padding: 1px 6px; border: 0; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: #8a6200; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
   .leer { margin-bottom: 14px; }
   .seite { padding: 18px 32px 200px; }

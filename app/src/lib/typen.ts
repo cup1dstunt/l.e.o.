@@ -29,6 +29,7 @@ export interface Leistung {
   monat?: string; // nur Monatsnoten, Format JJJJ-MM
   ewh?: { titel: string; geholt: string }; // Noten aus EWH Korrektur übernommen (optionales Modul, N4)
   klausur?: KlausurAngaben; // nur Klausuren: Angaben für Einreichen/Genehmigung (Klausurauswertung, E156)
+  sammel?: boolean; // Sammelspalte „Einzelleistungen“ (E175): mehrere Einträge je Schüler, die Zelle hält den Schnitt
 }
 
 /** Angaben zur Klausur für die Vordrucke und der Stand der Abgabe (klausur.ts, E156). */
@@ -49,6 +50,22 @@ export interface Zelle {
   status?: 'E' | 'UE' | 'offen'; // offen = gefehlt, Entschuldigung noch ungeklärt; darf nachschreiben (E104)
   gewicht?: number; // Einzelgewicht, ersetzt das Spaltengewicht für diesen Schüler
   stern?: string; // Vorbehalt (E42)
+  eintraege?: EinzelEintrag[]; // nur Sammelspalte (E175): einzelne Leistungen, wert/prozent sind ihr Schnitt
+}
+
+/** Eine einzelne Leistung in der Sammelspalte „Einzelleistungen“ (E175), z. B. aus der Live-Stunde. */
+export interface EinzelEintrag {
+  id: string;
+  datum: string; // ISO-Datum
+  art: string; // Abfrage, Kurzvortrag …
+  wert: number; // FOS 0–15, OSZ Note 1–6
+}
+
+/** Sitzordnung nur für eine Stunde (E175): Schüler-id → Tischnummer im Plan des Raums; die Tische bleiben gleich. */
+export interface SitzHeute {
+  datum: string;
+  raum: string;
+  platz: Record<string, number>;
 }
 
 export interface Gewichte {
@@ -78,6 +95,7 @@ export interface Kurs {
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
   sitzplan: Sitzplan; // Hauptplan (ohne Raum oder im häufigsten Raum)
   sitzplaene?: Sitzplan[]; // weitere Sitzordnungen derselben Klasse in anderen Räumen (E146)
+  sitzHeute?: SitzHeute; // nur heute umgesetzt (E175), gilt nur am Datum und im Raum
   test?: boolean; // Testklasse für die Teststunde (E126), erfundene Namen, kein Stundenplan
   untis?: { klasseId: number; fachId: number; klassen?: number[] }; // Herkunft WebUntis: Klasse + Fach; `klassen` bei zusammengelegten Klassen
   zufall?: ZufallStand; // fairer Zufall über mehrere Stunden (P5, E109)
@@ -533,6 +551,8 @@ export interface Einstellungen {
   stundenendeHinweis: boolean;
   kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)
   liveAnsicht: 'liste' | 'sitzplan';
+  liveAnsichtHandy?: 'liste' | 'sitzplan'; // am Handy eigene Wahl, Standard Liste (E175)
+  liveSitzplanStandard?: boolean; // einmalig auf Sitzplan umgestellt (E175)
   sperreMinuten: number;
   passwort?: { salz: string; hash: string };
   untis?: UntisStand;

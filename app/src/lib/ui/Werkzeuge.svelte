@@ -15,9 +15,12 @@
   import { istAn } from '$lib/module';
 
   // tafel: Tafel-Ansicht offen (true) oder aus der Ablaufleiste mit einer Phase geöffnet (E164); die Live-Stunde setzt es auch selbst.
-  let { kurs, anwesend, stille = [], gewaehlt = $bindable(), tafel = $bindable(false), lernstoff, phasen = [], material = [], datum }: {
+  // zeige (E175): welcher Teil sichtbar ist. Die Live-Stunde hält das Werkzeug dauerhaft geladen (Zufall merkt sich den
+  // gezogenen Namen, die Tafel hängt daran) und blendet nur den gewählten Teil im schwebenden Fenster ein.
+  let { kurs, anwesend, stille = [], gewaehlt = $bindable(), tafel = $bindable(false), lernstoff, phasen = [], material = [], datum, zeige: teil = 'beide' }: {
     kurs: Kurs; anwesend: Schueler[]; stille?: string[]; gewaehlt?: string;
-    tafel?: boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen'; lernstoff?: Lernstoff; phasen?: Phase[]; material?: Material[]; datum?: string;
+    tafel?: boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen' | 'timer'; lernstoff?: Lernstoff; phasen?: Phase[]; material?: Material[]; datum?: string;
+    zeige?: 'zufall' | 'gruppen' | 'beide' | 'keins';
   } = $props();
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
@@ -159,7 +162,7 @@
 
 </script>
 
-<section class="karte">
+<section class="karte" hidden={teil !== 'zufall' && teil !== 'beide'}>
   <div class="zeile kopf"><h2>Zufall</h2>
     {#if istAn(d.einstellungen, 'radar')}<button class="pille" aria-pressed={!!stand.stilleZuerst} onclick={stilleUmschalten} title="Wer länger nicht dran war (Aufmerksamkeitsradar), kommt zuerst dran">Stille zuerst{stand.stilleZuerst && stille.length ? ` · ${stille.length}` : ''}</button>{/if}
     <button class="pille" aria-pressed={stand.gewichtet} onclick={gewichtUmschalten} title="Wer mündlich mittel oder schwächer steht, noch keine Bewertung hat oder zwischen zwei Noten liegt, bekommt mehr Lose">gewichtet</button></div>
@@ -186,7 +189,7 @@
   {/if}
 </section>
 
-<section class="karte">
+<section class="karte" hidden={teil !== 'gruppen' && teil !== 'beide'}>
   <div class="zeile kopf"><h2>Gruppen</h2><button class="link klein" onclick={() => (regelnAuf = true)}>Regeln ({regeln.nicht.length + regeln.gern.length})</button></div>
   {#if projekt}
     <div class="projekt">

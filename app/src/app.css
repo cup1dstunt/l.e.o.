@@ -98,3 +98,4 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
   .umschalter > button, .anw, .nm, button.link, .mini, .pille.mat, .ms, .mname, .mz, .klapp, .x, .weg { min-height: var(--leo-ziel-touch) !important; }
   .mini, .ms, .x, .weg { min-width: var(--leo-ziel-touch) !important; }
 }
+[hidden] { display: none !important; }
