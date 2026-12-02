@@ -81,6 +81,17 @@ server {
     add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
   }
 
+  # Geheime Wahl (Klassensprecherwahl, E179): Stimmzettel-Code per QR-Code (hinter #) oder abgetippt.
+  location = /w { return 302 /w/; }
+  location /w/ {
+    try_files $uri $uri/index.html =404;
+    add_header Cache-Control "no-store" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+  }
+
   # Vertretungsblatt per Link (P13, E158): eigenständige Seite, Schlüssel steht hinter # und erreicht den Server nie.
   location /v/ {
     try_files $uri $uri/index.html =404;

@@ -129,10 +129,14 @@ export function geraetName(ua = typeof navigator === 'undefined' ? '' : navigato
  * (`untis`, mit den tagesgenauen Stunden) kommt immer vom jüngeren WebUntis-Abgleich. Sonst schrieb ein Gerät, auf dem
  * nur eine Einstellung geändert wurde, seinen alten Stundenplan-Stand über den frischen eines anderen Geräts.
  */
-export function einstellungenMischen<T extends { untis?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean): T {
+export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean): T {
   const sieger = fernNeuer ? fern : lokal;
   const lu = lokal?.untis?.abgerufen ?? '';
   const fu = fern?.untis?.abgerufen ?? '';
   const untis = lu > fu ? lokal.untis : fu > lu ? fern.untis : sieger.untis;
-  return { ...sieger, ...(untis ? { untis } : {}) };
+  // Klassenleitung (E179) kommt aus demselben Abruf: ebenfalls der jüngere Stand
+  const ll = lokal?.leitung?.abgerufen ?? '';
+  const fl = fern?.leitung?.abgerufen ?? '';
+  const leitung = ll > fl ? lokal.leitung : fl > ll ? fern.leitung : sieger.leitung;
+  return { ...sieger, ...(untis ? { untis } : {}), ...(leitung ? { leitung } : {}) };
 }

@@ -644,7 +644,7 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
       const fs = await tresorFn.entschluesseln(k, art, f.satz!);
       const sieger = (e === 'uebernehmen' ? fs : ls).daten as Daten['einstellungen'];
       const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen');
-      if (JSON.stringify(gemischt.untis) !== JSON.stringify(sieger.untis)) {
+      if (JSON.stringify(gemischt.untis) !== JSON.stringify(sieger.untis) || JSON.stringify(gemischt.leitung) !== JSON.stringify(sieger.leitung)) {
         const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l.geaendert) + 1));
         const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
         schreibe.push({ art, id: f.id, satz: await tresorFn.verschluesseln(k, art, neu) });

@@ -8,6 +8,8 @@ import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
 import { alleSitzplaene, ausVorlage } from './sitzplan.ts';
 import { BEISPIEL_KURSE, istBeispielSchueler } from './beispiel.ts';
 import { schluessel } from './ablage.ts';
+import { leitungErkennen, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, listeAusBericht, leitungMischen, type KlStunde } from './klassenleitung.ts';
+import type { LeitungKlasse, LeitungSchueler } from './typen.ts';
 
 // ---------- kleine, getestete Bausteine ----------
 
@@ -130,6 +132,7 @@ export interface Paket {
   pruefungen?: Pruefung[]; // Prüfungen der eigenen Klassen (V17); fehlt = Abruf nicht möglich, alter Stand bleibt
   stammdaten: string[]; // CSV-Texte, falls der Bericht automatisch abrufbar war
   klassenbuchAb?: string; // gesetzt beim kurzen Abgleich: Fehlzeiten und Verspätungen nur ab diesem Tag (E119)
+  leitung?: LeitungKlasse[]; // Klassen, deren Klassenleitung man ist (E179); fehlt = nicht abgefragt (Modul aus)
 }
 
 /** Wie weit der kurze Abgleich zurückschaut: Berufsschulfrist 14 Tage plus Zeit, bis die Klassenleitung einträgt. */
@@ -140,6 +143,7 @@ export const TAGE_ZURUECK = 7;
 export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
   bekannt?: Map<string, Set<number>>; // schon bekannte Schüler je Klasse (`klasseId-fachId`), z. B. aus dem Export
+  leitung?: { hand: string[]; listen: Record<string, LeitungSchueler[]> }; // Klassenleitung (E179): von Hand genannte Klassen, Klassenlisten aus dem Export; fehlt = nicht abfragen
 }
 
 /** Bekannte WebUntis-Schüler je Klasse, damit deren Fehlzeiten auch ohne eigenen Klassenbuch-Eintrag ankommen. */
@@ -234,7 +238,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const bis: number = sj.endDate;
   const name = (l: unknown[]) => new Map(l.map((x: any) => [x.id as number, (x.name ?? '') as string]));
   const lang = (l: unknown[]) => new Map(l.map((x: any) => [x.id as number, (x.longName || x.name || '') as string]));
-  const klassen = name(alsListe(await sz.r('getKlassen')));
+  const klassenRoh = alsListe(await sz.r('getKlassen')) as any[];
+  const klassen = name(klassenRoh);
   const faecherL = alsListe(await sz.r('getSubjects'));
   const faecher = lang(faecherL);
   const raeume = name(alsListe(await sz.r('getRooms')));
@@ -267,6 +272,22 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
 
   let kuerzel = '';
   for (const s of sp) for (const t of s.te ?? []) if (t.id === sz.person.id && t.name) kuerzel = t.name;
+
+  // Klassenleitung (E179): Stundenplan der eigenen Klasse(n), damit das Klassenbuch über alle Fächer gelesen werden kann
+  const heuteZahl = heuteN;
+  const leitung: { k: { klasseId: number; name: string; quelle: 'untis' | 'hand' }; st: KlStunde[]; sammler?: Sammler }[] = [];
+  if (opt.leitung) {
+    for (const k of leitungErkennen(klassenRoh, { id: sz.person.id, kuerzel }, opt.leitung.hand)) {
+      if (!k.klasseId) { leitung.push({ k, st: [] }); continue; }
+      melde(`Stundenplan der Klasse ${k.name}`);
+      try {
+        const st = klassenStunden(alsListe(await sz.r('getTimetable', {
+          options: { element: { id: k.klasseId, type: 1 }, startDate: von, endDate: bis, klasseFields: ['id', 'name'], subjectFields: ['id', 'name', 'longname'], teacherFields: ['id', 'name'] }
+        })) as any[], faecher);
+        leitung.push({ k, st, sammler: new Sammler(st) });
+      } catch { leitung.push({ k, st: [] }); }
+    }
+  }
 
   const kurse = new Map<string, Paket['kurse'][number]>();
   const raumZaehler = new Map<string, Map<string, number>>();
@@ -373,6 +394,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     melde(`Klassenbuch ${isoAusUntis(a).slice(8, 10)}.${isoAusUntis(a).slice(5, 7)}. bis ${isoAusUntis(b).slice(8, 10)}.${isoAusUntis(b).slice(5, 7)}.`);
     const zeilen = alsListe(await sz.r('getTimetableWithAbsences', { options: { startDate: a, endDate: b } })) as any[];
     for (const z of zeilen) {
+      if (leitung.length) { const k = kennungenVon(z); for (const l of leitung) l.sammler?.nimm(z, k); }
       const stunden = stundenWaehlen(stundenNachSchluessel.get(String(z.date)) ?? [], z);
       if (!stunden.length) {
         // Zeile außerhalb meiner Stunden, aber mit meiner Kennung: Ich habe für diesen Schüler an diesem Tag auch
@@ -460,6 +482,41 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   inMeinenStunden.length = 0;
   if (ich) kuerzel = ich;
 
+  // Klassenleitung (E179): Klassenliste, Fehlzeiten aller Fächer, Verspätungen, Klassenbucheinträge
+  let leitungKlassen: LeitungKlasse[] | undefined;
+  if (opt.leitung) {
+    leitungKlassen = [];
+    for (const l of leitung) {
+      const leer: LeitungKlasse = { klasseId: l.k.klasseId, name: l.k.name, quelle: l.k.quelle, schueler: opt.leitung.listen[l.k.name.toLowerCase().replace(/\s+/g, '')] ?? [], liste: 'export', gehalten: 0, geplant: 0, von: isoAusUntis(von), bis: isoAusUntis(bis), fehl: [], versp: [] };
+      if (!l.sammler) { leitungKlassen.push({ ...leer, liste: leer.schueler.length ? 'export' : 'klassenbuch' }); continue; }
+      melde(`Klassenleitung ${l.k.name}`);
+      let liste = leer.schueler;
+      if (!liste.length) {
+        // Stammdaten-Bericht der Klasse versuchen (klappt evtl. nicht mit dieser Anmeldung, dann Export von Hand)
+        try {
+          const t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${l.k.klasseId}&studentsForDate=true&context=klasseId`);
+          if (typeof t === 'string' && /longName|foreName/.test(t.slice(0, 500))) liste = listeAusBericht(tabelleLesen(t), l.k.name);
+        } catch { /* dann aus dem Klassenbuch */ }
+      }
+      const findeL = schuelerIndex(schuelerAlle, l.sammler.zeilen.map((x) => x.z.studentId));
+      const a = auswerten(l.sammler.zeilen, findeL,
+        (z) => artAusUntis(z.excuseStatus, typeof z.absenceReason === 'object' ? z.absenceReason?.name : z.absenceReason, z.absentTime),
+        liste, schuelerAlle);
+      l.sammler.zeilen.length = 0;
+      const n = einheitenZaehlen(l.st, heuteZahl);
+      let eintraege: LeitungKlasse['eintraege'];
+      try {
+        const vonE = abIso ? untisDatumAus(new Date(abIso + 'T12:00')) : von;
+        let roh: any[];
+        try { roh = alsListe(await sz.r('getClassregEvents', { startDate: vonE, endDate: ende, element: { id: l.k.klasseId, type: 1 } })) as any[]; }
+        catch { roh = alsListe(await sz.r('getClassregEvents', { startDate: vonE, endDate: ende })) as any[]; }
+        eintraege = eintraegeAus(roh, a.schueler, schuelerIndex(schuelerAlle, roh.map((e) => e?.studentid ?? e?.studentId)));
+        roh.length = 0; // Rest der Schule sofort verwerfen
+      } catch { /* Klassenbucheinträge nicht abrufbar: Kachel sagt es */ }
+      leitungKlassen.push({ ...leer, schueler: a.schueler, liste: a.liste, gehalten: n.gehalten, geplant: n.geplant, fehl: a.fehl, versp: a.versp, ...(eintraege ? { eintraege } : {}) });
+    }
+  }
+
   const alle = new Set([...kurse.values()].flatMap((k) => [...k.schueler]));
   const schueler: Paket['schueler'] = schuelerAlle
     .filter((s) => alle.has(s.id))
@@ -501,7 +558,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     kurse: [...kurse.values()].filter((k) => k.anzahl >= 3),
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,
     tage, tageVon: isoAusUntis(tageAb), tageBis: isoAusUntis(tageBis), gegencheck,
-    ...(abIso ? { klassenbuchAb: abIso } : {})
+    ...(abIso ? { klassenbuchAb: abIso } : {}),
+    ...(leitungKlassen ? { leitung: leitungKlassen } : {})
   };
 }
 
@@ -990,6 +1048,9 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     ...(p.tage ? { tage: tageZuordnen(d, p.tage, kid), tageVon: p.tageVon, tageBis: p.tageBis } : {}),
     ...(p.gegencheck ? { gegencheck: p.gegencheck } : {})
   };
+
+  // Klassenleitung (E179): eigener Stand, beim kurzen Abgleich bleiben ältere Einträge stehen
+  if (p.leitung) d.einstellungen.leitung = leitungMischen(d.einstellungen.leitung, { abgerufen: jetzt, ...(p.klassenbuchAb ? { klassenbuchAb: p.klassenbuchAb } : {}), klassen: p.leitung });
 
   const aufgeraeumt = p.klassenbuchAb ? 0 : nichtMehrBelegtEntfernen(d, p, kid, sid);
   const umgezogen = falscheKlasseEntfernen(d); // nach dem Stammdaten-Bericht, der die Klassen sicher kennt

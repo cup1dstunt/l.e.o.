@@ -6,6 +6,7 @@
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn, MODULE } from '$lib/module';
+  import { leitungKlassen } from '$lib/klassenleitung';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
   // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
@@ -57,7 +58,8 @@
     { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
     { href: '/kalender', titel: 'Kalender', an: istAn(d.einstellungen, 'kalender') },
     { href: '/tafel', titel: 'Tafel', an: true },
-    { href: '/interaktiv', titel: 'Interaktiv', an: istAn(d.einstellungen, 'interaktiv') }
+    { href: '/interaktiv', titel: 'Interaktiv', an: istAn(d.einstellungen, 'interaktiv') },
+    { href: '/klassenleitung', titel: 'Klassenleitung', an: istAn(d.einstellungen, 'klassenleitung') && leitungKlassen(d.einstellungen).length > 0 }
   ].filter((z) => z.an));
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
 </script>

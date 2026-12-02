@@ -190,6 +190,10 @@ Abbildung in L.E.O.: „entsch.“ und „entsch. aPP“ → **E**, „nicht ent
 3. Status E/UE wird von der Klassenleitung gesetzt, vorher „ungeklärt“; Fristen FOS 3 Tage, Berufsschule 14 Tage (3.3).
    Wunsch: in L.E.O. erfasste Anwesenheit an WebUntis senden (3.4).
 
+## 8a Klassenleitung (E179, 02.12.2026)
+
+Erkennung über `getKlassen` (`teacher1`/`teacher2`), Rückfall „Ich bin Klassenleitung“. Für diese Klassen holt der Abgleich zusätzlich den Klassenstundenplan (`getTimetable`, Element Typ 1), behält aus der schulweiten Klassenbuch-Abfrage die Zeilen aus Stunden der Klasse, versucht den Stammdaten-Export und `getClassregEvents` (**ungetestet**, Verbindungstest hat dafür jetzt eine eigene Prüfung). Nur lesen. Details: [MODUL_KLASSENLEITUNG.md](MODUL_KLASSENLEITUNG.md).
+
 ## 9 Stundenplan-Fehler 1.12.2026 und was L.E.O. jetzt prüft (E166)
 
 Meldung: Heute zeigte Di 1.12. im 3. Block (12:00–13:30) Englisch 2Fos25-1, laut WebUntis Freiblock.

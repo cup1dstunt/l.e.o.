@@ -1,0 +1,308 @@
+<script lang="ts">
+  // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
+  // Mehrere Klassen: Reiter oben. Kacheln klappen auf (Rechenweg, konkrete Tage), Zeilen der Tabelle ebenso.
+  // Nur lesen: E/UE setzt die Klassenleitung weiter in WebUntis, L.E.O. zeigt nur, was offen ist und wann die Frist abläuft.
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import WahlKarte from '$lib/ui/WahlKarte.svelte';
+  import LeitungHand from '$lib/ui/LeitungHand.svelte';
+  import { app, speichern, zeige } from '$lib/speicher.svelte';
+  import { leitungKlassen, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, type SchuelerZahlen } from '$lib/klassenleitung';
+  import { tabelleLesen } from '$lib/untisimport';
+  import { spaltenErkennen, zeileLesen } from '$lib/stammdaten';
+  import type { LeitungKlasse, LeitungSchueler } from '$lib/typen';
+
+  const d = app.d!;
+  const e = $derived(d.einstellungen);
+  const klassen = $derived(leitungKlassen(e));
+  const gewaehlt = $derived(klassen.find((x) => klasseNorm(x.name) === klasseNorm(page.url.searchParams.get('k') ?? '')) ?? klassen[0]);
+  const k = $derived(gewaehlt?.k);
+  const heute = new Date().toISOString().slice(0, 10);
+  const vor28 = new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10);
+
+  const liste = $derived(k ? zahlen(k, e.leitungNta) : []);
+  const offen = $derived(k ? offeneTage(k, heute) : []);
+  const abgelaufen = $derived(offen.filter((t) => t.abgelaufen).length);
+  const ueber30 = $derived(liste.filter((z) => z.quote >= 0.3));
+  const ab20 = $derived(liste.filter((z) => z.quote >= 0.2 && z.quote < 0.3));
+  const versp = $derived(k?.versp ?? []);
+  const tage = $derived(wochentage(versp));
+  const maxTag = $derived(Math.max(1, ...tage.map((t) => t.anzahl)));
+  const eintraege = $derived(k?.eintraege ?? []);
+  const neueEintraege = $derived(eintraege.filter((x) => x.datum >= vor28));
+  const ntaListe = $derived(liste.filter((z) => z.nta));
+  const nameVon = (id: number) => { const s = k?.schueler.find((x) => x.untisId === id); return s ? `${s.nachname}, ${s.vorname}` : 'unbekannt'; };
+  const dt = (iso: string, mitTag = true) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { ...(mitTag ? { weekday: 'short' } : {}), day: '2-digit', month: '2-digit' });
+  const pr = (q: number) => `${Math.round(q * 100)} %`;
+  const stand = $derived(e.leitung?.abgerufen ? new Date(e.leitung.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+
+  // Kacheln klappen auf; ein Klick außerhalb schließt (wie überall in L.E.O.)
+  let offenKachel = $state<'' | 'offen' | 'quote' | 'versp' | 'eintraege'>('');
+  const umschalten = (x: typeof offenKachel) => (offenKachel = offenKachel === x ? '' : x);
+  let sortierung = $state<'name' | 'quote'>('name');
+  const sortiert = $derived([...liste].sort((a, b) => (sortierung === 'quote' ? b.quote - a.quote : 0) || a.s.nachname.localeCompare(b.s.nachname, 'de') || a.s.vorname.localeCompare(b.s.vorname, 'de')));
+  let aufgeklappt = $state<string>('');
+  const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
+
+  // Nachteilsausgleich bearbeiten: gilt in L.E.O. auch für eigene Kurse mit diesem Schüler
+  let ntaBearbeiten = $state<string>('');
+  let ntaText = $state('');
+  function ntaStart(z: SchuelerZahlen) { ntaBearbeiten = zeilenId(z.s); ntaText = z.nta; }
+  function ntaSpeichern(s: LeitungSchueler) {
+    if (!k) return;
+    const t = ntaText.trim().slice(0, 200);
+    e.leitungNta = { ...(e.leitungNta ?? {}), [ntaSchluessel(k, s)]: t };
+    let n = 0;
+    for (const x of d.schueler) if (s.untisId && x.untisId === s.untisId) { if (t) x.nta = t; else delete x.nta; n++; }
+    ntaBearbeiten = '';
+    speichern();
+    zeige(t ? `Nachteilsausgleich gespeichert${n ? ', auch in deinen Kursen' : ''}` : 'Nachteilsausgleich entfernt');
+  }
+  // Schüler ohne Nachteilsausgleich zum Antippen (NTA hinzufügen)
+  let ntaNeu = $state(false);
+
+  // Klassenliste aus dem Export (Stammdaten › Schüler › Bericht › CSV), wenn sie nur aus dem Klassenbuch abgeleitet ist
+  async function exportEinlesen(ev: Event) {
+    const f = (ev.currentTarget as HTMLInputElement).files?.[0];
+    if (!f || !k) return;
+    const zeilen = tabelleLesen(await f.text());
+    const zu = spaltenErkennen(Object.keys(zeilen[0] ?? {}));
+    if (!zu.nachname || !zu.vorname) { zeige('Spalten Nachname und Vorname nicht gefunden. Bitte den Bericht als CSV aus WebUntis nehmen.'); return; }
+    const neu = listeAusExport(zeilen.map((r) => zeileLesen(r, zu)), k.name);
+    if (!neu.length) { zeige(`Keine Schüler der Klasse ${k.name} in der Datei.`); return; }
+    // Nummern aus dem Klassenbuch behalten, wenn der Export keine hat
+    for (const s of neu) if (!s.untisId) s.untisId = k.schueler.find((x) => x.nachname === s.nachname && x.vorname === s.vorname)?.untisId ?? 0;
+    k.schueler = neu;
+    k.liste = 'export';
+    speichern();
+    zeige(`${neu.length} Schüler übernommen. Fehlzeiten ordnet der nächste WebUntis-Abgleich zu.`);
+    (ev.currentTarget as HTMLInputElement).value = '';
+  }
+
+  function reiter(name: string) { goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
+</script>
+
+<svelte:window onclick={(ev) => { if (offenKachel && !(ev.target as HTMLElement).closest('.kacheln, .detail')) offenKachel = ''; }} />
+
+<Seitenkopf titel={k ? `Klassenleitung ${k.name}` : 'Klassenleitung'} info={k ? `${k.schueler.length} Schüler:innen · alle Fächer · keine Noten${stand ? ` · Stand ${stand}` : ''}` : 'Deine Klasse aus WebUntis, ohne Noten'} />
+
+<div class="seite">
+  {#if klassen.length > 1}
+    <nav class="reiter" aria-label="Klassen">
+      {#each klassen as x (x.name)}<button type="button" class:aktiv={x === gewaehlt} aria-current={x === gewaehlt ? 'page' : undefined} onclick={() => reiter(x.name)}>{x.name}</button>{/each}
+    </nav>
+  {/if}
+
+  {#if !klassen.length}
+    <section class="karte">
+      <h2>Du bist (noch) keine Klassenleitung</h2>
+      <p class="klein leise">L.E.O. liest die Klassenleitung beim WebUntis-Abgleich. Nennt WebUntis dich nicht, trag deine Klasse hier ein.</p>
+      <LeitungHand />
+    </section>
+  {:else if !k}
+    <section class="karte">
+      <h2>{gewaehlt?.name}: noch kein Abruf</h2>
+      <p class="klein">Die Daten kommen mit dem nächsten WebUntis-Abgleich. <a href="/mehr/webuntis">Mehr › WebUntis › Jetzt abgleichen</a></p>
+    </section>
+  {:else}
+    <div class="kopfzeile">
+      <span class="pille ruhig">{k.quelle === 'untis' ? 'Klassenleitung laut WebUntis ✓' : 'Klassenleitung von Hand eingetragen'}</span>
+      {#if k.liste === 'klassenbuch'}
+        <span class="hinweis klein">Klassenliste aus dem Klassenbuch: nur wer schon gefehlt hat oder zu spät kam.
+          <label class="link">Export einlesen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></span>
+      {/if}
+      {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr/webuntis">Mehr › WebUntis</a>.</span>{/if}
+    </div>
+
+    <div class="kacheln">
+      <button type="button" class="karte kachel" aria-expanded={offenKachel === 'offen'} onclick={() => umschalten('offen')}>
+        <span class="ueber">Offen · du entscheidest</span>
+        <b class="zahl gross" class:stern={offen.length > 0}>{offen.length} {offen.length === 1 ? 'Tag' : 'Tage'}</b>
+        <span class="klein leise">{abgelaufen ? `${abgelaufen} Frist abgelaufen` : 'keine Frist abgelaufen'} ({profil(k)} {fristTage(k.name)} Tage) · eintragen in WebUntis</span>
+      </button>
+      <button type="button" class="karte kachel" aria-expanded={offenKachel === 'quote'} onclick={() => umschalten('quote')}>
+        <span class="ueber">Fehlzeiten-Quote</span>
+        <b class="zahl gross">{ueber30.length} <span class="warn mittel">ab 30 %</span></b>
+        <span class="klein leise">{ab20.length} zwischen 20 und 30 % · aus {k.gehalten} gehaltenen Stunden aller Fächer</span>
+      </button>
+      <button type="button" class="karte kachel" aria-expanded={offenKachel === 'versp'} onclick={() => umschalten('versp')}>
+        <span class="ueber">Verspätungen</span>
+        <b class="zahl gross">{versp.length}</b>
+        <span class="klein leise">Σ {versp.reduce((a, v) => a + v.minuten, 0)} Min · zählen nicht zu Fehlzeiten</span>
+        <span class="tage" aria-hidden="true">{#each tage as t}<span style:height="{Math.max(6, (t.anzahl / maxTag) * 100)}%"><i>{t.tag}</i></span>{/each}</span>
+      </button>
+      <button type="button" class="karte kachel" aria-expanded={offenKachel === 'eintraege'} onclick={() => umschalten('eintraege')}>
+        <span class="ueber">Klassenbuch&shy;einträge</span>
+        {#if k.eintraege}
+          <b class="zahl gross">{eintraege.length}</b>
+          <span class="klein leise">{neueEintraege.length} in den letzten 4 Wochen</span>
+        {:else}
+          <b class="gross leise">–</b>
+          <span class="klein leise">von WebUntis nicht geliefert (Recht fehlt?)</span>
+        {/if}
+      </button>
+    </div>
+
+    {#if offenKachel}
+      <section class="karte detail" aria-live="polite">
+        {#if offenKachel === 'offen'}
+          <h3>Offene Tage, älteste und abgelaufene zuerst</h3>
+          {#if offen.length}
+            <ul class="liste">{#each offen as t (t.untisId + t.datum)}<li><span>{nameVon(t.untisId)}</span><span>{dt(t.datum)} · {t.stunden} Std.</span><span class:warn={t.abgelaufen}>{t.abgelaufen ? 'Frist abgelaufen' : 'Frist bis'} {dt(t.frist, false)}</span></li>{/each}</ul>
+          {:else}<p class="klein leise">Alles entschieden.</p>{/if}
+          <p class="klein leise">Entschuldigt oder unentschuldigt trägst du weiter in WebUntis ein. L.E.O. liest nur und zeigt die Änderung beim nächsten Abgleich.</p>
+        {:else if offenKachel === 'quote'}
+          <h3>Rechenweg</h3>
+          <p class="klein">Quote = Fehlstunden (entschuldigt, unentschuldigt und offen) ÷ gehaltene Stunden der Klasse bis heute. Gehalten: {k.gehalten} von {k.geplant} geplanten Stunden im Halbjahr, alle Fächer, ohne Ausfall, Teilungsgruppen einmal gezählt. Verspätungen zählen nicht.</p>
+          <p class="klein leise">Wie viel Spielraum bis 30 % bleibt: 30 % von {k.geplant} = {Math.floor(k.geplant * 0.3)} Stunden im ganzen Halbjahr.</p>
+          <ul class="liste">{#each [...liste].filter((z) => z.quote >= 0.15).sort((a, b) => b.quote - a.quote) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.fehl} von {k.gehalten} Std.</span><b class:warn={z.quote >= 0.3}>{pr(z.quote)}</b></li>{/each}</ul>
+        {:else if offenKachel === 'versp'}
+          <h3>Verspätungen je Wochentag</h3>
+          <ul class="liste">{#each tage as t}<li><span>{t.tag}</span><span>{t.anzahl}×</span><span>{t.minuten} Min</span></li>{/each}</ul>
+          <h3>Am häufigsten</h3>
+          <ul class="liste">{#each [...liste].filter((z) => z.versp).sort((a, b) => b.versp - a.versp).slice(0, 8) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.versp}×</span><span>Σ {z.minuten} Min</span></li>{/each}</ul>
+          <p class="klein leise">Die Minuten sind so genau wie der Zeitpunkt des Eintrags in WebUntis. Auf dem Zeugnis steht nur die Anzahl.</p>
+        {:else}
+          <h3>Klassenbucheinträge, neueste zuerst</h3>
+          {#if eintraege.length}
+            <ul class="liste eintr">{#each eintraege as x, i (i)}<li><span>{nameVon(x.untisId)}</span><span>{dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</span><span>{#if x.art}<span class="chip klein">{x.art}</span> {/if}{x.text}</span></li>{/each}</ul>
+          {:else}<p class="klein leise">{k.eintraege ? 'Keine Einträge im Halbjahr.' : 'WebUntis hat keine Einträge geliefert. Ob das Recht fehlt oder die Abfrage anders heißt, zeigt Mehr › WebUntis › Verbindungstest.'}</p>{/if}
+        {/if}
+      </section>
+    {/if}
+
+    <div class="spalten">
+      <section class="karte tabelle-karte">
+        <h3 class="ueber">Schüler:innen · alle Fächer</h3>
+        <div class="tabelle">
+          <table>
+            <thead><tr>
+              <th><button class="sort" type="button" aria-pressed={sortierung === 'name'} onclick={() => (sortierung = 'name')}>Name</button></th>
+              <th><button class="sort" type="button" aria-pressed={sortierung === 'quote'} onclick={() => (sortierung = 'quote')}>Quote</button></th>
+              <th class="r">E</th><th class="r">UE</th><th class="r">offen</th><th class="r">Verspät.</th><th class="r">Einträge</th>
+            </tr></thead>
+            <tbody>
+              {#each sortiert as z (zeilenId(z.s))}
+                {@const id = zeilenId(z.s)}
+                <tr class="zeile-klick" class:auf={aufgeklappt === id} onclick={() => (aufgeklappt = aufgeklappt === id ? '' : id)}>
+                  <td><span class="nm">{z.s.nachname}, {z.s.vorname}</span>{#if z.nta}<span class="nta" title={z.nta}>N</span>{/if}</td>
+                  <td class="quote"><span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span></td>
+                  <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.eintraege}</td>
+                </tr>
+                {#if aufgeklappt === id}
+                  <tr class="unter"><td colspan="7">
+                    {#if tageVon(k, z.s.untisId).length}
+                      {@const t = tageVon(k, z.s.untisId)}
+                      <ul class="tage-liste">
+                        {#each t as tag (tag.datum)}
+                          <li><b>{dt(tag.datum)}</b>
+                            {#each tag.fehl as f}<span class="kennz" class:ue={f.status === 'UE'}>{f.status === 'offen' ? '?' : f.status}</span> {f.beginn} {f.fach ?? ''}{f.grund ? ` (${f.grund})` : ''} · {/each}
+                            {#each tag.versp as v}<span class="kennz">V</span> {v.beginn} {v.fach ?? ''} +{v.minuten} Min · {/each}
+                            {#each tag.eintraege as x}<span class="chip klein">{x.art || 'Eintrag'}</span> {x.text} {/each}
+                          </li>
+                        {/each}
+                      </ul>
+                    {:else}<p class="klein leise">Keine Fehlzeiten, Verspätungen oder Einträge im Halbjahr.</p>{/if}
+                    {#if z.s.geburt}<p class="klein leise">Geboren {z.s.geburt.split('-').reverse().join('.')}</p>{/if}
+                  </td></tr>
+                {/if}
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste per Export einlesen: WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></p>{/if}
+      </section>
+
+      <div class="rechts">
+        <WahlKarte klasse={k.name} schueler={k.schueler} />
+
+        <section class="karte">
+          <h3 class="ueber">Nachteilsausgleich</h3>
+          {#each ntaListe as z (zeilenId(z.s))}
+            <div class="nta-zeile">
+              {#if ntaBearbeiten === zeilenId(z.s)}
+                <form class="zeile" onsubmit={(ev) => { ev.preventDefault(); ntaSpeichern(z.s); }}><span class="nm">{z.s.nachname}, {z.s.vorname}</span><input class="eingabe raum" bind:value={ntaText} placeholder="z. B. +25 % Zeit" /><button class="knopf leise" type="submit">OK</button></form>
+              {:else}
+                <button type="button" class="link-zeile" onclick={() => ntaStart(z)}><span>{z.s.nachname}, {z.s.vorname}</span><span class="chip klein">{z.nta}</span></button>
+              {/if}
+            </div>
+          {:else}<p class="klein leise">Kein Nachteilsausgleich eingetragen.</p>{/each}
+          {#each liste.filter((z) => !z.nta && ntaBearbeiten === zeilenId(z.s)) as z (zeilenId(z.s))}
+            <form class="zeile nta-zeile" onsubmit={(ev) => { ev.preventDefault(); ntaSpeichern(z.s); }}><span class="nm">{z.s.nachname}, {z.s.vorname}</span><input class="eingabe raum" bind:value={ntaText} placeholder="z. B. +25 % Zeit" /><button class="knopf leise" type="submit">OK</button></form>
+          {/each}
+          {#if ntaNeu}
+            <div class="zeile wrap neu">{#each liste.filter((z) => !z.nta) as z (zeilenId(z.s))}<button class="pille" type="button" onclick={() => { ntaStart(z); ntaNeu = false; }}>{z.s.nachname}, {z.s.vorname}</button>{/each}</div>
+          {:else}
+            <button class="link klein" type="button" onclick={() => (ntaNeu = true)}>+ Nachteilsausgleich eintragen</button>
+          {/if}
+          <p class="klein leise">Aus dem WebUntis-Export oder hier eingetragen. Gilt in L.E.O. auch für deine eigenen Kurse mit diesen Schüler:innen (E36).</p>
+        </section>
+
+        {#if eintraege.length}
+          <section class="karte">
+            <h3 class="ueber">Zuletzt im Klassenbuch</h3>
+            {#each eintraege.slice(0, 3) as x, i (i)}<div class="nta-zeile klein">{#if x.art}<span class="chip klein">{x.art}</span> {/if}{nameVon(x.untisId)} · {dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</div>{/each}
+          </section>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</div>
+
+<script module lang="ts">
+  const profil = (k: { name: string }) => (/FOS/i.test(k.name) ? 'FOS' : 'Berufsschule');
+</script>
+
+<style>
+  .seite { padding: 20px 32px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1400px; }
+  .reiter { display: flex; gap: 6px; flex-wrap: wrap; }
+  .reiter button { min-height: 40px; padding: 0 16px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-weight: 600; }
+  .reiter button.aktiv { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); color: var(--leo-akzent); }
+  .kopfzeile { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ruhig { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-color: transparent; font-weight: 600; }
+  .hinweis { background: var(--leo-stern-hell); padding: 6px 12px; border-radius: var(--leo-r-m); }
+  label.link, button.link { color: var(--leo-akzent); text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; }
+  .kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kachel { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; cursor: pointer; min-height: 120px; }
+  .kachel[aria-expanded='true'] { border: 2px solid var(--leo-akzent); padding: 13px 15px; }
+  .ueber { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--leo-leise); font-weight: 600; }
+  .gross { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .mittel { font-size: 15px; }
+  .stern { color: var(--leo-stern); }
+  .tage { display: flex; gap: 6px; align-items: flex-end; height: 44px; margin: 6px 0 16px; }
+  .tage > span { flex: 1; background: var(--leo-akzent); opacity: .75; border-radius: 3px 3px 0 0; position: relative; }
+  .tage i { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: 11px; font-style: normal; color: var(--leo-leise); }
+  .detail h3 { margin: 0 0 8px; font-size: var(--leo-text-m); }
+  .detail p { margin: 8px 0 0; line-height: 1.5; }
+  .liste { list-style: none; margin: 0 0 8px; padding: 0; }
+  .liste li { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
+  .eintr li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+  .spalten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+  .rechts { display: flex; flex-direction: column; gap: 14px; }
+  .tabelle { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--leo-leise); font-weight: 600; padding: 8px; background: var(--leo-flaeche-leise); border-bottom: 1px solid var(--leo-linie); white-space: nowrap; }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--leo-linie-fein); }
+  .r { text-align: right; }
+  .sort { background: none; border: 0; padding: 0; font-weight: 600; color: var(--leo-leise); }
+  .sort[aria-pressed='true'] { color: var(--leo-akzent); text-decoration: underline; }
+  .zeile-klick { cursor: pointer; }
+  .zeile-klick:hover td, .zeile-klick.auf td { background: var(--leo-auswahl); }
+  .nm { margin-right: 6px; }
+  .quote { white-space: nowrap; }
+  .bal { display: inline-block; width: 84px; height: 8px; border-radius: 4px; background: var(--leo-taste); vertical-align: middle; margin-right: 8px; overflow: hidden; }
+  .bal i { display: block; height: 100%; background: var(--leo-akzent); border-radius: 4px; }
+  .bal.hoch i { background: var(--leo-stern); }
+  .bal.n i { background: var(--leo-warnung); }
+  .fett { font-weight: 700; }
+  .unter td { background: var(--leo-flaeche-leise); }
+  .tage-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--leo-text-s); }
+  .tage-liste b { display: inline-block; min-width: 72px; }
+  .nta-zeile { padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
+  .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+  .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
+  .rechts p { margin: 8px 0 0; }
+  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .seite { padding: 12px 16px 96px; } .gross { font-size: 24px; } .liste li { grid-template-columns: 1fr; gap: 2px; } .bal { display: none; } th, td { padding-left: 5px; padding-right: 5px; } }
+</style>

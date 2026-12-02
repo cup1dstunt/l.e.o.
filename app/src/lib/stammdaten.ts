@@ -86,7 +86,7 @@ export interface Vorschau {
   privatIgnoriert: number; // Mailadressen außerhalb der Schule, nicht gespeichert
 }
 
-function zeileLesen(r: Record<string, string>, z: Zuordnung): Zeile {
+export function zeileLesen(r: Record<string, string>, z: Zuordnung): Zeile {
   const w = (f: Feld) => (z[f] ? (r[z[f]!] ?? '').trim() : '');
   const mail = w('mail');
   const id = Number(w('id'));

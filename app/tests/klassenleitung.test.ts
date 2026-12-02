@@ -1,0 +1,177 @@
+// Prüft die Klassenleitung (E179) mit erfundenen WebUntis-Antworten: Wer ist Klassenleitung, Klassenliste aus dem
+// Klassenbuch oder Export, Fehlzeiten aller Fächer der eigenen Klasse (fremde Klassen werden verworfen), Quote,
+// Fristen, Klassenbucheinträge, kurzer Abgleich und Mischen zwischen Geräten.
+// Aufruf: npm test
+import { leitungErkennen, leitungGepflegt, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht,
+  zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
+import { holen, uebernehmen, artAusUntis } from '../src/lib/untisimport.ts';
+import { einstellungenMischen } from '../src/lib/abgleich.ts';
+import { beispielDaten } from '../src/lib/beispiel.ts';
+import type { LeitungKlasse } from '../src/lib/typen.ts';
+
+let ok = 0;
+let fehler = 0;
+function gleich(name: string, ist: unknown, soll: unknown) {
+  if (JSON.stringify(ist) === JSON.stringify(soll)) ok++;
+  else { fehler++; console.log(`FEHLER ${name}: ist ${JSON.stringify(ist)}, soll ${JSON.stringify(soll)}`); }
+}
+
+// ---------- Wer ist Klassenleitung? ----------
+const klassen = [
+  { id: 1, name: '2FOS25-1', teacher1: 77, teacher2: 0 },
+  { id: 2, name: 'KA25i', teacher1: 12, teacher2: 77 },
+  { id: 3, name: 'AM25', teacher1: { id: 12, name: 'Xyz' } },
+  { id: 4, name: 'BL26', teacher1: 'Ben' },
+  { id: 5, name: 'IT26' }
+];
+gleich('über Personennummer (teacher1 und teacher2)', leitungErkennen(klassen, { id: 77 }).map((k) => k.name), ['2FOS25-1', 'KA25i']);
+gleich('über Kürzel', leitungErkennen(klassen, { id: 99, kuerzel: 'ben' }).map((k) => k.name), ['BL26']);
+gleich('von Hand, Schreibweise egal', leitungErkennen(klassen, { id: 99 }, ['it 26']), [{ klasseId: 5, name: 'IT26', quelle: 'hand' }]);
+gleich('von Hand, aber auch laut WebUntis: einmal', leitungErkennen(klassen, { id: 77 }, ['2fos25-1']).length, 2);
+gleich('von Hand, in WebUntis unbekannt', leitungErkennen(klassen, { id: 99 }, ['XY9']), [{ klasseId: 0, name: 'XY9', quelle: 'hand' }]);
+gleich('Teacher-Felder gepflegt: Anteil', leitungGepflegt(klassen), 0.8);
+
+// ---------- Stunden der Klasse ----------
+const tag = (n: number) => { const x = new Date(Date.now() - n * 864e5); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); };
+const iso = (n: number) => { const s = String(n); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; };
+const t1 = tag(10), t2 = tag(8), t3 = tag(3), morgen = tag(-1);
+const FOS = { id: 1, name: '2FOS25-1' }, KA = { id: 2, name: 'KA25i' };
+const EN = { id: 10, name: 'E', longname: 'Englisch' }, MA = { id: 11, name: 'MA', longname: 'Mathematik' }, RE = { id: 12, name: 'RE', longname: 'Religion' };
+const st = (date: number, su: any, te: string, startTime: number, endTime: number, mehr: any = {}) => ({ date, kl: [FOS], su: [su], te: [{ id: 0, name: te }], startTime, endTime, ...mehr });
+const klassenplan = [
+  ...[t1, t2, t3, morgen].map((t) => st(t, EN, 'Ben', 800, 930)), // eigenes Fach
+  ...[t1, t2, t3, morgen].map((t) => st(t, MA, 'Mül', 1000, 1130)), // fremdes Fach
+  st(t2, RE, 'Rel', 1200, 1330), st(t2, RE, 'Eth', 1200, 1330), // Teilungsgruppe parallel: einmal zählen
+  st(t3, MA, 'Mül', 1200, 1330, { code: 'cancelled' }), // Ausfall zählt nicht
+  st(t1, EN, 'Ben', 1400, 1530, { kl: [FOS, KA] }) // zusammengelegt
+];
+const ks = klassenStunden(klassenplan, new Map([[10, 'Englisch'], [11, 'Mathematik'], [12, 'Religion']]));
+gleich('Fach aus der Fächerliste', ks[0].fach, 'Englisch');
+gleich('zusammengelegt erkannt', ks.at(-1)!.mehrere, true);
+gleich('Einheiten: Teilung einmal, ohne Ausfall, ohne morgen', einheitenZaehlen(ks, tag(0)), { gehalten: 2 * 3 + 2 * 3 + 2 + 2, geplant: 2 * 4 + 2 * 4 + 2 + 2 });
+
+// ---------- Klassenbuch-Zeilen sammeln und auswerten ----------
+const z = (studentId: string, date: number, startTime: number, teacherIds: string[], excuseStatus: string, absenceReason = '', absentTime = 90) =>
+  ({ studentId, date, startTime, teacherIds, excuseStatus, absenceReason, absentTime });
+const buch = [
+  z('S1', t1, 800, ['Ben'], 'entsch.'), z('S1', t2, 1000, ['Mül'], 'nicht entsch.', 'UE'), z('S1', t3, 800, ['Ben'], ''), // Anna: E, UE, offen
+  z('S2', t1, 1000, ['Mül'], 'Verspätung', 'V (z)', 12), z('S2', t2, 800, ['Ben'], 'Verspätung', 'V (z)', 5), // Gero: zwei Verspätungen
+  z('S3', t2, 1200, ['Rel'], 'entsch.'), z('S3', t3, 1000, ['Mül'], 'entsch.'), // Kai: Religion + Mathe
+  z('X9', t1, 800, ['Fremd'], 'entsch.'), z('X9', t2, 800, ['Fremd'], 'entsch.'), // andere Klasse zur selben Zeit: verwerfen
+  z('S1', t2, 800, [], ''), // ganztägig von der Klassenleitung, ohne Lehrkraft: Anna ist bekannt, bleibt
+  z('X8', t2, 800, [], 'entsch.'), // ganztägig, Schüler unbekannt: verwerfen
+  z('S4', t1, 1400, ['Ben'], 'entsch.'), z('S4', t2, 1400, ['Ben'], 'entsch.') // nur in zusammengelegter Stunde (t2 gibt es nicht): KA-Schüler, nicht ableiten
+];
+const alle = [
+  { id: 501, key: 'S1', foreName: 'Anna', longName: 'Muster', gender: 'female' },
+  { id: 502, key: 'S2', foreName: 'Gero', longName: 'Nordmann', gender: 'male' },
+  { id: 503, key: 'S3', foreName: 'Kai', longName: 'Kraus', gender: 'male' },
+  { id: 504, key: 'S4', foreName: 'Lea', longName: 'Kaiser', gender: 'female' },
+  { id: 509, key: 'X9', foreName: 'Fremd', longName: 'Andere', gender: 'male' },
+  { id: 508, key: 'X8', foreName: 'Noch', longName: 'Jemand', gender: 'male' }
+];
+const finde = (nr: unknown) => alle.find((s) => s.key === nr);
+const art = (x: any) => artAusUntis(x.excuseStatus, x.absenceReason, x.absentTime);
+const sam = new Sammler(ks);
+for (const x of buch) sam.nimm(x, x.teacherIds);
+gleich('fremde Lehrkraft nicht gesammelt', sam.zeilen.some((x) => x.z.studentId === 'X9'), false);
+const a = auswerten(sam.zeilen, finde, art);
+gleich('Klassenliste aus dem Klassenbuch (≥ 2 Tage)', a.schueler.map((s) => s.vorname), ['Kai', 'Anna', 'Gero']);
+gleich('Herkunft Klassenbuch', a.liste, 'klassenbuch');
+gleich('Fehlzeiten Anna: E, UE, offen und ganztägig offen', a.fehl.filter((f) => f.untisId === 501).map((f) => f.status), ['E', 'UE', 'offen', 'offen']);
+gleich('Fach bei der Fehlzeit', a.fehl.find((f) => f.untisId === 501 && f.status === 'UE')?.fach, 'Mathematik');
+gleich('Verspätungen getrennt, mit Minuten', a.versp.map((v) => v.minuten), [12, 5]);
+gleich('Fremde Schüler verworfen', a.fehl.some((f) => f.untisId === 509 || f.untisId === 508), false);
+
+// Export-Liste: Lea ist laut Export in der Klasse, Gero nicht (z. B. gewechselt)
+const exportListe = listeAusExport([
+  { vorname: 'Anna', nachname: 'Muster', klasse: '2FOS25-1', nta: '+25 % Zeit', geburt: '2008-01-02' },
+  { vorname: 'Lea', nachname: 'Kaiser', klasse: '2FOS 25-1', nta: '', geburt: '' },
+  { vorname: 'Kai', nachname: 'Kraus', klasse: '2FOS25-1', nta: '', geburt: '', untisId: 503 },
+  { vorname: 'Zoe', nachname: 'Anders', klasse: 'KA25i', nta: '', geburt: '' }
+], '2FOS25-1');
+gleich('Export: nur eigene Klasse', exportListe.map((s) => s.vorname), ['Lea', 'Kai', 'Anna']);
+const b = auswerten(sam.zeilen, finde, art, exportListe, alle);
+gleich('Export: Nummern über den Namen', b.schueler.map((s) => s.untisId), [504, 503, 501]);
+gleich('Export: Gero fällt raus', b.versp.length, 0);
+gleich('Export: Lea in zusammengelegter Stunde gezählt', b.fehl.filter((f) => f.untisId === 504).length, 1);
+gleich('Gleichnamige an der Schule: nicht raten', auswerten([], finde, art, [{ untisId: 0, vorname: 'Max', nachname: 'Mai' }], [{ id: 1, foreName: 'Max', longName: 'Mai' }, { id: 2, foreName: 'Max', longName: 'Mai' }]).schueler[0].untisId, 0);
+
+// Stammdaten-Bericht (englische Spalten)
+gleich('Bericht', listeAusBericht([{ id: '501', foreName: 'Anna', longName: 'Muster', 'klasse.name': '2FOS25-1', birthDate: '20080102', gender: 'female', 'attribute.Nachteilsausgleich': 'ja' }, { id: '7', foreName: 'X', longName: 'Y', 'klasse.name': 'AM25' }], '2FOS25-1'),
+  [{ untisId: 501, vorname: 'Anna', nachname: 'Muster', geschlecht: 'w', nta: 'Nachteilsausgleich (laut WebUntis)', geburt: '2008-01-02' }]);
+
+// ---------- Klassenbucheinträge ----------
+const ein = eintraegeAus([
+  { id: 1, studentid: 'S1', surname: 'Muster', forname: 'Anna', date: t2, subject: 'MA', reason: 'Störung', text: 'Handy im Unterricht' },
+  { id: 2, studentid: 'X9', surname: 'Andere', forname: 'Fremd', date: t2, subject: 'MA', reason: 'Störung', text: 'fremd' },
+  { id: 3, surname: 'Kraus', forname: 'Kai', date: t3, subject: 'E', reason: '', text: 'Hausaufgabe fehlt' }
+], a.schueler, finde);
+gleich('Einträge nur der Klasse, neueste zuerst', ein.map((x) => [x.untisId, x.text]), [[503, 'Hausaufgabe fehlt'], [501, 'Handy im Unterricht']]);
+
+// ---------- Auswertung für die Seite ----------
+const k: LeitungKlasse = { klasseId: 1, name: '2FOS25-1', quelle: 'untis', schueler: a.schueler, liste: 'klassenbuch', gehalten: 16, geplant: 20, von: '', bis: '', fehl: a.fehl, versp: a.versp, eintraege: ein };
+const zz = zahlen(k, {});
+const anna = zz.find((x) => x.s.untisId === 501)!;
+gleich('Anna: Summen', [anna.fehl, anna.e, anna.ue, anna.offen], [8, 2, 2, 4]);
+gleich('Anna: Quote', anna.quote, 0.5);
+gleich('Gero: Verspätungen zählen nicht', [zz.find((x) => x.s.untisId === 502)!.fehl, zz.find((x) => x.s.untisId === 502)!.versp, zz.find((x) => x.s.untisId === 502)!.minuten], [0, 2, 17]);
+gleich('Stufen', [quoteStufe(0.1), quoteStufe(0.16), quoteStufe(0.25), quoteStufe(0.3)], ['ok', 'achtung', 'hoch', 'n']);
+gleich('Frist FOS 3, Berufsschule 14', [fristTage('2FOS25-1'), fristTage('KA25i')], [3, 14]);
+const off = offeneTage(k, iso(tag(0)));
+gleich('offene Tage je Tag einmal', off.map((t) => [t.datum, t.stunden]), [[iso(t2), 2], [iso(t3), 2]]);
+gleich('Frist abgelaufen (FOS 3 Tage)', off.map((t) => t.abgelaufen), [true, false]);
+const werktage = a.versp.filter((v) => { const w = new Date(v.datum + 'T12:00').getDay(); return w >= 1 && w <= 5; }).length;
+gleich('Wochentage summieren (nur Mo–Fr)', wochentage(a.versp).reduce((s, t) => s + t.anzahl, 0), werktage);
+gleich('Tage eines Schülers, neueste zuerst', tageVon(k, 501).map((t) => t.datum), [iso(t3), iso(t2), iso(t1)]);
+gleich('NTA aus dem Export', ntaVon(k, { untisId: 9, vorname: 'A', nachname: 'B', nta: '+25 %' }), '+25 %');
+gleich('NTA von Hand geht vor, leer = keiner', ntaVon(k, { untisId: 9, vorname: 'A', nachname: 'B', nta: '+25 %' }, { [ntaSchluessel(k, { untisId: 9, vorname: 'A', nachname: 'B' })]: '' }), '');
+
+// ---------- kurzer Abgleich, Mischen, Einstellungen ----------
+const alt = { abgerufen: '2026-12-01T08:00:00Z', klassen: [k] };
+const neuK: LeitungKlasse = { ...k, fehl: [{ untisId: 501, datum: iso(t3), beginn: '08:00', stunden: 2, status: 'E' }], versp: [], eintraege: [] };
+const gem = leitungMischen(alt, { abgerufen: '2026-12-02T08:00:00Z', klassenbuchAb: iso(t3), klassen: [neuK] });
+gleich('kurzer Abgleich: ältere bleiben, neue ersetzen', gem.klassen[0].fehl.map((f) => `${f.datum.slice(8)}:${f.status}`).sort(), [...a.fehl.filter((f) => f.datum < iso(t3)).map((f) => `${f.datum.slice(8)}:${f.status}`), `${iso(t3).slice(8)}:E`].sort());
+gleich('voller Abgleich ersetzt alles', leitungMischen(alt, { abgerufen: 'x', klassen: [neuK] }).klassen[0].fehl.length, 1);
+gleich('Einstellungen: jüngerer Klassenleitungs-Stand gewinnt', einstellungenMischen({ leitung: { abgerufen: '2026-12-02' }, x: 1 } as any, { leitung: { abgerufen: '2026-12-01' }, x: 2 } as any, true), { leitung: { abgerufen: '2026-12-02' }, x: 2 });
+gleich('Opt: Modul aus = nicht abfragen', leitungOpt({ module: { klassenleitung: false } }), undefined);
+gleich('Opt: Export-Listen weitergeben', Object.keys(leitungOpt({ leitung: { abgerufen: '', klassen: [{ ...k, liste: 'export' }] } })!.listen), ['2fos25-1']);
+gleich('Reiter: von Hand ohne Abruf', leitungKlassen({ leitungHand: ['IT26'], leitung: alt }).map((x) => [x.name, !!x.k]), [['2FOS25-1', true], ['IT26', false]]);
+
+// ---------- holen und übernehmen ----------
+const ich = { id: 77, name: 'Ben' };
+const eigenePlan = [t1, t2, t3].map((t) => ({ date: t, kl: [FOS], su: [EN], te: [ich], ro: [], startTime: 800, endTime: 930 }));
+let klassenbuchAufrufe = 0;
+const sz: any = {
+  schule: 'x', benutzer: 'ben', person: { typ: 2, id: 77 }, rechte: 0, abmelden: async () => {},
+  rest: async () => { throw new Error('nicht da'); },
+  r: async (m: string, p: any) => {
+    if (m === 'getCurrentSchoolyear') return { startDate: tag(40), endDate: tag(-60) };
+    if (m === 'getKlassen') return [{ ...FOS, teacher1: 77 }, { ...KA, teacher1: 12 }];
+    if (m === 'getSubjects') return [EN, MA, RE].map((x) => ({ ...x, longName: x.longname }));
+    if (m === 'getRooms' || m === 'getHolidays' || m === 'getExamTypes' || m === 'getExams') return [];
+    if (m === 'getTimetable') return p.options.element.type === 1 ? klassenplan.map((s) => ({ ...s, te: s.te.map((t: any) => (t.name === 'Ben' ? ich : t)) })) : eigenePlan;
+    if (m === 'getTimetableWithAbsences') { klassenbuchAufrufe++; return buch.filter((x) => x.date >= p.options.startDate && x.date <= p.options.endDate); }
+    if (m === 'getStudents') return [...alle]; // holen leert die Liste danach (Rest der Schule verwerfen)
+    if (m === 'getClassregEvents') return [{ studentid: 'S1', surname: 'Muster', forname: 'Anna', date: t2, subject: 'MA', reason: 'Störung', text: 'Handy' }, { studentid: 'X9', surname: 'Andere', forname: 'Fremd', date: t2, text: 'fremd' }];
+    throw new Error(m);
+  }
+};
+const ohne = await holen(sz, () => {});
+gleich('ohne Klassenleitungs-Option: nicht abgefragt', ohne.leitung, undefined);
+const n0 = klassenbuchAufrufe;
+const pk = await holen(sz, () => {}, { leitung: { hand: [], listen: {} } });
+gleich('Klassenbuch nicht doppelt gelesen', klassenbuchAufrufe - n0, n0);
+gleich('Klassenleitung erkannt', pk.leitung?.map((x) => [x.name, x.quelle]), [['2FOS25-1', 'untis']]);
+const l = pk.leitung![0];
+gleich('alle Fächer: Mathe-Fehlzeit dabei', l.fehl.some((f) => f.fach === 'Mathematik'), true);
+gleich('gehaltene Stunden der Klasse', [l.gehalten, l.geplant], [16, 20]);
+gleich('Einträge nur der Klasse', l.eintraege?.map((x) => x.text), ['Handy']);
+gleich('fremde Schüler nicht im Paket', JSON.stringify(l).includes('Fremd'), false);
+const dd = beispielDaten(new Date('2026-11-18T10:00'));
+uebernehmen(dd, pk, { beispielEntfernen: true, benutzer: 'ben', schule: 'x' });
+gleich('in den Einstellungen gespeichert', dd.einstellungen.leitung?.klassen.map((x) => x.name), ['2FOS25-1']);
+gleich('Klassenleitungs-Schüler nicht in die eigenen Schülerlisten', dd.schueler.some((s) => s.untisId === 503), false);
+
+console.log(`klassenleitung: ${ok} ok, ${fehler} Fehler`);
+if (fehler) process.exit(1);
