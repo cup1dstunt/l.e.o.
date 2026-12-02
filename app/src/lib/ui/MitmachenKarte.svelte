@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
-  import { MIT_ARTEN, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
+  import { MIT_GRUPPEN, AMPEL_TEXT, artenAn, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
   import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage } from '$lib/mitlauf.svelte';
   import MitErgebnis from './MitErgebnis.svelte';
   import QrCode from './QrCode.svelte';
@@ -20,8 +20,12 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
   const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
 
-  // Eingabe
-  let art = $state<MitArt>('umfrage');
+  // Eingabe: nur die Arten, die die Lehrkraft unter Interaktiv eingeschaltet hat, nach Gruppen (E177)
+  const arten = $derived(artenAn(d.einstellungen.mitArten));
+  const gruppen = $derived(MIT_GRUPPEN.map((g) => ({ ...g, arten: arten.filter((a) => a.gruppe === g.gruppe) })).filter((g) => g.arten.length));
+  let art = $state<MitArt>(untrack(() => artenAn(d.einstellungen.mitArten)[0].art));
+  $effect(() => { if (!arten.some((a) => a.art === art)) art = arten[0].art; });
+  const textNoetig = $derived(art !== 'ampel');
   let text = $state('');
   let optionenText = $state('');
   let richtig = $state<number | undefined>(undefined);
@@ -82,6 +86,11 @@
       if (zuletzt) { zuletzt.aufgeloest = true; speichern(); }
     });
   }
+  // Meinungslinie: dieselbe These nach der Diskussion noch einmal, die Tafel vergleicht vorher und nachher
+  const nachher = () => mitFehler(async () => {
+    const v = zuletzt && nachherVorlage(zuletzt);
+    if (v) { await frageStellen(raum!, v); anTafel(); }
+  });
   function freigeben() { if (zuletzt) { zuletzt.freigegeben = true; speichern(); } }
   const beenden = () => mitFehler(async () => {
     const n = raum!.fragen.length;
@@ -117,12 +126,13 @@
       <p class="klein leise">{artName(zuletzt.art)} · {offen ? 'läuft' : zuletzt.aufgeloest ? 'aufgelöst' : 'geschlossen'} · {zuletzt.antworten.length} Antwort{zuletzt.antworten.length === 1 ? '' : 'en'}</p>
       <p class="ftext">{zuletzt.text}</p>
       <MitErgebnis raum={raum!} frage={zuletzt} />
-      {#if !raum!.anonym}<p class="klein leise">Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus.</p>{/if}
+      {#if !raum!.anonym && (zuletzt.art === 'wortwolke' || zuletzt.art === 'frei')}<p class="klein leise">Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus.</p>{/if}
       <div class="zeile wrap">
         <button class="pille" onclick={anTafel}>An die Tafel</button>
         {#if offen}<button class="pille" disabled={arbeitet} onclick={schliessen}>Schließen</button>{/if}
         {#if (zuletzt.art === 'quiz' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
         {#if raum!.anonym && zuletzt.art === 'frei' && !zuletzt.freigegeben}<button class="pille" onclick={freigeben}>An der Tafel zeigen</button>{/if}
+        {#if zuletzt.art === 'linie' && !offen && zuletzt.vorher === undefined && !raum!.fragen.some((x) => x.vorher === zuletzt.nr)}<button class="pille haupt" disabled={arbeitet} onclick={nachher} title="Gleiche These, die Tafel zeigt vorher und nachher">Nach der Diskussion nochmal</button>{/if}
         {#if !eingabe}<button class="pille" onclick={() => (eingabe = true)}>Neue Frage</button>{/if}
       </div>
     </div>
@@ -132,10 +142,16 @@
 
   {#if eingabe || !laeuft}
     <div class="eingabe-block">
-      <div class="chips" role="group" aria-label="Art der Frage">
-        {#each MIT_ARTEN as a}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}
+      <div class="arten" role="group" aria-label="Art der Frage">
+        {#each gruppen as g (g.gruppe)}
+          <div class="gruppe">
+            {#if gruppen.length > 1}<span class="gname">{g.name}</span>{/if}
+            <div class="chips">{#each g.arten as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
+          </div>
+        {/each}
       </div>
-      <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder="Frage tippen oder diktieren" aria-label="Frage"></textarea>
+      <p class="klein leise hilfe">{arten.find((a) => a.art === art)?.hilfe} · <a href="/interaktiv#arten">Arten wählen</a></p>
+      <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={art === 'ampel' ? `${AMPEL_TEXT} (so steht es da, wenn du nichts tippst)` : art === 'linie' ? 'These, z. B. „Homeoffice sollte ein Recht für alle sein.“' : 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
       {#if art === 'umfrage' || art === 'quiz'}
         <textarea class="eingabe" rows="4" bind:value={optionenText} placeholder="Antworten, eine je Zeile (2 bis 6)" aria-label="Antworten"></textarea>
         {#if art === 'quiz' && optionenListe.length >= 2}
@@ -161,7 +177,7 @@
         <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr">Mehr › Abgleich</a></p>
       {/if}
       <div class="zeile wrap">
-        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || !text.trim()} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
+        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
         <button class="knopf leise" disabled={!text.trim()} onclick={merken}>Für später merken</button>
         {#if laeuft}<button class="link klein" onclick={() => (eingabe = false)}>Abbrechen</button>{/if}
       </div>
@@ -212,6 +228,14 @@
   .frage { margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--leo-linie-fein); }
   .ftext { font-weight: 650; margin: 4px 0 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+  .arten { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+  .gruppe { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
+  .gruppe .chips { margin: 3px 0; }
+  .arten .chip { min-height: 40px; }
+  .gname { font-size: var(--leo-text-s); color: var(--leo-leise); text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+  .hilfe { margin: 0; }
+  .hilfe a { color: var(--leo-akzent); font-weight: 600; }
+  @media (max-width: 520px) { .gruppe { grid-template-columns: 1fr; gap: 0; } .gname { margin-top: 6px; } }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
   textarea.eingabe { width: 100%; resize: vertical; font: inherit; }

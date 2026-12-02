@@ -171,8 +171,8 @@ export interface ExitTicket {
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
-export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz';
-export interface MitVorlage { art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number }
+export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie';
+export interface MitVorlage { art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number; vorher?: number /* Meinungslinie: Nr. der Vorher-Frage */ }
 export interface MitRaum {
   id: string; // 16 Hex-Zeichen
   token: string; // Link-Token (Id + Zufall), steht im QR-Code
@@ -546,6 +546,7 @@ export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
+  mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;

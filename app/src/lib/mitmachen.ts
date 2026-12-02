@@ -6,18 +6,40 @@
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage } from './typen.ts';
 
-export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string }[] = [
-  { art: 'umfrage', name: 'Umfrage', hilfe: 'Eine Antwort aus bis zu 6 Möglichkeiten' },
-  { art: 'janein', name: 'Ja / Nein', hilfe: 'Ja, Nein oder Weiß nicht' },
-  { art: 'skala', name: 'Skala 1–5', hilfe: 'Von 1 (gar nicht) bis 5 (voll und ganz)' },
-  { art: 'wortwolke', name: 'Wortwolke', hilfe: 'Bis zu 3 Wörter, häufige erscheinen größer' },
-  { art: 'frei', name: 'Freie Antwort', hilfe: 'Ein kurzer Text' },
-  { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen' },
-  { art: 'quiz', name: 'Quizfrage', hilfe: 'Eine richtige Antwort, Auflösung an der Tafel' }
+export type MitGruppe = 'abfragen' | 'sammeln' | 'stimmung';
+export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
+  { gruppe: 'abfragen', name: 'Abfragen' },
+  { gruppe: 'sammeln', name: 'Sammeln' },
+  { gruppe: 'stimmung', name: 'Stimmung' }
+];
+export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitGruppe }[] = [
+  { art: 'umfrage', name: 'Umfrage', hilfe: 'Eine Antwort aus bis zu 6 Möglichkeiten', gruppe: 'abfragen' },
+  { art: 'janein', name: 'Ja / Nein', hilfe: 'Ja, Nein oder Weiß nicht', gruppe: 'abfragen' },
+  { art: 'skala', name: 'Skala 1–5', hilfe: 'Von 1 (gar nicht) bis 5 (voll und ganz)', gruppe: 'abfragen' },
+  { art: 'quiz', name: 'Quizfrage', hilfe: 'Eine richtige Antwort, Auflösung an der Tafel', gruppe: 'abfragen' },
+  { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen', gruppe: 'abfragen' },
+  { art: 'wortwolke', name: 'Wortwolke', hilfe: 'Bis zu 3 Wörter, häufige erscheinen größer', gruppe: 'sammeln' },
+  { art: 'frei', name: 'Freie Antwort', hilfe: 'Ein kurzer Text', gruppe: 'sammeln' },
+  { art: 'ampel', name: 'Verständnis-Ampel', hilfe: 'Alles klar, unsicher oder ich hänge. Jederzeit änderbar, ohne Tippen gestartet', gruppe: 'stimmung' },
+  { art: 'linie', name: 'Meinungslinie', hilfe: 'Eine These, Zustimmung per Regler. Nach der Diskussion nochmal fragen und vergleichen', gruppe: 'stimmung' }
 ];
 export const artName = (a: MitArt) => MIT_ARTEN.find((x) => x.art === a)?.name ?? a;
+/** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: alle. */
+export function artenAn(gewaehlt: MitArt[] | undefined) {
+  const an = MIT_ARTEN.filter((a) => !gewaehlt || gewaehlt.includes(a.art));
+  return an.length ? an : MIT_ARTEN;
+}
+/** Eine Art ein- oder ausschalten. Mindestens eine bleibt an. */
+export function artUmschalten(gewaehlt: MitArt[] | undefined, art: MitArt): MitArt[] {
+  const jetzt = artenAn(gewaehlt).map((a) => a.art);
+  const neu = jetzt.includes(art) ? jetzt.filter((a) => a !== art) : MIT_ARTEN.map((a) => a.art).filter((a) => a === art || jetzt.includes(a));
+  return neu.length ? neu : jetzt;
+}
 export const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
 export const SKALA = ['1', '2', '3', '4', '5'];
+export const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge'];
+export const AMPEL_TEXT = 'Wie gut kommst du gerade mit?';
+export const LINIE_POLE = ['stimme gar nicht zu', 'stimme voll zu'];
 export const MIT_MAX_OPTIONEN = 6;
 export const MIT_ABFRAGE_MS = 2000; // so oft holt L.E.O. neue Antworten, solange eine Frage offen ist
 
@@ -30,13 +52,14 @@ export const codeZeigen = (c: string) => (c.length === 6 ? `${c.slice(0, 3)} ${c
 export function optionen(f: Pick<MitFrage, 'art' | 'optionen'>): string[] {
   if (f.art === 'janein') return JANEIN;
   if (f.art === 'skala') return SKALA;
+  if (f.art === 'ampel') return AMPEL;
   return f.optionen ?? [];
 }
 
 /** Eingabe säubern. Gibt einen Fehlertext zurück oder die fertige Vorlage. Möglichkeiten: eine je Zeile. */
 export function frageAus(art: MitArt, text: string, optionenText: string, richtig?: number, max?: number): MitVorlage | string {
-  const t = text.trim().replace(/\s+/g, ' ').slice(0, 300);
-  if (!t) return 'Bitte eine Frage eingeben.';
+  const t = text.trim().replace(/\s+/g, ' ').slice(0, 300) || (art === 'ampel' ? AMPEL_TEXT : '');
+  if (!t) return art === 'linie' ? 'Bitte eine These eingeben.' : 'Bitte eine Frage eingeben.';
   const v: MitVorlage = { art, text: t };
   if (art === 'umfrage' || art === 'quiz') {
     const o = [...new Set(optionenText.split('\n').map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 120)).filter(Boolean))];
@@ -53,6 +76,12 @@ export function frageAus(art: MitArt, text: string, optionenText: string, richti
   return v;
 }
 
+/** Meinungslinie nach der Diskussion: gleiche These, merkt sich die Vorher-Frage. Nur für geschlossene Vorher-Fragen. */
+export function nachherVorlage(f: MitFrage): MitVorlage | null {
+  if (f.art !== 'linie' || f.vorher !== undefined || !f.ende) return null;
+  return { art: 'linie', text: f.text, vorher: f.nr };
+}
+
 /** Was der Server und die Handys von einer Frage sehen: nie die richtige Antwort. */
 export function frageOeffentlich(f: MitFrage) {
   return { nr: f.nr, art: f.art, text: f.text, ...(f.optionen ? { optionen: f.optionen } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
@@ -66,7 +95,7 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
 export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max'>, roh: unknown): MitAntwort['wert'] | null {
   switch (f.art) {
-    case 'umfrage': case 'quiz': case 'janein': case 'skala': {
+    case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
       const n = optionen(f).length;
       return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < n ? (roh as number) : null;
     }
@@ -78,6 +107,10 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max'>, roh:
       if (!Array.isArray(roh)) return null;
       const w = [...new Set(roh.filter((x) => typeof x === 'string').map((x: string) => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))].slice(0, f.max ?? 3);
       return w.length ? w : null;
+    }
+    case 'linie': {
+      const z = typeof roh === 'number' ? Math.round(roh) : NaN;
+      return z >= 0 && z <= 100 ? z : null;
     }
     case 'frei': {
       const t = typeof roh === 'string' ? roh.trim().slice(0, 280) : '';
@@ -120,10 +153,30 @@ export interface Balken { text: string; zahl: number; anteil: number; richtig?: 
 export interface Wort { wort: string; zahl: number; groesse: number; wer: number[] }
 
 /** Auswertung für Tafel und Karte. Nur sichtbare Antworten zählen an der Tafel (`nurSichtbar`). */
-export function auswerten(raum: Pick<MitRaum, 'anonym'>, f: MitFrage, nurSichtbar = true) {
+export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
-  if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein' || f.art === 'skala') {
+  if (f.art === 'linie') {
+    const werte = (x: MitFrage) => x.antworten.map((a) => a.wert).filter((w): w is number => typeof w === 'number');
+    const schnitt = (w: number[]) => (w.length ? w.reduce((s, x) => s + x, 0) / w.length : undefined);
+    const jetzt = werte(f);
+    const vf = f.vorher !== undefined ? raum.fragen?.find((x) => x.nr === f.vorher) : undefined;
+    const vorher = vf ? werte(vf) : undefined;
+    const mitte = schnitt(jetzt);
+    const vMitte = vorher ? schnitt(vorher) : undefined;
+    // deutlich umentschieden: dieselbe Person (gleicher Platz in der Runde) liegt mindestens 20 Punkte anders
+    let geaendert: number | undefined;
+    if (vf) {
+      geaendert = 0;
+      for (const a of f.antworten) {
+        const b = vf.antworten.find((x) => x.wer === a.wer);
+        if (b && typeof a.wert === 'number' && typeof b.wert === 'number' && Math.abs(a.wert - b.wert) >= 20) geaendert++;
+      }
+    }
+    const verschiebung = mitte !== undefined && vMitte !== undefined ? mitte - vMitte : undefined;
+    return { art: 'linie' as const, anzahl, werte: jetzt, mitte, vorher, vMitte, verschiebung, geaendert };
+  }
+  if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein' || f.art === 'skala' || f.art === 'ampel') {
     const o = optionen(f);
     const z = o.map(() => 0);
     for (const a of liste) if (typeof a.wert === 'number' && z[a.wert] !== undefined) z[a.wert]++;
@@ -158,9 +211,15 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'>, f: MitFrage, nurSichtba
 }
 
 /** Eine Zeile für „Heute schon gefragt“ und den Verlauf. */
-export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'>, f: MitFrage): string {
+export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen'>>, f: MitFrage): string {
   const e = auswerten(raum, f, false);
   const n = `${e.anzahl} Antwort${e.anzahl === 1 ? '' : 'en'}`;
+  if (e.art === 'linie') {
+    if (e.mitte === undefined) return n;
+    const v = e.vMitte !== undefined ? ` (vorher ${Math.round(e.vMitte)} %)` : '';
+    return `${n} · Zustimmung ${Math.round(e.mitte)} %${v}`;
+  }
+  if (e.art === 'balken' && f.art === 'ampel') return `${n} · ${e.balken.map((b) => `${b.zahl} ${b.text.toLowerCase()}`).join(', ')}`;
   if (e.art === 'balken') {
     if (e.schnitt !== undefined) return `${n} · Ø ${e.schnitt.toFixed(1).replace('.', ',')}`;
     if (e.richtigAnteil !== undefined) return `${n} · ${Math.round(e.richtigAnteil * 100)} % richtig`;

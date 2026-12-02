@@ -62,7 +62,7 @@ export const MODULE: Modul[] = [
     pfade: ['/kannliste/'] },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Tafel-Ansicht.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
-  { id: 'interaktiv', name: 'Interaktiv', text: 'Mitmachen am eigenen Handy (Umfrage, Wortwolke, Skala, freie Antwort, Schätzen, Quizfrage; per QR-Code über deinen Server, du siehst, wer was schrieb), Exit-Ticket (anonym) und Methodenhelfer in der Live-Stunde: Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel.', bereich: 'unterricht', standard: true,
+  { id: 'interaktiv', name: 'Interaktiv', text: 'Mitmachen am eigenen Handy (Umfrage, Wortwolke, Skala, freie Antwort, Schätzen, Quizfrage, Verständnis-Ampel, Meinungslinie; Arten einzeln wählbar; per QR-Code über deinen Server, du siehst, wer was schrieb), Exit-Ticket (anonym) und Methodenhelfer in der Live-Stunde: Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'], pfade: ['/interaktiv'] },
   { id: 'gruppenarbeit', name: 'Gruppenarbeit', text: 'Projekte über mehrere Stunden mit Projektraster, Note fürs Notenbuch, Rückmeldung per Mail.', bereich: 'unterricht', standard: true,
     pfade: ['/gruppenarbeit/'], reiter: { text: 'Gruppenarbeit', pfad: '/gruppenarbeit/', aktiv: 'gruppenarbeit' } },

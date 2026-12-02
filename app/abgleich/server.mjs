@@ -473,7 +473,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 1500; // je Raum über alle Fragen
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz']);
+const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie']);
 const raeume = new Map(); // id → Raum
 const mitCodes = new Map(); // sechsstelliger Code → id
 const codeVersuche = new Map(); // Absender → { n, bis }
@@ -624,8 +624,9 @@ Object.assign(wege, {
     if (!x) throw new Fehler(409, 'Bitte wähle deinen Namen noch einmal.');
     if (!r.frage || r.frage.nr !== b.nr || !r.frage.offen) throw new Fehler(410, 'Diese Frage ist schon geschlossen.');
     if (r.antworten.length >= MIT_MAX_ANTWORTEN) throw new Fehler(429, 'Es sind schon genug Antworten da.');
-    // Nur anhängen: L.E.O. nimmt je Teilnehmer und Frage die letzte Antwort. Höchstens 5 Änderungen je Frage.
-    if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= 6) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
+    // Nur anhängen: L.E.O. nimmt je Teilnehmer und Frage die letzte Antwort. Höchstens 5 Änderungen je Frage,
+    // bei der Verständnis-Ampel 29 (man stellt sie im Lauf der Stunde um, E177).
+    if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= (r.frage.art === 'ampel' ? 30 : 6)) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
     r.antworten.push({ nr: b.nr, platz: x.platz, wer: x.wer, sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
     return { ok: true };
   }

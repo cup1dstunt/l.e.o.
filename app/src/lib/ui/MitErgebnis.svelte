@@ -2,7 +2,7 @@
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern } from '$lib/speicher.svelte';
-  import { auswerten, grob, sichtbar, zahl } from '$lib/mitmachen';
+  import { auswerten, grob, sichtbar, zahl, LINIE_POLE } from '$lib/mitmachen';
   import type { MitAntwort, MitFrage, MitRaum } from '$lib/typen';
 
   let { raum, frage, tafel = false }: { raum: MitRaum; frage: MitFrage; tafel?: boolean } = $props();
@@ -40,7 +40,36 @@
   });
 </script>
 
-{#if e.art === 'balken'}
+{#if e.art === 'balken' && frage.art === 'ampel'}
+  <!-- Verständnis-Ampel (E177): drei Felder in Ampelfarben aus den vorhandenen Tönen (Petrol, Stern, Warnung) -->
+  <div class="ampel" class:gross={tafel}>
+    {#each e.balken as b, i}
+      <div class="af a{i}"><b>{b.zahl}</b><span>{b.text}</span>{#if e.anzahl}<i style:width="{b.anteil * 100}%"></i>{/if}</div>
+    {/each}
+  </div>
+  {#if !tafel && !raum.anonym && frage.antworten.length}
+    <details class="wer" open={e.balken[2].zahl > 0}><summary class="klein">Wer steht wo?</summary>
+      {#each e.balken as b, i}{#if b.zahl}<p class="klein"><b>{b.text}:</b> {frage.antworten.filter((a) => a.wert === i).map(nameVon).join(', ')}</p>{/if}{/each}
+    </details>
+  {/if}
+{:else if e.art === 'linie'}
+  <!-- Meinungslinie (E177): jeder Punkt eine Person, Strich = Mitte. Mit Vorher-Frage zwei Reihen und die Verschiebung -->
+  <div class="linie" class:gross={tafel}>
+    {#if e.vorher}
+      <div class="reihe vorher"><span class="rn">vorher</span><div class="bahn">{#each e.vorher as w}<i style:left="{w}%"></i>{/each}{#if e.vMitte !== undefined}<b style:left="{e.vMitte}%"></b>{/if}</div></div>
+    {/if}
+    <div class="reihe"><span class="rn">{e.vorher ? 'nachher' : ''}</span><div class="bahn">{#each e.werte as w}<i style:left="{w}%"></i>{/each}{#if e.mitte !== undefined}<b style:left="{e.mitte}%"></b>{/if}</div></div>
+    <div class="reihe pole"><span class="rn"></span><div class="pol"><span>{LINIE_POLE[0]}</span><span>{LINIE_POLE[1]}</span></div></div>
+  </div>
+  {#if e.mitte !== undefined}
+    <p class="mitte">Zustimmung im Schnitt <b>{Math.round(e.mitte)} %</b>{#if e.verschiebung !== undefined}{' · '}{Math.abs(e.verschiebung) < 3 ? 'kaum verändert' : `${e.verschiebung > 0 ? '+' : '−'}${Math.round(Math.abs(e.verschiebung))} Punkte ${e.verschiebung > 0 ? 'mehr Zustimmung' : 'weniger Zustimmung'}`}{/if}{#if e.geaendert}{' · '}{e.geaendert} {e.geaendert === 1 ? 'Person hat' : 'Personen haben'} sich deutlich umentschieden{/if}</p>
+  {:else}<p class="leer">Noch keine Antworten.</p>{/if}
+  {#if !tafel && !raum.anonym && frage.antworten.length}
+    <details class="wer"><summary class="klein">Wer steht wo?</summary>
+      <p class="klein">{[...frage.antworten].sort((a, b) => Number(a.wert) - Number(b.wert)).map((a) => `${nameVon(a)} ${a.wert} %`).join(' · ')}</p>
+    </details>
+  {/if}
+{:else if e.art === 'balken'}
   {#if verdeckt && tafel}
     <div class="warte"><b>{e.anzahl}</b> Antwort{e.anzahl === 1 ? '' : 'en'}</div>
     <ol class="optionen gross">{#each e.balken as b, i}<li><span class="bu">{buchstabe(i)}</span>{b.text}</li>{/each}</ol>
@@ -158,6 +187,36 @@
   .strahl.gross i { width: 22px; height: 22px; margin-left: -11px; }
   .strahl.gross .ziel { height: 80px; }
   .strahl.gross .ziel span { top: -40px; font-size: 30px; }
+  .ampel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .af { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 14px; border-radius: var(--leo-r-l); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-top: 6px solid; }
+  .af b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .af span { font-size: 14px; color: var(--leo-leise); }
+  .af i { position: absolute; left: 0; bottom: 0; height: 5px; transition: width .4s; }
+  .a0 { border-top-color: var(--leo-akzent); } .a0 b { color: var(--leo-akzent); } .a0 i { background: var(--leo-akzent); }
+  .a1 { border-top-color: var(--leo-stern); } .a1 b { color: var(--leo-stern); } .a1 i { background: var(--leo-stern); }
+  .a2 { border-top-color: var(--leo-warnung); } .a2 b { color: var(--leo-warnung); } .a2 i { background: var(--leo-warnung); }
+  .ampel.gross { gap: 24px; margin: 16px 0; }
+  .ampel.gross .af { padding: 26px 28px 34px; border-top-width: 14px; border-radius: var(--leo-r-xl); }
+  .ampel.gross .af b { font-size: 96px; }
+  .ampel.gross .af span { font-size: 30px; color: var(--leo-tinte); font-weight: 600; }
+  .ampel.gross .af i { height: 12px; }
+  .linie { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
+  .reihe { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 8px; }
+  .rn { font-size: 12px; color: var(--leo-leise); text-align: right; }
+  .bahn { position: relative; height: 30px; margin: 0 9px; border-bottom: 2px solid var(--leo-linie); }
+  .bahn i { position: absolute; bottom: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: color-mix(in srgb, var(--leo-akzent) 55%, transparent); }
+  .vorher .bahn i { background: color-mix(in srgb, var(--leo-leise) 45%, transparent); }
+  .bahn b { position: absolute; bottom: -6px; width: 4px; height: 38px; margin-left: -2px; border-radius: 2px; background: var(--leo-akzent); }
+  .vorher .bahn b { background: var(--leo-leise); }
+  .pol { display: flex; justify-content: space-between; font-size: 13px; color: var(--leo-leise); }
+  .linie.gross { gap: 18px; margin: 30px 0 10px; }
+  .linie.gross .reihe { grid-template-columns: 130px 1fr; gap: 20px; }
+  .linie.gross .rn { font-size: 24px; }
+  .linie.gross .bahn { height: 64px; margin: 0 16px; border-bottom-width: 3px; }
+  .linie.gross .bahn i { width: 26px; height: 26px; margin-left: -13px; bottom: 8px; }
+  .linie.gross .bahn b { height: 80px; width: 6px; margin-left: -3px; bottom: -10px; }
+  .linie.gross .pol { font-size: 24px; }
+  .linie.gross ~ .mitte { font-size: 26px; }
   .karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
   .karten .k { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 16px 18px; font-size: 22px; }
   .texte { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }

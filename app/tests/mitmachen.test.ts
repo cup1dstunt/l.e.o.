@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse } from '../src/lib/mitmachen.ts';
+import { frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse, artenAn, artUmschalten, nachherVorlage, AMPEL_TEXT, MIT_ARTEN } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
 import { einrichten, nachweis } from '../src/lib/tresor.ts';
@@ -83,6 +83,34 @@ gleich('Namen entfernt', [raum.namen.length, ww.antworten.every((a) => a.platz =
 gleich('Ausgeblendetes behält den Namen', ww.antworten.filter((a) => a.name).map((a) => a.name), ['Ben K.']);
 
 // ---------- Kleinkram ----------
+// ---------- E177: Arten-Auswahl, Verständnis-Ampel, Meinungslinie ----------
+gleich('ohne Einstellung alle Arten', artenAn(undefined).length, MIT_ARTEN.length);
+gleich('nur gewählte Arten, feste Reihenfolge', artenAn(['linie', 'umfrage']).map((a) => a.art), ['umfrage', 'linie']);
+gleich('leere Auswahl → alle (nie ohne Art)', artenAn([]).length, MIT_ARTEN.length);
+gleich('ausschalten', artUmschalten(undefined, 'quiz').includes('quiz'), false);
+gleich('einschalten in fester Reihenfolge', artUmschalten(['linie'], 'umfrage'), ['umfrage', 'linie']);
+gleich('letzte bleibt an', artUmschalten(['ampel'], 'ampel'), ['ampel']);
+gleich('Ampel ohne Text: Standardfrage', frageAus('ampel', '  ', ''), { art: 'ampel', text: AMPEL_TEXT });
+gleich('Linie braucht eine These', frageAus('linie', '', ''), 'Bitte eine These eingeben.');
+gleich('Ampel: drei Stufen', [wertSaeubern({ art: 'ampel' }, 2), wertSaeubern({ art: 'ampel' }, 3)], [2, null]);
+gleich('Linie: 0–100, gerundet', [wertSaeubern({ art: 'linie' }, 0), wertSaeubern({ art: 'linie' }, 62.4), wertSaeubern({ art: 'linie' }, 101), wertSaeubern({ art: 'linie' }, '50')], [0, 62, null, null]);
+const amp: MitFrage = { nr: 7, art: 'ampel', text: AMPEL_TEXT, start: '', antworten: [] };
+antwortEinsortieren(amp, { wer: 1, platz: 0, wert: 0, zeit: '2026-12-02T10:00:00Z' });
+antwortEinsortieren(amp, { wer: 2, platz: 1, wert: 2, zeit: '2026-12-02T10:00:01Z' });
+antwortEinsortieren(amp, { wer: 2, platz: 1, wert: 1, zeit: '2026-12-02T10:05:00Z' }); // umgestellt
+gleich('Ampel: letzte Stellung zählt', (auswerten(raum, amp) as any).balken.map((b: any) => b.zahl), [1, 1, 0]);
+gleich('Ampel: kurz', kurzErgebnis(raum, amp), '2 Antworten · 1 alles klar, 1 bin unsicher, 0 ich hänge');
+const lv: MitFrage = { nr: 8, art: 'linie', text: 'Homeoffice für alle', start: '', ende: '2026-12-02T10:10:00Z', antworten: [{ wer: 1, platz: 0, wert: 20, zeit: '' }, { wer: 2, platz: 1, wert: 40, zeit: '' }, { wer: 3, platz: 2, wert: 60, zeit: '' }] };
+gleich('Nachher-Vorlage', nachherVorlage(lv), { art: 'linie', text: 'Homeoffice für alle', vorher: 8 });
+gleich('offene Linie: noch kein Nachher', nachherVorlage({ ...lv, ende: undefined }), null);
+const ln: MitFrage = { nr: 9, art: 'linie', text: 'Homeoffice für alle', vorher: 8, start: '', antworten: [{ wer: 1, platz: 0, wert: 50, zeit: '' }, { wer: 2, platz: 1, wert: 45, zeit: '' }, { wer: 3, platz: 2, wert: 85, zeit: '' }] };
+gleich('kein Nachher vom Nachher', nachherVorlage({ ...ln, ende: 'x' }), null);
+const lraum: MitRaum = { ...raum, fragen: [lv, ln] };
+const el: any = auswerten(lraum, ln);
+gleich('Linie: Mitte und Verschiebung', [el.mitte, el.vMitte, el.verschiebung], [60, 40, 20]);
+gleich('Linie: deutlich umentschieden (≥ 20 Punkte)', el.geaendert, 2);
+gleich('Linie: kurz mit vorher', kurzErgebnis(lraum, ln), '3 Antworten · Zustimmung 60 % (vorher 40 %)');
+gleich('Linie ohne Raumliste: kein Vergleich', (auswerten({ anonym: false }, ln) as any).vorher, undefined);
 gleich('Vorlage merken: neueste vorn, ohne doppelte', vorlageMerken([{ art: 'frei', text: 'A' }, { art: 'frei', text: 'B' }], { art: 'frei', text: 'B' }).map((v) => v.text), ['B', 'A']);
 gleich('Namensliste alphabetisch', namensliste([{ sid: '1', name: 'Zoe' }, { sid: '2', name: 'Ali' }]).map((n) => n.name), ['Ali', 'Zoe']);
 gleich('Code mit Lücke', codeZeigen('482913'), '482 913');
@@ -157,6 +185,16 @@ try {
 
   await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, offen: false } } });
   gleich('geschlossen: 410', await status(() => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p2.sitz, nr: 1, antwort: a1 } })), 410);
+
+  // Ampel (E177): darf öfter umgestellt werden als andere Fragen; Wortwolke höchstens 6-mal
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 2, art: 'ampel', text: 'Wie gut kommst du mit?', offen: true } } });
+  let amp = 200;
+  for (let i = 0; i < 12 && amp === 200; i++) amp = await status(async () => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 2, antwort: await verschluesseln(o1.schluessel, h, { nr: 2, wert: i % 3 }) } }));
+  gleich('Ampel: 12-mal umstellen geht', amp, 200);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 3, art: 'linie', text: 'These', offen: true } } });
+  let lin = 200;
+  for (let i = 0; i < 7; i++) lin = await status(async () => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 3, antwort: await verschluesseln(o1.schluessel, h, { nr: 3, wert: 50 }) } }));
+  gleich('Linie: siebte Änderung abgelehnt', lin, 429);
 
   await rufen('mit/freigeben', { basis: b, token: lk, body: { id, platz: 2 } });
   gleich('freigegeben: Handy muss neu wählen', (await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p2.sitz } })).neu, true);

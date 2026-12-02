@@ -4,7 +4,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { datumKurz } from '$lib/hilfen';
-  import { artName, kurzErgebnis, optionen } from '$lib/mitmachen';
+  import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis, optionen } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
   import type { MitVorlage } from '$lib/typen';
 
@@ -15,6 +15,12 @@
     d.kurse.flatMap((k) => Object.entries(k.lernstoff ?? {}).filter(([, l]) => l.mitmachen?.fragen.length || l.exit?.antworten.length)
       .map(([datum, l]) => ({ k, datum, l }))).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 60)
   );
+  // Welche Arten die Live-Stunde anbietet (E177): weniger Arten = übersichtlichere Karte
+  const an = $derived(new Set(artenAn(d.einstellungen.mitArten).map((a) => a.art)));
+  function umschalten(art: MitVorlage['art']) {
+    d.einstellungen.mitArten = artUmschalten(d.einstellungen.mitArten, art);
+    speichern();
+  }
   function loeschen(v: MitVorlage) {
     const alt = [...vorlagen];
     d.einstellungen.mitVorlagen = vorlagen.filter((x) => x !== v);
@@ -30,9 +36,27 @@
 <div class="seite">
   <section class="karte">
     <h2>So geht es</h2>
-    <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Blitzfrage: Umfrage, Ja/Nein, Skala, Wortwolke, freie Antwort, Schätzen oder Quizfrage. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
+    <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Blitzfrage: Umfrage, Ja/Nein, Skala, Quizfrage, Schätzen, Wortwolke, freie Antwort, Verständnis-Ampel oder Meinungslinie. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
     <p class="klein leise">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
     <p class="klein leise">Bald hier: Quiz-Reihen mit Punkten und Rangliste, Leserennen, geheime Wahl und eine Sammlung zum Teilen.</p>
+  </section>
+
+  <section class="karte" id="arten">
+    <h2>Arten in der Live-Stunde <span class="leise klein">· {an.size} von {MIT_ARTEN.length} an</span></h2>
+    <p class="klein leise">Nur was hier an ist, erscheint auf der Karte „Mitmachen“. Schalte aus, was du nicht brauchst, dann bleibt die Auswahl übersichtlich. Mindestens eine bleibt an.</p>
+    {#each MIT_GRUPPEN as g (g.gruppe)}
+      <div class="gruppe">
+        <span class="gname">{g.name}</span>
+        <div class="arten">
+          {#each MIT_ARTEN.filter((a) => a.gruppe === g.gruppe) as a (a.art)}
+            <button class="art-k" aria-pressed={an.has(a.art)} onclick={() => umschalten(a.art)}>
+              <span class="kopf"><b>{a.name}</b><span class="schalter" aria-hidden="true"></span></span>
+              <span class="klein leise">{a.hilfe}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/each}
   </section>
 
   <section class="karte">
@@ -74,5 +98,16 @@
   .art { flex: none; width: 96px; color: var(--leo-leise); }
   details { border-bottom: 1px solid var(--leo-linie-fein); padding: 8px 0; }
   summary { cursor: pointer; min-height: 32px; }
+  .gruppe { margin-top: 12px; }
+  .gname { display: block; font-size: var(--leo-text-s); color: var(--leo-leise); text-transform: uppercase; letter-spacing: .05em; font-weight: 650; margin-bottom: 6px; }
+  .arten { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .art-k { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; min-height: 76px; cursor: pointer; }
+  .art-k[aria-pressed='true'] { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
+  .art-k[aria-pressed='false'] b { color: var(--leo-leise); }
+  .art-k .kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .schalter { flex: none; width: 36px; height: 20px; border-radius: 999px; background: var(--leo-linie); position: relative; transition: background .2s; }
+  .schalter::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--leo-karte); transition: left .2s; }
+  .art-k[aria-pressed='true'] .schalter { background: var(--leo-akzent); }
+  .art-k[aria-pressed='true'] .schalter::after { left: 18px; }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
 </style>

@@ -52,6 +52,13 @@
   .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .skala button { font: inherit; font-size: 24px; font-weight: 700; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; min-height: 64px; cursor: pointer; }
   .skala button[aria-pressed="true"] { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
+  .ampel button { min-height: 72px; font-size: 19px; }
+  .ampel .punkt { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid currentColor; }
+  .ampel .a0 .punkt { color: var(--leo-akzent); } .ampel .a1 .punkt { color: var(--leo-stern); } .ampel .a2 .punkt { color: var(--leo-warnung); }
+  .ampel button[aria-pressed="true"] .punkt { background: currentColor; }
+  .ampel .a1[aria-pressed="true"] { border-color: var(--leo-stern); background: var(--leo-stern-hell); }
+  .ampel .a2[aria-pressed="true"] { border-color: var(--leo-warnung); background: var(--leo-warnung-hell); }
+  .regler { width: 100%; height: 44px; accent-color: var(--leo-akzent); margin: 0; }
   .pole { display: flex; justify-content: space-between; font-size: 13px; color: var(--leo-leise); margin-top: 6px; }
   input.feld, textarea { width: 100%; font: inherit; font-size: 18px; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
   textarea { min-height: 110px; resize: vertical; }
@@ -76,6 +83,8 @@
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
   const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
+  const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge']; // wie AMPEL in src/lib/mitmachen.ts
+  const POLE = ['stimme gar nicht zu', 'stimme voll zu'];
   const BU = (i) => String.fromCharCode(65 + i);
   // Zustand: nur im Arbeitsspeicher; im Browser bleibt je Runde die Sitz-Kennung, damit ein Neuladen nicht neu anmeldet.
   const z = { r: null, titel: '', schluessel: null, hash: '', namen: null, sitz: null, name: null, nr: 0, beantwortet: false, aendern: false, uhr: null };
@@ -196,6 +205,7 @@
     if (key === z.key && !z.neuZeichnen) return; // nichts geändert: Eingabe nicht stören
     z.key = key; z.neuZeichnen = false;
     if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    if (f.art === 'ampel') { z.nr = f.nr; return ampelZeigen(f); }
     if (l.beantwortet && !(z.aendern && z.nr === f.nr)) return angekommen(f);
     z.aendern = false;
     z.nr = f.nr;
@@ -210,6 +220,32 @@
     const box = $(`<div class="mitte"><div class="haken">✓</div><h1>Angekommen</h1><p class="leise">Schau zur Tafel. Die nächste Frage erscheint hier von selbst.</p></div>`);
     box.append(b);
     zeigen(box);
+  }
+  // Verständnis-Ampel: Antippen schickt sofort, umstellen geht jederzeit, solange die Ampel läuft
+  async function senden(f, wert) {
+    const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
+    await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
+  }
+  function ampelZeigen(f) {
+    const w = $(`<div class="wahl ampel" role="group"></div>`);
+    const info = $(`<p class="leise klein" style="margin:12px 0 0">Tippe an, wie es dir gerade geht. Du kannst jederzeit umstellen.</p>`);
+    AMPEL.forEach((t, i) => {
+      const b = $(`<button type="button" class="a${i}" aria-pressed="${z.ampel?.nr === f.nr && z.ampel.wert === i}"><span class="punkt"></span><span>${esc(t)}</span></button>`);
+      b.onclick = async () => {
+        w.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try {
+          await senden(f, i);
+          z.ampel = { nr: f.nr, wert: i };
+          w.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          info.textContent = `Angekommen: „${t}“. Du kannst jederzeit umstellen.`;
+        } catch (e) {
+          if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); }
+          info.textContent = e.message;
+        } finally { w.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      };
+      w.append(b);
+    });
+    zeigen($(`<h1>${esc(f.text)}</h1>`), w, info);
   }
   function frageZeigen(f) {
     let wert;
@@ -239,6 +275,11 @@
       const pruefen = () => { wert = felder.map((x) => x.value.trim()).filter(Boolean); bereit(wert.length > 0); };
       felder.forEach((x) => (x.oninput = pruefen));
       teile.push($(`<p class="leise klein" style="margin:-4px 0 8px">Bis zu ${n} Wort${n === 1 ? '' : 'e'}</p>`), ...felder);
+    } else if (f.art === 'linie') {
+      const x = $(`<input type="range" class="regler" min="0" max="100" step="1" value="50" aria-label="Zustimmung" />`);
+      const wo = $(`<p class="leise klein" style="text-align:center;margin:10px 0 0">Schieb den Regler an deine Stelle.</p>`);
+      x.oninput = () => { wert = Number(x.value); wo.textContent = wert < 35 ? 'eher dagegen' : wert > 65 ? 'eher dafür' : 'unentschieden'; bereit(true); };
+      teile.push(x, $(`<div class="pole"><span>${esc(POLE[0])}</span><span>${esc(POLE[1])}</span></div>`), wo);
     } else if (f.art === 'schaetzen') {
       const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
       x.oninput = () => { const v = Number(x.value.replace(/\s/g, '').replace(',', '.')); wert = v; bereit(x.value.trim() !== '' && Number.isFinite(v)); };
