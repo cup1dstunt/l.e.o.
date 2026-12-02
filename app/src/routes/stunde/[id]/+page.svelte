@@ -18,6 +18,7 @@
   import TafelbildKnopf from '$lib/ui/TafelbildKnopf.svelte';
   import MethodeKarte from '$lib/ui/MethodeKarte.svelte';
   import ExitKarte from '$lib/ui/ExitKarte.svelte';
+  import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
   import { blockAm, reiheText } from '$lib/semester';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
@@ -319,7 +320,7 @@
 
   // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
   // ?tafel=1 (Navigation „Tafel“ bei laufender Stunde, E171): gleich mit der Tafel-Ansicht öffnen
-  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit'>(page.url.searchParams.has('tafel'));
+  let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen'>(page.url.searchParams.has('tafel'));
   // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
   // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
   const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
@@ -640,6 +641,7 @@
           {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} />{/if}
           {#if interaktivAn && lernstoff}
             <MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => (tafel = 'methode')} />
+            <MitmachenKarte {kurs} {lernstoff} {anwesend} anTafel={() => (tafel = 'mitmachen')} />
             <ExitKarte {kurs} {lernstoff} datum={heute} anTafel={() => (tafel = 'exit')} />
           {/if}
           {#if lernstoff}

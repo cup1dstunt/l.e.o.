@@ -1,0 +1,231 @@
+<script lang="ts">
+  // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
+  // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
+  import { untrack } from 'svelte';
+  import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
+  import { kurznameIn } from '$lib/hilfen';
+  import { MIT_ARTEN, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
+  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage } from '$lib/mitlauf.svelte';
+  import MitErgebnis from './MitErgebnis.svelte';
+  import QrCode from './QrCode.svelte';
+  import type { Kurs, Lernstoff, MitArt, MitVorlage, Schueler } from '$lib/typen';
+
+  let { kurs, lernstoff, anwesend, anTafel }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void } = $props();
+  const d = app.d!;
+  const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
+  const raum = $derived(lernstoff.mitmachen);
+  const laeuft = $derived(!!raum && !raum.beendet);
+  const offen = $derived(offeneFrage(raum));
+  const zuletzt = $derived(letzteFrage(raum));
+  const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
+  const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
+
+  // Eingabe
+  let art = $state<MitArt>('umfrage');
+  let text = $state('');
+  let optionenText = $state('');
+  let richtig = $state<number | undefined>(undefined);
+  let schaetzZiel = $state('');
+  let max = $state(3);
+  let anonym = $state(false);
+  let eingabe = $state(untrack(() => !lernstoff.mitmachen || !!lernstoff.mitmachen.beendet)); // bei laufender Runde nur nach „Neue Frage“
+  let arbeitet = $state(false);
+  let fehler = $state('');
+  const optionenListe = $derived(optionenText.split('\n').map((x) => x.trim()).filter(Boolean));
+
+  $effect(() => mitBeobachten(() => lernstoff.mitmachen));
+
+  async function mitFehler(f: () => Promise<void>) {
+    fehler = '';
+    arbeitet = true;
+    try { await f(); } catch (e) { fehler = (e as Error).message; } finally { arbeitet = false; }
+  }
+  function vorlage(): MitVorlage {
+    const z = schaetzZiel.trim() ? Number(schaetzZiel.replace(',', '.')) : undefined;
+    const v = frageAus(art, text, optionenText, art === 'schaetzen' ? z : richtig, max);
+    if (typeof v === 'string') throw new Error(v);
+    return v;
+  }
+  function laden(v: MitVorlage) {
+    art = v.art; text = v.text; optionenText = (v.optionen ?? []).join('\n');
+    richtig = v.art === 'quiz' ? v.richtig : undefined;
+    schaetzZiel = v.art === 'schaetzen' && v.richtig !== undefined ? String(v.richtig) : '';
+    max = v.max ?? 3;
+    eingabe = true;
+  }
+  function leeren() { text = ''; optionenText = ''; richtig = undefined; schaetzZiel = ''; }
+  function starten() {
+    return mitFehler(async () => {
+      const v = vorlage();
+      let r = lernstoff.mitmachen;
+      if (!r || r.beendet) {
+        if (!anonym && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
+        r = await mitOeffnen(kurs, lernstoff, basis, namen, anonym);
+      }
+      await frageStellen(r, v);
+      leeren();
+      eingabe = false;
+      anTafel();
+    });
+  }
+  function merken() {
+    try {
+      d.einstellungen.mitVorlagen = vorlageMerken(d.einstellungen.mitVorlagen, vorlage());
+      speichern();
+      zeige('Frage gemerkt. Du findest sie hier und unter Interaktiv.');
+    } catch (e) { fehler = (e as Error).message; }
+  }
+  const schliessen = () => mitFehler(async () => { if (offen) await frageSchliessen(raum!, offen); });
+  function aufloesen() {
+    return mitFehler(async () => {
+      if (offen) await frageSchliessen(raum!, offen);
+      if (zuletzt) { zuletzt.aufgeloest = true; speichern(); }
+    });
+  }
+  function freigeben() { if (zuletzt) { zuletzt.freigegeben = true; speichern(); } }
+  const beenden = () => mitFehler(async () => {
+    const n = raum!.fragen.length;
+    await mitBeenden(raum!);
+    zeige(`Runde beendet · ${n} Frage${n === 1 ? '' : 'n'}. Auf dem Server ist nichts mehr, Namen sind entfernt.`);
+    eingabe = true;
+  });
+  const nachzuegler = () => mitFehler(async () => {
+    const n = await namenErgaenzen(kurs, raum!, namen);
+    zeige(n ? `${n} Name${n === 1 ? '' : 'n'} ergänzt.` : 'Alle Anwesenden stehen schon in der Liste.');
+  });
+  const freigebenName = (platz: number) => mitFehler(() => nameFreigeben(raum!, platz));
+  function neueRunde() {
+    const alt = $state.snapshot(lernstoff.mitmachen);
+    lernstoff.mitmachen = undefined;
+    speichern();
+    zeige('Ergebnisse entfernt', () => { lernstoff.mitmachen = alt; speichern(); });
+  }
+  let linkKopiert = $state(false);
+  async function kopieren() {
+    try { await navigator.clipboard.writeText(mitLink(raum!.basis, raum!.token)); linkKopiert = true; setTimeout(() => (linkKopiert = false), 1500); } catch { /* ohne Zwischenablage */ }
+  }
+  let namenOffen = $state(false);
+</script>
+
+<section class="karte mit">
+  <div class="zeile kopf"><h2 class="raum">Mitmachen</h2>
+    {#if laeuft}<span class="klein leise">Code <b>{codeZeigen(raum!.code)}</b> · {mitLauf.dabei} dabei</span>{/if}
+  </div>
+
+  {#if laeuft && zuletzt}
+    <div class="frage">
+      <p class="klein leise">{artName(zuletzt.art)} · {offen ? 'läuft' : zuletzt.aufgeloest ? 'aufgelöst' : 'geschlossen'} · {zuletzt.antworten.length} Antwort{zuletzt.antworten.length === 1 ? '' : 'en'}</p>
+      <p class="ftext">{zuletzt.text}</p>
+      <MitErgebnis raum={raum!} frage={zuletzt} />
+      {#if !raum!.anonym}<p class="klein leise">Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus.</p>{/if}
+      <div class="zeile wrap">
+        <button class="pille" onclick={anTafel}>An die Tafel</button>
+        {#if offen}<button class="pille" disabled={arbeitet} onclick={schliessen}>Schließen</button>{/if}
+        {#if (zuletzt.art === 'quiz' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
+        {#if raum!.anonym && zuletzt.art === 'frei' && !zuletzt.freigegeben}<button class="pille" onclick={freigeben}>An der Tafel zeigen</button>{/if}
+        {#if !eingabe}<button class="pille" onclick={() => (eingabe = true)}>Neue Frage</button>{/if}
+      </div>
+    </div>
+  {:else if !laeuft}
+    <p class="klein leise">Eine Frage, alle antworten am eigenen Handy. Keine Note. In zehn Sekunden gestartet.</p>
+  {/if}
+
+  {#if eingabe || !laeuft}
+    <div class="eingabe-block">
+      <div class="chips" role="group" aria-label="Art der Frage">
+        {#each MIT_ARTEN as a}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}
+      </div>
+      <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder="Frage tippen oder diktieren" aria-label="Frage"></textarea>
+      {#if art === 'umfrage' || art === 'quiz'}
+        <textarea class="eingabe" rows="4" bind:value={optionenText} placeholder="Antworten, eine je Zeile (2 bis 6)" aria-label="Antworten"></textarea>
+        {#if art === 'quiz' && optionenListe.length >= 2}
+          <div class="chips" role="group" aria-label="Richtige Antwort">
+            <span class="klein leise">Richtig ist:</span>
+            {#each optionenListe.slice(0, 6) as o, i}<button class="chip" aria-pressed={richtig === i} onclick={() => (richtig = i)}>{String.fromCharCode(65 + i)} · {o.slice(0, 24)}</button>{/each}
+          </div>
+        {/if}
+      {:else if art === 'schaetzen'}
+        <label class="zeile klein"><span class="raum">Richtige Zahl (für die Auflösung, freiwillig)</span><input class="eingabe kurz" inputmode="decimal" bind:value={schaetzZiel} /></label>
+      {:else if art === 'wortwolke'}
+        <div class="zeile klein"><span class="raum">Wörter je Person</span>{#each [1, 2, 3] as n}<button class="chip" aria-pressed={max === n} onclick={() => (max = n)}>{n}</button>{/each}</div>
+      {/if}
+      {#if !laeuft}
+        <div class="zeile klein wrap">
+          <span class="raum">Anmelden</span>
+          <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
+          <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
+        </div>
+        <p class="klein leise">{anonym ? 'Niemand sieht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe.' : `Die ${namen.length} Anwesenden tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
+      {/if}
+      {#if !abgleich.verbunden}
+        <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr">Mehr › Abgleich</a></p>
+      {/if}
+      <div class="zeile wrap">
+        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || !text.trim()} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
+        <button class="knopf leise" disabled={!text.trim()} onclick={merken}>Für später merken</button>
+        {#if laeuft}<button class="link klein" onclick={() => (eingabe = false)}>Abbrechen</button>{/if}
+      </div>
+      {#if d.einstellungen.mitVorlagen?.length}
+        <details class="gemerkt"><summary class="klein">Gemerkte Fragen ({d.einstellungen.mitVorlagen.length})</summary>
+          <div class="chips">{#each d.einstellungen.mitVorlagen.slice(0, 20) as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{v.text.slice(0, 50)}</button>{/each}</div>
+        </details>
+      {/if}
+    </div>
+  {/if}
+
+  {#if raum && raum.fragen.length > (laeuft ? 1 : 0)}
+    <details class="vorher" open={!laeuft}>
+      <summary class="klein"><b>{laeuft ? 'Vorher gefragt' : 'Heute gefragt'}</b> · {raum.fragen.length - (laeuft ? 1 : 0)}</summary>
+      {#each (laeuft ? raum.fragen.slice(0, -1) : raum.fragen).toReversed() as f}
+        <div class="zeile vz"><span class="raum">{f.text}</span><span class="klein leise">{kurzErgebnis(raum, f)}</span></div>
+        {#if !laeuft && f.antworten.some((a) => a.aus && a.name)}<p class="klein leise">Ausgeblendet: {f.antworten.filter((a) => a.aus && a.name).map((a) => `„${Array.isArray(a.wert) ? a.wert.join(', ') : a.wert}“ (${a.name})`).join(' · ')}</p>{/if}
+      {/each}
+    </details>
+  {/if}
+
+  {#if laeuft}
+    <div class="zeile wrap unten">
+      <button class="qrknopf" onclick={anTafel} title="Groß an die Tafel"><QrCode text={mitLink(raum!.basis, raum!.token)} groesse={64} titel="QR-Code zum Mitmachen" /></button>
+      <button class="link klein" onclick={kopieren}>{linkKopiert ? 'Kopiert' : 'Link kopieren'}</button>
+      {#if !raum!.anonym}<button class="link klein" onclick={() => (namenOffen = !namenOffen)}>Namen ({mitLauf.belegt.length}/{raum!.namen.length})</button>{/if}
+      <span class="raum"></span>
+      <button class="knopf" disabled={arbeitet} onclick={beenden} title="Letzte Antworten holen, Runde auf dem Server löschen, Namen entfernen">Beenden</button>
+    </div>
+    {#if namenOffen && !raum!.anonym}
+      <div class="namen">
+        {#each raum!.namen as n, i}
+          {@const belegt = mitLauf.belegt.includes(i)}
+          <span class="pille-name" class:belegt>{n.name}{#if belegt}<button class="link klein" onclick={() => freigebenName(i)} title="Falls jemand den falschen Namen angetippt hat">freigeben</button>{/if}</span>
+        {/each}
+        <button class="link klein" onclick={nachzuegler}>Nachzügler ergänzen</button>
+      </div>
+    {/if}
+  {:else if raum}
+    <div class="zeile unten"><span class="klein leise raum">Ohne Namen gespeichert, bleibt bei dieser Stunde.</span><button class="link klein" onclick={neueRunde}>Ergebnisse entfernen</button></div>
+  {/if}
+  {#if mitLauf.fehler && laeuft}<p class="klein warn-text">{mitLauf.fehler}</p>{/if}
+  {#if fehler}<p class="klein warn-text">{fehler}</p>{/if}
+</section>
+
+<style>
+  .kopf { align-items: baseline; }
+  .frage { margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--leo-linie-fein); }
+  .ftext { font-weight: 650; margin: 4px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+  .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
+  textarea.eingabe { width: 100%; resize: vertical; font: inherit; }
+  .kurz { width: 110px; }
+  .wrap { flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pille.haupt { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .gemerkt, .vorher { margin-top: 10px; }
+  summary { cursor: pointer; min-height: 28px; }
+  .vz { gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--leo-linie-fein); align-items: baseline; }
+  .unten { margin-top: 12px; }
+  .qrknopf { border: 0; padding: 0; background: none; cursor: pointer; }
+  .namen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .pille-name { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--leo-taste); color: var(--leo-leise); display: inline-flex; gap: 6px; align-items: center; }
+  .pille-name.belegt { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 600; }
+  .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
+  .warn-text { color: var(--leo-warnung); margin: 8px 0; }
+</style>

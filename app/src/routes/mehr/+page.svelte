@@ -56,7 +56,8 @@
   const handyZiele = $derived([
     { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
     { href: '/kalender', titel: 'Kalender', an: istAn(d.einstellungen, 'kalender') },
-    { href: '/tafel', titel: 'Tafel', an: true }
+    { href: '/tafel', titel: 'Tafel', an: true },
+    { href: '/interaktiv', titel: 'Interaktiv', an: istAn(d.einstellungen, 'interaktiv') }
   ].filter((z) => z.an));
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
 </script>

@@ -132,6 +132,7 @@ export interface Lernstoff {
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
   exit?: ExitTicket; // Exit-Ticket der Stunde (P15, E167)
   methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
+  mitmachen?: MitRaum; // Blitzfragen der Stunde (Interaktiv Stufe 1, E174)
   formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
 }
 
@@ -150,6 +151,39 @@ export interface ExitTicket {
   beendet?: string; // auf dem Server gelöscht
 }
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
+
+/** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
+export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz';
+export interface MitVorlage { art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number }
+export interface MitRaum {
+  id: string; // 16 Hex-Zeichen
+  token: string; // Link-Token (Id + Zufall), steht im QR-Code
+  code: string; // sechsstellig, vom Server vergeben
+  basis: string;
+  privat?: JsonWebKey; // nur auf den Geräten der Lehrkraft, nach „Beenden“ weg
+  anonym: boolean;
+  namen: { sid: string; name: string }[]; // Platz = Index; leer bei anonym und nach „Beenden“
+  erstellt: string;
+  beendet?: string;
+  fragen: MitFrage[];
+}
+export interface MitFrage extends MitVorlage {
+  nr: number;
+  start: string;
+  ende?: string; // geschlossen, keine Antworten mehr
+  aufgeloest?: boolean; // Quiz/Schätzen: richtige Antwort an der Tafel
+  freigegeben?: boolean; // anonym: freie Texte an der Tafel zeigen
+  antworten: MitAntwort[];
+}
+export interface MitAntwort {
+  wer: number; // Teilnehmer-Nummer im Raum (vom Server, ohne Bedeutung)
+  platz: number; // Index in namen, -1 = anonym oder nach „Beenden“
+  name?: string; // nur bei ausgeblendeten Antworten nach „Beenden“ (Nachvollziehen)
+  wert: number | string | string[];
+  zeit: string;
+  aus?: boolean; // von der Lehrkraft an der Tafel ausgeblendet
+  ok?: boolean; // grobes Wort trotzdem zeigen / anonym einzeln freigegeben
+}
 
 /** Stand eines Methodenhelfers in der Stunde (P15, I3, E167). */
 export type MethodeStand =
@@ -493,6 +527,7 @@ export interface Stunde {
 export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
+  mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;

@@ -13,6 +13,7 @@
   import { exitLink, exitOffen } from '$lib/interaktiv';
   import QrCode from './QrCode.svelte';
   import MethodeTafel from './MethodeTafel.svelte';
+  import MitTafel from './MitTafel.svelte';
   import PdfTafel from './PdfTafel.svelte';
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
@@ -23,7 +24,7 @@
   let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum }: {
     kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf';
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen';
     material?: Material[]; datum?: string;
   } = $props();
   function schliessen() { goto('/'); }
@@ -32,12 +33,14 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs?.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
+  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit' | 'mitmachen'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
   // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
   const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
   const exit = $derived(interaktiv && lernstoff?.exit && exitOffen(lernstoff.exit) ? lernstoff.exit : undefined);
   const exitAdresse = $derived(exit ? exitLink(exit.basis, exit.token) : '');
+  // Mitmachen (E174): Reiter, solange eine Runde läuft
+  const mit = $derived(interaktiv && lernstoff?.mitmachen && !lernstoff.mitmachen.beendet ? lernstoff.mitmachen : undefined);
   let el: HTMLDivElement;
   let pdfBesucht = $state(untrack(() => reiter === 'pdf'));
   let timerDaneben = $state(false);
@@ -223,6 +226,7 @@
       <button aria-pressed={reiter === 'gruppen'} onclick={() => (reiter = 'gruppen')}>Gruppen</button>
       {/if}
       {#if methodeDa}<button aria-pressed={reiter === 'methode'} onclick={() => (reiter = 'methode')}>Methode</button>{/if}
+      {#if mit}<button aria-pressed={reiter === 'mitmachen'} onclick={() => (reiter = 'mitmachen')}>Mitmachen</button>{/if}
       {#if exit}<button aria-pressed={reiter === 'exit'} onclick={() => (reiter = 'exit')}>Exit-Ticket</button>{/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
     </div>
@@ -282,6 +286,8 @@
     </main>
   {:else if reiter === 'methode' && methodeDa && lernstoff}
     <MethodeTafel {lernstoff} {anwesend} {kn} />
+  {:else if reiter === 'mitmachen'}
+    {#if mit}<MitTafel raum={mit} />{:else}<main class="exit"><p class="leer">Keine laufende Runde.</p></main>{/if}
   {:else if reiter === 'exit' || reiter === 'methode'}
     <main class="exit">
       {#if exit}
