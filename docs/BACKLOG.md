@@ -449,7 +449,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P19 | Kann-Liste je Reihe/Klausur: Lehrkraft legt „Ich kann …“-Punkte (Level I–III, fachlich/überfachlich) an, Schüler schätzen sich per Link ein (vollständig/teilweise/noch nicht), nicht benotet; Lehrkraft sieht Klassenstand je Punkt (I6) | K | 5 | M | gemergt (E161, PR #83) |
 | P20 | Kognitive Landkarte in der Planung: Tätigkeitsbereiche (Argumentieren, Erkunden, Urteilen, Ordnen …) als Hilfe, Aufgaben einer Reihe abwechslungsreich zu planen | K | 5 | S | gemergt (E160, PR #82) |
 | P21 | Methoden und Arbeitstechniken aus MEDIAN an Stunde/Reihe hängen (Planung), Exit-Tickets mit MEDIAN-Satzanfängen als Fragenvorrat | K | 5 | S–M | gemergt (E160, PR #82), Exit-Tickets mit P15 |
-| P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30) | K | 6 | M | erst wenn Funktionen komplett |
+| P16 | Einführung: geführte Tour, Umstieg von Excel, Papier, UPZ (I28–I30). In der Tour erklären: **Antippen daneben schließt** eine Kachel oder ein Fenster (E175); in der App selbst steht dazu kein Hinweis (E176) | K | 6 | M | erst wenn Funktionen komplett |
 | P22 | Planung vertiefen: einfaches Planen auf eine Klausur hin, grafische Aufbereitung bzw. Planungsassistent (gesondert brainstormen); Übertrag ins nächste Halbjahr/Schuljahr anbieten, nicht prominent | K | 5 | M–L | Entwurf (E169) |
 | P23 | Import des schulinternen Curriculums aus IServ inkl. Materialien (Beispiel: exportiertes Lernfeld von Konstantin) | K | 5 | M | Entwurf (E169) |
 | P24 | Referendariatsmodus (Vorbereitungsdienst Berlin, berufliche Schule): nur gemeinsam mit Konstantin konzipieren, Ablauf vorher erfragen | K | ? | L | später |

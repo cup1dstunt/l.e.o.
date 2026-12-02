@@ -58,6 +58,12 @@
   function tempo(sid: string) { if (m?.art === 'tempo') setzen(tempoTippen($state.snapshot(m) as typeof m, sid)); }
   function phase(p: any) { if (m && 'phase' in m) { (m as any).phase = p; speichern(); } }
   function beenden() { const t = helfer(m!.art).name; wahl = undefined; setzen(undefined, `${t} beendet`); }
+  // Andere Methode antippen, während eine läuft (E176): die laufende endet (mit Rückgängig), die neue ist gleich gewählt.
+  function chipKlick(a: MethodeArt) {
+    if (m && m.art !== a) { const t = helfer(m.art).name; setzen(undefined, `${t} beendet`); wahl = a; return; }
+    if (m) return;
+    wahl = wahl === a ? undefined : a;
+  }
 
   // Laufzettel drucken: eigenes Blatt in einem unsichtbaren Rahmen, damit die Live-Stunde nicht mitgedruckt wird
   function drucken(mitNamen: boolean) {
@@ -95,7 +101,7 @@
   </div>
   <div class="chips" role="group" aria-label="Methode wählen">
     {#each METHODEN_HELFER as h}
-      <button class="chip" aria-pressed={art === h.art} disabled={!!m && m.art !== h.art} onclick={() => (wahl = wahl === h.art ? undefined : h.art)}>{h.name}{geplant === h.art && !m ? ' · geplant' : ''}</button>
+      <button class="chip" aria-pressed={art === h.art} title={m && m.art !== h.art ? `${helfer(m.art).name} beenden und zu ${h.name} wechseln` : undefined} onclick={() => chipKlick(h.art)}>{h.name}{geplant === h.art && !m ? ' · geplant' : ''}</button>
     {/each}
   </div>
 

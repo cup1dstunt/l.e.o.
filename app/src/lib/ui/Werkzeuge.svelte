@@ -270,7 +270,7 @@
 {/if}
 
 {#if tafel}
-  <Tafel {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} {lernstoff} {phasen} {material} {datum} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
+  <Tafel {kurs} {anwesend} {gruppen} aktuell={aktuell} ziehen={weiter} neuBilden={gruppenBilden} {lernstoff} {phasen} {material} {datum} zu={() => (tafel = false)} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
 {/if}
 
 <style>

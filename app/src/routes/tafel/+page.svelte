@@ -1,7 +1,7 @@
 <script lang="ts">
   // Navigation „Tafel“ (E171): Läuft eine Stunde (oder beginnt die nächste in höchstens 20 Minuten), öffnet sich ihre
   // Live-Stunde gleich mit der Tafel-Ansicht, dann gibt es Zufall, Gruppen, Methode und Exit-Ticket mit.
-  // Sonst eine Tafel ohne Klasse: Aufgabe, PDF, Timer, Klausur-Uhr. Schließen führt immer auf Heute.
+  // Sonst eine Tafel ohne Klasse: Aufgabe, PDF, Timer, Klausur-Uhr. Beenden führt auf die Auswahl (E176).
   import { goto } from '$app/navigation';
   import { app } from '$lib/speicher.svelte';
   import { stundenHeute, minuten, isoDatum } from '$lib/hilfen';

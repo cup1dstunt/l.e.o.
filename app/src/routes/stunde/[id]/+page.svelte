@@ -799,7 +799,7 @@
   </div>
 
   {#if tafel && !werkzeugeDa}
-    <Tafel {kurs} {anwesend} {lernstoff} {phasen} {material} datum={heute} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
+    <Tafel {kurs} {anwesend} {lernstoff} {phasen} {material} datum={heute} zu={() => (tafel = false)} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
   {/if}
 
   {#if verspaetung}
@@ -945,7 +945,7 @@
             </div>
           </section>
         {/if}
-        <p class="klein leise wfhilfe">Antippen daneben schließt. {werkzeug === 'zufall' || werkzeug === 'mitmachen' ? 'Läuft im Hintergrund weiter, die Kachel zeigt den Stand.' : ''}</p>
+        {#if werkzeug === 'zufall' || werkzeug === 'mitmachen'}<p class="klein leise wfhilfe">Läuft im Hintergrund weiter, die Kachel zeigt den Stand.</p>{/if}
       </div>
     </div>
   {/if}
