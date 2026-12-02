@@ -5,7 +5,7 @@
   import { version, versionLang } from '$lib/version';
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
-  import { istAn } from '$lib/module';
+  import { istAn, MODULE } from '$lib/module';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
   // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
@@ -39,14 +39,39 @@
     d.einstellungen.eingerichtet = false;
     speichern();
   }
+  // Kachelübersicht oben (UI-Runde 01.12.): jede Kachel zeigt den Stand und springt zum Abschnitt
+  const modulZahl = $derived(MODULE.filter((m) => !m.bald && istAn(d.einstellungen, m.id)).length);
+  const modulAlle = MODULE.filter((m) => !m.bald).length;
+  const kacheln = $derived([
+    { href: '#module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an` },
+    { href: '#sicherung', titel: 'Sicherung', stand: 'Datei sichern und zurückholen' },
+    { href: '#abgleich', titel: 'Geräte abgleichen', stand: abgleich.verbunden ? 'verbunden' : 'nicht verbunden' },
+    { href: '#webuntis', titel: 'WebUntis', stand: d.einstellungen.untis ? 'eingerichtet' : 'nicht verbunden' },
+    { href: '#darstellung', titel: 'Darstellung', stand: d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'wie Gerät' },
+    { href: '#anmeldung', titel: 'Anmeldung', stand: (d.einstellungen.sperreMinuten ?? 15) ? `sperrt nach ${d.einstellungen.sperreMinuten ?? 15} Min.` : 'sperrt nie' },
+    ...(istAn(d.einstellungen, 'muendlich') ? [{ href: '#muendlich', titel: 'Mündliche Leistungen', stand: 'Bausteine und Raster' }] : []),
+    { href: '#ueber', titel: 'Über L.E.O.', stand: `Version ${version}` }
+  ]);
+  // Am Handy fehlen diese in der unteren Leiste, daher hier oben
+  const handyZiele = $derived([
+    { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
+    { href: '/kalender', titel: 'Kalender', an: istAn(d.einstellungen, 'kalender') },
+    { href: '/tafel', titel: 'Tafel', an: true }
+  ].filter((z) => z.an));
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
 </script>
 
 <Seitenkopf titel="Mehr" info="Darstellung, Module, Sicherung und Verbindungen" />
 
 <div class="seite">
+  <nav class="kacheln nur-handy" aria-label="Weitere Bereiche">
+    {#each handyZiele as z (z.href)}<a class="karte kachel" href={z.href}><b>{z.titel}</b><span class="leise klein">öffnen ›</span></a>{/each}
+  </nav>
+  <nav class="kacheln" aria-label="Einstellungen">
+    {#each kacheln as k (k.href)}<a class="karte kachel" href={k.href}><b>{k.titel}</b><span class="leise klein">{k.stand}</span></a>{/each}
+  </nav>
 
-  <section class="karte">
+  <section class="karte anker" id="darstellung">
     <h2>Darstellung</h2>
     <p class="klein leise">Navigation (am Handy immer unten)</p>
     <div class="zeile">
@@ -69,7 +94,7 @@
     <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Am Ende der Stunde zeigen, wer noch keinen Smiley hat</label>
   </section>
 
-  <section class="karte">
+  <section class="karte anker" id="anmeldung">
     <h2>Anmeldung</h2>
     <p>Das Passwort schützt L.E.O. auf diesem Gerät, etwa wenn Schülerinnen und Schüler das iPad oder die Tafel sehen. Es verlässt das Gerät nie. Vergessen heißt: Daten nur über eine Sicherung zurückholen.{abgleich.verbunden ? ' Mit Abgleich gilt es auf allen deinen Geräten, ändern geht dann nur mit Verbindung zum Server.' : ''}</p>
     {#if app.verschluesselt}
@@ -99,7 +124,7 @@
     </form>
   </section>
 
-  <section class="karte" id="module">
+  <section class="karte anker" id="module">
     <h2>Module</h2>
     <p>Was du nicht brauchst, schaltest du aus. Es verschwindet aus Navigation und Reitern, deine Daten bleiben erhalten und kommen beim Einschalten zurück. Die Auswahl gilt auf all deinen Geräten.</p>
     <ModulAuswahl module={d.einstellungen.module} aendern={moduleAendern} />
@@ -111,7 +136,7 @@
   </section>
 
   {#if istAn(d.einstellungen, 'muendlich')}
-  <section class="karte">
+  <section class="karte anker" id="muendlich">
     <h2>Mündliche Leistungen</h2>
     <p>Eigene Textbausteine (mit Kriterium) und Kriterienraster je Fach. Das Raster springt ein, wenn in einem Monat zu wenige Smileys da sind.</p>
     <div class="zeile wrap"><a class="knopf" href="/mehr/muendlich">Bausteine und Raster bearbeiten</a></div>
@@ -120,15 +145,15 @@
 
   <div id="sicherung" class="anker"><SicherungKarte /></div>
 
-  <AbgleichKarte />
+  <div id="abgleich" class="anker"><AbgleichKarte /></div>
 
-  <section class="karte">
+  <section class="karte anker" id="webuntis">
     <h2>WebUntis</h2>
     <p>Prüfe mit deinem WebUntis-Konto, welche Daten L.E.O. bekommen könnte (Stundenplan, Klassen, Schüler, Fehlzeiten). Nur lesen, nichts wird gespeichert (V11).</p>
     <div class="zeile wrap"><a class="knopf" href="/mehr/webuntis">Verbindungstest öffnen</a></div>
   </section>
 
-  <section class="karte">
+  <section class="karte anker" id="ueber">
     <h2>Über diesen Prototyp</h2>
     <p><b>{versionLang}</b></p>
     <p class="leise">L.E.O. Prototyp {version}: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, kein IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
@@ -137,7 +162,13 @@
 </div>
 
 <style>
-  .anker { scroll-margin-top: 80px; display: flex; flex-direction: column; }
+  .anker { scroll-margin-top: 100px; }
+  div.anker { display: flex; flex-direction: column; }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .kachel { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; text-decoration: none; color: var(--leo-tinte); min-height: 64px; }
+  .kachel:hover { border-color: var(--leo-akzent); }
+  .kachel b { font-weight: 650; }
+  @media (max-width: 720px) { .kacheln { grid-template-columns: 1fr 1fr; } }
   .seite { padding: 24px 32px; max-width: 820px; display: flex; flex-direction: column; gap: 16px; }
   section p { line-height: 1.55; }
   .grenze { max-width: 320px; margin-top: 10px; }

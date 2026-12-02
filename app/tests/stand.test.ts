@@ -97,7 +97,7 @@ const slots = [
   { kursId: 'k1', beginn: '13:00', ende: '13:45' }
 ];
 gleich('noch nicht vorbei', ohneStand([k1, k2, k3], slots, 12 * 60, '2026-11-27').map((x) => x.kursId), []);
-gleich('nach dem letzten block', ohneStand([k1, k2, k3], slots, 14 * 60, '2026-11-27'), [{ kursId: 'k1', beginn: '08:00', ende: '13:45' }]);
+gleich('nach dem letzten block', ohneStand([k1, k2, k3], slots, 14 * 60, '2026-11-27'), [{ kursId: 'k1', beginn: '08:00', ende: '13:45', anzahl: 3 }]);
 
 // Register: Modul an als Standard, für Papier dabei, für UPZ nicht
 gleich('standard an', istAn({}, 'stand'), true);

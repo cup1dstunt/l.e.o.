@@ -374,6 +374,7 @@
 
 <style>
   .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
+  .seite > :global(*) { min-width: 0; max-width: 100%; }
   .kennzahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .kennzahlen div { display: flex; flex-direction: column; gap: 2px; }
   .kennzahlen b { font-size: 28px; font-weight: 750; }
@@ -427,7 +428,7 @@
     .seite { padding: 12px; }
     .plan li, .plan.alt li { grid-template-columns: 1fr; }
     .kennzahlen { grid-template-columns: repeat(3, 1fr); }
-    .reihen li { grid-template-columns: 10px 1fr auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
+    .reihen li { grid-template-columns: 10px minmax(0, 1fr) auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
     .reihen li .farbe { grid-row: 1 / span 4; height: 100%; }
     .mischung { grid-column: 2 / 4; }
     .reihen li input { grid-column: 2 / 4; }

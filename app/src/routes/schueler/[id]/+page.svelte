@@ -157,7 +157,7 @@
         {#each klausuren as l}
           <button class="kz" aria-expanded={notenOffen === l.id} onclick={() => umschalten(l.id)}><span class="klein leise">{l.name}</span><b class="zahl {wert(l.id) === 'UE' ? 'warn' : ost(zellWert(kurs.profil, zelle(l.id)))}">{wert(l.id)}</b></button>
         {/each}
-        <button class="kz" aria-expanded={notenOffen === 'at'} onclick={() => umschalten('at')}><span class="klein leise">AT (Sonstige)</span><b class="zahl ber {ost(erg.sonstige)}">{zahl(erg.sonstige)}</b></button>
+        <button class="kz" aria-expanded={notenOffen === 'at'} onclick={() => umschalten('at')}><span class="klein leise">Sonstige Leistungen (AT)</span><b class="zahl ber {ost(erg.sonstige)}">{zahl(erg.sonstige)}</b></button>
         <button class="kz" aria-expanded={notenOffen === 'mitarbeit'} onclick={() => umschalten('mitarbeit')}><span class="klein leise">mündlich Ø</span><b class="zahl ber {ost(erg.mitarbeit)}">{zahl(erg.mitarbeit)}</b></button>
         <button class="kz" aria-expanded={notenOffen === 'sl'} onclick={() => umschalten('sl')}><span class="klein leise">Tests/Sonstiges Ø</span><b class="zahl ber {ost(erg.sl)}">{zahl(erg.sl)}</b></button>
       </div>

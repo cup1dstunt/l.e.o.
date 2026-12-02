@@ -114,8 +114,8 @@
 <Seitenkopf titel="Klassen" info={anzahlEcht ? `${anzahlEcht} ${anzahlEcht === 1 ? 'Klasse' : 'Klassen'}` : ''}>
   {#snippet rechts()}
     {#if istAn(d.einstellungen, 'import')}<a class="knopf leise" href="/import">Aus Datei übernehmen</a>{/if}
-    {#if istAn(d.einstellungen, 'statistik')}<a class="knopf" href="/auswertung">Klassen vergleichen</a>{/if}
-    <a class="knopf" href="/halbjahr">Halbjahresende</a>
+    {#if istAn(d.einstellungen, 'statistik')}<a class="knopf leise" href="/auswertung">Klassen vergleichen</a>{/if}
+    <a class="knopf leise" href="/halbjahr">Halbjahresende</a>
   {/snippet}
 </Seitenkopf>
 
@@ -142,7 +142,7 @@
   {/each}
 
   {#if tests.length}
-    <section class="gruppe test" aria-label="Zum Ausprobieren">
+    <section class="gruppe test" class:allein={!anzahlEcht} aria-label="Zum Ausprobieren">
       <h2 class="gruppentitel">Zum Ausprobieren <span class="leise">zählt nicht zu deinen Klassen</span></h2>
       <div class="raster">
         {#each tests as z (z.k.id)}{@render kachel(z)}{/each}
@@ -170,7 +170,7 @@
       {@const v = letzterStand(k)}
       {@const mk = faelligeMerker(k, '9999-12-31')}
       <button class="stand" aria-expanded={offen === k.id} onclick={() => (offen = offen === k.id ? null : k.id)}>
-        <span class="klein leise standkopf"><span>Wo ihr stehengeblieben seid{v ? ` · ${seitText(v.datum, heute)}` : ''}</span><span class="mehr">{offen === k.id ? 'Verlauf zu' : 'Verlauf'}</span></span>
+        <span class="klein leise standkopf"><span>Wo wir stehengeblieben sind{v ? ` · ${seitText(v.datum, heute)}` : ''}</span><span class="mehr">{offen === k.id ? 'Verlauf zu' : 'Verlauf'}</span></span>
         <span class="standtext" class:leise={!v}>{v?.text ?? 'Noch kein Stand eingetragen'}</span>
         {#if mk.length}<span class="klein merker"><span class="leise">Nicht vergessen:</span> {mk.map((m) => m.text).join(' · ')}</span>{/if}
       </button>
@@ -192,10 +192,10 @@
     {/if}
     <div class="knoepfe">
       <a class="knopf haupt" href="/kurs/{k.id}">Notenbuch</a>
-      {#if istAn(d.einstellungen, 'stunde')}<a class="knopf" href="/stunde/{k.id}">Stunde</a>{/if}
+      {#if istAn(d.einstellungen, 'stunde')}<a class="knopf leise" href="/stunde/{k.id}">Stunde</a>{/if}
       {#if istAn(d.einstellungen, 'planung')}<a class="knopf leise" href="/planung/{k.id}">Planung</a>{/if}
     </div>
-    {#if istTestKurs(k)}<button class="knopf leise weg" onclick={() => testWeg(k.id)}>{entfernen === k.id ? 'Wirklich entfernen' : 'Testklasse entfernen'}</button>{/if}
+    {#if istTestKurs(k)}<button class="weg tipp" onclick={() => testWeg(k.id)}>{entfernen === k.id ? 'Wirklich entfernen' : 'Testklasse entfernen'}</button>{/if}
   </article>
 {/snippet}
 
@@ -210,6 +210,7 @@
   .gruppentitel { margin: 0 0 var(--leo-a3); font-size: var(--leo-text-m); font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
   .gruppentitel .leise { font-weight: 500; }
   .test { padding-top: var(--leo-a5); border-top: 1px solid var(--leo-linie); margin-top: var(--leo-a6); }
+  .test.allein { padding-top: 0; border-top: 0; margin-top: var(--leo-a2); }
 
   /* Festes Raster: gleich breite Spalten, höchstens 4; Kacheln einer Zeile gleich hoch */
   .raster { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(max(300px, calc((100% - 3 * 16px) / 4)), 1fr)); align-items: stretch; }
@@ -242,7 +243,9 @@
   /* Knöpfe immer unten und in einer Zeile, gleich breit */
   .knoepfe { margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-top: 4px; }
   .knoepfe .knopf { justify-content: center; padding: 0 8px; min-height: var(--leo-ziel-touch); }
-  .weg { justify-content: center; }
+  /* Entfernen leise und klein (UI-Runde 01.12.): nicht so laut wie die Knöpfe zum Arbeiten */
+  .weg { align-self: center; background: none; border: 0; color: var(--leo-leise); font-size: var(--leo-text-s); text-decoration: underline; padding: 6px 8px; }
+  .weg:hover { color: var(--leo-warnung); }
 
   @media (max-width: 720px) {
     .seite { padding: 16px; }

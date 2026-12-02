@@ -91,7 +91,9 @@
     { href: '/schueler', text: 'Schüler', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8 M4 21c0-4 4-6 8-6s8 2 8 6' },
     { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01' }
   ];
-  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && !(n.href === '/tafel' && lage === 'unten')));
+  // Am Handy (untere Leiste) nur Heute, Klassen, Schüler, Mehr und Suche (UI-Runde 01.12.). Stundenplan und Kalender stehen dort unter Mehr.
+  const UNTEN = ['/', '/klassen', '/schueler', '/mehr'];
+  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (lage !== 'unten' || UNTEN.includes(n.href))));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
   const gesperrt = $derived.by(() => {
     const m = modulFuerPfad(page.url.pathname);

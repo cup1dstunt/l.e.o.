@@ -1,6 +1,6 @@
 <script lang="ts">
   // Sicherung (F3, E102): verschlüsselte Datei, automatische Tagesstände, Wiederherstellen erst nach Vorschau.
-  import { app, exportieren, dateiLesen, einspielen, staendeListe, standLesen, jetzigerUeberblick, zuruecksetzen, zeige, kannVerschluesseln } from '$lib/speicher.svelte';
+  import { app, speichern, exportieren, dateiLesen, einspielen, staendeListe, standLesen, jetzigerUeberblick, zuruecksetzen, zeige, kannVerschluesseln } from '$lib/speicher.svelte';
   import type { Daten } from '$lib/typen';
   import type { Ueberblick } from '$lib/sicherung';
 
@@ -22,6 +22,7 @@
 
   async function herunter() {
     const v = await exportieren();
+    if (app.d) { app.d.einstellungen.sicherungsdatei = new Date().toISOString(); speichern(); }
     zeige(v ? 'Sicherung heruntergeladen (verschlüsselt)' : 'Sicherung heruntergeladen, unverschlüsselt (ohne HTTPS)');
   }
 
