@@ -33,6 +33,7 @@ Grundsätze:
 | Unterricht | Interaktiv | Karten „Methode“ und „Exit-Ticket“ in der Live-Stunde, Reiter „Methode“ und „Exit-Ticket“ in der Tafel-Ansicht; Schülerseite `/x/` ohne Anmeldung (E167) | Live-Stunde | an |
 | Unterricht | Gruppenarbeit | Reiter „Gruppenarbeit“ | – | an |
 | Organisation | Fehlzeiten und Verspätungen | Reiter „Anwesenheit“, Abschnitt in der Schülerkarte | – | an |
+| Organisation | Klassenleitung | Navigationspunkt „Klassenleitung“ (nur für Klassenleitungen), ganze Klasse aus WebUntis ohne Noten, geheime Klassensprecherwahl, Schülerseite `/w/` ([MODUL_KLASSENLEITUNG.md](MODUL_KLASSENLEITUNG.md), E179) | – | an |
 | Organisation | Nachschreiben | Seite Nachschreiben, Kachel auf Heute, Links in Notenbuch und Schülerkarte | – | an |
 | Organisation | Klausurauswertung | Seite `/klausur/…`, Kachel in der Klausurspalte des Notenbuchs, Link in der Auswertung | – | an |
 | Im Unterricht | Kann-Liste | Seite `/kannliste/…`, Pille im Notenbuch; Schülerbogen `/e/` (Art „kann“) | – | an |

@@ -2,6 +2,9 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
   import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
+  import { leitungOpt, leitungKlassen } from '$lib/klassenleitung';
+  import LeitungHand from '$lib/ui/LeitungHand.svelte';
+  import { istAn } from '$lib/module';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
@@ -77,7 +80,7 @@
     try {
       const sz = await anmelden({ schule, benutzer, art, geheim });
       try {
-        const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d) });
+        const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
         schritt = 'Übernehmen';
         ergebnis = uebernehmen(d, paket, { beispielEntfernen: beispielDa && beispielEntfernen, benutzer, schule });
         speichern();
@@ -247,6 +250,14 @@
       {:else}
         <button class="knopf leise" type="button" onclick={() => (neuSicher = true)} disabled={abgleich}>Alle Klassen löschen und neu übernehmen …</button>
       {/if}
+    </section>
+  {/if}
+
+  {#if istAn(d.einstellungen, 'klassenleitung')}
+    <section class="karte">
+      <h2>Klassenleitung</h2>
+      <LeitungHand />
+      {#if leitungKlassen(d.einstellungen).length}<p class="klein"><a href="/klassenleitung">Zur Seite Klassenleitung ›</a></p>{/if}
     </section>
   {/if}
 

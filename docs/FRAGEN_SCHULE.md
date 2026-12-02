@@ -55,14 +55,17 @@ Offene Fragen aus dem Prototyp-Feedback vom 09.11.2026 ([prototyp-feedback/2026-
 6. Dürfen Schüler ohne eigenes Konto über einen persönlichen Einmal-Link eine Selbsteinschätzung abgeben?
 7. ~~Darf L.E.O. das Schullogo verwenden?~~ Ja, laut Konstantin (E47). Offen: Schullogo als Vektordatei (SVG/PDF/EPS) für scharfe Darstellung.
 
+8. Klassensprecherwahl (E179): Gilt im 1. Wahlgang die absolute Mehrheit der gültigen Stimmen, danach Stichwahl der beiden Ersten und bei Gleichstand das Los? Wird die Stellvertretung in einem eigenen Wahlgang gewählt?
+
 ## An den Untis-/WebUntis-Admin
 
 1. Ist das Klassenbuch-Modul aktiv (Voraussetzung für Fehlzeiten über die Schnittstelle)?
 2. Ist eine **Untis-Platform-Anwendung** für L.E.O. möglich (zentrale Verbindung der Schule)?
 3. Können Fehlzeiten mit Status (E/UE) regelmäßig exportiert werden, z. B. als Datei in einen Ordner?
 4. Sind Geburtsdatum und Geschlecht der Schüler in WebUntis gepflegt und exportierbar?
-5. Ist die Klassenleitung in WebUntis hinterlegt?
+5. Ist die Klassenleitung in WebUntis hinterlegt (`teacher1`/`teacher2` je Klasse)? L.E.O. erkennt sie daraus (E179).
 6. Darf L.E.O. die Anwesenheitsfeststellung der Lehrkraft (abwesend, verspätet) **an WebUntis senden**, über das Konto der Lehrkraft? Den Status E/UE setzt weiterhin die Klassenleitung (V11 Stufe 2).
+7. Darf das Lehrerkonto die Klassenbucheinträge (`getClassregEvents`) und den Stammdaten-Export der ganzen eigenen Klasse lesen (E179)?
 
 ## An den IServ-Admin
 

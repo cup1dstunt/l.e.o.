@@ -641,6 +641,97 @@ Object.assign(wege, {
   }
 });
 
+// ---------- Geheime Wahl (Klassensprecherwahl, Stufe 4 von Mitmachen, E179) ----------
+// Nur im Arbeitsspeicher. Die Lehrkraft gibt Kandidaten und die Hashes der Stimmzettel-Codes, nie die Codes selbst.
+// Je Code eine Stimme je Wahlgang. Gespeichert werden nur Zähler je Kandidat und welche Code-Hashes schon gewählt
+// haben, keine Verbindung zwischen Code und Stimme. Zwischenergebnisse gibt es nicht: Zahlen erst nach dem Schließen.
+const WAHL_MAX = 3; // offene Wahlen je Konto
+const WAHL_HALTEN_MS = 6 * 3600_000;
+const wahlRaeume = new Map(); // id → Wahl
+const wahlVersuche = new Map(); // Absender → { n, bis } (falsche Codes; die ganze Klasse teilt oft eine IP)
+export { wahlAufraeumen };
+function wahlAufraeumen(jetzt = Date.now()) {
+  let n = 0;
+  for (const [id, w] of wahlRaeume) if (w.zuletzt + WAHL_HALTEN_MS < jetzt) { wahlRaeume.delete(id); n++; }
+  for (const [ip, v] of wahlVersuche) if (v.bis < jetzt) wahlVersuche.delete(ip);
+  return n;
+}
+/** Code wie auf dem Stimmzettel, ohne Strich und Leerzeichen, groß. Hash wie in src/lib/wahl.ts. */
+const wahlCodeNorm = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const wahlHash = (id, c) => sha('leo-wahl|' + id + '|' + wahlCodeNorm(c));
+async function wahlVomKonto(req, id) {
+  const { k } = await ausToken(req);
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Fehler(400, 'Wahl ungültig');
+  const w = wahlRaeume.get(id);
+  if (w && w.konto !== k.id) throw new Fehler(403, 'Diese Wahl gehört zu einem anderen Konto');
+  return { k, w };
+}
+function wahlOeffentlich(req, b) {
+  const w = typeof b.r === 'string' && /^[0-9a-f]{16}$/.test(b.r) ? wahlRaeume.get(b.r) : undefined;
+  if (!w) throw new Fehler(404, 'Diese Wahl ist beendet oder der Link stimmt nicht.');
+  const ip = absender(req);
+  const v = wahlVersuche.get(ip) ?? { n: 0, bis: Date.now() + 10 * 60_000 };
+  if (v.n >= 60 && v.bis > Date.now()) throw new Fehler(429, 'Zu viele falsche Codes. Bitte in ein paar Minuten noch einmal oder die Wahlleitung fragen.');
+  const h = wahlHash(w.id, b.code);
+  if (!w.hashes.has(h)) { v.n++; wahlVersuche.set(ip, v); throw new Fehler(403, 'Diesen Code gibt es nicht. Bitte genau abtippen (ohne Strich geht auch).'); }
+  return { w, h };
+}
+const wahlStand = (w) => ({ gang: w.gang, offen: w.offen, abgegeben: w.benutzt.size, codes: w.hashes.size, ...(w.offen ? {} : { stimmen: w.stimmen, enthaltung: w.enthaltung }) });
+
+Object.assign(wege, {
+  // Wahlleitung startet einen Wahlgang (neu oder Stichwahl mit denselben Codes)
+  'POST /abgleich/wahl/start': async (req, b) => {
+    const { k, w } = await wahlVomKonto(req, b.id);
+    if (!istText(b.titel, 120) || !Number.isInteger(b.gang) || b.gang < 1 || b.gang > 20) throw new Fehler(400, 'Wahl unvollständig');
+    if (!Array.isArray(b.kandidaten) || b.kandidaten.length < 1 || b.kandidaten.length > 12 || !b.kandidaten.every((x) => istText(x, 60))) throw new Fehler(400, 'Kandidaten ungültig');
+    if (!Array.isArray(b.codes) || b.codes.length < 2 || b.codes.length > 80 || !b.codes.every((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x))) throw new Fehler(400, 'Stimmzettel-Codes ungültig');
+    wahlAufraeumen();
+    if (!w) {
+      let n = 0;
+      for (const x of wahlRaeume.values()) if (x.konto === k.id) n++;
+      if (n >= WAHL_MAX) throw new Fehler(429, 'Zu viele offene Wahlen. Bitte alte beenden.');
+    }
+    const neu = { id: b.id, konto: k.id, titel: b.titel, kandidaten: b.kandidaten, hashes: new Set(b.codes), gang: b.gang, offen: true, benutzt: new Set(), stimmen: b.kandidaten.map(() => 0), enthaltung: 0, zuletzt: Date.now() };
+    wahlRaeume.set(b.id, neu);
+    return wahlStand(neu);
+  },
+  // Wahlleitung sieht, wie viele abgegeben haben (Zahlen erst nach dem Schließen)
+  'POST /abgleich/wahl/stand': async (req, b) => {
+    const { w } = await wahlVomKonto(req, b.id);
+    if (!w) throw new Fehler(404, 'Wahl nicht gefunden (beendet oder Server neu gestartet)');
+    w.zuletzt = Date.now();
+    return wahlStand(w);
+  },
+  'POST /abgleich/wahl/schliessen': async (req, b) => {
+    const { w } = await wahlVomKonto(req, b.id);
+    if (!w) throw new Fehler(404, 'Wahl nicht gefunden (beendet oder Server neu gestartet)');
+    w.offen = false;
+    return wahlStand(w);
+  },
+  'POST /abgleich/wahl/beenden': async (req, b) => {
+    const { w } = await wahlVomKonto(req, b.id);
+    if (w) wahlRaeume.delete(w.id);
+    return { ok: true };
+  },
+  // Handy öffnet mit Code (aus dem QR-Code oder abgetippt), ohne Anmeldung
+  'POST /abgleich/wahl/oeffnen': async (req, b) => {
+    const { w, h } = wahlOeffentlich(req, b);
+    return { titel: w.titel, gang: w.gang, kandidaten: w.kandidaten, offen: w.offen, gewaehlt: w.benutzt.has(h) };
+  },
+  // Stimme abgeben: wahl = Index des Kandidaten, -1 = Enthaltung. Ein Code, eine Stimme je Wahlgang, nicht änderbar.
+  'POST /abgleich/wahl/stimme': async (req, b) => {
+    const { w, h } = wahlOeffentlich(req, b);
+    if (b.gang !== w.gang) throw new Fehler(410, 'Inzwischen läuft ein anderer Wahlgang. Bitte neu laden.');
+    if (!w.offen) throw new Fehler(410, 'Die Wahl ist geschlossen.');
+    if (!Number.isInteger(b.wahl) || b.wahl < -1 || b.wahl >= w.kandidaten.length) throw new Fehler(400, 'Stimme ungültig');
+    if (w.benutzt.has(h)) throw new Fehler(409, 'Mit diesem Code wurde in diesem Wahlgang schon gewählt.');
+    w.benutzt.add(h);
+    if (b.wahl === -1) w.enthaltung++;
+    else w.stimmen[b.wahl]++;
+    return { ok: true };
+  }
+});
+
 Object.assign(wege, {
   // Lehrkraft startet ein Ticket (oder ändert Fragen und Ablaufzeit, Antworten bleiben)
   'POST /abgleich/exit/start': async (req, b) => {
@@ -786,7 +877,7 @@ export function dienst() {
     try {
       if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
       if (!weg) throw new Fehler(404, 'Unbekannt');
-      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
+      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') || pfad.startsWith('/abgleich/wahl/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
     } catch (e) {
       status = e instanceof Fehler ? e.status : 500;
       antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
@@ -803,6 +894,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   vertretungAufraeumen().catch((e) => console.error(e));
   exitAufraeumen().catch((e) => console.error(e));
   setInterval(() => mitAufraeumen(), 10 * 60_000).unref();
+  setInterval(() => wahlAufraeumen(), 10 * 60_000).unref();
   setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));

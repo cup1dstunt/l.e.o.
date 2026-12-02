@@ -6,7 +6,7 @@ import type { Einstellungen } from './typen.ts';
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
   'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'kannliste', 'sitzplan', 'zufall', 'interaktiv', 'gruppenarbeit',
-  'anwesenheit', 'nachschreiben', 'klausur', 'gespraech', 'stundenplan', 'kalender', 'planung',
+  'anwesenheit', 'klassenleitung', 'nachschreiben', 'klausur', 'gespraech', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
 export type ModulId = (typeof MODUL_IDS)[number];
@@ -69,6 +69,8 @@ export const MODULE: Modul[] = [
 
   { id: 'anwesenheit', name: 'Fehlzeiten und Verspätungen', text: 'Fehlzeiten aus WebUntis und eigener Erfassung, Verspätungen mit Wochentagen, 30-%-Übersicht.', bereich: 'organisation', standard: true,
     pfade: ['/anwesenheit/'], reiter: { text: 'Anwesenheit', pfad: '/anwesenheit/', aktiv: 'anwesenheit' } },
+  { id: 'klassenleitung', name: 'Klassenleitung', text: 'Nur für Klassenleitungen: Fehlzeiten aller Fächer mit Fristen, Verspätungen, Klassenbucheinträge und Nachteilsausgleich der eigenen Klasse aus WebUntis, dazu die geheime Klassensprecherwahl mit Stimmzettel-Codes. Keine Noten.', bereich: 'organisation', standard: true,
+    pfade: ['/klassenleitung'] },
   { id: 'nachschreiben', name: 'Nachschreiben', text: 'Wer eine Klausur verpasst hat, Termin festlegen, Mail-Entwurf an die Schüler.', bereich: 'organisation', standard: true,
     pfade: ['/nachschreiben'] },
   { id: 'klausur', name: 'Klausurauswertung', text: 'Leistungsspiegel und Schnitt je Klausur, Drittel-Regel, Vorschlag der drei Arbeiten und die Vordrucke zum Einreichen oder Genehmigen, vorausgefüllt.', bereich: 'organisation', standard: true,

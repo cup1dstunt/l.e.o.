@@ -2,6 +2,7 @@
 // Der Browser spricht WebUntis über den Durchreicher /WebUntis/ im eigenen nginx an (gleiche Adresse, kein CORS-Problem).
 // Zugangsdaten bleiben nur im Arbeitsspeicher. Gespeichert wird nichts, angezeigt werden nur Anzahlen und Feldnamen.
 // Ehrlich: gegen das echte WebUntis der Schule noch nicht getestet; die Abfragen folgen der öffentlich bekannten JSON-RPC-Schnittstelle.
+import { leitungErkennen, leitungGepflegt } from './klassenleitung.ts';
 
 // ---------- TOTP für den App-Schlüssel (RFC 6238, SHA-1, 30 s, 6 Stellen) ----------
 // Eigenes SHA-1, weil crypto.subtle über http://IP (ohne HTTPS) im Browser fehlt.
@@ -232,6 +233,7 @@ export const PRUEFUNGEN: Omit<Pruefung, 'status'>[] = [
   { id: 'raeume', titel: 'Räume', wofuer: 'Sitzplan-Raumvorlagen', aufruf: 'getRooms' },
   { id: 'schueler', titel: 'Schüler', wofuer: 'Schülerlisten, Alter, Geschlecht', aufruf: 'getStudents' },
   { id: 'fehlzeitenRpc', titel: 'Fehlzeiten (Klassenbuch)', wofuer: 'Fehlzeiten, E/UE, 30-%-Regel', aufruf: 'getTimetableWithAbsences (letzte 14 Tage)' },
+  { id: 'klassenbuch', titel: 'Klassenbucheinträge', wofuer: 'Seite Klassenleitung (E179)', aufruf: 'getClassregEvents (letzte 14 Tage)' },
   { id: 'fehlzeitenRest', titel: 'Fehlzeiten (Web-Schnittstelle)', wofuer: 'Fehlzeiten mit Status und Grund', aufruf: 'GET api/classreg/absences/students' },
   { id: 'token', titel: 'Neue REST-Schnittstelle', wofuer: 'späteres Senden (Stufe 2)', aufruf: 'GET api/token/new' },
   { id: 'stammdaten', titel: 'Stammdaten Schüler', wofuer: 'Geburtsdatum (Alter), Klassenzuordnung', aufruf: 'GET studentlist.do (wie Stammdaten › Schüler)' }
@@ -362,7 +364,9 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
   // 6 Klassen (teacher1/teacher2 = Klassenleitung)
   try {
     const k = liste(await r('getKlassen'));
-    ergebnis('klassen', { status: k.length ? 'ok' : 'leer', anzahl: k.length, felder: felder(k) });
+    // Klassenleitung (E179): sind teacher1/teacher2 gepflegt, und steht man selbst irgendwo? Nur Klassennamen, keine Personen.
+    const meine = person?.id ? leitungErkennen(k as any[], { id: person.id }).map((x) => x.name) : [];
+    ergebnis('klassen', { status: k.length ? 'ok' : 'leer', anzahl: k.length, felder: felder(k), extra: { 'Klassenleitung gepflegt': `${Math.round(leitungGepflegt(k as any[]) * 100)} % der Klassen`, 'Du bist Klassenleitung von': meine.join(', ') || 'keiner (laut WebUntis)' } });
   } catch (e) { fang('klassen', e); }
 
   // 7 Fächer, 8 Räume
@@ -385,6 +389,12 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
   } catch (e) { fang('schueler', e); }
 
   // 10 Fehlzeiten über JSON-RPC (Klassenbuch-Modul nötig)
+  // Klassenbucheinträge (E179): nur Anzahl und welche Felder gefüllt sind
+  try {
+    const e = liste(await r('getClassregEvents', { startDate: untisDatum(vor14), endDate: untisDatum(heute) }));
+    ergebnis('klassenbuch', { status: e.length ? 'ok' : 'leer', anzahl: e.length, felder: felder(e) });
+  } catch (e) { fang('klassenbuch', e); }
+
   try {
     const a = liste(await r('getTimetableWithAbsences', { options: { startDate: untisDatum(vor14), endDate: untisDatum(heute) } }));
     // Nur zählen: Einträge in eigenen Stunden, verschiedene Schüler darin, Verteilung der Status und Gründe

@@ -3,6 +3,7 @@
 import { anmelden, fehlerMeldung, type Zugang } from './untis';
 import { holen, uebernehmen, bekanntAus, KURZ_TAGE } from './untisimport';
 import { app, speichern, zeige, geheimHolen } from './speicher.svelte';
+import { leitungOpt } from './klassenleitung';
 import { faellig, meldung, abgleichArt, tageZurueck, statusVorher } from './untisauto';
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
@@ -36,7 +37,7 @@ export async function untisAutoVersuchen(): Promise<void> {
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
-      const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
+      const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel) return; // inzwischen gesperrt
       const unsere = ziel.fehlzeiten.filter((f) => f.quelle === 'untis');

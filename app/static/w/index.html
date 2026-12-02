@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- L.E.O. Geheime Wahl für Schüler (Klassensprecherwahl, E179). Eigenständige Seite ohne die App: kein Konto, keine Namen.
+     Der Stimmzettel-Code kommt aus dem QR-Code (hinter #) oder wird abgetippt. Eine Stimme je Code und Wahlgang.
+     Gegenstück: src/lib/wahl.ts, abgleich/server.mjs (wahl/…). Farben aus design/tokens.css (Richtung A), hier abgeschrieben. -->
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Geheime Wahl · L.E.O.</title>
+<style>
+  :root {
+    --leo-papier: #f5f3ee; --leo-karte: #ffffff; --leo-taste: #f1efe9;
+    --leo-tinte: #1d2125; --leo-leise: #6b7074; --leo-linie: #e3dfd6;
+    --leo-akzent: #2f5d62; --leo-akzent-hell: #e3eeee; --leo-auf-akzent: #ffffff;
+    --leo-warnung: #b23a2a; --leo-warnung-hell: #fbeae6;
+    --leo-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --leo-papier: #15181b; --leo-karte: #1d2125; --leo-taste: #2a3035;
+      --leo-tinte: #eceae4; --leo-leise: #9aa0a4; --leo-linie: #343b40;
+      --leo-akzent: #7fb5b9; --leo-akzent-hell: #233638; --leo-auf-akzent: #10181a;
+      --leo-warnung: #ec8b7c; --leo-warnung-hell: #3a2420;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--leo-papier); color: var(--leo-tinte); font-family: var(--leo-schrift); font-size: 16px; line-height: 1.45; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .marke { font-size: 12px; color: var(--leo-leise); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; margin: 8px 0 12px; }
+  h1 { font-size: 22px; margin: 0 0 4px; line-height: 1.25; }
+  .leise { color: var(--leo-leise); }
+  .klein { font-size: 13px; }
+  .karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .hinweis { background: var(--leo-akzent-hell); border-color: transparent; }
+  .fehler { background: var(--leo-warnung-hell); color: var(--leo-warnung); border-color: transparent; }
+  .code input { width: 100%; text-align: center; font: inherit; font-size: 28px; font-weight: 700; letter-spacing: .2em; padding: 12px 0; border-radius: 12px; border: 2px solid var(--leo-linie); background: var(--leo-karte); color: inherit; text-transform: uppercase; margin: 16px 0; }
+  .code input:focus { outline: none; border-color: var(--leo-akzent); }
+  .wahl { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .wahl button { text-align: left; font: inherit; font-size: 18px; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px; min-height: 60px; cursor: pointer; }
+  .wahl button[aria-pressed="true"] { background: var(--leo-akzent-hell); border: 2px solid var(--leo-akzent); font-weight: 650; }
+  .wahl .enth { color: var(--leo-leise); }
+  button:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  .fuss { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--leo-papier) 30%); padding: 20px 0 8px; margin-top: auto; }
+  .los { width: 100%; font: inherit; font-weight: 600; min-height: 52px; border-radius: 12px; border: 0; background: var(--leo-akzent); color: var(--leo-auf-akzent); cursor: pointer; }
+  .los:disabled { opacity: .45; cursor: default; }
+  .leiser { width: 100%; font: inherit; min-height: 46px; border-radius: 12px; border: 1px solid var(--leo-linie); background: var(--leo-karte); color: inherit; cursor: pointer; margin-top: 8px; }
+  .mitte { text-align: center; margin-top: 16vh; }
+  .haken { width: 88px; height: 88px; border-radius: 50%; background: var(--leo-akzent); color: var(--leo-auf-akzent); display: grid; place-items: center; font-size: 46px; margin: 0 auto 14px; }
+</style>
+</head>
+<body>
+<main id="seite"><p class="marke">L.E.O. · Geheime Wahl</p><p class="leise">Wird geladen …</p></main>
+<script type="module">
+  const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const seite = document.getElementById('seite');
+  // Zustand nur im Arbeitsspeicher. Code und Wahl werden nirgends gespeichert.
+  const z = { r: '', code: '', o: null, wahl: null };
+  const [r, c] = decodeURIComponent(location.hash.slice(1)).split('.');
+  history.replaceState(null, '', location.pathname);
+  z.r = /^[0-9a-f]{16}$/.test(r ?? '') ? r : '';
+
+  async function rufen(pfad, body) {
+    let a;
+    try { a = await fetch('/abgleich/wahl/' + pfad, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); }
+    catch { const e = new Error('Keine Verbindung. Bitte prüfe dein Internet.'); e.status = 0; throw e; }
+    let j = {};
+    try { j = await a.json(); } catch {}
+    if (!a.ok) { const e = new Error(j.fehler || `Fehler ${a.status}`); e.status = a.status; throw e; }
+    return j;
+  }
+  const zeigen = (...t) => seite.replaceChildren($(`<p class="marke">L.E.O. · Geheime Wahl</p>`), ...t);
+  const meldung = (titel, text, art = 'fehler') => zeigen($(`<section class="karte ${art}"><h2 style="margin:0 0 6px;font-size:17px">${esc(titel)}</h2><p style="margin:0">${esc(text)}</p></section>`));
+
+  function codeEingabe(fehler) {
+    const feld = $(`<input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" aria-label="Code vom Stimmzettel" />`);
+    const los = $(`<button class="los" disabled>Weiter</button>`);
+    feld.oninput = () => { los.disabled = feld.value.replace(/[^a-z0-9]/gi, '').length !== 6; };
+    const f = $(`<form class="code"></form>`);
+    f.onsubmit = (e) => { e.preventDefault(); if (!los.disabled) { z.code = feld.value; oeffnen(); } };
+    f.append(feld, los);
+    zeigen($(`<h1>Code vom Stimmzettel</h1>`), ...(fehler ? [$(`<section class="karte fehler klein">${esc(fehler)}</section>`)] : []), f,
+      $(`<p class="leise klein">Oder den QR-Code auf deinem Stimmzettel scannen.</p>`));
+    feld.focus();
+  }
+
+  async function oeffnen() {
+    try { z.o = await rufen('oeffnen', { r: z.r, code: z.code }); }
+    catch (e) { return e.status === 403 || e.status === 429 ? codeEingabe(e.message) : meldung('Wahl nicht verfügbar', e.message); }
+    z.wahl = null;
+    if (z.o.gewaehlt) return fertig();
+    if (!z.o.offen) return meldung('Die Wahl ist geschlossen', 'Warte, bis die Wahlleitung den nächsten Wahlgang startet, und lade dann neu.', 'hinweis');
+    stimmzettel();
+  }
+
+  function stimmzettel(fehler) {
+    const liste = $(`<div class="wahl" role="radiogroup" aria-label="Kandidaten"></div>`);
+    const knopf = (i, text, cls = '') => {
+      const b = $(`<button type="button" role="radio" class="${cls}" aria-pressed="${z.wahl === i}" aria-checked="${z.wahl === i}">${esc(text)}</button>`);
+      b.onclick = () => { z.wahl = i; stimmzettel(); };
+      return b;
+    };
+    z.o.kandidaten.forEach((k, i) => liste.append(knopf(i, k)));
+    liste.append(knopf(-1, 'Enthaltung', 'enth'));
+    const los = $(`<button class="los" ${z.wahl === null ? 'disabled' : ''}>Stimme abgeben</button>`);
+    los.onclick = abgeben;
+    const fuss = $(`<div class="fuss"></div>`); fuss.append(los);
+    zeigen($(`<h1>${esc(z.o.titel)}</h1>`), $(`<p class="leise klein" style="margin:0">${z.o.gang > 1 ? `${z.o.gang}. Wahlgang (Stichwahl) · ` : ''}eine Stimme, nicht änderbar</p>`),
+      ...(fehler ? [$(`<section class="karte fehler klein">${esc(fehler)}</section>`)] : []), liste,
+      $(`<section class="karte hinweis klein">Geheim: Niemand sieht, wen du gewählt hast, auch nicht die Wahlleitung. L.E.O. zählt nur.</section>`), fuss);
+  }
+
+  async function abgeben() {
+    if (z.wahl === null) return;
+    try { await rufen('stimme', { r: z.r, code: z.code, gang: z.o.gang, wahl: z.wahl }); }
+    catch (e) {
+      if (e.status === 409) return fertig();
+      if (e.status === 410) return meldung('Wahlgang vorbei', e.message, 'hinweis');
+      return stimmzettel(e.message);
+    }
+    z.wahl = null;
+    fertig();
+  }
+
+  function fertig() {
+    const neu = $(`<button class="leiser" type="button">Nächster Wahlgang? Neu laden</button>`);
+    neu.onclick = () => oeffnen();
+    zeigen($(`<div class="mitte"><div class="haken" aria-hidden="true">✓</div><h1>Stimme abgegeben</h1><p class="leise">Danke. Das Ergebnis zeigt die Wahlleitung an der Tafel.</p></div>`), neu);
+  }
+
+  if (!z.r) meldung('Link unvollständig', 'Bitte den QR-Code auf dem Stimmzettel oder an der Tafel scannen.');
+  else if (c && c.length >= 6) { z.code = c; oeffnen(); }
+  else codeEingabe();
+</script>
+</body>
+</html>

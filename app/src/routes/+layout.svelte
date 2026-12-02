@@ -10,6 +10,7 @@
   import Einrichtung from '$lib/ui/Einrichtung.svelte';
   import Speicherstand from '$lib/ui/Speicherstand.svelte';
   import { istAn, modulFuerPfad, umschalten, type ModulId } from '$lib/module';
+  import { leitungKlassen } from '$lib/klassenleitung';
   import { sitzung } from '$lib/sitzung.svelte';
   import { untisAutoVersuchen } from '$lib/untisauto.svelte';
   import { iservAbgleichen } from '$lib/iserv.svelte';
@@ -95,12 +96,15 @@
     { href: '/stundenplan', text: 'Stundenplan', icon: 'M4 5h16v15H4z M4 10h16 M4 15h16 M10 5v15', modul: 'stundenplan' },
     { href: '/kalender', text: 'Kalender', icon: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2 M8 17h2', modul: 'kalender' },
     { href: '/klassen', text: 'Klassen', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z' },
+    // Klassenleitung (E179): nur, wenn man laut WebUntis oder von Hand Klassenleitung ist
+    { href: '/klassenleitung', text: 'Klassen­leitung', icon: 'M12 3l8 4-8 4-8-4z M6 9v5c0 2 3 3.5 6 3.5s6-1.5 6-3.5V9 M20 7v6', modul: 'klassenleitung' },
     { href: '/schueler', text: 'Schüler', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8 M4 21c0-4 4-6 8-6s8 2 8 6' },
     { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01' }
   ];
   // Am Handy (untere Leiste) nur Heute, Klassen, Schüler, Mehr und Suche (UI-Runde 01.12.). Stundenplan und Kalender stehen dort unter Mehr.
   const UNTEN = ['/', '/klassen', '/schueler', '/mehr'];
-  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (lage !== 'unten' || UNTEN.includes(n.href))));
+  const binLeitung = $derived(leitungKlassen(app.d?.einstellungen ?? {}).length > 0);
+  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (n.href !== '/klassenleitung' || binLeitung) && (lage !== 'unten' || UNTEN.includes(n.href))));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
   const gesperrt = $derived.by(() => {
     const m = modulFuerPfad(page.url.pathname);

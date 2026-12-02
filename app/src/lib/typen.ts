@@ -598,6 +598,56 @@ export interface Einstellungen {
   lehrkraft?: string; // eigener Name für Vordrucke (Klausurauswertung, E156)
   ewhAdresse?: string; // Adresse der eigenen EWH-Installation, nur für den Link „in EWH ansehen“ (optional, V16)
   auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
+  leitung?: LeitungStand; // Klassenleitung (E179): Stand der eigenen Klasse(n) aus WebUntis, keine Noten
+  leitungHand?: string[]; // „Ich bin Klassenleitung“ von Hand: Klassennamen, falls WebUntis keine Klassenleitung nennt
+  leitungNta?: Record<string, string>; // Nachteilsausgleich, von der Klassenleitung eingetragen: Schlüssel `${klasse}|${untisId}`
+  wahlen?: Wahl[]; // geheime Wahlen der Klassenleitung (Klassensprecherwahl, E179), neueste zuerst
+}
+
+/** Klassenleitung (E179): was L.E.O. aus WebUntis über die eigene Klasse liest. Nur lesen, nie E/UE setzen, keine Noten. */
+export interface LeitungStand {
+  abgerufen: string; // ISO-Zeitpunkt
+  klassenbuchAb?: string; // beim kurzen Abgleich: Fehlzeiten erst ab hier neu, ältere blieben stehen
+  klassen: LeitungKlasse[];
+}
+export interface LeitungKlasse {
+  klasseId: number; // WebUntis-Nummer, 0 = nur von Hand bekannt und in WebUntis nicht gefunden
+  name: string;
+  quelle: 'untis' | 'hand'; // Klassenleitung laut WebUntis (teacher1/teacher2) oder von Hand angegeben
+  schueler: LeitungSchueler[];
+  liste: 'export' | 'klassenbuch'; // Klassenliste aus dem Export (vollständig) oder aus dem Klassenbuch abgeleitet (unvollständig)
+  gehalten: number; // gehaltene Unterrichtseinheiten der Klasse bis heute (alle Fächer, ohne Ausfall)
+  geplant: number; // alle Einheiten im Halbjahr ohne Ausfall
+  von: string; bis: string; // Halbjahr laut WebUntis
+  fehl: LeitungFehl[];
+  versp: LeitungVersp[];
+  eintraege?: LeitungEintrag[]; // Klassenbucheinträge; fehlt = nicht abrufbar
+}
+export interface LeitungSchueler { untisId: number; vorname: string; nachname: string; geschlecht?: 'w' | 'm' | 'd'; nta?: string; geburt?: string }
+export interface LeitungFehl { untisId: number; datum: string; beginn: string; stunden: number; status: 'E' | 'UE' | 'offen'; grund?: string; fach?: string }
+export interface LeitungVersp { untisId: number; datum: string; beginn: string; minuten: number; fach?: string }
+export interface LeitungEintrag { untisId: number; datum: string; fach?: string; art?: string; text: string }
+
+/** Geheime Wahl (Klassensprecherwahl, Stufe 4 von Mitmachen, E179). Die Stimmen kennt nur der Server als Zähler. */
+export interface Wahl {
+  id: string; // 16 Hex-Zeichen, Raum auf dem Server
+  klasse: string;
+  amt: string; // „Klassensprecher:in“, „Stellvertretung“ …
+  codes: string[]; // Stimmzettel-Codes (nur auf den Geräten der Lehrkraft und auf Papier), je Code eine Stimme je Wahlgang
+  basis: string; // Adresse des Servers für Links und QR-Codes
+  erstellt: string;
+  gaenge: WahlGang[];
+  gewaehlt?: string; // Ergebnis, von der Wahlleitung festgestellt
+  beendet?: string; // Raum auf dem Server gelöscht
+}
+export interface WahlGang {
+  nr: number;
+  kandidaten: string[];
+  start: string;
+  ende?: string;
+  stimmen?: number[]; // je Kandidat, nach dem Schließen
+  enthaltung?: number;
+  abgegeben?: number;
 }
 
 /** Stand des Kalenderabgleichs. Der IServ-Abo-Link selbst liegt verschlüsselt im Tresor (geheim „iserv“), nie hier. */
