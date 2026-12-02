@@ -473,7 +473,9 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 1500; // je Raum über alle Fragen
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie']);
+const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie']);
+// so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
+const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12 };
 const raeume = new Map(); // id → Raum
 const mitCodes = new Map(); // sechsstelliger Code → id
 const codeVersuche = new Map(); // Absender → { n, bis }
@@ -500,12 +502,19 @@ function neuerCode() {
 function mitFrageOk(f) {
   if (f === null) return true;
   if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
-  if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > 6 || !f.optionen.every((o) => istText(o, 120)))) return false;
-  if ((f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2)) return false;
+  if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > (f.art === 'themen' ? 20 : f.art === 'zuordnen' ? 10 : 8) || !f.optionen.every((o) => istText(o, 120)))) return false;
+  if ((f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2 && f.optionen.length <= 6)) return false;
+  if (['reihenfolge', 'zuordnen', 'themen'].includes(f.art) && !(f.optionen?.length >= 2)) return false;
   if (f.max !== undefined && !(Number.isInteger(f.max) && f.max >= 1 && f.max <= 3)) return false;
+  if (f.kategorien !== undefined && (!Array.isArray(f.kategorien) || f.kategorien.length < 2 || f.kategorien.length > 5 || !f.kategorien.every((o) => istText(o, 40)))) return false;
+  if (f.plaetze !== undefined && !(Number.isInteger(f.plaetze) && f.plaetze >= 1 && f.plaetze <= 5)) return false;
+  // Fragenbox: sichtbare Fragen mit Stimmen; Themen: Teilnehmer-Nummern je Thema (keine Namen)
+  if (f.liste !== undefined && (!Array.isArray(f.liste) || f.liste.length > 40 || !f.liste.every((x) => x && Number.isInteger(x.i) && x.i >= 0 && x.i < 500 && istText(x.t, 200) && Number.isInteger(x.n) && x.n >= 0))) return false;
+  if (f.belegt !== undefined && (!Array.isArray(f.belegt) || f.belegt.length > 20 || !f.belegt.every((x) => Array.isArray(x) && x.length <= 5 && x.every(Number.isInteger)))) return false;
   return typeof f.offen === 'boolean';
 }
-const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...(f.optionen ? { optionen: f.optionen } : {}), ...(f.max ? { max: f.max } : {}), offen: f.offen };
+const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt'];
+const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Fehler(400, 'Raum ungültig');
@@ -614,7 +623,7 @@ Object.assign(wege, {
     const platz = x.platz;
     const f = r.frage;
     const beantwortet = !!f && r.antworten.some((a) => a.nr === f.nr && a.sitz === b.sitz);
-    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, frage: oeffentlicheFrage(f), beantwortet };
+    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: oeffentlicheFrage(f), beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
   'POST /abgleich/mit/antwort': async (_req, b) => {
@@ -625,8 +634,8 @@ Object.assign(wege, {
     if (!r.frage || r.frage.nr !== b.nr || !r.frage.offen) throw new Fehler(410, 'Diese Frage ist schon geschlossen.');
     if (r.antworten.length >= MIT_MAX_ANTWORTEN) throw new Fehler(429, 'Es sind schon genug Antworten da.');
     // Nur anhängen: L.E.O. nimmt je Teilnehmer und Frage die letzte Antwort. Höchstens 5 Änderungen je Frage,
-    // bei der Verständnis-Ampel 29 (man stellt sie im Lauf der Stunde um, E177).
-    if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= (r.frage.art === 'ampel' ? 30 : 6)) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
+    // bei Ampel, Fragenbox und Themen mehr (MIT_WECHSEL).
+    if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= (MIT_WECHSEL[r.frage.art] ?? 6)) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
     r.antworten.push({ nr: b.nr, platz: x.platz, wer: x.wer, sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
     return { ok: true };
   }

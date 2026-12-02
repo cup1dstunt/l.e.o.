@@ -36,14 +36,14 @@
 <div class="seite">
   <section class="karte">
     <h2>So geht es</h2>
-    <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Blitzfrage: Umfrage, Ja/Nein, Skala, Quizfrage, Schätzen, Wortwolke, freie Antwort, Verständnis-Ampel oder Meinungslinie. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
+    <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Runde: abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
     <p class="klein leise">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
     <p class="klein leise">Bald hier: Quiz-Reihen mit Punkten und Rangliste, Leserennen, geheime Wahl und eine Sammlung zum Teilen.</p>
   </section>
 
   <section class="karte" id="arten">
     <h2>Arten in der Live-Stunde <span class="leise klein">· {an.size} von {MIT_ARTEN.length} an</span></h2>
-    <p class="klein leise">Nur was hier an ist, erscheint auf der Karte „Mitmachen“. Schalte aus, was du nicht brauchst, dann bleibt die Auswahl übersichtlich. Mindestens eine bleibt an.</p>
+    <p class="klein leise">Was hier an ist, steht auf der Karte „Mitmachen“ gleich zur Wahl. Der Rest liegt dort unter „Weitere Arten“, einen Tipp entfernt. Mindestens eine bleibt an.</p>
     {#each MIT_GRUPPEN as g (g.gruppe)}
       <div class="gruppe">
         <span class="gname">{g.name}</span>

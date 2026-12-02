@@ -4,31 +4,44 @@
 // die Tafel zeigt keine Namen. „Anonym“ für ehrliche Rückmeldungen: dann erscheinen freie Texte an der Tafel erst nach Freigabe.
 // Antworten werden im Browser verschlüsselt (wie Exit-Ticket, E167), nur das Gerät der Lehrkraft kann sie lesen.
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
-import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage } from './typen.ts';
+import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
 
-export type MitGruppe = 'abfragen' | 'sammeln' | 'stimmung';
+export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
 export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
   { gruppe: 'abfragen', name: 'Abfragen' },
+  { gruppe: 'ueben', name: 'Üben' },
   { gruppe: 'sammeln', name: 'Sammeln' },
-  { gruppe: 'stimmung', name: 'Stimmung' }
+  { gruppe: 'stimmung', name: 'Stimmung' },
+  { gruppe: 'organisieren', name: 'Organisieren' }
 ];
 export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitGruppe }[] = [
   { art: 'umfrage', name: 'Umfrage', hilfe: 'Eine Antwort aus bis zu 6 Möglichkeiten', gruppe: 'abfragen' },
   { art: 'janein', name: 'Ja / Nein', hilfe: 'Ja, Nein oder Weiß nicht', gruppe: 'abfragen' },
   { art: 'skala', name: 'Skala 1–5', hilfe: 'Von 1 (gar nicht) bis 5 (voll und ganz)', gruppe: 'abfragen' },
-  { art: 'quiz', name: 'Quizfrage', hilfe: 'Eine richtige Antwort, Auflösung an der Tafel', gruppe: 'abfragen' },
-  { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen', gruppe: 'abfragen' },
+  { art: 'quiz', name: 'Quizfrage', hilfe: 'Eine richtige Antwort, Auflösung an der Tafel', gruppe: 'ueben' },
+  { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen', gruppe: 'ueben' },
+  { art: 'reihenfolge', name: 'Reihenfolge', hilfe: 'Schritte in die richtige Reihenfolge tippen (3 bis 8), Auflösung an der Tafel', gruppe: 'ueben' },
+  { art: 'zuordnen', name: 'Zuordnen', hilfe: 'Begriffe Kategorien zuordnen (bis 10 Begriffe, 2 bis 5 Kategorien), Auflösung an der Tafel', gruppe: 'ueben' },
   { art: 'wortwolke', name: 'Wortwolke', hilfe: 'Bis zu 3 Wörter, häufige erscheinen größer', gruppe: 'sammeln' },
   { art: 'frei', name: 'Freie Antwort', hilfe: 'Ein kurzer Text', gruppe: 'sammeln' },
+  { art: 'fragen', name: 'Fragenbox', hilfe: 'Alle stellen Fragen, die anderen stimmen hoch. Die wichtigste steht oben', gruppe: 'sammeln' },
+  { art: 'galerie', name: 'Galerie', hilfe: 'Gruppen schicken ihr Ergebnis, die Tafel zeigt alle nebeneinander, wenn du es freigibst', gruppe: 'sammeln' },
   { art: 'ampel', name: 'Verständnis-Ampel', hilfe: 'Alles klar, unsicher oder ich hänge. Jederzeit änderbar, ohne Tippen gestartet', gruppe: 'stimmung' },
-  { art: 'linie', name: 'Meinungslinie', hilfe: 'Eine These, Zustimmung per Regler. Nach der Diskussion nochmal fragen und vergleichen', gruppe: 'stimmung' }
+  { art: 'linie', name: 'Meinungslinie', hilfe: 'Eine These, Zustimmung per Regler. Nach der Diskussion nochmal fragen und vergleichen', gruppe: 'stimmung' },
+  { art: 'feedback', name: 'Feedback', hilfe: 'Rückmeldung zu einer Präsentation nach 1 bis 5 Kriterien, ohne Note', gruppe: 'stimmung' },
+  { art: 'themen', name: 'Themenvergabe', hilfe: 'Themen oder Referate wählen, wer zuerst kommt, bekommt den Platz', gruppe: 'organisieren' }
 ];
+/** Ohne eigene Auswahl bietet die Live-Stunde diese an, der Rest steht unter „Weitere“ (übersichtlich bleiben, E178). */
+export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
 export const artName = (a: MitArt) => MIT_ARTEN.find((x) => x.art === a)?.name ?? a;
-/** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: alle. */
+/** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: MIT_STANDARD. */
 export function artenAn(gewaehlt: MitArt[] | undefined) {
-  const an = MIT_ARTEN.filter((a) => !gewaehlt || gewaehlt.includes(a.art));
-  return an.length ? an : MIT_ARTEN;
+  const w = gewaehlt ?? MIT_STANDARD;
+  const an = MIT_ARTEN.filter((a) => w.includes(a.art));
+  return an.length ? an : MIT_ARTEN.filter((a) => MIT_STANDARD.includes(a.art));
 }
+/** Die übrigen, für „Weitere“ auf der Karte. */
+export const artenAus = (gewaehlt: MitArt[] | undefined) => { const an = new Set(artenAn(gewaehlt).map((a) => a.art)); return MIT_ARTEN.filter((a) => !an.has(a.art)); };
 /** Eine Art ein- oder ausschalten. Mindestens eine bleibt an. */
 export function artUmschalten(gewaehlt: MitArt[] | undefined, art: MitArt): MitArt[] {
   const jetzt = artenAn(gewaehlt).map((a) => a.art);
@@ -40,7 +53,11 @@ export const SKALA = ['1', '2', '3', '4', '5'];
 export const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge'];
 export const AMPEL_TEXT = 'Wie gut kommst du gerade mit?';
 export const LINIE_POLE = ['stimme gar nicht zu', 'stimme voll zu'];
+export const FRAGEN_TEXT = 'Welche Fragen hast du noch?';
+export const FEEDBACK_KRITERIEN = ['Verständlich erklärt', 'Frei gesprochen', 'Material hilfreich', 'Zeit eingehalten'];
+export const FEEDBACK_STUFEN = ['trifft nicht zu', 'eher nicht', 'eher ja', 'trifft zu'];
 export const MIT_MAX_OPTIONEN = 6;
+export const MIT_MAX_STIMMEN = 3; // Fragenbox: so viele Fragen darf jede Person hochstimmen
 export const MIT_ABFRAGE_MS = 2000; // so oft holt L.E.O. neue Antworten, solange eine Frage offen ist
 
 /** Link für die Klasse: Token hinter #, damit er nicht in Protokollen landet. Kurzadresse für die Tafel ohne Token. */
@@ -56,11 +73,56 @@ export function optionen(f: Pick<MitFrage, 'art' | 'optionen'>): string[] {
   return f.optionen ?? [];
 }
 
-/** Eingabe säubern. Gibt einen Fehlertext zurück oder die fertige Vorlage. Möglichkeiten: eine je Zeile. */
+const zeilen = (t: string, n = 120) => [...new Set(t.split('\n').map((x) => x.trim().replace(/\s+/g, ' ').slice(0, n)).filter(Boolean))];
+/** Zufällige Reihenfolge fürs Handy, nie die richtige (sonst wäre es geschenkt). */
+export function mischen(n: number, zufall: () => number = Math.random): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let r = 0; r < 20; r++) {
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    if (n < 2 || a.some((x, i) => x !== i)) break;
+  }
+  if (n >= 2 && a.every((x, i) => x === i)) a.push(a.shift()!);
+  return a;
+}
+
+/** Eingabe säubern. Gibt einen Fehlertext zurück oder die fertige Vorlage. Möglichkeiten: eine je Zeile.
+ *  `max`: Wortwolke Wörter je Person, Themenvergabe Plätze je Thema. */
 export function frageAus(art: MitArt, text: string, optionenText: string, richtig?: number, max?: number): MitVorlage | string {
-  const t = text.trim().replace(/\s+/g, ' ').slice(0, 300) || (art === 'ampel' ? AMPEL_TEXT : '');
-  if (!t) return art === 'linie' ? 'Bitte eine These eingeben.' : 'Bitte eine Frage eingeben.';
+  const t = text.trim().replace(/\s+/g, ' ').slice(0, 300) || (art === 'ampel' ? AMPEL_TEXT : art === 'fragen' ? FRAGEN_TEXT : '');
+  if (!t) return art === 'linie' ? 'Bitte eine These eingeben.' : art === 'feedback' ? 'Bitte eintragen, wer oder was bewertet wird.' : art === 'galerie' || art === 'themen' ? 'Bitte eine Aufgabe oder Überschrift eingeben.' : 'Bitte eine Frage eingeben.';
   const v: MitVorlage = { art, text: t };
+  if (art === 'reihenfolge') {
+    const o = zeilen(optionenText);
+    if (o.length < 3) return 'Bitte mindestens drei Schritte eingeben, eine je Zeile, in der richtigen Reihenfolge.';
+    if (o.length > 8) return 'Höchstens 8 Schritte.';
+    v.optionen = o;
+    v.misch = mischen(o.length);
+  }
+  if (art === 'zuordnen') {
+    const paare = optionenText.split('\n').map((x) => x.split(/\s*(?:=|→|->|:)\s*/)).filter((x) => x.length >= 2 && x[0].trim() && x[1].trim())
+      .map(([b, k]) => [b.trim().replace(/\s+/g, ' ').slice(0, 80), k.trim().replace(/\s+/g, ' ').slice(0, 40)]);
+    const begriffe = [...new Set(paare.map((x) => x[0]))];
+    if (begriffe.length < 2 || begriffe.length !== paare.length) return 'Bitte je Zeile „Begriff = Kategorie“ eingeben, jeden Begriff nur einmal.';
+    if (begriffe.length > 10) return 'Höchstens 10 Begriffe.';
+    const kat = [...new Set(paare.map((x) => x[1]))];
+    if (kat.length < 2 || kat.length > 5) return 'Bitte 2 bis 5 verschiedene Kategorien verwenden.';
+    v.optionen = begriffe;
+    v.kategorien = kat;
+    v.loesung = paare.map((x) => kat.indexOf(x[1]));
+    v.misch = mischen(begriffe.length);
+  }
+  if (art === 'themen') {
+    const o = zeilen(optionenText, 120);
+    if (o.length < 2) return 'Bitte mindestens zwei Themen eingeben, eines je Zeile.';
+    if (o.length > 20) return 'Höchstens 20 Themen.';
+    v.optionen = o;
+    v.plaetze = Math.min(5, Math.max(1, max ?? 1));
+  }
+  if (art === 'feedback') {
+    const o = zeilen(optionenText, 80);
+    if (o.length > 5) return 'Höchstens 5 Kriterien.';
+    v.optionen = o.length ? o : [...FEEDBACK_KRITERIEN];
+  }
   if (art === 'umfrage' || art === 'quiz') {
     const o = [...new Set(optionenText.split('\n').map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 120)).filter(Boolean))];
     if (o.length < 2) return 'Bitte mindestens zwei Antworten eingeben, eine je Zeile.';
@@ -82,9 +144,34 @@ export function nachherVorlage(f: MitFrage): MitVorlage | null {
   return { art: 'linie', text: f.text, vorher: f.nr };
 }
 
-/** Was der Server und die Handys von einer Frage sehen: nie die richtige Antwort. */
-export function frageOeffentlich(f: MitFrage) {
-  return { nr: f.nr, art: f.art, text: f.text, ...(f.optionen ? { optionen: f.optionen } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
+/** Was der Server und die Handys von einer Frage sehen: nie die richtige Antwort, Reihenfolge und Zuordnen gemischt.
+ *  Fragenbox: die sichtbaren Fragen mit Stimmen (ohne Namen). Themenvergabe: wer (Teilnehmer-Nummer, kein Name) welchen Platz hat. */
+export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'>) {
+  const opt = f.misch && f.optionen ? f.misch.map((i) => f.optionen![i]) : f.optionen;
+  const o: Record<string, unknown> = { nr: f.nr, art: f.art, text: f.text, ...(opt ? { optionen: opt } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
+  if (f.kategorien) o.kategorien = f.kategorien;
+  if (f.plaetze) o.plaetze = f.plaetze;
+  if (f.art === 'fragen' && raum) {
+    const e = auswerten(raum, f);
+    if (e.art === 'fragenbox') o.liste = e.eintraege.slice(0, 40).map((x) => ({ i: x.i, t: x.text, n: x.stimmen }));
+  }
+  if (f.art === 'themen') {
+    const e = auswerten(raum ?? { anonym: true }, f, false);
+    if (e.art === 'themen') o.belegt = e.themen.map((x) => x.wer);
+  }
+  return o;
+}
+
+/** Fragenbox: neue Fragen hinten an die Liste (Nummern bleiben fest, damit Stimmen gültig bleiben). Gibt zurück, ob neu. */
+export function fragenListe(f: MitFrage): boolean {
+  if (f.art !== 'fragen') return false;
+  const l = (f.liste ??= []);
+  let neu = false;
+  for (const a of f.antworten) {
+    const t = (a.wert as { f?: string }).f;
+    if (t && !l.some((x) => x.toLowerCase() === t.toLowerCase())) { l.push(t); neu = true; }
+  }
+  return neu;
 }
 
 /** Kurznamen der Anwesenden in Sitzreihenfolge egal, alphabetisch. Gleiche Kurznamen sind schon eindeutig (kurznameIn). */
@@ -93,9 +180,9 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max'>, roh: unknown): MitAntwort['wert'] | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien'>, roh: unknown): MitWert | null {
   switch (f.art) {
-    case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
+    case 'themen': case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
       const n = optionen(f).length;
       return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < n ? (roh as number) : null;
     }
@@ -107,6 +194,33 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max'>, roh:
       if (!Array.isArray(roh)) return null;
       const w = [...new Set(roh.filter((x) => typeof x === 'string').map((x: string) => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))].slice(0, f.max ?? 3);
       return w.length ? w : null;
+    }
+    case 'fragen': {
+      if (!roh || typeof roh !== 'object') return null;
+      const r = roh as { f?: unknown; s?: unknown };
+      const ft = typeof r.f === 'string' ? r.f.trim().replace(/\s+/g, ' ').slice(0, 200) : '';
+      const st = Array.isArray(r.s) ? [...new Set(r.s.filter((x) => Number.isInteger(x) && x >= 0 && x < 500))].slice(0, MIT_MAX_STIMMEN) as number[] : [];
+      return ft || st.length ? { ...(ft ? { f: ft } : {}), s: st } : null;
+    }
+    case 'feedback': {
+      const r = roh as { k?: unknown; t?: unknown } | null;
+      const n = (f.optionen ?? FEEDBACK_KRITERIEN).length;
+      if (!r || !Array.isArray(r.k) || r.k.length !== n || !r.k.every((x) => Number.isInteger(x) && x >= 0 && x <= 3)) return null;
+      const t = typeof r.t === 'string' ? r.t.trim().slice(0, 280) : '';
+      return { k: r.k as number[], ...(t ? { t } : {}) };
+    }
+    case 'reihenfolge': case 'zuordnen': {
+      const n = f.optionen?.length ?? 0;
+      if (!Array.isArray(roh) || roh.length !== n || !roh.every((x) => Number.isInteger(x) && x >= 0)) return null;
+      if (f.art === 'reihenfolge') return new Set(roh).size === n && roh.every((x) => x < n) ? (roh as number[]) : null;
+      return roh.every((x) => x < (f.kategorien?.length ?? 0)) ? (roh as number[]) : null;
+    }
+    case 'galerie': {
+      const r = roh as { g?: unknown; t?: unknown } | null;
+      const t = r && typeof r.t === 'string' ? r.t.trim().slice(0, 600) : '';
+      if (!t) return null;
+      const g = typeof r!.g === 'string' ? r!.g.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+      return { ...(g ? { g } : {}), t };
     }
     case 'linie': {
       const z = typeof roh === 'number' ? Math.round(roh) : NaN;
@@ -138,14 +252,25 @@ export function grob(t: string): boolean {
   return GROB.some((g) => x.includes(g));
 }
 
-/** Ist diese Antwort an der Tafel zu sehen? Ausgeblendet, grob oder (anonym und frei) noch nicht freigegeben → nein. */
+/** Die freien Texte einer Antwort (für den Filter grober Wörter und die Liste der Lehrkraft). */
+export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>): string[] {
+  const w = a.wert as any;
+  if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
+  if (f.art === 'frei') return [String(w)];
+  if (f.art === 'fragen') return w?.f ? [w.f] : [];
+  if (f.art === 'feedback') return w?.t ? [w.t] : [];
+  if (f.art === 'galerie') return [w?.g, w?.t].filter(Boolean);
+  return [];
+}
+
+/** Ist diese Antwort an der Tafel zu sehen? Ausgeblendet, grob oder (anonym und frei) noch nicht freigegeben → nein.
+ *  Galerie: erst, wenn die Lehrkraft sie zeigt. Fragenbox: die Frage ist verdeckt, die Stimmen zählen trotzdem. */
 export function sichtbar(raum: Pick<MitRaum, 'anonym'>, f: Pick<MitFrage, 'art' | 'freigegeben'>, a: MitAntwort): boolean {
   if (a.aus) return false;
-  if (f.art === 'frei' || f.art === 'wortwolke') {
-    const texte = Array.isArray(a.wert) ? a.wert : [String(a.wert)];
-    if (texte.some(grob) && !a.ok) return false;
-    if (raum.anonym && f.art === 'frei' && !f.freigegeben && !a.ok) return false;
-  }
+  const texte = texteVon(f, a);
+  if (texte.length && texte.some(grob) && !a.ok) return false;
+  if (raum.anonym && f.art === 'frei' && !f.freigegeben && !a.ok) return false;
+  if (f.art === 'galerie' && !f.freigegeben && !a.ok) return false;
   return true;
 }
 
@@ -176,6 +301,60 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
     const verschiebung = mitte !== undefined && vMitte !== undefined ? mitte - vMitte : undefined;
     return { art: 'linie' as const, anzahl, werte: jetzt, mitte, vorher, vMitte, verschiebung, geaendert };
   }
+  if (f.art === 'fragen') {
+    // Stimmen zählen von allen (auch von Personen, deren eigene Frage verdeckt ist); gezeigt werden nur sichtbare Fragen
+    const l = f.liste ?? [];
+    const stimmen = l.map(() => 0);
+    for (const a of f.antworten) for (const i of (a.wert as { s?: number[] }).s ?? []) if (stimmen[i] !== undefined) stimmen[i]++;
+    const eintraege = l.map((text, i) => {
+      const von = f.antworten.filter((a) => (a.wert as { f?: string }).f?.toLowerCase() === text.toLowerCase());
+      return { i, text, stimmen: stimmen[i], wer: von.map((a) => a.wer), zu: von.some((a) => sichtbar(raum, f, a)) };
+    }).filter((x) => x.wer.length && (!nurSichtbar || x.zu)).sort((a, b) => b.stimmen - a.stimmen || a.i - b.i);
+    return { art: 'fragenbox' as const, anzahl, eintraege };
+  }
+  if (f.art === 'feedback') {
+    const k = f.optionen ?? FEEDBACK_KRITERIEN;
+    const kriterien = k.map((text, i) => {
+      const v = [0, 0, 0, 0];
+      for (const a of f.antworten) { const x = (a.wert as { k?: number[] }).k?.[i]; if (x !== undefined) v[x]++; }
+      const n = v.reduce((s, x) => s + x, 0);
+      return { text, verteilung: v, schnitt: n ? v.reduce((s, x, j) => s + x * (j + 1), 0) / n : undefined };
+    });
+    const texte = liste.filter((a) => (a.wert as { t?: string }).t).map((a) => ({ text: (a.wert as { t: string }).t, wer: a.wer }));
+    return { art: 'feedback' as const, anzahl, kriterien, texte };
+  }
+  if (f.art === 'reihenfolge' || f.art === 'zuordnen') {
+    const o = f.optionen ?? [];
+    const m = f.misch ?? o.map((_, i) => i);
+    const treffer = o.map(() => 0);
+    let ganz = 0;
+    const punkte = new Map<number, number>();
+    for (const a of f.antworten) {
+      const w = a.wert as number[];
+      let p = 0;
+      if (f.art === 'reihenfolge') w.forEach((j, pos) => { if (m[j] === pos) { treffer[pos]++; p++; } });
+      else w.forEach((kat, j) => { if (kat === f.loesung?.[m[j]]) { treffer[m[j]]++; p++; } });
+      if (p === o.length) ganz++;
+      punkte.set(a.wer, p);
+    }
+    const posten = o.map((text, i) => ({ text, kategorie: f.kategorien?.[f.loesung?.[i] ?? -1], anteil: anzahl ? treffer[i] / anzahl : 0 }));
+    return { art: 'ordnen' as const, anzahl, posten, ganzRichtig: anzahl ? ganz / anzahl : undefined, punkte, handy: m.map((i) => o[i]) };
+  }
+  if (f.art === 'themen') {
+    // wer zuerst kommt: nach Zeit der (letzten) Wahl, je Thema höchstens `plaetze`, der Rest wartet
+    const o = f.optionen ?? [];
+    const p = f.plaetze ?? 1;
+    const themen = o.map((text) => ({ text, plaetze: p, wer: [] as number[], warte: [] as number[] }));
+    for (const a of [...f.antworten].sort((x, y) => x.zeit.localeCompare(y.zeit) || x.wer - y.wer)) {
+      const t = themen[a.wert as number];
+      if (!t) continue;
+      (t.wer.length < p ? t.wer : t.warte).push(a.wer);
+    }
+    return { art: 'themen' as const, anzahl, themen, frei: themen.reduce((s, t) => s + p - t.wer.length, 0) };
+  }
+  if (f.art === 'galerie') {
+    return { art: 'galerie' as const, anzahl, karten: liste.map((a) => ({ g: (a.wert as { g?: string }).g, t: (a.wert as { t: string }).t, wer: a.wer })) };
+  }
   if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein' || f.art === 'skala' || f.art === 'ampel') {
     const o = optionen(f);
     const z = o.map(() => 0);
@@ -188,7 +367,7 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
   }
   if (f.art === 'wortwolke') {
     const m = new Map<string, { wort: string; zahl: number; wer: number[] }>();
-    for (const a of liste) for (const w of Array.isArray(a.wert) ? a.wert : []) {
+    for (const a of liste) for (const w of (Array.isArray(a.wert) ? a.wert : []) as string[]) {
       const k = w.toLowerCase();
       const e = m.get(k) ?? { wort: w, zahl: 0, wer: [] };
       e.zahl++;
@@ -219,6 +398,11 @@ export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRau
     const v = e.vMitte !== undefined ? ` (vorher ${Math.round(e.vMitte)} %)` : '';
     return `${n} · Zustimmung ${Math.round(e.mitte)} %${v}`;
   }
+  if (e.art === 'fragenbox') return e.eintraege.length ? `${e.eintraege.length} Frage${e.eintraege.length === 1 ? '' : 'n'} · oben „${e.eintraege[0].text.slice(0, 40)}“` : n;
+  if (e.art === 'feedback') return `${n} · ${e.kriterien.map((k) => (k.schnitt === undefined ? '–' : zahl(Math.round(k.schnitt * 10) / 10))).join(' / ')} von 4`;
+  if (e.art === 'ordnen') return e.ganzRichtig === undefined ? n : `${n} · ${Math.round(e.ganzRichtig * 100)} % ganz richtig`;
+  if (e.art === 'themen') return `${n} · ${e.themen.filter((t) => t.wer.length).length} von ${e.themen.length} Themen vergeben`;
+  if (e.art === 'galerie') return `${n} Ergebnis${e.anzahl === 1 ? '' : 'se'}`;
   if (e.art === 'balken' && f.art === 'ampel') return `${n} · ${e.balken.map((b) => `${b.zahl} ${b.text.toLowerCase()}`).join(', ')}`;
   if (e.art === 'balken') {
     if (e.schnitt !== undefined) return `${n} · Ø ${e.schnitt.toFixed(1).replace('.', ',')}`;
