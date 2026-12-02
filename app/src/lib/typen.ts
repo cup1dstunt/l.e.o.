@@ -171,8 +171,16 @@ export interface ExitTicket {
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
-export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz';
-export interface MitVorlage { art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number }
+export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
+  | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie';
+export interface MitVorlage {
+  art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number;
+  vorher?: number; // Meinungslinie: Nr. der Vorher-Frage
+  kategorien?: string[]; // Zuordnen: Kategorien
+  loesung?: number[]; // Zuordnen: Kategorie je Begriff (Reihenfolge der optionen)
+  misch?: number[]; // Reihenfolge/Zuordnen: Handy-Reihenfolge, misch[j] = Index in optionen
+  plaetze?: number; // Themenvergabe: Plätze je Thema
+}
 export interface MitRaum {
   id: string; // 16 Hex-Zeichen
   token: string; // Link-Token (Id + Zufall), steht im QR-Code
@@ -190,14 +198,18 @@ export interface MitFrage extends MitVorlage {
   start: string;
   ende?: string; // geschlossen, keine Antworten mehr
   aufgeloest?: boolean; // Quiz/Schätzen: richtige Antwort an der Tafel
-  freigegeben?: boolean; // anonym: freie Texte an der Tafel zeigen
+  freigegeben?: boolean; // anonym: freie Texte an der Tafel zeigen; Galerie: Ergebnisse zeigen
+  liste?: string[]; // Fragenbox: eingegangene Fragen in Reihenfolge des Eingangs (Nummer = Index, für Stimmen)
   antworten: MitAntwort[];
 }
+/** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
+ *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
+export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string };
 export interface MitAntwort {
   wer: number; // Teilnehmer-Nummer im Raum (vom Server, ohne Bedeutung)
   platz: number; // Index in namen, -1 = anonym oder nach „Beenden“
   name?: string; // nur bei ausgeblendeten Antworten nach „Beenden“ (Nachvollziehen)
-  wert: number | string | string[];
+  wert: MitWert;
   zeit: string;
   aus?: boolean; // von der Lehrkraft an der Tafel ausgeblendet
   ok?: boolean; // grobes Wort trotzdem zeigen / anonym einzeln freigegeben
@@ -546,6 +558,7 @@ export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
+  mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;

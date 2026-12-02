@@ -3,11 +3,12 @@
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
-import { antwortEinsortieren, frageOeffentlich, namenEntfernen, wertSaeubern, MIT_ABFRAGE_MS } from './mitmachen';
+import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, MIT_ABFRAGE_MS } from './mitmachen';
 import type { Kurs, Lernstoff, MitFrage, MitRaum, MitVorlage } from './typen';
 
 export const mitLauf = $state({ belegt: [] as number[], dabei: 0, fehler: '', weg: false });
 const ab = new Map<string, number>(); // Raum → schon geholte Antworten (nur im Arbeitsspeicher)
+const gezeigt = new Map<string, string>(); // Raum → zuletzt an den Server gegebene Fassung der Frage (Fragenbox, Themen)
 let holt = false;
 let zuletzt = 0;
 
@@ -53,7 +54,7 @@ async function schluesselOeffentlich(raum: MitRaum): Promise<JsonWebKey> {
 export async function frageStellen(raum: MitRaum, v: MitVorlage) {
   const jetzt = new Date().toISOString();
   const f: MitFrage = { ...structuredClone(v), nr: (raum.fragen.at(-1)?.nr ?? 0) + 1, start: jetzt, antworten: [] };
-  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f) });
+  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) });
   for (const x of raum.fragen) x.ende ??= jetzt;
   raum.fragen.push(f);
   speichern();
@@ -63,7 +64,7 @@ export async function frageStellen(raum: MitRaum, v: MitVorlage) {
 export async function frageSchliessen(raum: MitRaum, f: MitFrage) {
   await mitHolen(raum, false);
   f.ende ??= new Date().toISOString();
-  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f) }).catch(() => {});
+  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
   speichern();
 }
 
@@ -117,12 +118,26 @@ export async function mitHolen(raum: MitRaum | undefined, still = true) {
       } catch { /* nicht lesbar */ }
     }
     ab.set(raum.id, von + s.antworten.length);
+    for (const f of raum.fragen) if (fragenListe(f)) neu = true;
     if (neu) speichern();
+    await nachreichen(raum);
     mitLauf.fehler = '';
   } catch (e) {
     mitLauf.fehler = (e as Error).message;
     if (!still) throw e;
   } finally { holt = false; }
+}
+
+/** Fragenbox und Themenvergabe: Was die Handys sehen (Fragen mit Stimmen, belegte Plätze), hängt von den Antworten ab.
+ *  Das Gerät der Lehrkraft rechnet es aus und gibt es dem Server, nur wenn sich etwas geändert hat. */
+export async function nachreichen(raum: MitRaum) {
+  const f = raum.fragen.findLast((x) => !x.ende);
+  if (!f || (f.art !== 'fragen' && f.art !== 'themen')) return;
+  const o = frageOeffentlich(f, raum);
+  const k = JSON.stringify(o);
+  if (gezeigt.get(raum.id) === k) return;
+  await dienstRufen('mit/frage', { id: raum.id, frage: o });
+  gezeigt.set(raum.id, k);
 }
 
 /** Regelmäßig holen, solange die Komponente lebt. Gibt die Aufräumfunktion zurück (für $effect). */

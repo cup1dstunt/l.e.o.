@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
-  import { MIT_ARTEN, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
+  import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
   import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage } from '$lib/mitlauf.svelte';
   import MitErgebnis from './MitErgebnis.svelte';
   import QrCode from './QrCode.svelte';
@@ -20,8 +20,27 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
   const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
 
-  // Eingabe
-  let art = $state<MitArt>('umfrage');
+  // Eingabe: nur die Arten, die die Lehrkraft unter Interaktiv eingeschaltet hat, nach Gruppen (E177)
+  const arten = $derived(artenAn(d.einstellungen.mitArten));
+  const gruppen = $derived(MIT_GRUPPEN.map((g) => ({ ...g, arten: arten.filter((a) => a.gruppe === g.gruppe) })).filter((g) => g.arten.length));
+  let art = $state<MitArt>(untrack(() => artenAn(d.einstellungen.mitArten)[0].art));
+  const weitere = $derived(artenAus(d.einstellungen.mitArten));
+  const gewaehlteArt = $derived(MIT_ARTEN.find((a) => a.art === art)!);
+  const textNoetig = $derived(art !== 'ampel' && art !== 'fragen');
+  let plaetze = $state(1);
+  // Platzhalter je Art: zeigt gleich, was einzutragen ist
+  const PLATZ: Partial<Record<MitArt, [string, string?]>> = {
+    ampel: [`${AMPEL_TEXT} (so steht es da, wenn du nichts tippst)`],
+    fragen: [`${FRAGEN_TEXT} (so steht es da, wenn du nichts tippst)`],
+    linie: ['These, z. B. „Homeoffice sollte ein Recht für alle sein.“'],
+    umfrage: ['Frage tippen oder diktieren', 'Antworten, eine je Zeile (2 bis 6)'],
+    quiz: ['Frage tippen oder diktieren', 'Antworten, eine je Zeile (2 bis 6)'],
+    reihenfolge: ['Aufgabe, z. B. „Bringt die Schritte der Auftragsabwicklung in die richtige Reihenfolge.“', 'Schritte in der richtigen Reihenfolge, einer je Zeile (3 bis 8). Die Handys zeigen sie gemischt.'],
+    zuordnen: ['Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“', 'Begriff = Kategorie, eine je Zeile, z. B.\nKasse = Aktiva\nDarlehen = Passiva'],
+    themen: ['Überschrift, z. B. „Referatsthemen Unit 7“', 'Themen, eines je Zeile (2 bis 20)'],
+    feedback: ['Wer präsentiert? z. B. „Gruppe 2: Erneuerbare Energien“', `Kriterien, eines je Zeile (1 bis 5). Leer = ${FEEDBACK_KRITERIEN.join(', ')}`],
+    galerie: ['Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“']
+  };
   let text = $state('');
   let optionenText = $state('');
   let richtig = $state<number | undefined>(undefined);
@@ -42,12 +61,14 @@
   }
   function vorlage(): MitVorlage {
     const z = schaetzZiel.trim() ? Number(schaetzZiel.replace(',', '.')) : undefined;
-    const v = frageAus(art, text, optionenText, art === 'schaetzen' ? z : richtig, max);
+    const v = frageAus(art, text, optionenText, art === 'schaetzen' ? z : richtig, art === 'themen' ? plaetze : max);
     if (typeof v === 'string') throw new Error(v);
     return v;
   }
   function laden(v: MitVorlage) {
-    art = v.art; text = v.text; optionenText = (v.optionen ?? []).join('\n');
+    art = v.art; text = v.text;
+    optionenText = v.art === 'zuordnen' ? (v.optionen ?? []).map((o, i) => `${o} = ${v.kategorien?.[v.loesung?.[i] ?? 0] ?? ''}`).join('\n') : (v.optionen ?? []).join('\n');
+    plaetze = v.plaetze ?? 1;
     richtig = v.art === 'quiz' ? v.richtig : undefined;
     schaetzZiel = v.art === 'schaetzen' && v.richtig !== undefined ? String(v.richtig) : '';
     max = v.max ?? 3;
@@ -82,7 +103,21 @@
       if (zuletzt) { zuletzt.aufgeloest = true; speichern(); }
     });
   }
+  // Meinungslinie: dieselbe These nach der Diskussion noch einmal, die Tafel vergleicht vorher und nachher
+  const nachher = () => mitFehler(async () => {
+    const v = zuletzt && nachherVorlage(zuletzt);
+    if (v) { await frageStellen(raum!, v); anTafel(); }
+  });
   function freigeben() { if (zuletzt) { zuletzt.freigegeben = true; speichern(); } }
+  // Themenvergabe: Liste zum Weitergeben (Thema: Namen), Warteliste extra
+  let listeKopiert = $state(false);
+  async function themenKopieren() {
+    const e = zuletzt && raum ? auswerten(raum, zuletzt, false) : undefined;
+    if (!e || e.art !== 'themen') return;
+    const nameVon = (wer: number) => { const a = zuletzt!.antworten.find((x) => x.wer === wer); return a && a.platz >= 0 ? raum!.namen[a.platz]?.name ?? '?' : 'anonym'; };
+    const t = e.themen.map((x) => `${x.text}: ${x.wer.map(nameVon).join(', ') || '—'}${x.warte.length ? ` (wartet: ${x.warte.map(nameVon).join(', ')})` : ''}`).join('\n');
+    try { await navigator.clipboard.writeText(`${zuletzt!.text}\n${t}`); listeKopiert = true; setTimeout(() => (listeKopiert = false), 1500); } catch { /* ohne Zwischenablage */ }
+  }
   const beenden = () => mitFehler(async () => {
     const n = raum!.fragen.length;
     await mitBeenden(raum!);
@@ -117,12 +152,15 @@
       <p class="klein leise">{artName(zuletzt.art)} · {offen ? 'läuft' : zuletzt.aufgeloest ? 'aufgelöst' : 'geschlossen'} · {zuletzt.antworten.length} Antwort{zuletzt.antworten.length === 1 ? '' : 'en'}</p>
       <p class="ftext">{zuletzt.text}</p>
       <MitErgebnis raum={raum!} frage={zuletzt} />
-      {#if !raum!.anonym}<p class="klein leise">Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus.</p>{/if}
+      {#if !raum!.anonym && ['wortwolke', 'frei', 'fragen', 'galerie', 'feedback'].includes(zuletzt.art)}<p class="klein leise">Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus.</p>{/if}
       <div class="zeile wrap">
         <button class="pille" onclick={anTafel}>An die Tafel</button>
         {#if offen}<button class="pille" disabled={arbeitet} onclick={schliessen}>Schließen</button>{/if}
-        {#if (zuletzt.art === 'quiz' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
+        {#if (zuletzt.art === 'quiz' || zuletzt.art === 'reihenfolge' || zuletzt.art === 'zuordnen' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
         {#if raum!.anonym && zuletzt.art === 'frei' && !zuletzt.freigegeben}<button class="pille" onclick={freigeben}>An der Tafel zeigen</button>{/if}
+        {#if zuletzt.art === 'galerie' && !zuletzt.freigegeben}<button class="pille haupt" onclick={freigeben} disabled={!zuletzt.antworten.length}>Galerie an der Tafel zeigen</button>{/if}
+        {#if zuletzt.art === 'themen'}<button class="pille" onclick={themenKopieren}>{listeKopiert ? 'Kopiert' : 'Liste kopieren'}</button>{/if}
+        {#if zuletzt.art === 'linie' && !offen && zuletzt.vorher === undefined && !raum!.fragen.some((x) => x.vorher === zuletzt.nr)}<button class="pille haupt" disabled={arbeitet} onclick={nachher} title="Gleiche These, die Tafel zeigt vorher und nachher">Nach der Diskussion nochmal</button>{/if}
         {#if !eingabe}<button class="pille" onclick={() => (eingabe = true)}>Neue Frage</button>{/if}
       </div>
     </div>
@@ -132,12 +170,29 @@
 
   {#if eingabe || !laeuft}
     <div class="eingabe-block">
-      <div class="chips" role="group" aria-label="Art der Frage">
-        {#each MIT_ARTEN as a}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}
+      <div class="arten" role="group" aria-label="Art der Frage">
+        {#each gruppen as g (g.gruppe)}
+          <div class="gruppe">
+            {#if gruppen.length > 1}<span class="gname">{g.name}</span>{/if}
+            <div class="chips">{#each g.arten as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
+          </div>
+        {/each}
       </div>
-      <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder="Frage tippen oder diktieren" aria-label="Frage"></textarea>
+      {#if weitere.length}
+        <details class="weitere" open={!arten.some((a) => a.art === art)}>
+          <summary class="klein">Weitere Arten ({weitere.length})</summary>
+          <div class="chips">{#each weitere as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
+        </details>
+      {/if}
+      <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/interaktiv#arten">Arten wählen</a></p>
+      <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={PLATZ[art]?.[0] ?? 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
+      {#if PLATZ[art]?.[1]}
+        <textarea class="eingabe" rows={art === 'themen' ? 6 : 4} bind:value={optionenText} placeholder={PLATZ[art]?.[1]} aria-label="Antworten"></textarea>
+      {/if}
+      {#if art === 'themen'}
+        <div class="zeile klein"><span class="raum">Plätze je Thema</span>{#each [1, 2, 3, 4, 5] as n}<button class="chip" aria-pressed={plaetze === n} onclick={() => (plaetze = n)}>{n}</button>{/each}</div>
+      {/if}
       {#if art === 'umfrage' || art === 'quiz'}
-        <textarea class="eingabe" rows="4" bind:value={optionenText} placeholder="Antworten, eine je Zeile (2 bis 6)" aria-label="Antworten"></textarea>
         {#if art === 'quiz' && optionenListe.length >= 2}
           <div class="chips" role="group" aria-label="Richtige Antwort">
             <span class="klein leise">Richtig ist:</span>
@@ -161,7 +216,7 @@
         <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr">Mehr › Abgleich</a></p>
       {/if}
       <div class="zeile wrap">
-        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || !text.trim()} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
+        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
         <button class="knopf leise" disabled={!text.trim()} onclick={merken}>Für später merken</button>
         {#if laeuft}<button class="link klein" onclick={() => (eingabe = false)}>Abbrechen</button>{/if}
       </div>
@@ -212,6 +267,16 @@
   .frage { margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--leo-linie-fein); }
   .ftext { font-weight: 650; margin: 4px 0 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+  .arten { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+  .gruppe { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
+  .gruppe .chips { margin: 3px 0; }
+  .arten .chip { min-height: 40px; }
+  .gname { font-size: var(--leo-text-s); color: var(--leo-leise); text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+  .hilfe { margin: 0; }
+  .weitere summary { color: var(--leo-akzent); font-weight: 600; }
+  .weitere .chip { min-height: 40px; }
+  .hilfe a { color: var(--leo-akzent); font-weight: 600; }
+  @media (max-width: 520px) { .gruppe { grid-template-columns: 1fr; gap: 0; } .gname { margin-top: 6px; } }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
   textarea.eingabe { width: 100%; resize: vertical; font: inherit; }

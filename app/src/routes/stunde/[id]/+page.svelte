@@ -19,6 +19,7 @@
   import MethodeKarte from '$lib/ui/MethodeKarte.svelte';
   import ExitKarte from '$lib/ui/ExitKarte.svelte';
   import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
+  import { artName, artenAn } from '$lib/mitmachen';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
   import { blockAm, reiheText } from '$lib/semester';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
@@ -458,12 +459,21 @@
   let werkzeug = $state<WerkzeugId | null>(null);
   const kurzVor = $derived(erfassbar(slot) && (slot.art === 'live' || slot.art === 'test') && minuten(slot.ende) - minJetzt <= 10 && minuten(slot.ende) > minJetzt);
   const zufallStand = $derived(rundenStand(kurs.zufall ?? neuerStand(true), anwesend.map((s) => s.id)));
+  // Kachel Mitmachen (E177): läuft eine Runde, zeigt sie Art und Antworten; sonst die eingeschalteten Arten
+  const mitRaumLaeuft = $derived(lernstoff?.mitmachen && !lernstoff.mitmachen.beendet ? lernstoff.mitmachen : undefined);
+  const mitStatus = $derived.by(() => {
+    const f = mitRaumLaeuft?.fragen.at(-1);
+    if (f) return `${artName(f.art)} · ${f.antworten.length} Antwort${f.antworten.length === 1 ? '' : 'en'}`;
+    if (mitRaumLaeuft) return 'läuft';
+    const a = artenAn(app.d?.einstellungen.mitArten);
+    return a.length <= 2 ? a.map((x) => x.name).join(', ') : `${a.slice(0, 2).map((x) => x.name).join(', ')} …`;
+  });
   const werkzeugGruppen = $derived.by(() => {
     const k = (id: WerkzeugId, name: string, status: string, laeuft = false) => ({ id, name, status, laeuft });
     const jetzt = [
       ...(zufallAn ? [k('zufall', 'Zufall', zufallName ? kurzname(zufallName) : `${zufallStand.dran} von ${zufallStand.von} dran`, !!zufallName), k('gruppen', 'Gruppen', kurs.gruppenAktiv ? 'im Sitzplan' : 'bilden', !!kurs.gruppenAktiv)] : []),
       k('timer', 'Timer', 'an der Tafel'),
-      ...(interaktivAn && lernstoff ? [k('mitmachen', 'Mitmachen', 'Umfrage, Wortwolke …'), k('methode', 'Methode', 'Puzzle, Placemat …')] : []),
+      ...(interaktivAn && lernstoff ? [k('mitmachen', 'Mitmachen', mitStatus, !!mitRaumLaeuft), k('methode', 'Methode', 'Puzzle, Placemat …')] : []),
       k('tafel', 'Tafel', 'Ansicht für die Klasse')
     ];
     const schluss = [

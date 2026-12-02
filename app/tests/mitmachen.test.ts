@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse } from '../src/lib/mitmachen.ts';
+import { frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse, artenAn, artenAus, artUmschalten, nachherVorlage, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, MIT_ARTEN, MIT_STANDARD, mischen, fragenListe } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
 import { einrichten, nachweis } from '../src/lib/tresor.ts';
@@ -83,6 +83,100 @@ gleich('Namen entfernt', [raum.namen.length, ww.antworten.every((a) => a.platz =
 gleich('Ausgeblendetes behält den Namen', ww.antworten.filter((a) => a.name).map((a) => a.name), ['Ben K.']);
 
 // ---------- Kleinkram ----------
+// ---------- E177: Arten-Auswahl, Verständnis-Ampel, Meinungslinie ----------
+gleich('ohne Einstellung die Standard-Arten', artenAn(undefined).map((a) => a.art).sort(), [...MIT_STANDARD].sort());
+gleich('der Rest unter „Weitere“', artenAus(undefined).length, MIT_ARTEN.length - MIT_STANDARD.length);
+gleich('nur gewählte Arten, feste Reihenfolge', artenAn(['linie', 'umfrage']).map((a) => a.art), ['umfrage', 'linie']);
+gleich('leere Auswahl → Standard (nie ohne Art)', artenAn([]).length, MIT_STANDARD.length);
+gleich('ausschalten', artUmschalten(undefined, 'quiz').includes('quiz'), false);
+gleich('einschalten in fester Reihenfolge', artUmschalten(['linie'], 'umfrage'), ['umfrage', 'linie']);
+gleich('letzte bleibt an', artUmschalten(['ampel'], 'ampel'), ['ampel']);
+gleich('Ampel ohne Text: Standardfrage', frageAus('ampel', '  ', ''), { art: 'ampel', text: AMPEL_TEXT });
+gleich('Linie braucht eine These', frageAus('linie', '', ''), 'Bitte eine These eingeben.');
+gleich('Ampel: drei Stufen', [wertSaeubern({ art: 'ampel' }, 2), wertSaeubern({ art: 'ampel' }, 3)], [2, null]);
+gleich('Linie: 0–100, gerundet', [wertSaeubern({ art: 'linie' }, 0), wertSaeubern({ art: 'linie' }, 62.4), wertSaeubern({ art: 'linie' }, 101), wertSaeubern({ art: 'linie' }, '50')], [0, 62, null, null]);
+const amp: MitFrage = { nr: 7, art: 'ampel', text: AMPEL_TEXT, start: '', antworten: [] };
+antwortEinsortieren(amp, { wer: 1, platz: 0, wert: 0, zeit: '2026-12-02T10:00:00Z' });
+antwortEinsortieren(amp, { wer: 2, platz: 1, wert: 2, zeit: '2026-12-02T10:00:01Z' });
+antwortEinsortieren(amp, { wer: 2, platz: 1, wert: 1, zeit: '2026-12-02T10:05:00Z' }); // umgestellt
+gleich('Ampel: letzte Stellung zählt', (auswerten(raum, amp) as any).balken.map((b: any) => b.zahl), [1, 1, 0]);
+gleich('Ampel: kurz', kurzErgebnis(raum, amp), '2 Antworten · 1 alles klar, 1 bin unsicher, 0 ich hänge');
+const lv: MitFrage = { nr: 8, art: 'linie', text: 'Homeoffice für alle', start: '', ende: '2026-12-02T10:10:00Z', antworten: [{ wer: 1, platz: 0, wert: 20, zeit: '' }, { wer: 2, platz: 1, wert: 40, zeit: '' }, { wer: 3, platz: 2, wert: 60, zeit: '' }] };
+gleich('Nachher-Vorlage', nachherVorlage(lv), { art: 'linie', text: 'Homeoffice für alle', vorher: 8 });
+gleich('offene Linie: noch kein Nachher', nachherVorlage({ ...lv, ende: undefined }), null);
+const ln: MitFrage = { nr: 9, art: 'linie', text: 'Homeoffice für alle', vorher: 8, start: '', antworten: [{ wer: 1, platz: 0, wert: 50, zeit: '' }, { wer: 2, platz: 1, wert: 45, zeit: '' }, { wer: 3, platz: 2, wert: 85, zeit: '' }] };
+gleich('kein Nachher vom Nachher', nachherVorlage({ ...ln, ende: 'x' }), null);
+const lraum: MitRaum = { ...raum, fragen: [lv, ln] };
+const el: any = auswerten(lraum, ln);
+gleich('Linie: Mitte und Verschiebung', [el.mitte, el.vMitte, el.verschiebung], [60, 40, 20]);
+gleich('Linie: deutlich umentschieden (≥ 20 Punkte)', el.geaendert, 2);
+gleich('Linie: kurz mit vorher', kurzErgebnis(lraum, ln), '3 Antworten · Zustimmung 60 % (vorher 40 %)');
+gleich('Linie ohne Raumliste: kein Vergleich', (auswerten({ anonym: false }, ln) as any).vorher, undefined);
+// ---------- E178: Fragenbox, Feedback, Reihenfolge, Zuordnen, Themenvergabe, Galerie ----------
+gleich('mischen: nie die richtige Reihenfolge', [0, 1, 2, 3, 4].every(() => { const m = mischen(4); return m.some((x, i) => x !== i) && [...m].sort().join() === '0,1,2,3'; }), true);
+gleich('mischen: auch bei festem Zufall', mischen(3, () => 0.999).some((x, i) => x !== i), true);
+gleich('Fragenbox ohne Text: Standard', (frageAus('fragen', '', '') as any).text, FRAGEN_TEXT);
+const rf = frageAus('reihenfolge', 'Ablauf', 'Angebot\nAuftrag\nLieferung\nRechnung') as any;
+gleich('Reihenfolge: Schritte und Mischung', [rf.optionen.length, rf.misch.length], [4, 4]);
+gleich('Reihenfolge: zu wenig', frageAus('reihenfolge', 'A', 'x\ny'), 'Bitte mindestens drei Schritte eingeben, eine je Zeile, in der richtigen Reihenfolge.');
+const zo = frageAus('zuordnen', 'Aktiva oder Passiva?', 'Kasse = Aktiva\nDarlehen = Passiva\nMaschinen → Aktiva\nEigenkapital: Passiva') as any;
+gleich('Zuordnen: Kategorien und Lösung', [zo.kategorien, zo.loesung], [['Aktiva', 'Passiva'], [0, 1, 0, 1]]);
+gleich('Zuordnen: ohne Kategorie', frageAus('zuordnen', 'Z', 'Kasse\nBank'), 'Bitte je Zeile „Begriff = Kategorie“ eingeben, jeden Begriff nur einmal.');
+gleich('Themen: Plätze 1–5', (frageAus('themen', 'Referate', 'A\nB\nC', undefined, 9) as any).plaetze, 5);
+gleich('Feedback: Standardkriterien', (frageAus('feedback', 'Gruppe 2', '') as any).optionen, FEEDBACK_KRITERIEN);
+gleich('Feedback: höchstens 5 Kriterien', frageAus('feedback', 'G', '1\n2\n3\n4\n5\n6'), 'Höchstens 5 Kriterien.');
+gleich('Galerie braucht eine Aufgabe', frageAus('galerie', ' ', ''), 'Bitte eine Aufgabe oder Überschrift eingeben.');
+// Werte
+gleich('Fragenbox-Wert: höchstens 3 Stimmen, doppelte raus', wertSaeubern({ art: 'fragen' }, { f: ' Wie  lang? ', s: [1, 1, 2, 3, 4] }), { f: 'Wie lang?', s: [1, 2, 3] });
+gleich('Fragenbox-Wert: leer → null', wertSaeubern({ art: 'fragen' }, { s: [] }), null);
+gleich('Feedback-Wert: alle Kriterien nötig', [wertSaeubern({ art: 'feedback', optionen: ['a', 'b'] }, { k: [3, 0] }), wertSaeubern({ art: 'feedback', optionen: ['a', 'b'] }, { k: [3] })], [{ k: [3, 0] }, null]);
+gleich('Reihenfolge-Wert: muss alle genau einmal enthalten', [wertSaeubern({ art: 'reihenfolge', optionen: ['a', 'b', 'c'] }, [2, 0, 1]), wertSaeubern({ art: 'reihenfolge', optionen: ['a', 'b', 'c'] }, [0, 0, 1])], [[2, 0, 1], null]);
+gleich('Zuordnen-Wert: nur gültige Kategorien', wertSaeubern({ art: 'zuordnen', optionen: ['a', 'b'], kategorien: ['X', 'Y'] }, [1, 2]), null);
+gleich('Themen-Wert: Index', wertSaeubern({ art: 'themen', optionen: ['A', 'B'] }, 1), 1);
+gleich('Galerie-Wert', wertSaeubern({ art: 'galerie' }, { g: ' Gruppe 3 ', t: ' Ergebnis ' }), { g: 'Gruppe 3', t: 'Ergebnis' });
+// Fragenbox: Liste, Stimmen, Ausblenden, öffentlich ohne Namen
+const fb: MitFrage = { nr: 20, art: 'fragen', text: FRAGEN_TEXT, start: '', antworten: [
+  { wer: 1, platz: 0, wert: { f: 'Kommt das in der Klausur?', s: [] }, zeit: '1' },
+  { wer: 2, platz: 1, wert: { f: 'Was ist ein Gerundium?', s: [0] }, zeit: '2' },
+  { wer: 3, platz: 2, wert: { s: [1, 0] }, zeit: '3' }] };
+gleich('Fragenbox: Liste neu', fragenListe(fb), true);
+gleich('Fragenbox: zweimal nichts Neues', fragenListe(fb), false);
+let ef: any = auswerten(raum, fb);
+gleich('Fragenbox: meiste Stimmen oben', ef.eintraege.map((x: any) => [x.text, x.stimmen]), [['Kommt das in der Klausur?', 2], ['Was ist ein Gerundium?', 1]]);
+const pub: any = frageOeffentlich(fb, raum);
+gleich('Fragenbox öffentlich: Texte und Stimmen, keine Namen', [pub.liste, JSON.stringify(pub).includes('Aylin')], [[{ i: 0, t: 'Kommt das in der Klausur?', n: 2 }, { i: 1, t: 'Was ist ein Gerundium?', n: 1 }], false]);
+fb.antworten[0].aus = true;
+gleich('Fragenbox: ausgeblendet fehlt an der Tafel und am Handy', [(auswerten(raum, fb) as any).eintraege.length, (frageOeffentlich(fb, raum) as any).liste.length], [1, 1]);
+// Reihenfolge: richtig zählen über die Mischung
+const rh: MitFrage = { nr: 21, art: 'reihenfolge', text: 'R', optionen: ['A', 'B', 'C'], misch: [2, 0, 1], start: '', antworten: [
+  { wer: 1, platz: 0, wert: [1, 2, 0], zeit: '' }, // Handy zeigt C, A, B → getippt A, B, C = richtig
+  { wer: 2, platz: 1, wert: [2, 1, 0], zeit: '' }] }; // B, A, C → nur C richtig
+const er: any = auswerten(raum, rh);
+gleich('Reihenfolge: Handy-Reihenfolge gemischt', er.handy, ['C', 'A', 'B']);
+gleich('Reihenfolge: öffentlich gemischt', (frageOeffentlich(rh) as any).optionen, ['C', 'A', 'B']);
+gleich('Reihenfolge: ganz richtig und je Position', [er.ganzRichtig, er.posten.map((p: any) => p.anteil), er.punkte.get(2)], [0.5, [0.5, 0.5, 1], 1]);
+const zu: MitFrage = { nr: 22, art: 'zuordnen', text: 'Z', optionen: ['Kasse', 'Darlehen'], kategorien: ['Aktiva', 'Passiva'], loesung: [0, 1], misch: [1, 0], start: '', antworten: [
+  { wer: 1, platz: 0, wert: [1, 0], zeit: '' }, { wer: 2, platz: 1, wert: [0, 0], zeit: '' }] };
+const ez: any = auswerten(raum, zu);
+gleich('Zuordnen: Auswertung', [ez.ganzRichtig, ez.posten.map((p: any) => [p.kategorie, p.anteil])], [0.5, [['Aktiva', 1], ['Passiva', 0.5]]]);
+gleich('Zuordnen öffentlich: keine Lösung', 'loesung' in (frageOeffentlich(zu) as any), false);
+// Themen: wer zuerst kommt
+const th: MitFrage = { nr: 23, art: 'themen', text: 'Referate', optionen: ['A', 'B'], plaetze: 1, start: '', antworten: [
+  { wer: 2, platz: 1, wert: 0, zeit: '2026-12-02T10:00:02Z' }, { wer: 1, platz: 0, wert: 0, zeit: '2026-12-02T10:00:01Z' }, { wer: 3, platz: 2, wert: 1, zeit: '2026-12-02T10:00:03Z' }] };
+const et: any = auswerten(raum, th);
+gleich('Themen: Erster bekommt den Platz, Zweiter wartet', et.themen.map((t: any) => [t.wer, t.warte]), [[[1], [2]], [[3], []]]);
+gleich('Themen öffentlich: belegt mit Nummern', (frageOeffentlich(th) as any).belegt, [[1], [3]]);
+gleich('Themen: kurz', kurzErgebnis(raum, th), '3 Antworten · 2 von 2 Themen vergeben');
+// Feedback und Galerie
+const fe: MitFrage = { nr: 24, art: 'feedback', text: 'Gruppe 2', optionen: ['Inhalt', 'Zeit'], start: '', antworten: [
+  { wer: 1, platz: 0, wert: { k: [3, 1] }, zeit: '' }, { wer: 2, platz: 1, wert: { k: [2, 1], t: 'Scheiße langweilig' }, zeit: '' }] };
+const ee: any = auswerten(raum, fe);
+gleich('Feedback: Schnitt 1–4', ee.kriterien.map((k: any) => k.schnitt), [3.5, 2]);
+gleich('Feedback: grober Kommentar nicht in der Liste', ee.texte.length, 0);
+const ga: MitFrage = { nr: 25, art: 'galerie', text: 'Ergebnisse', start: '', antworten: [{ wer: 1, platz: 0, wert: { g: 'Gruppe 1', t: 'Drei Punkte' }, zeit: '' }] };
+gleich('Galerie: erst nach Freigabe an der Tafel', (auswerten(raum, ga) as any).karten.length, 0);
+ga.freigegeben = true;
+gleich('Galerie: nach Freigabe', (auswerten(raum, ga) as any).karten[0].g, 'Gruppe 1');
 gleich('Vorlage merken: neueste vorn, ohne doppelte', vorlageMerken([{ art: 'frei', text: 'A' }, { art: 'frei', text: 'B' }], { art: 'frei', text: 'B' }).map((v) => v.text), ['B', 'A']);
 gleich('Namensliste alphabetisch', namensliste([{ sid: '1', name: 'Zoe' }, { sid: '2', name: 'Ali' }]).map((n) => n.name), ['Ali', 'Zoe']);
 gleich('Code mit Lücke', codeZeigen('482913'), '482 913');
@@ -157,6 +251,23 @@ try {
 
   await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, offen: false } } });
   gleich('geschlossen: 410', await status(() => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p2.sitz, nr: 1, antwort: a1 } })), 410);
+
+  // Ampel (E177): darf öfter umgestellt werden als andere Fragen; Wortwolke höchstens 6-mal
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 2, art: 'ampel', text: 'Wie gut kommst du mit?', offen: true } } });
+  let amp = 200;
+  for (let i = 0; i < 12 && amp === 200; i++) amp = await status(async () => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 2, antwort: await verschluesseln(o1.schluessel, h, { nr: 2, wert: i % 3 }) } }));
+  gleich('Ampel: 12-mal umstellen geht', amp, 200);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 3, art: 'linie', text: 'These', offen: true } } });
+  let lin = 200;
+  for (let i = 0; i < 7; i++) lin = await status(async () => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 3, antwort: await verschluesseln(o1.schluessel, h, { nr: 3, wert: 50 }) } }));
+  gleich('Linie: siebte Änderung abgelehnt', lin, 429);
+  // E178: Fragenbox-Liste und Themen-Belegung kommen vom Gerät der Lehrkraft, das Handy sieht sie und seine Nummer
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 4, art: 'fragen', text: 'Fragen?', offen: true, liste: [{ i: 0, t: 'Klausur?', n: 2 }] } } });
+  const l4 = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });
+  gleich('Handy sieht Liste und eigene Nummer', [l4.frage.liste[0].t, typeof l4.wer], ['Klausur?', 'number']);
+  gleich('Liste mit Unsinn abgelehnt', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 4, art: 'fragen', text: 'F', offen: true, liste: [{ i: -1, t: 'x', n: 0 }] } } })), 400);
+  gleich('Themen mit 20 Einträgen und Plätzen', (await rufen<any>('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 5, art: 'themen', text: 'T', optionen: Array.from({ length: 20 }, (_, i) => 'T' + i), plaetze: 2, belegt: [[1]], offen: true } } })).ok, true);
+  gleich('Umfrage mit 7 Antworten abgelehnt', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 6, art: 'umfrage', text: 'U', optionen: ['1', '2', '3', '4', '5', '6', '7'], offen: true } } })), 400);
 
   await rufen('mit/freigeben', { basis: b, token: lk, body: { id, platz: 2 } });
   gleich('freigegeben: Handy muss neu wählen', (await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p2.sitz } })).neu, true);

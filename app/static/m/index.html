@@ -52,6 +52,26 @@
   .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .skala button { font: inherit; font-size: 24px; font-weight: 700; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; min-height: 64px; cursor: pointer; }
   .skala button[aria-pressed="true"] { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
+  .ampel button { min-height: 72px; font-size: 19px; }
+  .ampel .punkt { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid currentColor; }
+  .ampel .a0 .punkt { color: var(--leo-akzent); } .ampel .a1 .punkt { color: var(--leo-stern); } .ampel .a2 .punkt { color: var(--leo-warnung); }
+  .ampel button[aria-pressed="true"] .punkt { background: currentColor; }
+  .ampel .a1[aria-pressed="true"] { border-color: var(--leo-stern); background: var(--leo-stern-hell); }
+  .ampel .a2[aria-pressed="true"] { border-color: var(--leo-warnung); background: var(--leo-warnung-hell); }
+  .unter { font-size: 15px; margin: 20px 0 8px; }
+  .stimmen button { min-height: 52px; font-size: 16px; }
+  .stimmen .st { flex: none; min-width: 3.2em; font-weight: 800; color: var(--leo-akzent); }
+  .wahl .frei { margin-left: auto; font-size: 13px; color: var(--leo-leise); font-variant-numeric: tabular-nums; }
+  .wahl button:disabled { opacity: .5; cursor: default; }
+  .folge .bu:empty { background: var(--leo-taste); }
+  .krit { margin: 0 0 12px; }
+  .krit p { margin: 0 0 6px; font-weight: 600; }
+  .skala.vier { grid-template-columns: repeat(4, 1fr); }
+  .skala.vier button { min-height: 52px; font-size: 20px; }
+  .kat { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kat button { font: inherit; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 999px; padding: 10px 16px; min-height: 46px; cursor: pointer; }
+  .kat button[aria-pressed="true"] { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
+  .regler { width: 100%; height: 44px; accent-color: var(--leo-akzent); margin: 0; }
   .pole { display: flex; justify-content: space-between; font-size: 13px; color: var(--leo-leise); margin-top: 6px; }
   input.feld, textarea { width: 100%; font: inherit; font-size: 18px; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
   textarea { min-height: 110px; resize: vertical; }
@@ -76,6 +96,10 @@
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
   const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
+  const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge']; // wie AMPEL in src/lib/mitmachen.ts
+  const POLE = ['stimme gar nicht zu', 'stimme voll zu'];
+  const STUFEN = ['trifft nicht zu', 'eher nicht', 'eher ja', 'trifft zu']; // wie FEEDBACK_STUFEN
+  const MAX_STIMMEN = 3;
   const BU = (i) => String.fromCharCode(65 + i);
   // Zustand: nur im Arbeitsspeicher; im Browser bleibt je Runde die Sitz-Kennung, damit ein Neuladen nicht neu anmeldet.
   const z = { r: null, titel: '', schluessel: null, hash: '', namen: null, sitz: null, name: null, nr: 0, beantwortet: false, aendern: false, uhr: null };
@@ -105,7 +129,7 @@
     }
     return k;
   }
-  function zeigen(...teile) { seite.replaceChildren(kopf(), ...teile); }
+  function zeigen(...teile) { z.fb = null; seite.replaceChildren(kopf(), ...teile); }
   function meldung(titel, text, art = 'fehler') { zeigen($(`<section class="karte ${art}"><h2 style="margin:0 0 6px;font-size:17px">${esc(titel)}</h2><p style="margin:0">${esc(text)}</p></section>`)); }
 
   // ---------- 1. Öffnen per Link oder Code ----------
@@ -191,11 +215,18 @@
     }
     if (l.neu) { clearInterval(z.uhr); speicher.weg(z.r); z.sitz = null; z.name = null; if (z.namen) { await namenNeu(); return namenZeigen('Bitte tippe deinen Namen noch einmal an.'); } return platzNehmen(null); }
     z.name = l.name;
+    z.wer = l.wer;
     const f = l.frage;
-    const key = f ? `${f.nr}:${f.offen}:${l.beantwortet}` : 'leer';
+    // Fragenbox und Themen ändern sich auch ohne neue Frage (Stimmen, belegte Plätze)
+    const extra = f && f.art === 'fragen' ? JSON.stringify(f.liste || []) : f && f.art === 'themen' ? JSON.stringify(f.belegt || []) : '';
+    const key = f ? `${f.nr}:${f.offen}:${l.beantwortet}:${extra}` : 'leer';
     if (key === z.key && !z.neuZeichnen) return; // nichts geändert: Eingabe nicht stören
     z.key = key; z.neuZeichnen = false;
+    if (f && f.offen && f.art === 'fragen' && z.fb && z.fb.nr === f.nr) return z.fb.liste(f.liste || []); // nur die Liste, das Eingabefeld bleibt
     if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    if (f.art === 'ampel') { z.nr = f.nr; return ampelZeigen(f); }
+    if (f.art === 'fragen') { z.nr = f.nr; return fragenboxZeigen(f); }
+    if (f.art === 'themen') { z.nr = f.nr; return themenZeigen(f); }
     if (l.beantwortet && !(z.aendern && z.nr === f.nr)) return angekommen(f);
     z.aendern = false;
     z.nr = f.nr;
@@ -210,6 +241,99 @@
     const box = $(`<div class="mitte"><div class="haken">✓</div><h1>Angekommen</h1><p class="leise">Schau zur Tafel. Die nächste Frage erscheint hier von selbst.</p></div>`);
     box.append(b);
     zeigen(box);
+  }
+  // Verständnis-Ampel: Antippen schickt sofort, umstellen geht jederzeit, solange die Ampel läuft
+  async function senden(f, wert) {
+    const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
+    await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
+  }
+  function ampelZeigen(f) {
+    const w = $(`<div class="wahl ampel" role="group"></div>`);
+    const info = $(`<p class="leise klein" style="margin:12px 0 0">Tippe an, wie es dir gerade geht. Du kannst jederzeit umstellen.</p>`);
+    AMPEL.forEach((t, i) => {
+      const b = $(`<button type="button" class="a${i}" aria-pressed="${z.ampel?.nr === f.nr && z.ampel.wert === i}"><span class="punkt"></span><span>${esc(t)}</span></button>`);
+      b.onclick = async () => {
+        w.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try {
+          await senden(f, i);
+          z.ampel = { nr: f.nr, wert: i };
+          w.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          info.textContent = `Angekommen: „${t}“. Du kannst jederzeit umstellen.`;
+        } catch (e) {
+          if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); }
+          info.textContent = e.message;
+        } finally { w.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      };
+      w.append(b);
+    });
+    zeigen($(`<h1>${esc(f.text)}</h1>`), w, info);
+  }
+  // Fragenbox: eigene Frage stellen und bis zu drei Fragen hochstimmen. Jede Änderung schickt beides zusammen.
+  function fragenboxZeigen(f) {
+    if (!z.mein || z.mein.nr !== f.nr) z.mein = { nr: f.nr, f: '', s: [] };
+    const m = z.mein;
+    const info = $(`<p class="leise klein" style="margin:6px 0 0"></p>`);
+    const schicken = async () => {
+      try { await senden(f, { ...(m.f ? { f: m.f } : {}), s: m.s }); return true; }
+      catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; lage(); } else info.textContent = e.message; return false; }
+    };
+    const feld = $(`<textarea maxlength="200" placeholder="Deine Frage (freiwillig)" style="min-height:80px"></textarea>`);
+    feld.value = m.f;
+    const los = $(`<button class="los" type="button" disabled>${m.f ? 'Frage ändern' : 'Frage abschicken'}</button>`);
+    feld.oninput = () => { los.disabled = !feld.value.trim() || feld.value.trim() === m.f; };
+    los.onclick = async () => {
+      los.disabled = true;
+      const alt = m.f; m.f = feld.value.trim().slice(0, 200);
+      if (await schicken()) { los.textContent = 'Frage ändern'; info.textContent = 'Angekommen. Sie erscheint gleich in der Liste.'; } else { m.f = alt; los.disabled = false; }
+    };
+    const box = $(`<div class="wahl stimmen" role="group"></div>`);
+    const zeichnen = (liste) => {
+      box.replaceChildren();
+      if (!liste.length) box.append($(`<p class="leise klein">Noch keine Fragen. Stell die erste!</p>`));
+      for (const x of liste) {
+        const b = $(`<button type="button" aria-pressed="${m.s.includes(x.i)}"><span class="st">▲ ${x.n}</span><span>${esc(x.t)}</span></button>`);
+        b.onclick = async () => {
+          const an = m.s.includes(x.i);
+          if (!an && m.s.length >= MAX_STIMMEN) { info.textContent = `Du kannst höchstens ${MAX_STIMMEN} Fragen hochstimmen. Nimm erst eine Stimme zurück.`; return; }
+          const alt = [...m.s];
+          m.s = an ? m.s.filter((i) => i !== x.i) : [...m.s, x.i];
+          b.setAttribute('aria-pressed', String(!an));
+          if (!(await schicken())) { m.s = alt; b.setAttribute('aria-pressed', String(an)); }
+          else info.textContent = `${m.s.length} von ${MAX_STIMMEN} Stimmen vergeben.`;
+        };
+        box.append(b);
+      }
+    };
+    zeichnen(f.liste || []);
+    zeigen($(`<h1>${esc(f.text)}</h1>`), feld, los, $(`<h2 class="unter">Hochstimmen (bis zu ${MAX_STIMMEN})</h2>`), box, info);
+    z.fb = { nr: f.nr, liste: zeichnen };
+  }
+  // Themenvergabe: wer zuerst kommt. Die Bestätigung kommt vom Gerät der Lehrkraft (ein paar Sekunden).
+  function themenZeigen(f) {
+    if (!z.thema || z.thema.nr !== f.nr) z.thema = { nr: f.nr, wahl: null };
+    const t = z.thema;
+    const belegt = f.belegt || [];
+    const p = f.plaetze || 1;
+    const mein = belegt.findIndex((w) => w.includes(z.wer));
+    const info = $(`<p class="leise klein" style="margin:12px 0 0"></p>`);
+    if (mein >= 0) info.textContent = `Du hast: „${f.optionen[mein]}“. Wechseln geht, solange anderswo Plätze frei sind.`;
+    else if (t.wahl !== null && (belegt[t.wahl] || []).length >= p) info.textContent = 'Das Thema war leider schon vergeben. Bitte wähle ein anderes.';
+    else if (t.wahl !== null) info.textContent = 'Gesendet, wird gleich bestätigt …';
+    else info.textContent = 'Tippe dein Thema an. Wer zuerst kommt, bekommt den Platz.';
+    const w = $(`<div class="wahl" role="group"></div>`);
+    f.optionen.forEach((text, i) => {
+      const n = (belegt[i] || []).length;
+      const voll = n >= p && i !== mein;
+      const b = $(`<button type="button" aria-pressed="${i === mein}" ${voll ? 'disabled' : ''}><span>${esc(text)}</span><span class="frei">${n}/${p}</span></button>`);
+      b.onclick = async () => {
+        if (i === mein) return;
+        w.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try { await senden(f, i); t.wahl = i; z.key = ''; lage(); }
+        catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; w.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      };
+      w.append(b);
+    });
+    zeigen($(`<h1>${esc(f.text)}</h1>`), w, info);
   }
   function frageZeigen(f) {
     let wert;
@@ -239,6 +363,61 @@
       const pruefen = () => { wert = felder.map((x) => x.value.trim()).filter(Boolean); bereit(wert.length > 0); };
       felder.forEach((x) => (x.oninput = pruefen));
       teile.push($(`<p class="leise klein" style="margin:-4px 0 8px">Bis zu ${n} Wort${n === 1 ? '' : 'e'}</p>`), ...felder);
+    } else if (f.art === 'feedback') {
+      const k = f.optionen.map(() => null);
+      let t = '';
+      const pruefen = () => { wert = { k: [...k], ...(t ? { t } : {}) }; bereit(k.every((x) => x !== null)); };
+      for (const [i, name] of f.optionen.entries()) {
+        const reihe = $(`<div class="krit"><p>${esc(name)}</p><div class="skala vier" role="group" aria-label="${esc(name)}"></div></div>`);
+        const g = reihe.querySelector('.skala');
+        STUFEN.forEach((st, j) => {
+          const b = $(`<button type="button" aria-pressed="false" title="${esc(st)}">${j + 1}</button>`);
+          b.onclick = () => { k[i] = j; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pruefen(); };
+          g.append(b);
+        });
+        teile.push(reihe);
+      }
+      const x = $(`<textarea maxlength="280" placeholder="Was war gut, was geht besser? (freiwillig)" style="min-height:80px"></textarea>`);
+      x.oninput = () => { t = x.value.trim(); pruefen(); };
+      teile.push($(`<div class="pole"><span>1 = ${esc(STUFEN[0])}</span><span>4 = ${esc(STUFEN[3])}</span></div>`), x, $(`<p class="leise klein" style="margin:0">Keine Note. Deinen Kommentar liest nur deine Lehrkraft.</p>`));
+    } else if (f.art === 'reihenfolge') {
+      const folge = [];
+      const w = $(`<div class="wahl folge" role="group"></div>`);
+      const knoepfe = f.optionen.map((t, j) => {
+        const b = $(`<button type="button"><span class="bu"></span><span>${esc(t)}</span></button>`);
+        b.onclick = () => {
+          const pos = folge.indexOf(j);
+          if (pos >= 0) folge.splice(pos); else folge.push(j); // nochmal antippen nimmt es und alles danach zurück
+          knoepfe.forEach((x, i) => { const p = folge.indexOf(i); x.querySelector('.bu').textContent = p >= 0 ? String(p + 1) : ''; x.setAttribute('aria-pressed', String(p >= 0)); });
+          wert = [...folge]; bereit(folge.length === f.optionen.length);
+        };
+        w.append(b);
+        return b;
+      });
+      teile.push($(`<p class="leise klein" style="margin:-4px 0 10px">Tippe in der richtigen Reihenfolge an. Nochmal antippen nimmt zurück.</p>`), w);
+    } else if (f.art === 'zuordnen') {
+      const z2 = f.optionen.map(() => null);
+      for (const [j, t] of f.optionen.entries()) {
+        const reihe = $(`<div class="krit"><p>${esc(t)}</p><div class="kat" role="group" aria-label="${esc(t)}"></div></div>`);
+        const g = reihe.querySelector('.kat');
+        f.kategorien.forEach((kn, ki) => {
+          const b = $(`<button type="button" aria-pressed="false">${esc(kn)}</button>`);
+          b.onclick = () => { z2[j] = ki; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); wert = [...z2]; bereit(z2.every((x) => x !== null)); };
+          g.append(b);
+        });
+        teile.push(reihe);
+      }
+    } else if (f.art === 'galerie') {
+      const g = $(`<input class="feld" maxlength="40" autocomplete="off" placeholder="Gruppe (freiwillig), z. B. Gruppe 3" />`);
+      const x = $(`<textarea maxlength="600" placeholder="Euer Ergebnis" style="min-height:160px"></textarea>`);
+      const pruefen = () => { const t = x.value.trim(); wert = { ...(g.value.trim() ? { g: g.value.trim() } : {}), t }; bereit(!!t); };
+      g.oninput = pruefen; x.oninput = pruefen;
+      teile.push(g, x, $(`<p class="leise klein" style="margin:0">Höchstens 600 Zeichen. Die Tafel zeigt alle Ergebnisse, wenn deine Lehrkraft sie freigibt.</p>`));
+    } else if (f.art === 'linie') {
+      const x = $(`<input type="range" class="regler" min="0" max="100" step="1" value="50" aria-label="Zustimmung" />`);
+      const wo = $(`<p class="leise klein" style="text-align:center;margin:10px 0 0">Schieb den Regler an deine Stelle.</p>`);
+      x.oninput = () => { wert = Number(x.value); wo.textContent = wert < 35 ? 'eher dagegen' : wert > 65 ? 'eher dafür' : 'unentschieden'; bereit(true); };
+      teile.push(x, $(`<div class="pole"><span>${esc(POLE[0])}</span><span>${esc(POLE[1])}</span></div>`), wo);
     } else if (f.art === 'schaetzen') {
       const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
       x.oninput = () => { const v = Number(x.value.replace(/\s/g, '').replace(',', '.')); wert = v; bereit(x.value.trim() !== '' && Number.isFinite(v)); };

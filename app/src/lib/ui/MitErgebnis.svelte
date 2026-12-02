@@ -2,12 +2,12 @@
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern } from '$lib/speicher.svelte';
-  import { auswerten, grob, sichtbar, zahl } from '$lib/mitmachen';
+  import { auswerten, grob, sichtbar, texteVon, zahl, LINIE_POLE, FEEDBACK_STUFEN } from '$lib/mitmachen';
   import type { MitAntwort, MitFrage, MitRaum } from '$lib/typen';
 
   let { raum, frage, tafel = false }: { raum: MitRaum; frage: MitFrage; tafel?: boolean } = $props();
   const e = $derived(auswerten(raum, frage, tafel));
-  const verdeckt = $derived(frage.art === 'quiz' && !frage.aufgeloest); // Quiz: Verteilung erst bei der Auflösung
+  const verdeckt = $derived((frage.art === 'quiz' || frage.art === 'reihenfolge' || frage.art === 'zuordnen') && !frage.aufgeloest); // erst bei der Auflösung
   const buchstabe = (i: number) => String.fromCharCode(65 + i);
   const nameVon = (a: Pick<MitAntwort, 'platz' | 'name'>) => a.name ?? (a.platz >= 0 ? raum.namen[a.platz]?.name : undefined) ?? (raum.anonym ? 'anonym' : '?');
   const werName = (wer: number) => { const a = frage.antworten.find((x) => x.wer === wer); return a ? nameVon(a) : '?'; };
@@ -21,14 +21,14 @@
     speichern();
   }
   function wortUmschalten(wort: string, aus: boolean) {
-    for (const a of frage.antworten) if (Array.isArray(a.wert) && a.wert.some((w) => w.toLowerCase() === wort.toLowerCase())) { a.aus = aus; if (!aus) a.ok = true; }
+    for (const a of frage.antworten) if (Array.isArray(a.wert) && (a.wert as string[]).some((w) => String(w).toLowerCase() === wort.toLowerCase())) { a.aus = aus; if (!aus) a.ok = true; }
     speichern();
   }
   // Karte: auch ausgeblendete Wörter zeigen (durchgestrichen), damit man sie zurückholen kann
   const alleWoerter = $derived.by(() => {
     if (tafel || frage.art !== 'wortwolke') return [];
     const m = new Map<string, { wort: string; zahl: number; aus: boolean; grob: boolean; wer: MitAntwort[] }>();
-    for (const a of frage.antworten) for (const w of Array.isArray(a.wert) ? a.wert : []) {
+    for (const a of frage.antworten) for (const w of (Array.isArray(a.wert) ? a.wert : []) as string[]) {
       const k = w.toLowerCase();
       const x = m.get(k) ?? { wort: w, zahl: 0, aus: true, grob: grob(w), wer: [] };
       x.zahl++;
@@ -40,7 +40,108 @@
   });
 </script>
 
-{#if e.art === 'balken'}
+{#if e.art === 'balken' && frage.art === 'ampel'}
+  <!-- Verständnis-Ampel (E177): drei Felder in Ampelfarben aus den vorhandenen Tönen (Petrol, Stern, Warnung) -->
+  <div class="ampel" class:gross={tafel}>
+    {#each e.balken as b, i}
+      <div class="af a{i}"><b>{b.zahl}</b><span>{b.text}</span>{#if e.anzahl}<i style:width="{b.anteil * 100}%"></i>{/if}</div>
+    {/each}
+  </div>
+  {#if !tafel && !raum.anonym && frage.antworten.length}
+    <details class="wer" open={e.balken[2].zahl > 0}><summary class="klein">Wer steht wo?</summary>
+      {#each e.balken as b, i}{#if b.zahl}<p class="klein"><b>{b.text}:</b> {frage.antworten.filter((a) => a.wert === i).map(nameVon).join(', ')}</p>{/if}{/each}
+    </details>
+  {/if}
+{:else if e.art === 'linie'}
+  <!-- Meinungslinie (E177): jeder Punkt eine Person, Strich = Mitte. Mit Vorher-Frage zwei Reihen und die Verschiebung -->
+  <div class="linie" class:gross={tafel}>
+    {#if e.vorher}
+      <div class="reihe vorher"><span class="rn">vorher</span><div class="bahn">{#each e.vorher as w}<i style:left="{w}%"></i>{/each}{#if e.vMitte !== undefined}<b style:left="{e.vMitte}%"></b>{/if}</div></div>
+    {/if}
+    <div class="reihe"><span class="rn">{e.vorher ? 'nachher' : ''}</span><div class="bahn">{#each e.werte as w}<i style:left="{w}%"></i>{/each}{#if e.mitte !== undefined}<b style:left="{e.mitte}%"></b>{/if}</div></div>
+    <div class="reihe pole"><span class="rn"></span><div class="pol"><span>{LINIE_POLE[0]}</span><span>{LINIE_POLE[1]}</span></div></div>
+  </div>
+  {#if e.mitte !== undefined}
+    <p class="mitte">Zustimmung im Schnitt <b>{Math.round(e.mitte)} %</b>{#if e.verschiebung !== undefined}{' · '}{Math.abs(e.verschiebung) < 3 ? 'kaum verändert' : `${e.verschiebung > 0 ? '+' : '−'}${Math.round(Math.abs(e.verschiebung))} Punkte ${e.verschiebung > 0 ? 'mehr Zustimmung' : 'weniger Zustimmung'}`}{/if}{#if e.geaendert}{' · '}{e.geaendert} {e.geaendert === 1 ? 'Person hat' : 'Personen haben'} sich deutlich umentschieden{/if}</p>
+  {:else}<p class="leer">Noch keine Antworten.</p>{/if}
+  {#if !tafel && !raum.anonym && frage.antworten.length}
+    <details class="wer"><summary class="klein">Wer steht wo?</summary>
+      <p class="klein">{[...frage.antworten].sort((a, b) => Number(a.wert) - Number(b.wert)).map((a) => `${nameVon(a)} ${a.wert} %`).join(' · ')}</p>
+    </details>
+  {/if}
+{:else if e.art === 'fragenbox'}
+  <!-- Fragenbox (E178): meiste Stimmen oben. Karte: wer gefragt hat, ausblenden (Stimmen bleiben, die Frage verschwindet) -->
+  <ol class="fbox" class:gross={tafel}>
+    {#each e.eintraege.slice(0, tafel ? 12 : 40) as x (x.i)}
+      {@const von = frage.antworten.filter((a) => x.wer.includes(a.wer))}
+      <li class:aus={!x.zu}><span class="st">▲ {x.stimmen}</span><span class="raum">{x.text}{#if !tafel && !raum.anonym}<span class="leise klein"> · {von.map(nameVon).join(', ')}</span>{/if}</span>
+        {#if !tafel}<button class="link klein" onclick={() => { const zu = x.zu; for (const a of von) { a.aus = zu; if (!zu) a.ok = true; } speichern(); }}>{x.zu ? 'Ausblenden' : 'Zeigen'}</button>{/if}</li>
+    {/each}
+    {#if !e.eintraege.length}<li class="leer">Noch keine Fragen.</li>{/if}
+  </ol>
+{:else if e.art === 'feedback'}
+  <!-- Feedback (E178): Schnitt je Kriterium von 1 bis 4, keine Note. Kommentare nur für die Lehrkraft -->
+  <div class="balken" class:gross={tafel}>
+    {#each e.kriterien as k}
+      <div class="b"><span class="t">{k.text}</span><span class="spur"><span class="voll" style:width="{k.schnitt ? ((k.schnitt - 1) / 3) * 100 : 0}%"></span></span><span class="z">{k.schnitt === undefined ? '–' : zahl(Math.round(k.schnitt * 10) / 10)}</span></div>
+    {/each}
+  </div>
+  <p class="mitte klein leise">Schnitt von 1 ({FEEDBACK_STUFEN[0]}) bis 4 ({FEEDBACK_STUFEN[3]})</p>
+  {#if !tafel}
+    {#if e.texte.length || frage.antworten.some((a) => (a.wert as any).t)}
+      <ul class="texte">
+        {#each frage.antworten.filter((a) => (a.wert as any).t) as a}
+          {@const zu = sichtbar(raum, frage, a)}
+          <li class:aus={!zu}><span class="raum">{(a.wert as any).t} <span class="leise">· {nameVon(a)}</span></span><button class="link klein" onclick={() => umschalten(a)}>{zu ? 'Ausblenden' : 'Zeigen'}</button></li>
+        {/each}
+      </ul>
+      <p class="klein leise">Kommentare siehst nur du. Gib sie weiter, wenn sie fair sind.</p>
+    {/if}
+  {/if}
+{:else if e.art === 'ordnen'}
+  <!-- Reihenfolge und Zuordnen (E178): vor der Auflösung nur die Anzahl, danach je Posten der Anteil richtig -->
+  {#if verdeckt && tafel}
+    <div class="warte"><b>{e.anzahl}</b> Antwort{e.anzahl === 1 ? '' : 'en'}</div>
+    <ul class="posten gross">{#each e.handy as t}<li>{t}</li>{/each}</ul>
+    {#if frage.kategorien}<p class="kats">{#each frage.kategorien as k}<span>{k}</span>{/each}</p>{/if}
+  {:else}
+    <div class="balken" class:gross={tafel}>
+      {#each e.posten as p, i}
+        <div class="b"><span class="t">{#if frage.art === 'reihenfolge'}<span class="bu">{i + 1}</span>{/if}{p.text}{#if p.kategorie}<span class="leise">{' → '}{p.kategorie}</span>{/if}</span>
+          <span class="spur"><span class="voll" style:width="{p.anteil * 100}%"></span></span><span class="z">{Math.round(p.anteil * 100)} %</span></div>
+      {/each}
+    </div>
+    {#if e.ganzRichtig !== undefined}<p class="mitte"><b>{Math.round(e.ganzRichtig * 100)} %</b> ganz richtig</p>{/if}
+    {#if !tafel && !raum.anonym && frage.antworten.length}
+      <details class="wer"><summary class="klein">Wer hat wie viel richtig?</summary>
+        <p class="klein">{[...frage.antworten].sort((a, b) => (e.punkte.get(b.wer) ?? 0) - (e.punkte.get(a.wer) ?? 0)).map((a) => `${nameVon(a)} ${e.punkte.get(a.wer) ?? 0}/${e.posten.length}`).join(' · ')}</p>
+      </details>
+    {/if}
+  {/if}
+{:else if e.art === 'themen'}
+  <!-- Themenvergabe (E178): Tafel zeigt belegte Plätze ohne Namen, die Karte mit Namen und Warteliste -->
+  <ul class="themen" class:gross={tafel}>
+    {#each e.themen as t}
+      <li class:besetzt={t.wer.length >= t.plaetze}><span class="raum">{t.text}{#if !tafel && (t.wer.length || t.warte.length)}<span class="leise klein"> · {t.wer.map(werName).join(', ')}{#if t.warte.length} (wartet: {t.warte.map(werName).join(', ')}){/if}</span>{/if}</span>
+        <span class="plaetze">{#each Array(t.plaetze) as _, j}<i class:an={j < t.wer.length}></i>{/each}</span></li>
+    {/each}
+  </ul>
+  <p class="mitte">{e.frei} Platz{e.frei === 1 ? '' : 'e'} frei</p>
+{:else if e.art === 'galerie'}
+  {#if tafel}
+    {#if frage.freigegeben}
+      <div class="karten galerie">{#each e.karten.slice(0, 24) as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
+    {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen, wenn deine Lehrkraft sie zeigt.</div>{/if}
+  {:else}
+    <ul class="texte">
+      {#each frage.antworten as a}
+        {@const zu = !a.aus && !(texteVon(frage, a).some(grob) && !a.ok)}
+        <li class:aus={!zu}><span class="raum">{#if (a.wert as any).g}<b>{(a.wert as any).g}:</b> {/if}{(a.wert as any).t} <span class="leise">· {nameVon(a)}</span></span><button class="link klein" onclick={() => { a.aus = zu; if (!zu) a.ok = true; speichern(); }}>{zu ? 'Ausblenden' : 'Zeigen'}</button></li>
+      {/each}
+      {#if !frage.antworten.length}<li class="leise klein">Noch keine Ergebnisse.</li>{/if}
+    </ul>
+  {/if}
+{:else if e.art === 'balken'}
   {#if verdeckt && tafel}
     <div class="warte"><b>{e.anzahl}</b> Antwort{e.anzahl === 1 ? '' : 'en'}</div>
     <ol class="optionen gross">{#each e.balken as b, i}<li><span class="bu">{buchstabe(i)}</span>{b.text}</li>{/each}</ol>
@@ -122,16 +223,16 @@
 
 <style>
   .balken { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
-  .b { display: grid; grid-template-columns: minmax(80px, 38%) 1fr 34px; gap: 10px; align-items: center; }
+  .b { display: grid; grid-template-columns: minmax(80px, 38%) 1fr minmax(34px, auto); gap: 10px; align-items: center; }
   .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .spur { height: 14px; background: var(--leo-taste); border-radius: 999px; overflow: hidden; }
   .voll { display: block; height: 100%; background: var(--leo-akzent); border-radius: 999px; transition: width .4s; }
-  .z { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .z { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .b.falsch .voll { background: color-mix(in srgb, var(--leo-akzent) 30%, var(--leo-taste)); }
   .b.falsch .t { color: var(--leo-leise); }
   .b.richtig .t { font-weight: 750; color: var(--leo-akzent); }
   .bu { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 6px; background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 800; margin-right: .5em; font-size: .85em; }
-  .gross .b { grid-template-columns: minmax(200px, 36%) 1fr 70px; gap: 22px; font-size: 30px; }
+  .gross .b { grid-template-columns: minmax(200px, 36%) 1fr 120px; gap: 22px; font-size: 30px; }
   .gross .spur { height: 34px; }
   .gross { gap: 18px; }
   .optionen { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -158,6 +259,58 @@
   .strahl.gross i { width: 22px; height: 22px; margin-left: -11px; }
   .strahl.gross .ziel { height: 80px; }
   .strahl.gross .ziel span { top: -40px; font-size: 30px; }
+  .ampel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .af { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 14px; border-radius: var(--leo-r-l); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-top: 6px solid; }
+  .af b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .af span { font-size: 14px; color: var(--leo-leise); }
+  .af i { position: absolute; left: 0; bottom: 0; height: 5px; transition: width .4s; }
+  .a0 { border-top-color: var(--leo-akzent); } .a0 b { color: var(--leo-akzent); } .a0 i { background: var(--leo-akzent); }
+  .a1 { border-top-color: var(--leo-stern); } .a1 b { color: var(--leo-stern); } .a1 i { background: var(--leo-stern); }
+  .a2 { border-top-color: var(--leo-warnung); } .a2 b { color: var(--leo-warnung); } .a2 i { background: var(--leo-warnung); }
+  .ampel.gross { gap: 24px; margin: 16px 0; }
+  .ampel.gross .af { padding: 26px 28px 34px; border-top-width: 14px; border-radius: var(--leo-r-xl); }
+  .ampel.gross .af b { font-size: 96px; }
+  .ampel.gross .af span { font-size: 30px; color: var(--leo-tinte); font-weight: 600; }
+  .ampel.gross .af i { height: 12px; }
+  .linie { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
+  .reihe { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 8px; }
+  .rn { font-size: 12px; color: var(--leo-leise); text-align: right; }
+  .bahn { position: relative; height: 30px; margin: 0 9px; border-bottom: 2px solid var(--leo-linie); }
+  .bahn i { position: absolute; bottom: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: color-mix(in srgb, var(--leo-akzent) 55%, transparent); }
+  .vorher .bahn i { background: color-mix(in srgb, var(--leo-leise) 45%, transparent); }
+  .bahn b { position: absolute; bottom: -6px; width: 4px; height: 38px; margin-left: -2px; border-radius: 2px; background: var(--leo-akzent); }
+  .vorher .bahn b { background: var(--leo-leise); }
+  .pol { display: flex; justify-content: space-between; font-size: 13px; color: var(--leo-leise); }
+  .linie.gross { gap: 18px; margin: 30px 0 10px; }
+  .linie.gross .reihe { grid-template-columns: 130px 1fr; gap: 20px; }
+  .linie.gross .rn { font-size: 24px; }
+  .linie.gross .bahn { height: 64px; margin: 0 16px; border-bottom-width: 3px; }
+  .linie.gross .bahn i { width: 26px; height: 26px; margin-left: -13px; bottom: 8px; }
+  .linie.gross .bahn b { height: 80px; width: 6px; margin-left: -3px; bottom: -10px; }
+  .linie.gross .pol { font-size: 24px; }
+  .linie.gross ~ .mitte { font-size: 26px; }
+  .fbox { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+  .fbox li { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: var(--leo-r-m); background: var(--leo-flaeche-leise); }
+  .fbox li.aus .raum { text-decoration: line-through; color: var(--leo-leise); }
+  .fbox .st { flex: none; min-width: 3.2em; font-weight: 800; color: var(--leo-akzent); font-variant-numeric: tabular-nums; }
+  .fbox.gross { gap: 12px; }
+  .fbox.gross li { font-size: 28px; padding: 16px 22px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); }
+  .fbox.gross li:first-child { border: 2px solid var(--leo-akzent); }
+  .posten { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+  .posten.gross li { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 14px 20px; font-size: 26px; }
+  .kats { display: flex; gap: 12px; flex-wrap: wrap; font-size: 22px; }
+  .kats span { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-radius: 999px; padding: 6px 16px; font-weight: 650; }
+  .themen { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+  .themen li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--leo-linie-fein); }
+  .themen li.besetzt .raum { color: var(--leo-leise); }
+  .plaetze { display: flex; gap: 4px; flex: none; }
+  .plaetze i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--leo-akzent); }
+  .plaetze i.an { background: var(--leo-akzent); }
+  .themen.gross { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px 28px; }
+  .themen.gross li { font-size: 26px; padding: 12px 0; }
+  .themen.gross .plaetze i { width: 22px; height: 22px; border-width: 3px; }
+  .galerie .k p { margin: 6px 0 0; white-space: pre-wrap; }
+  .galerie .g { color: var(--leo-akzent); }
   .karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
   .karten .k { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 16px 18px; font-size: 22px; }
   .texte { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
