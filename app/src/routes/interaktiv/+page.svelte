@@ -58,11 +58,12 @@
 
 <svelte:head><title>Interaktiv</title></svelte:head>
 
-<Seitenkopf titel="Interaktiv" info="Mitmachen am Handy, Exit-Tickets, Methoden" />
+<Seitenkopf titel="Interaktiv" zurueck={{ href: '/mehr', text: 'Mehr' }} info="Einstellungen: Arten in der Live-Stunde, Sammlung, Verlauf" />
 
 <div class="seite">
   <section class="karte">
     <h2>So geht es</h2>
+    <p class="klein leise">Alles ist voreingestellt. Hier änderst du nur, was du anders haben willst. Du kommst über <b>Mehr › Interaktiv</b> oder in der Live-Stunde über „Interaktiv einstellen“ hierher.</p>
     <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Runde: abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
     <p class="klein leise">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
   </section>
