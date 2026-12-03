@@ -28,6 +28,8 @@
   const anw = $derived(anwesenheitKurz(d, kurs, ids, schw));
   const hinw = $derived(hinweiseJeSchueler(hinweise(d, kurs, ids, heuteISO(), schw)));
   const ewhAn = $derived(istAn(d.einstellungen, 'ewh'));
+  const anwAn = $derived(istAn(d.einstellungen, 'anwesenheit'));
+  const nachAn = $derived(istAn(d.einstellungen, 'nachschreiben'));
 
   // Kopfkacheln: ein Klick zeigt die Namen dahinter
   let kachel = $state<null | 'unter' | 'kippe' | 'ohne' | 'hoch'>(null);
@@ -100,14 +102,14 @@
         <button class="kz" aria-expanded={kachel === 'kippe'} onclick={() => umschalten('kippe')}><b class="zahl" class:gold={gesamt.kippe.length > 0}>{gesamt.kippe.length}</b><span class="klein leise">auf der Kippe</span></button>
         <button class="kz" aria-expanded={kachel === 'ohne'} onclick={() => umschalten('ohne')}><b class="zahl">{gesamt.ohne.length}</b><span class="klein leise">noch ohne Note</span></button>
         <button class="kz" aria-expanded={kachel === 'hoch'} onclick={() => umschalten('hoch')}><b class="zahl" class:warn={anw.hoch.length > 0}>{anw.hoch.length}</b><span class="klein leise">Fehlzeiten über 30 %</span></button>
-        <a class="kz" href="/anwesenheit/{kurs.id}"><b class="zahl">{anw.verspaetungen}</b><span class="klein leise">Verspätungen ({anw.minuten} Min.) ›</span></a>
+        <a class="kz" href={anwAn ? `/anwesenheit/${kurs.id}` : undefined}><b class="zahl">{anw.verspaetungen}</b><span class="klein leise">Verspätungen ({anw.minuten} Min.){anwAn ? ' ›' : ''}</span></a>
       </div>
       {#if kachel}
         <div class="detail">
           {#if kachelNamen.length}
             <ul class="namen">{#each kachelNamen as sid}{@const s = wer(sid)}{#if s}<li><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a></li>{/if}{/each}</ul>
           {:else}<p class="klein leise">Niemand.</p>{/if}
-          {#if kachel === 'hoch'}<p class="klein"><a href="/anwesenheit/{kurs.id}">Alle Fehlzeiten im Reiter Anwesenheit ›</a></p>{/if}
+          {#if kachel === 'hoch' && anwAn}<p class="klein"><a href="/anwesenheit/{kurs.id}">Alle Fehlzeiten im Reiter Anwesenheit ›</a></p>{/if}
         </div>
       {/if}
     </section>
@@ -219,7 +221,7 @@
                     <thead><tr><th>{fos ? 'NP' : 'Note'}</th><th class="r">Anzahl</th><th>Wer</th></tr></thead>
                     <tbody>{#each genauWerte(sp) as x}<tr><td class:warn={fos ? x.w < 5 : x.w > 4}>{x.w}</td><td class="r">{x.s.length}</td><td>{namen(x.s)}</td></tr>{/each}</tbody>
                   </table>
-                  {#if st.E.length + st.offen.length}<p class="klein">Nachschreiben: {namen([...st.E, ...st.offen])} · <a href="/nachschreiben">zur Nachschreibeliste ›</a></p>{/if}
+                  {#if st.E.length + st.offen.length}<p class="klein">Nachschreiben: {namen([...st.E, ...st.offen])}{#if nachAn} · <a href="/nachschreiben">zur Nachschreibeliste ›</a>{/if}</p>{/if}
                   {#if st.leer.length}<p class="klein leise">Noch leer: {namen(st.leer)}</p>{/if}
                   {#if l.ewh}<p class="klein leise">Aus EWH übernommen ({l.ewh.titel}). {#if ewhAdresse}<a href={ewhAdresse} target="_blank" rel="noopener">Genaueres zur Note und Leistungsentwicklung in EWH ›</a>{:else if ewhAn}Für einen Link zu EWH die Adresse unter <a href="/ewh/{kurs.id}">Aus EWH übernehmen</a> eintragen.{/if}</p>{/if}
                   {#if l.gruppe === 'klausuren' && sp.anzahl}<p class="klein leise">Anteil unter der Grenze {prozent(sp.unter / sp.anzahl)}{sp.unter / sp.anzahl > 1 / 3 ? ' – mehr als ein Drittel, Genehmigung nötig' : ''}.{#if istAn(d.einstellungen, 'klausur')} <a href="/klausur/{kurs.id}?l={l.id}">Klausur auswerten und Vordruck drucken ›</a>{/if}</p>{/if}

@@ -5,7 +5,7 @@
   import { version, versionLang } from '$lib/version';
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
-  import { istAn, MODULE } from '$lib/module';
+  import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
@@ -36,6 +36,18 @@
     speichern();
     zeige(hinweis || 'Gespeichert', () => { d.einstellungen.module = vorher; speichern(); });
   }
+  // Schnellwahl (E180): ein Tipp setzt die ganze Auswahl, „Rückgängig“ holt die alte zurück
+  const profilJetzt = $derived(passendesProfil(d.einstellungen));
+  function profilSetzen(id: ProfilId) {
+    const p = PROFILE.find((x) => x.id === id)!;
+    const vorher = d.einstellungen.module;
+    d.einstellungen.module = auswahlProfil(id);
+    speichern();
+    zeige(`${p.name}: ${MODULE.filter((m) => !m.bald && istAn(d.einstellungen, m.id)).length} Module an. Daten bleiben erhalten`, () => { d.einstellungen.module = vorher; speichern(); });
+  }
+  // Klassenleitung erscheint nur, wenn WebUntis oder „Ich bin Klassenleitung“ eine Klasse nennt (E179)
+  const modulHinweise = $derived(istAn(d.einstellungen, 'klassenleitung') && !leitungKlassen(d.einstellungen).length
+    ? { klassenleitung: 'Erscheint, sobald WebUntis dich als Klassenleitung nennt oder du unter Mehr › WebUntis „Ich bin Klassenleitung“ einträgst.' } : {});
   function einrichtungNeu() {
     d.einstellungen.eingerichtet = false;
     speichern();
@@ -130,7 +142,16 @@
   <section class="karte anker" id="module">
     <h2>Module</h2>
     <p>Was du nicht brauchst, schaltest du aus. Es verschwindet aus Navigation und Reitern, deine Daten bleiben erhalten und kommen beim Einschalten zurück. Die Auswahl gilt auf all deinen Geräten.</p>
-    <ModulAuswahl module={d.einstellungen.module} aendern={moduleAendern} />
+    <div class="schnell" role="group" aria-label="Schnellwahl">
+      <span class="klein leise">Schnellwahl</span>
+      <div class="chips">
+        {#each PROFILE as p (p.id)}
+          <button class="chip" aria-pressed={profilJetzt === p.id} title={p.text} onclick={() => profilSetzen(p.id)}>{p.name}</button>
+        {/each}
+      </div>
+      <p class="klein leise">{profilJetzt ? PROFILE.find((p) => p.id === profilJetzt)?.text : 'Eigene Auswahl. Ein Tipp auf ein Profil setzt alle Schalter, danach kannst du einzeln nachschalten.'}</p>
+    </div>
+    <ModulAuswahl module={d.einstellungen.module} aendern={moduleAendern} hinweise={modulHinweise} />
     <div class="zeile wrap"><button class="knopf leise" onclick={einrichtungNeu}>Einrichtung noch einmal durchgehen</button></div>
     {#if istAn(d.einstellungen, 'planung')}
     <label class="feld grenze"><span>Erster Tag des 2. Halbjahres (für die Blockzählung)</span>
@@ -175,6 +196,9 @@
   .seite { padding: 24px 32px; max-width: 820px; display: flex; flex-direction: column; gap: 16px; }
   section p { line-height: 1.55; }
   .grenze { max-width: 320px; margin-top: 10px; }
+  .schnell { display: flex; flex-direction: column; gap: var(--leo-a2); margin: var(--leo-a3) 0 var(--leo-a4); }
+  .schnell .chips { display: flex; flex-wrap: wrap; gap: var(--leo-a2); }
+  .schnell p { margin: 0; }
   .zeile { flex-wrap: wrap; gap: 8px; }
   .wrap { margin: 10px 0; }
   .schalter { margin-top: 16px; }

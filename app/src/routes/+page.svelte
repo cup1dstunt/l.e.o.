@@ -226,7 +226,7 @@
           <!-- Ohne eigene Lerngruppe (E149, E150): eigene Klasse in anderem Fach (Verweis auf die Klasse) oder fremde Klasse (nur Info) -->
           {@const laeuftV = !s.ausfall && minuten(s.beginn) <= plan.min && plan.min < minuten(s.ende)}
           {@const eigene = s.eigeneKlassen?.[0]}
-          <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="stunde vertretung" class:jetzt={laeuftV} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall}
+          <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? (an('sitzplan') ? `/sitzplan/${eigene}` : `/kurs/${eigene}`) : undefined} class="stunde vertretung" class:jetzt={laeuftV} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall}
             title={eigene ? 'Deine Klasse, anderes Fach: öffnet den Sitzplan' : 'Klasse, die du sonst nicht hast'}>
             <span class="zahl klein">{s.beginn}{s.ausfall ? ' · Ausfall' : laeuftV ? ' · läuft' : vorbei ? ' · ✓' : ''} · {eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}</span>
             <b>{s.titel}</b>{#if s.raum}<span class="klein leise">Raum {s.raum}</span>{/if}

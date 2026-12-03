@@ -1,5 +1,5 @@
 // Prüft das Modulregister (docs/MODULE.md). Aufruf: npm test
-import { MODULE, MODUL_IDS, STARTWEGE, gewaehlt, istAn, umschalten, haengtAb, fehltFuer, modulFuerPfad, kursReiter, auswahlFuer } from '../src/lib/module.ts';
+import { MODULE, MODUL_IDS, STARTWEGE, gewaehlt, istAn, umschalten, haengtAb, fehltFuer, modulFuerPfad, kursReiter, auswahlFuer, PROFILE, auswahlProfil, passendesProfil } from '../src/lib/module.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -68,6 +68,20 @@ gleich('papier ohne import', istAn({ module: auswahlFuer('papier') }, 'import'),
 gleich('upz ohne sitzplan', istAn({ module: auswahlFuer('upz') }, 'sitzplan'), false);
 gleich('idoceo mit sitzplan', istAn({ module: auswahlFuer('idoceo') }, 'sitzplan'), true);
 gleich('idoceo mit Dateiablage und Auswertung', istAn({ module: auswahlFuer('idoceo') }, 'ablage') && istAn({ module: auswahlFuer('idoceo') }, 'statistik'), true);
+
+// Schnellwahl (E180)
+const frei = MODULE.filter((m) => !m.kern && !m.bald);
+gleich('profile eindeutig', new Set(PROFILE.map((p) => p.id)).size, PROFILE.length);
+gleich('nur notenbuch: alles frei aus', frei.every((m) => !istAn({ module: auswahlProfil('nur') }, m.id)), true);
+gleich('nur notenbuch: kern an', ['klassen', 'notenbuch', 'halbjahr'].every((id) => istAn({ module: auswahlProfil('nur') }, id as any)), true);
+gleich('alles an', frei.every((m) => istAn({ module: auswahlProfil('alles') }, m.id)), true);
+gleich('profil upz = startweg upz', auswahlProfil('upz'), auswahlFuer('upz'));
+gleich('passend nur', passendesProfil({ module: auswahlProfil('nur') }), 'nur');
+gleich('passend upz', passendesProfil({ module: auswahlProfil('upz') }), 'upz');
+gleich('passend alles', passendesProfil({ module: auswahlProfil('alles') }), 'alles');
+gleich('standard ist kein profil (EWH aus)', passendesProfil({}), undefined);
+gleich('nach Umschalten eigene Auswahl', passendesProfil({ module: umschalten({ module: auswahlProfil('nur') }, 'sitzplan', true) }), undefined);
+gleich('ruhendes Modul zählt als aus', passendesProfil({ module: { ...auswahlProfil('nur'), kalender: true } }), 'nur');
 
 console.log(`module: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

@@ -1,6 +1,6 @@
 # Module: Auswahl pro Lehrkraft
 
-> Stand 26.11.2026. Plan und Umsetzung im Prototyp (Entwurf, Pull Request „Modulauswahl“). Gilt als Vorschlag **V15**, bis Konstantin zustimmt.
+> Stand 03.12.2026 (Schnellwahl und Suche ergänzt, E180). Erste Fassung 26.11.2026. Plan und Umsetzung im Prototyp (Entwurf, Pull Request „Modulauswahl“). Gilt als Vorschlag **V15**, bis Konstantin zustimmt.
 > Grundlage: Projektregel Modulplanung, BACKLOG PF22, E114 (Planung und Kalender schon abschaltbar).
 
 ## 1 Ziel
@@ -70,6 +70,13 @@ Abhängigkeiten nur dort eintragen, wo das Modul ohne das andere **gar nicht ers
 - **Kurs-Reiter** (Noten, Stunde, Sitzplan, Mündlich, Gruppenarbeit, Anwesenheit, Planung, Auswertung) kommen aus dem Register, Reihenfolge wie dort.
 - **Seiten eines ausgeschalteten Moduls** (alter Link, Lesezeichen, Suche) zeigen statt der Seite eine ruhige Karte: „Sitzplan ist ausgeschaltet. Deine Daten dazu sind noch da.“ mit „Einschalten“ und „Alle Module“. Kein Fehler, keine leere Seite.
 - **Einzelne Kacheln und Knöpfe** fragen `istAn(…)` (z. B. Nachschreiben-Kachel auf Heute, Smileys in der Stunde).
+
+## 4a Schnellwahl und Suche (E180)
+
+- **Schnellwahl** über der Modulliste unter Mehr › Module: Nur Notenbuch · Wie bisher: Papier und Stift · iDoceo · UPZ · Eigene Excel-Tabelle · Alles an.
+  Ein Tipp setzt alle Schalter (Register: `PROFILE`, `auswahlProfil`), die Hinweisleiste bietet „Rückgängig“. Das Profil, das der wirksamen Auswahl genau entspricht, ist markiert (`passendesProfil`); ruhende Module zählen als aus.
+- **Suche (Strg+K)** listet je Klasse nur Reiter eingeschalteter Module und nur Seiten eingeschalteter Module. Wer einen Modulnamen tippt, findet das Modul mit „an“ oder „aus, hier einschalten“ und landet beim Schalter.
+- **Klassenleitung** erscheint nur für Klassenleitungen. Ist das Modul an, aber keine Klasse bekannt, steht in der Modulliste, wie man „Ich bin Klassenleitung“ einträgt.
 
 ## 5 Einrichtungsassistent beim ersten Start
 
