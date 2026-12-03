@@ -125,7 +125,7 @@ export interface Paket {
   ausfaelle: { key: string; datum: string; beginn: string }[];
   termine?: { key: string; datum: string; beginn: string; ende: string }[]; // alle eigenen Stunden im Schuljahr (Semesterplanung)
   // eigene Stunden je Tag rund um heute (E149), mit Klasse, Raum, Ausfall und Vertretung; fehlt = altes Paket
-  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; abgegeben?: boolean; vertretung?: boolean; klassen?: number[]; fachId?: number; klasse?: string }[];
+  tage?: { key: string; datum: string; beginn: string; ende: string; titel: string; raum?: string; ausfall?: boolean; abgegeben?: boolean; vertretung?: boolean; pruefung?: boolean; klassen?: number[]; fachId?: number; klasse?: string }[];
   tageVon?: string;
   tageBis?: string;
   ferien?: { name: string; von: string; bis: string }[]; // Ferien und Feiertage (getHolidays)
@@ -341,6 +341,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         key, datum: isoAusUntis(s.date), beginn: zeitAusUntis(s.startTime), ende: zeitAusUntis(s.endTime), titel: `${klasse} ${fach}`.trim(),
         klassen: klIds, fachId: su.id, klasse,
         ...(raum ? { raum } : {}), ...(frei ? { ausfall: true } : {}), ...(abgegeben ? { abgegeben: true } : {}),
+        ...(!frei && (istPruefung(s) || web.pruefungen.has(webSchluessel(s.date, s.startTime, klIds))) ? { pruefung: true } : {}),
         ...(!frei && istVertretung(s, sz.person.id) ? { vertretung: true } : {})
       });
     }
@@ -575,7 +576,7 @@ export function tageZuordnen(d: Pick<Daten, 'kurse'>, tage: NonNullable<Paket['t
   const aus: UntisTag[] = [];
   for (const t of tage) {
     const basis: UntisTag = { datum: t.datum, beginn: t.beginn, ende: t.ende, titel: t.titel,
-      ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.abgegeben ? { abgegeben: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) };
+      ...(t.raum ? { raum: t.raum } : {}), ...(t.ausfall ? { ausfall: true } : {}), ...(t.abgegeben ? { abgegeben: true } : {}), ...(t.pruefung ? { pruefung: true } : {}), ...(t.vertretung ? { vertretung: true } : {}) };
     const zusammen = (t.klassen?.length ?? 0) > 1 && t.klasse ? { zusammen: t.klasse } : {};
     const direkt = kid.get(t.key);
     if (direkt) { aus.push({ ...basis, kursId: direkt, ...zusammen }); continue; }
@@ -640,8 +641,9 @@ export function webZustandFuer(z: Map<string, WebZustand>, datum: number, beginn
 }
 
 /** Wochenansicht für die Wochen der angegebenen Tage holen. Fehler (z. B. keine Berechtigung) werden nur gezählt. */
-export async function wochenansichtHolen(sz: Pick<Sitzung, 'rest' | 'person'>, tage: string[]): Promise<{ zustaende: Map<string, WebZustand>; wochen: number; fehler: number }> {
+export async function wochenansichtHolen(sz: Pick<Sitzung, 'rest' | 'person'>, tage: string[]): Promise<{ zustaende: Map<string, WebZustand>; pruefungen: Set<string>; wochen: number; fehler: number }> {
   const zustaende = new Map<string, WebZustand>();
+  const pruefungen = new Set<string>();
   let wochen = 0, fehler = 0;
   for (const tag of tage) {
     try {
@@ -649,11 +651,32 @@ export async function wochenansichtHolen(sz: Pick<Sitzung, 'rest' | 'person'>, t
       const z = wochenZustaende(j, sz.person.id);
       if (!z.size && !(j?.data?.result?.data?.elementPeriods)) { fehler++; continue; }
       for (const [k, v] of z) zustaende.set(k, v);
+      for (const k of wochenPruefungen(j, sz.person.id)) pruefungen.add(k);
       wochen++;
     } catch { fehler++; }
   }
-  return { zustaende, wochen, fehler };
+  return { zustaende, pruefungen, wochen, fehler };
 }
+
+/** Schlüssel einer Stunde für den Abgleich mit der Wochenansicht: `Datum|Beginn|Klassen` (sortiert). */
+export const webSchluessel = (datum: number, beginn: number, klassen: number[]) => `${datum}|${beginn}|${[...new Set(klassen)].sort((a, b) => a - b).join(',')}`;
+
+/** Stunden, die die Wochenansicht als Prüfung zeigt (`cellState` EXAM, `is.exam`, `exam`), z. B. eine Klassenarbeit (4.12.2026). */
+export function wochenPruefungen(antwort: any, ichId: number): Set<string> {
+  const daten = antwort?.data?.result?.data ?? antwort?.result?.data ?? antwort;
+  const perioden: any[] = daten?.elementPeriods?.[ichId] ?? daten?.elementPeriods?.[String(ichId)] ?? [];
+  const aus = new Set<string>();
+  for (const p of Array.isArray(perioden) ? perioden : []) {
+    if (typeof p?.date !== 'number' || typeof p?.startTime !== 'number') continue;
+    if (String(p.cellState ?? '').toUpperCase() !== 'EXAM' && !p.is?.exam && !p.exam) continue;
+    const klassen = (Array.isArray(p.elements) ? p.elements : []).filter((e: any) => e?.type === 1 && typeof e.id === 'number').map((e: any) => e.id as number);
+    aus.add(webSchluessel(p.date, p.startTime, klassen));
+  }
+  return aus;
+}
+
+/** Prüfung laut Stundenplan-Abfrage: Stundenart `ex` oder Texte wie „Klassenarbeit“, „Klausur“, „Prüfung“. */
+export const istPruefung = (s: any) => s?.lstype === 'ex' || /klassenarbeit|klausur|pr[üu]fung/i.test([s?.lstext, s?.info, s?.substText].filter(Boolean).join(' '));
 
 /**
  * Unterrichtet eine andere Lehrkraft diese Stunde aus dem eigenen Stundenplan (Bug 1.12.2026)? Dann steht man selbst
@@ -692,7 +715,7 @@ export async function tagPruefen(sz: Pick<Sitzung, 'r' | 'rest' | 'person'>, dat
     const klIds = ((s.kl ?? []) as any[]).map((k) => k?.id).filter((x): x is number => typeof x === 'number');
     const wz = web.wochen ? webZustandFuer(web.zustaende, s.date, s.startTime, klIds) : undefined;
     const abgegeben = s.code !== 'cancelled' && (ohneMich(s, ich) || wz === 'vertreten');
-    const leo = s.code === 'cancelled' || wz === 'ausfall' ? 'Ausfall' : abgegeben ? 'frei (vertreten)' : istVertretung(s, ich) ? 'Vertretung' : 'Unterricht';
+    const leo = s.code === 'cancelled' || wz === 'ausfall' ? 'Ausfall' : abgegeben ? 'frei (vertreten)' : istVertretung(s, ich) ? 'Vertretung' : istPruefung(s) || web.pruefungen.has(webSchluessel(s.date, s.startTime, klIds)) ? 'Prüfung' : 'Unterricht';
     return {
       zeit: `${zeitAusUntis(s.startTime)}–${zeitAusUntis(s.endTime)}`,
       klasse: ((s.kl ?? []) as any[]).map((k) => k?.name).filter(Boolean).join(', '),

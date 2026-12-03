@@ -8,6 +8,7 @@
   import { goto } from '$app/navigation';
   import { eintraege as kalEintraege, amTag } from '$lib/kalender';
   import { bezugstag, wochenVersatz, tagesStand } from '$lib/wochenplan';
+  import { standHinweis } from '$lib/untisauto';
 
   // Stundenplan als Woche (Raster) oder als Tag (Liste), Entwurf A + B vom 19.11.2026.
   // Seit 28.11.2026 (E125): Kalender ist ein eigener Reiter; nach Schulschluss zeigt der Plan den nächsten Unterrichtstag.
@@ -97,6 +98,9 @@
 </Seitenkopf>
 
 <div class="seite">
+  {#if standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
+    <p class="hinweisbox klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
+  {/if}
 
   {#if start.versetzt && amBezug}
     <p class="hinweisbox klein">Heute ist kein Unterricht mehr. Du siehst den nächsten Unterrichtstag: <b>{startText}</b></p>
@@ -148,7 +152,7 @@
                       <b>{k.klasse}</b><span>{k.fach}</span>
                       <span class="klein leise">{s.beginn}–{s.ende}{(s.raum || k.raum) ? ` · ${s.raum || k.raum}` : ''}</span>
                       {#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
-                      {#if s.zustand === 'ausfall'}<span class="klein hinweis">{s.abgegeben ? 'frei, vertreten' : 'Ausfall'}</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
+                      {#if s.zustand === 'ausfall'}<span class="klein hinweis">{s.abgegeben ? 'frei, vertreten' : 'Ausfall'}</span>{:else if s.pruefung}<span class="klein hinweis">Prüfung</span>{:else if s.vertretung}<span class="klein hinweis">Vertretung</span>{/if}
                     </a>
                   {:else}
                     {@const eigene = s.eigeneKlassen?.[0]}

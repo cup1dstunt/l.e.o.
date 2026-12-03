@@ -22,6 +22,7 @@
   import { kurznameIn } from '$lib/hilfen';
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
   import { standHinweis } from '$lib/untisauto';
+  import { untisAuto } from '$lib/untisauto.svelte';
 
   const d = app.d!;
   // Erste Schritte (UI-Runde 01.12.): kleine Karte für neue Kolleginnen und Kollegen, hakt sich selbst ab und verschwindet.
@@ -216,7 +217,7 @@
     </section>
   {/if}
   {#if plan.heute.length && standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
-    <p class="standhinweis klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
+    <p class="standhinweis klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}{untisAuto.fehler ? ` Letzter Versuch: ${untisAuto.fehler}` : ''} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
   {/if}
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
@@ -234,7 +235,7 @@
         {:else}
           {@const k = kurs(s.kursId)}
           <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.abgegeben ? 'Eine andere Lehrkraft übernimmt die Stunde (laut WebUntis)' : s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
-            <span class="zahl klein">{s.beginn}{s.abgegeben ? ' · frei, vertreten' : s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}</span>
+            <span class="zahl klein">{s.beginn}{s.abgegeben ? ' · frei, vertreten' : s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}{s.pruefung && !s.ausfall ? ' · Prüfung' : ''}</span>
             <b>{k.klasse} {k.fach}</b>{#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
             {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
           </a>

@@ -215,3 +215,11 @@ Geprüft und unauffällig: Zeitzonen (Datum als `JJJJMMTT`, Uhrzeit als Zahl, ke
 Aus dem Code von SchoolUtils/WebUntis (npm `webuntis` 2.2.1) übernommen: dieselbe Anmeldung (`getUserData2017` mit Einmalcode) und `getTimetable` wie L.E.O.; zusätzlich `getTimetableForWeek` = `GET /WebUntis/api/public/timetable/weekly/data?elementType=2&elementId=<ich>&date=JJJJ-MM-TT&formatId=1` mit der Sitzung. Antwort: `data.result.data.elementPeriods[<ich>]`, je Stunde `cellState` (STANDARD, SUBSTITUTION, ROOMSUBSTITUTION, CANCEL, FREE …), `is.{standard,substitution,cancelled,free,event}` und `elements` mit Klassen (type 1) und Lehrkräften (type 2, `state` REGULAR/SUBSTITUTED/ABSENT, `orgId`).
 
 L.E.O. holt diese Ansicht beim Abgleich für 4 Wochen (letzte bis übernächste) und macht eine Stunde frei, wenn die Webansicht „entfällt“ oder „ohne mich“ sagt (`wochenZustaende`, `webZustandFuer`). Nie umgekehrt. Ungetestet gegen echtes WebUntis: Ob die Schule die Wochenansicht für das Lehrerkonto freigibt, zeigt der Verbindungstest (Kachel „Wochenansicht“).
+
+### 9b Befund 3.12.2026: Ausfall am 4.12. (E185)
+
+Tagesprüfung für den 4.12.: `getTimetable` und Wochenansicht melden den Block als regulären Unterricht, ohne Entfall-Kennzeichen. In der WebUntis-Webseite steht er als „Prüfung: Klassenarbeit“. Der Ausfall ist also in WebUntis nicht eingetragen; L.E.O. kann ihn nicht erkennen. L.E.O. zeigt solche Stunden jetzt als „Prüfung“.
+
+Die Sperre „Stundendetails“ in der Untis-App betrifft die Detailansicht der App. Stundenplan, Wochenansicht und Klassenbuch-Abfragen von L.E.O. liefern weiter Daten (Verbindungstest 1.12.).
+
+Automatischer Abgleich: beim Entsperren, beim Zurückkehren in den Tab und jede Minute geprüft, fällig alle 30 Minuten, nur solange L.E.O. offen ist und der Schlüssel auf dem Gerät gemerkt ist. Über http://IP (ohne HTTPS) ist L.E.O. ein eigener Browser-Ursprung: eigener, getrennter Stand ohne Geräteabgleich. Daher jetzt ein Hinweis auf jeder Seite.
