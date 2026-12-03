@@ -172,7 +172,7 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
 export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
-  | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie';
+  | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen';
 export interface MitVorlage {
   art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number;
   vorher?: number; // Meinungslinie: Nr. der Vorher-Frage
@@ -180,6 +180,49 @@ export interface MitVorlage {
   loesung?: number[]; // Zuordnen: Kategorie je Begriff (Reihenfolge der optionen)
   misch?: number[]; // Reihenfolge/Zuordnen: Handy-Reihenfolge, misch[j] = Index in optionen
   plaetze?: number; // Themenvergabe: Plätze je Thema
+  // Quiz-Wettkampf (Stufe 2, E181): Folie einer Runde aus der Sammlung
+  wk?: number; // Nummer der Folie in raum.wettkampf (ab 0)
+  sek?: number; // Zeit für die Antwort in Sekunden (0/fehlt = ohne Zeit)
+  // Leserennen (Stufe 3, E181)
+  lesetext?: string;
+  aufgaben?: LeseAufgabe[];
+  lesezeit?: number; // Minuten nur lesen, bevor die Aufgaben erscheinen
+  teams?: number[]; // Team je Platz in namen (ab 0), fehlt = einzeln
+}
+/** Aufgabe im Leserennen: Auswahl (A–D), Wort im Text finden (kleine Tippfehler zählen), wahr/falsch/nicht im Text. */
+export interface LeseAufgabe { art: 'auswahl' | 'wort' | 'wfn'; text: string; optionen?: string[]; richtig?: number; woerter?: string[] }
+/** Gespeicherte Runde in „Meine Sammlung“ unter Interaktiv (E181): Quiz-Wettkampf oder Leserennen. Nie Ergebnisse je Person. */
+export interface MitRunde {
+  id: string;
+  art: 'quiz' | 'lesen';
+  titel: string;
+  folien: MitVorlage[]; // Quiz: Quizfragen (auch wahr/falsch), Reihenfolge, Zuordnen
+  lesetext?: string; // Leserennen
+  aufgaben?: LeseAufgabe[]; // Leserennen
+  sek?: number; // Quiz: Sekunden je Frage, 0 = ohne Zeit
+  tempo?: boolean; // Quiz: schnellere Antworten bekommen mehr Punkte (Standard aus)
+  knapp?: boolean; // Quiz: Handy zeigt nur A–D, die Antworten stehen an der Tafel
+  lesezeit?: number; // Leserennen: Minuten nur lesen
+  team?: number; // Leserennen: Personen je Team, fehlt = einzeln
+  erstellt: string;
+  geaendert: string;
+  gelaufen?: { datum: string; klasse: string; anteil?: number }[]; // neueste zuerst, ohne Namen
+}
+/** Laufender Wettkampf oder Leserennen im Raum der Stunde. */
+export interface MitWettkampf {
+  rundeId: string;
+  art: 'quiz' | 'lesen';
+  titel: string;
+  folien: MitVorlage[]; // Kopie beim Start (Quiz)
+  pos: number; // aktuelle Folie, -1 = noch nicht begonnen
+  ab: number; // erste Fragennummer dieses Wettkampfs im Raum (frühere Fragen zählen nicht mit)
+  sek: number;
+  tempo: boolean;
+  knapp: boolean;
+  top: number; // so viele Plätze zeigt die Tafel
+  klasse: string; // für „lief am … in …“ in der Sammlung
+  datum: string;
+  ende?: boolean; // Endstand gezeigt
 }
 export interface MitRaum {
   id: string; // 16 Hex-Zeichen
@@ -192,6 +235,7 @@ export interface MitRaum {
   erstellt: string;
   beendet?: string;
   fragen: MitFrage[];
+  wettkampf?: MitWettkampf; // Quiz-Wettkampf oder Leserennen (E181)
 }
 export interface MitFrage extends MitVorlage {
   nr: number;
@@ -199,12 +243,15 @@ export interface MitFrage extends MitVorlage {
   ende?: string; // geschlossen, keine Antworten mehr
   aufgeloest?: boolean; // Quiz/Schätzen: richtige Antwort an der Tafel
   freigegeben?: boolean; // anonym: freie Texte an der Tafel zeigen; Galerie: Ergebnisse zeigen
+  sstart?: string; // Startzeit laut Server (für den Tempo-Bonus, die Antwortzeiten kommen auch vom Server)
   liste?: string[]; // Fragenbox: eingegangene Fragen in Reihenfolge des Eingangs (Nummer = Index, für Stimmen)
   antworten: MitAntwort[];
 }
 /** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
  *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
-export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string };
+export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string } | LeseWert;
+/** Leserennen: alle Antworten bisher (Zahl = Auswahl, Text = Wort, null = offen), Fassung v, Fehlversuche x je Aufgabe. */
+export interface LeseWert { a: (number | string | null)[]; v: number; x: number[] }
 export interface MitAntwort {
   wer: number; // Teilnehmer-Nummer im Raum (vom Server, ohne Bedeutung)
   platz: number; // Index in namen, -1 = anonym oder nach „Beenden“
@@ -559,6 +606,8 @@ export type KurznameArt = 'vorname' | 'nachname';
 export interface Einstellungen {
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
+  mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
+  mitTop?: number; // Plätze in der Rangliste an der Tafel (3, 5 oder 10), Standard 5
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;

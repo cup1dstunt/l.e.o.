@@ -84,6 +84,32 @@
   .mitte { text-align: center; margin-top: 18vh; }
   .haken { width: 88px; height: 88px; border-radius: 50%; background: var(--leo-akzent); color: var(--leo-auf-akzent); display: grid; place-items: center; font-size: 46px; margin: 0 auto 14px; }
   .warten { width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--leo-akzent-hell); border-top-color: var(--leo-akzent); margin: 0 auto 16px; animation: dreh 1.4s linear infinite; }
+  /* Quiz-Wettkampf und Leserennen (E181) */
+  .oben { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--leo-leise); margin: -4px 0 10px; }
+  .uhr { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--leo-akzent); font-size: 15px; }
+  .uhr.knapp { color: var(--leo-warnung); }
+  .tasten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tasten button { font: inherit; font-size: 40px; font-weight: 800; color: var(--leo-akzent); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 14px; min-height: 120px; cursor: pointer; }
+  .tasten button:disabled { opacity: .5; cursor: default; }
+  .gross { font-size: 44px; font-weight: 800; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .ok-farbe { color: var(--leo-akzent); } .nein-farbe { color: var(--leo-warnung); }
+  .kreuz { background: var(--leo-warnung); }
+  .leer-kreis { background: var(--leo-taste); color: var(--leo-leise); }
+  .reiter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--leo-taste); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .reiter button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: 9px; min-height: 42px; cursor: pointer; }
+  .reiter button[aria-pressed="true"] { background: var(--leo-karte); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .reiter button:disabled { opacity: .45; cursor: default; }
+  .lesetext { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px 18px; font-size: 17px; line-height: 1.6; }
+  .lesetext p { margin: 0 0 12px; } .lesetext p:last-child { margin: 0; }
+  .nummern { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .nummern button { font: inherit; font-weight: 700; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--leo-linie); background: var(--leo-karte); color: inherit; cursor: pointer; }
+  .nummern button.r { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .nummern button.f { border: 2px solid var(--leo-warnung); color: var(--leo-warnung); }
+  .nummern button[aria-current="true"] { outline: 3px solid var(--leo-akzent); outline-offset: 1px; }
+  .balken-k { height: 10px; border-radius: 999px; background: var(--leo-taste); overflow: hidden; margin: 0 0 14px; }
+  .balken-k i { display: block; height: 100%; background: var(--leo-akzent); transition: width .4s; }
+  .pause { background: var(--leo-warnung-hell); border-color: transparent; text-align: center; }
+  .pause .gross { color: var(--leo-warnung); font-size: 36px; }
   @keyframes dreh { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .warten { animation: none; } }
 </style>
@@ -207,7 +233,7 @@
   let fehlerZaehler = 0;
   async function lage() {
     let l;
-    try { l = await rufen('lage', { r: z.r, sitz: z.sitz }); fehlerZaehler = 0; }
+    try { l = await rufen('lage', { r: z.r, sitz: z.sitz, ...(z.lesen ? { hat: z.lesen.nr } : {}) }); fehlerZaehler = 0; }
     catch (e) {
       if (e.status === 404) { clearInterval(z.uhr); speicher.weg(z.r); return meldung('Runde beendet', 'Danke fürs Mitmachen! Du kannst dieses Fenster schließen.', 'hinweis'); }
       if (++fehlerZaehler === 3) zeigen($(`<section class="karte fehler klein">${esc(e.message)} Wir versuchen es weiter …</section>`));
@@ -217,13 +243,22 @@
     z.name = l.name;
     z.wer = l.wer;
     const f = l.frage;
-    // Fragenbox und Themen ändern sich auch ohne neue Frage (Stimmen, belegte Plätze)
-    const extra = f && f.art === 'fragen' ? JSON.stringify(f.liste || []) : f && f.art === 'themen' ? JSON.stringify(f.belegt || []) : '';
+    // Leserennen: Text und Aufgaben kommen nur beim ersten Mal, danach aus dem Gedächtnis dieser Seite
+    if (f && f.art === 'lesen') {
+      if (f.lesetext !== undefined) z.lesen = { nr: f.nr, lesetext: f.lesetext, aufgaben: f.aufgaben };
+      if (!z.lesen || z.lesen.nr !== f.nr) { z.lesen = null; z.key = ''; return; } // beim nächsten Mal mit Text
+      f.lesetext = z.lesen.lesetext; f.aufgaben = z.lesen.aufgaben;
+      return leseLage(f);
+    }
+    // Fragenbox und Themen ändern sich auch ohne neue Frage (Stimmen, belegte Plätze), Wettkampf mit dem Ergebnis
+    const extra = f && f.art === 'fragen' ? JSON.stringify(f.liste || []) : f && f.art === 'themen' ? JSON.stringify(f.belegt || []) : f && f.erg ? `erg${f.fertig ? 'fertig' : ''}` : '';
     const key = f ? `${f.nr}:${f.offen}:${l.beantwortet}:${extra}` : 'leer';
     if (key === z.key && !z.neuZeichnen) return; // nichts geändert: Eingabe nicht stören
     z.key = key; z.neuZeichnen = false;
     if (f && f.offen && f.art === 'fragen' && z.fb && z.fb.nr === f.nr) return z.fb.liste(f.liste || []); // nur die Liste, das Eingabefeld bleibt
+    if (f && !f.offen && f.erg) return wkErgebnis(f);
     if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    if (f.wk) { z.nr = f.nr; return l.beantwortet ? wkAngekommen(f) : wkFrage(f); }
     if (f.art === 'ampel') { z.nr = f.nr; return ampelZeigen(f); }
     if (f.art === 'fragen') { z.nr = f.nr; return fragenboxZeigen(f); }
     if (f.art === 'themen') { z.nr = f.nr; return themenZeigen(f); }
@@ -446,6 +481,186 @@
         fuss.before($(`<section class="karte fehler klein">${esc(e.message)}</section>`));
       }
     };
+  }
+
+  // ---------- Quiz-Wettkampf (E181): ein Tipp zählt, Punkte und Platz kommen nach dem Schließen vom Gerät der Lehrkraft ----------
+  const tausend = (n) => Number(n).toLocaleString('de-DE');
+  function wkKopf(f) {
+    const k = $(`<div class="oben"><span>Frage ${f.wk[0]} von ${f.wk[1]}</span><span class="uhr"></span></div>`);
+    if (f.sek) {
+      z.gesehen = z.gesehen || {};
+      const ab = (z.gesehen[f.nr] ??= Date.now());
+      const uhr = k.querySelector('.uhr');
+      const tick = () => {
+        if (!uhr.isConnected) return clearInterval(t);
+        const rest = Math.max(0, Math.ceil(f.sek - (Date.now() - ab) / 1000));
+        uhr.textContent = rest ? `noch ${rest} s` : 'Zeit ist um';
+        uhr.classList.toggle('knapp', rest <= 5);
+      };
+      const t = setInterval(tick, 250); tick();
+    }
+    return k;
+  }
+  function wkFrage(f) {
+    const info = $(`<p class="leise klein" style="margin:12px 0 0"></p>`);
+    const w = f.knapp ? $(`<div class="tasten" role="group" aria-label="Antwort"></div>`) : $(`<div class="wahl" role="group"></div>`);
+    f.optionen.forEach((t, i) => {
+      const b = f.knapp ? $(`<button type="button" aria-label="Antwort ${BU(i)}">${BU(i)}</button>`) : $(`<button type="button"><span class="bu">${BU(i)}</span><span>${esc(t)}</span></button>`);
+      b.onclick = async () => {
+        w.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        info.textContent = 'Wird gesendet …';
+        try { await senden(f, i); z.key = `${f.nr}:true:true:`; wkAngekommen(f, i); }
+        catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; w.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      };
+      w.append(b);
+    });
+    const titel = f.knapp ? $(`<h1>Schau zur Tafel und tippe deine Antwort.</h1>`) : $(`<h1>${esc(f.text)}</h1>`);
+    zeigen(wkKopf(f), titel, w, info);
+  }
+  function wkAngekommen(f, i) {
+    const box = $(`<div class="mitte"><div class="haken">✓</div><h1>${i === undefined ? 'Angekommen' : `Antwort ${BU(i)} ist angekommen`}</h1><p class="leise">Gleich kommt die Auflösung an der Tafel.</p></div>`);
+    zeigen(wkKopf(f), box);
+  }
+  function wkErgebnis(f) {
+    const mein = (f.erg || []).find((x) => x[0] === z.wer);
+    const von = (f.erg || []).length;
+    if (!mein) return warten('Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    const [, p, gesamt, platz] = mein;
+    const titel = f.fertig ? 'Endstand' : p > 0 ? 'Richtig!' : p === 0 ? 'Leider nicht' : 'Keine Antwort';
+    const zahl = f.fertig ? `Platz ${platz}` : p > 0 ? `+${tausend(p)}` : '0';
+    const farbe = f.fertig || p > 0 ? 'ok-farbe' : 'nein-farbe';
+    const unter = f.fertig ? `von ${von} · ${tausend(gesamt)} Punkte. Danke fürs Mitmachen!` : `Platz ${platz} von ${von} · ${tausend(gesamt)} Punkte`;
+    zeigen($(`<div class="mitte"><p class="leise klein">${f.fertig ? `${f.wk[1]} Fragen` : `Frage ${f.wk[0]} von ${f.wk[1]}`}</p><h1>${titel}</h1><p class="gross ${farbe}">${zahl}</p><p>${esc(unter)}</p><p class="leise klein">${f.fertig ? 'Keine Note.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.'}</p></div>`));
+  }
+
+  // ---------- Leserennen (E181): Text lesen, Aufgaben im eigenen Tempo. Geprüft wird auf dem Gerät der Lehrkraft (ein paar
+  // Sekunden), die Lösung kommt nie aufs Handy. Falsch kostet 20 Sekunden Pause statt Punkten, damit Raten sich nicht lohnt. ----------
+  const SPERRE_S = 20; // wie LESE_SPERRE_S in src/lib/wettkampf.ts
+  function absaetze(t) { return t.split(/\n\s*\n/).map((x) => `<p>${esc(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''); }
+  function leseLage(f) {
+    const n = f.aufgaben.length;
+    if (!z.lr || z.lr.nr !== f.nr) {
+      const alt = (() => { try { return JSON.parse(localStorage.getItem('leo-mit-lr-' + z.r) || 'null'); } catch { return null; } })();
+      z.lr = alt && alt.nr === f.nr && alt.a?.length === n ? { ...alt, pruefe: null } : { nr: f.nr, a: Array(n).fill(null), x: Array(n).fill(0), v: 0, i: 0, ansicht: 'text', ab: Date.now(), sperre: 0, pruefe: null };
+    }
+    const lr = z.lr;
+    const row = (f.fort || []).find((x) => x[0] === z.wer);
+    lr.s = row ? row[2] : '-'.repeat(n);
+    lr.platz = row ? row[4] : null;
+    lr.team = row ? row[3] : -1;
+    lr.dabei = (f.fort || []).length;
+    // Urteil zur letzten Antwort da?
+    if (lr.pruefe && row && row[1] >= lr.pruefe.v) {
+      const i = lr.pruefe.i;
+      lr.pruefe = null;
+      if (lr.s[i] === 'f') { lr.x[i]++; lr.a[i] = null; lr.sperre = Date.now() + SPERRE_S * 1000; lr.meldung = 'falsch'; }
+      else if (lr.s[i] === 'r') { lr.meldung = 'richtig'; const weiter = [...lr.s].findIndex((c, j) => c !== 'r' && j > i); lr.naechste = weiter >= 0 ? weiter : [...lr.s].findIndex((c) => c !== 'r'); }
+      merkeLr();
+    }
+    // Platz nur, wenn er auch zu sehen ist (fertig oder beendet), sonst würde jede fremde Antwort das Eingabefeld stören
+    const zeigtPlatz = !f.offen || (n && !lr.s.includes('-') && !lr.s.includes('f'));
+    // Während eine Antwort geprüft wird, öfter nachfragen (das Urteil kommt vom Gerät der Lehrkraft)
+    if (lr.pruefe && !z.schnell) { z.schnell = true; setTimeout(() => { z.schnell = false; lage(); }, 900); }
+    const key = `lesen:${f.nr}:${f.offen}:${lr.s}:${zeigtPlatz ? lr.platz : ''}:${!!lr.pruefe}`;
+    if (key === z.key && !z.neuZeichnen) return;
+    z.key = key; z.neuZeichnen = false;
+    leseZeigen(f);
+  }
+  function merkeLr() { try { const { pruefe, ...rest } = z.lr; localStorage.setItem('leo-mit-lr-' + z.r, JSON.stringify(rest)); } catch {} }
+  function leseZeigen(f) {
+    const lr = z.lr, n = f.aufgaben.length;
+    const richtig = [...lr.s].filter((c) => c === 'r').length;
+    const teamText = lr.team >= 0 ? ` · Team ${lr.team + 1}` : '';
+    if (!f.offen) {
+      return zeigen($(`<div class="mitte"><p class="leise klein">${esc(f.text)}${teamText}</p><h1>Leserennen beendet</h1><p class="gross ok-farbe">${richtig} von ${n}</p><p>${lr.platz ? `Platz ${lr.platz} von ${lr.dabei}` : ''}</p><p class="leise klein">Keine Note. Danke fürs Mitmachen!</p></div>`));
+    }
+    const restLesen = f.lesezeit ? Math.max(0, lr.ab + f.lesezeit * 60000 - Date.now()) : 0;
+    const kopfZeile = $(`<div class="oben"><span>${esc(f.text)}${teamText}</span><span class="uhr">${richtig}/${n}</span></div>`);
+    const balken = $(`<div class="balken-k"><i style="width:${n ? (100 * richtig) / n : 0}%"></i></div>`);
+    const reiter = $(`<div class="reiter" role="tablist"><button type="button" aria-pressed="${lr.ansicht === 'text'}">Text</button><button type="button" aria-pressed="${lr.ansicht !== 'text'}" ${restLesen ? 'disabled' : ''}>Aufgaben</button></div>`);
+    const [rText, rAuf] = reiter.querySelectorAll('button');
+    rText.onclick = () => { lr.ansicht = 'text'; leseZeigen(f); };
+    rAuf.onclick = () => { lr.ansicht = 'aufgaben'; leseZeigen(f); };
+    if (lr.ansicht === 'text' || restLesen) {
+      const teile = [kopfZeile, balken, reiter];
+      if (restLesen) {
+        const hinweis = $(`<section class="karte hinweis klein" style="margin-top:0">Erst lesen: Die Aufgaben kommen in <b class="uhr"></b>.</section>`);
+        const uhr = hinweis.querySelector('b');
+        const tick = () => {
+          if (!uhr.isConnected) return clearInterval(t);
+          const r = Math.max(0, lr.ab + f.lesezeit * 60000 - Date.now());
+          uhr.textContent = `${Math.floor(r / 60000)}:${String(Math.ceil((r % 60000) / 1000) % 60).padStart(2, '0')}`;
+          if (!r) { clearInterval(t); lr.ansicht = 'aufgaben'; leseZeigen(f); }
+        };
+        const t = setInterval(tick, 500); tick();
+        teile.push(hinweis);
+      }
+      teile.push($(`<article class="lesetext" lang="en">${absaetze(f.lesetext)}</article>`));
+      if (!restLesen) { const los = $(`<button class="los" type="button" style="margin-top:14px">Zu den Aufgaben</button>`); los.onclick = rAuf.onclick; teile.push(los); }
+      return zeigen(...teile);
+    }
+    if (richtig === n && n) {
+      const box = $(`<div class="mitte" style="margin-top:8vh"><div class="haken">✓</div><h1>Geschafft!</h1><p class="gross ok-farbe">${lr.platz ? `Platz ${lr.platz}` : ''}</p><p class="leise">Alle ${n} Aufgaben richtig. Schau zur Tafel.</p></div>`);
+      return zeigen(kopfZeile, balken, box);
+    }
+    if (lr.naechste !== undefined) { lr.i = lr.naechste; lr.naechste = undefined; }
+    if (lr.s[lr.i] === 'r' && !lr.pruefe) { const j = [...lr.s].findIndex((c) => c !== 'r'); if (j >= 0) lr.i = j; }
+    const i = lr.i, a = f.aufgaben[i];
+    const nummern = $(`<div class="nummern" role="group" aria-label="Aufgaben"></div>`);
+    f.aufgaben.forEach((_, j) => {
+      const b = $(`<button type="button" class="${lr.s[j] === 'r' ? 'r' : lr.s[j] === 'f' ? 'f' : ''}" aria-current="${j === i}" aria-label="Aufgabe ${j + 1}">${j + 1}</button>`);
+      b.onclick = () => { lr.i = j; lr.meldung = null; leseZeigen(f); };
+      nummern.append(b);
+    });
+    const teile = [kopfZeile, balken, reiter, nummern];
+    const gesperrt = lr.sperre > Date.now();
+    if (gesperrt) {
+      const p = $(`<section class="karte pause"><p style="margin:0">Leider falsch.</p><p class="gross">0:${SPERRE_S}</p><p class="klein" style="margin:0">Pause. Lies im Text nach, dann geht es weiter.</p></section>`);
+      const g = p.querySelector('.gross');
+      const tick = () => {
+        if (!g.isConnected) return clearInterval(t);
+        const r = Math.max(0, Math.ceil((lr.sperre - Date.now()) / 1000));
+        g.textContent = `0:${String(r).padStart(2, '0')}`;
+        if (!r) { clearInterval(t); lr.meldung = null; leseZeigen(f); }
+      };
+      const t = setInterval(tick, 250); tick();
+      teile.push(p);
+    } else if (lr.meldung === 'richtig') teile.push($(`<p class="ok-farbe" style="margin:0 0 8px;font-weight:700">Richtig! Weiter mit Aufgabe ${i + 1}.</p>`));
+    teile.push($(`<h1 lang="en">${esc(a.t)}</h1>`));
+    const fertig = lr.s[i] === 'r';
+    const schicken = async (wert, knoepfe) => {
+      knoepfe.forEach((x) => { x.disabled = true; });
+      lr.a[i] = wert; lr.v++; lr.pruefe = { i, v: lr.v }; lr.meldung = null; merkeLr();
+      try { await senden(f, { a: lr.a, v: lr.v, x: lr.x }); z.key = ''; leseZeigen(f); setTimeout(lage, 900); }
+      catch (e) { lr.pruefe = null; if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } knoepfe.forEach((x) => { x.disabled = false; }); info.textContent = e.message; }
+    };
+    const info = $(`<p class="leise klein" style="margin:12px 0 0"></p>`);
+    if (lr.pruefe) info.textContent = 'Wird geprüft …';
+    else if (fertig) info.textContent = 'Richtig gelöst.';
+    if (a.a === 'wort') {
+      const feld = $(`<input class="feld" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Wort aus dem Text" />`);
+      feld.value = typeof lr.a[i] === 'string' ? lr.a[i] : '';
+      const los = $(`<button class="los" type="submit">Prüfen</button>`);
+      const sperren = !!lr.pruefe || gesperrt || fertig;
+      feld.disabled = sperren; los.disabled = sperren || !feld.value.trim();
+      feld.oninput = () => { los.disabled = !feld.value.trim(); };
+      const form = $(`<form></form>`); form.append(feld, los);
+      form.onsubmit = (e) => { e.preventDefault(); if (!los.disabled) schicken(feld.value.trim().slice(0, 40), [feld, los]); };
+      teile.push(form);
+    } else {
+      const w = $(`<div class="wahl" role="group" lang="en"></div>`);
+      const knoepfe = [];
+      (a.o || []).forEach((t, j) => {
+        const label = a.a === 'wfn' ? ['true', 'false', 'not given'][j] + ` <span class="leise klein">(${esc(t)})</span>` : esc(t);
+        const b = $(`<button type="button" aria-pressed="${lr.a[i] === j}">${a.a === 'auswahl' ? `<span class="bu">${BU(j)}</span>` : ''}<span>${label}</span></button>`);
+        b.disabled = !!lr.pruefe || gesperrt || fertig;
+        b.onclick = () => schicken(j, knoepfe);
+        knoepfe.push(b); w.append(b);
+      });
+      teile.push(w);
+    }
+    teile.push(info);
+    zeigen(...teile);
   }
 
   // ---------- Start ----------

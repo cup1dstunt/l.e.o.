@@ -3,6 +3,8 @@
   import { mitLauf, mitBeobachten, letzteFrage, offeneFrage } from '$lib/mitlauf.svelte';
   import { mitLink, mitAdresse, codeZeigen, artName } from '$lib/mitmachen';
   import MitErgebnis from './MitErgebnis.svelte';
+  import Wettkampf from './Wettkampf.svelte';
+  import { wkAktiv } from '$lib/wettkampf';
   import QrCode from './QrCode.svelte';
   import type { MitRaum } from '$lib/typen';
 
@@ -10,11 +12,15 @@
   $effect(() => mitBeobachten(() => raum));
   const f = $derived(letzteFrage(raum));
   const offen = $derived(!!offeneFrage(raum));
+  const wk = $derived(wkAktiv(raum)); // Quiz-Wettkampf oder Leserennen (E181)
+  const klein = $derived(wk && !(raum.wettkampf?.art === 'quiz' && raum.wettkampf.pos === -1)); // QR nur klein, wenn das Spiel läuft
 </script>
 
-<main class="mit">
+<main class="mit" class:klein>
   <section class="links">
-    {#if f}
+    {#if wk}
+      <Wettkampf {raum} tafel />
+    {:else if f}
       <p class="art">{artName(f.art)}{offen ? '' : f.aufgeloest ? ' · Auflösung' : ' · geschlossen'}</p>
       <h1>{f.text}</h1>
       <MitErgebnis {raum} frage={f} tafel />
@@ -45,6 +51,10 @@
   .adr { margin: 8px 0 0; font-size: 20px; }
   .code { margin: 0; font-size: 54px; font-weight: 800; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
   .hinweis { margin: 4px 0 0; color: var(--leo-leise); font-size: 16px; }
+  .klein .rechts { width: 180px; }
+  .klein .qr :global(svg) { width: 150px; }
+  .klein .code { font-size: 30px; }
+  .klein .adr, .klein .hinweis { font-size: 14px; }
   @media (max-width: 900px) {
     .mit { flex-direction: column; }
     .rechts { width: auto; flex-direction: row; flex-wrap: wrap; }

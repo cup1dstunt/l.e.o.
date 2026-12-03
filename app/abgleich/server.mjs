@@ -473,9 +473,9 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 1500; // je Raum über alle Fragen
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie']);
+const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
-const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12 };
+const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 const raeume = new Map(); // id → Raum
 const mitCodes = new Map(); // sechsstelliger Code → id
 const codeVersuche = new Map(); // Absender → { n, bis }
@@ -511,9 +511,24 @@ function mitFrageOk(f) {
   // Fragenbox: sichtbare Fragen mit Stimmen; Themen: Teilnehmer-Nummern je Thema (keine Namen)
   if (f.liste !== undefined && (!Array.isArray(f.liste) || f.liste.length > 40 || !f.liste.every((x) => x && Number.isInteger(x.i) && x.i >= 0 && x.i < 500 && istText(x.t, 200) && Number.isInteger(x.n) && x.n >= 0))) return false;
   if (f.belegt !== undefined && (!Array.isArray(f.belegt) || f.belegt.length > 20 || !f.belegt.every((x) => Array.isArray(x) && x.length <= 5 && x.every(Number.isInteger)))) return false;
+  // Quiz-Wettkampf (E181): Folie x von n, Sekunden, nur A–D, Ergebnis je Teilnehmer-Nummer [wer, Punkte, gesamt, Platz]
+  const ganz = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+  if (f.wk !== undefined && !(Array.isArray(f.wk) && f.wk.length === 2 && ganz(f.wk[0], 1, 40) && ganz(f.wk[1], 1, 40))) return false;
+  if (f.sek !== undefined && !ganz(f.sek, 1, 300)) return false;
+  if (f.knapp !== undefined && f.knapp !== true) return false;
+  if (f.fertig !== undefined && f.fertig !== true) return false;
+  if (f.erg !== undefined && (!Array.isArray(f.erg) || f.erg.length > 120 || !f.erg.every((x) => Array.isArray(x) && x.length === 4 && x.every((y) => ganz(y, -1, 1e6))))) return false;
+  // Leserennen (E181): Text, Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer [wer, Fassung, r/f/-, Team, Platz]
+  if (f.art === 'lesen') {
+    if (!istText(f.lesetext, 12000) || !Array.isArray(f.aufgaben) || !f.aufgaben.length || f.aufgaben.length > 30) return false;
+    if (!f.aufgaben.every((x) => x && istText(x.t, 300) && ['auswahl', 'wort', 'wfn'].includes(x.a) && (x.o === undefined || (Array.isArray(x.o) && x.o.length >= 2 && x.o.length <= 6 && x.o.every((o) => istText(o, 120)))))) return false;
+    if (f.lesezeit !== undefined && !ganz(f.lesezeit, 1, 30)) return false;
+    if (f.teamzahl !== undefined && !ganz(f.teamzahl, 1, 30)) return false;
+    if (!Array.isArray(f.fort) || f.fort.length > 120 || !f.fort.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], 0, 1e6) && typeof x[2] === 'string' && /^[rf-]{0,30}$/.test(x[2]) && ganz(x[3], -1, 30) && ganz(x[4], 1, 200))) return false;
+  } else if (f.lesetext !== undefined || f.aufgaben !== undefined || f.fort !== undefined) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt'];
+const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);
@@ -559,9 +574,11 @@ Object.assign(wege, {
     const { r } = await mitVomKonto(req, b.id);
     if (!r) throw new Fehler(404, 'Runde nicht gefunden (beendet oder Server neu gestartet)');
     if (!mitFrageOk(b.frage)) throw new Fehler(400, 'Frage unvollständig');
+    // Startzeit einer neuen Frage merken: Antwortzeiten und Start kommen so von derselben Uhr (Tempo-Bonus, E181)
+    if (b.frage && (!r.frage || r.frage.nr !== b.frage.nr)) r.start = new Date().toISOString();
     r.frage = b.frage;
     r.zuletzt = Date.now();
-    return { ok: true };
+    return { ok: true, start: r.start };
   },
   // Lehrkraft holt neue Antworten ab Nummer `ab` und sieht, welche Namen vergeben sind
   'POST /abgleich/mit/stand': async (req, b) => {
@@ -623,12 +640,15 @@ Object.assign(wege, {
     const platz = x.platz;
     const f = r.frage;
     const beantwortet = !!f && r.antworten.some((a) => a.nr === f.nr && a.sitz === b.sitz);
-    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: oeffentlicheFrage(f), beantwortet };
+    // Leserennen: Text und Aufgaben nur einmal schicken (das Handy merkt sie sich), danach nur den Stand
+    const o = oeffentlicheFrage(f);
+    if (o && b.hat === f.nr) { delete o.lesetext; delete o.aufgaben; }
+    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o, beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
   'POST /abgleich/mit/antwort': async (_req, b) => {
     const r = mitRaum(b.r);
-    if (!geheimOk(b.antwort) || b.antwort.geheim.length > 4000) throw new Fehler(400, 'Antwort unvollständig');
+    if (!geheimOk(b.antwort) || b.antwort.geheim.length > 6000) throw new Fehler(400, 'Antwort unvollständig');
     const x = typeof b.sitz === 'string' ? r.sitze.get(b.sitz) : undefined;
     if (!x) throw new Fehler(409, 'Bitte wähle deinen Namen noch einmal.');
     if (!r.frage || r.frage.nr !== b.nr || !r.frage.offen) throw new Fehler(410, 'Diese Frage ist schon geschlossen.');

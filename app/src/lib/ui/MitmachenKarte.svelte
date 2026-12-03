@@ -5,10 +5,12 @@
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
-  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage } from '$lib/mitlauf.svelte';
+  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage, rundeStarten } from '$lib/mitlauf.svelte';
+  import { wkAktiv, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
+  import Wettkampf from './Wettkampf.svelte';
   import QrCode from './QrCode.svelte';
-  import type { Kurs, Lernstoff, MitArt, MitVorlage, Schueler } from '$lib/typen';
+  import type { Kurs, Lernstoff, MitArt, MitRunde, MitVorlage, Schueler } from '$lib/typen';
 
   let { kurs, lernstoff, anwesend, anTafel }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void } = $props();
   const d = app.d!;
@@ -17,6 +19,10 @@
   const laeuft = $derived(!!raum && !raum.beendet);
   const offen = $derived(offeneFrage(raum));
   const zuletzt = $derived(letzteFrage(raum));
+  // Quiz-Wettkampf und Leserennen aus der Sammlung (E181)
+  const wk = $derived(laeuft && wkAktiv(raum));
+  const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
+  let gewaehlt = $state<MitRunde | null>(null);
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
   const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
 
@@ -75,6 +81,19 @@
     eingabe = true;
   }
   function leeren() { text = ''; optionenText = ''; richtig = undefined; schaetzZiel = ''; }
+  function rundeLos() {
+    return mitFehler(async () => {
+      const r = gewaehlt!;
+      const fehlt = rundeFehlt(r);
+      if (fehlt) throw new Error(fehlt);
+      const anon = laeuft ? raum!.anonym : anonym;
+      if (!anon && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
+      await rundeStarten(kurs, lernstoff, basis, namen, anon, r, d.einstellungen.mitTop ?? 5);
+      gewaehlt = null;
+      eingabe = false;
+      anTafel();
+    });
+  }
   function starten() {
     return mitFehler(async () => {
       const v = vorlage();
@@ -147,7 +166,12 @@
     {#if laeuft}<span class="klein leise">Code <b>{codeZeigen(raum!.code)}</b> · {mitLauf.dabei} dabei</span>{/if}
   </div>
 
-  {#if laeuft && zuletzt}
+  {#if wk}
+    <div class="frage"><Wettkampf raum={raum!} />
+      <div class="zeile wrap"><button class="pille" onclick={anTafel}>An die Tafel</button>
+        {#if raum!.wettkampf?.ende && !eingabe}<button class="pille" onclick={() => (eingabe = true)}>Neue Frage</button>{/if}</div>
+    </div>
+  {:else if laeuft && zuletzt}
     <div class="frage">
       <p class="klein leise">{artName(zuletzt.art)} · {offen ? 'läuft' : zuletzt.aufgeloest ? 'aufgelöst' : 'geschlossen'} · {zuletzt.antworten.length} Antwort{zuletzt.antworten.length === 1 ? '' : 'en'}</p>
       <p class="ftext">{zuletzt.text}</p>
@@ -168,7 +192,33 @@
     <p class="klein leise">Eine Frage, alle antworten am eigenen Handy. Keine Note. In zehn Sekunden gestartet.</p>
   {/if}
 
-  {#if eingabe || !laeuft}
+  {#if (eingabe || !laeuft) && gewaehlt}
+    <div class="eingabe-block gewaehlt">
+      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : 'Leserennen'} aus der Sammlung</p>
+      <p class="ftext">{gewaehlt.titel}</p>
+      <p class="klein">{rundeKurz(gewaehlt)}</p>
+      {#if !laeuft}
+        <div class="zeile klein wrap">
+          <span class="raum">Anmelden</span>
+          <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
+          <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
+        </div>
+      {/if}
+      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
+      {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr">Mehr › Abgleich</a></p>{/if}
+      <div class="zeile wrap">
+        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
+        <button class="link klein" onclick={() => (gewaehlt = null)}>Zurück</button>
+      </div>
+    </div>
+  {:else if eingabe || !laeuft}
+    {#if runden.length}
+      <div class="sammlung">
+        <span class="gname">Sammlung</span>
+        <div class="chips">{#each runden.slice(0, 6) as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>{r.titel.slice(0, 40)}</button>{/each}
+          {#if runden.length > 6}<a class="klein mehr" href="/interaktiv#sammlung">alle {runden.length}</a>{/if}</div>
+      </div>
+    {/if}
     <div class="eingabe-block">
       <div class="arten" role="group" aria-label="Art der Frage">
         {#each gruppen as g (g.gruppe)}
@@ -279,6 +329,14 @@
   @media (max-width: 520px) { .gruppe { grid-template-columns: 1fr; gap: 0; } .gname { margin-top: 6px; } }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
+  .gewaehlt p { margin: 0; }
+  .sammlung { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin: 4px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--leo-linie-fein); }
+  .sammlung .chips { margin: 3px 0; }
+  .chip.runde { min-height: 40px; gap: 6px; }
+  .rt { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .rt.lesen { background: var(--leo-stern-hell); color: var(--leo-stern); }
+  .mehr { color: var(--leo-akzent); font-weight: 600; }
+  @media (max-width: 520px) { .sammlung { grid-template-columns: 1fr; gap: 0; } }
   textarea.eingabe { width: 100%; resize: vertical; font: inherit; }
   .kurz { width: 110px; }
   .wrap { flex-wrap: wrap; gap: 8px; align-items: center; }

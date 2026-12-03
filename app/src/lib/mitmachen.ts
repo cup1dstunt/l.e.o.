@@ -5,6 +5,7 @@
 // Antworten werden im Browser verschlüsselt (wie Exit-Ticket, E167), nur das Gerät der Lehrkraft kann sie lesen.
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
+import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern } from './wettkampf.ts';
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
 export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
@@ -33,7 +34,7 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 ];
 /** Ohne eigene Auswahl bietet die Live-Stunde diese an, der Rest steht unter „Weitere“ (übersichtlich bleiben, E178). */
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
-export const artName = (a: MitArt) => MIT_ARTEN.find((x) => x.art === a)?.name ?? a;
+export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : MIT_ARTEN.find((x) => x.art === a)?.name ?? a);
 /** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: MIT_STANDARD. */
 export function artenAn(gewaehlt: MitArt[] | undefined) {
   const w = gewaehlt ?? MIT_STANDARD;
@@ -146,11 +147,28 @@ export function nachherVorlage(f: MitFrage): MitVorlage | null {
 
 /** Was der Server und die Handys von einer Frage sehen: nie die richtige Antwort, Reihenfolge und Zuordnen gemischt.
  *  Fragenbox: die sichtbaren Fragen mit Stimmen (ohne Namen). Themenvergabe: wer (Teilnehmer-Nummer, kein Name) welchen Platz hat. */
-export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'>) {
+export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>>) {
   const opt = f.misch && f.optionen ? f.misch.map((i) => f.optionen![i]) : f.optionen;
   const o: Record<string, unknown> = { nr: f.nr, art: f.art, text: f.text, ...(opt ? { optionen: opt } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
   if (f.kategorien) o.kategorien = f.kategorien;
   if (f.plaetze) o.plaetze = f.plaetze;
+  // Quiz-Wettkampf (E181): Folie x von n, Zeit, nur A–D am Handy; nach dem Schließen Punkte und Platz je Teilnehmer-Nummer
+  const wk = raum?.wettkampf;
+  if (f.wk !== undefined && wk) {
+    o.wk = [f.wk + 1, wk.folien.length];
+    if (f.sek) o.sek = f.sek;
+    if (wk.knapp) o.knapp = true;
+    if (f.ende && raum?.fragen) o.erg = ergebnisFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f);
+    if (f.ende && wk.ende && f.wk === wk.folien.length - 1) o.fertig = true;
+  }
+  // Leserennen (E181): Text und Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer (geprüft auf dem Gerät der Lehrkraft)
+  if (f.art === 'lesen') {
+    o.lesetext = f.lesetext ?? '';
+    o.aufgaben = aufgabenOeffentlich(f.aufgaben ?? []);
+    if (f.lesezeit) o.lesezeit = f.lesezeit;
+    o.fort = fortschrittFuerHandy({ namen: raum?.namen ?? [] }, f);
+    if (f.teams?.length) o.teamzahl = Math.max(...f.teams) + 1;
+  }
   if (f.art === 'fragen' && raum) {
     const e = auswerten(raum, f);
     if (e.art === 'fragenbox') o.liste = e.eintraege.slice(0, 40).map((x) => ({ i: x.i, t: x.text, n: x.stimmen }));
@@ -180,7 +198,7 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien'>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben'>, roh: unknown): MitWert | null {
   switch (f.art) {
     case 'themen': case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
       const n = optionen(f).length;
@@ -222,6 +240,7 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       const g = typeof r!.g === 'string' ? r!.g.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
       return { ...(g ? { g } : {}), t };
     }
+    case 'lesen': return leseWertSaeubern(f.aufgaben?.length ?? 0, roh);
     case 'linie': {
       const z = typeof roh === 'number' ? Math.round(roh) : NaN;
       return z >= 0 && z <= 100 ? z : null;
@@ -278,9 +297,10 @@ export interface Balken { text: string; zahl: number; anteil: number; richtig?: 
 export interface Wort { wort: string; zahl: number; groesse: number; wer: number[] }
 
 /** Auswertung für Tafel und Karte. Nur sichtbare Antworten zählen an der Tafel (`nurSichtbar`). */
-export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen'>>, f: MitFrage, nurSichtbar = true) {
+export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'lesen') return { art: 'lesen' as const, anzahl, ...leseStand({ namen: raum.namen ?? [] }, f) };
   if (f.art === 'linie') {
     const werte = (x: MitFrage) => x.antworten.map((a) => a.wert).filter((w): w is number => typeof w === 'number');
     const schnitt = (w: number[]) => (w.length ? w.reduce((s, x) => s + x, 0) / w.length : undefined);
@@ -390,9 +410,13 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
 }
 
 /** Eine Zeile für „Heute schon gefragt“ und den Verlauf. */
-export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen'>>, f: MitFrage): string {
+export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage): string {
   const e = auswerten(raum, f, false);
   const n = `${e.anzahl} Antwort${e.anzahl === 1 ? '' : 'en'}`;
+  if (e.art === 'lesen') {
+    const alle = e.aufgaben.length * e.personen.length;
+    return `${e.personen.length} dabei · ${e.fertig} fertig${alle ? ` · ${Math.round((100 * e.personen.reduce((s, p) => s + p.richtig, 0)) / alle)} % gelöst` : ''}`;
+  }
   if (e.art === 'linie') {
     if (e.mitte === undefined) return n;
     const v = e.vMitte !== undefined ? ` (vorher ${Math.round(e.vMitte)} %)` : '';

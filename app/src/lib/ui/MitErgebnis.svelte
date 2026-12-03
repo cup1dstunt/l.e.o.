@@ -200,6 +200,8 @@
       </details>
     {/if}
   {:else}<p class="leer">Noch keine Zahlen.</p>{/if}
+{:else if e.art === 'lesen'}
+  <p class="mitte">{e.fertig} von {e.personen.length} fertig</p>
 {:else}
   {#if tafel}
     <div class="karten">
