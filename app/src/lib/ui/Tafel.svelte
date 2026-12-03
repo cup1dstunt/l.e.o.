@@ -1,6 +1,7 @@
 <script lang="ts">
   // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, PDF (E171), Timer,
-  // Namenziehen als Rad, Gruppen und Klausur-Uhr (E139). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
+  // Namenziehen als Rad, Gruppen, Klausur-Uhr und Erinnerung (E139, E182). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
+  // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E182 Konstantins Leo’clock (Repo leo-tafeluhr).
   // Beenden führt auf eine Auswahl ohne Daten (E176, ersetzt E171 „immer Heute“): Der Bildschirm wird gespiegelt,
   // Notenbuch oder Mündlich dürfen danach nicht ungefragt erscheinen.
   import { onMount, untrack } from 'svelte';
@@ -16,6 +17,10 @@
   import MitTafel from './MitTafel.svelte';
   import PdfTafel from './PdfTafel.svelte';
   import TafelEnde from './TafelEnde.svelte';
+  import TafelKlausur from './TafelKlausur.svelte';
+  import TafelErinnerung from './TafelErinnerung.svelte';
+  import ErinnerungAlarm from './ErinnerungAlarm.svelte';
+  import { TIMER_VORGABEN as VORGABEN, TIMER_PLUS, timerPlus, balkenProzent, knapp, mmss, stoppText, dreiklang, tonVorbereiten } from '$lib/tafeluhr';
 
   // Zufall und Gruppen nur, wenn das Modul „Zufall und Gruppen“ an ist (dann kommen ziehen/neuBilden mit).
   // `phase`: Die Tafel wurde aus der Ablaufleiste geöffnet, Timer läuft mit dem Rest dieser Phase (E164).
@@ -37,7 +42,7 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs?.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'methode' | 'exit' | 'mitmachen'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
+  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'erinnerung' | 'methode' | 'exit' | 'mitmachen'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
   // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
   const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
@@ -48,6 +53,7 @@
   let el: HTMLDivElement;
   let pdfBesucht = $state(untrack(() => reiter === 'pdf'));
   let timerDaneben = $state(false);
+  let pdfBreit = $state(false); // PDF in „Breite“ oder vergrößert: dann schwebt der Timer halb durchsichtig über dem PDF (E182)
   $effect(() => { if (reiter === 'pdf') pdfBesucht = true; });
 
   onMount(() => {
@@ -91,12 +97,14 @@
   };
   const schrift = $derived(n > 28 ? 9 : n > 20 ? 11 : n > 12 ? 13 : 16);
 
-  // ---- Timer ----
+  // ---- Timer (E182: wie Leo’clock) ----
+  // +1/+2/+3/+5 min verlängern, der Balken füllt sich mit der Zeit, in den letzten 30 Sekunden pulsieren Balken und Zeit,
+  // am Ende ein sanfter Dreiklang statt drei Pieptönen.
   let dauer = $state(5 * 60);
   let rest = $state(5 * 60);
   let laeuft = $state(false);
   let tick: ReturnType<typeof setInterval> | undefined;
-  const VORGABEN = [1, 3, 5, 10, 15, 20];
+  let ende = 0;
   function setzen(min: number) { dauer = rest = Math.round(min * 60); laeuft = false; clearInterval(tick); }
   // Eigene Minuten (E138): freies Feld neben den Vorgaben, ganze Minuten 1–180. Übernommen bei Enter oder beim Verlassen.
   let eigene = $state('');
@@ -108,16 +116,65 @@
     eigene = String(w);
     if (w * 60 !== dauer || !laeuft) setzen(w);
   }
+  function laufenLassen() {
+    clearInterval(tick);
+    ende = Date.now() + rest * 1000;
+    tick = setInterval(() => {
+      rest = Math.max(0, Math.round((ende - Date.now()) / 1000));
+      if (rest === 0) { laeuft = false; clearInterval(tick); dreiklang(); }
+    }, 250);
+  }
   function startStopp() {
     if (laeuft) { laeuft = false; clearInterval(tick); return; }
     if (rest <= 0) rest = dauer;
     laeuft = true;
-    const ende = Date.now() + rest * 1000;
-    tick = setInterval(() => {
-      rest = Math.max(0, Math.round((ende - Date.now()) / 1000));
-      if (rest === 0) { laeuft = false; clearInterval(tick); ton(); }
-    }, 250);
+    tonVorbereiten(); // Safari/iPad spielt den Ton am Ende nur, wenn er beim Tippen vorbereitet wurde
+    laufenLassen();
   }
+  /** +x min: verlängert den laufenden oder angehaltenen Timer; war er schon bei 0, steht danach ein neuer bereit. */
+  function plus(m: number) {
+    const r = timerPlus(dauer, rest, m);
+    dauer = r.dauer; rest = r.rest; eigene = '';
+    if (laeuft) laufenLassen();
+  }
+  const startText = $derived(laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter');
+  const voll = $derived(balkenProzent(dauer, rest));
+  const puls = $derived(knapp(laeuft, rest));
+
+  // ---- Stoppuhr (E182, aus Leo’clock) ----
+  let swStart = $state(0); // ms, wenn sie läuft
+  let swBasis = $state(0); // bisher gestoppte ms
+  let runden = $state<number[]>([]); // Gesamtzeit je Runde
+  let swJetzt = $state(Date.now());
+  $effect(() => { if (!swStart) return; const t = setInterval(() => (swJetzt = Date.now()), 100); return () => clearInterval(t); });
+  const swZeit = $derived(swBasis + (swStart ? swJetzt - swStart : 0));
+  function swStartStopp() { if (swStart) { swBasis += Date.now() - swStart; swStart = 0; } else { swStart = swJetzt = Date.now(); } }
+  let stoppuhr = $state(false); // Reiter Timer zeigt die Stoppuhr
+
+  // ---- Schwebender Timer über dem PDF (E182) ----
+  // Position (Anteil der Fläche), Durchsichtigkeit (5 Stufen wie Leo’clock) und Größe bleiben auf diesem Gerät.
+  const DURCH = [1, 0.85, 0.7, 0.55, 0.4];
+  let schwebe = $state(untrack(() => { try { return { x: 0.98, y: 0.02, d: 1, g: 1, ...JSON.parse(localStorage.getItem('leo-tafel-schwebe') ?? '{}') }; } catch { return { x: 0.98, y: 0.02, d: 1, g: 1 }; } }));
+  function schwebeMerken() { try { localStorage.setItem('leo-tafel-schwebe', JSON.stringify(schwebe)); } catch { /* egal */ } }
+  let huelle = $state<HTMLDivElement>();
+  let schwebeEl = $state<HTMLElement>();
+  let zieht: { dx: number; dy: number } | undefined;
+  function ziehStart(e: PointerEvent) {
+    if (!schwebeEl) return;
+    const r = schwebeEl.getBoundingClientRect();
+    zieht = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function zieheSchwebe(e: PointerEvent) {
+    if (!zieht || !huelle || !schwebeEl) return;
+    const h = huelle.getBoundingClientRect(), b = schwebeEl.offsetWidth, ho = schwebeEl.offsetHeight;
+    const frei = { x: Math.max(1, h.width - b), y: Math.max(1, h.height - ho) };
+    schwebe.x = Math.min(1, Math.max(0, (e.clientX - zieht.dx - h.left) / frei.x));
+    schwebe.y = Math.min(1, Math.max(0, (e.clientY - zieht.dy - h.top) / frei.y));
+  }
+  function ziehEnde() { if (zieht) { zieht = undefined; schwebeMerken(); } }
+
   // ---- Aufgabe (E164) ----
   // Groß für die Klasse. Gespeichert am Lernstoff des Tages, damit sie nach dem Schließen bleibt.
   let aufgabe = $state(untrack(() => lernstoff?.tafel ?? ''));
@@ -143,65 +200,10 @@
   }
   onMount(() => { if (phase) phaseZeigen(phase.i, phase.rest); });
 
-  function ton() {
-    try {
-      const ctx = new AudioContext();
-      [0, 0.35, 0.7].forEach((t) => {
-        const o = ctx.createOscillator(); const g = ctx.createGain();
-        o.frequency.value = 880; g.gain.value = 0.15;
-        o.connect(g).connect(ctx.destination);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
-      });
-    } catch { /* ohne Ton */ }
-  }
-  // ---- Klausur-Uhr (E139) ----
-  // Uhrzeit, Abgabefrist und Restzeit; in den letzten 2 Minuten mit Sekunden. Hinweise frei oder per Antippen.
-  const VORSCHLAEGE = ['Jedes Blatt mit dem Namen versehen', 'Jedes Blatt nummerieren', 'Wörter zählen am Ende', 'Handys aus und in die Tasche', 'Nur blauer oder schwarzer Stift'];
-  let jetzt = $state(Date.now());
-  $effect(() => {
-    if (reiter !== 'klausur') return;
-    jetzt = Date.now();
-    const t = setInterval(() => (jetzt = Date.now()), 250);
-    return () => clearInterval(t);
-  });
-  // Eine Abgabe, die schon länger als 10 Minuten vorbei ist, gilt als alte Klausur.
-  let abgabe = $state<number | undefined>(untrack(() => { const a = d.einstellungen.klausurAbgabe; return a && a > Date.now() - 10 * 60_000 ? a : undefined; }));
-  let hinweise = $state<string[]>(untrack(() => [...(d.einstellungen.klausurHinweise ?? [])]));
-  let bearbeiten = $state(untrack(() => !abgabe));
-  let neuerHinweis = $state('');
-  let abgabeFeld = $state(untrack(() => (abgabe ? hhmm(abgabe) : '')));
-  let geklingelt = untrack(() => !!abgabe && abgabe <= Date.now());
-  function hhmm(ms: number) { const x = new Date(ms); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; }
-  function abgabeSetzen(ms: number | undefined) {
-    abgabe = ms; geklingelt = false;
-    abgabeFeld = ms ? hhmm(ms) : '';
-    d.einstellungen.klausurAbgabe = ms; speichern();
-  }
-  function inMinuten(m: number) { const x = new Date(); x.setSeconds(0, 0); abgabeSetzen(x.getTime() + m * 60_000); }
-  function abgabeAusFeld() {
-    const t = /^(\d{1,2}):(\d{2})$/.exec(abgabeFeld.trim());
-    if (!t) { abgabeFeld = abgabe ? hhmm(abgabe) : ''; return; }
-    const x = new Date(); x.setHours(Number(t[1]), Number(t[2]), 0, 0);
-    abgabeSetzen(x.getTime());
-  }
-  function hinweiseMerken() { d.einstellungen.klausurHinweise = [...hinweise]; speichern(); }
-  function hinweisDazu(text: string) {
-    const t = text.trim();
-    if (t && !hinweise.includes(t)) { hinweise = [...hinweise, t]; hinweiseMerken(); }
-  }
-  function hinweisWeg(i: number) { hinweise = hinweise.filter((_, j) => j !== i); hinweiseMerken(); }
-  const restMs = $derived(abgabe ? abgabe - jetzt : 0);
-  const restSek = $derived(Math.max(0, Math.ceil(restMs / 1000)));
-  const restText = $derived.by(() => {
-    if (!abgabe) return '';
-    if (restSek <= 0) return 'Abgabe';
-    if (restSek <= 120) return mmss(restSek);
-    const min = Math.ceil(restSek / 60);
-    return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
-  });
-  $effect(() => { if (abgabe && restSek === 0 && !geklingelt) { geklingelt = true; ton(); } });
+  // ---- Klausur-Uhr (E139, seit E182 in drei Schritten: TafelKlausur.svelte) ----
+  let klausurWach = $state(false);
   // Während Timer oder Klausur laufen: keine Sperre nach Inaktivität und, wo möglich, kein dunkler Bildschirm (E139).
-  const wach = $derived(laeuft || (!!abgabe && reiter === 'klausur' && restMs > -10 * 60_000));
+  const wach = $derived(laeuft || !!swStart || (reiter === 'klausur' && klausurWach));
   $effect(() => {
     sitzung.wachHalten = wach;
     if (!wach) return;
@@ -213,9 +215,6 @@
     document.addEventListener('visibilitychange', sichtbar);
     return () => { aus = true; sitzung.wachHalten = false; sperre?.release().catch(() => {}); document.removeEventListener('visibilitychange', sichtbar); };
   });
-  const uhr = $derived(new Date(jetzt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
-
-  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
 <div class="beamer" bind:this={el} role="dialog" aria-modal="true" aria-label="Tafel-Ansicht">
@@ -233,25 +232,54 @@
       {#if mit}<button aria-pressed={reiter === 'mitmachen'} onclick={() => (reiter = 'mitmachen')}>Mitmachen</button>{/if}
       {#if exit}<button aria-pressed={reiter === 'exit'} onclick={() => (reiter = 'exit')}>Exit-Ticket</button>{/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
+      <button aria-pressed={reiter === 'erinnerung'} onclick={() => (reiter = 'erinnerung')}>Erinnerung</button>
     </div>
     <button class="knopf leise" onclick={schliessen} title="Tafel beenden und auswählen, wohin es weitergeht">Beenden</button>
   </header>
 
   <!-- PDF bleibt geladen, wenn man kurz zum Timer wechselt (E171) -->
   {#if pdfBesucht}
-    <div class="pdfhuelle" hidden={reiter !== 'pdf'}>
-      <PdfTafel {material} {datum} aktiv={reiter === 'pdf'} bind:timerDaneben />
-      {#if timerDaneben}
+    <div class="pdfhuelle" class:schwebt={timerDaneben && pdfBreit} hidden={reiter !== 'pdf'} bind:this={huelle}>
+      <PdfTafel {material} {datum} aktiv={reiter === 'pdf'} bind:timerDaneben bind:breit={pdfBreit} />
+      {#if timerDaneben && pdfBreit}
+        <!-- Über dem PDF (Breite/Zoom, E182): halb durchsichtig, verschiebbar am Griff, Durchsichtigkeit in 5 Stufen -->
+        <aside class="schwebe" class:gross={schwebe.g === 2} bind:this={schwebeEl} aria-label="Timer über dem PDF"
+          style:left="calc({schwebe.x} * (100% - var(--sb)))" style:top="calc({schwebe.y} * (100% - var(--sh)))" style:opacity={DURCH[schwebe.d] ?? 0.85}>
+          <div class="sw-leiste">
+            <button class="griff" aria-label="Timer verschieben" title="Zum Verschieben ziehen" onpointerdown={ziehStart} onpointermove={zieheSchwebe} onpointerup={ziehEnde} onpointercancel={ziehEnde}>
+              <svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>
+            </button>
+            {#if aufgabe.trim()}<span class="sw-aufgabe" title={aufgabe}>{aufgabe}</span>{:else}<span class="sw-aufgabe"></span>{/if}
+            <button class="sw-mini" title="Durchsichtiger (5 Stufen)" aria-label="Durchsichtigkeit ändern" onclick={() => { schwebe.d = (schwebe.d + 1) % DURCH.length; schwebeMerken(); }}>
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg>
+            </button>
+            <button class="sw-mini" title={schwebe.g === 2 ? 'Kleiner' : 'Größer'} aria-label={schwebe.g === 2 ? 'Timer kleiner' : 'Timer größer'} onclick={() => { schwebe.g = schwebe.g === 2 ? 1 : 2; schwebeMerken(); }}>
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{#if schwebe.g === 2}<path d="M8 3v5H3M12 17v-5h5"/>{:else}<path d="M3 8V3h5M17 12v5h-5"/>{/if}</svg>
+            </button>
+            <button class="sw-mini" title="Timer ausblenden" aria-label="Timer ausblenden" onclick={() => (timerDaneben = false)}>×</button>
+          </div>
+          <p class="sw-zeit" class:aus={rest === 0} class:puls-zeit={puls}>{mmss(rest)}</p>
+          <div class="balken"><div class="voll" class:puls class:fertig={rest === 0} style:width="{voll}%"></div></div>
+          <div class="sw-knoepfe">
+            <button class="knopf haupt" onclick={startStopp}>{startText}</button>
+            {#each TIMER_PLUS.slice(0, 3) as m}<button class="pille" onclick={() => plus(m)}>+{m}′</button>{/each}
+            <button class="knopf leise" onclick={() => setzen(dauer / 60)} title="Auf die volle Zeit zurück">↺</button>
+          </div>
+        </aside>
+      {:else if timerDaneben}
         <!-- Neben dem PDF (16:9-Tafeln haben rechts Platz): derselbe Timer wie im Reiter Timer, dazu die Aufgabe -->
         <aside class="daneben" aria-label="Timer neben dem PDF">
           {#if aufgabe.trim()}<p class="dan-aufgabe">{aufgabe}</p>{/if}
-          <p class="dan-zeit" class:aus={rest === 0}>{mmss(rest)}</p>
-          <div class="balken"><div class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></div></div>
+          <p class="dan-zeit" class:aus={rest === 0} class:puls-zeit={puls}>{mmss(rest)}</p>
+          <div class="balken"><div class="voll" class:puls class:fertig={rest === 0} style:width="{voll}%"></div></div>
           <div class="zeile wrap mitte-z">
             {#each [1, 3, 5, 10, 15] as m}<button class="pille" aria-pressed={dauer === m * 60} onclick={() => setzen(m)}>{m}′</button>{/each}
           </div>
+          <div class="zeile wrap mitte-z">
+            {#each TIMER_PLUS.slice(0, 3) as m}<button class="pille" onclick={() => plus(m)}>+{m} min</button>{/each}
+          </div>
           <div class="zeile mitte-z">
-            <button class="knopf haupt" onclick={startStopp}>{laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter'}</button>
+            <button class="knopf haupt" onclick={startStopp}>{startText}</button>
             <button class="knopf leise" onclick={() => setzen(dauer / 60)}>Zurück</button>
           </div>
           <button class="link klein" onclick={() => (timerDaneben = false)}>ausblenden</button>
@@ -284,7 +312,7 @@
         <p class="leer">Noch keine Aufgabe.</p>
       {/if}
       {#if laeuft || (rest > 0 && rest < dauer)}
-        <button class="minitimer" onclick={() => (reiter = 'timer')} aria-label="Zum Timer"><b class:aus={rest === 0}>{mmss(rest)}</b><span class="balken"><span class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></span></span></button>
+        <button class="minitimer" onclick={() => (reiter = 'timer')} aria-label="Zum Timer"><b class:aus={rest === 0} class:puls-zeit={puls}>{mmss(rest)}</b><span class="balken"><span class="voll" class:puls class:fertig={rest === 0} style:width="{voll}%"></span></span></button>
       {/if}
       <button class="knopf {aufgabeBearbeiten ? 'haupt' : 'leise'}" onclick={() => (aufgabeBearbeiten = !aufgabeBearbeiten)}>{aufgabeBearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
     </main>
@@ -344,53 +372,31 @@
       {#if neuBilden}<button class="knopf leise" onclick={neuBilden}>Neu bilden</button>{/if}
     </main>
   {:else if reiter === 'klausur'}
-    <main class="klausur" class:bearb={bearbeiten}>
-      <p class="uhr">{uhr}</p>
-      {#if abgabe}
-        <div class="rest" class:knapp={restSek > 0 && restSek <= 120} class:aus={restSek === 0}>
-          <span class="leise">{restSek > 0 ? `Abgabe um ${hhmm(abgabe)} · noch` : `${hhmm(abgabe)} Uhr`}</span>
-          <b>{restText}</b>
-        </div>
-      {:else if !bearbeiten}
-        <p class="leise">Keine Abgabezeit festgelegt.</p>
-      {/if}
-      {#if hinweise.length}
-        <ul class="hinweise">
-          {#each hinweise as h, i}
-            <li>{h}{#if bearbeiten}<button class="weg" aria-label="Hinweis entfernen: {h}" onclick={() => hinweisWeg(i)}>×</button>{/if}</li>
+    <TafelKlausur bind:wach={klausurWach} />
+  {:else if reiter === 'erinnerung'}
+    <TafelErinnerung />
+  {:else if stoppuhr}
+    <main class="timer">
+      <p class="zeit stoppzeit">{stoppText(swZeit)}</p>
+      <div class="zeile mitte-z">
+        <button class="knopf haupt gross" onclick={swStartStopp}>{swStart ? 'Stopp' : swZeit ? 'Weiter' : 'Start'}</button>
+        <button class="knopf leise gross" disabled={!swStart} onclick={() => (runden = [...runden, swZeit])}>Runde</button>
+        <button class="knopf leise gross" disabled={!!swStart || !swZeit} onclick={() => { swBasis = 0; runden = []; }}>Zurücksetzen</button>
+      </div>
+      {#if runden.length}
+        <ol class="runden">
+          {#each runden.map((r, i) => ({ r, i })).reverse() as { r, i } (i)}
+            <li><span class="leise">Runde {i + 1}</span><b>{stoppText(r - (i ? runden[i - 1] : 0))}</b><span class="leise">{stoppText(r)}</span></li>
           {/each}
-        </ul>
+        </ol>
       {/if}
-      {#if bearbeiten}
-        <section class="einrichten karte">
-          <div class="zeile wrap">
-            <span class="klein leise">Abgabe</span>
-            {#each [45, 90, 135, 180] as m}<button class="pille" onclick={() => inMinuten(m)}>in {m} min</button>{/each}
-            <label class="pille eigen" class:aktiv={!!abgabe}>
-              um
-              <input type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" aria-label="Abgabe um (Uhrzeit)"
-                bind:value={abgabeFeld} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); abgabeAusFeld(); e.currentTarget.blur(); } }}
-                onblur={abgabeAusFeld} />
-            </label>
-            {#if abgabe}<button class="link klein" onclick={() => abgabeSetzen(undefined)}>Abgabe löschen</button>{/if}
-          </div>
-          <div class="zeile wrap">
-            <span class="klein leise">Hinweise</span>
-            {#each VORSCHLAEGE.filter((v) => !hinweise.includes(v)) as v}<button class="pille" onclick={() => hinweisDazu(v)}>+ {v}</button>{/each}
-          </div>
-          <form class="zeile" onsubmit={(e) => { e.preventDefault(); hinweisDazu(neuerHinweis); neuerHinweis = ''; }}>
-            <input class="eingabe" bind:value={neuerHinweis} placeholder="Eigener Hinweis, z. B. Aufgabe 3 ist freiwillig" aria-label="Eigener Hinweis" />
-            <button class="knopf" disabled={!neuerHinweis.trim()}>Dazu</button>
-          </form>
-        </section>
-      {/if}
-      <button class="knopf {bearbeiten ? 'haupt' : 'leise'}" onclick={() => (bearbeiten = !bearbeiten)}>{bearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
+      <button class="link" onclick={() => (stoppuhr = false)}>zum Timer</button>
     </main>
   {:else}
     <main class="timer">
       {#if aufgabe.trim()}<p class="aufzeile">{aufgabe}</p>{/if}
-      <p class="zeit" class:aus={rest === 0}>{mmss(rest)}</p>
-      <div class="balken"><div class="voll" style:width="{dauer ? (rest / dauer) * 100 : 0}%"></div></div>
+      <p class="zeit" class:aus={rest === 0} class:puls-zeit={puls}>{mmss(rest)}</p>
+      <div class="balken"><div class="voll" class:puls class:fertig={rest === 0} style:width="{voll}%"></div></div>
       <div class="zeile wrap mitte-z">
         {#each VORGABEN as m}<button class="pille" aria-pressed={dauer === m * 60} onclick={() => { setzen(m); eigene = ''; }}>{m} min</button>{/each}
         <label class="pille eigen" class:aktiv={eigenAktiv}>
@@ -400,8 +406,12 @@
           min
         </label>
       </div>
+      <div class="zeile wrap mitte-z">
+        <span class="klein leise">Mehr Zeit</span>
+        {#each TIMER_PLUS as m}<button class="pille" onclick={() => plus(m)}>+{m} min</button>{/each}
+      </div>
       <div class="zeile mitte-z">
-        <button class="knopf haupt gross" onclick={startStopp}>{laeuft ? 'Pause' : rest === 0 || rest === dauer ? 'Start' : 'Weiter'}</button>
+        <button class="knopf haupt gross" onclick={startStopp}>{startText}</button>
         <button class="knopf leise" onclick={() => setzen(dauer / 60)}>Zurück</button>
       </div>
       {#if phasen.length}
@@ -409,13 +419,31 @@
           {#each phasen as p, i}<button class="pille" aria-pressed={aufgabe === p.titel && dauer === p.min * 60} onclick={() => phaseZeigen(i)}>{p.titel} · {p.min} min</button>{/each}
         </div>
       {/if}
+      <button class="link" onclick={() => (stoppuhr = true)}>Stoppuhr{swStart ? ` (läuft: ${stoppText(swZeit, false)})` : ''}</button>
     </main>
   {/if}
+  <ErinnerungAlarm nurAnzeige />
   {#if beendet}<div class="endehg"><TafelEnde {zu} {vorTitel} kursName={kurs?.name} weiter={() => (beendet = false)} /></div>{/if}
 </div>
 
 <style>
-  .pdfhuelle { flex: 1; min-height: 0; display: flex; gap: 16px; }
+  .pdfhuelle { flex: 1; min-height: 0; display: flex; gap: 16px; position: relative; }
+  /* Schwebender Timer über dem PDF (E182) */
+  .schwebe { --sb: 300px; --sh: 196px; position: absolute; z-index: 4; width: var(--sb); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 6px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .2s; }
+  .schwebe.gross { --sb: 440px; --sh: 270px; }
+  .schwebe .balken { width: 100%; height: 10px; }
+  .sw-leiste { display: flex; align-items: center; gap: 4px; width: 100%; }
+  .griff { border: 0; background: none; color: var(--leo-leise); min-width: 36px; min-height: 40px; cursor: grab; touch-action: none; display: inline-flex; align-items: center; justify-content: center; }
+  .griff:active { cursor: grabbing; }
+  .sw-aufgabe { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gross .sw-aufgabe { font-size: 19px; }
+  .sw-mini { border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-tinte); border-radius: var(--leo-r-pill); min-width: 36px; min-height: 36px; font-size: 20px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .sw-zeit { font-size: 64px; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
+  .gross .sw-zeit { font-size: 104px; }
+  .sw-zeit.aus { color: var(--leo-warnung); }
+  .sw-knoepfe { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .sw-knoepfe .pille { min-height: 40px; padding: 0 10px; }
+  .sw-knoepfe .knopf { min-height: 40px; }
   .daneben { flex: 0 0 clamp(240px, 22vw, 420px); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 0; min-width: 0; }
   .daneben .balken { width: 100%; }
   .dan-zeit { font-size: clamp(64px, 8vw, 160px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -457,24 +485,21 @@
   .zeit.aus { color: var(--leo-warnung); }
   .balken { width: min(900px, 90%); height: 16px; border-radius: 99px; background: var(--leo-taste); overflow: hidden; }
   .voll { height: 100%; background: var(--leo-akzent); transition: width .25s linear; }
+  /* Letzte 30 Sekunden: Balken und Zeit pulsieren leicht. Bei 0 ist der Balken voll und rot (E182, aus Leo’clock). */
+  .voll.puls { animation: balkenPuls 1s ease-in-out infinite; }
+  .voll.fertig { background: var(--leo-warnung); }
+  .puls-zeit { animation: zeitPuls 1s ease-in-out infinite; }
+  @keyframes balkenPuls { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes zeitPuls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+  @media (prefers-reduced-motion: reduce) { .voll.puls, .puls-zeit { animation: none; } }
+  .stoppzeit { font-size: clamp(80px, 16vw, 240px); line-height: 1.15; }
+  .runden { list-style: none; margin: 0; padding: 0; width: min(720px, 100%); max-height: 30vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .runden li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 8px 20px; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .runden li b { font-size: 30px; }
   .mitte-z { justify-content: center; }
   .wrap { flex-wrap: wrap; }
-  .klausur { flex-direction: column; gap: 20px; }
-  .uhr { font-size: clamp(80px, 18vw, 220px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
-  .rest { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .rest span { font-size: clamp(18px, 2.2vw, 28px); }
-  .rest b { font-size: clamp(48px, 9vw, 120px); font-weight: 800; color: var(--leo-akzent); font-variant-numeric: tabular-nums; line-height: 1.05; }
-  .rest.knapp b, .rest.aus b { color: var(--leo-warnung); }
-  .hinweise { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: min(900px, 100%); }
-  .hinweise li { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 6px solid var(--leo-akzent); border-radius: var(--leo-r-xl); padding: 10px 16px; font-size: clamp(18px, 2.6vw, 32px); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .weg { border: 0; background: transparent; color: var(--leo-leise); font-size: 28px; min-width: 44px; min-height: 44px; cursor: pointer; }
   .einrichten { width: min(900px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-  .einrichten form { gap: 8px; }
-  .einrichten form input { flex: 1; min-width: 0; }
   .bearb { justify-content: flex-start; gap: 14px; }
-  .bearb .uhr { font-size: clamp(56px, 10vw, 120px); }
-  .bearb .rest b { font-size: clamp(36px, 5vw, 64px); }
-  .bearb .hinweise li { font-size: clamp(16px, 1.8vw, 22px); }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
   .aufgabe { flex-direction: column; gap: 24px; }
   .auftext { font-size: clamp(32px, 5.2vw, 84px); font-weight: 700; line-height: 1.25; margin: 0; max-width: 1400px; text-align: center; white-space: pre-line; overflow-wrap: break-word; }

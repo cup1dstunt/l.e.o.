@@ -637,6 +637,7 @@ export interface Einstellungen {
   methodenMaterial?: string; // Link zur Methodensammlung der Schule, z. B. TaskCards-Pinnwand (P15, E167)
   klausurHinweise?: string[]; // zuletzt gezeigte Hinweise der Klausur-Uhr in der Tafel-Ansicht (E139)
   klausurAbgabe?: number; // Abgabezeit der laufenden Klausur (ms seit 1970), damit sie nach Schließen der Tafel-Ansicht bleibt (E139)
+  klausurUhr?: import('./tafeluhr').KlausurUhr; // Klausur-Uhr in drei Schritten (E182, ersetzt klausurHinweise/klausurAbgabe, die nur noch gelesen werden)
   formate?: Format[]; // wiederkehrende Formate je Fach (E169), legt jede Lehrkraft selbst an
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   ersteSchritteWeg?: boolean; // Karte „Erste Schritte“ auf Heute ausgeblendet (UI-Runde 01.12.)
