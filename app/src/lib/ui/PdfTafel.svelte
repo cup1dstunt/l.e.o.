@@ -10,7 +10,8 @@
   import type { Farbe, Markierung, Punkt, Rechteck, TextFeld } from '$lib/pdfmarker';
 
   // timerDaneben: die Tafel zeigt rechts neben dem PDF den Timer (und die Aufgabe), E171
-  let { material = [], datum, aktiv, timerDaneben = $bindable(false) }: { material?: Material[]; datum?: string; aktiv: boolean; timerDaneben?: boolean } = $props();
+  // breit: „Breite“ oder vergrößert; dann schwebt der Timer über dem PDF statt daneben (E183)
+  let { material = [], datum, aktiv, timerDaneben = $bindable(false), breit = $bindable(false) }: { material?: Material[]; datum?: string; aktiv: boolean; timerDaneben?: boolean; breit?: boolean } = $props();
 
   // Lösungen und Erwartungshorizonte nie in der Auswahl an der Tafel (die Klasse sieht die Liste mit)
   const pdfs = $derived(material.filter((m) => m.art === 'datei' && m.datei?.typ === 'application/pdf' && !m.loesung));
@@ -33,6 +34,7 @@
   let seite = $state(1);
   let art = $state<'seite' | 'breite'>('seite');
   let zoom = $state(1);
+  $effect(() => { breit = art === 'breite' || zoom > 1; });
   let werkzeug = $state<'lesen' | Farbe | 'text' | 'radierer'>('lesen');
   let marken = $state<Markierung[]>([]);
   let texte = $state<TextFeld[]>([]);
@@ -297,7 +299,7 @@
       </div>
       <button class="knopf leise" onclick={rueckgaengig} disabled={!rueckDa}>Rückgängig</button>
       {#if hier.length || texteHier.length}<button class="knopf leise" onclick={seiteLeeren}>Seite leeren</button>{/if}
-      <button class="knopf leise timerknopf" aria-pressed={timerDaneben} onclick={() => (timerDaneben = !timerDaneben)} title="Timer und Aufgabe rechts neben dem PDF einblenden">{timerDaneben ? 'Timer ✓' : '+ Timer'}</button>
+      <button class="knopf leise timerknopf" aria-pressed={timerDaneben} onclick={() => (timerDaneben = !timerDaneben)} title="Timer einblenden: bei „Ganze Seite“ rechts daneben, bei „Breite“ oder Zoom schwebend über dem PDF">{timerDaneben ? 'Timer ✓' : '+ Timer'}</button>
     </div>
     <div class="bereich" bind:this={bereichEl} bind:clientWidth={bereichB} bind:clientHeight={bereichH}>
       <div class="blatt" bind:this={blatt} style:width="{groesse.b}px" style:height="{groesse.h}px">
@@ -349,7 +351,7 @@
 <style>
   /* Textmarker-Farben (E171): nur hier, auf dem immer weißen PDF-Blatt, mit Multiplizieren wie echter Marker */
   .pdf { --marker-gelb: #ffd83d; --marker-gruen: #8ee08e; --marker-rosa: #ff9fcf; }
-  .pdf { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0 0; gap: 10px; }
+  .pdf { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0 0; gap: 10px; }
   .pdf.offen { align-items: stretch; justify-content: flex-start; }
   .leiste { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .name { font-weight: 600; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -16,6 +16,7 @@
   import { iservAbgleichen } from '$lib/iserv.svelte';
   import { ferienHolen } from '$lib/ferien.svelte';
   import { onMount, untrack } from 'svelte';
+  import ErinnerungAlarm from '$lib/ui/ErinnerungAlarm.svelte';
   import { fremd, abmelden, abmeldeText, automatischAbmelden, loeschenUndAbmelden } from '$lib/fremd.svelte';
 
   let { children } = $props();
@@ -174,6 +175,7 @@
     <Hinweisleiste />
   </div>
   <Suche bind:offen={sitzung.suche} />
+  <ErinnerungAlarm />
   {#if fremd.warten}
     <!-- Fremder Rechner (E143): Abmelden wartet, weil noch nicht alles auf dem Server ist. Kein Dialog, eine Leiste. -->
     <div class="karte abmeldeleiste" role="status">
