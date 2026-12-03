@@ -99,3 +99,21 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
   .mini, .ms, .x, .weg { min-width: var(--leo-ziel-touch) !important; }
 }
 [hidden] { display: none !important; }
+
+/* Kluge Tabellen (E184): Rahmen nur so breit wie die Tabelle, Spalten so schmal wie ihr Kopf,
+   lieber seitlich rollen als Spaltenköpfe zerquetschen. Feste Spalten: .fest (links) und .fest-r (rechts).
+   Der leise Schatten (use:tabelle) zeigt, dass links oder rechts noch Spalten liegen. */
+.tabrahmen { overflow: auto; max-width: 100%; width: fit-content; overscroll-behavior-x: contain; }
+.tabrahmen > table { width: max-content; }
+.tabrahmen .fest { position: sticky; left: 0; z-index: 2; }
+.tabrahmen .fest-r { position: sticky; right: 0; z-index: 2; }
+.tabrahmen .fest, .tabrahmen .fest-r { transition: box-shadow .15s; }
+.tabrahmen[data-links] .fest { box-shadow: 8px 0 10px -8px rgba(0,0,0,.28); }
+.tabrahmen[data-rechts] .fest-r { box-shadow: -8px 0 10px -8px rgba(0,0,0,.28); }
+/* Listen-Tabellen: erste Spalte bleibt beim seitlichen Rollen stehen (Handy) */
+.fest1 > table tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: var(--leo-karte); transition: box-shadow .15s; }
+.fest1 > table thead tr > :first-child { background: inherit; }
+.fest1[data-links] > table tr > :first-child:not([colspan]) { box-shadow: 8px 0 10px -8px rgba(0,0,0,.28); }
+/* Lange Hinweise unter Namen umbrechen statt die Spalte aufzublähen */
+.tabrahmen .umbruch { white-space: normal; max-width: 15rem; }
+@media print { .tabrahmen { overflow: visible; width: auto; } .tabrahmen .fest, .tabrahmen .fest-r, .fest1 > table tr > :first-child { position: static !important; box-shadow: none !important; } }
