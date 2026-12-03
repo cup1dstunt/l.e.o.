@@ -2,7 +2,7 @@
 // Klassenbuch oder Export, Fehlzeiten aller Fächer der eigenen Klasse (fremde Klassen werden verworfen), Quote,
 // Fristen, Klassenbucheinträge, kurzer Abgleich und Mischen zwischen Geräten.
 // Aufruf: npm test
-import { leitungErkennen, leitungGepflegt, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht,
+import { leitungErkennen, leitungGepflegt, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
   zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
 import { holen, uebernehmen, artAusUntis } from '../src/lib/untisimport.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
@@ -83,6 +83,24 @@ gleich('Fach bei der Fehlzeit', a.fehl.find((f) => f.untisId === 501 && f.status
 gleich('Verspätungen getrennt, mit Minuten', a.versp.map((v) => v.minuten), [12, 5]);
 gleich('Fremde Schüler verworfen', a.fehl.some((f) => f.untisId === 509 || f.untisId === 508), false);
 
+// E185: gekoppelter Kurs, den WebUntis im Klassenplan NICHT als zusammengelegt kennzeichnet (kl nur die eigene Klasse).
+// Max (KA-Schüler) sitzt in Bens Englisch, fehlt aber sonst in Stunden seiner eigenen Klasse (andere Lehrkräfte).
+// Anna fehlt einen ganzen Tag in der eigenen Klasse: bleibt.
+{
+  const sam2 = new Sammler(ks);
+  const zz = [
+    z('S1', t1, 800, ['Ben'], 'entsch.'), z('S1', t1, 1000, ['Mül'], 'entsch.'), z('S1', t3, 800, ['Ben'], 'entsch.'), z('S1', t3, 1000, ['Mül'], 'entsch.'),
+    z('X7', t1, 800, ['Ben'], 'entsch.'), z('X7', t1, 1000, ['Kol'], 'entsch.'), z('X7', t1, 1200, ['Kol'], 'entsch.'),
+    z('X7', t3, 800, ['Ben'], 'entsch.'), z('X7', t3, 1000, ['Kol'], 'entsch.'), z('X7', t3, 1200, ['Kol'], 'entsch.')
+  ];
+  for (const x of zz) sam2.nimm(x, x.teacherIds);
+  const alle2 = [...alle, { id: 507, key: 'X7', foreName: 'Max', longName: 'Fremdklasse' }];
+  const f2 = (nr: unknown) => alle2.find((s) => s.key === nr);
+  gleich('ohne Anteil: Kursschüler aus anderer Klasse rutscht rein', auswerten(sam2.zeilen, f2, art).schueler.map((s) => s.vorname), ['Max', 'Anna']);
+  gleich('mit Anteil: nur wer überwiegend in Stunden der Klasse fehlt', auswerten(sam2.zeilen, f2, art, undefined, undefined, sam2.gesamt).schueler.map((s) => s.vorname), ['Anna']);
+  gleich('Anteil zählt alle Zeilen an Klassentagen', sam2.gesamt.get('X7'), 6);
+}
+
 // Export-Liste: Lea ist laut Export in der Klasse, Gero nicht (z. B. gewechselt)
 const exportListe = listeAusExport([
   { vorname: 'Anna', nachname: 'Muster', klasse: '2FOS25-1', nta: '+25 % Zeit', geburt: '2008-01-02' },
@@ -100,6 +118,16 @@ gleich('Gleichnamige an der Schule: nicht raten', auswerten([], finde, art, [{ u
 // Stammdaten-Bericht (englische Spalten)
 gleich('Bericht', listeAusBericht([{ id: '501', foreName: 'Anna', longName: 'Muster', 'klasse.name': '2FOS25-1', birthDate: '20080102', gender: 'female', 'attribute.Nachteilsausgleich': 'ja' }, { id: '7', foreName: 'X', longName: 'Y', 'klasse.name': 'AM25' }], '2FOS25-1'),
   [{ untisId: 501, vorname: 'Anna', nachname: 'Muster', geschlecht: 'w', nta: 'Nachteilsausgleich (laut WebUntis)', geburt: '2008-01-02' }]);
+
+// E185: Bericht ohne Klassenspalte (WebUntis hat die Klasse ignoriert): nicht übernehmen
+gleich('Bericht ohne Klassenspalte verworfen', listeAusBericht([{ id: '501', foreName: 'Anna', longName: 'Muster' }, { id: '7', foreName: 'X', longName: 'Y' }], '2FOS25-1'), []);
+
+// E185: von Hand ausgeblendet
+{
+  const kl = { name: '2FOS 25-1', schueler: [{ untisId: 501, vorname: 'Anna', nachname: 'Muster' }, { untisId: 0, vorname: 'Lea', nachname: 'Kaiser' }] } as LeitungKlasse;
+  gleich('ausblenden über Nummer und Name', ohneAusgeblendete(kl, { '2fos25-1': ['501', ausSchluessel(kl.schueler[1])] }).schueler.length, 0);
+  gleich('andere Klasse unberührt', ohneAusgeblendete(kl, { ka25i: ['501'] }).schueler.length, 2);
+}
 
 // ---------- Klassenbucheinträge ----------
 const ein = eintraegeAus([
@@ -135,7 +163,8 @@ gleich('kurzer Abgleich: ältere bleiben, neue ersetzen', gem.klassen[0].fehl.ma
 gleich('voller Abgleich ersetzt alles', leitungMischen(alt, { abgerufen: 'x', klassen: [neuK] }).klassen[0].fehl.length, 1);
 gleich('Einstellungen: jüngerer Klassenleitungs-Stand gewinnt', einstellungenMischen({ leitung: { abgerufen: '2026-12-02' }, x: 1 } as any, { leitung: { abgerufen: '2026-12-01' }, x: 2 } as any, true), { leitung: { abgerufen: '2026-12-02' }, x: 2 });
 gleich('Opt: Modul aus = nicht abfragen', leitungOpt({ module: { klassenleitung: false } }), undefined);
-gleich('Opt: Export-Listen weitergeben', Object.keys(leitungOpt({ leitung: { abgerufen: '', klassen: [{ ...k, liste: 'export' }] } })!.listen), ['2fos25-1']);
+gleich('Opt: von Hand eingelesene Export-Listen weitergeben', Object.keys(leitungOpt({ leitung: { abgerufen: '', klassen: [{ ...k, liste: 'export', vonHand: true }] } })!.listen), ['2fos25-1']);
+gleich('Opt: Liste aus dem Bericht jedes Mal neu (E185)', Object.keys(leitungOpt({ leitung: { abgerufen: '', klassen: [{ ...k, liste: 'export' }] } })!.listen), []);
 gleich('Reiter: von Hand ohne Abruf', leitungKlassen({ leitungHand: ['IT26'], leitung: alt }).map((x) => [x.name, !!x.k]), [['2FOS25-1', true], ['IT26', false]]);
 
 // ---------- holen und übernehmen ----------

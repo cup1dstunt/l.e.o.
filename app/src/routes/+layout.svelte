@@ -117,7 +117,8 @@
   }
   const aktiv = (href: string) =>
     href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
-    : href === '/klassen' ? /^\/(klassen|kurs|planung|sitzplan|auswertung|ewh|import|halbjahr)/.test(page.url.pathname)
+    // „klassen“ nur als ganzes Wort: /klassenleitung hat einen eigenen Leistenpunkt (E185)
+    : href === '/klassen' ? /^\/(klassen|kurs|planung|sitzplan|auswertung|ewh|import|halbjahr)(\/|$)/.test(page.url.pathname)
     : href === '/mehr' ? /^\/(mehr|interaktiv)/.test(page.url.pathname)
     : page.url.pathname.startsWith(href);
   const lage = $derived(breite < 720 ? 'unten' : (app.d?.einstellungen.navigation ?? 'links'));
@@ -197,6 +198,8 @@
   .rechts nav { border-right: 0; border-left: 1px solid var(--leo-linie); }
   .logo { margin-bottom: 14px; }
   nav a:not(.logo):not(.status) { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); text-decoration: none; font-size: 13px; }
+  /* Zweizeilige Beschriftung (Klassen-/leitung) mittig wie die einzeiligen, nicht linksbündig (E185) */
+  nav a span, .navknopf span { text-align: center; line-height: 1.2; }
   nav a.aktiv { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
   .navknopf { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); background: none; border: 0; font-size: 13px; }
   .sperre { margin-top: auto; }

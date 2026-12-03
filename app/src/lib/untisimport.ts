@@ -487,7 +487,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   if (opt.leitung) {
     leitungKlassen = [];
     for (const l of leitung) {
-      const leer: LeitungKlasse = { klasseId: l.k.klasseId, name: l.k.name, quelle: l.k.quelle, schueler: opt.leitung.listen[l.k.name.toLowerCase().replace(/\s+/g, '')] ?? [], liste: 'export', gehalten: 0, geplant: 0, von: isoAusUntis(von), bis: isoAusUntis(bis), fehl: [], versp: [] };
+      const hand = opt.leitung.listen[l.k.name.toLowerCase().replace(/\s+/g, '')] ?? [];
+      const leer: LeitungKlasse = { klasseId: l.k.klasseId, name: l.k.name, quelle: l.k.quelle, schueler: hand, liste: 'export', ...(hand.length ? { vonHand: true } : {}), gehalten: 0, geplant: 0, von: isoAusUntis(von), bis: isoAusUntis(bis), fehl: [], versp: [] };
       if (!l.sammler) { leitungKlassen.push({ ...leer, liste: leer.schueler.length ? 'export' : 'klassenbuch' }); continue; }
       melde(`Klassenleitung ${l.k.name}`);
       let liste = leer.schueler;
@@ -501,8 +502,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       const findeL = schuelerIndex(schuelerAlle, l.sammler.zeilen.map((x) => x.z.studentId));
       const a = auswerten(l.sammler.zeilen, findeL,
         (z) => artAusUntis(z.excuseStatus, typeof z.absenceReason === 'object' ? z.absenceReason?.name : z.absenceReason, z.absentTime),
-        liste, schuelerAlle);
+        liste, schuelerAlle, l.sammler.gesamt);
       l.sammler.zeilen.length = 0;
+      l.sammler.gesamt.clear();
       const n = einheitenZaehlen(l.st, heuteZahl);
       let eintraege: LeitungKlasse['eintraege'];
       try {

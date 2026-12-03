@@ -650,6 +650,7 @@ export interface Einstellungen {
   auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
   leitung?: LeitungStand; // Klassenleitung (E179): Stand der eigenen Klasse(n) aus WebUntis, keine Noten
   leitungHand?: string[]; // „Ich bin Klassenleitung“ von Hand: Klassennamen, falls WebUntis keine Klassenleitung nennt
+  leitungAus?: Record<string, string[]>; // „gehört nicht zu meiner Klasse“ (E185): je Klasse (klasseNorm) WebUntis-Nummern oder Namen
   leitungNta?: Record<string, string>; // Nachteilsausgleich, von der Klassenleitung eingetragen: Schlüssel `${klasse}|${untisId}`
   wahlen?: Wahl[]; // geheime Wahlen der Klassenleitung (Klassensprecherwahl, E179), neueste zuerst
 }
@@ -666,6 +667,7 @@ export interface LeitungKlasse {
   quelle: 'untis' | 'hand'; // Klassenleitung laut WebUntis (teacher1/teacher2) oder von Hand angegeben
   schueler: LeitungSchueler[];
   liste: 'export' | 'klassenbuch'; // Klassenliste aus dem Export (vollständig) oder aus dem Klassenbuch abgeleitet (unvollständig)
+  vonHand?: boolean; // Export von Hand eingelesen: bleibt beim Abgleich (E185). Liste aus dem WebUntis-Bericht wird jedes Mal neu geholt.
   gehalten: number; // gehaltene Unterrichtseinheiten der Klasse bis heute (alle Fächer, ohne Ausfall)
   geplant: number; // alle Einheiten im Halbjahr ohne Ausfall
   von: string; bis: string; // Halbjahr laut WebUntis

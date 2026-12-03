@@ -9,7 +9,7 @@
   import WahlKarte from '$lib/ui/WahlKarte.svelte';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
-  import { leitungKlassen, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, type SchuelerZahlen } from '$lib/klassenleitung';
+  import { leitungKlassen, ohneAusgeblendete, ausSchluessel, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, type SchuelerZahlen } from '$lib/klassenleitung';
   import { tabelleLesen } from '$lib/untisimport';
   import { spaltenErkennen, zeileLesen } from '$lib/stammdaten';
   import type { LeitungKlasse, LeitungSchueler } from '$lib/typen';
@@ -18,7 +18,21 @@
   const e = $derived(d.einstellungen);
   const klassen = $derived(leitungKlassen(e));
   const gewaehlt = $derived(klassen.find((x) => klasseNorm(x.name) === klasseNorm(page.url.searchParams.get('k') ?? '')) ?? klassen[0]);
-  const k = $derived(gewaehlt?.k);
+  const roh = $derived(gewaehlt?.k);
+  // Von Hand ausgeblendete Schüler (E185) fallen überall auf der Seite raus, auch in der Wahl
+  const k = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus) : undefined);
+  const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
+  let ausZeigen = $state(false);
+  function ausblenden(s: LeitungSchueler, weg: boolean) {
+    if (!roh) return;
+    const n = klasseNorm(roh.name);
+    const alt = e.leitungAus?.[n] ?? [];
+    const neu = weg ? [...new Set([...alt, ausSchluessel(s)])] : alt.filter((x) => x !== ausSchluessel(s));
+    e.leitungAus = { ...(e.leitungAus ?? {}), [n]: neu };
+    aufgeklappt = '';
+    speichern();
+    zeige(weg ? `${s.vorname} ${s.nachname} ausgeblendet` : `${s.vorname} ${s.nachname} wieder in der Klasse`);
+  }
   const heute = new Date().toISOString().slice(0, 10);
   const vor28 = new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10);
 
@@ -66,7 +80,8 @@
   // Klassenliste aus dem Export (Stammdaten › Schüler › Bericht › CSV), wenn sie nur aus dem Klassenbuch abgeleitet ist
   async function exportEinlesen(ev: Event) {
     const f = (ev.currentTarget as HTMLInputElement).files?.[0];
-    if (!f || !k) return;
+    if (!f || !roh) return;
+    const k = roh;
     const zeilen = tabelleLesen(await f.text());
     const zu = spaltenErkennen(Object.keys(zeilen[0] ?? {}));
     if (!zu.nachname || !zu.vorname) { zeige('Spalten Nachname und Vorname nicht gefunden. Bitte den Bericht als CSV aus WebUntis nehmen.'); return; }
@@ -76,6 +91,7 @@
     for (const s of neu) if (!s.untisId) s.untisId = k.schueler.find((x) => x.nachname === s.nachname && x.vorname === s.vorname)?.untisId ?? 0;
     k.schueler = neu;
     k.liste = 'export';
+    k.vonHand = true; // bleibt beim Abgleich (E185)
     speichern();
     zeige(`${neu.length} Schüler übernommen. Fehlzeiten ordnet der nächste WebUntis-Abgleich zu.`);
     (ev.currentTarget as HTMLInputElement).value = '';
@@ -110,7 +126,7 @@
     <div class="kopfzeile">
       <span class="pille ruhig">{k.quelle === 'untis' ? 'Klassenleitung laut WebUntis ✓' : 'Klassenleitung von Hand eingetragen'}</span>
       {#if k.liste === 'klassenbuch'}
-        <span class="hinweis klein">Klassenliste aus dem Klassenbuch: nur wer schon gefehlt hat oder zu spät kam.
+        <span class="hinweis klein">Klassenliste aus dem Klassenbuch: nur wer schon gefehlt hat oder zu spät kam. Falsche Person: Zeile antippen › „Gehört nicht zu {k.name}“.
           <label class="link">Export einlesen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></span>
       {/if}
       {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr/webuntis">Mehr › WebUntis</a>.</span>{/if}
@@ -205,13 +221,20 @@
                         {/each}
                       </ul>
                     {:else}<p class="klein leise">Keine Fehlzeiten, Verspätungen oder Einträge im Halbjahr.</p>{/if}
-                    {#if z.s.geburt}<p class="klein leise">Geboren {z.s.geburt.split('-').reverse().join('.')}</p>{/if}
+                    <div class="zeile unten-zeile">
+                      {#if z.s.geburt}<span class="klein leise">Geboren {z.s.geburt.split('-').reverse().join('.')}</span>{/if}
+                      <button type="button" class="link klein" onclick={(ev) => { ev.stopPropagation(); ausblenden(z.s, true); }}>Gehört nicht zu {k.name}</button>
+                    </div>
                   </td></tr>
                 {/if}
               {/each}
             </tbody>
           </table>
         </div>
+        {#if ausgeblendet.length}
+          <p class="klein leise">{ausgeblendet.length} von dir ausgeblendet. <button type="button" class="link" onclick={() => (ausZeigen = !ausZeigen)}>{ausZeigen ? 'Zuklappen' : 'Zeigen'}</button></p>
+          {#if ausZeigen}<div class="zeile wrap neu">{#each ausgeblendet as s (ausSchluessel(s))}<button class="pille" type="button" onclick={() => ausblenden(s, false)}>{s.nachname}, {s.vorname} · zurückholen</button>{/each}</div>{/if}
+        {/if}
         {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste per Export einlesen: WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></p>{/if}
       </section>
 
@@ -300,6 +323,7 @@
   .unter td { background: var(--leo-flaeche-leise); }
   .tage-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--leo-text-s); }
   .tage-liste b { display: inline-block; min-width: 72px; }
+  .unten-zeile { justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
   .nta-zeile { padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
   .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
   .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
