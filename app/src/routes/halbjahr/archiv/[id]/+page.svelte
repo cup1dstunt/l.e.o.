@@ -3,6 +3,7 @@
   // Nichts hier ist änderbar. Gerechnet wird mit demselben Rechenkern wie im Notenbuch.
   import { page } from '$app/state';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import { tabelle } from '$lib/tabelle';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import ZeugnisListe from '$lib/ui/ZeugnisListe.svelte';
   import { app } from '$lib/speicher.svelte';
@@ -49,11 +50,11 @@
           {#each kurs.halbjahre ?? [] as a (a.id)}<a class="pille" class:an={a.id === archiv.id} aria-current={a.id === archiv.id ? "page" : undefined} href="?hj={a.id}">{a.name}</a>{/each}
         </div>
       {/if}
-      <div class="karte tabwrap">
+      <div class="karte tabwrap tabrahmen" use:tabelle>
         <table class="zahl">
           <thead>
             <tr>
-              <th class="name">Schüler ({schueler.length})</th>
+              <th class="name fest">Schüler ({schueler.length})</th>
               {#each gruppen as [g, t]}
                 {@const ls = archiv.leistungen.filter((l) => l.gruppe === g)}
                 {#if ls.length}<th colspan={ls.length} class="gk">{t}</th>{/if}
@@ -61,7 +62,7 @@
               <th>Gesamt</th><th>Endnote</th><th>Fehlz.</th>
             </tr>
             <tr>
-              <th class="name"></th>
+              <th class="name fest"></th>
               {#each gruppen as [g]}
                 {#each archiv.leistungen.filter((l) => l.gruppe === g) as l (l.id)}<th class="sp">{l.name}</th>{/each}
               {/each}
@@ -72,7 +73,7 @@
             {#each schueler as s (s.id)}
               {@const e = rechne(alt, s.id)}
               <tr>
-                <th class="name"><button onclick={() => (offen = s)}>{name(s)}</button></th>
+                <th class="name fest"><button onclick={() => (offen = s)}>{name(s)}</button></th>
                 {#each gruppen as [g]}
                   {#each archiv.leistungen.filter((l) => l.gruppe === g) as l (l.id)}<td class:leise={!zelle(l.id, s.id)}>{zelle(l.id, s.id) || '·'}</td>{/each}
                 {/each}
@@ -109,12 +110,12 @@
   .hjwahl { flex-wrap: wrap; gap: 6px; }
   .hjwahl .an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .tabwrap { padding: 0; overflow: auto; }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+  table { border-collapse: separate; border-spacing: 0; font-size: 14px; }
   th, td { padding: 7px 8px; border-bottom: 1px solid var(--leo-linie-fein); border-right: 1px solid var(--leo-linie-fein); text-align: center; white-space: nowrap; }
   thead th { background: var(--leo-flaeche-leise); font-weight: 600; font-size: 13px; }
   .gk { color: var(--leo-leise); }
   .sp { font-weight: 500; }
-  th.name { text-align: left; position: sticky; left: 0; background: var(--leo-karte); z-index: 1; }
+  th.name { text-align: left; background: var(--leo-karte); }
   thead th.name { background: var(--leo-flaeche-leise); }
   th.name button { background: none; border: 0; padding: 0; color: var(--leo-akzent); font-weight: 600; text-align: left; }
   .ber { color: var(--leo-berechnet); font-weight: 600; }

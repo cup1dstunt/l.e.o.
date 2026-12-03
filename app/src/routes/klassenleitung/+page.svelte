@@ -3,6 +3,7 @@
   // Mehrere Klassen: Reiter oben. Kacheln klappen auf (Rechenweg, konkrete Tage), Zeilen der Tabelle ebenso.
   // Nur lesen: E/UE setzt die Klassenleitung weiter in WebUntis, L.E.O. zeigt nur, was offen ist und wann die Frist abläuft.
   import { page } from '$app/state';
+  import { tabelle } from '$lib/tabelle';
   import { goto } from '$app/navigation';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import WahlKarte from '$lib/ui/WahlKarte.svelte';
@@ -175,7 +176,7 @@
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
-        <div class="tabelle">
+        <div class="tabelle fest1" use:tabelle>
           <table>
             <thead><tr>
               <th><button class="sort" type="button" aria-pressed={sortierung === 'name'} onclick={() => (sortierung = 'name')}>Name</button></th>

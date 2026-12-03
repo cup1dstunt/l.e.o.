@@ -1,5 +1,6 @@
 <script lang="ts">
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import { tabelle } from '$lib/tabelle';
   // Alle eigenen Klassen nebeneinander (Modul A, A1). Nur die eigenen Klassen, nur auf diesem Gerät (E29).
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
@@ -23,7 +24,7 @@
   {#if !istAn(d.einstellungen, 'statistik')}
     <p class="karte">Das Modul Auswertung ist ausgeschaltet. Einschalten unter <a href="/mehr">Mehr › Module</a>.</p>
   {:else}
-    <div class="karte">
+    <div class="karte fest1" use:tabelle>
       <table class="zahl">
         <thead><tr><th>Klasse</th><th>Profil</th><th class="r">Ø Gesamt</th><th class="r">unter</th><th class="r">Kippe</th><th class="r">ohne Note</th><th class="r">über 30 %</th><th>mündlich zuletzt</th><th class="r">Verspätungen</th></tr></thead>
         <tbody>

@@ -19,6 +19,7 @@
   import { onMount, tick } from 'svelte';
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
   import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
+  import { tabelle } from '$lib/tabelle';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -347,18 +348,18 @@
       </div>
       <button class="knopf leise" onclick={() => (tabelleErzwingen = true)}>Ganze Tabelle zeigen</button>
     {:else}
-      <div class="tabwrap karte">
+      <div class="tabwrap karte tabrahmen" use:tabelle>
         <table class="zahl">
           <thead>
             <tr>
-              <th rowspan="3" class="name kopfname">Schüler ({liste.length})</th>
+              <th rowspan="3" class="name kopfname fest">Schüler ({liste.length})</th>
               <th colspan={spalten.klausuren.length + 1} rowspan="2" class="gk"><div class="gkb fest">Klausuren</div></th>
               <th colspan={sicht.mitarbeit.length + sicht.sl.length + 2} class="gk"><div class="gkb fest">Sonstige Leistungen (AT)</div></th>
-              <th rowspan="3" class="ges kopfges">Gesamtnote<div class="klein">live · {fos ? 'Notenpunkte' : 'Note'}</div></th>
+              <th rowspan="3" class="ges kopfges fest-r">Gesamtnote<div class="klein">live · {fos ? 'Notenpunkte' : 'Note'}</div></th>
             </tr>
             <tr>
-              <th colspan={sicht.mitarbeit.length + 1} class="gk"><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Mündliche Leistungen <span>{pz(g.mitarbeit, g.sl)} ✎</span></button></th>
-              <th colspan={spalten.sl.length + 1} class="gk" class:leer={!spalten.sl.length}><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern">Tests und Sonstiges <span>{pz(g.sl, g.mitarbeit)} ✎</span></button></th>
+              <th colspan={sicht.mitarbeit.length + 1} class="gk"><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern"><span class="gkt">Mündliche Leistungen</span> <span>{pz(g.mitarbeit, g.sl)} ✎</span></button></th>
+              <th colspan={spalten.sl.length + 1} class="gk" class:leer={!spalten.sl.length}><button class="gkb" onclick={() => (dlg = 'gewichte')} title="Gewichtung ändern"><span class="gkt">Tests und Sonstiges</span> <span>{pz(g.sl, g.mitarbeit)} ✎</span></button></th>
             </tr>
             <tr>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
@@ -378,7 +379,7 @@
             {#each liste as s, si}
               {@const e = ergebnisse[s.id]}
               <tr class:aktivzeile={aktiv?.s === s}>
-                <th class="name" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></th>
+                <th class="name fest" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise umbruch">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></th>
                 {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                   {#each gruppe as l}
                     {@const z = zelle(l, s)}
@@ -388,7 +389,7 @@
                       {#if l.sammel}
                       <button class="sammelz" onclick={() => (sammel = { s })} title="Einzelleistungen: {z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine'}">{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
                       {:else}
-                      <input data-p="{li}-{si}" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
+                      <input data-p="{li}-{si}" size="3" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
                         onfocus={(ev) => { aktiv = { l, s }; sternText = z?.stern ?? ''; (ev.currentTarget as HTMLInputElement).select(); }}
                         onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
                       {/if}
@@ -402,7 +403,7 @@
                   {@const gr = (['klausuren', 'mitarbeit', 'sl'] as const)[gi]}
                   <td class="schnitt"><button class="ber {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{/if}</button></td>
                 {/each}
-                <td class="ges">
+                <td class="ges fest-r">
                   <button class="gesb" onclick={() => (dlg = { s })}>
                     {#if fos}
                       <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
@@ -419,7 +420,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <th class="name leise">Ø Kurs</th>
+              <th class="name leise fest">Ø Kurs</th>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe}
                 {#each gruppe as l}
                   {@const f = fehlend[l.id] ?? []}
@@ -427,7 +428,7 @@
                 {/each}
                 <td></td>
               {/each}
-              <td class="ges"></td>
+              <td class="ges fest-r"></td>
             </tr>
           </tfoot>
         </table>
@@ -637,22 +638,27 @@
   .leer { margin-bottom: 14px; }
   .seite { padding: 18px 32px 200px; }
   .tabwrap { padding: 0; overflow: auto; max-height: calc(100dvh - 190px); }
-  /* Spalten nach Inhalt statt auf volle Breite gestreckt (E148): Monatsspalten schmal, Platz für die Namen */
-  table { border-collapse: separate; border-spacing: 0; width: auto; max-width: 100%; font-size: 14px; }
+  /* Spalten nach Inhalt statt auf volle Breite gestreckt (E148, E184): jede Leistungsspalte so schmal wie ihr Kopf,
+     Rahmen nur so breit wie die Tabelle; passt sie nicht, rollt sie seitlich mit fester Namens- und Gesamtspalte. */
+  table { border-collapse: separate; border-spacing: 0; font-size: 14px; }
   th, td { border-bottom: 1px solid var(--leo-linie-fein); border-right: 1px solid var(--leo-linie-fein); padding: 0; text-align: center; }
   thead th { background: var(--leo-flaeche-leise); position: sticky; z-index: 3; font-weight: 600; }
   thead tr:nth-child(1) th { top: 0; height: 44px; }
   thead tr:nth-child(2) th { top: 44px; height: 40px; }
   thead tr:nth-child(3) th { top: 84px; }
-  .name { position: sticky; left: 0; background: var(--leo-karte); text-align: left; padding: 6px 14px; min-width: 230px; z-index: 2; font-weight: 500; }
+  .name { position: sticky; left: 0; background: var(--leo-karte); text-align: left; padding: 6px 14px; min-width: 180px; z-index: 2; font-weight: 500; }
   thead .name, tfoot .name { background: var(--leo-flaeche-leise); z-index: 4; }
   .name a { color: var(--leo-tinte); text-decoration: none; }
   .gk { text-align: left; }
-  .gkb { width: 100%; height: 100%; display: flex; justify-content: space-between; gap: 12px; background: none; border: 0; padding: 0 14px; font-weight: 650; }
+  .gkb { width: 100%; height: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; padding: 0 12px; font-weight: 650; }
   .gkb span { color: var(--leo-leise); font-weight: 500; }
-  .sp button { background: none; border: 0; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; width: 100%; font-weight: 600; min-width: 64px; }
+  .gkb .gkt { color: inherit; font-weight: inherit; max-width: 6.5rem; white-space: normal; text-align: left; }
+  .name .umbruch { max-width: 12rem; }
+  /* Schmale Bildschirme (E184): feste Spalten schmaler, damit zwischen Name und Gesamtnote Platz für Noten bleibt */
+  @media (max-width: 720px) { .name { min-width: 0; padding: 6px 8px; } .name .umbruch { max-width: 7.5rem; } th.name:not(.kopfname) .umbruch { font-size: 11px; } .ges { min-width: 64px; } .gesb { padding: 6px 4px; } .kopfges { font-size: 12px; } }
+  .sp button { background: none; border: 0; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; width: 100%; font-weight: 600; min-width: 56px; white-space: nowrap; }
   .schnitt { background: var(--leo-flaeche-leise); min-width: 62px; }
-  .zelle { position: relative; min-width: 72px; }
+  .zelle { position: relative; min-width: 56px; }
   .zelle.monat { min-width: 52px; width: 52px; }
   .sp.monat button { min-width: 48px; padding: 8px 2px; font-size: 13px; }
   .klapp { white-space: nowrap; color: var(--leo-akzent); cursor: pointer; }
@@ -673,7 +679,7 @@
   .pz { position: absolute; bottom: 2px; left: 4px; color: var(--leo-leise); font-size: 10px; pointer-events: none; }
   .ber { color: var(--leo-berechnet); font-size: 13px; font-weight: 500; text-decoration: underline dotted; text-underline-offset: 3px; }
   .warn { color: var(--leo-warnung) !important; }
-  .ges { position: sticky; right: 0; background: var(--leo-akzent-hell); border-left: 3px solid var(--leo-akzent); min-width: 130px; z-index: 2; }
+  .ges { position: sticky; right: 0; background: var(--leo-akzent-hell); border-left: 3px solid var(--leo-akzent); min-width: 104px; z-index: 2; }
   .kopfges { color: var(--leo-akzent); z-index: 4; background: var(--leo-akzent-hell) !important; }
   .gesb { background: none; border: 0; width: 100%; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; }
   .gn { font-size: var(--leo-text-endnote); font-weight: 800; }
@@ -699,7 +705,7 @@
   .x { border: 0; background: none; font-size: 20px; color: var(--leo-leise); min-width: 36px; min-height: 32px; }
   .liste { padding: 0 14px; margin-bottom: 12px; }
   .lz { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--leo-linie-fein); text-decoration: none; color: var(--leo-tinte); }
-  .lnote { font-size: 26px; font-weight: 800; }
+  .lnote { font-size: 26px; font-weight: 800; white-space: nowrap; flex: none; padding-left: 12px; }
   .kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
   .kachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-weight: 600; }
   .kachel[aria-pressed='true'] { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); padding: 11px; }
