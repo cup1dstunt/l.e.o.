@@ -1,7 +1,7 @@
 <script lang="ts">
   // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, PDF (E171), Timer,
-  // Namenziehen als Rad, Gruppen, Klausur-Uhr und Erinnerung (E139, E182). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
-  // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E182 Konstantins Leo’clock (Repo leo-tafeluhr).
+  // Namenziehen als Rad, Gruppen, Klausur-Uhr und Erinnerung (E139, E183). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
+  // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E183 Konstantins Leo’clock (Repo leo-tafeluhr).
   // Beenden führt auf eine Auswahl ohne Daten (E176, ersetzt E171 „immer Heute“): Der Bildschirm wird gespiegelt,
   // Notenbuch oder Mündlich dürfen danach nicht ungefragt erscheinen.
   import { onMount, untrack } from 'svelte';
@@ -53,7 +53,7 @@
   let el: HTMLDivElement;
   let pdfBesucht = $state(untrack(() => reiter === 'pdf'));
   let timerDaneben = $state(false);
-  let pdfBreit = $state(false); // PDF in „Breite“ oder vergrößert: dann schwebt der Timer halb durchsichtig über dem PDF (E182)
+  let pdfBreit = $state(false); // PDF in „Breite“ oder vergrößert: dann schwebt der Timer halb durchsichtig über dem PDF (E183)
   $effect(() => { if (reiter === 'pdf') pdfBesucht = true; });
 
   onMount(() => {
@@ -97,7 +97,7 @@
   };
   const schrift = $derived(n > 28 ? 9 : n > 20 ? 11 : n > 12 ? 13 : 16);
 
-  // ---- Timer (E182: wie Leo’clock) ----
+  // ---- Timer (E183: wie Leo’clock) ----
   // +1/+2/+3/+5 min verlängern, der Balken füllt sich mit der Zeit, in den letzten 30 Sekunden pulsieren Balken und Zeit,
   // am Ende ein sanfter Dreiklang statt drei Pieptönen.
   let dauer = $state(5 * 60);
@@ -141,7 +141,7 @@
   const voll = $derived(balkenProzent(dauer, rest));
   const puls = $derived(knapp(laeuft, rest));
 
-  // ---- Stoppuhr (E182, aus Leo’clock) ----
+  // ---- Stoppuhr (E183, aus Leo’clock) ----
   let swStart = $state(0); // ms, wenn sie läuft
   let swBasis = $state(0); // bisher gestoppte ms
   let runden = $state<number[]>([]); // Gesamtzeit je Runde
@@ -151,7 +151,7 @@
   function swStartStopp() { if (swStart) { swBasis += Date.now() - swStart; swStart = 0; } else { swStart = swJetzt = Date.now(); } }
   let stoppuhr = $state(false); // Reiter Timer zeigt die Stoppuhr
 
-  // ---- Schwebender Timer über dem PDF (E182) ----
+  // ---- Schwebender Timer über dem PDF (E183) ----
   // Position (Anteil der Fläche), Durchsichtigkeit (5 Stufen wie Leo’clock) und Größe bleiben auf diesem Gerät.
   const DURCH = [1, 0.85, 0.7, 0.55, 0.4];
   let schwebe = $state(untrack(() => { try { return { x: 0.98, y: 0.02, d: 1, g: 1, ...JSON.parse(localStorage.getItem('leo-tafel-schwebe') ?? '{}') }; } catch { return { x: 0.98, y: 0.02, d: 1, g: 1 }; } }));
@@ -200,7 +200,7 @@
   }
   onMount(() => { if (phase) phaseZeigen(phase.i, phase.rest); });
 
-  // ---- Klausur-Uhr (E139, seit E182 in drei Schritten: TafelKlausur.svelte) ----
+  // ---- Klausur-Uhr (E139, seit E183 in drei Schritten: TafelKlausur.svelte) ----
   let klausurWach = $state(false);
   // Während Timer oder Klausur laufen: keine Sperre nach Inaktivität und, wo möglich, kein dunkler Bildschirm (E139).
   const wach = $derived(laeuft || !!swStart || (reiter === 'klausur' && klausurWach));
@@ -242,7 +242,7 @@
     <div class="pdfhuelle" class:schwebt={timerDaneben && pdfBreit} hidden={reiter !== 'pdf'} bind:this={huelle}>
       <PdfTafel {material} {datum} aktiv={reiter === 'pdf'} bind:timerDaneben bind:breit={pdfBreit} />
       {#if timerDaneben && pdfBreit}
-        <!-- Über dem PDF (Breite/Zoom, E182): halb durchsichtig, verschiebbar am Griff, Durchsichtigkeit in 5 Stufen -->
+        <!-- Über dem PDF (Breite/Zoom, E183): halb durchsichtig, verschiebbar am Griff, Durchsichtigkeit in 5 Stufen -->
         <aside class="schwebe" class:gross={schwebe.g === 2} bind:this={schwebeEl} aria-label="Timer über dem PDF"
           style:left="calc({schwebe.x} * (100% - var(--sb)))" style:top="calc({schwebe.y} * (100% - var(--sh)))" style:opacity={DURCH[schwebe.d] ?? 0.85}>
           <div class="sw-leiste">
@@ -428,7 +428,7 @@
 
 <style>
   .pdfhuelle { flex: 1; min-height: 0; display: flex; gap: 16px; position: relative; }
-  /* Schwebender Timer über dem PDF (E182) */
+  /* Schwebender Timer über dem PDF (E183) */
   .schwebe { --sb: 300px; --sh: 196px; position: absolute; z-index: 4; width: var(--sb); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 6px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .2s; }
   .schwebe.gross { --sb: 440px; --sh: 270px; }
   .schwebe .balken { width: 100%; height: 10px; }
@@ -485,7 +485,7 @@
   .zeit.aus { color: var(--leo-warnung); }
   .balken { width: min(900px, 90%); height: 16px; border-radius: 99px; background: var(--leo-taste); overflow: hidden; }
   .voll { height: 100%; background: var(--leo-akzent); transition: width .25s linear; }
-  /* Letzte 30 Sekunden: Balken und Zeit pulsieren leicht. Bei 0 ist der Balken voll und rot (E182, aus Leo’clock). */
+  /* Letzte 30 Sekunden: Balken und Zeit pulsieren leicht. Bei 0 ist der Balken voll und rot (E183, aus Leo’clock). */
   .voll.puls { animation: balkenPuls 1s ease-in-out infinite; }
   .voll.fertig { background: var(--leo-warnung); }
   .puls-zeit { animation: zeitPuls 1s ease-in-out infinite; }

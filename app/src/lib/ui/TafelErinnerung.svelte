@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Reiter „Erinnerung“ der Tafel-Ansicht (E182, aus Leo’clock): Uhrzeit groß, „in 5 … 45 min“ oder eigene Uhrzeit
+  // Reiter „Erinnerung“ der Tafel-Ansicht (E183, aus Leo’clock): Uhrzeit groß, „in 5 … 45 min“ oder eigene Uhrzeit
   // (10:35, 1035, 835), dazu ein Text. Nur für heute; eine Uhrzeit, die schon vorbei ist, wird mit Hinweis abgelehnt.
   import { onMount } from 'svelte';
   import { erinnerungen, erinnerungenLaden, erinnerungDazu, erinnerungWeg } from '$lib/erinnerung.svelte';

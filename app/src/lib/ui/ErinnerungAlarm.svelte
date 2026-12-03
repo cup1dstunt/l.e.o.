@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Fällige Erinnerung groß über allem (E182, aus Leo’clock): Uhrzeit, Text, Dreiklang dreimal im Abstand von 4 Sekunden.
+  // Fällige Erinnerung groß über allem (E183, aus Leo’clock): Uhrzeit, Text, Dreiklang dreimal im Abstand von 4 Sekunden.
   // Keine Rückfrage, ein Knopf „Fertig“. Liegt im Layout, damit sie auch außerhalb der Tafel-Ansicht klingelt.
   import { onMount } from 'svelte';
   import { erinnerungen, erinnerungenPruefen } from '$lib/erinnerung.svelte';

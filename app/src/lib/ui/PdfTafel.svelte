@@ -10,7 +10,7 @@
   import type { Farbe, Markierung, Punkt, Rechteck, TextFeld } from '$lib/pdfmarker';
 
   // timerDaneben: die Tafel zeigt rechts neben dem PDF den Timer (und die Aufgabe), E171
-  // breit: „Breite“ oder vergrößert; dann schwebt der Timer über dem PDF statt daneben (E182)
+  // breit: „Breite“ oder vergrößert; dann schwebt der Timer über dem PDF statt daneben (E183)
   let { material = [], datum, aktiv, timerDaneben = $bindable(false), breit = $bindable(false) }: { material?: Material[]; datum?: string; aktiv: boolean; timerDaneben?: boolean; breit?: boolean } = $props();
 
   // Lösungen und Erwartungshorizonte nie in der Auswahl an der Tafel (die Klasse sieht die Liste mit)

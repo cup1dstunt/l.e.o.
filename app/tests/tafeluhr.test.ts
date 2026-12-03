@@ -1,4 +1,4 @@
-// Prüft Timer, Klausur-Uhr und Erinnerung der Tafel-Ansicht (E182, aus Leo’clock übernommen).
+// Prüft Timer, Klausur-Uhr und Erinnerung der Tafel-Ansicht (E183, aus Leo’clock übernommen).
 // Aufruf: npm test
 import { uhrzeitLesen, heuteUm, timerPlus, balkenProzent, knapp, stoppText, klausurLesen, klausurAbgabe, restText, bisBeginn, dauerText,
   abgabeFlaeche, zeiger, nurHeute, erinnerungZeit } from '../src/lib/tafeluhr.ts';

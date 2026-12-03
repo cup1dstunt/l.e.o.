@@ -1,4 +1,4 @@
-// Erinnerungen aus der Tafel-Ansicht (E182, aus Leo’clock): Uhrzeit + Text, nur für heute, nur auf diesem Gerät
+// Erinnerungen aus der Tafel-Ansicht (E183, aus Leo’clock): Uhrzeit + Text, nur für heute, nur auf diesem Gerät
 // (localStorage, nicht im Abgleich: die Tafel gehört nicht der Lehrkraft). Fällig wird sie überall in L.E.O.,
 // solange die App offen ist (ErinnerungAlarm im Layout). Ein Hintergrund-Wecker wie in der Android-App geht im Browser nicht.
 import { nurHeute, type Erinnerung } from './tafeluhr';

@@ -450,6 +450,21 @@
 
   let nurMitarbeit = $state(page.url.searchParams.has('mitarbeit') && istAn(app.d?.einstellungen, 'muendlich'));
   let nurOhne = $state(false);
+  // „Noch nicht bewertet“ (E182): klappt eine Liste der Anwesenden ohne mündliche Bewertung auf, Antippen öffnet deren Karte.
+  // Kein Dialog: Tipp daneben oder Escape schließt. Der Filter „nur diese zeigen“ bleibt für die Alphabet-Ansicht erhalten.
+  let ohneOffen = $state(false);
+  let ohneRahmen = $state<HTMLElement>();
+  const ohneListe = $derived(anwesend.filter((s) => !letzter(s.id)));
+  // Die Knopfleiste im Kopf schneidet ab (seitlich wischbar), daher schwebt die Liste fest an der Position des Knopfs.
+  let ohnePos = $state({ top: 0, right: 0 });
+  function ohneUmschalten(ev: MouseEvent) {
+    ev.stopPropagation();
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    ohnePos = { top: r.bottom + 6, right: Math.max(12, innerWidth - r.right) };
+    ohneOffen = !ohneOffen;
+  }
+  function ohneAussen(ev: PointerEvent) { if (ohneOffen && ohneRahmen && !ohneRahmen.contains(ev.target as Node)) ohneOffen = false; }
+  function ohneWaehlen(s: Schueler) { ohneOffen = false; oeffnen(s); }
   const werkzeugeDa = $derived(zufallAn && !nurMitarbeit); // sonst zeigt die Seite die Tafel-Ansicht selbst
 
   // ---- Werkzeuge als Kacheln (E175) ----
@@ -508,14 +523,15 @@
   // Escape schließt Werkzeug, Schülerkarte und Platztausch (Klick daneben ebenso, E175)
   function taste(ev: KeyboardEvent) {
     if (ev.key !== 'Escape') return;
-    if (umsetzen) umsetzen = null;
+    if (ohneOffen) ohneOffen = false;
+    else if (umsetzen) umsetzen = null;
     else if (werkzeug) werkzeug = null;
   }
 
 </script>
 
 <svelte:head><title>{kurs?.name} · Stunde</title></svelte:head>
-<svelte:window bind:innerWidth={breite} onkeydown={taste} />
+<svelte:window bind:innerWidth={breite} onkeydown={taste} onpointerdown={ohneAussen} />
 
 {#if kurs}
   <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
@@ -529,7 +545,21 @@
       {/if}
       {#if haAn}<button class="pille" aria-pressed={sitzModus === 'hausaufgaben'} onclick={haUmschalten} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>{/if}
       {#if muendlichAn}
-      <button class="pille" aria-pressed={nurOhne} onclick={() => (nurOhne = !nurOhne)}>Noch nicht bewertet <b>{ohneEintrag}</b></button>
+      <div class="ohne bleibt" bind:this={ohneRahmen}>
+        <button class="pille" aria-expanded={ohneOffen} aria-haspopup="true" aria-label="Noch nicht bewertet: {ohneEintrag}" onclick={ohneUmschalten}><span class="lang">Noch nicht bewertet</span><span class="kurz">Unbewertet</span> <b>{ohneEintrag}</b> <span class="lang" aria-hidden="true">▾</span></button>
+        {#if ohneOffen}
+          <div class="ohneliste" role="menu" aria-label="Noch nicht bewertet" style:top="{ohnePos.top}px" style:right="{ohnePos.right}px">
+            {#each ohneListe as s (s.id)}
+              <button role="menuitem" onclick={(ev) => { ev.stopPropagation(); ohneWaehlen(s); }}>{vollname(s)}</button>
+            {:else}
+              <p class="klein leise">Alle Anwesenden sind heute bewertet.</p>
+            {/each}
+            {#if ohneListe.length && ansicht === 'liste'}
+              <label class="zeile klein ohnefilter"><input type="checkbox" bind:checked={nurOhne} /> nur diese in der Liste zeigen</label>
+            {/if}
+          </div>
+        {/if}
+      </div>
       <button class="pille" aria-pressed={nurMitarbeit} onclick={() => (nurMitarbeit = !nurMitarbeit)}>Nur mündlich</button>
       {/if}
       {/if}
@@ -587,8 +617,11 @@
       <section class="karte abschluss" bind:this={abschlussEl} aria-label="Stunde beenden">
         <div class="zeile wrap">
           <h2 class="raum">Stunde beenden</h2>
-          {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}<button class="pille" aria-pressed={nurOhne} onclick={() => (nurOhne = !nurOhne)}>{ohneEintrag} noch ohne mündliche Bewertung</button>{/if}
+          {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}<span class="klein leise">{ohneEintrag} noch ohne mündliche Bewertung</span>{/if}
         </div>
+        {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}
+          <div class="ohnechips" role="group" aria-label="Noch ohne mündliche Bewertung">{#each ohneListe as s (s.id)}<button class="chip" onclick={() => oeffnen(s)}>{kurzname(s)}</button>{/each}</div>
+        {/if}
         <div class="abraster">
           {#if standAn}
             <div class="feld">
@@ -621,7 +654,7 @@
       </section>
     {/if}
     {#if standAn && (vorher || merkerJetzt.length)}
-      <div class="stehen" class:zu={standZu}>
+      <div class="stehen" class:eingeklappt={standZu}>
         <div class="zeile wrap stehkopf">
           <b>Wo wir stehengeblieben sind</b>
           <button class="klapp" aria-expanded={!standZu} onclick={standKlappen}>{standZu ? 'aufklappen' : 'einklappen'}</button>
@@ -802,6 +835,7 @@
               </div>
             </div>
           {/each}
+          {#if interaktivAn}<a class="wset" href="/interaktiv" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
         </div>
       {/if}
     </div>
@@ -1089,8 +1123,8 @@
   .stehkopf { gap: 10px; }
   .klapp { order: 9; margin-left: auto; background: none; border: 0; color: var(--leo-akzent); font: inherit; font-size: var(--leo-text-s); font-weight: 600; padding: 6px 4px; min-height: 32px; cursor: pointer; }
   /* Eingeklappt: nur Kopf und eine Zeile Stand */
-  .stehen.zu > :not(.stehkopf):not(.standtext) { display: none; }
-  .stehen.zu .standtext { margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stehen.eingeklappt > :not(.stehkopf):not(.standtext) { display: none; }
+  .stehen.eingeklappt .standtext { margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .merkzeile input { min-width: 0; }
   .standtext { font-weight: 600; }
   .merker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
@@ -1157,4 +1191,24 @@
   .naechst { margin: 0; }
   .abende { gap: 10px; }
   @media (max-width: 720px) { .abraster { grid-template-columns: 1fr; } .ablauf { flex-direction: column; align-items: stretch; } .ablauf > .pille { align-self: flex-start; } .ptitel { font-size: 12px; } .phase { padding: 4px 6px; } }
+  /* „Noch nicht bewertet“ als Aufklappliste (E182) */
+  .ohne { position: relative; display: inline-flex; }
+  .ohneliste { position: fixed; z-index: 40; min-width: 240px; max-height: min(60vh, 440px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); box-shadow: var(--leo-schatten-pop); }
+  .ohneliste button { text-align: left; font: inherit; color: var(--leo-tinte); background: none; border: 0; border-radius: var(--leo-r-m); padding: 0 12px; min-height: 44px; cursor: pointer; white-space: nowrap; }
+  .ohneliste button:hover, .ohneliste button:focus-visible { background: var(--leo-akzent-hell); }
+  .ohneliste p { margin: 0; padding: 10px 12px; }
+  .ohnefilter { gap: 8px; padding: 10px 12px 6px; margin-top: 4px; border-top: 1px solid var(--leo-linie-fein); color: var(--leo-leise); }
+  .ohne .kurz { display: none; }
+  .ohnechips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  /* Link zu den Interaktiv-Einstellungen am Ende der Werkzeuge (E182) */
+  .wset { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px; color: var(--leo-akzent); font-size: var(--leo-text-s); font-weight: 600; text-decoration: none; }
+  .wset .wki { width: 18px; height: 18px; }
+  .wset:hover span { text-decoration: underline; }
+  @media (max-width: 720px) {
+    .ohne .lang { display: none; }
+    .ohne .kurz { display: inline; }
+    .ohneliste { top: auto !important; left: 12px; right: 12px !important; bottom: calc(var(--unten, 0px) + 12px + env(safe-area-inset-bottom)); max-height: 60vh; }
+    .wset { flex: none; align-self: stretch; justify-content: center; width: 60px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); }
+    .wset span { display: none; }
+  }
 </style>

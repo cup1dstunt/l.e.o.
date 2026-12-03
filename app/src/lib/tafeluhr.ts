@@ -1,4 +1,4 @@
-// Rechenkern für Timer, Klausur-Uhr und Erinnerung in der Tafel-Ansicht (E182).
+// Rechenkern für Timer, Klausur-Uhr und Erinnerung in der Tafel-Ansicht (E183).
 // Übernommen aus Konstantins Leo’clock (Repo leo-tafeluhr, uhr.js und index.html, Stand 1.2), ohne Android-Teile.
 // Bewusst ohne Svelte, damit es mit `npm test` (tests/tafeluhr.test.ts) prüfbar ist.
 

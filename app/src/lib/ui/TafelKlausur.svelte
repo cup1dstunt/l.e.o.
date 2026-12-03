@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Klausur-Uhr der Tafel-Ansicht in drei Schritten (E182, übernommen aus Konstantins Leo’clock, ersetzt die Einzelseite aus E139):
+  // Klausur-Uhr der Tafel-Ansicht in drei Schritten (E183, übernommen aus Konstantins Leo’clock, ersetzt die Einzelseite aus E139):
   // 1) Einrichtung in sechs Kästen, 2) „Vor der Klausur“ mit Uhrzeit, Zeit bis zum geplanten Beginn und den Hinweisen groß,
   // 3) „Arbeitsbeginn“ startet die Arbeitszeit: Uhr (digital oder analog mit Fläche bis zur Abgabe), Restzeit, Hinweise.
   // Gespeichert in einstellungen.klausurUhr (mit Abgleich), damit Einrichtung und laufende Klausur das Schließen überstehen.

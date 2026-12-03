@@ -7,6 +7,7 @@
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
+  import { artenAn, MIT_ARTEN } from '$lib/mitmachen';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
   // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
@@ -61,6 +62,8 @@
     { href: '#abgleich', titel: 'Geräte abgleichen', stand: abgleich.verbunden ? 'verbunden' : 'nicht verbunden' },
     { href: '#webuntis', titel: 'WebUntis', stand: d.einstellungen.untis ? 'eingerichtet' : 'nicht verbunden' },
     { href: '#darstellung', titel: 'Darstellung', stand: d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'wie Gerät' },
+    // Interaktiv (E182): voreingestellt, hier ändern statt eigener Eintrag in der Leiste
+    ...(istAn(d.einstellungen, 'interaktiv') ? [{ href: '/interaktiv', titel: 'Interaktiv', stand: `${artenAn(d.einstellungen.mitArten).length} von ${MIT_ARTEN.length} Arten an · Sammlung ${(d.einstellungen.mitRunden ?? []).length}` }] : []),
     { href: '#anmeldung', titel: 'Anmeldung', stand: (d.einstellungen.sperreMinuten ?? 15) ? `sperrt nach ${d.einstellungen.sperreMinuten ?? 15} Min.` : 'sperrt nie' },
     ...(istAn(d.einstellungen, 'muendlich') ? [{ href: '#muendlich', titel: 'Mündliche Leistungen', stand: 'Bausteine und Raster' }] : []),
     { href: '#ueber', titel: 'Über L.E.O.', stand: `Version ${version}` }
@@ -70,7 +73,6 @@
     { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
     { href: '/kalender', titel: 'Kalender', an: istAn(d.einstellungen, 'kalender') },
     { href: '/tafel', titel: 'Tafel', an: true },
-    { href: '/interaktiv', titel: 'Interaktiv', an: istAn(d.einstellungen, 'interaktiv') },
     { href: '/klassenleitung', titel: 'Klassenleitung', an: istAn(d.einstellungen, 'klassenleitung') && leitungKlassen(d.einstellungen).length > 0 }
   ].filter((z) => z.an));
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
