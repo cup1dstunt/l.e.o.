@@ -113,7 +113,7 @@ export function einheitenZaehlen(st: KlStunde[], heute: number): { gehalten: num
  */
 export class Sammler {
   readonly zeilen: { z: any; s: KlStunde; lehrer: boolean }[] = [];
-  /** Zeilen mit Lehrkraft je Schüler an Tagen, an denen die Klasse Unterricht hat, egal in welcher Stunde (E185). */
+  /** Zeilen mit Lehrkraft je Schüler an Tagen, an denen die Klasse Unterricht hat, egal in welcher Stunde (E186). */
   readonly gesamt = new Map<string, number>();
   private nachTag = new Map<number, KlStunde[]>();
   constructor(stunden: KlStunde[]) {
@@ -142,7 +142,7 @@ export class Sammler {
 
 export type Art = 'E' | 'UE' | 'offen' | 'verspaetung' | null;
 
-/** Mindestanteil der Klassenbuch-Zeilen eines Schülers, die in Stunden der Klasse liegen (E185). */
+/** Mindestanteil der Klassenbuch-Zeilen eines Schülers, die in Stunden der Klasse liegen (E186). */
 export const KLASSE_ANTEIL = 0.5;
 
 /**
@@ -150,7 +150,7 @@ export const KLASSE_ANTEIL = 0.5;
  * (Export); fehlt sie, gilt als Schüler der Klasse, wer an mindestens 2 Tagen in einer Stunde der Klasse mit einer
  * Lehrkraft dieser Stunde eingetragen ist (ohne zusammengelegte Stunden).
  *
- * `gesamt` (E185): alle Zeilen des Schülers mit Lehrkraft an Tagen der Klasse (Sammler.gesamt). Wer dort überwiegend in
+ * `gesamt` (E186): alle Zeilen des Schülers mit Lehrkraft an Tagen der Klasse (Sammler.gesamt). Wer dort überwiegend in
  * Stunden anderer Klassen fehlt, gehört nicht zur Klasse, auch wenn er in einem gekoppelten Kurs mit ihr sitzt
  * (WebUntis nennt bei Kopplungen im Klassenplan nicht immer alle Klassen). Fehlt eine Stammklasse ganz, liegt fast alles
  * in ihren Stunden, bei Fremden nur der gemeinsame Kurs.
@@ -376,7 +376,7 @@ export function tageVon(k: LeitungKlasse, untisId: number) {
  * Nur die eigene Klasse, nur Name, Geschlecht, Geburtsdatum, Nachteilsausgleich und Nummer.
  */
 export function listeAusBericht(zeilen: Record<string, string>[], klasse: string): LeitungSchueler[] {
-  // Ohne Klassenspalte lässt sich nicht prüfen, ob WebUntis wirklich nur diese Klasse geliefert hat (E185): verwerfen,
+  // Ohne Klassenspalte lässt sich nicht prüfen, ob WebUntis wirklich nur diese Klasse geliefert hat (E186): verwerfen,
   // dann leitet L.E.O. die Liste aus dem Klassenbuch ab. Ein von Hand eingelesener Export darf ohne Spalte sein.
   if (!zeilen.some((z) => (z['klasse.name'] ?? '').trim())) return [];
   return listeAusExport(zeilen.map((z) => {
@@ -397,7 +397,7 @@ export function listeAusBericht(zeilen: Record<string, string>[], klasse: string
 export function leitungOpt(e: { leitungHand?: string[]; leitung?: LeitungStand; module?: Partial<Record<string, boolean>> }): { hand: string[]; listen: Record<string, LeitungSchueler[]> } | undefined {
   if (e.module?.klassenleitung === false) return undefined;
   const listen: Record<string, LeitungSchueler[]> = {};
-  // Nur von Hand eingelesene Listen bleiben (E185). Bericht und Ableitung prüft jeder Abgleich neu, damit eine falsche
+  // Nur von Hand eingelesene Listen bleiben (E186). Bericht und Ableitung prüft jeder Abgleich neu, damit eine falsche
   // Liste nicht für immer hängen bleibt.
   for (const k of e.leitung?.klassen ?? []) if (k.liste === 'export' && k.vonHand && k.schueler.length) listen[klasseNorm(k.name)] = k.schueler;
   return { hand: e.leitungHand ?? [], listen };
@@ -410,7 +410,7 @@ export function leitungKlassen(e: { leitungHand?: string[]; leitung?: LeitungSta
   return out;
 }
 
-// ---------- Von Hand ausgeblendet (E185) ----------
+// ---------- Von Hand ausgeblendet (E186) ----------
 
 /** Schlüssel für „gehört nicht zu meiner Klasse“: WebUntis-Nummer, sonst Name. */
 export const ausSchluessel = (s: LeitungSchueler) => (s.untisId ? String(s.untisId) : nn(s.nachname + ' ' + s.vorname));

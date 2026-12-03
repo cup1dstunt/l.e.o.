@@ -22,7 +22,7 @@ Modul `klassenleitung` (Organisation, Standard an) ist in der Modulauswahl absch
 |---|---|---|
 | Stundenplan der Klasse | `getTimetable` Element Typ 1 (Klasse) | gehaltene Stunden je Fach für die Quote, ausgefallene zählen nicht |
 | Fehlzeiten, Verspätungen | die schulweite Klassenbuch-Abfrage, die L.E.O. ohnehin macht (`getTimetableWithAbsences`) | nur Zeilen aus Stunden dieser Klasse; bisher wurde alles Fremde verworfen |
-| Schülerliste | Stammdaten-Export (`reports.do`, wie beim Export-Import), sonst aus dem Klassenbuch abgeleitet | abgeleitet: wer an ≥ 2 Tagen in Klassenstunden auftaucht **und** überwiegend (≥ 50 %) in Stunden dieser Klasse fehlt (E185); Bericht nur mit Klassenspalte; falsche Personen von Hand ausblenden; Hinweis auf der Seite, dann besser den CSV-Export einlesen |
+| Schülerliste | Stammdaten-Export (`reports.do`, wie beim Export-Import), sonst aus dem Klassenbuch abgeleitet | abgeleitet: wer an ≥ 2 Tagen in Klassenstunden auftaucht **und** überwiegend (≥ 50 %) in Stunden dieser Klasse fehlt (E186); Bericht nur mit Klassenspalte; falsche Personen von Hand ausblenden; Hinweis auf der Seite, dann besser den CSV-Export einlesen |
 | Klassenbucheinträge | `getClassregEvents` | **ungetestet**, ob das Lehrerkonto das darf; Verbindungstest prüft es jetzt |
 | Nachteilsausgleich | nicht über die Schnittstelle | aus dem Export, sonst auf der Seite eintragen (gilt auch in den eigenen Klassen) |
 

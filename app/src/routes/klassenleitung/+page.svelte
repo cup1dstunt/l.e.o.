@@ -19,7 +19,7 @@
   const klassen = $derived(leitungKlassen(e));
   const gewaehlt = $derived(klassen.find((x) => klasseNorm(x.name) === klasseNorm(page.url.searchParams.get('k') ?? '')) ?? klassen[0]);
   const roh = $derived(gewaehlt?.k);
-  // Von Hand ausgeblendete Schüler (E185) fallen überall auf der Seite raus, auch in der Wahl
+  // Von Hand ausgeblendete Schüler (E186) fallen überall auf der Seite raus, auch in der Wahl
   const k = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus) : undefined);
   const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
   let ausZeigen = $state(false);
@@ -91,7 +91,7 @@
     for (const s of neu) if (!s.untisId) s.untisId = k.schueler.find((x) => x.nachname === s.nachname && x.vorname === s.vorname)?.untisId ?? 0;
     k.schueler = neu;
     k.liste = 'export';
-    k.vonHand = true; // bleibt beim Abgleich (E185)
+    k.vonHand = true; // bleibt beim Abgleich (E186)
     speichern();
     zeige(`${neu.length} Schüler übernommen. Fehlzeiten ordnet der nächste WebUntis-Abgleich zu.`);
     (ev.currentTarget as HTMLInputElement).value = '';
