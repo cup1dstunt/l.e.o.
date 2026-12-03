@@ -16,6 +16,8 @@
   import { iservAbgleichen } from '$lib/iserv.svelte';
   import { ferienHolen } from '$lib/ferien.svelte';
   import { onMount, untrack } from 'svelte';
+  // Ohne HTTPS (z. B. http://IP:8128) hat der Browser einen eigenen, getrennten Stand ohne Geräteabgleich (Bug 3.12.2026)
+  const unsicher = typeof window !== 'undefined' && window.isSecureContext === false;
   import ErinnerungAlarm from '$lib/ui/ErinnerungAlarm.svelte';
   import { fremd, abmelden, abmeldeText, automatischAbmelden, loeschenUndAbmelden } from '$lib/fremd.svelte';
 
@@ -161,6 +163,7 @@
     {#if lage === 'unten'}<Speicherstand art="schwebend" />{/if}
     <main>
       {#if app.fehler}<div class="fehler">{app.fehler}</div>{/if}
+      {#if unsicher}<div class="unsicher klein">Diese Adresse ist ohne HTTPS. Hier hat L.E.O. einen eigenen, getrennten Stand und gleicht nicht mit deinen anderen Geräten ab, Stundenplan und Noten können veraltet sein. Öffne L.E.O. über deine HTTPS-Adresse.</div>{/if}
       {#if gesperrt}
         <section class="karte aus">
           <h1>{gesperrt.name} ist ausgeschaltet</h1>
@@ -190,6 +193,7 @@
 {/if}
 
 <style>
+  .unsicher { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--leo-warnung); border-radius: var(--leo-r-m); background: var(--leo-warnung-hell); color: var(--leo-tinte); }
   .laden { display: grid; place-items: center; height: 100dvh; color: var(--leo-leise); }
   .rahmen { display: flex; min-height: 100dvh; }
   .rahmen.rechts { flex-direction: row-reverse; }

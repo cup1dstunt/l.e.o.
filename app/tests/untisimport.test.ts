@@ -1,6 +1,6 @@
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
-import { artAusUntis, istVertretung, ohneMich, wochenZustaende, webZustandFuer, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
+import { artAusUntis, istVertretung, ohneMich, wochenZustaende, webZustandFuer, wochenPruefungen, istPruefung, webSchluessel, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
 
@@ -493,6 +493,20 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('vier Wochen abgefragt', webAufrufe, 4);
   const zeilen = await tagPruefen(sz, iso);
   gleich('Tagesprüfung mit Webansicht', zeilen.map((x) => [x.zeit, x.leo, x.web]), [['08:00–09:30', 'Unterricht', 'regulär'], ['12:00–13:30', 'Ausfall', 'entfällt']]);
+}
+
+// 3.12.2026: Klassenarbeit am 4.12. steht in WebUntis als Prüfung, nicht als Entfall → L.E.O. zeigt „Prüfung“
+{
+  gleich('Prüfung per lstype', istPruefung({ lstype: 'ex' }), true);
+  gleich('Prüfung per Text', istPruefung({ info: 'KA 2. Eng Klassenarbeit' }), true);
+  gleich('keine Prüfung', istPruefung({ lstext: 'Gruppe A' }), false);
+  const antwort = { data: { result: { data: { elementPeriods: { 77: [
+    { date: 20261204, startTime: 800, endTime: 930, cellState: 'EXAM', is: { exam: true }, exam: { name: '2. Eng Klassenarbeit' }, elements: [{ type: 1, id: 5 }, { type: 1, id: 7 }, { type: 2, id: 77, state: 'REGULAR' }] },
+    { date: 20261204, startTime: 1000, endTime: 1130, cellState: 'STANDARD', is: { standard: true }, elements: [{ type: 1, id: 5 }, { type: 2, id: 77 }] }
+  ] } } } } };
+  const p = wochenPruefungen(antwort, 77);
+  gleich('Webansicht Prüfung', [...p], [webSchluessel(20261204, 800, [7, 5])]);
+  gleich('Prüfung bleibt Unterricht', webZustandFuer(wochenZustaende(antwort, 77), 20261204, 800, [5, 7]), 'regulaer');
 }
 
 console.log(`${ok} Übernahme-Prüfungen bestanden, ${fehler} fehlgeschlagen`);

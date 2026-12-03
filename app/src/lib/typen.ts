@@ -753,6 +753,7 @@ export interface UntisTag {
   titel: string; // „KA25i, KA25m Englisch“
   raum?: string;
   ausfall?: boolean;
+  pruefung?: boolean; // laut WebUntis eine Prüfung/Klassenarbeit in dieser Stunde (Hinweis auf Heute und im Stundenplan)
   abgegeben?: boolean; // eine andere Lehrkraft übernimmt die Stunde, man selbst hat frei (Bug 1.12.2026); dann auch ausfall
   vertretung?: boolean;
   zusammen?: string; // Klassen der Stunde, wenn mehrere zusammengelegt sind
