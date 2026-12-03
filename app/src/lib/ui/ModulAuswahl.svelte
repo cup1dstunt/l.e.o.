@@ -3,7 +3,7 @@
   // Arbeitet nur auf `module`; was damit passiert (speichern, Entwurf), entscheidet der Aufrufer über `aendern`.
   import { MODULE, BEREICHE, gewaehlt, istAn, fehltFuer, haengtAb, umschalten, type ModulId } from '$lib/module';
   type Auswahl = Partial<Record<string, boolean>>;
-  let { module, aendern, kompakt = false }: { module: Auswahl | undefined; aendern: (neu: Auswahl, hinweis: string) => void; kompakt?: boolean } = $props();
+  let { module, aendern, kompakt = false, hinweise = {} }: { module: Auswahl | undefined; aendern: (neu: Auswahl, hinweis: string) => void; kompakt?: boolean; hinweise?: Partial<Record<ModulId, string>> } = $props();
   const e = $derived({ module });
 
   function schalten(id: ModulId, an: boolean) {
@@ -40,6 +40,7 @@
             <span class="klein leise">{m.text}</span>
             {#if wahl && !wirkt && fehlt.length}<span class="klein ruht">ruht, braucht {fehlt.map((x) => x.name).join(', ')}</span>
             {:else if m.braucht && !m.kern}<span class="klein leise">baut auf {m.braucht.map((x) => MODULE.find((y) => y.id === x)?.name).join(', ')} auf</span>{/if}
+            {#if hinweise[m.id]}<span class="klein ruht">{hinweise[m.id]}</span>{/if}
           </span>
         </label>
       {/each}

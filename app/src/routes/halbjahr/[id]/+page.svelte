@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import { istAn } from '$lib/module';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import ZeugnisListe from '$lib/ui/ZeugnisListe.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
@@ -157,7 +158,7 @@
             <div class="hinweis n">
               <p><b>Über 30 % Fehlzeiten:</b> Im Zeugnis ist „N“ möglich. Das entscheidet die Zeugniskonferenz, nicht L.E.O. Leg die Note trotzdem fest, sie bleibt für die Konferenz sichtbar.</p>
               <label class="zeile schalter"><input type="checkbox" checked={z.n} onchange={() => nUmschalten(z)} /> Konferenz hat „N“ beschlossen (Zeugnisliste zeigt N)</label>
-              <span class="zeile klein"><a href="/halbjahr/konferenz/{kurs.id}?s={z.s.id}">Konferenzblatt ›</a><a href="/anwesenheit/{kurs.id}">Fehlzeiten der Klasse ›</a></span>
+              <span class="zeile klein"><a href="/halbjahr/konferenz/{kurs.id}?s={z.s.id}">Konferenzblatt ›</a>{#if istAn(d.einstellungen, 'anwesenheit')}<a href="/anwesenheit/{kurs.id}">Fehlzeiten der Klasse ›</a>{/if}</span>
             </div>
           {/if}
 

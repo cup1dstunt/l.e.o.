@@ -3,6 +3,8 @@
   import { goto } from '$app/navigation';
   import { app } from '$lib/speicher.svelte';
   import { name } from '$lib/hilfen';
+  import { istAn, MODULE, type ModulId } from '$lib/module';
+  import { leitungKlassen } from '$lib/klassenleitung';
   let { offen = $bindable() }: { offen: boolean } = $props();
   let q = $state('');
   let aktiv = $state(0);
@@ -20,14 +22,20 @@
       const zusatz = (namen.get(name(s)) ?? 0) > 1 ? (s.geburt ? ` · geb. ${s.geburt.slice(0, 4)}` : ' · gleicher Name') : ''; // B4
       liste.push({ text: name(s), neben: `Schüler · ${k?.klasse ?? ''}${zusatz}`, href: `/schueler/${s.id}?kurs=${k?.id}` });
     }
-    for (const k of d.kurse.filter((x) => !x.archiviert)) {
-      liste.push({ text: k.name, neben: 'Klasse · Notenbuch', href: `/kurs/${k.id}` });
-      liste.push({ text: k.name, neben: 'Klasse · Stunde', href: `/stunde/${k.id}` });
-      liste.push({ text: k.name, neben: 'Klasse · Sitzplan', href: `/sitzplan/${k.id}` });
-      liste.push({ text: k.name, neben: 'Klasse · Planung', href: `/planung/${k.id}` });
-    }
-    for (const [text, href] of [['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Einstellungen und Sicherung', '/mehr']])
-      liste.push({ text, neben: 'Seite', href });
+    // Nur eingeschaltete Module (E180): ausgeschaltete Reiter und Seiten tauchen nicht auf
+    const an = (m: ModulId) => istAn(d.einstellungen, m);
+    const kursZiele: [ModulId, string, string][] = [['notenbuch', 'Notenbuch', '/kurs/'], ['stunde', 'Stunde', '/stunde/'], ['sitzplan', 'Sitzplan', '/sitzplan/'],
+      ['muendlich', 'Mündlich', '/muendlich/'], ['anwesenheit', 'Anwesenheit', '/anwesenheit/'], ['planung', 'Planung', '/planung/']];
+    for (const k of d.kurse.filter((x) => !x.archiviert))
+      for (const [m, text, pfad] of kursZiele) if (an(m)) liste.push({ text: k.name, neben: `Klasse · ${text}`, href: `${pfad}${k.id}` });
+    const seiten: [string, string, ModulId?][] = [['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Halbjahresende', '/halbjahr'],
+      ['Stundenplan', '/stundenplan', 'stundenplan'], ['Kalender', '/kalender', 'kalender'], ['Nachschreiben', '/nachschreiben', 'nachschreiben'],
+      ['Interaktiv', '/interaktiv', 'interaktiv'], ['Auswertung', '/auswertung', 'statistik'], ['Klassen und Noten übernehmen', '/import', 'import'], ['Tafel', '/tafel'],
+      ['Einstellungen und Sicherung', '/mehr']];
+    if (an('klassenleitung') && leitungKlassen(d.einstellungen).length) seiten.push(['Klassenleitung', '/klassenleitung']);
+    for (const [text, href, m] of seiten) if (!m || an(m)) liste.push({ text, neben: 'Seite', href });
+    // Module selbst: „Sitzplan“ findet auch ein ausgeschaltetes Modul und führt zum Schalter
+    if (t) for (const m of MODULE.filter((x) => !x.kern && !x.bald)) liste.push({ text: m.name, neben: an(m.id) ? 'Modul · an' : 'Modul · aus, hier einschalten', href: '/mehr#module' });
     if (!t) return liste.filter((x) => x.neben === 'Seite' || x.neben === 'Klasse · Notenbuch');
     return liste.filter((x) => (x.text + ' ' + x.neben).toLowerCase().includes(t)).slice(0, 12);
   });

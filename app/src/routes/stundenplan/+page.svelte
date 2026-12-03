@@ -14,6 +14,7 @@
   const d = app.d!;
   const MERK = 'leo-stundenplan-ansicht';
   const kalenderAn = $derived(istAn(d.einstellungen, 'kalender'));
+  const sitzplanAn = $derived(istAn(d.einstellungen, 'sitzplan'));
   let ansicht = $state<'woche' | 'tag'>('woche');
   try {
     const m = localStorage.getItem(MERK);
@@ -151,7 +152,7 @@
                     </a>
                   {:else}
                     {@const eigene = s.eigeneKlassen?.[0]}
-                    <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="st vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%"
+                    <svelte:element this={eigene ? 'a' : 'span'} href={eigene ? (sitzplanAn ? `/sitzplan/${eigene}` : `/kurs/${eigene}`) : undefined} class="st vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%"
                       title={eigene ? 'Deine Klasse, anderes Fach: öffnet den Sitzplan' : 'Klasse, die du sonst nicht hast'}>
                       <b>{s.titel}</b>
                       <span class="klein leise">{s.beginn}–{s.ende}{s.raum ? ` · ${s.raum}` : ''}</span>
@@ -189,7 +190,7 @@
         {#if vor && minuten(s.beginn) - minuten(vor.ende) > 30}<div class="frei klein leise">Frei {vor.ende}–{s.beginn}</div>{/if}
         {#if !s.kursId}
           {@const eigene = s.eigeneKlassen?.[0]}
-          <svelte:element this={eigene ? 'a' : 'div'} href={eigene ? `/sitzplan/${eigene}` : undefined} class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+          <svelte:element this={eigene ? 'a' : 'div'} href={eigene ? (sitzplanAn ? `/sitzplan/${eigene}` : `/kurs/${eigene}`) : undefined} class="st stk vertretung {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
             <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
             <span class="mitte"><b>{s.titel}</b><br /><span class="klein leise">{s.raum ? `Raum ${s.raum} · ` : ''}{eigene ? 'deine Klasse, anderes Fach' : 'fremde Klasse'}{s.zustand === 'jetzt' ? ' · läuft gerade' : ''}</span>
               {#if s.zustand === 'ausfall'}<br /><span class="klein hinweis">{s.abgegeben ? 'frei, vertreten laut WebUntis' : 'Ausfall laut WebUntis'}</span>{/if}</span>

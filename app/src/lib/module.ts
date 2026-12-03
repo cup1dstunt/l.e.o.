@@ -213,3 +213,30 @@ export function auswahlFuer(weg: Herkunft): Auswahl {
   for (const id of w.module) neu = umschalten({ module: neu }, id, true);
   return neu;
 }
+
+// ---------- Schnellwahl unter Mehr › Module (E180) ----------
+// Profile setzen die ganze Auswahl auf einmal; danach ist jedes Modul wieder einzeln schaltbar.
+// Die Startwege aus der Einrichtung sind dieselben Vorschläge, dazu „Nur Notenbuch“ und „Alles an“.
+
+export type ProfilId = 'nur' | Herkunft | 'alles';
+export interface Profil { id: ProfilId; name: string; text: string }
+
+export const PROFILE: Profil[] = [
+  { id: 'nur', name: 'Nur Notenbuch', text: 'Klassen, Notenbuch und Halbjahresende. Alles andere aus.' },
+  ...STARTWEGE.filter((s) => s.id !== 'neu').map((s) => ({ id: s.id, name: `Wie bisher: ${s.name}`, text: s.text })),
+  { id: 'alles', name: 'Alles an', text: 'Jedes fertige Modul, auch EWH-Übernahme.' }
+];
+
+/** Vollständige Auswahl für ein Profil: jedes Modul ausdrücklich an oder aus. */
+export function auswahlProfil(id: ProfilId): Auswahl {
+  if (id !== 'nur' && id !== 'alles') return auswahlFuer(id);
+  const neu: Auswahl = {};
+  for (const m of MODULE) if (!m.kern && !m.bald) neu[m.id] = id === 'alles';
+  return neu;
+}
+
+/** Welches Profil entspricht der wirksamen Auswahl gerade genau? (für die Markierung in der Schnellwahl) */
+export function passendesProfil(e: Pick<Einstellungen, 'module'> | undefined): ProfilId | undefined {
+  const frei = MODULE.filter((m) => !m.kern && !m.bald);
+  return PROFILE.find((p) => { const a = { module: auswahlProfil(p.id) }; return frei.every((m) => istAn(a, m.id) === istAn(e, m.id)); })?.id;
+}

@@ -279,7 +279,7 @@
             {/if}
             {#if b.zustand === 'unterricht' || (b.terminId && d.termine.find((t) => t.id === b.terminId)?.art === 'ausfall')}
               <button class="pille" aria-pressed={!!b.terminId} onclick={() => ausfallUmschalten(b)} title={b.terminId ? 'Ausfall zurücknehmen' : 'Block fällt aus (z. B. Prüfung, Fortbildung)'}>{b.terminId ? 'fällt aus ✓' : 'fällt aus'}</button>
-            {:else if b.terminId}<a class="klein" href="/kalender">im Kalender</a>{:else}<span></span>{/if}
+            {:else if b.terminId && istAn(d.einstellungen, 'kalender')}<a class="klein" href="/kalender">im Kalender</a>{:else}<span></span>{/if}
             {#if offenHilfe === b.datum + b.beginn && e}
               <div class="material hilfe">
                 <div class="klein leise">Was tun die Schüler vor allem? <span class="leise">(Kognitive Landkarte)</span></div>
