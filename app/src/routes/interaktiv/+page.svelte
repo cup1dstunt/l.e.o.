@@ -1,12 +1,14 @@
 <script lang="ts">
   // Kategorie Interaktiv (E174): Heimat für alles, was Schüler am eigenen Handy machen. Gestartet wird in der Live-Stunde,
-  // hier liegen die gemerkten Fragen und der Verlauf aller Runden (ohne Namen). Stufe 2 bringt die Sammlung mit Quiz-Reihen.
+  // hier liegen die Sammlung (Quiz-Wettkämpfe und Leserennen, E181), die gemerkten Fragen und der Verlauf aller Runden (ohne Namen).
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
-  import { app, speichern, zeige } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
+  import { neueRunde, rundeKurz, rundeFehlt } from '$lib/wettkampf';
+  import RundeEditor from '$lib/ui/RundeEditor.svelte';
   import { datumKurz } from '$lib/hilfen';
   import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis, optionen } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
-  import type { MitVorlage } from '$lib/typen';
+  import type { MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
   const vorlagen = $derived(d.einstellungen.mitVorlagen ?? []);
@@ -21,6 +23,31 @@
     d.einstellungen.mitArten = artUmschalten(d.einstellungen.mitArten, art);
     speichern();
   }
+  // Meine Sammlung (E181): neueste zuerst
+  const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
+  let bearbeitet = $state<MitRunde | null>(null);
+  function neu(art: 'quiz' | 'lesen') { bearbeitet = neueRunde(art, neueId()); }
+  function fertig(r: MitRunde) {
+    const alle = d.einstellungen.mitRunden ?? [];
+    d.einstellungen.mitRunden = alle.some((x) => x.id === r.id) ? alle.map((x) => (x.id === r.id ? r : x)) : [r, ...alle];
+    speichern();
+    bearbeitet = null;
+    zeige(`„${r.titel}“ gespeichert. Starten in der Live-Stunde unter Mitmachen.`);
+  }
+  function kopie(r: MitRunde) {
+    const jetzt = new Date().toISOString();
+    const k: MitRunde = { ...structuredClone($state.snapshot(r)), id: neueId(), titel: `${r.titel} (Kopie)`.slice(0, 120), erstellt: jetzt, geaendert: jetzt, gelaufen: undefined };
+    d.einstellungen.mitRunden = [k, ...(d.einstellungen.mitRunden ?? [])];
+    speichern();
+    bearbeitet = k;
+  }
+  function rundeLoeschen(r: MitRunde) {
+    const alt = [...(d.einstellungen.mitRunden ?? [])];
+    d.einstellungen.mitRunden = alt.filter((x) => x.id !== r.id);
+    speichern();
+    zeige(`„${r.titel}“ entfernt`, () => { d.einstellungen.mitRunden = alt; speichern(); });
+  }
+  function top(n: number) { d.einstellungen.mitTop = n; speichern(); }
   function loeschen(v: MitVorlage) {
     const alt = [...vorlagen];
     d.einstellungen.mitVorlagen = vorlagen.filter((x) => x !== v);
@@ -38,7 +65,32 @@
     <h2>So geht es</h2>
     <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Runde: abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
     <p class="klein leise">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
-    <p class="klein leise">Bald hier: Quiz-Reihen mit Punkten und Rangliste, Leserennen, geheime Wahl und eine Sammlung zum Teilen.</p>
+  </section>
+
+  <section class="karte" id="sammlung">
+    <h2>Meine Sammlung <span class="leise klein">· {runden.length}</span></h2>
+    <p class="klein leise">Vorbereitete Runden mit Punkten und Rangliste. Gestartet wird in der Live-Stunde unter <b>Mitmachen</b>. Keine Note, Ergebnisse bleiben ohne Namen.</p>
+    <div class="neu">
+      <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Alle im Takt der Tafel, Frage für Frage mit Zeit. Danach Auflösung und Zwischenstand.</span></button>
+      <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Englischer Text am Handy, Aufgaben im eigenen Tempo, einzeln oder in Teams. Die Tafel zeigt den Fortschritt.</span></button>
+    </div>
+    {#if bearbeitet}
+      {#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => (bearbeitet = null)} />{/key}
+    {/if}
+    {#each runden as r (r.id)}
+      {@const fehlt = rundeFehlt(r)}
+      {@const g = r.gelaufen?.[0]}
+      <div class="runde">
+        <span class="typ" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>
+        <span class="raum"><b>{r.titel}</b><br /><span class="klein leise">{rundeKurz(r)}{#if g} · lief {datumKurz(g.datum)} in {g.klasse}{#if g.anteil !== undefined}, {Math.round(g.anteil * 100)} % richtig{/if}{:else if fehlt} · {fehlt}{/if}</span></span>
+        <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
+        <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
+        <button class="link klein" onclick={() => rundeLoeschen(r)}>Entfernen</button>
+      </div>
+    {:else}
+      {#if !bearbeitet}<p class="klein leise">Noch leer. Fragen tippst du in einer einfachen Schreibweise oder lässt sie von einer KI erstellen und fügst sie ein.</p>{/if}
+    {/each}
+    <div class="zeile klein wrap topwahl"><span class="leise">Rangliste an der Tafel</span>{#each [3, 5, 10] as n}<button class="chip" aria-pressed={(d.einstellungen.mitTop ?? 5) === n} onclick={() => top(n)}>erste {n}</button>{/each}<span class="leise">· alle anderen sehen ihren Platz nur am eigenen Handy</span></div>
   </section>
 
   <section class="karte" id="arten">
@@ -109,5 +161,15 @@
   .schalter::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--leo-karte); transition: left .2s; }
   .art-k[aria-pressed='true'] .schalter { background: var(--leo-akzent); }
   .art-k[aria-pressed='true'] .schalter::after { left: 18px; }
+  .neu { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+  .neu-k { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--leo-flaeche-leise); border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; min-height: 76px; cursor: pointer; }
+  .neu-k b { color: var(--leo-akzent); }
+  .runde { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--leo-linie-fein); flex-wrap: wrap; }
+  .runde .raum { min-width: 200px; }
+  .typ { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .typ.lesen { background: var(--leo-stern-hell); color: var(--leo-stern); }
+  .topwahl { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
+  .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .wrap { flex-wrap: wrap; }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
 </style>

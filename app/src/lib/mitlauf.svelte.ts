@@ -4,7 +4,8 @@
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
 import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, MIT_ABFRAGE_MS } from './mitmachen';
-import type { Kurs, Lernstoff, MitFrage, MitRaum, MitVorlage } from './typen';
+import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken } from './wettkampf';
+import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage } from './typen';
 
 export const mitLauf = $state({ belegt: [] as number[], dabei: 0, fehler: '', weg: false });
 const ab = new Map<string, number>(); // Raum → schon geholte Antworten (nur im Arbeitsspeicher)
@@ -53,11 +54,81 @@ async function schluesselOeffentlich(raum: MitRaum): Promise<JsonWebKey> {
 /** Frage stellen: eine offene Frage wird dabei geschlossen. */
 export async function frageStellen(raum: MitRaum, v: MitVorlage) {
   const jetzt = new Date().toISOString();
-  const f: MitFrage = { ...structuredClone(v), nr: (raum.fragen.at(-1)?.nr ?? 0) + 1, start: jetzt, antworten: [] };
-  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) });
+  const f: MitFrage = { ...structuredClone($state.snapshot(v)), nr: (raum.fragen.at(-1)?.nr ?? 0) + 1, start: jetzt, antworten: [] };
+  const r = await dienstRufen<{ start?: string }>('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) });
+  if (r?.start) f.sstart = r.start;
   for (const x of raum.fragen) x.ende ??= jetzt;
   raum.fragen.push(f);
   speichern();
+  return f;
+}
+
+// ---------- Quiz-Wettkampf und Leserennen (E181) ----------
+
+/** Runde aus der Sammlung vorbereiten. Raum der Stunde wird geöffnet, falls nötig. Quiz: Tafel zeigt erst die Startseite. */
+export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: string, namen: { sid: string; name: string }[], anonym: boolean, runde: MitRunde, top: number) {
+  let r = lernstoff.mitmachen;
+  if (!r || r.beendet) r = await mitOeffnen(kurs, lernstoff, basis, namen, anonym);
+  else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
+  const offen = offeneFrage(r);
+  if (offen) await frageSchliessen(r, offen);
+  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE') };
+  if (runde.art === 'lesen') {
+    const teams = runde.team && !r.anonym && r.namen.length >= 4 ? teamsBilden(r.namen.length, runde.team) : undefined;
+    await frageStellen(r, { art: 'lesen', text: runde.titel.slice(0, 300), lesetext: runde.lesetext ?? '', aufgaben: structuredClone($state.snapshot(runde.aufgaben ?? [])), ...(runde.lesezeit ? { lesezeit: runde.lesezeit } : {}), ...(teams ? { teams } : {}) });
+    r.wettkampf.pos = 0;
+  }
+  speichern();
+  return r;
+}
+
+/** Nächste Frage im Quiz-Wettkampf. Gibt false zurück, wenn keine mehr da ist. */
+export async function naechsteFolie(raum: MitRaum) {
+  const wk = raum.wettkampf;
+  if (!wk || wk.art !== 'quiz' || wk.pos + 1 >= wk.folien.length) return false;
+  const pos = wk.pos + 1;
+  await frageStellen(raum, { ...wk.folien[pos], wk: pos, ...(wk.sek ? { sek: wk.sek } : {}) });
+  wk.pos = pos;
+  speichern();
+  return true;
+}
+
+let schliesst = false;
+/** Wettkampf-Frage schließen und gleich auflösen: Handys bekommen Punkte und Platz, die Tafel den Zwischenstand. */
+export async function folieSchliessen(raum: MitRaum, f: MitFrage) {
+  if (schliesst || f.ende) return;
+  schliesst = true;
+  try {
+    f.aufgeloest = true;
+    await frageSchliessen(raum, f);
+  } finally { schliesst = false; }
+}
+
+/** Endstand zeigen (Quiz) bzw. Leserennen beenden. Merkt in der Sammlung, dass die Runde gelaufen ist (ohne Namen). */
+export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefined) {
+  const wk = raum.wettkampf;
+  if (!wk) return;
+  const f = raum.fragen.findLast((x) => x.wk !== undefined || x.art === 'lesen');
+  if (f && !f.ende) { f.aufgeloest = true; await frageSchliessen(raum, f); }
+  wk.ende = true;
+  if (f) await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
+  const runde = runden?.find((x) => x.id === wk.rundeId);
+  if (runde) {
+    let anteil: number | undefined;
+    if (wk.art === 'quiz') anteil = wettkampfAnteil(raum);
+    else if (f) { const e = leseStand(raum, f); const n = e.personen.length * e.aufgaben.length; anteil = n ? e.personen.reduce((s, p) => s + p.richtig, 0) / n : undefined; }
+    gelaufenMerken(runde, wk.datum, wk.klasse, anteil);
+  }
+  speichern();
+}
+
+/** Takt des Quiz-Wettkampfs: Zeit abgelaufen oder alle haben geantwortet → schließen und auflösen. */
+export function wettkampfTakt(raum: MitRaum | undefined) {
+  const f = offeneFrage(raum);
+  if (!raum || !f || f.wk === undefined || schliesst) return;
+  const vorbei = f.sek ? Date.now() - Date.parse(f.start) > (f.sek + 1) * 1000 : false;
+  const alle = mitLauf.dabei > 0 && f.antworten.length >= mitLauf.dabei;
+  if (vorbei || alle) folieSchliessen(raum, f).catch((e) => { mitLauf.fehler = (e as Error).message; });
 }
 
 /** Frage schließen (keine Antworten mehr). Vorher noch einmal holen. */
@@ -128,11 +199,11 @@ export async function mitHolen(raum: MitRaum | undefined, still = true) {
   } finally { holt = false; }
 }
 
-/** Fragenbox und Themenvergabe: Was die Handys sehen (Fragen mit Stimmen, belegte Plätze), hängt von den Antworten ab.
+/** Fragenbox, Themenvergabe und Leserennen: Was die Handys sehen (Fragen mit Stimmen, belegte Plätze), hängt von den Antworten ab.
  *  Das Gerät der Lehrkraft rechnet es aus und gibt es dem Server, nur wenn sich etwas geändert hat. */
 export async function nachreichen(raum: MitRaum) {
   const f = raum.fragen.findLast((x) => !x.ende);
-  if (!f || (f.art !== 'fragen' && f.art !== 'themen')) return;
+  if (!f || (f.art !== 'fragen' && f.art !== 'themen' && f.art !== 'lesen')) return;
   const o = frageOeffentlich(f, raum);
   const k = JSON.stringify(o);
   if (gezeigt.get(raum.id) === k) return;
@@ -146,7 +217,8 @@ export function mitBeobachten(raum: () => MitRaum | undefined) {
   const uhr = setInterval(() => {
     const r = raum();
     if (!r || r.beendet) return;
-    if (offeneFrage(r)) mitHolen(r);
+    wettkampfTakt(r);
+    if (offeneFrage(r) || r.wettkampf?.pos === -1) mitHolen(r); // Startseite des Wettkampfs: „dabei“ zügig zählen
     else if (++warten % 5 === 0) mitHolen(r); // ohne offene Frage alle 10 Sekunden (Namen)
   }, MIT_ABFRAGE_MS);
   mitHolen(raum());
