@@ -12,7 +12,9 @@
   import { naechsterBlock, reiheText } from '$lib/semester';
   import { materialListe } from '$lib/material';
   import { eintraege, artName } from '$lib/kalender';
-  import { isoDatum } from '$lib/hilfen';
+  import { isoDatum, tagesplan } from '$lib/hilfen';
+  import { schnellOeffnen } from '$lib/schnellnotiz.svelte';
+  import type { Kurs } from '$lib/typen';
   import { stundenAdresse, testklasse, istTestKurs } from '$lib/stundenzeit';
   import { goto } from '$app/navigation';
   import { notenschlussHinweis } from '$lib/halbjahr';
@@ -117,6 +119,28 @@
     if (!b || b.datum !== datum) return '';
     return [reiheText(b), k.lernstoff[datum]?.text].filter(Boolean).join(' · ');
   };
+  // Morgen-Karte (D7): erst wenn heute keine eigene Stunde mehr kommt (Konstantin 04.12.: der laufende Tag geht vor),
+  // also nach der letzten Stunde, an freien Tagen und am Wochenende. Zeigt den nächsten Tag mit Unterricht (bis 10 Tage).
+  const restHeute = $derived(plan.heute.some((s) => !!s.kursId && !s.ausfall && minuten(s.ende) > plan.min));
+  const morgen = $derived.by(() => {
+    if (restHeute) return null;
+    for (let i = 1; i <= 10; i++) {
+      const iso = isoDatum(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + i));
+      const stunden = tagesplan(d, iso).filter((s) => !!s.kursId && d.kurse.some((k) => k.id === s.kursId));
+      if (stunden.some((s) => !s.ausfall)) return { iso, i, stunden };
+    }
+    return null;
+  });
+  const morgenTitel = $derived(morgen ? (morgen.i === 1 ? 'Morgen' : new Date(morgen.iso + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' })) : '');
+  const morgenDatum = $derived(morgen ? new Date(morgen.iso + 'T12:00').toLocaleDateString('de-DE', morgen.i === 1 ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' }) : '');
+  const pruefungenAm = (k: Kurs, iso: string) => k.leistungen.filter((l) => l.datum === iso && (l.gruppe === 'klausuren' || l.gruppe === 'sl'));
+  // Eingang (D8): Schnellnotizen ohne Ziel
+  function eingangWeg(id: string) {
+    const alt = d.eingang ?? [];
+    d.eingang = alt.filter((e) => e.id !== id);
+    speichern();
+    zeige('Abgehakt', () => { d.eingang = alt; speichern(); });
+  }
   const hauptDatum = $derived.by(() => {
     if (!haupt || !('tagText' in haupt) || !haupt.tagText) return hISO;
     for (let i = 1; i <= 7; i++) { const t = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + i); if (t.getDay() === haupt.tag) return isoDatum(t); }
@@ -253,7 +277,7 @@
   {/if}
 
   <div class="raster">
-    {#if haupt}
+    {#if haupt && !(morgen && 'tagText' in haupt && haupt.tagText)}
       {@const k = kurs(haupt.kursId)}
       <!-- D13: die ganze Kachel führt in die Live-Stunde; Knöpfe und Links darin behalten ihr eigenes Ziel -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -307,6 +331,44 @@
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
       </section>
+    {/if}
+
+    {#if morgen}
+    <section class="karte morgenkarte" aria-label="{morgenTitel}">
+      <div class="zeile"><h2 class="raum">{morgenTitel}</h2><span class="klein leise">{morgenDatum} · {morgen.stunden.filter((s) => !s.ausfall).length} {morgen.stunden.filter((s) => !s.ausfall).length === 1 ? 'Stunde' : 'Stunden'}</span></div>
+      <ul class="morgenliste">
+        {#each morgen.stunden as s (s.kursId + s.beginn)}
+          {@const k = kurs(s.kursId)}
+          <li class:ausfall={s.ausfall}>
+            <a class="mkopf" href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: morgen.iso, beginn: s.beginn }) : `/kurs/${k.id}`}>
+              <b>{s.beginn} · {k.klasse} {k.fach}</b><span class="klein leise">{s.ausfall ? 'fällt aus' : `Raum ${s.raum ?? k.raum}`}</span>
+            </a>
+            {#if !s.ausfall}
+              {#each pruefungenAm(k, morgen.iso) as l (l.id)}<p class="klein"><span class="pruefung">{l.name}</span></p>{/each}
+              {#if planAn && geplantFuer(k.id, morgen.iso)}<p class="klein"><span class="leise">Geplant:</span> {geplantFuer(k.id, morgen.iso)}</p>{/if}
+              {#if ablageAn}{@const m = materialFuerStunde(k.id, morgen.iso)}<p class="klein"><span class="leise">Material:</span> {m ? `${m} ${m === 1 ? 'Datei' : 'Dateien'} bereit` : 'noch nichts abgelegt'}{#if planAn} · <a href="/planung/{k.id}">{m ? 'ansehen' : 'ablegen'}</a>{/if}</p>{/if}
+              {#if standAn && faelligeMerker(k, morgen.iso).length}<p class="klein"><span class="leise">Nicht vergessen:</span> {faelligeMerker(k, morgen.iso).map((x) => x.text).join(' · ')}</p>{/if}
+              {#if standAn && an('hausaufgaben') && letzteStunde(k, morgen.iso)?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe fällig:</span> {letzteStunde(k, morgen.iso)?.hausaufgabe}</p>{/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+    {/if}
+
+    {#if (d.eingang ?? []).length}
+    <section class="karte eingangkarte">
+      <div class="zeile"><h2 class="raum">Eingang</h2><span class="klein leise">Schnellnotizen zum Zuordnen</span></div>
+      <ul class="liste">
+        {#each d.eingang ?? [] as e (e.id)}
+          <li>
+            <span class="raum">{e.text} <span class="klein leise">· {datumKurz(e.datum)}</span></span>
+            <button class="pille" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
+            <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>
+          </li>
+        {/each}
+      </ul>
+    </section>
     {/if}
 
     {#if zuletztZeigen(zuletzt, jetzt.getTime()) || weiterSpalten.length}
@@ -438,6 +500,14 @@
 
 <style>
   .erste { margin-bottom: 16px; }
+  /* D7 Morgen-Karte */
+  .morgenliste { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .morgenliste li { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 10px 12px; }
+  .morgenliste li.ausfall { color: var(--leo-leise); background: var(--leo-flaeche-leise); }
+  .morgenliste p { margin: 4px 0 0; }
+  .mkopf { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; color: var(--leo-tinte); }
+  .pruefung { display: inline-block; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); font-weight: 600; }
+  .eingangkarte .liste li { display: flex; align-items: center; gap: 8px; }
   /* D13: während einer Stunde eingeklappt ganz unten */
   .erste.knapp { margin: 16px 0 0; }
   .aufklapp { text-align: left; color: var(--leo-tinte); text-decoration: none; }

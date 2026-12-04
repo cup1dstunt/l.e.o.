@@ -592,6 +592,13 @@ export interface Notiz {
   text: string;
 }
 
+/** Schnellnotiz im Eingang (D8): noch keinem Schüler und keiner Klasse zugeordnet. */
+export interface EingangNotiz {
+  id: string;
+  datum: string;
+  text: string;
+}
+
 export interface Stunde {
   kursId: string;
   tag: number; // 1 = Montag … 5 = Freitag
@@ -771,6 +778,7 @@ export interface Daten {
   fehlzeiten: Fehlzeit[];
   verspaetungen: Verspaetung[];
   notizen: Notiz[];
+  eingang?: EingangNotiz[]; // Schnellnotizen ohne Ziel (D8), auf Heute zum späteren Zuordnen
   nachschreiben: NachTermin[];
   termine: Termin[];
   material: Material[];
