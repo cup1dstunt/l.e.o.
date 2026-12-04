@@ -3,6 +3,7 @@
 // sie wird nicht abgeglichen. Aus ist „Sperren“ wie bisher: Daten bleiben verschlüsselt im Gerät.
 import { sitzung } from './sitzung.svelte';
 import { geraetLeeren, zeige } from './speicher.svelte';
+import { dateiModusAn, dateiPruefen, datei } from './dateimodus.svelte';
 
 const MERK = 'leo-fremd';
 function gemerkt() {
@@ -20,7 +21,9 @@ export function fremdSetzen(an: boolean) {
 export const abmeldeText = () => (fremd.an ? 'Abmelden' : 'Sperren');
 
 /** Knopf in Navigation und auf Heute: am fremden Rechner abmelden und löschen, sonst sperren. */
-export async function abmelden() {
+export async function abmelden(ohneDatei = false) {
+  // Datei-Modus (E187): erst an die Datei erinnern (Leiste im Layout, kein Dialog)
+  if (!ohneDatei && dateiModusAn() && dateiPruefen()) { datei.warnen = 'abmelden'; return; }
   if (!fremd.an) { sitzung.entsperrt = false; return; }
   await loeschenUndAbmelden(false);
 }
@@ -37,6 +40,7 @@ export async function loeschenUndAbmelden(trotzdem: boolean): Promise<boolean> {
     }
     fremd.warten = 0;
     sitzung.entsperrt = false;
+    datei.verlassenOk = true;
     location.replace('/?abgemeldet=1');
     return true;
   } catch (e) {
@@ -49,6 +53,8 @@ export async function loeschenUndAbmelden(trotzdem: boolean): Promise<boolean> {
 
 /** Sperre nach Inaktivität am fremden Rechner: löschen, wenn alles gesendet ist, sonst nur sperren (Daten bleiben verschlüsselt). */
 export async function automatischAbmelden() {
+  // Datei-Modus (E187): Steht etwas noch in keiner Datei, nur sperren statt löschen, sonst wäre es weg
+  if (dateiModusAn() && dateiPruefen()) { sitzung.entsperrt = false; return; }
   const ok = await loeschenUndAbmelden(false);
   if (!ok) { fremd.warten = 0; sitzung.entsperrt = false; }
 }

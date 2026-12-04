@@ -428,17 +428,22 @@ function herunterladen(inhalt: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Sicherungsdatei: verschlüsselt, sobald der Browser es kann. Gibt zurück, ob verschlüsselt. */
-export async function exportieren(): Promise<boolean> {
+/** Inhalt der Sicherungsdatei: verschlüsselt, sobald der Browser es kann (auch für den Datei-Modus, E187). */
+export async function sicherungInhalt(): Promise<{ text: string; verschluesselt: boolean; daten: Daten }> {
+  await fertigSpeichern();
   const d = $state.snapshot(app.d) as Daten;
-  const datum = sich.tag(new Date());
-  if (schluessel && tresor) {
-    herunterladen(JSON.stringify(await sich.dateiBauen(schluessel, tresor, d)), `leo-sicherung-${datum}.json`);
-    return true;
-  }
-  herunterladen(JSON.stringify(d, null, 1), `leo-sicherung-${datum}-unverschluesselt.json`);
-  return false;
+  if (schluessel && tresor) return { text: JSON.stringify(await sich.dateiBauen(schluessel, tresor, d)), verschluesselt: true, daten: d };
+  return { text: JSON.stringify(d, null, 1), verschluesselt: false, daten: d };
 }
+
+/** Sicherungsdatei herunterladen. Gibt zurück, ob verschlüsselt. */
+export async function exportieren(): Promise<boolean> {
+  const datum = sich.tag(new Date());
+  const r = await sicherungInhalt();
+  herunterladen(r.text, r.verschluesselt ? `leo-sicherung-${datum}.json` : `leo-sicherung-${datum}-unverschluesselt.json`);
+  return r.verschluesselt;
+}
+export { herunterladen as dateiHerunterladen };
 
 export type DateiErgebnis = { daten: Daten; ueberblick: Ueberblick; erstellt?: string; verschluesselt: boolean } | { passwort: true } | { fehler: string };
 

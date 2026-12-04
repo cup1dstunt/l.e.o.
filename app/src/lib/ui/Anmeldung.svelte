@@ -3,6 +3,12 @@
   // Ab F2 entschlüsselt das Passwort die Daten (über HTTPS bzw. localhost).
   import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden } from '$lib/speicher.svelte';
   import { fremd, fremdSetzen } from '$lib/fremd.svelte';
+  import { dateiLesen } from '$lib/speicher.svelte';
+  import { dateiEinspielen } from '$lib/dateimodus.svelte';
+  // Datei-Modus (E187): an einem neuen Rechner gleich mit der Datei vom USB-Stick anfangen
+  let mitDatei = $state(false);
+  let datei = $state<File | null>(null);
+  let dateiFeld = $state<HTMLInputElement>();
   let { entsperrt = $bindable() }: { entsperrt: boolean } = $props();
   const neu = $derived(!app.verschluesselt && !app.d?.einstellungen.passwort);
   let arbeitet = $state(false);
@@ -22,6 +28,24 @@
     e.preventDefault();
     if (arbeitet) return;
     fehler = '';
+    if (neu && mitDatei) {
+      if (!datei) return (fehler = 'Bitte zuerst die Datei wählen.');
+      if (pw.length < 4) return (fehler = 'Bitte das Passwort eingeben (mindestens 4 Zeichen).');
+      arbeitet = true;
+      try {
+        const r = await dateiLesen(datei, pw);
+        if ('fehler' in r) { fehler = r.fehler.replace('Passwort passt nicht zu dieser Sicherung.', 'Das Passwort passt nicht zu dieser Datei.'); return; }
+        if ('passwort' in r) { fehler = 'Bitte das Passwort eingeben.'; return; }
+        if (!r.verschluesselt && pw !== pw2) { fehler = 'Die beiden Eingaben sind verschieden.'; return; }
+        await festlegen(pw); // gleiches Passwort wie in der Datei: die nächste Datei öffnet sich überall damit
+        fremdSetzen(fremdWahl);
+        try { sessionStorage.setItem('leo-entsperrt', '1'); } catch {} // nach dem Neuladen gleich entsperrt
+        await dateiEinspielen(r.daten, r.erstellt);
+      } catch (err) {
+        fehler = 'Einspielen fehlgeschlagen: ' + (err as Error).message;
+      } finally { arbeitet = false; }
+      return;
+    }
     if (neu && konto) {
       if (!benutzer.trim() || !pw) return (fehler = 'Benutzername und Passwort eingeben.');
       arbeitet = true;
@@ -59,7 +83,18 @@
     <img src="/wortmarke.svg" alt="L.E.O." width="150" class="hell" />
     <img src="/wortmarke-dunkel.svg" alt="L.E.O." width="150" class="dunkel" />
     {#if abgemeldet && neu}<p class="klein abgemeldet">Abgemeldet. Auf diesem Rechner ist nichts mehr von L.E.O. gespeichert.</p>{/if}
-    {#if neu && konto}
+    {#if neu && mitDatei}
+      <h1>Mit Datei anfangen</h1>
+      <p class="leise klein">Wähle deine L.E.O.-Datei, zum Beispiel vom USB-Stick, und gib das Passwort ein, mit dem sie gespeichert wurde. Es gilt danach auch hier.</p>
+      <div class="zeile">
+        <button type="button" class="knopf" onclick={() => dateiFeld?.click()}>{datei ? 'Andere Datei …' : 'Datei wählen …'}</button>
+        <span class="klein dateiname">{datei?.name ?? 'keine gewählt'}</span>
+      </div>
+      <input type="file" accept="application/json,.json" bind:this={dateiFeld} hidden onchange={(e) => { datei = e.currentTarget.files?.[0] ?? null; e.currentTarget.value = ''; fehler = ''; }} />
+      <label class="feld"><span>L.E.O.-Passwort der Datei</span><input type="password" bind:value={pw} autocomplete="current-password" /></label>
+      {#if !kann}<label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>{/if}
+      <label class="fremd"><input type="checkbox" bind:checked={fremdWahl} /> <span><b>Fremder Rechner:</b> beim Abmelden alles löschen<br /><span class="leise klein">Für den Lehrer-PC in der Schule. Vor dem Abmelden erinnert L.E.O. dich, die Datei wieder zu speichern.</span></span></label>
+    {:else if neu && konto}
       <h1>Mit Konto anmelden</h1>
       <p class="leise klein">Für ein weiteres Gerät: Benutzername und L.E.O.-Passwort wie auf deinem ersten Gerät. Deine Daten kommen verschlüsselt vom Server und bleiben ab jetzt abgeglichen.</p>
       <label class="feld"><span>Benutzername</span><input bind:value={benutzer} bind:this={feld} autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
@@ -75,9 +110,15 @@
       <label class="feld"><span>Passwort</span><input type="password" bind:value={pw} bind:this={feld} autocomplete="current-password" /></label>
     {/if}
     {#if fehler}<p class="warn klein">{fehler}</p>{/if}
-    <button class="knopf haupt" type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : 'Entsperren'}</button>
-    {#if neu && kann}
-      <button type="button" class="knopf leise" onclick={() => { konto = !konto; fehler = ''; pw = pw2 = ''; }}>{konto ? 'Neu anfangen: Passwort festlegen' : 'Ich nutze L.E.O. schon auf einem anderen Gerät'}</button>
+    <button class="knopf haupt" type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && mitDatei ? 'Einspielen und starten' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : 'Entsperren'}</button>
+    {#if neu && (konto || mitDatei)}
+      <button type="button" class="knopf leise" onclick={() => { konto = mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Neu anfangen: Passwort festlegen</button>
+    {/if}
+    {#if neu && kann && !konto}
+      <button type="button" class="knopf leise" onclick={() => { konto = true; mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Ich nutze L.E.O. schon mit Server-Abgleich</button>
+    {/if}
+    {#if neu && !mitDatei}
+      <button type="button" class="knopf leise" onclick={() => { mitDatei = true; konto = false; fehler = ''; pw = pw2 = ''; }}>Ich habe eine L.E.O.-Datei (USB-Stick)</button>
     {/if}
     {#if !neu}<p class="leise klein">Passwort vergessen? {app.verschluesselt ? 'Die Daten sind verschlüsselt und lassen sich ohne Passwort nicht öffnen. Dann hilft nur: Browserdaten dieser Seite löschen und eine Sicherung einspielen.' : 'Im Prototyp hilft nur, die Browserdaten dieser Seite zu löschen (dabei gehen die Daten verloren).'}</p>{/if}
   </form>
@@ -93,6 +134,7 @@
   .fremd input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--leo-akzent); flex: none; }
   .abgemeldet { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-radius: var(--leo-r-m); padding: 8px 12px; }
   .knopf { justify-content: center; min-height: 46px; }
+  .dateiname { overflow-wrap: anywhere; }
   .dunkel { display: none; }
   :global(:root[data-theme='dunkel']) .dunkel { display: block; }
   :global(:root[data-theme='dunkel']) .hell { display: none; }

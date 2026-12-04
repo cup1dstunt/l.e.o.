@@ -20,6 +20,16 @@
   const unsicher = typeof window !== 'undefined' && window.isSecureContext === false;
   import ErinnerungAlarm from '$lib/ui/ErinnerungAlarm.svelte';
   import { fremd, abmelden, abmeldeText, automatischAbmelden, loeschenUndAbmelden } from '$lib/fremd.svelte';
+  import DateiLeiste from '$lib/ui/DateiLeiste.svelte';
+  import { datei, dateiModusAn, dateiPruefen, dateiSpeichern } from '$lib/dateimodus.svelte';
+  // Datei-Modus (E187): vor dem Sperren bzw. Abmelden erst an die Datei erinnern (Leiste, kein Dialog)
+  async function mitDateiAbmelden(speichernVorher: boolean) {
+    if (speichernVorher && !(await dateiSpeichern())) return;
+    datei.warnen = '';
+    datei.verlassenOk = true;
+    await abmelden(true);
+    datei.verlassenOk = false;
+  }
 
   let { children } = $props();
   let breite = $state(1200);
@@ -41,10 +51,17 @@
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, aktiv);
     // Abgleich (F4): jede Minute, beim Zurückkehren in den Tab und wenn das Netz wieder da ist
     // WebUntis (WU2): dieselben Anlässe; ob ein Abruf dran ist (30 Minuten), entscheidet untisAutoVersuchen selbst
-    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); } }, 60_000);
+    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); dateiPruefen(); } }, 60_000);
+    // Datei-Modus (E187): Steht etwas noch in keiner Datei, fragt der Browser vor dem Schließen nach (Text legt der Browser fest)
+    const zu = (e: BeforeUnloadEvent) => {
+      if (datei.verlassenOk || !sitzung.entsperrt || !dateiModusAn() || !dateiPruefen()) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    addEventListener('beforeunload', zu);
     // Geht die App in den Hintergrund (App-Wechsel, Bildschirm aus, Tab zu), wird sofort gespeichert und abgeglichen (E172):
     // nichts hängt dann an „Stunde beenden“ oder an der kurzen Wartezeit beim Tippen.
-    const weg = () => { if (app.d) sofortSichern().catch(() => {}); };
+    const weg = () => { if (app.d) { sofortSichern().catch(() => {}); dateiPruefen(); } };
     const sichtbar = () => {
       if (document.hidden) return weg();
       if (sitzung.entsperrt) { abgleichPlanen(300); untisAutoVersuchen(); iservAbgleichen(); }
@@ -52,7 +69,7 @@
     document.addEventListener('visibilitychange', sichtbar);
     addEventListener('pagehide', weg);
     addEventListener('online', sichtbar);
-    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); };
+    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('beforeunload', zu); };
   });
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
@@ -150,7 +167,7 @@
         <span>Suche</span>
       </button>
       {#if lage !== 'unten'}
-        <button class="navknopf sperre" onclick={abmelden} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
+        <button class="navknopf sperre" onclick={() => abmelden()} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
           {#if fremd.an}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10" /></svg>
           {:else}
@@ -164,6 +181,7 @@
     {#if lage === 'unten'}<Speicherstand art="schwebend" />{/if}
     <main>
       {#if app.fehler}<div class="fehler">{app.fehler}</div>{/if}
+      <DateiLeiste />
       {#if unsicher}<div class="unsicher klein">Diese Adresse ist ohne HTTPS. Hier hat L.E.O. einen eigenen, getrennten Stand und gleicht nicht mit deinen anderen Geräten ab, Stundenplan und Noten können veraltet sein. Öffne L.E.O. über deine HTTPS-Adresse.</div>{/if}
       {#if gesperrt}
         <section class="karte aus">
@@ -180,6 +198,17 @@
   </div>
   <Suche bind:offen={sitzung.suche} />
   <ErinnerungAlarm />
+  {#if datei.warnen}
+    <!-- Datei-Modus (E187): Änderungen stehen noch in keiner Datei. Leiste statt Dialog. -->
+    <div class="karte abmeldeleiste" role="status">
+      <p><b>Noch nicht in der Datei.</b> Deine letzten Änderungen stehen noch auf keinem USB-Stick. Zu Hause fehlen sie sonst.</p>
+      <div class="zeile">
+        <button class="knopf haupt" onclick={() => mitDateiAbmelden(true)}>Datei speichern, dann {abmeldeText().toLowerCase()}</button>
+        <button class="knopf leise" onclick={() => mitDateiAbmelden(false)}>Ohne Datei {abmeldeText().toLowerCase()}</button>
+        <button class="knopf leise" onclick={() => (datei.warnen = '')}>Abbrechen</button>
+      </div>
+    </div>
+  {/if}
   {#if fremd.warten}
     <!-- Fremder Rechner (E143): Abmelden wartet, weil noch nicht alles auf dem Server ist. Kein Dialog, eine Leiste. -->
     <div class="karte abmeldeleiste" role="status">

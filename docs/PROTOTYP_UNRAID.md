@@ -10,6 +10,8 @@ Erfundene Beispieldaten, kein WebUntis, kein IServ. Anmeldung nur lokal pro Ger�
 - Der Container auf dem Unraid ist nur ein kleiner Webserver (nginx). Er **liefert die App aus und speichert keine Noten**.
 - Alle Daten liegen **im Browser des Geräts** (IndexedDB). Jedes Gerät und jeder Browser hat seinen eigenen Stand.
 - Unter **Mehr › Sicherung herunterladen** gibt es eine JSON-Datei. Damit lässt sich ein Stand sichern oder auf ein anderes Gerät bringen (**Sicherung einspielen** ersetzt alles auf dem Gerät).
+- **Ohne Server mit USB-Stick (E187):** Mehr › Mit Datei arbeiten einschalten. L.E.O. erinnert beim Öffnen ans Einspielen und vor dem Schließen/Abmelden ans Speichern. An einem neuen Rechner auf der Anmeldeseite „Ich habe eine L.E.O.-Datei“ wählen.
+- **WebUntis und IServ** meldest du gemeinsam unter Mehr › WebUntis und IServ an (E188).
 - **Browserdaten löschen löscht auch die Noten.** Für den Test egal, später kommt ein verschlüsselter Export bzw. Abgleich (PB12, PB18).
 
 ## Installation über die Unraid-Oberfläche (Compose Manager, ohne Terminal)
