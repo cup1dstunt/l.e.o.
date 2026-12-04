@@ -10,6 +10,9 @@
   import { artenAn, MIT_ARTEN } from '$lib/mitmachen';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
+  import { datei, dateiModusAn, dateiModusSetzen, dateiSpeichern } from '$lib/dateimodus.svelte';
+  import { wannText } from '$lib/dateimodus';
+  import DateiEinspielen from '$lib/ui/DateiEinspielen.svelte';
   // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
   let loeschenSicher = $state(false);
   async function jetztLoeschen() {
@@ -59,8 +62,9 @@
   const kacheln = $derived([
     { href: '#module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an` },
     { href: '#sicherung', titel: 'Sicherung', stand: 'Datei sichern und zurückholen' },
+    { href: '#datei', titel: 'Mit Datei arbeiten', stand: abgleich.verbunden ? 'nicht nötig, Abgleich an' : d.einstellungen.dateiModus ? (datei.merk ? `Datei ${wannText(datei.merk.zeit)}` : 'an') : 'aus' },
     { href: '#abgleich', titel: 'Geräte abgleichen', stand: abgleich.verbunden ? 'verbunden' : 'nicht verbunden' },
-    { href: '#webuntis', titel: 'WebUntis', stand: d.einstellungen.untis ? 'eingerichtet' : 'nicht verbunden' },
+    { href: '/mehr/anmeldungen', titel: 'WebUntis und IServ', stand: `WebUntis ${d.einstellungen.untis ? '✓' : '–'} · IServ ${d.einstellungen.kalender?.iservBenutzer ? '✓' : '–'}` },
     { href: '#darstellung', titel: 'Darstellung', stand: d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'wie Gerät' },
     // Interaktiv (E182): voreingestellt, hier ändern statt eigener Eintrag in der Leiste
     ...(istAn(d.einstellungen, 'interaktiv') ? [{ href: '/interaktiv', titel: 'Interaktiv', stand: `${artenAn(d.einstellungen.mitArten).length} von ${MIT_ARTEN.length} Arten an · Sammlung ${(d.einstellungen.mitRunden ?? []).length}` }] : []),
@@ -173,18 +177,36 @@
 
   <div id="sicherung" class="anker"><SicherungKarte /></div>
 
+  <section class="karte anker" id="datei">
+    <h2>Mit Datei arbeiten (USB-Stick)</h2>
+    <p>Für alle, die ohne Server arbeiten, zum Beispiel am Lehrer-PC in der Schule und zu Hause: Am Ende speicherst du deinen Stand als Datei auf den USB-Stick, am anderen Rechner spielst du sie ein. L.E.O. erinnert dich beim Öffnen ans Einspielen und vor dem Schließen oder Abmelden ans Speichern.</p>
+    {#if abgleich.verbunden}
+      <p class="klein leise">Du gleichst über deinen Server ab. Das erledigt den Weg zwischen den Geräten schon, der Datei-Modus ist dann aus.</p>
+    {:else}
+      <label class="zeile schalter"><input type="checkbox" checked={!!d.einstellungen.dateiModus} onchange={(e) => dateiModusSetzen(e.currentTarget.checked)} /> <span><b>Datei-Modus</b>: beim Öffnen und Schließen an die Datei erinnern</span></label>
+      {#if dateiModusAn()}
+        <p class="klein">{datei.merk ? `Letzte Datei ${datei.merk.art} ${wannText(datei.merk.zeit)}.` : 'Noch keine Datei gespeichert.'}{datei.geaendert ? ' Seitdem gibt es Änderungen.' : ''}</p>
+      {/if}
+      <div class="zeile wrap">
+        <button class="knopf haupt" onclick={() => dateiSpeichern()}>Datei speichern</button>
+        <DateiEinspielen haupt={false} />
+      </div>
+      <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt (AES-256). Wer den Stick findet, kann ohne Passwort nichts lesen. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar. Öffne L.E.O. über die HTTPS-Adresse, dann ist sie mit deinem Passwort verschlüsselt.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick, sonst landet die Datei im Download-Ordner. Auf fremden Rechnern zusätzlich „Fremder Rechner“ unter Anmeldung einschalten, dann bleibt nach dem Abmelden nichts zurück.</p>
+    {/if}
+  </section>
+
   <div id="abgleich" class="anker"><AbgleichKarte /></div>
 
   <section class="karte anker" id="webuntis">
-    <h2>WebUntis</h2>
-    <p>Prüfe mit deinem WebUntis-Konto, welche Daten L.E.O. bekommen könnte (Stundenplan, Klassen, Schüler, Fehlzeiten). Nur lesen, nichts wird gespeichert (V11).</p>
-    <div class="zeile wrap"><a class="knopf" href="/mehr/webuntis">Verbindungstest öffnen</a></div>
+    <h2>WebUntis und IServ</h2>
+    <p>Beide Anmeldungen auf einer Seite: WebUntis für Stundenplan, Klassen und Fehlzeiten, IServ für die Kalender. L.E.O. liest nur.</p>
+    <div class="zeile wrap"><a class="knopf" href="/mehr/anmeldungen">Anmeldungen öffnen</a><a class="knopf leise" href="/mehr/webuntis">WebUntis im Detail</a></div>
   </section>
 
   <section class="karte anker" id="ueber">
     <h2>Über diesen Prototyp</h2>
     <p><b>{versionLang}</b></p>
-    <p class="leise">L.E.O. Prototyp {version}: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, kein IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
+    <p class="leise">L.E.O. Prototyp {version}: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, Kalender aus IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
     <p class="leise">Als App installieren: im Browser „Zum Startbildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS oder auf localhost.</p>
   </section>
 </div>

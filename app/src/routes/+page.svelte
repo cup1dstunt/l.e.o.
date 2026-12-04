@@ -195,7 +195,7 @@
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
   <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Woche</a>
   <!-- Suche und Sperren stehen in der Navigation (UI-Runde 01.12.). Am Handy fehlt dort Sperren, daher nur dort hier oben. -->
-  <button class="pille nur-handy" onclick={abmelden}>{abmeldeText()}</button>
+  <button class="pille nur-handy" onclick={() => abmelden()}>{abmeldeText()}</button>
   {/snippet}
 </Seitenkopf>
 

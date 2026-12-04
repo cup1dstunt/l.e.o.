@@ -137,6 +137,7 @@
     {#if iserv.fehler}<p class="warn">{iserv.fehler}</p>{/if}
 
     <h3>Anmeldung bei IServ</h3>
+    <p class="klein leise"><a href="/mehr/anmeldungen">WebUntis und IServ zusammen anmelden ›</a></p>
     {#if angemeldet}
       <div class="zeile wrap">
         <span>Angemeldet als <b>{ka.iservBenutzer}</b></span>

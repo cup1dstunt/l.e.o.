@@ -2,7 +2,7 @@
 // Kein Dialog: Änderungen kommen als Hinweisleiste, Fehler nur als Zeile unter Mehr › WebUntis.
 import { anmelden, fehlerMeldung, type Zugang } from './untis';
 import { holen, uebernehmen, bekanntAus, KURZ_TAGE } from './untisimport';
-import { app, speichern, zeige, geheimHolen } from './speicher.svelte';
+import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
 import { faellig, meldung, abgleichArt, tageZurueck, statusVorher } from './untisauto';
 
@@ -57,4 +57,26 @@ export async function untisAutoVersuchen(): Promise<void> {
     untisAuto.versucht = new Date().toISOString();
     untisAuto.laeuft = false;
   }
+}
+
+/**
+ * Von Hand anmelden und abgleichen (Seite Anmeldungen, E188): merkt Schule, Benutzer und auf Wunsch den Schlüssel
+ * wie Mehr › WebUntis und gleicht danach einmal ab. Rückgabe: Ergebnis der Übernahme.
+ */
+export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void = () => {}) {
+  const d = app.d;
+  if (!d) throw new Error('Nicht entsperrt.');
+  try { localStorage.setItem(MERK, JSON.stringify({ schule: z.schule, benutzer: z.benutzer, art: z.art })); } catch { /* egal */ }
+  await geheimSetzen('untis', merken ? z.geheim : null);
+  schritt('Anmeldung');
+  const sz = await anmelden(z);
+  try {
+    const paket = await holen(sz, schritt, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
+    schritt('Übernehmen');
+    const e = uebernehmen(d, paket, { beispielEntfernen, benutzer: z.benutzer, schule: z.schule });
+    speichern();
+    untisAuto.fehler = '';
+    untisAuto.letzterFehler = 0;
+    return e;
+  } finally { await sz.abmelden(); }
 }
