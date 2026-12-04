@@ -192,6 +192,22 @@
     zeige('Sitzordnung wie im Plan', () => { kurs.sitzHeute = alt; speichern(); });
   }
   let ziehtId = $state<string | null>(null); // Ziehen mit der Maus (PC); am Tablet „Platz tauschen“ in der Schülerkarte
+  // D14: Reihen ohne einen einzigen Schüler nehmen in der Live-Stunde keinen Platz weg. Beim Umsetzen und Ziehen
+  // sind alle Reihen da (freie Plätze sind dann Ziele), „alle zeigen“ blendet sie auch so wieder ein.
+  let alleReihen = $state(false);
+  const leereReihen = $derived.by(() => {
+    const alle = new Set<number>(), belegt = new Set<number>();
+    sp.tische.forEach((t, i) => { const r = sitzLage.zelle(i).reihe; alle.add(r); if (t && (sp.belegung[i] || belegungHeute[i])) belegt.add(r); }); // nach Plan, damit Fehlende nichts verschieben
+    const leer = [...alle].filter((r) => !belegt.has(r));
+    return leer.length < alle.size ? new Set(leer) : new Set<number>();
+  });
+  const stauchen = $derived(!alleReihen && !umsetzen && !ziehtId && leereReihen.size > 0);
+  const reihenVorlage = $derived.by(() => {
+    if (!stauchen) return sitzLage.reihen;
+    const spuren = sitzLage.reihen.match(/[^\s(]+\([^)]*\)|\S+/g) ?? [];
+    // Spur r (1-basiert) ist die Reihe, Spur r+1 die Fuge dahinter; beide fallen weg
+    return spuren.map((t, j) => (leereReihen.has(j + 1) || (j % 2 === 1 && leereReihen.has(j)) ? '0px' : t)).join(' ');
+  });
   const nichtImRaum = $derived(liste.filter((s) => fehlt(s.id)));
   function verspaetungSpeichern() {
     if (!verspaetung) return;
@@ -540,10 +556,17 @@
       {#if sitzplanAn}
       <div class="umschalter bleibt" role="group" aria-label="Ansicht">
         <button aria-pressed={gewaehlteAnsicht === 'sitzplan'} onclick={() => ansichtWaehlen('sitzplan')}>Sitzplan</button>
-        <button aria-pressed={gewaehlteAnsicht === 'liste'} onclick={() => ansichtWaehlen('liste')}>Alphabet</button>
+        <button aria-pressed={gewaehlteAnsicht === 'liste'} onclick={() => ansichtWaehlen('liste')} title="Alphabetische Liste">A–Z</button>
       </div>
       {/if}
-      {#if haAn}<button class="pille" aria-pressed={sitzModus === 'hausaufgaben'} onclick={haUmschalten} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>{/if}
+      {#if haAn}
+      <!-- D14: ein Schalter sagt, wofür ein Tipp gerade zählt (am Handy hinter „⋯“) -->
+      <div class="modus" role="group" aria-label="Antippen für">
+        <span class="modustitel">Antippen für</span>
+        <button aria-pressed={sitzModus !== 'hausaufgaben'} onclick={() => (sitzModus = 'anwesenheit')}>{muendlichAn ? 'Anwesenheit und Mündlich' : 'Anwesenheit'}</button>
+        <button aria-pressed={sitzModus === 'hausaufgaben'} onclick={() => (sitzModus = 'hausaufgaben')} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>
+      </div>
+      {/if}
       {#if muendlichAn}
       <div class="ohne bleibt" bind:this={ohneRahmen}>
         <button class="pille" aria-expanded={ohneOffen} aria-haspopup="true" aria-label="Noch nicht bewertet: {ohneEintrag}" onclick={ohneUmschalten}><span class="lang">Noch nicht bewertet</span><span class="kurz">Unbewertet</span> <b>{ohneEintrag}</b> <span class="lang" aria-hidden="true">▾</span></button>
@@ -586,7 +609,7 @@
       {#if slot.balken}<div class="fuellung" class:voll={anteil >= 1} style:width="{anteil * 100}%"></div>{/if}
       <div class="zeile wrap inhalt">
         <span class="marke" class:test={slot.art === 'test'}>{MARKE[slot.art]}</span>
-        {#if slot.balken}<b class="zahl rest">{zeitText}</b>{/if}
+        {#if slot.balken && zeitText !== 'vorbei'}<b class="zahl rest">{zeitText}</b>{/if}
         <span class="zahl" class:klein={slot.balken} class:leise={slot.balken}>{nachgetragen ? terminText(slot) : `${slot.beginn}–${slot.ende}`}</span>
         {#if slot.ausfall}<span class="klein leise">fällt laut WebUntis aus</span>
         {:else if nachgetragen}<span class="klein leise">wird für diesen Tag gespeichert</span>
@@ -595,7 +618,7 @@
         {#if slot.art === 'test'}<button class="pille" onclick={teststunde}>Neu starten</button>
         {:else if istTest}<button class="pille" onclick={teststunde}>Als Teststunde starten</button>{/if}
         <button class="pille" onclick={() => (tafel = true)} title="Große Ansicht für die Klasse: Aufgabe, Timer, Zufall, Gruppen. Ohne Noten und Notizen.">Tafel-Ansicht</button>
-        <button class="pille" aria-pressed={abschluss} onclick={() => (abschluss ? (abschluss = false) : beenden())}>Stunde beenden</button>
+        <button class={slot.art === 'live' || slot.art === 'vorbei' ? 'knopf haupt beenden' : 'pille'} aria-pressed={abschluss} onclick={() => (abschluss ? (abschluss = false) : beenden())}>Stunde beenden</button>
       </div>
     </div>
     {#if phasen.length && !nachgetragen}
@@ -733,16 +756,17 @@
             <div class="umsetzleiste"><span>Wohin setzt sich <b>{kurzname(umsetzen)}</b> heute? Platz antippen.</span><button class="pille" onclick={() => (umsetzen = null)}>Abbrechen</button></div>
           {/if}
           {#if sitzModus === 'hausaufgaben'}<p class="klein leise">Hausaufgaben: Antippen = ohne HA · nochmal: unvollständig · nochmal: gemacht</p>{/if}
+          {#if leereReihen.size}<p class="klein leise reihenhinweis">{#if stauchen}{leereReihen.size} leere {leereReihen.size === 1 ? 'Tischreihe' : 'Tischreihen'} ausgeblendet · <button class="link" onclick={() => (alleReihen = true)}>alle zeigen</button>{:else if alleReihen}<button class="link" onclick={() => (alleReihen = false)}>Leere Reihen ausblenden</button>{/if}</p>{/if}
           <div class="wisch"><div class="sitze" class:fenster-links={sp.kanten?.links === 'fenster'} class:fenster-rechts={sp.kanten?.rechts === 'fenster'} class:fenster-hinten={sp.kanten?.hinten === 'fenster'}
             class:tuer-links={sp.kanten?.links === 'tuer'} class:tuer-rechts={sp.kanten?.rechts === 'tuer'} class:tuer-hinten={sp.kanten?.hinten === 'tuer'}
-            style:grid-template-columns={sitzLage.spalten} style:grid-template-rows={sitzLage.reihen}>
+            style:grid-template-columns={sitzLage.spalten} style:grid-template-rows={reihenVorlage}>
             {#each sp.tische as tisch, i (i)}
               {@const sid = belegungHeute[i]}
               {@const s = sid ? d.schueler.find((x) => x.id === sid) : undefined}
               {@const z = sitzLage.zelle(i)}
-              {#if !tisch}<div style:grid-column={z.spalte} style:grid-row={z.reihe}></div>
+              {#if !tisch}<div style:grid-column={z.spalte} style:grid-row={z.reihe} class:weg={stauchen && leereReihen.has(z.reihe)}></div>
               {:else if !s}
-                <button class="platz frei" class:ziel={!!umsetzen || !!ziehtId} style:grid-column={z.spalte} style:grid-row={z.reihe} disabled={!umsetzen && !ziehtId}
+                <button class="platz frei" class:weg={stauchen && leereReihen.has(z.reihe)} class:ziel={!!umsetzen || !!ziehtId} style:grid-column={z.spalte} style:grid-row={z.reihe} disabled={!umsetzen && !ziehtId}
                   onclick={() => umsetzenNach(i)} ondragover={(ev) => ziehtId && ev.preventDefault()} ondrop={(ev) => { ev.preventDefault(); if (ziehtId) setzenHeute(ziehtId, i); ziehtId = null; }}
                   aria-label="Freier Platz">{umsetzen || ziehtId ? 'hierhin' : ''}</button>
               {:else}
@@ -1023,6 +1047,15 @@
   .bs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fehltext { padding: 8px 0; }
   .hilfe { margin: 14px 4px 0; }
+  /* D14: Antippen für … (wie der Ansichtsschalter, aber am Handy hinter „⋯“) */
+  .modus { display: inline-flex; align-items: center; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
+  .modustitel { padding: 0 10px 0 14px; font-size: var(--leo-text-s); color: var(--leo-leise); }
+  .modus button { border: 0; border-left: 1px solid var(--leo-linie); background: var(--leo-karte); padding: 0 14px; min-height: 34px; color: var(--leo-leise); }
+  .modus button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
+  @media (max-width: 720px) { .modus { flex-wrap: wrap; border-radius: var(--leo-r-m); } .modustitel { flex-basis: 100%; padding: 6px 12px; } .modus button { flex: 1; min-height: 44px; border-left: 0; border-top: 1px solid var(--leo-linie); } }
+  .sitze .weg { display: none; }
+  .reihenhinweis { text-align: center; margin: 0 0 8px; }
+  .balken .beenden { min-height: 36px; }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 14px; min-height: 34px; color: var(--leo-leise); }
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }

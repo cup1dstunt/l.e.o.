@@ -116,7 +116,10 @@
     .kopf:not(:has(:global(.reiter))) { padding-bottom: 8px; }
     h1 { font-size: 20px; }
     /* Nebeninfo in eigener Zeile, immer gleich hoch (auch leer) */
-    .titelzeile { height: auto; grid-template-rows: var(--zeile) 18px; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'zurueck titel aktionen' 'info info info'; }
+    .titelzeile { height: auto; grid-template-rows: var(--zeile) 18px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'zurueck titel aktionen' 'info info info'; }
+    /* Titel kürzt sich mit „…“, Knöpfe behalten ihre Breite und rutschen nie aus dem Bild (UI-Runde 04.12.) */
+    .aktionsrahmen { max-width: min(62vw, 100%); }
+    .aktionen > :global(.knopf.haupt) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .info { font-size: var(--leo-text-s); line-height: 18px; margin-left: 0; }
     /* Hauptknopf zuerst, damit er ohne Wischen zu sehen ist */
     .aktionen > :global(.knopf.haupt) { order: -1; }

@@ -35,6 +35,7 @@
     { text: 'Sicherungsdatei ablegen', hilfe: 'einmal herunterladen, z. B. in die IServ-Dateien', fertig: !!d.einstellungen.sicherungsdatei, href: '/mehr#sicherung' },
     { text: 'L.E.O. als App aufs Gerät holen', hilfe: 'iPad/iPhone: Teilen › Zum Home-Bildschirm. PC: Installieren in der Adresszeile', fertig: alsApp, href: '/mehr#ueber' }
   ]);
+  let ersteOffen = $state(false);
   const ersteSchritteZeigen = $derived(!d.einstellungen.ersteSchritteWeg && schritte.some((s) => !s.fertig));
   function ersteSchritteWeg() {
     d.einstellungen.ersteSchritteWeg = true;
@@ -169,7 +170,7 @@
     weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
     try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
   }
-  const zuletztText = (z: Zuletzt) => z.titel || z.pfad;
+  const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
   // Offene Punkte: offene Monatsnoten
   const offen = $derived.by(() => {
@@ -187,6 +188,8 @@
   });
 </script>
 
+<svelte:head><title>Heute</title></svelte:head>
+
 <Seitenkopf titel="Heute" info="{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}">
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
@@ -196,19 +199,23 @@
   {/snippet}
 </Seitenkopf>
 
-<div class="seite">
-  {#if ersteSchritteZeigen}
-    <section class="karte erste" aria-label="Erste Schritte">
-      <div class="zeile"><h2 class="raum">Erste Schritte</h2><span class="klein leise zahl">{schritte.filter((s) => s.fertig).length} von {schritte.length}</span><button class="weg" onclick={ersteSchritteWeg} aria-label="Erste Schritte ausblenden" title="Ausblenden">×</button></div>
-      <ol class="schritte">
+{#snippet ersteSchritte(knapp: boolean)}
+    <section class="karte erste" class:knapp aria-label="Erste Schritte">
+      <div class="zeile">{#if knapp}<button class="link aufklapp raum" aria-expanded={ersteOffen} onclick={() => (ersteOffen = !ersteOffen)}><h2>Erste Schritte</h2></button>{:else}<h2 class="raum">Erste Schritte</h2>{/if}<span class="klein leise zahl">{schritte.filter((s) => s.fertig).length} von {schritte.length}</span><button class="weg" onclick={ersteSchritteWeg} aria-label="Erste Schritte ausblenden" title="Ausblenden">×</button></div>
+      {#if !knapp || ersteOffen}<ol class="schritte">
         {#each schritte as s (s.text)}
           <li class:fertig={s.fertig}>
             <span class="haken" aria-hidden="true">{s.fertig ? '✓' : ''}</span>
             {#if s.fertig}<span><b>{s.text}</b></span>{:else}<a href={s.href}><b>{s.text}</b><span class="klein leise">{s.hilfe}</span></a>{/if}
           </li>
         {/each}
-      </ol>
+      </ol>{/if}
     </section>
+{/snippet}
+
+<div class="seite">
+  {#if ersteSchritteZeigen && !plan.laeuft}
+    {@render ersteSchritte(false)}
   {:else if !d.kurse.length}
     <section class="karte leer">
       <h2>Noch keine Klassen</h2>
@@ -237,6 +244,7 @@
           <a href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: hISO, beginn: s.beginn }) : `/kurs/${k.id}`} class="stunde" class:jetzt={s === plan.laeuft} class:vorbei={vorbei && !s.ausfall} class:ausfall={s.ausfall} title={s.abgegeben ? 'Eine andere Lehrkraft übernimmt die Stunde (laut WebUntis)' : s.ausfall ? 'Ausfall laut WebUntis' : s.vertretung ? 'Vertretung laut WebUntis' : undefined}>
             <span class="zahl klein">{s.beginn}{s.abgegeben ? ' · frei, vertreten' : s.ausfall ? ' · Ausfall' : s === plan.laeuft ? ' · läuft' : vorbei ? ' · ✓' : ''}{s.vertretung && !s.ausfall ? ' · Vertretung' : ''}{s.pruefung && !s.ausfall ? ' · Prüfung' : ''}</span>
             <b>{k.klasse} {k.fach}</b>{#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
+            {#if vorbei && !s.ausfall && nachtrag.some((n) => n.kursId === k.id)}<span class="standfehlt">Stand fehlt</span>{/if}
             {#if s === plan.laeuft}<span class="mini-balken"><span style:width="{Math.min(100, ((plan.min - minuten(s.beginn)) / (minuten(s.ende) - minuten(s.beginn))) * 100)}%"></span></span>{/if}
           </a>
         {/if}
@@ -247,7 +255,9 @@
   <div class="raster">
     {#if haupt}
       {@const k = kurs(haupt.kursId)}
-      <section class="karte laeuft" class:aktiv={!!plan.laeuft}>
+      <!-- D13: die ganze Kachel führt in die Live-Stunde; Knöpfe und Links darin behalten ihr eigenes Ziel -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <section class="karte laeuft" class:aktiv={!!plan.laeuft} class:tippbar={an('stunde')} onclick={(e) => { if (an('stunde') && !(e.target as HTMLElement).closest('a, button, input, textarea, select, label')) goto(stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })); }}>
         <div class="oben">
           <span class="marke">{plan.laeuft ? 'Läuft gerade' : `Als Nächstes${'tagText' in haupt && haupt.tagText ? ' · ' + haupt.tagText : ''}`}</span>
           <span class="leise">Raum {haupt.raum || k.raum} · Schüler ({k.schueler.length})</span>
@@ -290,8 +300,7 @@
         {/if}
         <div class="knoepfe">
           {#if an('stunde')}
-            <a class="knopf haupt" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Stunde öffnen</a>
-            <a class="knopf" href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&mitarbeit=1">{an('muendlich') ? 'Mündlich und Anwesenheit' : 'Anwesenheit'}</a>
+            <a class="knopf haupt einstieg" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Live-Stunde öffnen</a>
           {/if}
           <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
           <a class="knopf leise" href="/kurs/{k.id}">Noten</a>
@@ -324,7 +333,7 @@
     {/if}
 
     {#if nachtrag.length}
-    <section class="karte stand">
+    <section class="karte stand" id="stand">
       <h2>Wo sind wir stehengeblieben?</h2>
       <p class="klein leise">Diese Stunden sind vorbei und haben noch keinen Stand für das nächste Mal.</p>
       <ul class="liste">
@@ -424,10 +433,19 @@
       </section>
     {/if}
   </div>
+  {#if ersteSchritteZeigen && plan.laeuft}{@render ersteSchritte(true)}{/if}
 </div>
 
 <style>
   .erste { margin-bottom: 16px; }
+  /* D13: während einer Stunde eingeklappt ganz unten */
+  .erste.knapp { margin: 16px 0 0; }
+  .aufklapp { text-align: left; color: var(--leo-tinte); text-decoration: none; }
+  .aufklapp h2::after { content: ' ›'; color: var(--leo-leise); }
+  .aufklapp[aria-expanded='true'] h2::after { content: ' ⌄'; }
+  .laeuft.tippbar { cursor: pointer; }
+  @media (max-width: 720px) { .einstieg { flex-basis: 100%; justify-content: center; } }
+  .standfehlt { align-self: flex-start; margin-top: 4px; font-size: var(--leo-text-xs); font-weight: 600; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: var(--leo-tinte); }
   .schritte { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
   .schritte li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); }
   .schritte li.fertig { background: var(--leo-flaeche-leise); color: var(--leo-leise); }
