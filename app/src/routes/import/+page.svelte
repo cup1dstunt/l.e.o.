@@ -169,7 +169,7 @@
   const LABEL: Record<string, string> = { neu: 'neu', gleich: 'gleich', abweichend: 'weicht ab', leer: '' };
 </script>
 
-<svelte:head><title>Import · L.E.O.</title></svelte:head>
+<svelte:head><title>Import</title></svelte:head>
 
 <Seitenkopf titel="Klassen und Noten übernehmen" info="UPZ, eigenes Excel oder iDoceo" zurueck={{ href: '/klassen', text: 'Klassen' }} />
 

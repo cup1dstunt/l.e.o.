@@ -82,6 +82,8 @@
   const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
 </script>
 
+<svelte:head><title>Mehr</title></svelte:head>
+
 <Seitenkopf titel="Mehr" info="Darstellung, Module, Sicherung und Verbindungen" />
 
 <div class="seite">

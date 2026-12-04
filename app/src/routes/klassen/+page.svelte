@@ -111,6 +111,8 @@
   }
 </script>
 
+<svelte:head><title>Klassen</title></svelte:head>
+
 <Seitenkopf titel="Klassen" info={anzahlEcht ? `${anzahlEcht} ${anzahlEcht === 1 ? 'Klasse' : 'Klassen'}` : ''}>
   {#snippet rechts()}
     {#if istAn(d.einstellungen, 'import')}<a class="knopf leise" href="/import">Aus Datei übernehmen</a>{/if}

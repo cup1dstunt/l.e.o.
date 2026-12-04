@@ -3,40 +3,64 @@
   import type { Snippet } from 'svelte';
   import { app } from '$lib/speicher.svelte';
   import { kursReiter } from '$lib/module';
+  import { stundenHeute } from '$lib/hilfen';
   import Seitenkopf from './Seitenkopf.svelte';
   let { kurs, aktiv, info = '', rechts }: { kurs: Kurs; aktiv: 'noten' | 'stunde' | 'planung' | 'sitzplan' | 'anwesenheit' | 'muendlich' | 'gruppenarbeit' | 'auswertung'; info?: string; rechts?: Snippet } = $props();
-  // Am Handy den aktiven Reiter ins Bild holen (B8), sonst steht z. B. „Auswertung“ außerhalb
-  let nav = $state<HTMLElement>();
-  $effect(() => {
-    void aktiv;
-    const a = nav?.querySelector<HTMLElement>('a.aktiv');
-    // UI-Runde 01.12.: die Reihe beginnt mit dem Reiter davor. Geht das am Ende nicht ganz, blendet links ein Verlauf aus,
-    // statt dass die Reihe sichtbar mitten im Wort beginnt.
-    const vor = a?.previousElementSibling as HTMLElement | null;
-    if (nav && a && a.offsetLeft + a.offsetWidth > nav.clientWidth - 32) nav.scrollLeft += (vor ?? a).getBoundingClientRect().left - nav.getBoundingClientRect().left;
-    links = !!nav && nav.scrollLeft > 2;
-  });
-  let links = $state(false);
+
+  // D16 (04.12.): auf allen Geräten dieselben vier Reiter in fester Reihenfolge, der Rest liegt hinter „Mehr“.
+  // Steht man auf einem Reiter aus „Mehr“, trägt der Knopf dessen Namen, damit man sieht, wo man ist.
+  const FEST = ['stunde', 'noten', 'sitzplan', 'planung'];
+  const alle = $derived(kursReiter(app.d?.einstellungen));
+  const vorne = $derived(FEST.map((id) => alle.find((r) => r.aktiv === id)).filter((r) => !!r));
+  const hinten = $derived(alle.filter((r) => !FEST.includes(r.aktiv)));
+  const hintenAktiv = $derived(hinten.find((r) => r.aktiv === aktiv));
+  // Punkt am Reiter „Stunde“, solange die Stunde dieser Klasse läuft
+  let jetzt = $state(new Date());
+  $effect(() => { const t = setInterval(() => (jetzt = new Date()), 60_000); return () => clearInterval(t); });
+  const laeuft = $derived(!!app.d && stundenHeute(app.d, jetzt).laeuft?.kursId === kurs.id);
+
+  let offen = $state(false);
+  let rahmen = $state<HTMLElement>();
+  function aussen(e: PointerEvent) { if (offen && rahmen && !rahmen.contains(e.target as Node)) offen = false; }
 </script>
+
+<svelte:window onpointerdown={aussen} />
 
 <Seitenkopf titel={kurs.name} info={info || `Schüler (${kurs.schueler.length}) · Raum ${kurs.raum} · ${kurs.profil}`} {rechts} aktionsZeile klein>
   {#snippet unten()}
-    <nav class="reiter" class:links aria-label="Kursansichten" bind:this={nav} onscroll={() => (links = !!nav && nav.scrollLeft > 2)}>
-      {#each kursReiter(app.d?.einstellungen) as r (r.aktiv)}
-        <a href="{r.pfad}{kurs.id}" class:aktiv={aktiv === r.aktiv}>{r.text}</a>
+    <nav class="reiter" aria-label="Kursansichten">
+      {#each vorne as r (r.aktiv)}
+        <a href="{r.pfad}{kurs.id}" class:aktiv={aktiv === r.aktiv}>{r.text}{#if r.aktiv === 'stunde' && laeuft}<span class="live" title="Läuft gerade"></span>{/if}</a>
       {/each}
+      {#if hinten.length}
+        <div class="mehr" bind:this={rahmen}>
+          <button class:aktiv={!!hintenAktiv} aria-expanded={offen} aria-haspopup="true" onclick={() => (offen = !offen)}>{hintenAktiv?.text ?? 'Mehr'} <span aria-hidden="true">▾</span></button>
+          {#if offen}
+            <div class="menue" role="menu">
+              {#each hinten as r (r.aktiv)}
+                <a role="menuitem" href="{r.pfad}{kurs.id}" class:aktiv={aktiv === r.aktiv} onclick={() => (offen = false)}>{r.text}</a>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
     </nav>
   {/snippet}
 </Seitenkopf>
 
 <style>
   /* Höhe fest (E135): Reiterzeile immer gleich, Kopfbereich darüber regelt Seitenkopf */
-  .reiter { display: flex; gap: 28px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
-  /* Wisch-Hinweis (Testrunde B8): rechts weich auslaufen, solange weitere Reiter folgen */
-  @media (max-width: 720px) {
-    .reiter { gap: 22px; margin-top: 2px; mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); padding-right: 32px; }
-    .reiter.links { mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 40px), transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 40px), transparent); }
+  .reiter { display: flex; gap: 28px; margin-top: 6px; }
+  @media (max-width: 720px) { .reiter { gap: 18px; margin-top: 2px; justify-content: space-between; } }
+  .reiter a, .mehr > button { padding: 10px 2px 12px; text-decoration: none; color: var(--leo-leise); border: 0; border-bottom: 3px solid transparent; white-space: nowrap; background: none; font: inherit; }
+  .reiter a.aktiv, .mehr > button.aktiv { color: var(--leo-tinte); font-weight: 700; border-color: var(--leo-akzent); }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); margin-left: 6px; vertical-align: middle; }
+  .mehr { position: relative; }
+  .menue {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 200px; display: flex; flex-direction: column; padding: 6px;
+    background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); box-shadow: var(--leo-schatten-pop);
   }
-  .reiter a { padding: 10px 2px 12px; text-decoration: none; color: var(--leo-leise); border-bottom: 3px solid transparent; white-space: nowrap; }
-  .reiter a.aktiv { color: var(--leo-tinte); font-weight: 700; border-color: var(--leo-akzent); }
+  .menue a { padding: 0 12px; min-height: 44px; display: flex; align-items: center; border: 0; border-radius: var(--leo-r-m); color: var(--leo-tinte); }
+  .menue a:hover { background: var(--leo-flaeche-leise); }
+  .menue a.aktiv { background: var(--leo-akzent-hell); font-weight: 700; }
 </style>

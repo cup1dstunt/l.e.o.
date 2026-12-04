@@ -3,7 +3,7 @@
   // Schülerkarte: jede Kennzahl ist eine Kachel, die ihre Herkunft öffnet (E89).
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
-  import { name, alter, fehlzeitenVon, basisText, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
+  import { mitarbeitTrend, PFEIL, name, alter, fehlzeitenVon, basisText, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
   import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel } from '$lib/rechnen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { mindestSmileys, einschaetzungVon } from '$lib/raster';
@@ -23,13 +23,17 @@
   const aufrufe = $derived(kurs?.zufall?.protokoll.filter((a) => a.schuelerId === s.id) ?? []); // Zufall (P5)
   const fz = $derived(kurs ? fehlzeitenVon(d, kurs.id, s.id) : null);
   const fos = $derived(kurs?.profil === 'FOS');
+  // D15: oben das, wofür man die Karte öffnet; Kacheln springen zu ihrem Abschnitt und klappen ihn auf
+  const trend = $derived(kurs ? mitarbeitTrend(d, kurs.id, s.id) : '');
+  let notizFeld = $state<HTMLTextAreaElement>();
+  function hin(id: string, auf?: () => void) { auf?.(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   const ost = (x: number | null) => (kurs && x !== null && !bestanden(kurs.profil, x) ? 'warn' : '');
 
   // ---------- Noten (Reihenfolge laut Feedback 12) ----------
   let notenOffen = $state<string | null>(null);
   const klausuren = $derived(kurs?.leistungen.filter((l) => l.gruppe === 'klausuren') ?? []);
   const zelle = (lid: string) => kurs?.zellen[zellSchluessel(lid, s.id)];
-  const wert = (lid: string) => { const z = zelle(lid); return z?.status ?? (z?.wert !== undefined ? String(z.wert) : '·'); };
+  const wert = (lid: string) => { const z = zelle(lid); return z?.status ?? (z?.wert !== undefined ? String(z.wert) : '–'); };
   const klassenSchnitt = (lid: string) => mittel(kurs.schueler.map((x) => ({ wert: zellWert(kurs.profil, kurs.zellen[zellSchluessel(lid, x)]), gewicht: 1 })));
   // Verlauf der Monatsnoten (mündliche Leistungen)
   const monatsNoten = $derived((kurs?.leistungen.filter((l) => l.gruppe === 'mitarbeit') ?? []).map((l) => ({ name: l.name, w: zelle(l.id)?.wert ?? null })));
@@ -142,16 +146,28 @@
     <section class="karte person">
       <h1>{name(s)} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
-      <div class="feld adresse"><span>Schulische Adresse{adr.vorschlag ? (adr.pruefen.length ? ' · unklar, Haken setzen wenn sie stimmt' : ' · nach Schulmuster') : ''}</span>
-        <span class="zeile"><input class="raum" value={s.mailDienst} placeholder={adr.adresse} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).value)} aria-label="Schulische Mailadresse" />
-          {#if adr.adresse && (adr.pruefen.length || !adr.vorschlag)}<label class="zeile bestaetigt"><input type="checkbox" checked={!adr.vorschlag} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).checked ? adr.adresse : '')} /> stimmt</label>{/if}</span>
+      <div class="ueberblick">
+        <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl {ost(erg.gesamt)}">{erg.gesamt ?? '–'}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
+        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
+        {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
       </div>
-      {#if adr.pruefen.length}<p class="klein gold">Bitte prüfen: {adr.pruefen.join(', ')}</p>{/if}
-      <p>{#if s.mailPrivat}{s.mailPrivat} <span class="leise">(privat)</span>{:else}<span class="leise">privat nicht hinterlegt</span>{/if}</p>
-      {#if s.nta}<p class="akzent">{s.nta} · von Klassenleitung</p>{/if}
+      <div class="zeile wrap aktionen">
+        <button class="knopf" onclick={() => hin('notizen', () => setTimeout(() => notizFeld?.focus({ preventScroll: true }), 350))}>Notiz</button>
+        {#if s.mailDienst}<a class="knopf" href="mailto:{s.mailDienst}">Mail</a>{/if}
+      </div>
+      <details class="kontakt" open={!!adr.pruefen.length}>
+        <summary class="klein">Kontakt{s.nta ? ' · Nachteilsausgleich' : ''}{adr.pruefen.length ? ' · bitte prüfen' : ''}</summary>
+        <div class="feld adresse"><span>Schulische Adresse{adr.vorschlag ? (adr.pruefen.length ? ' · unklar, Haken setzen wenn sie stimmt' : ' · nach Schulmuster') : ''}</span>
+          <span class="zeile"><input class="raum" value={s.mailDienst} placeholder={adr.adresse} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).value)} aria-label="Schulische Mailadresse" />
+            {#if adr.adresse && (adr.pruefen.length || !adr.vorschlag)}<label class="zeile bestaetigt"><input type="checkbox" checked={!adr.vorschlag} onchange={(e) => adresseSetzen((e.currentTarget as HTMLInputElement).checked ? adr.adresse : '')} /> stimmt</label>{/if}</span>
+        </div>
+        {#if adr.pruefen.length}<p class="klein gold">Bitte prüfen: {adr.pruefen.join(', ')}</p>{/if}
+        <p>{#if s.mailPrivat}{s.mailPrivat} <span class="leise">(privat)</span>{:else}<span class="leise">privat nicht hinterlegt</span>{/if}</p>
+        {#if s.nta}<p class="akzent">{s.nta} · von Klassenleitung</p>{/if}
+      </details>
     </section>
 
-    <section class="karte noten">
+    <section class="karte noten" id="noten">
       <div class="zeile"><h2 class="raum">Noten</h2><span class="klein leise">{kurs.profil} · {fos ? 'Notenpunkte' : 'Noten'} · Kachel antippen für Details</span></div>
       <div class="kacheln">
         {#each klausuren as l}
@@ -199,7 +215,7 @@
     </section>
 
     {#if an('anwesenheit')}
-    <section class="karte fehl">
+    <section class="karte fehl" id="fehl">
       <div class="zeile"><h2 class="raum">Fehlzeiten und Verspätungen</h2><span class="klein leise">{d.einstellungen.untis ? `WebUntis, Stand ${new Date(d.einstellungen.untis.abgerufen).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'E/UE später aus WebUntis'}</span></div>
       <div class="kacheln">
         {#if fz.tageOffen}<button class="kz" aria-expanded={fehlOffen === 'offen'} onclick={() => (fehlOffen = fehlOffen === 'offen' ? null : 'offen')}><b class="zahl">{fz.tageOffen}</b><span class="klein leise">Tage noch offen</span></button>{/if}
@@ -260,7 +276,7 @@
     {/if}
 
     {#if an('muendlich')}
-    <section class="karte mit">
+    <section class="karte mit" id="mit">
       <div class="zeile"><h2 class="raum">Mündliche Leistungen</h2><span class="klein leise">Smileys als Note · Monat antippen</span></div>
       <p class="klein leise">Verlauf nach Monat · Anteil der Einschätzungen · Tendenz zum Vormonat</p>
       {#each monate as m}
@@ -290,11 +306,11 @@
     </section>
     {/if}
 
-    <section class="karte notizen">
+    <section class="karte notizen" id="notizen">
       <h2>Notizen</h2>
       {#if aufrufe.length}<p class="klein leise">Zufall: {aufrufe.length} Aufrufe, zuletzt {datumKurz(aufrufe.at(-1)!.zeit)}</p>{/if}
       <div class="zeile neu">
-        <textarea class="eingabe raum" rows="2" bind:value={neueNotiz} placeholder="Neue Notiz (Stift und Diktat gehen auch)"></textarea>
+        <textarea class="eingabe raum" rows="2" bind:this={notizFeld} bind:value={neueNotiz} placeholder="Neue Notiz (Stift und Diktat gehen auch)"></textarea>
         <button class="knopf" onclick={notizSpeichern} disabled={!neueNotiz.trim()}>+ Notiz</button>
       </div>
       <div class="nraster">
@@ -318,6 +334,12 @@
   .zurueck { text-decoration: none; font-weight: 600; padding: 8px 0; }
   .seite { padding: 14px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .person h1 { display: flex; align-items: center; gap: 8px; }
+  .ueberblick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; max-width: 520px; }
+  .ueberblick .kz b { font-size: 26px; }
+  .aktionen { margin-top: 12px; gap: 8px; }
+  .kontakt { margin-top: 12px; }
+  .kontakt summary { cursor: pointer; color: var(--leo-akzent); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+  section[id] { scroll-margin-top: 80px; }
   .person p { margin: 8px 0 0; line-height: 1.6; }
   .akzent { color: var(--leo-akzent); }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 12px 0; }

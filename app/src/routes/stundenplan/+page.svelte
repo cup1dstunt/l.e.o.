@@ -89,6 +89,8 @@
   const startText = new Date(start.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
 </script>
 
+<svelte:head><title>Stundenplan</title></svelte:head>
+
 <Seitenkopf titel="Stundenplan" info="KW {kw} · {tage[0].kurz}–{tage[4].kurz}">
   {#snippet rechts()}
     <button class="pille" aria-pressed={ansicht === 'woche'} onclick={() => (ansicht = 'woche')}>Woche</button>
