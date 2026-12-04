@@ -185,6 +185,8 @@
   const wort: Record<string, string> = { ok: 'liefert Daten', leer: 'geht, aber leer', verwehrt: 'keine Berechtigung', fehler: 'Fehler', offen: 'noch nicht geprüft', laeuft: 'wird geprüft' };
 </script>
 
+<svelte:head><title>WebUntis</title></svelte:head>
+
 <Seitenkopf titel="WebUntis" info="Stundenplan, Klassen und Fehlzeiten abgleichen" zurueck={{ href: '/mehr', text: 'Mehr' }} />
 
 <div class="seite">

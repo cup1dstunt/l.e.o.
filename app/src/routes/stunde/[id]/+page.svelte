@@ -586,7 +586,7 @@
       {#if slot.balken}<div class="fuellung" class:voll={anteil >= 1} style:width="{anteil * 100}%"></div>{/if}
       <div class="zeile wrap inhalt">
         <span class="marke" class:test={slot.art === 'test'}>{MARKE[slot.art]}</span>
-        {#if slot.balken}<b class="zahl rest">{zeitText}</b>{/if}
+        {#if slot.balken && zeitText !== 'vorbei'}<b class="zahl rest">{zeitText}</b>{/if}
         <span class="zahl" class:klein={slot.balken} class:leise={slot.balken}>{nachgetragen ? terminText(slot) : `${slot.beginn}–${slot.ende}`}</span>
         {#if slot.ausfall}<span class="klein leise">fällt laut WebUntis aus</span>
         {:else if nachgetragen}<span class="klein leise">wird für diesen Tag gespeichert</span>

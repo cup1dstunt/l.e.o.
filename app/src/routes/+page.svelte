@@ -169,7 +169,7 @@
     weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
     try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
   }
-  const zuletztText = (z: Zuletzt) => z.titel || z.pfad;
+  const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
   // Offene Punkte: offene Monatsnoten
   const offen = $derived.by(() => {
@@ -186,6 +186,8 @@
     return liste;
   });
 </script>
+
+<svelte:head><title>Heute</title></svelte:head>
 
 <Seitenkopf titel="Heute" info="{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}">
   {#snippet rechts()}

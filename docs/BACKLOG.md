@@ -457,6 +457,25 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P25 | Freie Planung ohne ausgearbeitetes Curriculum (FOS-Prüfungsfächer, wechselnde Themen): Assistent mit freien Themen und eigenem Vorrat, Formate-Spur je Fach/Bildungsgang (eingeführt/geübt/geprüft je Klasse), gehaltene Stunden als Grundlage | K | 5 | M–L | Entwurf (E169) |
 | P26 | Export der gelaufenen Planung als IServ-Lernfeld (gleiches Format wie IServ-Export) mit Vorschau, damit das schulinterne Curriculum aktuell bleibt; IServ-Annahme ungetestet | K | 5 | M | Entwurf (E169) |
 
+## Aus der UI-Durchsicht vom 04.12.2026 (Herkunft C, nichts davon gebaut)
+
+Alle Seiten auf PC (1400 px), iPad hochkant (820 px) und Handy (390 px) mit Beispieldaten durchgeklickt. Klare Fehler sind in einem Entwurfs-PR behoben (Handy-Seitenkopf schob Knöpfe aus dem Bild, „Zurück zu L.E.O.“ in Weitermachen, Browser-Titel blieb auf der vorigen Seite stehen, „Vorbei vorbei“ in der Live-Stunde).
+
+| # | Punkt | Herkunft | Prio | Aufwand |
+|---|---|---|---|---|
+| D1 | Handy-Seitenkopf: Zurück-Link auf „‹“ kürzen, wenn Titel und Hauptknopf sonst nicht passen (Notenschluss zeigt nur „2F…“) | C | 3 | S |
+| D2 | Kleine Textlinks als Tippziele: „‹ Zurück“, „Schülerkarte ›“, „Archiv“, „Sitzplan bearbeiten“, „Ferien jetzt neu holen“ sind 15–17 px hoch; unsichtbare 44-px-Tippfläche drumherum | C | 3 | S |
+| D3 | Auswertung › Verlauf der Noten: Achsenbeschriftung am Handy kaum lesbar (wenige Pixel), größer und weniger Striche | C | 3 | S |
+| D4 | Werkzeugleiste der Live-Stunde am Handy: letzte Kachel („Mitmachen“) abgeschnitten ohne Wisch-Hinweis; Verlauf am Rand wie im Seitenkopf | C | 3 | S |
+| D5 | Vergangene Stunde: Untertitel sagt weiter „Live-Stunde“ und Knopf „Stunde beenden“; besser „Nachtragen“ bzw. „Stand speichern“ | C | 3 | S |
+| D6 | Interaktiv › „So geht es“: rund 150 Wörter am Stück, auf zwei Sätze kürzen, Rest aufklappbar (passt zur Einführungstour P16) | C | 2 | S |
+| D7 | Morgen-Karte auf Heute ab dem Nachmittag: Stunden von morgen mit geplantem Stoff, Material, „Nicht vergessen“, Klausuren und Nachschreibern | C | 4 | S–M |
+| D8 | Schnellnotiz überall (Knopf oder Strg+K „Notiz …“), landet in einem Eingang und wird später Schüler, Klasse oder Stunde zugeordnet | C | 3 | S–M |
+| D9 | Korrektur-Uhr: nach einer Klausur zeigt Heute „korrigiert 9 von 14 · Rückgabe in 6 Tagen“ (Frist einstellbar) | C | 3 | S |
+| D10 | Namen lernen ohne Fotos (Ergänzung zu P10): Sitzplan-Quiz, ein Platz leuchtet, Name aus drei Vorschlägen antippen | C | 2 | S |
+| D11 | Klassenbuch-Erinnerung: am Stundenende Hinweis, wenn in WebUntis für die Stunde noch keine Anwesenheit steht (nur lesen; ob der App-Schlüssel das liefert, ist ungeprüft) | C | 3 | S |
+| D12 | LUSD-Export als zweiter Weg für Stammdaten (Geburtsdatum, Geschlecht, später Ausbildungsbetrieb T-2/P14) im vorhandenen Stammdaten-Import; WebUntis bleibt die tägliche Quelle für Klassen und Fehlzeiten | K, C | 3 | S |
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |

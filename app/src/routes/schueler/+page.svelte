@@ -11,6 +11,8 @@
   );
 </script>
 
+<svelte:head><title>Schüler</title></svelte:head>
+
 <Seitenkopf titel="Schüler" info={suche ? `${treffer.length} von ${d.schueler.length} gefunden` : `${d.schueler.length} Schüler`} />
 
 <div class="seite">

@@ -100,6 +100,8 @@
   function reiter(name: string) { goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
 </script>
 
+<svelte:head><title>Klassenleitung</title></svelte:head>
+
 <svelte:window onclick={(ev) => { if (offenKachel && !(ev.target as HTMLElement).closest('.kacheln, .detail')) offenKachel = ''; }} />
 
 <Seitenkopf titel={k ? `Klassenleitung ${k.name}` : 'Klassenleitung'} info={k ? `${k.schueler.length} Schüler:innen · alle Fächer · keine Noten${stand ? ` · Stand ${stand}` : ''}` : 'Deine Klasse aus WebUntis, ohne Noten'} />
