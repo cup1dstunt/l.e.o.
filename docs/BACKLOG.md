@@ -475,11 +475,11 @@ Alle Seiten auf PC (1400 px), iPad hochkant (820 px) und Handy (390 px) mit Beis
 | D10 | Namen lernen ohne Fotos (Ergänzung zu P10): Sitzplan-Quiz, ein Platz leuchtet, Name aus drei Vorschlägen antippen | C | 2 | S |
 | D11 | Klassenbuch-Erinnerung: am Stundenende Hinweis, wenn in WebUntis für die Stunde noch keine Anwesenheit steht (nur lesen; ob der App-Schlüssel das liefert, ist ungeprüft) | C | 3 | S |
 | D12 | LUSD-Export als zweiter Weg für Stammdaten (Geburtsdatum, Geschlecht, später Ausbildungsbetrieb T-2/P14) im vorhandenen Stammdaten-Import; WebUntis bleibt die tägliche Quelle für Klassen und Fehlzeiten | K, C | 3 | S |
-| D13 | Heute: laufende Stunde direkt unter der Zeitleiste, ein Einstieg „Live-Stunde öffnen“ (bisher führen „Stunde öffnen“ und „Mündlich und Anwesenheit“ auf dieselbe Seite), „Stand fehlt“ an der vergangenen Stunde statt eigener Karte, „Erste Schritte“ als eine Zeile unten. Bild: Projektordner leo/ui-intuitiv/1-heute-handy.png | K, C | 4 | S |
-| D14 | Live-Stunde: ein Schalter „Antippen für: Anwesenheit · Mündlich · Hausaufgaben“, Sitzplan/A–Z als kleiner Ansichtsschalter, „Stunde beenden“ als Hauptknopf, leere Tischreihen gestaucht. Bild: 2-live-stunde-pc.png | K, C | 4 | S–M |
-| D15 | Schülerkarte: oben Gesamtnote, Fehlzeitquote und Trend, darunter Smiley/Notiz/Mail; Kontakt und Nachteilsausgleich eingeklappt; leere Klausur „–“ statt „·“. Bild: 3-schuelerkarte-handy.png | K, C | 4 | S |
-| D16 | Klassen-Reiter auf allen Geräten gleich: Stunde (Punkt, wenn sie läuft), Noten, Sitzplan, Planung, dahinter „Mehr“ mit Mündlich, Gruppenarbeit, Anwesenheit, Auswertung. Bild: 4-klassenreiter-handy.png | K, C | 3 | S |
-| D17 | Grundregel „aus einem Guss“: je Seite genau ein Hauptknopf an fester Stelle, dieselben Begriffe überall (Live-Stunde, Notenbuch, Schülerkarte), was im Moment zählt, ist einen Tipp entfernt | K, C | 4 | S |
+| D13 | (umgesetzt als Entwurf, E189) Heute: laufende Stunde direkt unter der Zeitleiste, ein Einstieg „Live-Stunde öffnen“ (bisher führen „Stunde öffnen“ und „Mündlich und Anwesenheit“ auf dieselbe Seite), „Stand fehlt“ an der vergangenen Stunde statt eigener Karte, „Erste Schritte“ als eine Zeile unten. Bild: Projektordner leo/ui-intuitiv/1-heute-handy.png | K, C | 4 | S |
+| D14 | (umgesetzt als Entwurf, E189) Live-Stunde: ein Schalter „Antippen für: Anwesenheit · Mündlich · Hausaufgaben“, Sitzplan/A–Z als kleiner Ansichtsschalter, „Stunde beenden“ als Hauptknopf, leere Tischreihen gestaucht. Bild: 2-live-stunde-pc.png | K, C | 4 | S–M |
+| D15 | (umgesetzt als Entwurf, E189) Schülerkarte: oben Gesamtnote, Fehlzeitquote und Trend, darunter Smiley/Notiz/Mail; Kontakt und Nachteilsausgleich eingeklappt; leere Klausur „–“ statt „·“. Bild: 3-schuelerkarte-handy.png | K, C | 4 | S |
+| D16 | (umgesetzt als Entwurf, E189) Klassen-Reiter auf allen Geräten gleich: Stunde (Punkt, wenn sie läuft), Noten, Sitzplan, Planung, dahinter „Mehr“ mit Mündlich, Gruppenarbeit, Anwesenheit, Auswertung. Bild: 4-klassenreiter-handy.png | K, C | 3 | S |
+| D17 | (umgesetzt als Entwurf, E189) Grundregel „aus einem Guss“: je Seite genau ein Hauptknopf an fester Stelle, dieselben Begriffe überall (Live-Stunde, Notenbuch, Schülerkarte), was im Moment zählt, ist einen Tipp entfernt | K, C | 4 | S |
 
 ## Offen
 
