@@ -1,4 +1,4 @@
-import { ordnen, sichtbar, SICHTBAR, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, korrekturText, rueckgabeDatum, type Aufgabe } from '../src/lib/cockpit.ts';
+import { ordnen, sichtbar, SICHTBAR, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, korrekturText, rueckgabeDatum, klassenbuchLage, klassenbuchAufgaben, klassenbuchText, type Aufgabe } from '../src/lib/cockpit.ts';
 let fehler = 0, ok = 0;
 const gleich = (a: unknown, b: unknown, was: string) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { fehler++; console.log('FEHLER', was, JSON.stringify(a), '!=', JSON.stringify(b)); } };
 const a = (schluessel: string, dring: Aufgabe['dring'], ton: Aufgabe['ton']): Aufgabe => ({ schluessel, dring, ton, titel: schluessel, art: 'monat' });
@@ -63,5 +63,23 @@ gleich(f.map((x) => [x.titel, x.dring, x.ton]), [
 
 gleich(rueckgabeDatum('2026-12-10', 14, [{ name: 'Weihnachtsferien', von: '2026-12-21', bis: '2027-01-02' }]), '2027-01-06', 'Ferien zählen nicht mit');
 gleich(rueckgabeDatum('2026-12-10', 7, [{ name: 'Weihnachtsferien', von: '2026-12-17', bis: '2027-01-02' }]), '2027-01-03', 'Frist endet nie in den Ferien');
+
+// Klassenbuch-Erinnerung (D11, E197)
+const st = [{ kursId: 'a', beginn: '08:00', ende: '08:45' }, { kursId: 'a', beginn: '08:45', ende: '09:30' }, { kursId: 'b', beginn: '10:00', ende: '11:30' }, { kursId: 'c', beginn: '12:00', ende: '13:30' }];
+const fz = (kursId: string, schuelerId: string, quelle?: 'untis', datum = '2026-12-07') => ({ kursId, schuelerId, datum, quelle });
+const um = 11 * 60 + 40; // 11:40, Stunde c läuft noch
+let kb = klassenbuchLage(st, [], '2026-12-07', um, undefined);
+gleich(kb.map((x) => [x.kursId, x.beginn, x.ende, x.abwesend]), [['a', '08:00', '09:30', 0], ['b', '10:00', '11:30', 0]], 'Doppelstunde zusammen, laufende Stunde noch nicht');
+gleich(klassenbuchText(kb[0]), '08:00–09:30 · alle da? Kontrolle bestätigen', 'ohne Abwesende: bestätigen');
+kb = klassenbuchLage(st, [fz('a', 's1'), fz('a', 's2'), fz('a', 's1', 'untis'), fz('b', 's3'), fz('b', 's3', 'untis'), fz('a', 's9', undefined, '2026-12-04')], '2026-12-07', um, '2026-12-07T11:35:00');
+gleich(kb.map((x) => [x.kursId, x.abwesend, x.fehlen, x.geprueft]), [['a', 2, 1, true]], 'b ist eingetragen, a fehlt einer, anderer Tag zählt nicht');
+gleich(klassenbuchText(kb[0]), '08:00–09:30 · 2 abwesend, WebUntis fehlen 1', 'Text mit Abgleich');
+gleich(klassenbuchAufgaben(kb, [{ id: 'a', klasse: '2FOS25-1', fach: 'Englisch', name: '' }]).map((x) => [x.titel, x.ton, x.dring, x.bezug]), [['Klassenbuch 2FOS25-1 Englisch', 'warn', 3, '2026-12-07|a']], 'nach dem Abgleich rot');
+kb = klassenbuchLage(st, [fz('b', 's3')], '2026-12-07', um, '2026-12-07T11:00:00');
+gleich(kb.map((x) => [x.kursId, x.geprueft]), [['a', true], ['b', false]], 'Abgleich vor Stundenende: noch nicht belastbar');
+gleich(klassenbuchText(kb[1]), '10:00–11:30 · 1 abwesend eintragen', 'ungeprüft neutral');
+gleich(klassenbuchAufgaben(kb, [{ id: 'b', klasse: '11B', fach: '', name: '' }]).map((x) => x.ton), ['hinweis'], 'ungeprüft nicht rot');
+gleich(klassenbuchLage(st, [], '2026-12-07', um, undefined, ['2026-12-07|a']).map((x) => x.kursId), ['b'], 'Erledigt blendet aus');
+gleich(klassenbuchLage(st, [], '2026-12-07', 7 * 60, undefined).length, 0, 'vor der ersten Stunde nichts');
 console.log(`cockpit: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

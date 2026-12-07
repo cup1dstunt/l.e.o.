@@ -628,6 +628,7 @@ export interface Einstellungen {
   passwort?: { salz: string; hash: string };
   untis?: UntisStand;
   untisAuto?: boolean; // WebUntis automatisch abgleichen (WU2), fehlt = an
+  klassenbuchErinnerung?: boolean; // Klassenbuch-Erinnerung auf Heute (D11, E197), fehlt = an
   nachschreibMail?: { betreff: string; text: string }; // alte Einzelvorlage (E107), gilt als Überschreibung von „Entschuldigt (E)“
   nachschreibVorlagen?: { id: string; name: string; betreff: string; text: string }[]; // eigene und überschriebene Mailvorlagen (E117)
   selbstMail?: { betreff: string; text: string }; // eigene Vorlage der Einladung zur Selbsteinschätzung (E116)
@@ -781,6 +782,7 @@ export interface Daten {
   verspaetungen: Verspaetung[];
   notizen: Notiz[];
   eingang?: EingangNotiz[]; // Schnellnotizen ohne Ziel (D8), auf Heute zum späteren Zuordnen
+  klassenbuch?: string[]; // Klassenbuch-Erinnerung (D11, E197): „Erledigt“ je `${datum}|${kursId}`, nur heute und gestern
   nachschreiben: NachTermin[];
   termine: Termin[];
   material: Material[];
