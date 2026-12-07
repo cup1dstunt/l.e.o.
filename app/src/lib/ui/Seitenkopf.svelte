@@ -63,7 +63,7 @@
 
 <header class="kopf" class:aktionszeile={aktionsZeile} class:kurstitel={klein}>
   <div class="titelzeile">
-    {#if zurueck}<a class="zurueck" href={zurueck.href}>‹ {zurueck.text}</a>{/if}
+    {#if zurueck}<a class="zurueck" href={zurueck.href} aria-label="Zurück: {zurueck.text}" title={zurueck.text}><span aria-hidden="true">‹</span><span class="ztext" aria-hidden="true"> {zurueck.text}</span></a>{/if}
     <h1>{titel}</h1>
     <span class="info leise">{info}</span>
     <div class="aktionsrahmen" class:leer={!rechts} bind:this={rahmen}>
@@ -115,6 +115,9 @@
     .kopf { --zeile: 44px; padding: 8px 16px 0; }
     .kopf:not(:has(:global(.reiter))) { padding-bottom: 8px; }
     h1 { font-size: 20px; }
+    /* D1 (E194): Zurück nur als „‹“ mit voller Tippfläche, damit Titel und Hauptknopf Platz haben */
+    .zurueck { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 4px 0 -12px; font-size: 28px; font-weight: 500; line-height: 1; }
+    .zurueck .ztext { display: none; }
     /* Nebeninfo in eigener Zeile, immer gleich hoch (auch leer) */
     .titelzeile { height: auto; grid-template-rows: var(--zeile) 18px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'zurueck titel aktionen' 'info info info'; }
     /* Titel kürzt sich mit „…“, Knöpfe behalten ihre Breite und rutschen nie aus dem Bild (UI-Runde 04.12.) */

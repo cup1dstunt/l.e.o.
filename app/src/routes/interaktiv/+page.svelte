@@ -63,9 +63,13 @@
 <div class="seite">
   <section class="karte">
     <h2>So geht es</h2>
-    <p class="klein leise">Alles ist voreingestellt. Hier änderst du nur, was du anders haben willst. Du kommst über <b>Mehr › Interaktiv</b> oder in der Live-Stunde über „Interaktiv einstellen“ hierher.</p>
-    <p>Öffne die <b>Live-Stunde</b> einer Klasse. Dort startest du mit der Karte <b>Mitmachen</b> eine Runde: abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Alle scannen den QR-Code an der Tafel oder tippen den Code ein, ohne Konto. Keine Note.</p>
-    <p class="klein leise">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
+    <p>Starte in der <b>Live-Stunde</b> einer Klasse mit der Karte <b>Mitmachen</b> eine Runde. Alle scannen den QR-Code an der Tafel, ohne Konto und ohne Note.</p>
+    <details class="mehr-text">
+      <summary class="klein">Was es alles gibt und wie das mit Namen ist</summary>
+      <p class="klein">Abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Statt des QR-Codes geht auch der Code zum Abtippen.</p>
+      <p class="klein">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
+      <p class="klein leise">Alles ist voreingestellt, hier änderst du nur, was du anders haben willst. Hierher kommst du über Mehr › Interaktiv oder in der Live-Stunde über „Interaktiv einstellen“.</p>
+    </details>
   </section>
 
   <section class="karte" id="sammlung">
@@ -151,6 +155,7 @@
   .art { flex: none; width: 96px; color: var(--leo-leise); }
   details { border-bottom: 1px solid var(--leo-linie-fein); padding: 8px 0; }
   summary { cursor: pointer; min-height: 32px; }
+  .mehr-text summary { color: var(--leo-akzent); font-weight: 600; padding: 12px 0; }
   .gruppe { margin-top: 12px; }
   .gname { display: block; font-size: var(--leo-text-s); color: var(--leo-leise); text-transform: uppercase; letter-spacing: .05em; font-weight: 650; margin-bottom: 6px; }
   .arten { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

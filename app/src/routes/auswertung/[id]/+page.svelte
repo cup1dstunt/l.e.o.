@@ -67,7 +67,13 @@
   let verlaufSid = $state(page.url.searchParams.get('s') ?? '');
   const verlauf = $derived(notenVerlauf(kurs, ids, verlaufSid || undefined));
   const verlaufMuendlich = $derived(verlaufSid ? muendlichSchueler(d, kurs, verlaufSid) : []);
-  const B = 640, H = 200, RL = 34, RR = 12, RO = 12, RU = 28;
+  // D3 (E194): Zeichenfläche so breit wie der Platz (1 Einheit = 1 px), damit die Schrift am Handy nicht schrumpft
+  let breite = $state(640);
+  const B = $derived(Math.max(300, Math.min(900, Math.round(breite))));
+  const H = 200, RL = 34, RR = 12, RO = 12, RU = 28;
+  // Datum nur an jeder k-ten Leistung, mindestens 56 px Abstand, letzte immer
+  const jede = $derived(Math.max(1, Math.ceil(56 / ((B - RL - RR) / Math.max(1, verlauf.length - 1)))));
+  const beschriften = (i: number, n: number) => i % jede === 0 || i === n - 1 && (n - 1) % jede >= jede / 2;
   const vx = (i: number, n: number) => RL + (n <= 1 ? (B - RL - RR) / 2 : (i * (B - RL - RR)) / (n - 1));
   const vy = (w: number) => RO + (1 - hoeheVon(kurs.profil, w)) * (H - RO - RU);
   const linie = (werte: (number | null | undefined)[]) => {
@@ -163,6 +169,7 @@
         </label>
       </div>
       {#if verlauf.length}
+        <div bind:clientWidth={breite}>
         <svg class="verlauf" viewBox="0 0 {B} {H}" role="img" aria-label="Verlauf der Noten: Klassenschnitt{verlaufSid && wer(verlaufSid) ? ' und ' + name(wer(verlaufSid)!) : ''}">
           {#each achse as a}
             <line class="gitter" x1={RL} x2={B - RR} y1={vy(a)} y2={vy(a)} />
@@ -172,13 +179,14 @@
           <path class="lk" d={linie(verlauf.map((p) => p.klasse))} />
           {#each verlauf as p, i}
             {#if p.klasse !== null}<circle class="pk" cx={vx(i, verlauf.length)} cy={vy(p.klasse)} r="4"><title>{p.leistung.name}: Ø {wertText(p.klasse)}</title></circle>{/if}
-            <text class="ax" x={vx(i, verlauf.length)} y={H - 8} text-anchor="middle">{datumKurz(p.leistung.datum!)}</text>
+            {#if beschriften(i, verlauf.length)}<text class="ax" x={vx(i, verlauf.length)} y={H - 8} text-anchor={i === 0 && verlauf.length > 1 ? 'start' : i === verlauf.length - 1 && verlauf.length > 1 ? 'end' : 'middle'}>{datumKurz(p.leistung.datum!)}</text>{/if}
           {/each}
           {#if verlaufSid}
             <path class="ls" d={linie(verlauf.map((p) => p.schueler))} />
             {#each verlauf as p, i}{#if p.schueler !== null && p.schueler !== undefined}<circle class="ps" cx={vx(i, verlauf.length)} cy={vy(p.schueler)} r="5"><title>{p.leistung.name}: {wertText(p.schueler)}</title></circle>{/if}{/each}
           {/if}
         </svg>
+        </div>
         <p class="legende klein leise">
           <span><i class="lk-m"></i>Ø Klasse</span>
           {#if verlaufSid && wer(verlaufSid)}<span><i class="ls-m"></i>{name(wer(verlaufSid)!)}</span>{/if}
@@ -319,7 +327,7 @@
   .verlauf { width: 100%; height: auto; max-height: 260px; margin-top: 8px; display: block; }
   .verlauf .gitter { stroke: var(--leo-linie-fein); stroke-width: 1; }
   .verlauf .grenze { stroke: var(--leo-warnung); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
-  .verlauf .ax { font-size: 11px; fill: var(--leo-leise); }
+  .verlauf .ax { font-size: 12px; fill: var(--leo-leise); }
   .verlauf .lk { fill: none; stroke: var(--leo-akzent); stroke-width: 2.5; }
   .verlauf .pk { fill: var(--leo-akzent); }
   .verlauf .ls { fill: none; stroke: var(--leo-stern); stroke-width: 2.5; }

@@ -98,6 +98,12 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
   .umschalter > button, .anw, .nm, button.link, .mini, .pille.mat, .ms, .mname, .mz, .klapp, .x, .weg { min-height: var(--leo-ziel-touch) !important; }
   .mini, .ms, .x, .weg { min-width: var(--leo-ziel-touch) !important; }
 }
+/* D2 (E194): Textlinks im Fließtext („Archiv“, „Schülerkarte ›“, „Sitzplan bearbeiten“) behalten ihre Zeilenhöhe,
+   bekommen am Touchgerät aber eine unsichtbare Tippfläche von rund 44 px Höhe. */
+@media (pointer: coarse) {
+  :where(p, li, .klein) > a:not(.knopf):not(.pille) { position: relative; }
+  :where(p, li, .klein) > a:not(.knopf):not(.pille)::after { content: ''; position: absolute; inset: -13px -4px; }
+}
 [hidden] { display: none !important; }
 
 /* Kluge Tabellen (E184): Rahmen nur so breit wie die Tabelle, Spalten so schmal wie ihr Kopf,
