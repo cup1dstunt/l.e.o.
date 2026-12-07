@@ -118,6 +118,33 @@ const R = 1000;
   gleich('T03 beide Geräte landen beim selben Ergebnis', amIpad.zellen, amPc.zellen);
 }
 
+// ---------- T09b: Geräte ohne Abgleich nach Frist abmelden (E193) ----------
+{
+  process.env.ABGLEICH_GERAET_TAGE = '30';
+  const { mod, server, ordner, basis } = await starten('einladung-frist-2026', 'frist');
+  delete process.env.ABGLEICH_GERAET_TAGE;
+  try {
+    const TAG = 86_400_000;
+    const jetzt = Date.now();
+    gleich('T09b Frist aus der Umgebung', mod.GERAET_TAGE, 30);
+    gleich('T09b 29 Tage still: bleibt, 31 Tage: abgelaufen', [mod.geraetAbgelaufen({ zuletzt: new Date(jetzt - 29 * TAG).toISOString() }, jetzt), mod.geraetAbgelaufen({ zuletzt: new Date(jetzt - 31 * TAG).toISOString() }, jetzt)], [false, true]);
+    gleich('T09b Frist 0 = nie', mod.geraetAbgelaufen({ zuletzt: '2020-01-01T00:00:00.000Z' }, jetzt, 0), false);
+    gleich('T09b ohne zuletzt zählt erstellt', mod.geraetAbgelaufen({ erstellt: new Date(jetzt - 40 * TAG).toISOString() }, jetzt), true);
+    const { tresor } = await einrichten('pw-frist', R);
+    const nw = await nachweis('pw-frist', 'frist', R);
+    const pc = await rufen<any>('konto', { basis, body: { benutzer: 'frist', nachweis: nw, tresor, einladung: 'einladung-frist-2026', geraet: 'PC' } });
+    await rufen<any>('anmelden', { basis, body: { benutzer: 'frist', nachweis: nw, geraet: 'iPad' } });
+    gleich('T09b Geräteliste nennt die Frist', (await rufen<any>('geraete', { basis, token: pc.token })).frist, 30);
+    gleich('T09b Aufräumen nach 10 Tagen: nichts', await mod.geraeteAufraeumen(jetzt + 10 * TAG), 0);
+    gleich('T09b Aufräumen nach 31 Tagen: beide weg', await mod.geraeteAufraeumen(jetzt + 31 * TAG), 2);
+    gleich('T09b danach ist der PC abgemeldet', await status(() => rufen('aenderungen?seit=0', { basis, token: pc.token })), 401);
+    const kontoDatei = path.join(ordner, 'konten', readdirSync(path.join(ordner, 'konten')).find((n) => n.endsWith('.json'))!);
+    gleich('T09b auch in der Datei', Object.keys(JSON.parse(readFileSync(kontoDatei, 'utf8')).geraete).length, 0);
+    const neu = await rufen<any>('anmelden', { basis, body: { benutzer: 'frist', nachweis: nw, geraet: 'PC' } });
+    gleich('T09b neu anmelden geht', await status(() => rufen('aenderungen?seit=0', { basis, token: neu.token })), 200);
+  } finally { server.close(); rmSync(ordner, { recursive: true, force: true }); }
+}
+
 // ---------- T04: doppelte Kennungen ----------
 {
   const d = beispielDaten();

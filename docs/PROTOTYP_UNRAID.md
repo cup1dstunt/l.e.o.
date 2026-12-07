@@ -177,6 +177,8 @@ services:
     restart: unless-stopped
 ```
 
+Optional (seit E193): `LEO_PROXY=<IP des NPM>` übernimmt die echte Absender-IP nur noch von dieser Adresse (sonst aus allen privaten Netzen, z. B. 192.168.x.x). Gemeint ist die Adresse, von der NPM bei L.E.O. ankommt: läuft NPM mit eigener IP (br0), dessen IP; läuft NPM im selben Docker-Netz, dessen Container-IP oder das ganze Netz, z. B. `172.18.0.0/16`. Bei falscher Angabe zählt die Anmeldebremse alle Anfragen als eine Adresse, die App selbst läuft weiter. `ABGLEICH_GERAET_TAGE=180` (Standard) meldet Geräte ab, die so lange nicht abgeglichen haben, `0` schaltet das ab.
+
 **Compose Up.** Sobald dein Konto angelegt ist (Mehr › Abgleich), `LEO_EINLADUNG=` leer setzen und nochmal **Compose Up**. Dann kann niemand mehr ein Konto auf deinem Server anlegen. Für weitere Kolleginnen und Kollegen vorübergehend wieder einen Code setzen.
 
 ### 3. Proxy Host in NPM

@@ -11,6 +11,8 @@ services:
     environment:
       - LEO_EINLADUNG=bitte-aendern   # Einladungscode zum Anlegen eines Abgleich-Kontos (F4). UNBEDINGT ändern: mit
                                       # „bitte-aendern“ oder unter 12 Zeichen legt der Server keine neuen Konten an (T02)
+      # - LEO_PROXY=192.168.178.20    # nur von dieser Adresse (z. B. Nginx Proxy Manager) die echte Absender-IP übernehmen (T10)
+      # - ABGLEICH_GERAET_TAGE=180    # Geräte ohne Abgleich so viele Tage später automatisch abmelden, 0 = nie (T09b)
       # - ISERV_SERVER=osz-lus.de     # IServ der Schule (voreingestellt), nur für eine andere Schule ändern
     volumes:
       - ./daten:/daten   # verschlüsselte Abgleich-Daten

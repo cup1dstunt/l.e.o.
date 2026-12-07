@@ -235,7 +235,7 @@
     let l;
     try { l = await rufen('lage', { r: z.r, sitz: z.sitz, ...(z.lesen ? { hat: z.lesen.nr } : {}) }); fehlerZaehler = 0; }
     catch (e) {
-      if (e.status === 404) { clearInterval(z.uhr); speicher.weg(z.r); return meldung('Runde beendet', 'Danke fürs Mitmachen! Du kannst dieses Fenster schließen.', 'hinweis'); }
+      if (e.status === 404) { clearInterval(z.uhr); speicher.weg(z.r); return meldung('Runde beendet', 'Danke fürs Mitmachen! Falls deine Lehrkraft die Runde gleich wieder öffnet (z. B. nach einem Neustart des Servers), lade diese Seite einfach neu.', 'hinweis'); }
       if (++fehlerZaehler === 3) zeigen($(`<section class="karte fehler klein">${esc(e.message)} Wir versuchen es weiter …</section>`));
       return;
     }

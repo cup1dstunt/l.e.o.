@@ -46,6 +46,22 @@ export async function namenErgaenzen(kurs: Kurs, raum: MitRaum, neu: { sid: stri
   speichern();
   return dazu.length;
 }
+/** T08 (E193): Server neu gestartet oder Runde aufgeräumt. Dieselbe Runde wieder öffnen: gleicher Link und Schlüssel,
+ *  neuer Code. Geholte Antworten bleiben im Gerät, eine offene Frage wird wieder gestellt. Schüler laden ihre Seite neu. */
+export async function mitWiederOeffnen(kurs: Kurs, raum: MitRaum) {
+  if (raum.beendet || !raum.privat) return;
+  const { code } = await dienstRufen<{ code: string }>('mit/start', {
+    id: raum.id, link: await linkHash(raum.token), titel: titelFuer(kurs), schluessel: await schluesselOeffentlich(raum),
+    namen: raum.anonym ? null : raum.namen.map((n) => n.name)
+  });
+  raum.code = code;
+  ab.set(raum.id, 0);
+  const offen = offeneFrage(raum);
+  if (offen) await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(offen, raum) });
+  mitLauf.weg = false;
+  mitLauf.fehler = '';
+  speichern();
+}
 async function schluesselOeffentlich(raum: MitRaum): Promise<JsonWebKey> {
   const k = raum.privat!;
   return { kty: k.kty, crv: k.crv, x: k.x, y: k.y };
@@ -168,7 +184,7 @@ export async function mitHolen(raum: MitRaum | undefined, still = true) {
     let s: { code: string; antworten: { nr: number; platz: number; wer: number; zeit: string; antwort: GeheimeAntwort }[]; gesamt: number; belegt: number[]; dabei: number };
     try { s = await dienstRufen('mit/stand', { id: raum.id, ab: von }); }
     catch (e: any) {
-      if (e.status === 404) { mitLauf.weg = true; mitLauf.fehler = 'Die Runde ist auf dem Server nicht mehr da (Server neu gestartet oder nach 4 Stunden aufgeräumt). Die geholten Antworten bleiben hier.'; return; }
+      if (e.status === 404) { mitLauf.weg = true; mitLauf.fehler = 'Die Runde ist auf dem Server nicht mehr da (Server neu gestartet oder nach 4 Stunden aufgeräumt). Die geholten Antworten bleiben hier. Mit „Runde wieder öffnen“ geht es weiter.'; return; }
       throw e;
     }
     mitLauf.belegt = s.belegt;

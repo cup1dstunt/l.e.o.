@@ -971,10 +971,11 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
 
 /** Ein Gerät, das mit dem Konto verbunden ist (T09). zuletzt ist ungefähr: der Server sichert es beim nächsten Schreiben. */
 export interface Geraet { id: string; name: string; erstellt: string; zuletzt: string; dieses: boolean }
-/** Geräteliste des Kontos (Mehr › Abgleich). */
-export async function geraeteListe(): Promise<Geraet[]> {
-  if (!verbindung) return [];
-  return (await rufen<{ geraete: Geraet[] }>('geraete', { token: verbindung.token })).geraete;
+/** Geräteliste des Kontos (Mehr › Abgleich). frist: nach so vielen Tagen ohne Abgleich meldet der Server ein Gerät ab (T09b, 0 = nie). */
+export async function geraeteListe(): Promise<{ geraete: Geraet[]; frist: number }> {
+  if (!verbindung) return { geraete: [], frist: 0 };
+  const r = await rufen<{ geraete: Geraet[]; frist?: number }>('geraete', { token: verbindung.token });
+  return { geraete: r.geraete, frist: r.frist ?? 0 };
 }
 /** Anderes Gerät abmelden, z. B. ein verlorenes iPad. Es muss sich danach mit dem Passwort neu verbinden. */
 export async function geraetEntfernen(id: string): Promise<void> {

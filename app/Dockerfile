@@ -22,12 +22,16 @@ ENV UNTIS_SERVER=osz-lus.webuntis.com \
     ISERV_SERVER=osz-lus.de \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     ABGLEICH_DATEN=/daten \
-    LEO_EINLADUNG=
+    LEO_EINLADUNG= \
+    LEO_PROXY= \
+    ABGLEICH_GERAET_TAGE=180
 COPY app/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY app/nginx-kopf.conf /etc/nginx/snippets/leo-kopf.conf
 COPY --from=bau /repo/app/build /usr/share/nginx/html
 COPY --from=bau /repo/app/abgleich/server.mjs /abgleich/server.mjs
 COPY --from=bau --chmod=755 /repo/app/abgleich/start.sh /docker-entrypoint.d/90-abgleich.sh
+# T10: Liste der vertrauten Proxy-Adressen aus LEO_PROXY, läuft vor dem Start von nginx
+COPY --from=bau --chmod=755 /repo/app/abgleich/proxy.sh /docker-entrypoint.d/15-leo-proxy.sh
 # Verschlüsselte Abgleich-Daten (je Konto eine Datei); auf dem Unraid z. B. /mnt/user/appdata/leo einhängen
 VOLUME /daten
 EXPOSE 80
