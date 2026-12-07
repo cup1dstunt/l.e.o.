@@ -12,6 +12,9 @@
     kanteUmschalten, rasterAendern, wegfallend, GRENZE, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum } from '$lib/sitzplan';
   import type { Kante, Sitzplan } from '$lib/typen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
+  import NamenQuiz from '$lib/ui/NamenQuiz.svelte';
+  // Namen lernen (D10, E196): Quiz statt Editor, ?lernen=1 öffnet es direkt
+  let lernen = $state(page.url.searchParams.has('lernen'));
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -256,6 +259,9 @@
       {/if}
     </div>
 
+    {#if lernen}
+      <NamenQuiz plan={sp} schueler={liste} {name} {kurzname} schliessen={() => (lernen = false)} />
+    {:else}
     <div class="werkzeug karte">
       <label class="feld"><span>Vorlage</span>
         <select value={sp.vorlage} onchange={(e) => vorlage((e.currentTarget as HTMLSelectElement).value)}>
@@ -284,6 +290,7 @@
           aria-label={kleinerGeht.reihe ? 'Reihe weniger (nur eine leere)' : 'Reihe weniger: in jeder Reihe sitzt jemand'}>−</button><b class="zahl">{sp.reihen}</b><button class="mini" disabled={sp.reihen >= GRENZE.reihe[1]} onclick={() => groesse('reihe', 1)} aria-label="Reihe mehr">+</button></span>
       </div>
       <span class="raum"></span>
+      <button class="knopf leise" onclick={() => (lernen = true)} disabled={!Object.keys(sp.belegung).length} title="Sitzplan-Quiz ohne Fotos">Namen lernen</button>
       <button class="knopf leise" onclick={() => neuVerteilen('abc')}>Alphabetisch setzen</button>
       <button class="knopf leise" onclick={() => neuVerteilen('zufall')}>Zufällig setzen</button>
       {#if Object.keys(sp.belegung).length}<button class="knopf leise" onclick={() => neuVerteilen('leeren')}>Alle vom Platz</button>{/if}
@@ -348,6 +355,7 @@
         {/if}
       </aside>
     </div>
+    {/if}
   </div>
   {#if geist}
     {@const g = sch(geist.sid)}
