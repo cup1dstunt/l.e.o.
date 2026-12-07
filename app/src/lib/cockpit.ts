@@ -1,7 +1,7 @@
 // Heute-Cockpit in drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick.
 // Reine Hilfen ohne Svelte, damit Reihenfolge und Auswahl testbar sind.
 import { offeneTage, ohneAusgeblendete, klasseNorm } from './klassenleitung.ts';
-import type { LeitungKlasse } from './typen.ts';
+import type { LeitungKlasse, Kurs, Fehlzeit, FreieZeit } from './typen.ts';
 
 /** Ton des Punkts vor einer Zeile. Rot nur, wo es um Grenze, UE oder verpasste Fristen geht (DESIGN 1.4). */
 export type Ton = 'warn' | 'hinweis' | 'ruhig';
@@ -19,7 +19,7 @@ export interface Aufgabe {
   /** z. B. „Klassenleitung 2FOS25-1“ */
   quelle?: string;
   /** Art für Sonderfälle in der Seite (Stand nachtragen, Eingang, Spalte ausblenden) */
-  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat';
+  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat' | 'korrektur';
   /** Bezug für Sonderfälle: Kurs-ID, Eingang-ID, Spalten-Schlüssel */
   bezug?: string;
 }
@@ -92,6 +92,80 @@ export function fruehAufgaben(f: FruehEintrag[]): Aufgabe[] {
     const teile = [z.unter && `${z.unter} unter der Grenze`, z.kippe && `${z.kippe} auf der Kippe`].filter(Boolean);
     out.push({ schluessel: `frueh|${id}`, art: 'frueh', dring: z.unter ? 2 : 1, ton: z.unter ? 'warn' : 'hinweis',
       titel: `${z.kurs}: ${teile.join(', ')}`, unter: 'Frühwarnung', href: `/kurs/${id}`, aktion: 'Noten' });
+  }
+  return out;
+}
+
+// ---------- Korrektur-Uhr (D9, E195) ----------
+
+/** Standardfrist für die Rückgabe einer Klausur in Tagen. */
+export const KORREKTUR_TAGE = 14;
+/** So lange nach der Frist erinnert Heute noch an eine nicht zurückgegebene Klausur. */
+export const KORREKTUR_NACHLAUF = 21;
+const TAG = 86_400_000;
+const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(bis + 'T12:00') - Date.parse(von + 'T12:00')) / TAG);
+const plusTage = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * TAG).toISOString().slice(0, 10);
+
+/** Rückgabedatum: Klausurtag plus Frist, Ferien und Feiertage zählen nicht mit (Korrigieren in den Ferien ist kein Muss). */
+export function rueckgabeDatum(datum: string, tage = KORREKTUR_TAGE, frei: FreieZeit[] = []): string {
+  const istFrei = (t: string) => frei.some((f) => t >= f.von && t <= f.bis);
+  let t = datum, n = 0;
+  for (let i = 0; n < tage && i < 400; i++) { t = plusTage(t, 1); if (!istFrei(t)) n++; }
+  while (istFrei(t)) t = plusTage(t, 1);
+  return t;
+}
+
+export interface KorrekturStand { kursId: string; leistungId: string; korrigiert: number; von: number; bis: string; rest: number }
+
+/**
+ * Geschriebene Klausuren, die noch nicht zurückgegeben sind: wie viele schon eine Note haben und wie viele Tage bis zur
+ * Rückgabe bleiben. Wer am Klausurtag fehlte, zählt nicht mit (Nachschreiben regelt das).
+ */
+export function korrekturStaende(kurse: Kurs[], fehlzeiten: Pick<Fehlzeit, 'kursId' | 'schuelerId' | 'datum'>[], heute: string, frist = KORREKTUR_TAGE, frei: FreieZeit[] = []): KorrekturStand[] {
+  const tage = Number.isFinite(frist) && frist > 0 ? Math.round(frist) : KORREKTUR_TAGE;
+  const raus: KorrekturStand[] = [];
+  for (const k of kurse) {
+    if (k.archiviert) continue;
+    for (const l of k.leistungen) {
+      if (l.gruppe !== 'klausuren' || !l.datum || l.datum > heute || l.klausur?.zurueck) continue;
+      const bis = rueckgabeDatum(l.datum, tage, frei);
+      const rest = tageZwischen(heute, bis);
+      if (rest < -KORREKTUR_NACHLAUF) continue;
+      const pflicht = k.schueler.filter((sid) => !fehlzeiten.some((f) => f.kursId === k.id && f.schuelerId === sid && f.datum === l.datum));
+      if (!pflicht.length) continue;
+      const korrigiert = pflicht.filter((sid) => k.zellen[`${l.id}:${sid}`]?.wert !== undefined).length;
+      raus.push({ kursId: k.id, leistungId: l.id, korrigiert, von: pflicht.length, bis, rest });
+    }
+  }
+  return raus;
+}
+
+/** Wochentag und Datum kurz, z. B. „Mo., 14.12.“ */
+const kurzDatum = (iso: string) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+export function korrekturText(rest: number, bis: string): string {
+  if (rest < 0) return `Rückgabe seit ${-rest} ${rest === -1 ? 'Tag' : 'Tagen'} fällig (${kurzDatum(bis)})`;
+  if (rest === 0) return 'Rückgabe heute';
+  if (rest === 1) return 'Rückgabe morgen';
+  return `Rückgabe in ${rest} Tagen (${kurzDatum(bis)})`;
+}
+
+/** Zeilen für „Zu erledigen“: je Klausur eine, Dringlichkeit nach der Rückgabefrist. */
+export function korrekturAufgaben(staende: KorrekturStand[], kurse: Pick<Kurs, 'id' | 'klasse' | 'fach' | 'name' | 'leistungen'>[]): Aufgabe[] {
+  const out: Aufgabe[] = [];
+  for (const st of staende) {
+    const k = kurse.find((x) => x.id === st.kursId);
+    const l = k?.leistungen.find((x) => x.id === st.leistungId);
+    if (!k || !l) continue;
+    const fertig = st.korrigiert >= st.von;
+    out.push({
+      schluessel: `korrektur|${st.kursId}|${st.leistungId}`, art: 'korrektur', bezug: `${st.kursId}|${st.leistungId}`,
+      dring: st.rest <= 2 ? 3 : st.rest <= 5 ? 2 : 1,
+      ton: st.rest < 0 ? 'warn' : st.rest <= 5 ? 'hinweis' : 'ruhig',
+      titel: `${l.name} ${k.klasse || k.name}: ${fertig ? 'fertig korrigiert' : `korrigiert ${st.korrigiert} von ${st.von}`}`,
+      unter: `${k.fach ? k.fach + ' · ' : ''}${korrekturText(st.rest, st.bis)}`,
+      href: fertig ? undefined : `/kurs/${k.id}?spalte=${l.id}`, aktion: fertig ? 'Zurückgegeben' : 'Eintragen'
+    });
   }
   return out;
 }

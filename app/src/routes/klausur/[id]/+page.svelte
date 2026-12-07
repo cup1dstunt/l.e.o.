@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { KORREKTUR_TAGE, rueckgabeDatum } from '$lib/cockpit';
+  import { freiBerlin } from '$lib/ferien';
   // Klausurauswertung (Phase 4, P12, E156): eine Klausur einer Klasse. Leistungsspiegel wie auf dem Vordruck, Drittel-Regel,
   // was mitgeht (3 Arbeiten oder alle), Angaben für den Vordruck, Stand der Abgabe. Drucken = vorausgefüllter Vordruck.
   // Nur eigene Daten (E29). Rechnung in $lib/klausur.ts.
@@ -40,6 +42,13 @@
     if (!l) return;
     const a = (l.klausur ??= {});
     if (v === '' || v === undefined) delete a[k]; else a[k] = v;
+    speichern();
+  }
+  // Korrektur-Uhr (D9, E195)
+  const frist = $derived(d.einstellungen.korrekturTage ?? KORREKTUR_TAGE);
+  const rueckgabeBis = (datum: string) => rueckgabeDatum(datum, frist, freiBerlin(datum, new Date(Date.parse(datum + 'T12:00') + 240 * 86_400_000).toISOString().slice(0, 10), d.einstellungen.ferienBerlin, d.einstellungen.ferien));
+  function fristSetzen(t: number) {
+    if (t === KORREKTUR_TAGE) delete d.einstellungen.korrekturTage; else d.einstellungen.korrekturTage = t;
     speichern();
   }
   function tauschen(i: number, sid: string) {
@@ -108,6 +117,25 @@
       {/if}
     </section>
 
+    <section class="karte rueckgabe-karte nicht-drucken">
+      <h2>Rückgabe</h2>
+      <!-- Korrektur-Uhr (D9, E195): Rückgabe an die Klasse, Heute erinnert bis dahin -->
+      <div class="zeile umbruch rueckgabe">
+        {#if l.klausur?.zurueck}
+          <span class="marke ok">✓ zurückgegeben am {datumKurz(l.klausur.zurueck)}</span>
+          <button class="link klein" onclick={() => angabe('zurueck', undefined)}>zurücknehmen</button>
+        {:else}
+          <button class="knopf leise" onclick={() => angabe('zurueck', heuteISO())}>Heute zurückgegeben</button>
+          {#if l.datum}<span class="klein">Rückgabe bis {datumKurz(rueckgabeBis(l.datum))}</span>{/if}
+        {/if}
+        <label class="klein leise">Rückgabe nach
+          <select class="eingabe klein" value={String(frist)} onchange={(e) => fristSetzen(Number(e.currentTarget.value))}>
+            {#each [7, 10, 14, 21, 28] as t}<option value={String(t)}>{t} Tagen</option>{/each}
+          </select>
+        </label>
+      </div>
+      <p class="klein leise">Bis zur Rückgabe zeigt Heute „korrigiert 9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, Ferien zählen nicht mit.</p>
+    </section>
     {#if erg.bewertet}
       <section class="karte spiegel">
         <h2>Leistungsspiegel</h2>
@@ -382,4 +410,5 @@
   .seite2 { break-before: page; }
   .kasten { border: .6pt solid #999; margin-bottom: 4mm; box-sizing: border-box; width: 100%; }
   .vklein { font-size: 8pt; color: #555; margin-top: 4mm; }
+  .rueckgabe { align-items: center; gap: 8px 12px; }
 </style>
