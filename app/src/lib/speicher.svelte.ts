@@ -121,7 +121,10 @@ export const app = $state<{ d: Daten | null; gespeichert: boolean; fehler: strin
   d: null, gespeichert: true, fehler: '', bereit: false, verschluesselt: false
 });
 /** Abgleich-Zustand für die Oberfläche (F4). */
-export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true });
+export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true, abgemeldet: 0 });
+
+// T12: Tagesstand sichtbar machen. zuletzt = ISO-Zeit des neuesten Tagesstands im Gerät, fehler = letzter Fehlschlag.
+export const tagesstandLage = $state({ zuletzt: '', fehler: '' });
 
 /** Noch nicht gesendete Änderungen neu zählen (Speicherstand, P2). */
 async function wartenZaehlen() {
@@ -177,6 +180,19 @@ async function schreiben(d: Daten, neuerTresor?: Tresor) {
   zuletzt = neu;
 }
 
+// T04: Woher kommen doppelte Kennungen? Jede Reparatur mit dem letzten Vorgang davor im Gerät merken (höchstens 20),
+// damit sich die Ursache später finden lässt. Nur Kennungen und Zeiten, keine Namen. Ansehen: localStorage „leo-doppelt“.
+let letzterVorgang = 'start';
+export function vorgangMerken(v: string) { letzterVorgang = v; }
+function doppeltProtokollieren(doppelt: { art: string; alt: string; neu: string }[]) {
+  try {
+    const alt = JSON.parse(localStorage.getItem('leo-doppelt') ?? '[]');
+    const neu = doppelt.map((x) => ({ zeit: new Date().toISOString(), art: x.art, alt: x.alt, neu: x.neu, vorgang: letzterVorgang, pfad: location.pathname }));
+    localStorage.setItem('leo-doppelt', JSON.stringify([...alt, ...neu].slice(-20)));
+    console.warn('L.E.O.: doppelte Kennungen repariert', neu);
+  } catch { /* nur Protokoll */ }
+}
+
 let zeitgeber: ReturnType<typeof setTimeout> | undefined;
 let offenesSpeichern: Promise<void> = Promise.resolve();
 let angehalten = false; // während das Gerät den Schlüssel eines Kontos übernimmt, wird nichts geschrieben
@@ -191,8 +207,10 @@ async function jetztSpeichern() {
   if (!app.d || angehalten) return;
   try {
     const doppelt = kennungenEindeutig(app.d);
+    if (doppelt.length) doppeltProtokollieren(doppelt);
     if (doppelt.length) zeige(`${doppelt.length} doppelte Kennung${doppelt.length > 1 ? 'en' : ''} repariert (${doppelt.map((x) => x.alt).slice(0, 3).join(', ')}), nichts überschrieben`);
     await schreiben($state.snapshot(app.d) as Daten);
+    letzterVorgang = 'eingabe'; // was danach doppelt wird, kam aus einer normalen Eingabe
     app.gespeichert = true;
     app.fehler = '';
     if (verbindung) { await wartenZaehlen(); abgleichPlanen(3000); }
@@ -249,7 +267,8 @@ async function datenLesen() {
 
 /** Nach dem Entsperren: Tagesstand anlegen, gemerkte Zugangsdaten verschlüsseln, abgleichen. */
 function nachEntsperren() {
-  tagesstand().catch(() => { /* Stand ist Zugabe, darf nichts aufhalten */ });
+  // Stand ist Zugabe und darf nichts aufhalten, ein Fehler wird aber in der Speicherstand-Anzeige sichtbar (T12)
+  tagesstand().then(() => { tagesstandLage.fehler = ''; }, (e) => { tagesstandLage.fehler = (e as Error)?.message || 'unbekannter Fehler'; }).finally(tagesstandZuletztLesen);
   geheimUebernehmen().catch(() => {});
   dateienAufraeumen().catch(() => {});
   if (verbindung) abgleichPlanen(200);
@@ -357,11 +376,12 @@ export async function passwortAendern(alt: string, neu: string): Promise<string>
     if (verbindung) {
       // Mit Abgleich gilt das Passwort auf allen Geräten: erst der Server, dann dieses Gerät
       try {
-        const r = await rufen<{ tresorRev: number }>('passwort', {
+        const r = await rufen<{ tresorRev: number; abgemeldet?: number }>('passwort', {
           token: verbindung.token,
           body: { nachweisAlt: await tresorFn.nachweis(alt, verbindung.benutzer), nachweis: await tresorFn.nachweis(neu, verbindung.benutzer), tresor: t }
         });
         verbindung.tresorRev = r.tresorRev;
+        abgleich.abgemeldet = r.abgemeldet ?? 0; // T09: andere Geräte sind jetzt abgemeldet, Mehr zeigt das an
       } catch (e) {
         return 'Passwort nicht geändert: ' + (e as Error).message + '. Mit Abgleich geht das nur, wenn der Server erreichbar ist.';
       }
@@ -464,6 +484,7 @@ export async function dateiLesen(datei: File, passwort?: string): Promise<DateiE
 
 /** Daten einspielen (Datei oder Stand). Vorher wird der jetzige Stand als „vorher“ abgelegt. */
 export async function einspielen(d: Daten) {
+  vorgangMerken('einspielen');
   await fertigSpeichern();
   if (app.d) await standAnlegen('vorher');
   const pw = app.d?.einstellungen.passwort;
@@ -483,6 +504,14 @@ async function standAnlegen(anlass: Stand['anlass']) {
     t.objectStore('staende').put(s);
     for (const id of weg) t.objectStore('staende').delete(id);
   });
+}
+
+/** Neuesten Tagesstand für die Anzeige lesen (T12). */
+async function tagesstandZuletztLesen() {
+  try {
+    const t = (await alle<Stand>('staende')).filter((s) => s.anlass === 'taeglich').map((s) => s.erstellt).sort();
+    tagesstandLage.zuletzt = t[t.length - 1] ?? '';
+  } catch { /* nur Anzeige */ }
 }
 
 /** Einmal am Tag, beim ersten Entsperren: Stand im Gerät ablegen (die letzten 7 bleiben). */
@@ -619,6 +648,7 @@ async function abgleichJetzt() {
  */
 async function eingang(saetze: FernSatz[], k: Datenschluessel) {
   if (!saetze.length) return;
+  vorgangMerken('abgleich');
   for (let versuch = 0; ; versuch++) {
     await fertigSpeichern();
     if (await eingangVersuch(saetze, k, versuch < 3)) return;
@@ -778,6 +808,7 @@ async function verbundenAb(benutzer: string, a: Anmeldung) {
  *  Konto unbekannt: mit Einladungscode anlegen, dieses Gerät bringt seine Daten mit.
  *  Konto vorhanden: dieses Gerät übernimmt Schlüssel und Stand vom Server, der bisherige Stand bleibt als Stand erhalten. */
 export async function verbinden(benutzer: string, passwort: string, einladung?: string): Promise<VerbindenErgebnis> {
+  vorgangMerken('verbinden');
   benutzer = normal(benutzer);
   if (!tresor || !schluessel || !app.d) return { ok: false, fehler: 'Abgleich geht nur über HTTPS und mit verschlüsselten Daten.' };
   const nachweis = await tresorFn.nachweis(passwort, benutzer);
@@ -936,6 +967,19 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('leo')) localStorage.removeItem(k); } catch { /* privat */ }
   try { sessionStorage.clear(); } catch { /* egal */ }
   return { ok: true };
+}
+
+/** Ein Gerät, das mit dem Konto verbunden ist (T09). zuletzt ist ungefähr: der Server sichert es beim nächsten Schreiben. */
+export interface Geraet { id: string; name: string; erstellt: string; zuletzt: string; dieses: boolean }
+/** Geräteliste des Kontos (Mehr › Abgleich). */
+export async function geraeteListe(): Promise<Geraet[]> {
+  if (!verbindung) return [];
+  return (await rufen<{ geraete: Geraet[] }>('geraete', { token: verbindung.token })).geraete;
+}
+/** Anderes Gerät abmelden, z. B. ein verlorenes iPad. Es muss sich danach mit dem Passwort neu verbinden. */
+export async function geraetEntfernen(id: string): Promise<void> {
+  if (!verbindung) return;
+  await rufen('geraet/entfernen', { token: verbindung.token, body: { id } });
 }
 
 /** Anzahl noch nicht gesendeter Änderungen (für die Anzeige). */

@@ -10,6 +10,8 @@ export interface Lage {
   abgleichFehler: string;
   warten: number; // Änderungen, die noch nicht beim Server sind
   zuletzt: string; // ISO-Zeit des letzten erfolgreichen Abgleichs
+  tagesstand?: string; // ISO-Zeit des neuesten Tagesstands im Gerät (T12)
+  tagesstandFehler?: string; // Tagesstand heute nicht angelegt (T12)
 }
 
 export interface Stand {
@@ -22,7 +24,20 @@ export interface Stand {
 const aenderungen = (n: number) => (n === 1 ? '1 Änderung' : `${n} Änderungen`);
 const uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
+const tag = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+/** T12: Tagesstände sind ein Sicherheitsnetz. Fehlt der heutige, soll man das sehen, statt sich darauf zu verlassen. */
 export function speicherstand(l: Lage): Stand {
+  const s = grundstand(l);
+  if (s.stufe !== 'ok') return s;
+  if (l.tagesstandFehler) return {
+    stufe: 'wartet', kurz: 'Tagesstand fehlt', zusatz: 'Datei sichern',
+    lang: `${s.lang} Der heutige Tagesstand ließ sich aber nicht anlegen (${l.tagesstandFehler})${l.tagesstand ? `, der letzte ist von ${tag(l.tagesstand)}` : ''}. Zur Sicherheit unter Mehr › Sicherung eine Datei herunterladen.`
+  };
+  return l.tagesstand ? { ...s, lang: `${s.lang} Letzter Tagesstand: ${tag(l.tagesstand)}.` } : s;
+}
+
+function grundstand(l: Lage): Stand {
   if (l.fehler) return { stufe: 'fehler', kurz: 'Nicht gespeichert', zusatz: 'bitte prüfen', lang: `${l.fehler}. Die letzte Eingabe ist noch nicht auf diesem Gerät gespeichert. Seite nicht schließen, unter Mehr eine Sicherungsdatei anlegen.` };
   if (!l.gespeichert) return { stufe: 'laeuft', kurz: 'Speichert …', zusatz: '', lang: 'Die letzte Eingabe wird gerade auf diesem Gerät gespeichert.' };
   if (!l.verbunden) return { stufe: 'ok', kurz: 'Gespeichert', zusatz: 'auf diesem Gerät', lang: 'Alles ist auf diesem Gerät gespeichert. Ein Abgleich mit anderen Geräten ist nicht eingerichtet, gegen Geräteverlust hilft eine Sicherungsdatei (Mehr).' };

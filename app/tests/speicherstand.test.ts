@@ -23,5 +23,13 @@ gleich('wartet kurz', s({ warten: 1 }), ['laeuft', 'Gleicht gleich ab', '1 Ände
 gleich('Satz offline', speicherstand({ ...basis, online: false, warten: 3 }).lang.includes('3 Änderungen warten auf den Abgleich'), true);
 gleich('Uhrzeit', /abgeglichen \d\d:\d\d/.test(speicherstand({ ...basis, zuletzt: '2026-11-29T09:41:00Z' }).zusatz), true);
 
+// T12: Tagesstand sichtbar
+gleich('Tagesstand fehlt', s({ tagesstandFehler: 'Speicher voll' }), ['wartet', 'Tagesstand fehlt', 'Datei sichern']);
+gleich('Tagesstand fehlt, Satz nennt Grund', speicherstand({ ...basis, tagesstandFehler: 'Speicher voll', tagesstand: '2026-12-06T07:00:00Z' }).lang.includes('Speicher voll'), true);
+gleich('Speicherfehler geht vor Tagesstand', s({ fehler: 'kaputt', tagesstandFehler: 'x' })[0], 'fehler');
+gleich('Offline geht vor Tagesstand', s({ online: false, tagesstandFehler: 'x' })[1], 'Offline');
+gleich('letzter Tagesstand im Satz', /Letzter Tagesstand: \w+\., \d\d\.12\./.test(speicherstand({ ...basis, tagesstand: '2026-12-07T07:00:00Z' }).lang), true);
+gleich('mit Tagesstand ruhig', s({ tagesstand: '2026-12-07T07:00:00Z' }), ['ok', 'Alles gesichert', '']);
+
 console.log(`Speicherstand: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

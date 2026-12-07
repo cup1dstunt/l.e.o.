@@ -198,7 +198,7 @@
   }
   const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
-  // ---------- Heute-Cockpit in drei Zonen (UI-01, E191) ----------
+  // ---------- Heute-Cockpit in drei Zonen (UI-01, E192) ----------
   // Zone 1 „Jetzt“: genau eins von laufender/nächster Stunde, nächstem Unterrichtstag, Erste Schritte, „noch keine Klassen“.
   const zeigeHaupt = $derived(!!haupt && !(morgen && 'tagText' in haupt && haupt.tagText));
   const jetztZone = $derived(jetztArt({ stundeHeute: zeigeHaupt, morgen: !!morgen, ersteSchritte: ersteSchritteZeigen, keineKurse: !d.kurse.length }));
@@ -326,7 +326,7 @@
   {/if}
 
 
-  <!-- Drei Zonen (UI-01, E191): Jetzt · Zu erledigen · Rückblick. Leere Zonen verschwinden. -->
+  <!-- Drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick. Leere Zonen verschwinden. -->
   <div class="zonen" class:einzeln={!jetztZone || !aufgaben.length}>
     {#if jetztZone}
     <div class="zone">
@@ -586,7 +586,7 @@
   .mini2 { margin-left: auto; }
   .block { display: block; font-weight: 500; }
   .marke-auf { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); white-space: nowrap; }
-  /* Drei Zonen (UI-01, E191): PC und iPad quer nebeneinander, darunter eine Spalte */
+  /* Drei Zonen (UI-01, E192): PC und iPad quer nebeneinander, darunter eine Spalte */
   .zonen { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
   .zonen.einzeln { grid-template-columns: minmax(0, 760px); }
   .zone { min-width: 0; display: flex; flex-direction: column; gap: 12px; }

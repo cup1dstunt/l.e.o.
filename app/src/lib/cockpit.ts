@@ -1,4 +1,4 @@
-// Heute-Cockpit in drei Zonen (UI-01, E191): Jetzt · Zu erledigen · Rückblick.
+// Heute-Cockpit in drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick.
 // Reine Hilfen ohne Svelte, damit Reihenfolge und Auswahl testbar sind.
 import { offeneTage, ohneAusgeblendete, klasseNorm } from './klassenleitung.ts';
 import type { LeitungKlasse } from './typen.ts';

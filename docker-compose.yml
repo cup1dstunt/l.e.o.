@@ -9,7 +9,8 @@ services:
     ports:
       - "8128:80"   # links den freien Port auf dem Server wählen
     environment:
-      - LEO_EINLADUNG=bitte-aendern   # Einladungscode zum Anlegen eines Abgleich-Kontos (F4)
+      - LEO_EINLADUNG=bitte-aendern   # Einladungscode zum Anlegen eines Abgleich-Kontos (F4). UNBEDINGT ändern: mit
+                                      # „bitte-aendern“ oder unter 12 Zeichen legt der Server keine neuen Konten an (T02)
       # - ISERV_SERVER=osz-lus.de     # IServ der Schule (voreingestellt), nur für eine andere Schule ändern
     volumes:
       - ./daten:/daten   # verschlüsselte Abgleich-Daten

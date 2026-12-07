@@ -31,7 +31,7 @@
     const f = await passwortAendern(altPw, neuPw);
     if (f) { zeige(f); return; }
     altPw = neuPw = neuPw2 = '';
-    zeige('Passwort geändert');
+    zeige(abgleich.abgemeldet ? `Passwort geändert. ${abgleich.abgemeldet === 1 ? '1 anderes Gerät ist' : `${abgleich.abgemeldet} andere Geräte sind`} jetzt abgemeldet.` : 'Passwort geändert');
   }
   // Module wählen (Projektregel, docs/MODULE.md): Ausschalten blendet aus, Daten bleiben
   function moduleAendern(neu: Partial<Record<string, boolean>>, hinweis: string) {

@@ -41,6 +41,8 @@ services:
 ```
 
 `LEO_EINLADUNG` und `volumes` braucht nur der Abgleich zwischen Geräten (siehe unten). Ohne sie läuft alles wie bisher.
+Seit 0.8 (T02): Ist `LEO_EINLADUNG` noch `bitte-aendern` oder kürzer als 12 Zeichen, legt der Server **keine neuen Konten** an und schreibt eine Warnung ins Container-Log. Vorhandene Konten und Geräte arbeiten weiter.
+Der Healthcheck des Containers prüft seit 0.8 die Startseite **und** den Abgleich-Dienst (`/abgleich/status`, T13). Steht der Container in Unraid auf „unhealthy“, läuft meist der Abgleich-Dienst nicht; das Log zeigt warum.
 
 Soll das Paket privat bleiben, braucht der Unraid einmalig im Terminal `docker login ghcr.io -u cup1dstunt` mit einem Token (classic, Recht `read:packages`).
 
@@ -139,7 +141,10 @@ Jede Kachel klappt auf und zeigt, wofür L.E.O. die Daten braucht, und welche Fe
 3. Jedes weitere Gerät: beim ersten Öffnen „Ich nutze L.E.O. schon auf einem anderen Gerät“ und mit Benutzername + Passwort anmelden. Hat das Gerät schon eigene Daten: Mehr › Abgleich › Verbinden, dann gilt der Stand vom Server (der bisherige bleibt unter „Automatisch gesichert“).
 4. Danach gleicht L.E.O. jede Minute und kurz nach jeder Änderung ab. Links unten steht „abgeglichen ✓“ oder „offline“; offline Erfasstes geht beim nächsten Mal mit.
 
-Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur verschlüsselte Datensätze, nicht das Passwort. Die Datei gehört in die Unraid-Sicherung. Passwort vergessen heißt auch hier: Daten nur über eine eigene Sicherungsdatei zurück.
+**Geräte (seit 0.8, T09):** Mehr › Abgleich zeigt alle verbundenen Geräte mit „Entfernen …“ (z. B. ein verlorenes iPad). Ein Passwortwechsel meldet alle anderen Geräte ab; dort einmal mit dem neuen Passwort neu verbinden.
+**Tagesstand (seit 0.8, T12):** Die Speicherstand-Anzeige nennt im Tooltip den letzten Tagesstand. Ließ er sich heute nicht anlegen, steht dort „Tagesstand fehlt“.
+
+Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur verschlüsselte Datensätze, nicht das Passwort. Er übernimmt eine Änderung erst in den Arbeitsspeicher, wenn die Datei geschrieben ist (T05). Die Datei gehört in die Unraid-Sicherung. Passwort vergessen heißt auch hier: Daten nur über eine eigene Sicherungsdatei zurück.
 
 ## Öffentlich erreichbar über Nginx Proxy Manager (E100, E140)
 
@@ -269,6 +274,7 @@ In L.E.O. dann unter Mündlich › Selbsteinschätzung › Mailtext und Adresse 
 cd app
 npm install
 npm run dev      # http://localhost:5173
-npm test         # Rechenkern gegen RECHENLOGIK.md und UPZ-Referenzwerte
+npm test         # alle Tests (Rechenkern, Abgleich-Dienst, Module)
+npm run check    # Typprüfung (svelte-check); läuft mit npm test bei jedem Pull Request (.github/workflows/pruefen.yml)
 npm run build    # statische Dateien in app/build
 ```

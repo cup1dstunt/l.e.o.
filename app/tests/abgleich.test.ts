@@ -116,18 +116,20 @@ try {
   gleich('Passwortwechsel mit falschem alten Nachweis: 401', await status(() => rufen('passwort', { basis: b, token: a.token, body: { nachweisAlt: nw2, nachweis: nw2, tresor: t } })), 401);
   const pw = await rufen<any>('passwort', { basis: b, token: a.token, body: { nachweisAlt: nw, nachweis: nw2, tresor: t } });
   gleich('Passwort geändert, neue Tresor-Version', pw.tresorRev, 2);
-  const p3 = await rufen<any>('aenderungen?seit=2', { basis: b, token: a2.token });
-  gleich('anderes Gerät bekommt neuen Tresor', [p3.tresorRev, rohText((await oeffnen(p3.tresor, 'pw-zwei'))!)], [2, rohText(roh)]);
+  // T09 (0.8): Passwortwechsel meldet die anderen Geräte ab, sie verbinden sich mit dem neuen Passwort neu
+  gleich('anderes Gerät nach Passwortwechsel abgemeldet', await status(() => rufen('aenderungen?seit=2', { basis: b, token: a2.token })), 401);
   gleich('altes Passwort meldet nicht mehr an', await status(() => rufen('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: nw } })), 401);
+  const a3 = await rufen<any>('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: nw2, geraet: 'iPad' } });
+  gleich('neu verbundenes Gerät bekommt neuen Tresor', [a3.tresorRev, rohText((await oeffnen(a3.tresor, 'pw-zwei'))!)], [2, rohText(roh)]);
 
   // Abmelden
-  await rufen('abmelden', { basis: b, token: a2.token, body: {} });
-  gleich('nach Abmelden: Token ungültig', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a2.token })), 401);
+  await rufen('abmelden', { basis: b, token: a3.token, body: {} });
+  gleich('nach Abmelden: Token ungültig', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a3.token })), 401);
   gleich('anderes Gerät bleibt angemeldet', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a.token })), 200);
 
   // Sperre nach vielen Fehlversuchen
   const falsch = await nachweis('x', 'lehrer.test', R);
-  for (let i = 0; i < 4; i++) await status(() => rufen('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: falsch } }));
+  for (let i = 0; i < 5; i++) await status(() => rufen('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: falsch } }));
   gleich('nach 5 Fehlversuchen gesperrt', await status(() => rufen('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: nw2 } })), 429);
 
   // Dateiinhalte (Dateiablage, V14): roh, verschlüsselt, je Konto ein Ordner
