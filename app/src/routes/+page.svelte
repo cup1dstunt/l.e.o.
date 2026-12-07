@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { freiBerlin } from '$lib/ferien';
+  const plusTageISO = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * 86_400_000).toISOString().slice(0, 10);
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn, type ModulId } from '$lib/module';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
@@ -25,7 +27,7 @@
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
   import { standHinweis } from '$lib/untisauto';
   import { untisAuto } from '$lib/untisauto.svelte';
-  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
+  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
   import { leitungKlassen } from '$lib/klassenleitung';
 
   const d = app.d!;
@@ -191,7 +193,18 @@
   onMount(() => {
     try { zuletzt = JSON.parse(localStorage.getItem(ZULETZT) ?? 'null'); weg = JSON.parse(localStorage.getItem(WEG) ?? '{}'); } catch { /* privat */ }
   });
-  const weiterSpalten = $derived(offeneSpalten(d, hISO).filter((o) => weg[`${o.kursId}|${o.leistungId}`] !== o.eingetragen));
+  const korrekturFrei = $derived(freiBerlin(plusTageISO(hISO, -120), plusTageISO(hISO, 120), d.einstellungen.ferienBerlin, d.einstellungen.ferien));
+  // Korrektur-Uhr (D9, E195): geschriebene Klausuren bis zur Rückgabe; ersetzt bei Klausuren die Zeile „weiter eintragen“
+  const korrektur = $derived(korrekturStaende(d.kurse, d.fehlzeiten, hISO, d.einstellungen.korrekturTage, korrekturFrei));
+  const weiterSpalten = $derived(offeneSpalten(d, hISO).filter((o) => weg[`${o.kursId}|${o.leistungId}`] !== o.eingetragen && !korrektur.some((x) => x.kursId === o.kursId && x.leistungId === o.leistungId)));
+  function zurueckgegeben(bezug: string) {
+    const [kid, lid] = bezug.split('|');
+    const l = d.kurse.find((k) => k.id === kid)?.leistungen.find((x) => x.id === lid);
+    if (!l) return;
+    (l.klausur ??= {}).zurueck = hISO;
+    speichern();
+    zeige(`${l.name} als zurückgegeben vermerkt`, () => { if (l.klausur) delete l.klausur.zurueck; speichern(); });
+  }
   function spalteWeg(o: (typeof weiterSpalten)[number]) {
     weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
     try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
@@ -236,6 +249,7 @@
       l.push({ schluessel: `spalte|${o.kursId}|${o.leistungId}`, art: 'spalte', bezug: `${o.kursId}|${o.leistungId}`, dring: 2, ton: 'ruhig', titel: `${sp.name} weiter eintragen`,
         unter: `${k.klasse} ${k.fach} · ${o.eingetragen} von ${o.von} eingetragen`, href: `/kurs/${k.id}?spalte=${sp.id}`, aktion: 'Weiter' });
     }
+    l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
     if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus));
     // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
@@ -456,6 +470,8 @@
                 {@const e = (d.eingang ?? []).find((x) => x.id === a.bezug)}
                 {#if e}<button class="pille akt" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
                 <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>{/if}
+              {:else if a.art === 'korrektur'}
+                {#if a.href}<a class="pille akt" href={a.href}>{a.aktion}</a>{:else}<button class="pille akt" onclick={() => zurueckgegeben(a.bezug!)}>{a.aktion}</button>{/if}
               {:else if a.art === 'spalte'}
                 {@const o = weiterSpalten.find((x) => `${x.kursId}|${x.leistungId}` === a.bezug)}
                 <a class="pille akt" href={a.href}>{a.aktion}</a>

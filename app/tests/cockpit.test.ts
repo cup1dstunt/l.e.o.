@@ -1,4 +1,4 @@
-import { ordnen, sichtbar, SICHTBAR, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, type Aufgabe } from '../src/lib/cockpit.ts';
+import { ordnen, sichtbar, SICHTBAR, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, korrekturText, rueckgabeDatum, type Aufgabe } from '../src/lib/cockpit.ts';
 let fehler = 0, ok = 0;
 const gleich = (a: unknown, b: unknown, was: string) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { fehler++; console.log('FEHLER', was, JSON.stringify(a), '!=', JSON.stringify(b)); } };
 const a = (schluessel: string, dring: Aufgabe['dring'], ton: Aufgabe['ton']): Aufgabe => ({ schluessel, dring, ton, titel: schluessel, art: 'monat' });
@@ -39,5 +39,29 @@ gleich(f.map((x) => [x.titel, x.dring, x.ton]), [
   ['11b Wirtschaft: 1 auf der Kippe', 1, 'hinweis']
 ], 'Frühwarnung zusammengefasst');
 
+// Korrektur-Uhr (D9, E195)
+{
+  const kurs: any = { id: 'k', name: '2FOS Englisch', klasse: '2FOS', fach: 'Englisch', schueler: ['a', 'b', 'c', 'd'], zellen: { 'kl:a': { wert: 10 }, 'kl:b': { wert: 8 }, 'kl:c': { status: 'E' } },
+    leistungen: [{ id: 'kl', name: 'Klausur 1', gruppe: 'klausuren', art: 'Klausur', gewicht: 1, datum: '2026-12-01' }, { id: 't', name: 'Test', gruppe: 'sl', art: 'Test', gewicht: 1, datum: '2026-12-01' },
+      { id: 'kz', name: 'Klausur 2', gruppe: 'klausuren', art: 'Klausur', gewicht: 1, datum: '2026-12-20' }] };
+  const fz = [{ kursId: 'k', schuelerId: 'd', datum: '2026-12-01' }];
+  const st = korrekturStaende([kurs], fz, '2026-12-07');
+  gleich(st.map((x) => [x.leistungId, x.korrigiert, x.von, x.bis, x.rest]), [['kl', 2, 3, '2026-12-15', 8]], 'nur geschriebene Klausuren, Fehlende zählen nicht, Status ist keine Note');
+  gleich(korrekturStaende([kurs], fz, '2026-12-07', 7)[0].rest, 1, 'eigene Frist');
+  const zeile = korrekturAufgaben(st, [kurs])[0];
+  gleich([zeile.titel, zeile.dring, zeile.ton, zeile.aktion], ['Klausur 1 2FOS: korrigiert 2 von 3', 1, 'ruhig', 'Eintragen'], 'Zeile mit Stand');
+  gleich(korrekturAufgaben(korrekturStaende([kurs], fz, '2026-12-14'), [kurs]).map((x) => [x.dring, x.ton]), [[3, 'hinweis']], 'einen Tag vorher: dringend');
+  gleich(korrekturAufgaben(korrekturStaende([kurs], fz, '2026-12-17'), [kurs]).map((x) => [x.dring, x.ton]), [[3, 'warn']], 'überfällig: rot');
+  gleich(korrekturStaende([kurs], fz, '2027-01-10').filter((x) => x.leistungId === 'kl').length, 0, 'drei Wochen nach der Frist Ruhe');
+  kurs.zellen['kl:c'] = { wert: 5 };
+  const fertig = korrekturAufgaben(korrekturStaende([kurs], fz, '2026-12-07'), [kurs])[0];
+  gleich([fertig.titel, fertig.aktion, fertig.href], ['Klausur 1 2FOS: fertig korrigiert', 'Zurückgegeben', undefined], 'fertig: Knopf Zurückgegeben');
+  kurs.leistungen[0].klausur = { zurueck: '2026-12-08' };
+  gleich(korrekturStaende([kurs], fz, '2026-12-09').length, 0, 'zurückgegeben: weg');
+  gleich([korrekturText(0, '2026-12-15'), korrekturText(1, '2026-12-15'), korrekturText(-1, '2026-12-15')], ['Rückgabe heute', 'Rückgabe morgen', 'Rückgabe seit 1 Tag fällig (Di., 15.12.)'], 'Texte');
+}
+
+gleich(rueckgabeDatum('2026-12-10', 14, [{ name: 'Weihnachtsferien', von: '2026-12-21', bis: '2027-01-02' }]), '2027-01-06', 'Ferien zählen nicht mit');
+gleich(rueckgabeDatum('2026-12-10', 7, [{ name: 'Weihnachtsferien', von: '2026-12-17', bis: '2027-01-02' }]), '2027-01-03', 'Frist endet nie in den Ferien');
 console.log(`cockpit: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);
