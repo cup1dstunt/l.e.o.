@@ -13,7 +13,13 @@ import { promisify } from 'node:util';
 const scrypt = promisify(scryptCb);
 const PORT = Number(process.env.ABGLEICH_PORT ?? 8129);
 const ORDNER = process.env.ABGLEICH_DATEN ?? '/daten';
-const EINLADUNG = process.env.LEO_EINLADUNG ?? '';
+const EINLADUNG_ROH = (process.env.LEO_EINLADUNG ?? '').trim();
+// T02: Ein Platzhalter oder zu kurzer Einladungscode schaltet das Anlegen von Konten ab (lieber kein Konto als ein erratbares).
+export const EINLADUNG_MIN = 12;
+export function einladungSchwach(code) {
+  return !!code && (code.toLowerCase() === 'bitte-aendern' || code.length < EINLADUNG_MIN);
+}
+const EINLADUNG = einladungSchwach(EINLADUNG_ROH) ? '' : EINLADUNG_ROH;
 const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen']);
 const MAX_KOERPER = 16 * 1024 * 1024; // eine Anfrage
 const MAX_SATZ = 4 * 1024 * 1024; // ein Datensatz (z. B. eine Klasse mit allen Noten)
@@ -23,6 +29,7 @@ const SPERRE_VERSUCHE = 5;
 const SPERRE_MIN = 15;
 
 const sha = (t) => createHash('sha256').update(t).digest('hex');
+const geraetId = (schluessel) => sha('leo-geraet|' + schluessel).slice(0, 16); // für die Geräteliste, verrät das Token nicht
 const kontoId = (benutzer) => sha('leo-konto|' + benutzer).slice(0, 32);
 const datei = (id) => path.join(ORDNER, 'konten', id + '.json');
 const normal = (b) => String(b ?? '').trim().toLowerCase();
@@ -47,12 +54,23 @@ async function laden(id) {
     throw e;
   }
 }
+/** Für Änderungen: eine Kopie aus dem Zwischenspeicher. Erst sichern() tauscht sie ein, wenn die Datei geschrieben ist (T05).
+ *  So bleibt der Stand im Arbeitsspeicher nie weiter als die Datei, auch wenn das Schreiben scheitert. */
+async function ladenZumAendern(id) {
+  const k = await laden(id);
+  return k === undefined ? undefined : structuredClone(k);
+}
 async function sichern(id, k) {
   await fs.mkdir(path.dirname(datei(id)), { recursive: true });
   const tmp = datei(id) + '.' + randomBytes(4).toString('hex') + '.tmp';
-  await fs.writeFile(tmp, JSON.stringify(k));
-  await fs.rename(tmp, datei(id));
-  konten.set(id, k);
+  try {
+    await fs.writeFile(tmp, JSON.stringify(k));
+    await fs.rename(tmp, datei(id));
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => {});
+    throw e;
+  }
+  konten.set(id, k); // erst jetzt gilt der neue Stand auch im Arbeitsspeicher (T05)
 }
 
 // ---------- Nachweis (aus dem Passwort im Gerät abgeleitet, nie das Passwort selbst) ----------
@@ -116,7 +134,9 @@ const wege = {
   'GET /abgleich/status': async () => ({ ok: true, kontoAnlegen: !!EINLADUNG, version: 1 }),
 
   'POST /abgleich/konto': async (_req, b) => {
-    if (!EINLADUNG) throw new Fehler(503, 'Auf diesem Server ist das Anlegen von Konten nicht eingerichtet (LEO_EINLADUNG fehlt).');
+    if (!EINLADUNG) throw new Fehler(503, einladungSchwach(EINLADUNG_ROH)
+      ? `Auf diesem Server ist das Anlegen von Konten abgeschaltet: Der Einladungscode (LEO_EINLADUNG) ist ein Platzhalter oder kürzer als ${EINLADUNG_MIN} Zeichen.`
+      : 'Auf diesem Server ist das Anlegen von Konten nicht eingerichtet (LEO_EINLADUNG fehlt).');
     const benutzer = normal(b.benutzer);
     if (!/^[a-z0-9._@-]{2,80}$/.test(benutzer)) throw new Fehler(400, 'Benutzername ungültig');
     if (!istText(b.nachweis, 200) || !tresorOk(b.tresor)) throw new Fehler(400, 'Anfrage unvollständig');
@@ -143,7 +163,7 @@ const wege = {
     if (gesperrt(id)) throw new Fehler(429, `Zu viele Versuche. Bitte in ${gesperrt(id)} Minuten noch einmal.`);
     if (!istText(b.nachweis, 200)) throw new Fehler(400, 'Anfrage unvollständig');
     return nacheinander(id, async () => {
-      const k = await laden(id);
+      const k = await ladenZumAendern(id);
       if (!k) throw new Fehler(404, 'Konto unbekannt');
       if (!(await nachweisOk(k, b.nachweis))) { fehlversuch(id); throw new Fehler(401, 'Benutzername oder Passwort stimmt nicht'); }
       fehlversuche.delete(id);
@@ -172,7 +192,7 @@ const wege = {
     if (!Array.isArray(b.saetze)) throw new Fehler(400, 'Anfrage unvollständig');
     for (const s of b.saetze) if (!satzOk(s)) throw new Fehler(400, 'Datensatz abgelehnt (nur verschlüsselte Datensätze erlaubt)');
     return nacheinander(k0.id, async () => {
-      const k = await laden(k0.id);
+      const k = await ladenZumAendern(k0.id);
       const abgelehnt = [];
       let angenommen = 0;
       for (const s of b.saetze) {
@@ -193,26 +213,53 @@ const wege = {
     });
   },
 
+  // T09: Ein neues Passwort meldet alle anderen Geräte ab (z. B. ein verlorenes iPad). Nur dieses Gerät bleibt angemeldet.
   'POST /abgleich/passwort': async (req, b) => {
-    const { k: k0 } = await ausToken(req);
+    const { k: k0, hash } = await ausToken(req);
     if (!istText(b.nachweisAlt, 200) || !istText(b.nachweis, 200) || !tresorOk(b.tresor)) throw new Fehler(400, 'Anfrage unvollständig');
     return nacheinander(k0.id, async () => {
-      const k = await laden(k0.id);
+      const k = await ladenZumAendern(k0.id);
       if (!(await nachweisOk(k, b.nachweisAlt))) { fehlversuch(k.id); throw new Fehler(401, 'Bisheriges Passwort stimmt nicht'); }
       const salz = randomBytes(16).toString('hex');
       k.nachweis = { salz, hash: await nachweisHash(b.nachweis, salz) };
       k.tresor = b.tresor;
       k.tresorRev++;
+      const andere = Object.keys(k.geraete).filter((h) => h !== hash);
+      for (const h of andere) delete k.geraete[h];
       await sichern(k.id, k);
-      return { tresorRev: k.tresorRev };
+      return { tresorRev: k.tresorRev, abgemeldet: andere.length };
     });
   },
 
   'POST /abgleich/abmelden': async (req) => {
     const { k: k0, hash } = await ausToken(req);
     return nacheinander(k0.id, async () => {
-      const k = await laden(k0.id);
+      const k = await ladenZumAendern(k0.id);
       delete k.geraete[hash];
+      await sichern(k.id, k);
+      return { ok: true };
+    });
+  },
+
+  // T09: Geräteliste. Name, angelegt, zuletzt gesehen (ungefähr, wird mit dem nächsten Schreiben gesichert).
+  'GET /abgleich/geraete': async (req) => {
+    const { k, hash } = await ausToken(req);
+    const geraete = Object.entries(k.geraete)
+      .map(([h, g]) => ({ id: geraetId(h), name: g.name, erstellt: g.erstellt, zuletzt: g.zuletzt, dieses: h === hash }))
+      .sort((a, b) => Number(b.dieses) - Number(a.dieses) || String(b.zuletzt).localeCompare(String(a.zuletzt)));
+    return { geraete };
+  },
+
+  // T09: anderes Gerät entfernen (verlorenes oder abgegebenes Gerät). Das eigene geht über „Trennen“.
+  'POST /abgleich/geraet/entfernen': async (req, b) => {
+    const { k: k0, hash } = await ausToken(req);
+    if (typeof b.id !== 'string' || !/^[0-9a-f]{16}$/.test(b.id)) throw new Fehler(400, 'Geräte-id ungültig');
+    return nacheinander(k0.id, async () => {
+      const k = await ladenZumAendern(k0.id);
+      const h = Object.keys(k.geraete).find((x) => geraetId(x) === b.id);
+      if (!h) throw new Fehler(404, 'Gerät nicht gefunden (schon entfernt?)');
+      if (h === hash) throw new Fehler(400, 'Dieses Gerät bitte über „Trennen“ abmelden');
+      delete k.geraete[h];
       await sichern(k.id, k);
       return { ok: true };
     });
@@ -917,5 +964,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   setInterval(() => wahlAufraeumen(), 10 * 60_000).unref();
   setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
-  dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
+  if (einladungSchwach(EINLADUNG_ROH)) console.error(`L.E.O. WARNUNG: LEO_EINLADUNG ist ein Platzhalter oder kürzer als ${EINLADUNG_MIN} Zeichen. Neue Konten anlegen ist deshalb abgeschaltet. Bitte in der compose-Datei einen eigenen, langen Code setzen.`);
+  dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : einladungSchwach(EINLADUNG_ROH) ? ' (Konto anlegen aus: Einladungscode zu schwach)' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
 }

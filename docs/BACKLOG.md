@@ -481,6 +481,29 @@ Alle Seiten auf PC (1400 px), iPad hochkant (820 px) und Handy (390 px) mit Beis
 | D16 | (umgesetzt als Entwurf, E189) Klassen-Reiter auf allen Geräten gleich: Stunde (Punkt, wenn sie läuft), Noten, Sitzplan, Planung, dahinter „Mehr“ mit Mündlich, Gruppenarbeit, Anwesenheit, Auswertung. Bild: 4-klassenreiter-handy.png | K, C | 3 | S |
 | D17 | (umgesetzt als Entwurf, E189) Grundregel „aus einem Guss“: je Seite genau ein Hauptknopf an fester Stelle, dieselben Begriffe überall (Live-Stunde, Notenbuch, Schülerkarte), was im Moment zählt, ist einen Tipp entfernt | K, C | 4 | S |
 
+## Aus der Zweitprüfung des Review-Pakets (04.12.2026, Stand 07.12.2026)
+
+Grundlage: Claude Doc „L.E.O.: Zweitprüfung des Review-Pakets“. Konstantin folgt den Empfehlungen (07.12.). Herkunft B = Review einer anderen KI, C = Zweitprüfung, K = Konstantin.
+
+| # | Punkt | Herkunft | Prio | Aufwand |
+|---|---|---|---|---|
+| T05 | (umgesetzt als Entwurf, E191) Abgleich-Dienst: Zwischenspeicher erst nach erfolgreichem Schreiben aktualisieren | B, C | 1 | S |
+| T09 | (umgesetzt als Entwurf, E191) Passwortwechsel meldet andere Geräte ab, Geräteliste mit „Entfernen“ | B, C, K | 1 | S |
+| T09b | Gerätetoken ohne Ablauf: Geräte, die z. B. 180 Tage nicht abgeglichen haben, automatisch abmelden (Frist einstellbar) | B | 2 | S |
+| T02 | (umgesetzt als Entwurf, E191) Startprüfung Einladungscode (Platzhalter oder < 12 Zeichen = kein Konto anlegen) | B | 1 | S |
+| T12 | (umgesetzt als Entwurf, E191) Letzter Tagesstand in der Speicherstand-Anzeige, Fehler sichtbar | B | 2 | S |
+| T13 | (umgesetzt als Entwurf, E191) Healthcheck auch auf `/abgleich/status` | B | 2 | S |
+| T14 | (umgesetzt als Entwurf, E191) PR-Workflow mit `npm test` und `npm run check` | B | 1 | S |
+| T15 | (umgesetzt als Entwurf, E191) README und CLAUDE.md aktuell | B | 1 | S |
+| T03/T04 | (Tests ergänzt, E191) Uhrabweichung bei derselben Zelle bleibt Rest-Risiko; Herkunft doppelter Kennungen wird protokolliert. Auswerten, sobald „leo-doppelt“ Einträge hat | B, C | 2 | S |
+| T07 | Content-Security-Policy prüfen bzw. setzen (eigentlicher Schutz des Schlüssels im sessionStorage gegen XSS) | B, C | 2 | S |
+| T08 | Hinweis „Runde nach Server-Neustart beendet“ bei Mitmachen-Räumen | B | 3 | S |
+| T10 | X-Forwarded-For nur von der NPM-Adresse annehmen | B | 3 | S |
+| T11 | Service Worker löscht nur Caches mit L.E.O.-Präfix | B | 3 | S |
+| T16 | Große Dateien (Live-Stunde, Speicher, Notenbuch, Server) nur bei konkreter Arbeit aufteilen | B | – | – |
+| VK1 | **Vorlagenkatalog (Idee 20/29 der Zweitprüfung, Konstantin 07.12.):** Konstantin veröffentlicht seine Vorlagen (Raster, Kann-Listen, Quiz, Reihen) als Katalog auf seinem **eigenen Server** (nicht GitHub, das Repo wird privat). L.E.O. zeigt „Neue Vorlagen verfügbar“ zum Übernehmen an. Keine Schülerdaten, keine Konten. Nicht bauen ohne Ansage | K, C | 3 | M |
+| G19b | **Doppelsteckung (Rückfrage zu G19/E31, 07.12.):** Viele Klassen sind doppelt gesteckt, meist sammelt aber eine Lehrkraft die Noten. Ob und wie zwei Lehrkräfte die Noten einer Klasse gemeinsam verwalten (ohne Chaos), ist noch in Klärung. Nicht bauen | K | ? | L |
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |

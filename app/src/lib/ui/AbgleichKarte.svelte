@@ -1,6 +1,6 @@
 <script lang="ts">
   // Abgleich zwischen Geräten (F4, E103): verschlüsselte Datensätze über den Dienst auf dem eigenen Server.
-  import { app, abgleich, verbinden, trennen, abgleichen, ausstehend, dienstStatus, zeige } from '$lib/speicher.svelte';
+  import { app, abgleich, verbinden, trennen, abgleichen, ausstehend, dienstStatus, zeige, geraeteListe, geraetEntfernen, type Geraet } from '$lib/speicher.svelte';
 
   let benutzer = $state('');
   let pw = $state('');
@@ -17,6 +17,33 @@
     abgleich.laeuft; abgleich.zuletzt; // nach jedem Abgleich neu zählen
     if (abgleich.verbunden) ausstehend().then((n) => (offen = n)).catch(() => {});
   });
+
+  // T09: Geräteliste mit „Entfernen“ (verlorenes iPad). Laden beim Öffnen und nach jedem Passwortwechsel.
+  let geraete = $state<Geraet[] | null>(null);
+  let geraeteFehler = $state('');
+  let entfernenFrage = $state('');
+  async function geraeteLaden() {
+    geraeteFehler = '';
+    try { geraete = await geraeteListe(); } catch (e) { geraete = null; geraeteFehler = (e as Error).message; }
+  }
+  $effect(() => {
+    abgleich.abgemeldet; // nach dem Passwortwechsel neu laden
+    if (abgleich.verbunden) geraeteLaden();
+  });
+  async function entfernen(g: Geraet) {
+    try {
+      await geraetEntfernen(g.id);
+      zeige(`${g.name} abgemeldet. Es muss sich mit dem Passwort neu verbinden.`);
+    } catch (e) { zeige('Nicht entfernt: ' + (e as Error).message); }
+    entfernenFrage = '';
+    await geraeteLaden();
+  }
+  const datum = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const wann = (iso: string) => {
+    const d = new Date(iso);
+    const zeit = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? `heute ${zeit} Uhr` : `${datum(iso)}, ${zeit} Uhr`;
+  };
 
   const uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
@@ -59,6 +86,27 @@
         <button class="knopf leise" onclick={() => (trennenFrage = false)}>Abbrechen</button>
       {/if}
     </div>
+    <h3>Verbundene Geräte</h3>
+    {#if abgleich.abgemeldet}<p class="klein">Nach dem Passwortwechsel {abgleich.abgemeldet === 1 ? 'wurde 1 anderes Gerät' : `wurden ${abgleich.abgemeldet} andere Geräte`} abgemeldet. Dort einmal mit dem neuen Passwort neu verbinden.</p>{/if}
+    {#if geraeteFehler}<p class="klein warn">Geräteliste nicht abrufbar: {geraeteFehler}</p>
+    {:else if geraete}
+      <ul class="geraete">
+        {#each geraete as g (g.id)}
+          <li>
+            <span class="name"><b>{g.name}</b>{#if g.dieses}<span class="leise">&nbsp;(dieses Gerät)</span>{/if}</span>
+            <span class="klein leise">verbunden seit {datum(g.erstellt)}, zuletzt gesehen {wann(g.zuletzt)}</span>
+            {#if !g.dieses}
+              {#if entfernenFrage === g.id}
+                <span class="zeile"><button class="knopf leise warn klein" onclick={() => entfernen(g)}>Ja, abmelden</button><button class="knopf leise klein" onclick={() => (entfernenFrage = '')}>Abbrechen</button></span>
+              {:else}
+                <button class="knopf leise klein" onclick={() => (entfernenFrage = g.id)}>Entfernen …</button>
+              {/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <p class="klein leise">Gerät verloren? Hier entfernen oder das Passwort ändern, das meldet alle anderen Geräte ab.</p>
+    {/if}
   {:else}
     <p>Damit PC, iPad und Handy denselben Stand haben: einmal pro Gerät verbinden. Die Daten werden im Gerät verschlüsselt, bevor sie es verlassen. Der Server sieht keine Namen und keine Noten.</p>
     {#if dienst && !dienst.ok}<p class="klein warn">Der Abgleich-Dienst ist auf diesem Server gerade nicht erreichbar.</p>{/if}
@@ -85,4 +133,9 @@
   .wrap { margin: 10px 0; }
   .form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin-top: 8px; }
   .warn { color: var(--leo-warnung); }
+  h3 { margin: 16px 0 6px; font-size: var(--leo-text-m); }
+  .geraete { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .geraete li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--leo-linie); }
+  .geraete .name { flex: 1 1 200px; }
+  .leise { color: var(--leo-leise); }
 </style>

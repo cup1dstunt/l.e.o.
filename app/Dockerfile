@@ -31,4 +31,5 @@ COPY --from=bau --chmod=755 /repo/app/abgleich/start.sh /docker-entrypoint.d/90-
 # Verschlüsselte Abgleich-Daten (je Konto eine Datei); auf dem Unraid z. B. /mnt/user/appdata/leo einhängen
 VOLUME /daten
 EXPOSE 80
-HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+# T13: prüft Startseite UND Abgleich-Dienst (der läuft als eigener Node-Prozess und kann allein ausfallen)
+HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1/ && wget -q -O /dev/null http://127.0.0.1/abgleich/status || exit 1
