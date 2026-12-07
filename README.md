@@ -7,7 +7,15 @@ mit Textbausteinen, Sitzplan, Zufall und Gruppen, Fehlzeiten aus WebUntis, Stund
 Es soll iDoceo ersetzen und so gebaut sein, dass es **schulweit von etwa 100 Lehrkräften** genutzt werden kann,
 mit Anmeldung über **IServ (Single-Sign-On)**.
 
-> **Stand:** Planung. Es gibt noch keinen Code und kein Design.
+> **Stand (Dezember 2026):** Prototyp **0.8** in [`app/`](app/), lokal-first (Daten im Gerät, verschlüsselt), mit Abgleich
+> zwischen Geräten über einen kleinen Dienst im selben Container. Testbetrieb mit erfundenen Daten auf Konstantins Unraid.
+> Schulweiter Betrieb (IServ-SSO, HTTPS-only, Datenschutzkonzept) ist das Ziel für 1.0.
+
+## Schnellstart
+
+- **Betrieb auf Unraid:** [docs/PROTOTYP_UNRAID.md](docs/PROTOTYP_UNRAID.md) (fertiges Image `ghcr.io/cup1dstunt/leo-prototyp:latest`). Einladungscode `LEO_EINLADUNG` mindestens 12 Zeichen.
+- **Entwickeln:** `cd app && npm ci && npm run dev`; prüfen mit `npm test` und `npm run check`. Beides läuft bei jedem Pull Request automatisch (Workflow „Prüfen“), das Image baut „Image bauen“ beim Push auf `main`.
+- **Aufbau:** [app/README.md](app/README.md) und [docs/FUNDAMENT.md](docs/FUNDAMENT.md) (Speicher, Verschlüsselung, Sicherung, Abgleich).
 
 ## Dokumente
 
@@ -26,6 +34,8 @@ mit Anmeldung über **IServ (Single-Sign-On)**.
 | [docs/BACKLOG.md](docs/BACKLOG.md) | alle Ideen und Wünsche mit Herkunft und Priorität |
 | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was schon festgelegt ist und warum |
 | [docs/FRAGEN_SCHULE.md](docs/FRAGEN_SCHULE.md) | offene Fragen an Schulleitung, Untis- und IServ-Admin, Datenschutz |
+| [docs/PROTOTYP_UNRAID.md](docs/PROTOTYP_UNRAID.md) | Betrieb des Prototyps, alle Funktionen, bekannte Grenzen |
+| [docs/FUNDAMENT.md](docs/FUNDAMENT.md) | Fundament F1–F4: Datenablage, Verschlüsselung, Sicherung, Abgleich |
 
 ## Grundsätze in Kürze
 

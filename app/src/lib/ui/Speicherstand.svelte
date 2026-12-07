@@ -2,7 +2,7 @@
   // Speicherstand (P2, I23, E137): zeigt jederzeit, ob alles gesichert ist oder etwas auf das Netz wartet.
   // `art = 'nav'`: in der Navigation links/rechts, immer sichtbar.
   // `art = 'schwebend'`: am Handy (Navigation unten) nur, wenn etwas nicht in Ordnung ist, damit nichts stört.
-  import { app, abgleich, netzMelden } from '$lib/speicher.svelte';
+  import { app, abgleich, netzMelden, tagesstandLage } from '$lib/speicher.svelte';
   import { speicherstand } from '$lib/speicherstand';
 
   let { art = 'nav' }: { art?: 'nav' | 'schwebend' } = $props();
@@ -17,7 +17,8 @@
 
   const s = $derived(speicherstand({
     gespeichert: app.gespeichert, fehler: app.fehler, verbunden: abgleich.verbunden, online: abgleich.online,
-    laeuft: abgleich.laeuft, abgleichFehler: abgleich.fehler, warten: abgleich.warten, zuletzt: abgleich.zuletzt
+    laeuft: abgleich.laeuft, abgleichFehler: abgleich.fehler, warten: abgleich.warten, zuletzt: abgleich.zuletzt,
+    tagesstand: tagesstandLage.zuletzt, tagesstandFehler: tagesstandLage.fehler
   }));
   // Kurzes „Speichert …“ beim Tippen nicht aufblitzen lassen: erst nach einer Sekunde zeigen
   let zeigeLaeuft = $state(false);

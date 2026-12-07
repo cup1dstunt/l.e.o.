@@ -1,6 +1,7 @@
 # L.E.O. Prototyp (Browser-App)
 
-SvelteKit-App ohne Server-Teil: Daten liegen im Browser (IndexedDB), als PWA installierbar, später mit Tauri/Capacitor verpackbar (E79).
+SvelteKit-App (Version in `package.json`, jetzt 0.8): Daten liegen verschlüsselt im Browser (IndexedDB), als PWA installierbar, später mit Tauri/Capacitor verpackbar (E79).
+Einziger Server-Teil ist der kleine Abgleich-Dienst `abgleich/server.mjs` (Node ohne Abhängigkeiten, sieht nur Geheimtext, F4/E103).
 Betrieb auf Unraid und alle Funktionen: [docs/PROTOTYP_UNRAID.md](../docs/PROTOTYP_UNRAID.md).
 
 | Pfad | Inhalt |
@@ -12,6 +13,10 @@ Betrieb auf Unraid und alle Funktionen: [docs/PROTOTYP_UNRAID.md](../docs/PROTOT
 | `src/lib/sitzplan.ts` | Sitzplan-Vorlagen und Verteilen |
 | `src/lib/ui/` | Anmeldung, Suche, Ø-Kachel, Was-wäre-wenn, Kopf der Klasse |
 | `src/routes/` | Heute, Klassen, Notenbuch (`kurs`), Live-Stunde (`stunde`), Sitzplan, Planung, Schüler, Mehr |
-| `tests/rechnen.test.ts` | Tests gegen RECHENLOGIK.md und `docs/testfaelle/upz_referenzwerte.json` |
+| `src/lib/abgleich.ts`, `src/lib/tresor.ts`, `src/lib/ablage.ts` | Abgleich-Regeln und Mischen, Verschlüsselung, Datensätze je Art |
+| `abgleich/server.mjs` | Abgleich-Dienst: Konten, Geräte, verschlüsselte Datensätze, Links für Schüler (Selbsteinschätzung, Exit, Mitmachen, Vertretung) |
+| `tests/*.test.ts` | ein Test je Bereich, alle über `npm test`; `tests/rechnen.test.ts` gegen RECHENLOGIK.md und UPZ-Referenzwerte, `tests/abgleich*.test.ts` gegen einen echten Dienst im Temp-Ordner |
+
+Prüfen vor jedem PR: `npm test` und `npm run check` (läuft auch automatisch, `.github/workflows/pruefen.yml`).
 
 Farben kommen aus `../design/tokens.css` (E48), keine neuen Farben außer den Mitarbeitsfarben aus E60.
