@@ -530,6 +530,19 @@
     material: '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
     lernstoff: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'
   };
+  // D4 (E194): am Handy zeigt „›“ rechts, dass sich die Werkzeugleiste noch weiter wischen lässt
+  let werkLeiste = $state<HTMLElement>();
+  let werkMehr = $state(false);
+  $effect(() => {
+    const el = werkLeiste;
+    if (!el) return;
+    const pruefen = () => (werkMehr = el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
+    pruefen();
+    const ro = new ResizeObserver(pruefen);
+    ro.observe(el);
+    el.addEventListener('scroll', pruefen, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', pruefen); };
+  });
   const WERKZEUG_TITEL: Record<WerkzeugId, string> = { zufall: 'Zufall', gruppen: 'Gruppen', timer: 'Timer', mitmachen: 'Mitmachen', methode: 'Methode', tafel: 'Tafel', exit: 'Exit-Ticket', naechste: 'Für die nächste Stunde', material: 'Material', lernstoff: 'Lernstoff' };
   function werkzeugAuf(id: WerkzeugId) {
     if (id === 'timer') { werkzeug = null; tafel = 'timer'; return; }
@@ -550,7 +563,7 @@
 <svelte:window bind:innerWidth={breite} onkeydown={taste} onpointerdown={ohneAussen} />
 
 {#if kurs}
-  <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
+  <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : slot.art === 'vorbei' ? 'Nachtragen' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
     {#snippet rechts()}
       {#if erfassbar(slot)}
       {#if sitzplanAn}
@@ -618,7 +631,7 @@
         {#if slot.art === 'test'}<button class="pille" onclick={teststunde}>Neu starten</button>
         {:else if istTest}<button class="pille" onclick={teststunde}>Als Teststunde starten</button>{/if}
         <button class="pille" onclick={() => (tafel = true)} title="Große Ansicht für die Klasse: Aufgabe, Timer, Zufall, Gruppen. Ohne Noten und Notizen.">Tafel-Ansicht</button>
-        <button class={slot.art === 'live' || slot.art === 'vorbei' ? 'knopf haupt beenden' : 'pille'} aria-pressed={abschluss} onclick={() => (abschluss ? (abschluss = false) : beenden())}>Stunde beenden</button>
+        <button class={slot.art === 'live' || slot.art === 'vorbei' ? 'knopf haupt beenden' : 'pille'} aria-pressed={abschluss} onclick={() => (abschluss ? (abschluss = false) : beenden())}>{slot.art === 'vorbei' ? 'Stand speichern' : 'Stunde beenden'}</button>
       </div>
     </div>
     {#if phasen.length && !nachgetragen}
@@ -639,7 +652,7 @@
     {#if abschluss}
       <section class="karte abschluss" bind:this={abschlussEl} aria-label="Stunde beenden">
         <div class="zeile wrap">
-          <h2 class="raum">Stunde beenden</h2>
+          <h2 class="raum">{slot.art === 'vorbei' ? 'Stand speichern' : 'Stunde beenden'}</h2>
           {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}<span class="klein leise">{ohneEintrag} noch ohne mündliche Bewertung</span>{/if}
         </div>
         {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}
@@ -843,7 +856,7 @@
       </section>
 
       {#if !nurMitarbeit && erfassbar(slot)}
-        <div class="werkzeuge" class:ende={kurzVor} role="group" aria-label="Werkzeuge">
+        <div class="werkzeuge" class:ende={kurzVor} role="group" aria-label="Werkzeuge" bind:this={werkLeiste}>
           {#each werkzeugGruppen as g (g.titel)}
             <div class="wgruppe" style:--n={g.liste.length}>
               <span class="wgtitel">{g.titel}</span>
@@ -859,6 +872,7 @@
               </div>
             </div>
           {/each}
+          <span class="wmehr" class:an={werkMehr} aria-hidden="true">›</span>
           {#if interaktivAn}<a class="wset" href="/interaktiv" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
         </div>
       {/if}
@@ -1094,6 +1108,7 @@
   .wki { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--leo-akzent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .wkn { font-weight: 650; font-size: 14px; margin-top: 2px; }
   .wks { font-size: 12px; color: var(--leo-leise); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wmehr { display: none; }
   .punkt { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); }
   @media (min-width: 1400px) {
     .werkzeuge { flex-direction: column; }
@@ -1109,6 +1124,9 @@
     .wkacheln { display: flex; gap: 8px; }
     .wk { width: 96px; min-height: 60px; flex: none; }
     .wks { display: none; }
+    /* D4 (E194): Wisch-Hinweis, solange rechts noch Kacheln verborgen sind */
+    .wmehr { display: grid; place-items: center end; position: sticky; right: -8px; flex: none; width: 40px; margin-left: -40px; padding-right: 4px; pointer-events: none; color: var(--leo-akzent); font-size: 22px; font-weight: 700; background: linear-gradient(to right, transparent, var(--leo-karte) 70%); opacity: 0; transition: opacity .15s; }
+    .wmehr.an { opacity: 1; }
   }
   /* Schwebendes Fenster: geschlossen unsichtbar, aber geladen (die Tafel-Ansicht darin bleibt sichtbar) */
   .werkhg { position: fixed; inset: 0; z-index: 40; display: grid; place-items: start center; padding: 72px 16px 16px; background: rgba(29,33,37,.18); overflow-y: auto; }
