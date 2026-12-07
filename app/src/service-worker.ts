@@ -14,7 +14,8 @@ sw.addEventListener('install', (e) => {
 });
 sw.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => sw.clients.claim())
+    // T11: nur alte L.E.O.-Zwischenspeicher löschen, nie fremde (andere App unter derselben Adresse, Browser-Erweiterungen)
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('leo-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => sw.clients.claim())
   );
 });
 sw.addEventListener('fetch', (e) => {

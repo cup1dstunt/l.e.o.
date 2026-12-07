@@ -5,7 +5,7 @@
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
-  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, offeneFrage, letzteFrage, rundeStarten } from '$lib/mitlauf.svelte';
+  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten } from '$lib/mitlauf.svelte';
   import { wkAktiv, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
   import Wettkampf from './Wettkampf.svelte';
@@ -146,6 +146,10 @@
   const nachzuegler = () => mitFehler(async () => {
     const n = await namenErgaenzen(kurs, raum!, namen);
     zeige(n ? `${n} Name${n === 1 ? '' : 'n'} ergänzt.` : 'Alle Anwesenden stehen schon in der Liste.');
+  });
+  const wiederOeffnen = () => mitFehler(async () => {
+    await mitWiederOeffnen(kurs, raum!);
+    zeige(`Runde wieder offen · neuer Code ${raum!.code}. Schüler laden ihre Seite neu oder scannen den QR-Code.`);
   });
   const freigebenName = (platz: number) => mitFehler(() => nameFreigeben(raum!, platz));
   function neueRunde() {
@@ -309,6 +313,7 @@
     <div class="zeile unten"><span class="klein leise raum">Ohne Namen gespeichert, bleibt bei dieser Stunde.</span><button class="link klein" onclick={neueRunde}>Ergebnisse entfernen</button></div>
   {/if}
   {#if mitLauf.fehler && laeuft}<p class="klein warn-text">{mitLauf.fehler}</p>{/if}
+  {#if mitLauf.weg && laeuft}<div class="zeile"><button class="knopf" onclick={wiederOeffnen} disabled={arbeitet}>Runde wieder öffnen</button></div>{/if}
   {#if fehler}<p class="klein warn-text">{fehler}</p>{/if}
 </section>
 

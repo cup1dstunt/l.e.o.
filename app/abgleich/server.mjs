@@ -27,6 +27,16 @@ const MAX_SAETZE = 50_000; // je Konto
 const SEITE = 2000; // Datensätze je Abruf
 const SPERRE_VERSUCHE = 5;
 const SPERRE_MIN = 15;
+// T09b (E193): Gerät ohne Abgleich seit so vielen Tagen wird abgemeldet (verlorenes, verkauftes Gerät). 0 = nie.
+const TAG_MS = 86_400_000;
+const GERAET_TAGE_ROH = Number(process.env.ABGLEICH_GERAET_TAGE ?? 180);
+export const GERAET_TAGE = Number.isFinite(GERAET_TAGE_ROH) && GERAET_TAGE_ROH >= 0 ? Math.floor(GERAET_TAGE_ROH) : 180;
+/** Ist das Gerät seit mehr als `tage` Tagen nicht mehr verbunden gewesen? */
+export function geraetAbgelaufen(g, jetzt = Date.now(), tage = GERAET_TAGE) {
+  if (!tage) return false;
+  const zuletzt = Date.parse(g?.zuletzt ?? g?.erstellt ?? '');
+  return Number.isFinite(zuletzt) && zuletzt + tage * TAG_MS < jetzt;
+}
 
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const geraetId = (schluessel) => sha('leo-geraet|' + schluessel).slice(0, 16); // für die Geräteliste, verrät das Token nicht
@@ -125,8 +135,44 @@ async function ausToken(req) {
   const k = await laden(m[1]);
   const g = k?.geraete[sha(`${m[1]}.${m[2]}`)];
   if (!g) throw new Fehler(401, 'Anmeldung abgelaufen, bitte neu verbinden');
+  const hash = sha(`${m[1]}.${m[2]}`);
+  if (geraetAbgelaufen(g)) {
+    nacheinander(k.id, () => geraeteAusduennen(k.id)).catch((e) => console.error(e));
+    throw new Fehler(401, `Dieses Gerät war über ${GERAET_TAGE} Tage nicht verbunden und wurde deshalb abgemeldet. Bitte neu anmelden.`);
+  }
+  const vorher = Date.parse(g.zuletzt ?? '');
   g.zuletzt = new Date().toISOString(); // wird mit dem nächsten Schreiben gesichert
-  return { k, hash: sha(`${m[1]}.${m[2]}`) };
+  // T09b: Geräte, die nur lesen, schreiben nie. Damit „zuletzt“ einen Neustart übersteht, einmal am Tag sichern.
+  if (!(vorher + TAG_MS > Date.now())) nacheinander(k.id, () => zuletztSichern(k.id, hash)).catch((e) => console.error(e));
+  return { k, hash };
+}
+async function zuletztSichern(id, hash) {
+  const k = await ladenZumAendern(id);
+  if (!k?.geraete[hash]) return;
+  k.geraete[hash].zuletzt = new Date().toISOString();
+  await sichern(id, k);
+}
+/** T09b: abgelaufene Geräte eines Kontos entfernen. Gibt die Zahl der entfernten Geräte zurück. */
+async function geraeteAusduennen(id, jetzt = Date.now()) {
+  const k = await ladenZumAendern(id);
+  if (!k) return 0;
+  const weg = Object.keys(k.geraete).filter((h) => geraetAbgelaufen(k.geraete[h], jetzt));
+  if (!weg.length) return 0;
+  for (const h of weg) delete k.geraete[h];
+  await sichern(id, k);
+  return weg.length;
+}
+/** T09b: alle Konten durchgehen (beim Start und alle 6 Stunden). */
+export async function geraeteAufraeumen(jetzt = Date.now()) {
+  if (!GERAET_TAGE) return 0;
+  let dateien = [];
+  try { dateien = await fs.readdir(path.join(ORDNER, 'konten')); } catch (e) { if (e.code === 'ENOENT') return 0; throw e; }
+  let n = 0;
+  for (const f of dateien) {
+    const id = /^(\w{32})\.json$/.exec(f)?.[1];
+    if (id) n += await nacheinander(id, () => geraeteAusduennen(id, jetzt));
+  }
+  return n;
 }
 
 // ---------- Endpunkte ----------
@@ -247,7 +293,7 @@ const wege = {
     const geraete = Object.entries(k.geraete)
       .map(([h, g]) => ({ id: geraetId(h), name: g.name, erstellt: g.erstellt, zuletzt: g.zuletzt, dieses: h === hash }))
       .sort((a, b) => Number(b.dieses) - Number(a.dieses) || String(b.zuletzt).localeCompare(String(a.zuletzt)));
-    return { geraete };
+    return { geraete, frist: GERAET_TAGE };
   },
 
   // T09: anderes Gerät entfernen (verlorenes oder abgegebenes Gerät). Das eigene geht über „Trennen“.
@@ -957,6 +1003,8 @@ export function dienst() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   selbstAufraeumen().catch((e) => console.error(e));
+  geraeteAufraeumen().catch((e) => console.error(e));
+  setInterval(() => geraeteAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   vertretungAufraeumen().catch((e) => console.error(e));
   exitAufraeumen().catch((e) => console.error(e));

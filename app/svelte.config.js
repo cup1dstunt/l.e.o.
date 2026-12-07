@@ -6,6 +6,27 @@ export default {
   preprocess: vitePreprocess(),
   kit: {
     // Reine Browser-App: alle Seiten werden im Gerät gerendert, der Server liefert nur Dateien aus.
-    adapter: adapter({ fallback: 'index.html' })
+    adapter: adapter({ fallback: 'index.html' }),
+    // T07 (E193): Content-Security-Policy. Eigentlicher Schutz des Abgleich-Schlüssels im sessionStorage gegen eingeschleustes
+    // Skript: nur eigene Skripte (SvelteKit trägt die Prüfsumme seines Startskripts selbst ein), keine fremden Server außer
+    // den Berliner Ferien (OpenHolidays). blob: für Material-Vorschau, PDF-Anzeige und Downloads. frame-ancestors setzt nginx.
+    csp: {
+      mode: 'hash',
+      directives: {
+        'default-src': ['self'],
+        'script-src': ['self', 'wasm-unsafe-eval'],
+        'style-src': ['self', 'unsafe-inline'],
+        'img-src': ['self', 'data:', 'blob:'],
+        'font-src': ['self', 'data:'],
+        'connect-src': ['self', 'https://openholidaysapi.org'],
+        'worker-src': ['self', 'blob:'],
+        'frame-src': ['self', 'blob:'],
+        'media-src': ['self', 'blob:'],
+        'manifest-src': ['self'],
+        'object-src': ['none'],
+        'base-uri': ['self'],
+        'form-action': ['self']
+      }
+    }
   }
 };

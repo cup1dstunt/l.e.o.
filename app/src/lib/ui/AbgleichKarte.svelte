@@ -21,10 +21,11 @@
   // T09: Geräteliste mit „Entfernen“ (verlorenes iPad). Laden beim Öffnen und nach jedem Passwortwechsel.
   let geraete = $state<Geraet[] | null>(null);
   let geraeteFehler = $state('');
+  let frist = $state(0);
   let entfernenFrage = $state('');
   async function geraeteLaden() {
     geraeteFehler = '';
-    try { geraete = await geraeteListe(); } catch (e) { geraete = null; geraeteFehler = (e as Error).message; }
+    try { ({ geraete, frist } = await geraeteListe()); } catch (e) { geraete = null; geraeteFehler = (e as Error).message; }
   }
   $effect(() => {
     abgleich.abgemeldet; // nach dem Passwortwechsel neu laden
@@ -45,6 +46,11 @@
     return d.toDateString() === new Date().toDateString() ? `heute ${zeit} Uhr` : `${datum(iso)}, ${zeit} Uhr`;
   };
 
+  // T09b: in den letzten 30 Tagen vor der Frist ankündigen, wann der Server das Gerät abmeldet
+  const abmeldung = (zuletzt: string) => {
+    const ab = Date.parse(zuletzt) + frist * 86_400_000;
+    return Number.isFinite(ab) && ab - Date.now() < 30 * 86_400_000 ? new Date(ab).toISOString() : '';
+  };
   const uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
   async function los(e: Event) {
@@ -95,6 +101,7 @@
           <li>
             <span class="name"><b>{g.name}</b>{#if g.dieses}<span class="leise">&nbsp;(dieses Gerät)</span>{/if}</span>
             <span class="klein leise">verbunden seit {datum(g.erstellt)}, zuletzt gesehen {wann(g.zuletzt)}</span>
+            {#if frist && !g.dieses}{@const ab = abmeldung(g.zuletzt)}{#if ab}<span class="klein warn frist">wird am {datum(ab)} abgemeldet, wenn es bis dahin nicht abgleicht</span>{/if}{/if}
             {#if !g.dieses}
               {#if entfernenFrage === g.id}
                 <span class="zeile"><button class="knopf leise warn klein" onclick={() => entfernen(g)}>Ja, abmelden</button><button class="knopf leise klein" onclick={() => (entfernenFrage = '')}>Abbrechen</button></span>
@@ -105,7 +112,7 @@
           </li>
         {/each}
       </ul>
-      <p class="klein leise">Gerät verloren? Hier entfernen oder das Passwort ändern, das meldet alle anderen Geräte ab.</p>
+      <p class="klein leise">Gerät verloren? Hier entfernen oder das Passwort ändern, das meldet alle anderen Geräte ab. {#if frist}Ein Gerät, das {frist} Tage nicht abgeglichen hat, meldet L.E.O. von selbst ab.{/if}</p>
     {/if}
   {:else}
     <p>Damit PC, iPad und Handy denselben Stand haben: einmal pro Gerät verbinden. Die Daten werden im Gerät verschlüsselt, bevor sie es verlassen. Der Server sieht keine Namen und keine Noten.</p>
@@ -137,5 +144,6 @@
   .geraete { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .geraete li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--leo-linie); }
   .geraete .name { flex: 1 1 200px; }
+  .geraete .frist { flex: 1 1 100%; order: 3; }
   .leise { color: var(--leo-leise); }
 </style>
