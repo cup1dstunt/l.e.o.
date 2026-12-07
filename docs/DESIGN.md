@@ -79,6 +79,7 @@ Dunkelmodus: Werte stehen in `tokens.css`, Umschalten per System oder `data-them
 | **Hauptknopf / Nebenknopf** | Petrol gefüllt / Petrol umrandet. Pro Fenster höchstens ein Hauptknopf | 6, 7 |
 | **Textbaustein-Chip** | Pille im hellen Ton seiner Smiley-Stufe (`--leo-mit-N`) mit kräftigem Streifen links (`--leo-mitv-N`); jede der 5 Stufen hat ihre eigene Farbe. In der Stunde nach Stufe gruppiert, vor jeder Gruppe ein kleines Smiley (E131). Keine neuen Farben, nur die vorhandenen Mitarbeitstöne | – |
 | **Werkzeug-Kachel** | Rahmen, leise Fläche, Petrol-Symbol 22 px, Name fett, darunter Stand (12 px); gewählt = Petrol-Rand 2 px + Akzent hell; läuft = Petrol-Punkt oben rechts; „Zum Schluss“ kurz vor Ende in Stern hell. Full HD Spalte (3 je Reihe), sonst Band (E175) | – |
+| **Aufgabenzeile** (Heute, E192) | Punkt links (Rot = Grenze/UE/Frist verpasst, Gold = bald, Linie = ruhig), Titel fett, Nebenzeile 12 px einzeilig, Herkunft als kleines umrandetes Kennzeichen („Klassenleitung 2FOS25-1“), rechts eine Pille mit der Aktion. Höchstens fünf, dann „Alle zeigen“ | – |
 | **Untere Leiste (Handy)** | Heute, Kurse, Schüler, Mehr; aktiv = Petrol fett | 4 |
 
 Bildnummern = Dateien `docs/konzept/notenbuch-<Nr>-*.png`.

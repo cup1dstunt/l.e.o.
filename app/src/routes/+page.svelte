@@ -25,6 +25,8 @@
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
   import { standHinweis } from '$lib/untisauto';
   import { untisAuto } from '$lib/untisauto.svelte';
+  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
+  import { leitungKlassen } from '$lib/klassenleitung';
 
   const d = app.d!;
   // Erste Schritte (UI-Runde 01.12.): kleine Karte für neue Kolleginnen und Kollegen, hakt sich selbst ab und verschwindet.
@@ -196,20 +198,76 @@
   }
   const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
-  // Offene Punkte: offene Monatsnoten
-  const offen = $derived.by(() => {
-    const liste: { text: string; href: string }[] = [];
-    // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
-    const ns = notenschlussHinweis(d, jetzt);
-    if (ns) liste.push({ text: `Notenschluss ${ns.tage === 0 ? 'heute' : ns.tage === 1 ? 'morgen' : `in ${ns.tage} Tagen`} (${datumWt(d.einstellungen.notenschluss!)}): ${ns.offen} von ${ns.klassen} Klassen noch offen`, href: '/halbjahr' });
-    for (const k of d.kurse.filter((x) => !x.archiviert)) {
-      const monat = jetzt.toISOString().slice(0, 7);
-      const ml = k.leistungen.find((l) => l.monat === monat);
-      if (ml && k.schueler.some((s) => k.zellen[zellSchluessel(ml.id, s)]?.wert === undefined))
-        liste.push({ text: `${k.name}: Monatsnote ${ml.name} noch offen`, href: `/kurs/${k.id}?monatsnote=1` });
+  // ---------- Heute-Cockpit in drei Zonen (UI-01, E192) ----------
+  // Zone 1 „Jetzt“: genau eins von laufender/nächster Stunde, nächstem Unterrichtstag, Erste Schritte, „noch keine Klassen“.
+  const zeigeHaupt = $derived(!!haupt && !(morgen && 'tagText' in haupt && haupt.tagText));
+  const jetztZone = $derived(jetztArt({ stundeHeute: zeigeHaupt, morgen: !!morgen, ersteSchritte: ersteSchritteZeigen, keineKurse: !d.kurse.length }));
+
+  // Zone 2 „Zu erledigen“: alles, was vorher eigene Karten waren, in einer Liste nach Dringlichkeit
+  const ns = $derived(notenschlussHinweis(d, jetzt));
+  const aufgaben = $derived.by(() => {
+    const l: Aufgabe[] = [];
+    for (const n of nachtrag) {
+      const k = kurs(n.kursId);
+      l.push({ schluessel: `stand|${n.kursId}`, art: 'stand', bezug: n.kursId, dring: 3, ton: 'hinweis', titel: `Stand fehlt: ${k.klasse} ${k.fach}`,
+        unter: `${n.anzahl > 1 ? `${n.anzahl} Stunden, ` : ''}${n.beginn} bis ${n.ende} · ein Satz reicht fürs nächste Mal`, aktion: 'Nachtragen' });
     }
-    return liste;
+    if (an('nachschreiben')) {
+      if (nach.ohneTermin.length) l.push({ schluessel: 'nach|ohne', art: 'nachschreiben', dring: 3, ton: 'warn', titel: `${nach.ohneTermin.length} ohne Nachschreibtermin`,
+        unter: nachKlassen.join(', '), href: '/nachschreiben', aktion: 'Termin planen' });
+      for (const t of nachTermine) {
+        const was = terminAufgaben(t);
+        if (!was) continue;
+        const vorbei = t.termin.datum < hISO;
+        l.push({ schluessel: `nach|${t.termin.id}`, art: 'nachschreiben', dring: vorbei || t.termin.datum === hISO ? 3 : 2, ton: vorbei ? 'warn' : 'hinweis',
+          titel: `Nachschreiben ${t.termin.datum === hISO ? 'heute' : datumWt(t.termin.datum)} ${t.termin.beginn}`, unter: `${was} · Raum ${t.termin.raum}`, href: '/nachschreiben', aktion: 'Öffnen' });
+      }
+      if (nach.hinweise.length) l.push({ schluessel: 'nach|hinweise', art: 'nachschreiben', dring: 2, ton: 'ruhig', titel: `Nachschreiben: ${nach.hinweise.length} Status geändert`,
+        unter: 'laut Fehlzeiten, bitte selbst entscheiden', href: '/nachschreiben', aktion: 'Ansehen' });
+    }
+    for (const e of d.eingang ?? [])
+      l.push({ schluessel: `eingang|${e.id}`, art: 'eingang', bezug: e.id, dring: 2, ton: 'ruhig', titel: `„${e.text}“`, unter: `Schnellnotiz vom ${datumKurz(e.datum)} · ohne Ziel`, aktion: 'Zuordnen' });
+    if (zuletztZeigen(zuletzt, jetzt.getTime()))
+      l.push({ schluessel: 'zuletzt', art: 'zuletzt', dring: 2, ton: 'ruhig', titel: `Zurück zu ${zuletztText(zuletzt!)}`, unter: `auf diesem Gerät · ${vorText(zuletzt!.zeit, jetzt.getTime())}`, href: zuletzt!.pfad, aktion: 'Weiter' });
+    for (const o of weiterSpalten) {
+      const k = kurs(o.kursId);
+      const sp = k.leistungen.find((x) => x.id === o.leistungId);
+      if (!sp) continue;
+      l.push({ schluessel: `spalte|${o.kursId}|${o.leistungId}`, art: 'spalte', bezug: `${o.kursId}|${o.leistungId}`, dring: 2, ton: 'ruhig', titel: `${sp.name} weiter eintragen`,
+        unter: `${k.klasse} ${k.fach} · ${o.eingetragen} von ${o.von} eingetragen`, href: `/kurs/${k.id}?spalte=${sp.id}`, aktion: 'Weiter' });
+    }
+    l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
+    if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus));
+    // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
+    if (ns) l.push({ schluessel: 'notenschluss', art: 'halbjahr', dring: notenschlussDring(ns.tage), ton: ns.tage <= 7 ? 'hinweis' : 'ruhig',
+      titel: `Notenschluss ${ns.tage === 0 ? 'heute' : ns.tage === 1 ? 'morgen' : `in ${ns.tage} Tagen`}`, unter: `${datumWt(d.einstellungen.notenschluss!)} · ${ns.offen} von ${ns.klassen} Klassen noch offen`, href: '/halbjahr', aktion: 'Halbjahr' });
+    const monat = jetzt.toISOString().slice(0, 7);
+    for (const k of d.kurse.filter((x) => !x.archiviert)) {
+      const ml = k.leistungen.find((x) => x.monat === monat);
+      if (ml && k.schueler.some((s) => k.zellen[zellSchluessel(ml.id, s)]?.wert === undefined))
+        l.push({ schluessel: `monat|${k.id}`, art: 'monat', dring: 1, ton: 'ruhig', titel: `Monatsnote ${ml.name} offen`, unter: k.name, href: `/kurs/${k.id}?monatsnote=1`, aktion: 'Öffnen' });
+    }
+    return ordnen(l);
   });
+  let alleZeigen = $state(false);
+  let nachtragOffen = $state<string | null>(null);
+  const zeilen = $derived(sichtbar(aufgaben, alleZeigen));
+
+  // Zone 3 „Rückblick“: eingeklappt, der Zustand bleibt auf dem Gerät
+  const RUECK = 'leo-rueckblick-offen';
+  let rueckOffen = $state(false);
+  onMount(() => { try { rueckOffen = localStorage.getItem(RUECK) === '1'; } catch { /* privat */ } });
+  function rueckUmschalten(e: Event) {
+    rueckOffen = (e.currentTarget as HTMLDetailsElement).open;
+    try { localStorage.setItem(RUECK, rueckOffen ? '1' : '0'); } catch { /* privat */ }
+  }
+  const nachGeplant = $derived(an('nachschreiben') ? nachTermine.filter((t) => !terminAufgaben(t)) : []);
+  const heuteErfasst = $derived(heuteMitarbeit || heuteFehlt || heuteZuSpaet);
+  const rueckDa = $derived(!!heuteErfasst || !!woche || nachGeplant.length > 0 || (kalenderAn && demnaechst.length > 0));
+  const rueckKurz = $derived([
+    heuteErfasst ? `heute ${[an('muendlich') && heuteMitarbeit ? `${heuteMitarbeit} mündlich` : '', heuteFehlt ? `${heuteFehlt} fehlen` : '', heuteZuSpaet ? `${heuteZuSpaet} verspätet` : ''].filter(Boolean).join(', ')}` : '',
+    kalenderAn && demnaechst[0] ? `${demnaechst[0].datum === hISO ? 'Heute' : datumWt(demnaechst[0].datum)} · ${demnaechst[0].titel}` : ''
+  ].filter(Boolean).join(' · '));
 </script>
 
 <svelte:head><title>Heute</title></svelte:head>
@@ -238,15 +296,6 @@
 {/snippet}
 
 <div class="seite">
-  {#if ersteSchritteZeigen && !plan.laeuft}
-    {@render ersteSchritte(false)}
-  {:else if !d.kurse.length}
-    <section class="karte leer">
-      <h2>Noch keine Klassen</h2>
-      <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
-      <div class="zeile"><a class="knopf haupt" href="/mehr/webuntis">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
-    </section>
-  {/if}
   {#if plan.heute.length && standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
     <p class="standhinweis klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}{untisAuto.fehler ? ` Letzter Versuch: ${untisAuto.fehler}` : ''} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
   {/if}
@@ -276,8 +325,13 @@
     </nav>
   {/if}
 
-  <div class="raster">
-    {#if haupt && !(morgen && 'tagText' in haupt && haupt.tagText)}
+
+  <!-- Drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick. Leere Zonen verschwinden. -->
+  <div class="zonen" class:einzeln={!jetztZone || !aufgaben.length}>
+    {#if jetztZone}
+    <div class="zone">
+      <h2 class="zonetitel">Jetzt</h2>
+    {#if jetztZone === 'stunde' && haupt}
       {@const k = kurs(haupt.kursId)}
       <!-- D13: die ganze Kachel führt in die Live-Stunde; Knöpfe und Links darin behalten ihr eigenes Ziel -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -311,10 +365,10 @@
         {/if}
         {#if stilleIn(k.id, hauptDatum).length}
           {@const st = stilleIn(k.id, hauptDatum)}
-          <p class="klein radarzeile"><span class="still" aria-hidden="true"></span><span><span class="leise">Länger nicht dran:</span> {st.slice(0, 5).join(', ')}{st.length > 5 ? ` und ${st.length - 5} weitere` : ''}</span></p>
+          <p class="klein radarzeile nur-gross"><span class="still" aria-hidden="true"></span><span><span class="leise">Länger nicht dran:</span> {st.slice(0, 5).join(', ')}{st.length > 5 ? ` und ${st.length - 5} weitere` : ''}</span></p>
         {/if}
         {#if an('hausaufgaben') && an('stunde') && standAn && letzteStunde(k, hauptDatum)?.hausaufgabe}
-          <p class="klein geplant"><span class="leise">Hausaufgabe aufgegeben:</span> <a href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&ha=1">in der Stunde kontrollieren ›</a></p>
+          <p class="klein geplant nur-gross"><span class="leise">Hausaufgabe aufgegeben:</span> <a href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&ha=1">in der Stunde kontrollieren ›</a></p>
         {/if}
         {#if planAn && geplantFuer(k.id, hauptDatum)}
           <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum)} · <a href="/planung/{k.id}">Planung</a></p>
@@ -326,14 +380,14 @@
           {#if an('stunde')}
             <a class="knopf haupt einstieg" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Live-Stunde öffnen</a>
           {/if}
-          <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
-          <a class="knopf leise" href="/kurs/{k.id}">Noten</a>
+          <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} class:nur-gross={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
+          <a class="knopf leise" class:nur-gross={an('stunde')} href="/kurs/{k.id}">Noten</a>
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
       </section>
     {/if}
 
-    {#if morgen}
+    {#if jetztZone === 'morgen' && morgen}
     <section class="karte morgenkarte" aria-label="{morgenTitel}">
       <div class="zeile"><h2 class="raum">{morgenTitel}</h2><span class="klein leise">{morgenDatum} · {morgen.stunden.filter((s) => !s.ausfall).length} {morgen.stunden.filter((s) => !s.ausfall).length === 1 ? 'Stunde' : 'Stunden'}</span></div>
       <ul class="morgenliste">
@@ -356,150 +410,121 @@
     </section>
     {/if}
 
-    {#if (d.eingang ?? []).length}
-    <section class="karte eingangkarte">
-      <div class="zeile"><h2 class="raum">Eingang</h2><span class="klein leise">Schnellnotizen zum Zuordnen</span></div>
-      <ul class="liste">
-        {#each d.eingang ?? [] as e (e.id)}
-          <li>
-            <span class="raum">{e.text} <span class="klein leise">· {datumKurz(e.datum)}</span></span>
-            <button class="pille" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
-            <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>
-          </li>
-        {/each}
-      </ul>
-    </section>
-    {/if}
-
-    {#if zuletztZeigen(zuletzt, jetzt.getTime()) || weiterSpalten.length}
-    <section class="karte weiter">
-      <h2>Weitermachen</h2>
-      {#if zuletztZeigen(zuletzt, jetzt.getTime())}
-        <a class="knopf haupt weiterknopf" href={zuletzt!.pfad}><span>Zurück zu <b>{zuletztText(zuletzt!)}</b></span><span class="klein">{vorText(zuletzt!.zeit, jetzt.getTime())}</span></a>
-      {/if}
-      {#if weiterSpalten.length}
-        <ul class="liste">
-          {#each weiterSpalten as o (o.kursId + o.leistungId)}
-            {@const k = kurs(o.kursId)}
-            {@const l = k.leistungen.find((x) => x.id === o.leistungId)!}
-            <li>
-              <a class="raum" href="/kurs/{k.id}?spalte={l.id}">{k.klasse} {k.fach} · {l.name}</a>
-              <span class="klein gold zahl">{o.eingetragen} von {o.von}</span>
-              <button class="weg" onclick={() => spalteWeg(o)} aria-label="{l.name} ausblenden" title="Ausblenden, bis sich in der Spalte etwas ändert">×</button>
-            </li>
-          {/each}
-        </ul>
-        <p class="klein leise">Angefangene Spalten der letzten drei Wochen. Ein Tipp springt ins erste leere Feld.</p>
-      {/if}
-    </section>
-    {/if}
-
-    {#if nachtrag.length}
-    <section class="karte stand" id="stand">
-      <h2>Wo sind wir stehengeblieben?</h2>
-      <p class="klein leise">Diese Stunden sind vorbei und haben noch keinen Stand für das nächste Mal.</p>
-      <ul class="liste">
-        {#each nachtrag as n (n.kursId)}
-          {@const k = kurs(n.kursId)}
-          {@const vs = vorschlaege(themaHeute(n.kursId))}
-          <li class="nachtrag">
-            <div class="zeile wrap"><b>{k.klasse} {k.fach}</b><span class="klein leise zahl">{n.anzahl > 1 ? `${n.anzahl} Stunden, ${n.beginn} bis ${n.ende}` : `${n.beginn} bis ${n.ende}`}</span></div>
-            {#if vs.length}<div class="zeile wrap">
-              {#each vs as v}<button class="chip" onclick={() => nachtragVorschlag(n.kursId, v)} title={v.offen ? 'Text ergänzen' : `Speichert „${v.wert}“`}>{v.text}</button>{/each}
-            </div>{/if}
-            <div class="zeile">
-              <input class="eingabe raum" bind:this={felder[n.kursId]} bind:value={nachtragText[n.kursId]} onkeydown={(e) => e.key === 'Enter' && nachtragen(n.kursId)} placeholder={themaHeute(n.kursId) ? `z. B. ${themaHeute(n.kursId)} bis …` : 'z. B. Aufgabe 3 besprochen, weiter mit 4'} aria-label="Stand {k.klasse} {k.fach}" />
-              <button class="knopf" onclick={() => nachtragen(n.kursId)} disabled={!(nachtragText[n.kursId] ?? '').trim()}>Speichern</button>
-            </div>
-          </li>
-        {/each}
-      </ul>
-    </section>
-    {/if}
-
-    {#if heuteMitarbeit || heuteFehlt || heuteZuSpaet}
-    <section class="karte">
-      <h2>Heute erfasst</h2>
-      <div class="zahlen">
-        {#if an('muendlich')}<div><b class="zahl">{heuteMitarbeit}</b><span class="klein leise">mündliche Bewertungen</span></div>{/if}
-        <div><b class="zahl">{heuteFehlt}</b><span class="klein leise">fehlen</span></div>
-        <div><b class="zahl">{heuteZuSpaet}</b><span class="klein leise">verspätet</span></div>
-      </div>
-    </section>
-    {/if}
-
-    {#if woche}
-    <section class="karte">
-      <a class="titelzeile" href="/woche"><h2 class="raum">Diese Woche</h2><span class="klein">Rückblick ›</span></a>
-      <div class="zahlen">
-        {#if an('muendlich')}<a href="/woche"><b class="zahl">{woche.muendlich}</b><span class="klein leise">mündliche Bewertungen</span></a>{/if}
-        {#if an('muendlich')}<a href="/woche"><b class="zahl" class:gold={wocheOhne > 0}>{wocheOhne}</b><span class="klein leise">ohne mündlichen Eintrag</span></a>{/if}
-        <a href="/woche"><b class="zahl" class:gold={wocheLuecken > 0}>{wocheLuecken}</b><span class="klein leise">Notenspalten mit Lücken</span></a>
-      </div>
-    </section>
-    {/if}
-
-    {#if an('nachschreiben')}
-    <section class="karte">
-      <a class="titelzeile" href="/nachschreiben"><h2 class="raum">Nachschreiben</h2><span class="klein">öffnen ›</span></a>
-      <div class="zahlen">
-        <a href="/nachschreiben"><b class="zahl" class:warn={nach.ohneTermin.length > 0}>{nach.ohneTermin.length}</b><span class="klein leise">ohne Termin{nachKlassen.length ? ` · ${nachKlassen.join(', ')}` : ''}</span></a>
-        <a href="/nachschreiben"><b class="zahl">{nachTermine.length}</b><span class="klein leise">Termine geplant</span></a>
-        {#if nach.hinweise.length}<a href="/nachschreiben"><b class="zahl">{nach.hinweise.length}</b><span class="klein leise">Status geändert</span></a>{/if}
-      </div>
-      <ul class="liste">
-        {#each nachTermine.slice(0, 3) as t}
-          <li><a href="/nachschreiben">{t.termin.datum === hISO ? 'Heute' : datumWt(t.termin.datum)} {t.termin.beginn} · Raum {t.termin.raum}</a><span class="klein leise">{t.eintraege.length} Schüler</span><span class="klein {t.termin.datum < hISO ? 'rot' : 'gold'}">{terminAufgaben(t)}</span></li>
-        {/each}
-      </ul>
-    </section>
-    {/if}
-
-    <!-- Leere Karten zeigt Heute nicht (UI-Runde 01.12.): „Offen“ erscheint nur, wenn etwas offen ist -->
-    {#if offen.length}
-    <section class="karte">
-      <h2>Offen</h2>
-      <ul class="liste">
-        {#each offen as o}<li><a href={o.href}>{o.text}</a></li>{/each}
-      </ul>
-    </section>
-    {/if}
-
-    <section class="karte">
-      <h2>Frühwarnung</h2>
-      {#if frueh.length === 0}<p class="leise">Niemand unter der Grenze oder auf der Kippe.</p>{/if}
-      <ul class="liste">
-        {#each frueh as f (f.k.id + f.s.id)}
-          <li class:auf={f.aufmerksam}>
-            <span class="raum"><a href="/schueler/{f.s.id}?kurs={f.k.id}">{name(f.s)}</a>{#if f.aufmerksam} <span class="marke-auf">braucht Aufmerksamkeit</span>{/if}
-              <span class="klein block {f.rot ? 'rot' : 'gold'}">{f.texte.join(' · ')}</span></span>
-            <span class="klein leise mini2">{f.k.klasse}</span>
-          </li>
-        {/each}
-      </ul>
-      {#if frueh.some((f) => f.aufmerksam)}<p class="klein leise">Braucht Aufmerksamkeit: Die Note fällt oder liegt an der Grenze, und in den letzten vier Wochen hat sie oder er deutlich öfter gefehlt als davor.</p>{/if}
-    </section>
-
-    {#if kalenderAn}
-      <section class="karte">
-        <a class="titelzeile" href="/kalender"><h2 class="raum">Demnächst</h2><span class="klein">Kalender ›</span></a>
-        {#if !demnaechst.length}<p class="leise">In den nächsten zwei Wochen nichts eingetragen.</p>{/if}
-        <ul class="liste">
-          {#each demnaechst as e (e.art + e.id)}
-            <li>
-              <a href={e.href ?? '/kalender'}>{e.datum === hISO ? 'Heute' : datumWt(e.datum)}{e.beginn ? ` ${e.beginn}` : ''} · {e.titel}</a>
-              <span class="klein leise">{e.klasse ?? (e.art === 'klausur' || e.art === 'test' || e.art === 'nachschreiben' || e.art === 'ferien' ? '' : artName(e.art))}{e.frei ? ' · unterrichtsfrei' : ''}</span>
-            </li>
-          {/each}
-        </ul>
+    {#if jetztZone === 'start'}{@render ersteSchritte(false)}{/if}
+    {#if jetztZone === 'leer'}
+      <section class="karte leer">
+        <h2>Noch keine Klassen</h2>
+        <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
+        <div class="zeile"><a class="knopf haupt" href="/mehr/webuntis">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
       </section>
     {/if}
+    </div>
+    {/if}
+
+    {#if aufgaben.length}
+    <section class="zone" aria-label="Zu erledigen">
+      <h2 class="zonetitel">Zu erledigen <span class="anz zahl">{aufgaben.length}</span></h2>
+      <div class="karte aufgaben">
+        <ul class="aufg">
+          {#each zeilen as a (a.schluessel)}
+            <li>
+              <span class="punkt {a.ton}" aria-hidden="true"></span>
+              <div class="txt">
+                {#if a.href}<a class="titel" href={a.href}>{a.titel}</a>{:else}<span class="titel">{a.titel}</span>{/if}
+                {#if a.quelle}<span class="quelle">{a.quelle}</span>{/if}
+                {#if a.unter}<span class="unter">{a.unter}</span>{/if}
+                {#if a.art === 'stand' && nachtragOffen === a.bezug}
+                  {@const n = nachtrag.find((x) => x.kursId === a.bezug)}
+                  {#if n}
+                    {@const k = kurs(n.kursId)}
+                    {@const vs = vorschlaege(themaHeute(n.kursId))}
+                    <div class="nachtrag">
+                      {#if vs.length}<div class="zeile wrap">
+                        {#each vs as v}<button class="chip" onclick={() => nachtragVorschlag(n.kursId, v)} title={v.offen ? 'Text ergänzen' : `Speichert „${v.wert}“`}>{v.text}</button>{/each}
+                      </div>{/if}
+                      <div class="zeile">
+                        <input class="eingabe raum" bind:this={felder[n.kursId]} bind:value={nachtragText[n.kursId]} onkeydown={(e) => e.key === 'Enter' && nachtragen(n.kursId)} placeholder={themaHeute(n.kursId) ? `z. B. ${themaHeute(n.kursId)} bis …` : 'z. B. Aufgabe 3 besprochen, weiter mit 4'} aria-label="Stand {k.klasse} {k.fach}" />
+                        <button class="knopf" onclick={() => nachtragen(n.kursId)} disabled={!(nachtragText[n.kursId] ?? '').trim()}>Speichern</button>
+                      </div>
+                    </div>
+                  {/if}
+                {/if}
+              </div>
+              {#if a.art === 'stand'}
+                <button class="pille akt" aria-expanded={nachtragOffen === a.bezug} onclick={() => (nachtragOffen = nachtragOffen === a.bezug ? null : a.bezug!)}>{nachtragOffen === a.bezug ? 'Schließen' : a.aktion}</button>
+              {:else if a.art === 'eingang'}
+                {@const e = (d.eingang ?? []).find((x) => x.id === a.bezug)}
+                {#if e}<button class="pille akt" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
+                <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>{/if}
+              {:else if a.art === 'spalte'}
+                {@const o = weiterSpalten.find((x) => `${x.kursId}|${x.leistungId}` === a.bezug)}
+                <a class="pille akt" href={a.href}>{a.aktion}</a>
+                {#if o}<button class="weg" onclick={() => spalteWeg(o)} aria-label="Ausblenden" title="Ausblenden, bis sich in der Spalte etwas ändert">×</button>{/if}
+              {:else if a.href}
+                <a class="pille akt" href={a.href}>{a.aktion}</a>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+        {#if aufgaben.length > SICHTBAR}
+          <button class="alle" onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'Weniger zeigen' : `Alle zeigen (${aufgaben.length})`}</button>
+        {/if}
+      </div>
+    </section>
+    {/if}
   </div>
-  {#if ersteSchritteZeigen && plan.laeuft}{@render ersteSchritte(true)}{/if}
+
+  {#if rueckDa}
+  <details class="karte rueck" open={rueckOffen} ontoggle={rueckUmschalten}>
+    <summary><b>Rückblick</b><span class="klein leise">{rueckKurz}</span></summary>
+    <div class="rueckinhalt">
+      {#if heuteErfasst}
+      <div>
+        <h3>Heute erfasst</h3>
+        <div class="zahlen">
+          {#if an('muendlich')}<div><b class="zahl">{heuteMitarbeit}</b><span class="klein leise">mündliche Bewertungen</span></div>{/if}
+          <div><b class="zahl">{heuteFehlt}</b><span class="klein leise">fehlen</span></div>
+          <div><b class="zahl">{heuteZuSpaet}</b><span class="klein leise">verspätet</span></div>
+        </div>
+      </div>
+      {/if}
+      {#if woche}
+      <div>
+        <a class="titelzeile" href="/woche"><h3 class="raum">Diese Woche</h3><span class="klein">Rückblick ›</span></a>
+        <div class="zahlen">
+          {#if an('muendlich')}<a href="/woche"><b class="zahl">{woche.muendlich}</b><span class="klein leise">mündliche Bewertungen</span></a>{/if}
+          {#if an('muendlich')}<a href="/woche"><b class="zahl" class:gold={wocheOhne > 0}>{wocheOhne}</b><span class="klein leise">ohne mündlichen Eintrag</span></a>{/if}
+          <a href="/woche"><b class="zahl" class:gold={wocheLuecken > 0}>{wocheLuecken}</b><span class="klein leise">Notenspalten mit Lücken</span></a>
+        </div>
+      </div>
+      {/if}
+      {#if nachGeplant.length || (kalenderAn && demnaechst.length)}
+      <div>
+        <a class="titelzeile" href={kalenderAn ? '/kalender' : '/nachschreiben'}><h3 class="raum">Demnächst</h3><span class="klein">{kalenderAn ? 'Kalender ›' : 'Nachschreiben ›'}</span></a>
+        <ul class="liste">
+          {#each nachGeplant.slice(0, 3) as t (t.termin.id)}
+            <li><a href="/nachschreiben">{t.termin.datum === hISO ? 'Heute' : datumWt(t.termin.datum)} {t.termin.beginn} · Nachschreiben</a><span class="klein leise">{t.eintraege.length} Schüler · Raum {t.termin.raum}</span></li>
+          {/each}
+          {#if kalenderAn}
+            {#each demnaechst as e (e.art + e.id)}
+              <li>
+                <a href={e.href ?? '/kalender'}>{e.datum === hISO ? 'Heute' : datumWt(e.datum)}{e.beginn ? ` ${e.beginn}` : ''} · {e.titel}</a>
+                <span class="klein leise">{e.klasse ?? (e.art === 'klausur' || e.art === 'test' || e.art === 'nachschreiben' || e.art === 'ferien' ? '' : artName(e.art))}{e.frei ? ' · unterrichtsfrei' : ''}</span>
+              </li>
+            {/each}
+          {/if}
+        </ul>
+      </div>
+      {/if}
+    </div>
+  </details>
+  {/if}
+  {#if ersteSchritteZeigen && jetztZone !== 'start'}{@render ersteSchritte(true)}{/if}
 </div>
 
 <style>
   .erste { margin-bottom: 16px; }
+  .zone .erste, .zone .leer { margin: 0; }
   /* D7 Morgen-Karte */
   .morgenliste { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .morgenliste li { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 10px 12px; }
@@ -507,7 +532,6 @@
   .morgenliste p { margin: 4px 0 0; }
   .mkopf { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; color: var(--leo-tinte); }
   .pruefung { display: inline-block; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); font-weight: 600; }
-  .eingangkarte .liste li { display: flex; align-items: center; gap: 8px; }
   /* D13: während einer Stunde eingeklappt ganz unten */
   .erste.knapp { margin: 16px 0 0; }
   .aufklapp { text-align: left; color: var(--leo-tinte); text-decoration: none; }
@@ -543,8 +567,7 @@
   .titelzeile { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
   .titelzeile .klein { color: var(--leo-akzent); }
   .zahlen b { font-size: 26px; font-weight: 750; }
-  .raster { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: start; }
-  .laeuft { grid-row: span 2; display: flex; flex-direction: column; gap: 14px; padding: 22px 26px; }
+  .laeuft { display: flex; flex-direction: column; gap: 14px; padding: 22px 26px; }
   .laeuft.aktiv { border: 2px solid var(--leo-akzent); }
   .oben { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .marke { color: var(--leo-akzent); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
@@ -552,12 +575,6 @@
   .uebergang { background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie-fein); border-radius: var(--leo-r-m); padding: 10px 14px; }
   .uebergang p { margin: 4px 0 0; }
   .geplant { margin: 8px 0 0; }
-  .stand { min-width: 0; }
-  .stand h2 { margin-bottom: 4px; }
-  .stand p { margin: 0; }
-  .liste li.nachtrag { flex-direction: column; align-items: stretch; gap: 8px; }
-  .nachtrag .chip, .nachtrag b { white-space: nowrap; }
-  .nachtrag input { min-width: 0; }
   .knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
   .knoepfe .knopf { min-height: 48px; }
   .liste { list-style: none; padding: 0; margin: 10px 0 0; }
@@ -569,12 +586,44 @@
   .mini2 { margin-left: auto; }
   .block { display: block; font-weight: 500; }
   .marke-auf { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); white-space: nowrap; }
-  @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } .laeuft { grid-row: auto; } .seite { padding: 16px; } }
+  /* Drei Zonen (UI-01, E192): PC und iPad quer nebeneinander, darunter eine Spalte */
+  .zonen { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+  .zonen.einzeln { grid-template-columns: minmax(0, 760px); }
+  .zone { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .zonetitel { margin: 0; font-size: var(--leo-text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--leo-leise); display: flex; gap: 8px; align-items: baseline; }
+  .zonetitel .anz { letter-spacing: 0; }
+  .aufgaben { padding: 0; overflow: hidden; }
+  .aufg { list-style: none; margin: 0; padding: 0; }
+  .aufg li { display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 16px; border-top: 1px solid var(--leo-linie-fein); min-height: 56px; }
+  .aufg li:first-child { border-top: 0; }
+  .aufg li:has(.nachtrag) { align-items: flex-start; }
+  .aufg li:has(.nachtrag) .punkt { margin-top: 8px; }
+  .aufg .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .aufg .titel { font-weight: 600; color: var(--leo-tinte); text-decoration: none; overflow-wrap: anywhere; }
+  .aufg .unter { font-size: var(--leo-text-xs); color: var(--leo-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aufg .quelle { align-self: flex-start; font-size: var(--leo-text-xs); color: var(--leo-leise); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-s); padding: 0 6px; margin: 2px 0; }
+  .aufg .akt { flex: none; color: var(--leo-akzent); font-weight: 600; text-decoration: none; }
+  .punkt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-linie); }
+  .punkt.warn { background: var(--leo-warnung); }
+  .punkt.hinweis { background: var(--leo-stern); }
+  .aufg .nachtrag { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .nachtrag .zeile { display: flex; gap: 8px; align-items: center; }
+  .nachtrag .wrap { flex-wrap: wrap; }
+  .nachtrag input { min-width: 0; }
+  .alle { display: block; width: 100%; text-align: left; padding: 12px 16px; border: 0; border-top: 1px solid var(--leo-linie-fein); background: none; color: var(--leo-akzent); font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+  .rueck { margin-top: 20px; padding: 0; }
+  .rueck summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: baseline; padding: 12px 16px; min-height: 44px; }
+  .rueck summary::-webkit-details-marker { display: none; }
+  .rueck summary::before { content: '▸'; color: var(--leo-leise); font-size: 12px; }
+  .rueck[open] summary::before { content: '▾'; }
+  .rueckinhalt { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); border-top: 1px solid var(--leo-linie-fein); }
+  .rueckinhalt > div { padding: 14px 16px; border-left: 1px solid var(--leo-linie-fein); min-width: 0; }
+  .rueckinhalt > div:first-child { border-left: 0; }
+  .rueckinhalt h3 { margin: 0; font-size: 14px; }
+  @media (max-width: 900px) { .zonen, .zonen.einzeln { grid-template-columns: minmax(0, 1fr); gap: 18px; } .seite { padding: 16px; } .rueckinhalt > div { border-left: 0; border-top: 1px solid var(--leo-linie-fein); } .rueckinhalt > div:first-child { border-top: 0; } }
+  /* Handy: über dem ersten Scrollen nur Jetzt und Zu erledigen; „+ Leistung“ und „Noten“ stehen in den Klassen-Reitern */
+  @media (max-width: 720px) { .nur-gross { display: none !important; } .laeuft { padding: 16px; gap: 10px; } .kursname { font-size: 24px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--leo-akzent); text-decoration: underline; cursor: pointer; }
-  .weiter h2 { margin-bottom: 10px; }
-  .weiter p { margin: 6px 0 0; }
-  .weiterknopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; text-align: left; }
-  .weiterknopf b { font-weight: 700; }
   .weg { border: 0; background: none; color: var(--leo-leise); font-size: 18px; min-width: 36px; min-height: 36px; }
   .radarzeile { display: flex; gap: 8px; align-items: center; margin: 0; }
   .still { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--leo-akzent); display: inline-block; flex: none; }
