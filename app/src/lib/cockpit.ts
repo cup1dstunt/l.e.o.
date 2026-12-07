@@ -19,7 +19,7 @@ export interface Aufgabe {
   /** z. B. „Klassenleitung 2FOS25-1“ */
   quelle?: string;
   /** Art für Sonderfälle in der Seite (Stand nachtragen, Eingang, Spalte ausblenden) */
-  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat' | 'korrektur';
+  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat' | 'korrektur' | 'klassenbuch';
   /** Bezug für Sonderfälle: Kurs-ID, Eingang-ID, Spalten-Schlüssel */
   bezug?: string;
 }
@@ -165,6 +165,77 @@ export function korrekturAufgaben(staende: KorrekturStand[], kurse: Pick<Kurs, '
       titel: `${l.name} ${k.klasse || k.name}: ${fertig ? 'fertig korrigiert' : `korrigiert ${st.korrigiert} von ${st.von}`}`,
       unter: `${k.fach ? k.fach + ' · ' : ''}${korrekturText(st.rest, st.bis)}`,
       href: fertig ? undefined : `/kurs/${k.id}?spalte=${l.id}`, aktion: fertig ? 'Zurückgegeben' : 'Eintragen'
+    });
+  }
+  return out;
+}
+
+// ---------- Klassenbuch-Erinnerung (D11, E197) ----------
+// Nur lesen: L.E.O. trägt nie etwas in WebUntis ein. Ob WebUntis eine „Abwesenheitskontrolle“ je Stunde liefert, ist
+// ungeprüft, deshalb vergleicht L.E.O. nur, was es sicher kennt: eigene Abwesende gegen die Fehlzeiten aus dem Abgleich.
+
+export interface KbStunde { kursId: string; beginn: string; ende: string }
+export interface KbLage {
+  schluessel: string; // `${datum}|${kursId}`, damit „Erledigt“ für alle Stunden der Klasse an dem Tag gilt
+  kursId: string;
+  beginn: string;
+  ende: string;
+  abwesend: number; // in L.E.O. als abwesend erfasst
+  fehlen: number; // davon in WebUntis (noch) nicht zu sehen
+  geprueft: boolean; // der letzte Abgleich lief nach Stundenende, „fehlen“ ist also belastbar
+}
+
+const minVon = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+
+/**
+ * Vergangene eigene Stunden von heute, bei denen das Klassenbuch womöglich noch offen ist.
+ * Fällt weg, wenn die Lehrkraft „Erledigt“ tippt oder WebUntis nach dem Abgleich alle in L.E.O. Abwesenden kennt.
+ * Stunden ohne Abwesende in L.E.O. bleiben stehen, bis „Erledigt“ getippt ist: dass alle da waren, sieht L.E.O. in WebUntis nicht.
+ */
+export function klassenbuchLage(stunden: KbStunde[], fehlzeiten: Pick<Fehlzeit, 'kursId' | 'schuelerId' | 'datum' | 'quelle'>[], datum: string, minJetzt: number, abgerufen: string | undefined, erledigt: string[] = []): KbLage[] {
+  const jeKurs = new Map<string, KbStunde>();
+  for (const s of stunden) {
+    if (minVon(s.ende) > minJetzt) continue;
+    const v = jeKurs.get(s.kursId);
+    jeKurs.set(s.kursId, v ? { kursId: s.kursId, beginn: v.beginn < s.beginn ? v.beginn : s.beginn, ende: v.ende > s.ende ? v.ende : s.ende } : { ...s });
+  }
+  const ab = abgerufen ? new Date(abgerufen) : undefined;
+  const abMin = ab && !Number.isNaN(ab.getTime()) && isoLokal(ab) === datum ? ab.getHours() * 60 + ab.getMinutes() : ab && isoLokal(ab) > datum ? 24 * 60 : -1;
+  const out: KbLage[] = [];
+  for (const s of jeKurs.values()) {
+    const schluessel = `${datum}|${s.kursId}`;
+    if (erledigt.includes(schluessel)) continue;
+    const heute = fehlzeiten.filter((f) => f.kursId === s.kursId && f.datum === datum);
+    const eigen = new Set(heute.filter((f) => f.quelle !== 'untis').map((f) => f.schuelerId));
+    const untis = new Set(heute.filter((f) => f.quelle === 'untis').map((f) => f.schuelerId));
+    const fehlen = [...eigen].filter((sid) => !untis.has(sid)).length;
+    if (untis.size && !fehlen) continue; // WebUntis kennt alle Abwesenden: eingetragen
+    out.push({ schluessel, kursId: s.kursId, beginn: s.beginn, ende: s.ende, abwesend: eigen.size, fehlen, geprueft: abMin >= minVon(s.ende) });
+  }
+  return out.sort((a, b) => a.beginn.localeCompare(b.beginn));
+}
+
+const isoLokal = (t: Date) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+
+/** Kurz, damit die Zeile auch am Handy nicht abgeschnitten wird. */
+export function klassenbuchText(l: KbLage): string {
+  const zeit = `${l.beginn}–${l.ende}`;
+  if (!l.abwesend) return `${zeit} · alle da? Kontrolle bestätigen`;
+  if (!l.geprueft) return `${zeit} · ${l.abwesend} abwesend eintragen`;
+  return `${zeit} · ${l.abwesend} abwesend, ${l.fehlen === l.abwesend ? 'WebUntis kennt keinen' : `WebUntis fehlen ${l.fehlen}`}`;
+}
+
+/** Zeilen für „Zu erledigen“. Rot nur, wenn der Abgleich nach der Stunde zeigt, dass Abwesende in WebUntis fehlen. */
+export function klassenbuchAufgaben(lagen: KbLage[], kurse: Pick<Kurs, 'id' | 'klasse' | 'fach' | 'name'>[]): Aufgabe[] {
+  const out: Aufgabe[] = [];
+  for (const l of lagen) {
+    const k = kurse.find((x) => x.id === l.kursId);
+    if (!k) continue;
+    out.push({
+      schluessel: `klassenbuch|${l.schluessel}`, art: 'klassenbuch', bezug: l.schluessel, dring: 3,
+      ton: l.geprueft && l.fehlen ? 'warn' : 'hinweis',
+      titel: `Klassenbuch ${k.klasse || k.name}${k.fach ? ' ' + k.fach : ''}`,
+      unter: klassenbuchText(l), aktion: 'WebUntis'
     });
   }
   return out;

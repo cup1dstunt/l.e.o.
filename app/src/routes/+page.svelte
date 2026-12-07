@@ -27,7 +27,8 @@
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
   import { standHinweis } from '$lib/untisauto';
   import { untisAuto } from '$lib/untisauto.svelte';
-  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
+  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, klassenbuchLage, klassenbuchAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
+  import { schulprofil } from '$lib/schule';
   import { leitungKlassen } from '$lib/klassenleitung';
 
   const d = app.d!;
@@ -209,6 +210,18 @@
     weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
     try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
   }
+  // Klassenbuch-Erinnerung (D11, E197): vergangene eigene Stunden von heute, nur lesen
+  const kbAn = $derived(an('anwesenheit') && !!d.einstellungen.untis && d.einstellungen.klassenbuchErinnerung !== false);
+  const kbAbgerufen = $derived(d.einstellungen.untis?.abgerufen);
+  const kbLagen = $derived(kbAn ? klassenbuchLage(plan.heute.filter((s) => !s.ausfall && !!s.kursId && d.kurse.some((k) => k.id === s.kursId && !istTestKurs(k))).map((s) => ({ kursId: s.kursId!, beginn: s.beginn, ende: s.ende })), d.fehlzeiten, hISO, plan.min, kbAbgerufen, d.klassenbuch) : []);
+  const untisLink = $derived(`https://${schulprofil(d.einstellungen.kalender?.schule).untis}/`);
+  function klassenbuchErledigt(bezug: string) {
+    const alt = d.klassenbuch ?? [];
+    const gestern = plusTageISO(hISO, -1);
+    d.klassenbuch = [...alt.filter((x) => x.slice(0, 10) >= gestern), bezug];
+    speichern();
+    zeige('Klassenbuch abgehakt', () => { d.klassenbuch = alt; speichern(); });
+  }
   const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
   // ---------- Heute-Cockpit in drei Zonen (UI-01, E192) ----------
@@ -249,6 +262,7 @@
       l.push({ schluessel: `spalte|${o.kursId}|${o.leistungId}`, art: 'spalte', bezug: `${o.kursId}|${o.leistungId}`, dring: 2, ton: 'ruhig', titel: `${sp.name} weiter eintragen`,
         unter: `${k.klasse} ${k.fach} · ${o.eingetragen} von ${o.von} eingetragen`, href: `/kurs/${k.id}?spalte=${sp.id}`, aktion: 'Weiter' });
     }
+    l.push(...klassenbuchAufgaben(kbLagen, d.kurse));
     l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
     if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus));
@@ -470,6 +484,9 @@
                 {@const e = (d.eingang ?? []).find((x) => x.id === a.bezug)}
                 {#if e}<button class="pille akt" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
                 <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>{/if}
+              {:else if a.art === 'klassenbuch'}
+                <a class="pille akt" href={untisLink} target="_blank" rel="noopener noreferrer" title="WebUntis in neuem Tab öffnen">{a.aktion}</a>
+                <button class="weg" onclick={() => klassenbuchErledigt(a.bezug!)} aria-label="Klassenbuch erledigt" title="Erledigt">✓</button>
               {:else if a.art === 'korrektur'}
                 {#if a.href}<a class="pille akt" href={a.href}>{a.aktion}</a>{:else}<button class="pille akt" onclick={() => zurueckgegeben(a.bezug!)}>{a.aktion}</button>{/if}
               {:else if a.art === 'spalte'}
