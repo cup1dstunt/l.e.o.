@@ -60,7 +60,7 @@
     <p><b>{gewaehlt?.name}</b>{vorschau.erstellt ? `, gespeichert ${wannText(vorschau.erstellt)}` : ''}</p>
     <p class="klein">In der Datei: {zahl(vorschau.ueberblick)}<br /><span class="leise">Hier jetzt: {zahl(jetzt)}</span></p>
     {#if aelter}<p class="klein warn"><b>Älter als dein Stand hier</b> ({datei.merk?.art} {wannText(datei.merk!.zeit)}). Einspielen würde neuere Einträge ersetzen.</p>{/if}
-    <p class="klein leise">Einspielen ersetzt den Stand auf diesem Gerät. Der bisherige bleibt unter Mehr › Sicherung.</p>
+    <p class="klein leise">Einspielen ersetzt den Stand auf diesem Gerät. Der bisherige bleibt unter Mehr › Daten und Geräte.</p>
     <div class="zeile">
       <button class="knopf haupt" onclick={los} disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : 'Einspielen'}</button>
       <button class="knopf leise" onclick={() => { vorschau = null; gewaehlt = null; }}>Abbrechen</button>

@@ -116,7 +116,7 @@
   </div>
 
   {#if !echterPlan(d).length}
-    <section class="karte"><p>Noch kein Stundenplan. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> abgleichen.</p></section>
+    <section class="karte"><p>Noch kein Stundenplan. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> abgleichen.</p></section>
   {:else if ansicht === 'woche'}
     <div class="rasterbox" bind:this={box}>
       <div class="raster" style:grid-template-rows="auto repeat({zeiten.length}, minmax(74px, auto))">

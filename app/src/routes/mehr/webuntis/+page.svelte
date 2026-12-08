@@ -2,9 +2,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
   import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
-  import { leitungOpt, leitungKlassen } from '$lib/klassenleitung';
-  import LeitungHand from '$lib/ui/LeitungHand.svelte';
-  import { istAn } from '$lib/module';
+  import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
@@ -86,7 +84,7 @@
         ergebnis = uebernehmen(d, paket, { beispielEntfernen: beispielDa && beispielEntfernen, benutzer, schule });
         speichern();
         untisFehlerWeg();
-        if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte „Nur Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
+        if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte unten unter Fehlersuche „Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
       } finally { await sz.abmelden(); }
     } catch (err) {
       fehler = fehlerMeldung(err);
@@ -196,16 +194,21 @@
 
 <svelte:head><title>WebUntis</title></svelte:head>
 
-<Seitenkopf titel="WebUntis" info="Stundenplan, Klassen und Fehlzeiten abgleichen" zurueck={{ href: '/mehr', text: 'Mehr' }} />
+<Seitenkopf titel="WebUntis" info="Stundenplan, Klassen und Fehlzeiten abgleichen" zurueck={{ href: '/mehr#untis', text: 'Mehr' }} />
 
 <div class="seite">
 
   <section class="karte">
     <h2>Mit WebUntis abgleichen</h2>
     <p>L.E.O. holt deinen Stundenplan, deine Klassen mit Schülern und die Fehlzeiten deiner Stunden im laufenden Halbjahr. Es liest nur und trägt nichts in WebUntis ein.</p>
-    <p class="klein leise">„Nur Verbindung testen“ prüft, welche Daten ankommen, und speichert nichts. Gemerkt werden Schule und Benutzername, auf Wunsch auch der Schlüssel. {app.verschluesselt ? 'Er liegt dann verschlüsselt mit deinem L.E.O.-Passwort in diesem Browser.' : 'Er liegt dann unverschlüsselt in diesem Browser (ohne HTTPS geht es nicht anders), also nur auf dem eigenen Gerät anhaken.'}</p>
+    <p class="klein leise">Gemerkt werden Schule und Benutzername, auf Wunsch auch der Schlüssel. {app.verschluesselt ? 'Er liegt dann verschlüsselt mit deinem L.E.O.-Passwort in diesem Browser.' : 'Er liegt dann unverschlüsselt in diesem Browser (ohne HTTPS geht es nicht anders), also nur auf dem eigenen Gerät anhaken.'}</p>
 
     <form class="form" onsubmit={abgleichen}>
+      <!-- Mehr-Menü (08.12.2026): Anmelden geht unter „WebUntis und IServ“. Hier nur, wenn nichts gemerkt ist oder „ändern“ -->
+      {#if schluesselGemerkt}
+        <p class="klein">Angemeldet als <b>{benutzer}</b> ({schule}). <a href="/mehr/anmeldungen">Anmeldung ändern ›</a></p>
+      {:else}
+      {#if !schluesselGemerkt}<p class="klein">Am einfachsten meldest du dich unter <a href="/mehr/anmeldungen">WebUntis und IServ</a> an, dann gleicht L.E.O. von selbst ab. Hier geht es auch einmalig:</p>{/if}
       <label class="feld"><span>Schule (in WebUntis die Adresszeile, hinter „school=“)</span>
         <input bind:value={schule} autocomplete="off" autocapitalize="off" spellcheck="false" />
       </label>
@@ -222,12 +225,12 @@
         <input type="password" bind:value={geheim} autocomplete={art === 'passwort' ? 'current-password' : 'off'} spellcheck="false" />
       </label>
       <label class="zeile schalter"><input type="checkbox" bind:checked={merken} /> Schlüssel bzw. Passwort auf diesem Gerät merken</label>
+      {/if}
       {#if beispielDa}
         <label class="zeile schalter"><input type="checkbox" bind:checked={beispielEntfernen} /> Beispielklassen und Beispielschüler beim Abgleich entfernen (eigene und importierte Klassen bleiben)</label>
       {/if}
       <div class="zeile wrap">
         <button class="knopf haupt" type="submit" disabled={abgleich || laeuft}>{abgleich ? 'Gleiche ab …' : 'Jetzt abgleichen'}</button>
-        <button class="knopf leise" type="button" onclick={testen} disabled={abgleich || laeuft}>{laeuft ? 'Prüfe …' : 'Nur Verbindung testen'}</button>
       </div>
     </form>
     {#if abgleich}<p class="klein leise">{schritt} …</p>{/if}
@@ -253,7 +256,7 @@
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.klassenbuchErinnerung !== false} onchange={(e) => { d.einstellungen.klassenbuchErinnerung = e.currentTarget.checked; speichern(); }} /> Klassenbuch-Erinnerung auf Heute: nach jeder Stunde, bis du sie abhakst oder WebUntis alle Abwesenden aus L.E.O. kennt</label>
       <p class="klein leise">Übernommen werden nur deine eigenen Stunden. Alles andere aus WebUntis wird sofort verworfen. Noten, mündliche Leistungen, Notizen und Sitzpläne bleiben bei jedem Abgleich erhalten. Wer laut WebUntis nicht (mehr) in eine Klasse gehört und dort nichts Eigenes hat, wird einmal am Tag beim vollen Abgleich aus der Liste genommen. Mit Noten oder Smileys bleibt er stehen.</p>
       <h3>Neu anfangen</h3>
-      <p class="klein leise">Löscht alle Klassen, Schüler und Einträge auf diesem Gerät{abgleichAn ? ' und auf deinen verbundenen Geräten' : ''}. Einstellungen, Anmeldung und der gemerkte Schlüssel bleiben. Der jetzige Stand liegt danach unter Mehr › Sicherung und lässt sich zurückholen.</p>
+      <p class="klein leise">Löscht alle Klassen, Schüler und Einträge auf diesem Gerät{abgleichAn ? ' und auf deinen verbundenen Geräten' : ''}. Einstellungen, Anmeldung und der gemerkte Schlüssel bleiben. Der jetzige Stand liegt danach unter Mehr › Daten und Geräte und lässt sich zurückholen.</p>
       {#if neuSicher}
         <div class="zeile wrap">
           <button class="knopf warn" type="button" onclick={neuAnfangen} disabled={abgleich}>Ja, alles löschen</button>
@@ -265,13 +268,7 @@
     </section>
   {/if}
 
-  {#if istAn(d.einstellungen, 'klassenleitung')}
-    <section class="karte">
-      <h2>Klassenleitung</h2>
-      <LeitungHand />
-      {#if leitungKlassen(d.einstellungen).length}<p class="klein"><a href="/klassenleitung">Zur Seite Klassenleitung ›</a></p>{/if}
-    </section>
-  {/if}
+  <!-- „Ich bin Klassenleitung“ steht seit dem Mehr-Menü (08.12.2026) unter Mehr › Module bei Klassenleitung -->
 
   <!-- Export und Schulmail auch ohne WebUntis-Abgleich, sobald es eigene Klassen gibt (E141) -->
   {#if meine.length}
@@ -348,7 +345,12 @@
     </section>
   {/if}
 
-  <section class="karte">
+  <details class="karte fehlersuche">
+    <summary><b>Fehlersuche</b> <span class="klein leise">Verbindung testen, einen Tag prüfen</span></summary>
+    <div class="zeile wrap">
+      <button class="knopf" type="button" onclick={testen} disabled={abgleich || laeuft}>{laeuft ? 'Prüfe …' : 'Verbindung testen'}</button>
+      <span class="klein leise">prüft, welche Daten ankommen, und speichert nichts</span>
+    </div>
     <h2>Stundenplan eines Tages prüfen</h2>
     <p class="klein leise">Zeigt jede Stunde deines Plans so, wie WebUntis sie liefert, und was L.E.O. daraus macht. Stimmt etwas nicht, kopier den Text und schick ihn Claude. Er enthält keine Schüler und keine Kürzel.</p>
     <div class="zeile wrap">
@@ -373,7 +375,7 @@
         </table>
       </div>
     {/if}
-  </section>
+  </details>
 
   {#if ergebnisse.length || laeuft}
     <section class="karte">
@@ -461,4 +463,6 @@
   .tabelle tr.frei td { color: var(--leo-leise); }
   .bericht { width: 100%; margin-top: 10px; font-family: var(--leo-schrift-mono); font-size: 12px; }
   @media (max-width: 720px) { .seite { padding: 16px; } .kacheln { grid-template-columns: 1fr 1fr; } }
+  .fehlersuche summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 8px; }
+  .fehlersuche[open] summary { margin-bottom: 8px; }
 </style>

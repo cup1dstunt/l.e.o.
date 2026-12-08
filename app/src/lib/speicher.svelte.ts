@@ -416,7 +416,7 @@ export async function passwortAendern(alt: string, neu: string): Promise<string>
 
 export async function zuruecksetzen() {
   await fertigSpeichern();
-  await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Sicherung
+  await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Daten und Geräte
   const alt = app.d?.einstellungen;
   app.d = beispielDaten();
   app.d.einstellungen.passwort = alt?.passwort; // Anmeldung bleibt (verschlüsselt prüft der Tresor, dann ist pw leer)
@@ -428,7 +428,7 @@ export async function zuruecksetzen() {
   speichern();
 }
 
-/** Vor größeren Schritten (Halbjahreswechsel, E143) einen Stand ablegen, wiederherstellbar unter Mehr › Sicherung. */
+/** Vor größeren Schritten (Halbjahreswechsel, E143) einen Stand ablegen, wiederherstellbar unter Mehr › Daten und Geräte. */
 export async function standVorher() {
   await fertigSpeichern();
   await standAnlegen('vorher').catch(() => {});
@@ -444,7 +444,7 @@ export async function testklasseWeg(id: string) {
 /** Einrichtung (docs/MODULE.md): ohne Beispieldaten anfangen. Einstellungen bleiben, alle Klassen und Einträge gehen. */
 export async function leerStarten() {
   await fertigSpeichern();
-  await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Sicherung
+  await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Daten und Geräte
   const d = app.d!;
   d.schueler = []; d.kurse = []; d.mitarbeit = []; d.fehlzeiten = []; d.verspaetungen = [];
   d.notizen = []; d.nachschreiben = []; d.termine = []; d.stundenplan = [];
@@ -652,7 +652,7 @@ async function abgleichJetzt() {
     if (wieder) abgleichPlanen(1000); // Server hatte inzwischen Neueres: gleich noch einmal holen
   } catch (e) {
     const abgelaufen = e instanceof DienstFehler && e.status === 401;
-    abgleich.fehler = abgelaufen ? 'Anmeldung beim Server abgelaufen, bitte unter Mehr › Abgleich neu verbinden.' : (e as Error).message;
+    abgleich.fehler = abgelaufen ? 'Anmeldung beim Server abgelaufen, bitte unter Mehr › Daten und Geräte neu verbinden.' : (e as Error).message;
     if (!abgelaufen) abgleichPlanen(60_000);
   } finally {
     await wartenZaehlen();
@@ -827,7 +827,7 @@ async function verbundenAb(benutzer: string, a: Anmeldung) {
   await abgleichen();
 }
 
-/** Dieses Gerät mit dem Konto auf dem Server verbinden (Mehr › Abgleich).
+/** Dieses Gerät mit dem Konto auf dem Server verbinden (Mehr › Daten und Geräte).
  *  Konto unbekannt: mit Einladungscode anlegen, dieses Gerät bringt seine Daten mit.
  *  Konto vorhanden: dieses Gerät übernimmt Schlüssel und Stand vom Server, der bisherige Stand bleibt als Stand erhalten. */
 export async function verbinden(benutzer: string, passwort: string, einladung?: string): Promise<VerbindenErgebnis> {
@@ -994,7 +994,7 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
 
 /** Ein Gerät, das mit dem Konto verbunden ist (T09). zuletzt ist ungefähr: der Server sichert es beim nächsten Schreiben. */
 export interface Geraet { id: string; name: string; erstellt: string; zuletzt: string; dieses: boolean }
-/** Geräteliste des Kontos (Mehr › Abgleich). frist: nach so vielen Tagen ohne Abgleich meldet der Server ein Gerät ab (T09b, 0 = nie). */
+/** Geräteliste des Kontos (Mehr › Daten und Geräte). frist: nach so vielen Tagen ohne Abgleich meldet der Server ein Gerät ab (T09b, 0 = nie). */
 export async function geraeteListe(): Promise<{ geraete: Geraet[]; frist: number }> {
   if (!verbindung) return { geraete: [], frist: 0 };
   const r = await rufen<{ geraete: Geraet[]; frist?: number }>('geraete', { token: verbindung.token });
@@ -1052,7 +1052,7 @@ export async function dateiStand(ids: string[]): Promise<Record<string, 'hier' |
 export async function dateiHolen(id: string, typ: string): Promise<Blob> {
   let x = await holen<DateiSatz>('dateien', id);
   if (!x?.inhalt || x.weg) {
-    if (!verbindung || !schluessel) throw dateiFehler('Die Datei liegt auf einem anderen Gerät. Mit Abgleich (Mehr › Abgleich) kommt sie hierher.');
+    if (!verbindung || !schluessel) throw dateiFehler('Die Datei liegt auf einem anderen Gerät. Mit Abgleich (Mehr › Daten und Geräte) kommt sie hierher.');
     let r: Response;
     try { r = await fetch('/abgleich/datei?id=' + encodeURIComponent(id), { headers: { authorization: 'Bearer ' + verbindung.token }, cache: 'no-store' }); }
     catch { throw dateiFehler('Server nicht erreichbar, die Datei liegt nicht auf diesem Gerät.'); }
@@ -1162,6 +1162,6 @@ export function zeige(text: string, rueck?: () => void) {
 
 /** Aufruf an den eigenen Server mit der Anmeldung des Abgleichs, z. B. für die Selbsteinschätzung (E116). */
 export async function dienstRufen<T>(pfad: string, body: unknown): Promise<T> {
-  if (!verbindung) throw new DienstFehler(401, 'Nicht mit dem Server verbunden (Mehr › Abgleich)');
+  if (!verbindung) throw new DienstFehler(401, 'Nicht mit dem Server verbunden (Mehr › Daten und Geräte)');
   return rufen<T>(pfad, { token: verbindung.token, body });
 }

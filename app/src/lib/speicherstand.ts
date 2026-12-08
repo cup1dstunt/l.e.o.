@@ -32,7 +32,7 @@ export function speicherstand(l: Lage): Stand {
   if (s.stufe !== 'ok') return s;
   if (l.tagesstandFehler) return {
     stufe: 'wartet', kurz: 'Tagesstand fehlt', zusatz: 'Datei sichern',
-    lang: `${s.lang} Der heutige Tagesstand ließ sich aber nicht anlegen (${l.tagesstandFehler})${l.tagesstand ? `, der letzte ist von ${tag(l.tagesstand)}` : ''}. Zur Sicherheit unter Mehr › Sicherung eine Datei herunterladen.`
+    lang: `${s.lang} Der heutige Tagesstand ließ sich aber nicht anlegen (${l.tagesstandFehler})${l.tagesstand ? `, der letzte ist von ${tag(l.tagesstand)}` : ''}. Zur Sicherheit unter Mehr › Daten und Geräte eine Datei herunterladen.`
   };
   return l.tagesstand ? { ...s, lang: `${s.lang} Letzter Tagesstand: ${tag(l.tagesstand)}.` } : s;
 }

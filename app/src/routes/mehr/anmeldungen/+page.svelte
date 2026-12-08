@@ -79,7 +79,7 @@
   async function iservWeg() { await anmeldungEntfernen(); iOk = ''; zeige('IServ-Anmeldung entfernt'); }
 </script>
 
-<Seitenkopf titel="WebUntis und IServ" info="Beide Anmeldungen auf einer Seite" zurueck={{ href: '/mehr', text: 'Mehr' }} />
+<Seitenkopf titel="WebUntis und IServ" info="Beide Anmeldungen auf einer Seite" zurueck={{ href: '/mehr#untis', text: 'Mehr' }} />
 
 <form class="seite" onsubmit={beide}>
   <p class="einleitung">Trag ein, was fehlt, und tippe einmal auf <b>Anmelden</b>. Danach holt L.E.O. Stundenplan, Klassen und Fehlzeiten aus WebUntis und die Kalender aus IServ von selbst, beim Öffnen und alle 30 Minuten. Beides wird nur gelesen.</p>

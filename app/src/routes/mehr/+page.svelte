@@ -1,13 +1,17 @@
 <script lang="ts">
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
-  import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln } from '$lib/speicher.svelte';
+  import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen } from '$lib/speicher.svelte';
+  import { onMount, tick } from 'svelte';
+  import LeitungHand from '$lib/ui/LeitungHand.svelte';
+  import { fehlerListe, fehlerText } from '$lib/fehlerprotokoll';
+  import { untisAuto } from '$lib/untisauto.svelte';
+  import { iserv, iservGemerkt } from '$lib/iserv.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
   import { version, versionLang } from '$lib/version';
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
-  import { artenAn, MIT_ARTEN } from '$lib/mitmachen';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
   import { datei, dateiModusAn, dateiModusSetzen, dateiSpeichern } from '$lib/dateimodus.svelte';
@@ -49,29 +53,12 @@
     speichern();
     zeige(`${p.name}: ${MODULE.filter((m) => !m.bald && istAn(d.einstellungen, m.id)).length} Module an. Daten bleiben erhalten`, () => { d.einstellungen.module = vorher; speichern(); });
   }
-  // Klassenleitung erscheint nur, wenn WebUntis oder „Ich bin Klassenleitung“ eine Klasse nennt (E179)
-  const modulHinweise = $derived(istAn(d.einstellungen, 'klassenleitung') && !leitungKlassen(d.einstellungen).length
-    ? { klassenleitung: 'Erscheint, sobald WebUntis dich als Klassenleitung nennt oder du unter Mehr › WebUntis „Ich bin Klassenleitung“ einträgst.' } : {});
   function einrichtungNeu() {
     d.einstellungen.eingerichtet = false;
     speichern();
   }
-  // Kachelübersicht oben (UI-Runde 01.12.): jede Kachel zeigt den Stand und springt zum Abschnitt
   const modulZahl = $derived(MODULE.filter((m) => !m.bald && istAn(d.einstellungen, m.id)).length);
   const modulAlle = MODULE.filter((m) => !m.bald).length;
-  const kacheln = $derived([
-    { href: '#module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an` },
-    { href: '#sicherung', titel: 'Sicherung', stand: 'Datei sichern und zurückholen' },
-    { href: '#datei', titel: 'Mit Datei arbeiten', stand: abgleich.verbunden ? 'nicht nötig, Abgleich an' : d.einstellungen.dateiModus ? (datei.merk ? `Datei ${wannText(datei.merk.zeit)}` : 'an') : 'aus' },
-    { href: '#abgleich', titel: 'Geräte abgleichen', stand: abgleich.verbunden ? 'verbunden' : 'nicht verbunden' },
-    { href: '/mehr/anmeldungen', titel: 'WebUntis und IServ', stand: `WebUntis ${d.einstellungen.untis ? '✓' : '–'} · IServ ${d.einstellungen.kalender?.iservBenutzer ? '✓' : '–'}` },
-    { href: '#darstellung', titel: 'Darstellung', stand: d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'wie Gerät' },
-    // Interaktiv (E182): voreingestellt, hier ändern statt eigener Eintrag in der Leiste
-    ...(istAn(d.einstellungen, 'interaktiv') ? [{ href: '/interaktiv', titel: 'Interaktiv', stand: `${artenAn(d.einstellungen.mitArten).length} von ${MIT_ARTEN.length} Arten an · Sammlung ${(d.einstellungen.mitRunden ?? []).length}` }] : []),
-    { href: '#anmeldung', titel: 'Anmeldung', stand: (d.einstellungen.sperreMinuten ?? 15) ? `sperrt nach ${d.einstellungen.sperreMinuten ?? 15} Min.` : 'sperrt nie' },
-    ...(istAn(d.einstellungen, 'muendlich') ? [{ href: '#muendlich', titel: 'Mündliche Leistungen', stand: 'Bausteine und Raster' }] : []),
-    { href: '#ueber', titel: 'Über L.E.O.', stand: `Version ${version}` }
-  ]);
   // Am Handy fehlen diese in der unteren Leiste, daher hier oben
   const handyZiele = $derived([
     { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
@@ -79,33 +66,129 @@
     { href: '/tafel', titel: 'Tafel', an: true },
     { href: '/klassenleitung', titel: 'Klassenleitung', an: istAn(d.einstellungen, 'klassenleitung') && leitungKlassen(d.einstellungen).length > 0 }
   ].filter((z) => z.an));
-  const grenzeStandard = $derived(`${Number((d.einstellungen.untis?.halbjahrVon || '2026-08-31').slice(0, 4)) + 1}-02-01`);
+
+  // ---------- Mehr-Menü neu (08.12.2026, Variante 1): sechs Kacheln klappen auf, Seltenes unter „Erweitert“ ----------
+  type Gruppe = 'darstellung' | 'module' | 'schutz' | 'daten' | 'untis' | 'hilfe' | 'erweitert';
+  let offen = $state<Gruppe | null>(null);
+  let spalten = $state(3);
+  // Alte Sprungziele (/mehr#sicherung usw.) öffnen die passende Kachel
+  const ANKER: Record<string, Gruppe> = {
+    darstellung: 'darstellung', module: 'module', muendlich: 'module', schutz: 'schutz', anmeldung: 'schutz',
+    daten: 'daten', sicherung: 'daten', datei: 'daten', abgleich: 'daten', untis: 'untis', webuntis: 'untis',
+    hilfe: 'hilfe', rundgang: 'hilfe', ueber: 'hilfe', erweitert: 'erweitert', fremd: 'erweitert'
+  };
+  async function ausAnker() {
+    const g = ANKER[location.hash.slice(1)];
+    if (!g) return;
+    offen = g;
+    await tick();
+    document.getElementById(`teil-${g}`)?.scrollIntoView({ block: 'start' });
+  }
+  onMount(() => {
+    const mq = matchMedia('(max-width: 720px)');
+    const setzen = () => (spalten = mq.matches ? 2 : 3);
+    setzen();
+    mq.addEventListener('change', setzen);
+    ausAnker();
+    addEventListener('hashchange', ausAnker);
+    iservGemerkt().catch(() => {});
+    return () => { mq.removeEventListener('change', setzen); removeEventListener('hashchange', ausAnker); };
+  });
+  function umschaltenGruppe(g: Gruppe) {
+    offen = offen === g ? null : g;
+    history.replaceState(history.state, '', offen ? `#${offen}` : location.pathname);
+  }
+
+  // Daten und Geräte: eine Frage statt drei Karten (Sicherung, USB-Datei, Abgleich)
+  type Weg = 'server' | 'usb' | 'geraet';
+  const wegJetzt = $derived<Weg>(abgleich.verbunden ? 'server' : d.einstellungen.dateiModus ? 'usb' : 'geraet');
+  let wegWahl = $state<Weg | null>(null);
+  const weg = $derived<Weg>(abgleich.verbunden ? 'server' : wegWahl ?? wegJetzt);
+  function wegSetzen(w: Weg) {
+    wegWahl = w;
+    if (abgleich.verbunden) return; // Wechsel erst nach „Trennen“, der Hinweis steht darunter
+    if (w === 'usb' && !d.einstellungen.dateiModus) dateiModusSetzen(true);
+    if (w === 'geraet' && d.einstellungen.dateiModus) dateiModusSetzen(false);
+  }
+  const WEGE: [Weg, string, string][] = [
+    ['server', 'Über meinen Server', 'PC, iPad und Handy gleichen sich selbst ab'],
+    ['usb', 'Mit USB-Datei', 'Am Ende speichern, am anderen Rechner einspielen'],
+    ['geraet', 'Nur dieses Gerät', 'Kein Abgleich, Sicherung als Datei']
+  ];
+
+  const wann = (iso?: string) => (iso ? new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+  const sperre = $derived(d.einstellungen.sperreMinuten ?? 15);
+  const untisAn = $derived(!!d.einstellungen.untis);
+  const iservAn = $derived(!!d.einstellungen.kalender?.iservBenutzer && (iserv.passwort || iserv.gemerkt));
+  const fehlerAnzahl = fehlerListe().length;
+  async function fehlerKopieren() {
+    try { await navigator.clipboard.writeText(fehlerText(fehlerListe())); zeige('Fehlerprotokoll kopiert'); } catch { zeige('Kopieren nicht möglich'); }
+  }
+  let beispielSicher = $state(false);
+
+  type Kachel = { id: Gruppe; titel: string; stand: string; warn?: boolean };
+  const kacheln = $derived<Kachel[]>([
+    { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'}` },
+    { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
+    { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
+    { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}`, warn: !!abgleich.fehler },
+    { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
+    { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
+  ]);
+  // Das aufgeklappte Feld steht direkt unter der Reihe der offenen Kachel
+  const reiheEnde = $derived.by(() => {
+    const i = kacheln.findIndex((k) => k.id === offen);
+    return i < 0 ? -1 : Math.min(kacheln.length - 1, Math.floor(i / spalten) * spalten + spalten - 1);
+  });
+  const offenTitel = $derived(kacheln.find((k) => k.id === offen)?.titel ?? '');
 </script>
 
 <svelte:head><title>Mehr</title></svelte:head>
 
-<Seitenkopf titel="Mehr" info="Darstellung, Module, Sicherung und Verbindungen" />
+<Seitenkopf titel="Mehr" info="Einstellungen, Daten und Verbindungen" />
 
 <div class="seite">
-  <nav class="kacheln nur-handy" aria-label="Weitere Bereiche">
-    {#each handyZiele as z (z.href)}<a class="karte kachel" href={z.href}><b>{z.titel}</b><span class="leise klein">öffnen ›</span></a>{/each}
+  {#if handyZiele.length}
+  <nav class="ziele nur-handy" aria-label="Weitere Bereiche">
+    {#each handyZiele as z (z.href)}<a class="karte ziel" href={z.href}><b>{z.titel}</b><span class="leise klein">öffnen ›</span></a>{/each}
   </nav>
-  <nav class="kacheln" aria-label="Einstellungen">
-    {#each kacheln as k (k.href)}<a class="karte kachel" href={k.href}><b>{k.titel}</b><span class="leise klein">{k.stand}</span></a>{/each}
-  </nav>
+  {/if}
 
-  <section class="karte anker" id="darstellung">
+  <div class="raster" style="--spalten: {spalten}">
+    {#each kacheln as k, i (k.id)}
+      <button class="kachel" class:auf={offen === k.id} aria-expanded={offen === k.id} aria-controls="teil-{k.id}" onclick={() => umschaltenGruppe(k.id)}>
+        <b>{k.titel}</b><span class="klein" class:leise={!k.warn} class:warn={k.warn}>{k.stand}</span>
+        <span class="pfeil" aria-hidden="true">{offen === k.id ? '▴' : '▾'}</span>
+      </button>
+      {#if i === reiheEnde}
+        <section class="detail" id="teil-{offen}" aria-label={offenTitel}>
+          {@render teil()}
+        </section>
+      {/if}
+    {/each}
+  </div>
+
+  <button class="erweitert" class:auf={offen === 'erweitert'} aria-expanded={offen === 'erweitert'} aria-controls="teil-erweitert" onclick={() => umschaltenGruppe('erweitert')}>
+    <span><b>Erweitert</b> <span class="leise">· Fremder Rechner, Neu anfangen, Beispieldaten, Fehlersuche</span></span><span aria-hidden="true">{offen === 'erweitert' ? '▴' : '▾'}</span>
+  </button>
+  {#if offen === 'erweitert'}
+    <section class="detail" id="teil-erweitert" aria-label="Erweitert">{@render teil()}</section>
+  {/if}
+</div>
+
+{#snippet teil()}
+  {#if offen === 'darstellung'}
     <h2>Darstellung</h2>
-    <p class="klein leise">Navigation (am Handy immer unten)</p>
-    <div class="zeile">
-      {#each [['links', 'Seitenleiste links'], ['rechts', 'Seitenleiste rechts'], ['unten', 'Leiste unten']] as [w, t]}
-        <button class="pille" aria-pressed={d.einstellungen.navigation === w} onclick={() => { d.einstellungen.navigation = w as 'links'; speichern(); }}>{t}</button>
-      {/each}
-    </div>
     <p class="klein leise">Farbschema</p>
     <div class="zeile">
       {#each [['system', 'wie Gerät'], ['hell', 'hell'], ['dunkel', 'dunkel']] as [w, t]}
         <button class="pille" aria-pressed={d.einstellungen.theme === w} onclick={() => { d.einstellungen.theme = w as 'system'; speichern(); }}>{t}</button>
+      {/each}
+    </div>
+    <p class="klein leise">Navigation (am Handy immer unten)</p>
+    <div class="zeile">
+      {#each [['links', 'Seitenleiste links'], ['rechts', 'Seitenleiste rechts'], ['unten', 'Leiste unten']] as [w, t]}
+        <button class="pille" aria-pressed={d.einstellungen.navigation === w} onclick={() => { d.einstellungen.navigation = w as 'links'; speichern(); }}>{t}</button>
       {/each}
     </div>
     <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>
@@ -114,42 +197,10 @@
         <button class="pille" aria-pressed={(d.einstellungen.kurzname ?? 'vorname') === w} onclick={() => { d.einstellungen.kurzname = w as 'vorname'; speichern(); }}>{t}</button>
       {/each}
     </div>
-    <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Am Ende der Stunde zeigen, wer noch keinen Smiley hat</label>
-  </section>
 
-  <section class="karte anker" id="anmeldung">
-    <h2>Anmeldung</h2>
-    <p>Das Passwort schützt L.E.O. auf diesem Gerät, etwa wenn Schülerinnen und Schüler das iPad oder die Tafel sehen. Es verlässt das Gerät nie. Vergessen heißt: Daten nur über eine Sicherung zurückholen.{abgleich.verbunden ? ' Mit Abgleich gilt es auf allen deinen Geräten, ändern geht dann nur mit Verbindung zum Server.' : ''}</p>
-    {#if app.verschluesselt}
-      <p class="klein"><b>Verschlüsselt:</b> Die Daten auf diesem Gerät sind mit deinem Passwort verschlüsselt (AES-256). Ohne Passwort sind sie nicht lesbar.</p>
-    {:else}
-      <p class="klein warn"><b>Nicht verschlüsselt:</b> {kannVerschluesseln() ? 'Beim nächsten Anmelden werden die Daten verschlüsselt.' : 'L.E.O. ist ohne HTTPS geöffnet, dann erlaubt der Browser keine Verschlüsselung. Über die HTTPS-Adresse geht es.'}</p>
-    {/if}
-    <p class="klein leise">Automatisch sperren nach</p>
-    <div class="zeile">
-      {#each [[5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.'], [60, '1 Std.'], [0, 'nie']] as [w, t]}
-        <button class="pille" aria-pressed={d.einstellungen.sperreMinuten === w} onclick={() => { d.einstellungen.sperreMinuten = w as number; speichern(); }}>{t}</button>
-      {/each}
-    </div>
-    <div class="zeile wrap"><button class="knopf" onclick={() => (sitzung.entsperrt = false)}>Jetzt sperren</button></div>
-    <div class="fremd">
-      <label class="zeile schalter"><input type="checkbox" checked={fremd.an} onchange={(e) => fremdSetzen(e.currentTarget.checked)} /> <span><b>Fremder Rechner:</b> beim Abmelden alles löschen</span></label>
-      <p class="klein leise">Für Rechner, die nicht deine sind (Lehrerzimmer, Vertretungsraum). Statt „Sperren“ steht dann „Abmelden“: L.E.O. schickt vorher alle Änderungen an den Server und löscht danach Daten, Stände, Dateien, Schlüssel und gemerkte Zugänge aus diesem Browser. Das gilt auch, wenn L.E.O. nach {d.einstellungen.sperreMinuten || 15} Minuten ohne Eingabe sperrt. Gilt nur für dieses Gerät.</p>
-      {#if fremd.an && !abgleich.verbunden}<p class="klein warn"><b>Ohne Abgleich</b> sind deine Daten danach nirgends mehr. Vorher eine Sicherung herunterladen oder den Abgleich einrichten.</p>{/if}
-      <div class="zeile wrap"><button class="knopf leise warn" disabled={fremd.laeuft} onclick={jetztLoeschen}>{loeschenSicher ? (abgleich.verbunden ? 'Wirklich abmelden und löschen?' : 'Wirklich alles löschen? Ohne Abgleich ist es weg') : 'Jetzt abmelden und alles von diesem Gerät löschen'}</button>{#if loeschenSicher}<button class="knopf leise" onclick={() => (loeschenSicher = false)}>Abbrechen</button>{/if}</div>
-    </div>
-    <form class="pw" onsubmit={pwAendern}>
-      <p class="klein leise">Passwort ändern</p>
-      <input class="eingabe" type="password" autocomplete="current-password" placeholder="Bisheriges Passwort" bind:value={altPw} />
-      <input class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort" bind:value={neuPw} />
-      <input class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort wiederholen" bind:value={neuPw2} />
-      <button class="knopf" type="submit">Ändern</button>
-    </form>
-  </section>
-
-  <section class="karte anker" id="module">
+  {:else if offen === 'module'}
     <h2>Module</h2>
-    <p>Was du nicht brauchst, schaltest du aus. Es verschwindet aus Navigation und Reitern, deine Daten bleiben erhalten und kommen beim Einschalten zurück. Die Auswahl gilt auf all deinen Geräten.</p>
+    <p class="klein leise">Was du nicht brauchst, schaltest du aus. Es verschwindet aus Navigation und Reitern, deine Daten bleiben erhalten. Die Auswahl gilt auf all deinen Geräten. „?“ erklärt ein Modul.</p>
     <div class="schnell" role="group" aria-label="Schnellwahl">
       <span class="klein leise">Schnellwahl</span>
       <div class="chips">
@@ -157,88 +208,144 @@
           <button class="chip" aria-pressed={profilJetzt === p.id} title={p.text} onclick={() => profilSetzen(p.id)}>{p.name}</button>
         {/each}
       </div>
-      <p class="klein leise">{profilJetzt ? PROFILE.find((p) => p.id === profilJetzt)?.text : 'Eigene Auswahl. Ein Tipp auf ein Profil setzt alle Schalter, danach kannst du einzeln nachschalten.'}</p>
     </div>
-    <ModulAuswahl module={d.einstellungen.module} aendern={moduleAendern} hinweise={modulHinweise} />
-    <div class="zeile wrap"><button class="knopf leise" onclick={einrichtungNeu}>Einrichtung noch einmal durchgehen</button></div>
-    {#if istAn(d.einstellungen, 'planung')}
-    <label class="feld grenze"><span>Erster Tag des 2. Halbjahres (für die Blockzählung)</span>
-      <input type="date" value={d.einstellungen.halbjahrGrenze || grenzeStandard} onchange={(e) => { d.einstellungen.halbjahrGrenze = e.currentTarget.value || undefined; speichern(); }} /></label>
+    <ModulAuswahl knapp module={d.einstellungen.module} aendern={moduleAendern}
+      einstellen={{ muendlich: '/mehr/muendlich', interaktiv: '/interaktiv' }}
+      extra={{ klassenleitung: leitung }} />
+
+  {:else if offen === 'schutz'}
+    <h2>Schutz</h2>
+    <p class="klein leise">Das Passwort schützt L.E.O. auf diesem Gerät, etwa wenn Schülerinnen und Schüler das iPad oder die Tafel sehen. Es verlässt das Gerät nie.{abgleich.verbunden ? ' Mit Abgleich gilt es auf allen deinen Geräten.' : ''}</p>
+    {#if !app.verschluesselt}
+      <p class="klein warn"><b>Nicht verschlüsselt:</b> {kannVerschluesseln() ? 'Beim nächsten Anmelden werden die Daten verschlüsselt.' : 'L.E.O. ist ohne HTTPS geöffnet, dann erlaubt der Browser keine Verschlüsselung. Über die HTTPS-Adresse geht es.'}</p>
     {/if}
-  </section>
+    <p class="klein leise">Automatisch sperren nach</p>
+    <div class="zeile">
+      {#each [[5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.'], [60, '1 Std.'], [0, 'nie']] as [w, t]}
+        <button class="pille" aria-pressed={d.einstellungen.sperreMinuten === w} onclick={() => { d.einstellungen.sperreMinuten = w as number; speichern(); }}>{t}</button>
+      {/each}
+      <button class="knopf leise" onclick={() => (sitzung.entsperrt = false)}>Jetzt sperren</button>
+    </div>
+    <details class="pwklapp">
+      <summary>Passwort ändern</summary>
+      <form class="pw" onsubmit={pwAendern}>
+        <input class="eingabe" type="password" autocomplete="current-password" placeholder="Bisheriges Passwort" aria-label="Bisheriges Passwort" bind:value={altPw} />
+        <input class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" bind:value={neuPw} />
+        <input class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort wiederholen" aria-label="Neues Passwort wiederholen" bind:value={neuPw2} />
+        <button class="knopf" type="submit">Ändern</button>
+      </form>
+      <p class="klein leise">Vergessen heißt: Daten nur über eine Sicherung zurückholen.</p>
+    </details>
 
-  {#if istAn(d.einstellungen, 'muendlich')}
-  <section class="karte anker" id="muendlich">
-    <h2>Mündliche Leistungen</h2>
-    <p>Eigene Textbausteine (mit Kriterium) und Kriterienraster je Fach. Das Raster springt ein, wenn in einem Monat zu wenige Smileys da sind.</p>
-    <div class="zeile wrap"><a class="knopf" href="/mehr/muendlich">Bausteine und Raster bearbeiten</a></div>
-  </section>
-  {/if}
-
-  <div id="sicherung" class="anker"><SicherungKarte /></div>
-
-  <section class="karte anker" id="datei">
-    <h2>Mit Datei arbeiten (USB-Stick)</h2>
-    <p>Für alle, die ohne Server arbeiten, zum Beispiel am Lehrer-PC in der Schule und zu Hause: Am Ende speicherst du deinen Stand als Datei auf den USB-Stick, am anderen Rechner spielst du sie ein. L.E.O. erinnert dich beim Öffnen ans Einspielen und vor dem Schließen oder Abmelden ans Speichern.</p>
-    {#if abgleich.verbunden}
-      <p class="klein leise">Du gleichst über deinen Server ab. Das erledigt den Weg zwischen den Geräten schon, der Datei-Modus ist dann aus.</p>
-    {:else}
-      <label class="zeile schalter"><input type="checkbox" checked={!!d.einstellungen.dateiModus} onchange={(e) => dateiModusSetzen(e.currentTarget.checked)} /> <span><b>Datei-Modus</b>: beim Öffnen und Schließen an die Datei erinnern</span></label>
-      {#if dateiModusAn()}
-        <p class="klein">{datei.merk ? `Letzte Datei ${datei.merk.art} ${wannText(datei.merk.zeit)}.` : 'Noch keine Datei gespeichert.'}{datei.geaendert ? ' Seitdem gibt es Änderungen.' : ''}</p>
-      {/if}
-      <div class="zeile wrap">
+  {:else if offen === 'daten'}
+    <h2>Daten und Geräte</h2>
+    <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
+    <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
+      {#each WEGE as [w, t, u] (w)}
+        <button class="weg" role="radio" aria-checked={weg === w} onclick={() => wegSetzen(w)}><b>{t}</b><span class="klein leise">{u}</span></button>
+      {/each}
+    </div>
+    {#if abgleich.verbunden && wegWahl && wegWahl !== 'server'}
+      <p class="klein warn">Du bist mit deinem Server verbunden. Zum Wechseln unten erst „Trennen“ tippen.</p>
+    {/if}
+    {#if weg === 'server'}
+      <div class="innen"><AbgleichKarte /></div>
+    {:else if weg === 'usb'}
+      <p class="klein">{datei.merk ? `Letzte Datei ${datei.merk.art} ${wannText(datei.merk.zeit)}.` : 'Noch keine Datei gespeichert.'}{datei.geaendert ? ' Seitdem gibt es Änderungen.' : ''} L.E.O. erinnert dich beim Öffnen ans Einspielen und vor dem Schließen ans Speichern.</p>
+      <div class="zeile">
         <button class="knopf haupt" onclick={() => dateiSpeichern()}>Datei speichern</button>
         <DateiEinspielen haupt={false} />
       </div>
-      <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt (AES-256). Wer den Stick findet, kann ohne Passwort nichts lesen. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar. Öffne L.E.O. über die HTTPS-Adresse, dann ist sie mit deinem Passwort verschlüsselt.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick, sonst landet die Datei im Download-Ordner. Auf fremden Rechnern zusätzlich „Fremder Rechner“ unter Anmeldung einschalten, dann bleibt nach dem Abmelden nichts zurück.</p>
+      <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
     {/if}
-  </section>
+    <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
 
-  <div id="abgleich" class="anker"><AbgleichKarte /></div>
-
-  <section class="karte anker" id="webuntis">
+  {:else if offen === 'untis'}
     <h2>WebUntis und IServ</h2>
-    <p>Beide Anmeldungen auf einer Seite: WebUntis für Stundenplan, Klassen und Fehlzeiten, IServ für die Kalender. L.E.O. liest nur.</p>
-    <div class="zeile wrap"><a class="knopf" href="/mehr/anmeldungen">Anmeldungen öffnen</a><a class="knopf leise" href="/mehr/webuntis">WebUntis im Detail</a></div>
-  </section>
+    <p class="klein leise">WebUntis liefert Stundenplan, Klassen und Fehlzeiten, IServ die Kalender. L.E.O. liest nur.</p>
+    <ul class="status">
+      <li><span>WebUntis</span><span class:leise={!untisAuto.fehler} class:warn={!!untisAuto.fehler}>{untisAuto.fehler ? 'Fehler beim letzten Abgleich' : untisAn ? `abgeglichen ${wann(d.einstellungen.untis?.abgerufen)}` : 'nicht angemeldet'}</span></li>
+      <li><span>IServ</span><span class:leise={!iserv.fehler} class:warn={!!iserv.fehler}>{iserv.fehler ? 'Fehler' : iservAn ? `angemeldet als ${d.einstellungen.kalender?.iservBenutzer}` : 'nicht angemeldet'}</span></li>
+    </ul>
+    <div class="zeile">
+      <a class="knopf haupt" href="/mehr/anmeldungen">{untisAn || iservAn ? 'Anmeldungen ändern' : 'Anmelden'}</a>
+      <a class="knopf leise" href="/mehr/webuntis">Klassenlisten, Schulmail und Abgleich</a>
+    </div>
 
-  <section class="karte anker" id="rundgang">
-    <h2>Rundgang</h2>
-    <p class="leise">Zwei Minuten durch L.E.O.: Heute, Klassen, Schülerkarte, Tafel, Suche. Beenden geht jederzeit, auch durch Tippen daneben.</p>
-    <div class="zeile"><a class="knopf" href="/?rundgang=1">Rundgang starten</a></div>
-  </section>
-  <section class="karte anker" id="ueber">
-    <h2>Über diesen Prototyp</h2>
-    <p><b>{versionLang}</b></p>
-    <p class="leise">L.E.O. Prototyp {version}: Tagesübersicht, Notenbuch, Schülerkarte, Live-Stunde, Sitzplan, Planung. Beispieldaten oder Übernahme aus WebUntis, Kalender aus IServ. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
-    <p class="leise">Als App installieren: im Browser „Zum Startbildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS oder auf localhost.</p>
-  </section>
-</div>
+  {:else if offen === 'hilfe'}
+    <h2>Hilfe</h2>
+    <div class="zeile"><a class="knopf" href="/?rundgang=1">Rundgang starten</a><span class="klein leise">Zwei Minuten durch Heute, Klassen, Schülerkarte, Tafel und Suche.</span></div>
+    <p class="klein leise">Als App installieren: im Browser „Zum Home-Bildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS.</p>
+    {#if fehlerAnzahl}
+      <p class="klein">Fehlerprotokoll: {fehlerAnzahl} Programmfehler auf diesem Gerät (nur Seite und Meldung, keine Namen). <button class="link klein" onclick={fehlerKopieren}>Kopieren</button> und bei einer Rückmeldung mitschicken.</p>
+    {/if}
+    <p class="klein"><b>{versionLang}</b></p>
+    <p class="klein leise">L.E.O. Prototyp {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
+
+  {:else if offen === 'erweitert'}
+    <h2>Erweitert</h2>
+    <h3>Fremder Rechner</h3>
+    <label class="zeile schalter"><input type="checkbox" checked={fremd.an} onchange={(e) => fremdSetzen(e.currentTarget.checked)} /> <span>Beim Abmelden alles von diesem Gerät löschen</span></label>
+    <p class="klein leise">Für Rechner, die nicht deine sind (Lehrerzimmer, Vertretungsraum). Statt „Sperren“ steht dann „Abmelden“: L.E.O. schickt vorher alle Änderungen an den Server und löscht danach Daten, Stände, Dateien, Schlüssel und gemerkte Zugänge aus diesem Browser, auch beim automatischen Sperren. Gilt nur für dieses Gerät.</p>
+    {#if fremd.an && !abgleich.verbunden}<p class="klein warn"><b>Ohne Abgleich</b> sind deine Daten danach nirgends mehr. Vorher eine Sicherung herunterladen oder den Abgleich einrichten.</p>{/if}
+    <div class="zeile"><button class="knopf leise warn" disabled={fremd.laeuft} onclick={jetztLoeschen}>{loeschenSicher ? (abgleich.verbunden ? 'Wirklich abmelden und löschen?' : 'Wirklich alles löschen? Ohne Abgleich ist es weg') : 'Jetzt abmelden und alles von diesem Gerät löschen'}</button>{#if loeschenSicher}<button class="knopf leise" onclick={() => (loeschenSicher = false)}>Abbrechen</button>{/if}</div>
+    <h3>Neu anfangen</h3>
+    <div class="zeile">
+      {#if !beispielSicher}
+        <button class="knopf leise" onclick={() => (beispielSicher = true)}>Beispieldaten neu laden …</button>
+      {:else}
+        <span class="klein warn">Alle Klassen und Einträge werden ersetzt. Der jetzige Stand wird vorher abgelegt.</span>
+        <button class="knopf leise warn" onclick={async () => { beispielSicher = false; await zuruecksetzen(); zeige('Beispieldaten neu geladen. Der Stand davor liegt unter Daten und Geräte.'); }}>Ja, neu laden</button>
+        <button class="knopf leise" onclick={() => (beispielSicher = false)}>Abbrechen</button>
+      {/if}
+      <button class="knopf leise" onclick={einrichtungNeu}>Einrichtung noch einmal durchgehen</button>
+    </div>
+    <p class="klein leise">Alle Klassen löschen und aus WebUntis neu übernehmen, automatischen Abgleich und Klassenbuch-Erinnerung schalten, Verbindung testen und einen Tag prüfen: <a href="/mehr/webuntis">WebUntis im Detail ›</a></p>
+  {/if}
+{/snippet}
+
+{#snippet leitung()}
+  <div class="leitung"><LeitungHand /></div>
+{/snippet}
 
 <style>
-  .anker { scroll-margin-top: 100px; }
-  div.anker { display: flex; flex-direction: column; }
-  .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-  .kachel { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; text-decoration: none; color: var(--leo-tinte); min-height: 64px; }
+  .seite { padding: 24px 32px; max-width: 880px; display: flex; flex-direction: column; gap: 16px; }
+  .ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ziel { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; text-decoration: none; color: var(--leo-tinte); }
+  .raster { display: grid; grid-template-columns: repeat(var(--spalten), 1fr); gap: 10px; }
+  .kachel { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px 40px 14px 16px; min-height: 78px;
+    border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-karte); color: var(--leo-tinte); font: inherit; cursor: pointer; }
   .kachel:hover { border-color: var(--leo-akzent); }
   .kachel b { font-weight: 650; }
-  @media (max-width: 720px) { .kacheln { grid-template-columns: 1fr 1fr; } }
-  .seite { padding: 24px 32px; max-width: 820px; display: flex; flex-direction: column; gap: 16px; }
-  section p { line-height: 1.55; }
-  .grenze { max-width: 320px; margin-top: 10px; }
-  .schnell { display: flex; flex-direction: column; gap: var(--leo-a2); margin: var(--leo-a3) 0 var(--leo-a4); }
-  .schnell .chips { display: flex; flex-wrap: wrap; gap: var(--leo-a2); }
-  .schnell p { margin: 0; }
-  .zeile { flex-wrap: wrap; gap: 8px; }
-  .wrap { margin: 10px 0; }
-  .schalter { margin-top: 16px; }
-  .schalter input { width: 20px; height: 20px; accent-color: var(--leo-akzent); }
-  .fremd { border-top: 1px solid var(--leo-linie-fein); margin: 14px 0; padding-top: 4px; }
-  .fremd p { margin: 6px 0; }
-  .fremd .schalter { margin-top: 10px; }
-  .pw { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+  .kachel.auf { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); padding: 13px 39px 13px 15px; }
+  .pfeil { position: absolute; right: 14px; top: 14px; color: var(--leo-leise); }
+  .detail { grid-column: 1 / -1; border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-l); background: var(--leo-karte); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 100px; }
+  .detail h2 { margin: 0; font-size: var(--leo-text-l); }
+  .detail h3 { margin: 10px 0 0; font-size: var(--leo-text-m); font-weight: 650; }
+  .detail p { margin: 0; line-height: 1.5; }
+  .erweitert { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 12px 16px; min-height: 52px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); background: transparent; color: var(--leo-tinte); font: inherit; cursor: pointer; }
+  .erweitert.auf { border-style: solid; border-color: var(--leo-akzent); }
+  .zeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .warn { color: var(--leo-warnung); }
-  .klein.leise { margin: 14px 0 6px; }
-  @media (max-width: 720px) { .seite { padding: 16px; } }
+  .schnell { display: flex; flex-direction: column; gap: var(--leo-a2); }
+  .schnell .chips { display: flex; flex-wrap: wrap; gap: var(--leo-a2); }
+  .wege { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .weg { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; min-height: 64px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-tinte); font: inherit; cursor: pointer; }
+  .weg[aria-checked='true'] { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); padding: 9px 11px; }
+  /* Karten aus Bausteinen (Sicherung, Abgleich) im aufgeklappten Feld ohne eigenen Rahmen */
+  .innen { border-top: 1px solid var(--leo-linie-fein); padding-top: 6px; }
+  .innen :global(.karte) { border: 0; padding: 0; background: none; box-shadow: none; }
+  .innen :global(h2) { font-size: var(--leo-text-m); }
+  .status { list-style: none; margin: 0; padding: 0; }
+  .status li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .pwklapp summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--leo-akzent); }
+  .pw { display: flex; flex-direction: column; gap: 8px; max-width: 360px; margin: 6px 0; }
+  .schalter { gap: 10px; }
+  .schalter input { width: 20px; height: 20px; accent-color: var(--leo-akzent); }
+  .leitung { margin-top: 4px; }
+  @media (max-width: 720px) {
+    .seite { padding: 16px; }
+    .wege { grid-template-columns: 1fr; }
+    .detail { padding: 14px; }
+  }
 </style>

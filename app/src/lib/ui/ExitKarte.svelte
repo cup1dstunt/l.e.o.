@@ -120,7 +120,7 @@
       </form>
     {:else}<p class="klein leise">Höchstens {EXIT_MAX_FRAGEN} Fragen.</p>{/if}
     {#if !abgleich.verbunden}
-      <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Schüler öffnen das Ticket dort. <a href="/mehr">Mehr › Abgleich</a></p>
+      <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Schüler öffnen das Ticket dort. <a href="/mehr#daten">Mehr › Daten und Geräte</a></p>
     {/if}
     <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || (!fragen.length && !skala)} onclick={starten}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
   {:else}

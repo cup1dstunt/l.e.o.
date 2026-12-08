@@ -209,7 +209,7 @@
         </div>
       {/if}
       <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
-      {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr">Mehr › Abgleich</a></p>{/if}
+      {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr#daten">Mehr › Daten und Geräte</a></p>{/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
         <button class="link klein" onclick={() => (gewaehlt = null)}>Zurück</button>
@@ -267,7 +267,7 @@
         <p class="klein leise">{anonym ? 'Niemand sieht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe.' : `Die ${namen.length} Anwesenden tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
       {/if}
       {#if !abgleich.verbunden}
-        <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr">Mehr › Abgleich</a></p>
+        <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr#daten">Mehr › Daten und Geräte</a></p>
       {/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>

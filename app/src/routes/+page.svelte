@@ -441,7 +441,7 @@
       <section class="karte leer">
         <h2>Noch keine Klassen</h2>
         <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
-        <div class="zeile"><a class="knopf haupt" href="/mehr/webuntis">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
+        <div class="zeile"><a class="knopf haupt" href="/mehr/anmeldungen">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
       </section>
     {/if}
     </div>
