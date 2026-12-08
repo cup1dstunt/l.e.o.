@@ -133,16 +133,22 @@
       const f = feld(li + dl, si + ds);
       if (f) { ev.preventDefault(); f.focus(); }
     };
-    if (ev.key === 'Enter' || ev.key === 'ArrowDown') { if (setzen(eingabeSpalten[li], liste[si], ziel.value)) weiter(0, ev.shiftKey && ev.key === 'Enter' ? -1 : 1); }
-    else if (ev.key === 'ArrowUp') { setzen(eingabeSpalten[li], liste[si], ziel.value); weiter(0, -1); }
-    else if (ev.key === 'ArrowRight' && ziel.selectionStart === ziel.value.length) { setzen(eingabeSpalten[li], liste[si], ziel.value); weiter(1, 0); }
-    else if (ev.key === 'ArrowLeft' && ziel.selectionStart === 0) { setzen(eingabeSpalten[li], liste[si], ziel.value); weiter(-1, 0); }
+    if (ev.key === 'Enter' || ev.key === 'ArrowDown') { if (uebernehmen(eingabeSpalten[li], liste[si], ziel.value)) weiter(0, ev.shiftKey && ev.key === 'Enter' ? -1 : 1); }
+    else if (ev.key === 'ArrowUp') { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(0, -1); }
+    else if (ev.key === 'ArrowRight' && ziel.selectionStart === ziel.value.length) { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(1, 0); }
+    else if (ev.key === 'ArrowLeft' && ziel.selectionStart === 0) { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(-1, 0); }
     else if (ev.key === 'Escape') { ziel.value = anzeige(zelle(eingabeSpalten[li], liste[si])); ziel.blur(); }
+  }
+  /** Feldinhalt übernehmen. Unverändert = nichts tun: sonst würde „2“ eine aus 34/40 berechnete Zelle zur reinen Note machen und die Prozent verlieren (E204). */
+  function uebernehmen(l: Leistung, s: Schueler, wert: string): boolean {
+    if (wert === anzeige(zelle(l, s))) return true;
+    return setzen(l, s, umdeuten(l, wert));
   }
   function verlassen(ev: FocusEvent, l: Leistung, s: Schueler) {
     const f = ev.currentTarget as HTMLInputElement;
-    if (!setzen(l, s, f.value)) f.value = anzeige(zelle(l, s));
-    setTimeout(() => { if (!document.activeElement?.closest('.notenleiste, input[data-p]')) aktiv = null; }, 50);
+    if (!uebernehmen(l, s, f.value)) f.value = anzeige(zelle(l, s));
+    // Antippen am Tablet nimmt der Zelle den Fokus, ohne ihn an den Knopf zu geben: Berührung der Leiste hält sie offen (E204)
+    setTimeout(() => { if (Date.now() - leisteBeruehrt > 800 && !document.activeElement?.closest('.notenleiste, input[data-p]')) aktiv = null; }, 50);
   }
   // Notenleiste (Tablet/Handy und Maus): Wert setzen und eine Zeile weiter
   function leiste(wert: string) {
@@ -156,10 +162,66 @@
     const jetzt = feld(li, si);
     if (jetzt) jetzt.value = anzeige(zelle(l, s));
     const f = feld(li, si + 1) ?? jetzt;
-    f?.focus();
+    f?.focus({ preventScroll: true });
+    f?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // scroll-margin hält die Zelle über dem Tippfeld
+  }
+  // ---------- Tippfeld (E204): Punkte/Note antippen, erreichte Punktzahl oder Prozent über den Ziffernblock ----------
+  type Modus = 'stufe' | 'punkte' | 'prozent';
+  let modusJe = $state<Record<string, Modus>>({});
+  const modus = $derived<Modus>(aktiv ? (modusJe[aktiv.l.id] ?? (aktiv.l.maxPunkte ? 'punkte' : 'stufe')) : 'stufe');
+  let puffer = $state('');
+  let pufferFuer = '';
+  $effect(() => { const k = aktiv ? `${aktiv.l.id}|${aktiv.s.id}` : ''; if (k !== pufferFuer) { pufferFuer = k; puffer = ''; } });
+  /** Reine Zahl im Modus Erreicht/% so deuten, wie das Tippfeld es anzeigt (auch beim Eintippen in die Zelle). */
+  function umdeuten(l: Leistung, roh: string): string {
+    const t = roh.trim().replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(t)) return roh;
+    const m = modusJe[l.id] ?? (l.maxPunkte ? 'punkte' : 'stufe');
+    if (m === 'punkte' && l.maxPunkte) return `${t}/${l.maxPunkte}`;
+    if (m === 'prozent') return `${t} %`;
+    return roh;
+  }
+  /** Vorschau für den Puffer: Prozent und Note bzw. Notenpunkte nach Schlüssel, oder ein Hinweis. */
+  const vorschau = $derived.by(() => {
+    if (!aktiv || modus === 'stufe' || puffer === '') return null;
+    const n = Number(puffer.replace(',', '.'));
+    if (!Number.isFinite(n)) return null;
+    const max = aktiv.l.maxPunkte;
+    if (modus === 'punkte' && !max) return { fehler: 'Erst die Höchstpunktzahl eintragen' };
+    const p = modus === 'punkte' ? prozentAusPunkten(n, max!) : Math.floor(n + 1e-9);
+    if (p === null || p > 100) return { fehler: modus === 'punkte' ? `Höchstens ${max} Punkte` : 'Höchstens 100 %' };
+    return { p, wert: fos ? prozentZuNp(p / 100) : prozentZuOszNote(p) };
+  });
+  function tippe(z: string) {
+    if (z === '⌫') puffer = puffer.slice(0, -1);
+    else if (z === ',') { if (!puffer.includes(',') && modus === 'punkte') puffer = (puffer || '0') + ','; }
+    else if (puffer.replace(',', '').length < 5) puffer = puffer === '0' ? z : puffer + z;
+  }
+  function weiterMitPuffer() {
+    if (!aktiv) return;
+    if (puffer === '') { leiste(anzeigeRoh(zelle(aktiv.l, aktiv.s))); return; }
+    if (!vorschau || 'fehler' in vorschau) { if (vorschau && 'fehler' in vorschau) zeige(vorschau.fehler ?? ""); return; }
+    const t = puffer.replace(',', '.');
+    leiste(modus === 'punkte' ? `${t}/${aktiv.l.maxPunkte}` : `${t} %`);
+  }
+  // Leerer Puffer + Weiter: Zelle bleibt, wie sie ist (auch Prozentwerte, die die Anzeige nur als Note zeigt)
+  const anzeigeRoh = (z?: Zelle) => (z?.prozent !== undefined && !z.status ? `${z.prozent} %` : anzeige(z));
+  function maxSetzen(l: Leistung, roh: string) {
+    const n = Number(roh.trim().replace(',', '.'));
+    if (roh.trim() === '') delete l.maxPunkte; else if (Number.isFinite(n) && n > 0) l.maxPunkte = n; else return;
+    speichern();
   }
   let sternText = $state('');
   let sternOffen = $state(false);
+  let mehrOffen = $state(false);
+  let leisteBeruehrt = 0;
+  // Tippen außerhalb von Leiste und Zellen schließt die Leiste (am Tablet hat die Zelle dann oft keinen Fokus mehr)
+  $effect(() => {
+    if (!aktiv) return;
+    const weg = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest('.notenleiste, input[data-p]')) aktiv = null; };
+    document.addEventListener('pointerdown', weg);
+    return () => document.removeEventListener('pointerdown', weg);
+  });
   function stern() {
     if (!aktiv) return;
     const z = (kurs.zellen[zellSchluessel(aktiv.l.id, aktiv.s.id)] ??= {});
@@ -440,20 +502,52 @@
   {#if aktiv}
     {@const z = zelle(aktiv.l, aktiv.s)}
     {@const fall = aktiv.l.gruppe === 'klausuren' ? fallVon(aktiv.l, aktiv.s) : undefined}
-    <div class="notenleiste schweben" role="toolbar" aria-label="Notenleiste" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
+    <div class="notenleiste schweben" role="toolbar" aria-label="Notenleiste" tabindex="-1" onpointerdown={() => (leisteBeruehrt = Date.now())} onmousedown={(e) => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); }}>
       <div class="kopfzeile klein"><b>{name(aktiv.s)}</b> · {aktiv.l.name}
         {#if fall && istAn(d.einstellungen, 'nachschreiben')}· <a href="/nachschreiben?{fall.termin ? `kurs=${kurs.id}` : `fall=${encodeURIComponent(fall.key)}`}">{fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}, Raum ${fall.termin.raum}` : `${fall.quelle === 'fehlzeit' ? `fehlte (${fall.status === 'offen' ? 'offen' : 'E'})` : fall.status === 'offen' ? 'offen' : 'E'}: Nachschreibetermin festlegen ›`}</a>{/if}
+        <button class="x zu" aria-label="Notenleiste schließen" onclick={() => (aktiv = null)}>✕</button>
       </div>
-      <div class="tasten">
-        {#each skala.werte as w}
-          <button class="taste" class:rot={!bestanden(kurs.profil, w)} class:an={z?.wert === w} onclick={() => leiste(String(w))}>{w}</button>
-        {/each}
+      <div class="tippfeld">
+        <div class="tf-links">
+          <div class="seg" role="group" aria-label="Eingabeart">
+            <button aria-pressed={modus === 'stufe'} onclick={() => (modusJe[aktiv!.l.id] = 'stufe')}>{fos ? 'Punkte' : 'Note'}</button>
+            <button aria-pressed={modus === 'punkte'} onclick={() => (modusJe[aktiv!.l.id] = 'punkte')}>Erreicht</button>
+            <button aria-pressed={modus === 'prozent'} onclick={() => (modusJe[aktiv!.l.id] = 'prozent')}>%</button>
+          </div>
+          {#if modus === 'punkte'}
+            <label class="maxfeld klein">von
+              <input inputmode="decimal" value={aktiv.l.maxPunkte !== undefined ? String(aktiv.l.maxPunkte).replace('.', ',') : ''} placeholder="?"
+                onchange={(e) => maxSetzen(aktiv!.l, (e.currentTarget as HTMLInputElement).value)} aria-label="Höchstpunktzahl dieser Leistung" />
+              Punkten (gilt für die ganze Spalte)</label>
+          {/if}
+          {#if modus !== 'stufe'}
+            <div class="tf-anzeige" aria-live="polite"><b>{puffer || '–'}</b><span>{modus === 'punkte' ? ` / ${aktiv.l.maxPunkte !== undefined ? String(aktiv.l.maxPunkte).replace('.', ',') : '?'}` : ' %'}</span></div>
+            <div class="klein">{#if vorschau && 'fehler' in vorschau}<span class="warn">{vorschau.fehler}</span>{:else if vorschau}= {vorschau.p} % → <b>{fos ? `${vorschau.wert} Punkte` : `Note ${vorschau.wert}`}</b>{:else if grob}Zahl tippen, dann Weiter{:else}Zahl in die Zelle tippen, Enter{/if}</div>
+          {/if}
+        </div>
+        <div class="tf-mitte">
+          {#if modus === 'stufe'}
+            <div class="tasten" class:raster={grob} class:vier={fos}>
+              {#each skala.werte as w}
+                <button class="taste" class:rot={!bestanden(kurs.profil, w)} class:an={z?.wert === w} onclick={() => leiste(String(w))}>{w}</button>
+              {/each}
+            </div>
+          {:else if grob}
+            <div class="block">
+              {#each ['7', '8', '9', '4', '5', '6', '1', '2', '3', modus === 'punkte' ? ',' : '', '0', '⌫'] as t}
+                {#if t}<button class="taste" class:rahmen={t === '⌫'} aria-label={t === '⌫' ? 'Zeichen löschen' : t} onclick={() => tippe(t)}>{t}</button>{:else}<span></span>{/if}
+              {/each}
+            </div>
+          {/if}
+        </div>
+        {#if modus !== 'stufe' && grob}<button class="taste weiter" onclick={weiterMitPuffer}>Weiter ↓</button>{/if}
       </div>
       <div class="tasten sonder">
         <button class="taste rahmen" onclick={() => leiste('E')}>E</button>
         <button class="taste rahmen" onclick={() => leiste('?')}>offen</button>
         <button class="taste rahmen rot" onclick={() => leiste('UE')}>UE</button>
         <button class="taste rahmen" onclick={() => leiste('')}>leeren</button>
+        {#if grob && !mehrOffen}<button class="taste rahmen" class:an={!!z?.stern || z?.gewicht !== undefined} onclick={() => (mehrOffen = true)}>Mehr …</button>{:else}
         <button class="taste rahmen" class:an={!!z?.stern} onclick={() => (sternOffen = !sternOffen)}>★ Vorbehalt</button>
         <button class="taste rahmen" class:an={z?.gewicht === 0.5} onclick={() => einzelgewicht(z?.gewicht === 0.5 ? null : 0.5)}>×½</button>
         <button class="taste rahmen" class:an={z?.gewicht === 0} onclick={() => einzelgewicht(z?.gewicht === 0 ? null : 0)}>zählt nicht</button>
@@ -461,6 +555,7 @@
           <input inputmode="decimal" placeholder={String(aktiv.l.gewicht).replace('.', ',')} value={z?.gewicht !== undefined ? String(z.gewicht).replace('.', ',') : ''}
             onchange={(e) => { const t = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.'); const n = Number(t); einzelgewicht(t === '' ? null : Number.isFinite(n) && n >= 0 ? n : null); }} aria-label="Einzelgewicht frei" />
         </label>
+        {/if}
       </div>
       {#if sternOffen}
         <div class="zeile sternzeile">
@@ -546,6 +641,7 @@
             <label class="feld"><span>Name</span><input bind:value={l.name} oninput={speichern} /></label>
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Datum</span><input type="date" bind:value={l.datum} oninput={speichern} /></label>{/if}
             <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" bind:value={l.gewicht} oninput={speichern} /></label>
+            {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Höchstpunktzahl (für „Erreicht“, leer = keine)</span><input inputmode="decimal" value={l.maxPunkte !== undefined ? String(l.maxPunkte).replace('.', ',') : ''} onchange={(e) => maxSetzen(l, (e.currentTarget as HTMLInputElement).value)} /></label>{/if}
           </div>
           {#if l.gruppe === 'klausuren' && istAn(d.einstellungen, 'klausur')}
             {@const ke = klausurErgebnis(kurs, l, liste.map((s) => s.id))}
@@ -687,7 +783,8 @@
   tr.aktivzeile .name { background: var(--leo-auswahl); }
   tfoot td, tfoot th { font-size: 12px; padding: 8px 4px; background: var(--leo-flaeche-leise); }
   .notenleiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--unten, 0px)); z-index: 30; padding: 10px 12px; width: min(980px, calc(100vw - 24px)); }
-  .kopfzeile { margin: 0 4px 8px; }
+  .kopfzeile { margin: 0 4px 8px; padding-right: 40px; position: relative; }
+  .zu { position: absolute; right: -6px; top: -8px; }
   .tasten { display: flex; flex-wrap: wrap; gap: 6px; }
   .tasten.sonder { margin-top: 6px; }
   .taste { min-width: 46px; height: 46px; border-radius: var(--leo-r-m); border: 0; background: var(--leo-taste); font-weight: 700; font-size: 16px; padding: 0 10px; font-variant-numeric: tabular-nums; }
@@ -695,6 +792,28 @@
   .taste.rahmen { background: var(--leo-karte); border: 1px solid var(--leo-linie); font-size: 14px; font-weight: 600; }
   .taste.an { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .taste.vorschlag { outline: 2px solid var(--leo-akzent); }
+  .tippfeld { display: flex; gap: 14px; align-items: flex-start; }
+  .tf-links { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
+  .seg { display: inline-flex; align-self: flex-start; background: var(--leo-taste); border-radius: var(--leo-r-pill); padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; border-radius: var(--leo-r-pill); padding: 0 14px; min-height: 38px; font-weight: 600; font-size: 14px; color: var(--leo-leise); }
+  .seg button[aria-pressed='true'] { background: var(--leo-karte); color: var(--leo-tinte); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .maxfeld { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .maxfeld input { width: 60px; height: 36px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-s); text-align: center; font-weight: 700; background: var(--leo-karte); }
+  .tf-anzeige { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .tf-anzeige span { color: var(--leo-leise); font-weight: 600; }
+  .tf-mitte { flex: 1; min-width: 0; }
+  .tasten.raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tasten.raster.vier { grid-template-columns: repeat(4, 1fr); }
+  .tasten.raster .taste { height: 50px; font-size: 20px; }
+  .block { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .block .taste { height: 50px; font-size: 20px; }
+  .taste.weiter { background: var(--leo-akzent); color: var(--leo-auf-akzent); align-self: stretch; min-width: 120px; font-size: 17px; }
+  @media (pointer: coarse) { .zelle input { scroll-margin-bottom: 360px; scroll-margin-top: 80px; } }
+  @media (max-width: 720px) {
+    .tippfeld { flex-direction: column; align-items: stretch; gap: 10px; }
+    .tf-links { min-width: 0; }
+    .taste.weiter { height: 50px; }
+  }
   .sternzeile { margin-top: 8px; }
   .gewfeld { display: inline-flex; align-items: center; gap: 6px; }
   .gewfeld input { width: 56px; height: 32px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-s); text-align: center; background: var(--leo-karte); }

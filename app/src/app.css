@@ -121,3 +121,6 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 /* Lange Hinweise unter Namen umbrechen statt die Spalte aufzublähen */
 .tabrahmen .umbruch { white-space: normal; max-width: 15rem; }
 @media print { .tabrahmen { overflow: visible; width: auto; } .tabrahmen .fest, .tabrahmen .fest-r, .fest1 > table tr > :first-child { position: static !important; box-shadow: none !important; } }
+
+/* Tippfeld im Notenbuch (E204): solange die Notenleiste offen ist, verdeckt der Notiz-Knopf sie nicht */
+body:has(.notenleiste) .schnellknopf { display: none; }
