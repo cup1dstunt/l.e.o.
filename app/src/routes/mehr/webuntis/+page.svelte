@@ -11,7 +11,7 @@
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
   import { app, zeige, speichern, geheimHolen, geheimSetzen, leerStarten, abgleich as abgleichStatus } from '$lib/speicher.svelte';
-  import { MERK, untisAuto } from '$lib/untisauto.svelte';
+  import { MERK, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
   import { ABSTAND_MIN } from '$lib/untisauto';
   import { BEISPIEL_KURSE } from '$lib/beispiel';
 
@@ -70,7 +70,7 @@
     try {
       localStorage.setItem(MERK, JSON.stringify({ schule, benutzer, art }));
     } catch { /* egal */ }
-    geheimSetzen('untis', merken ? geheim : null).then(() => (schluesselGemerkt = merken)).catch(() => {});
+    geheimSetzen('untis', merken ? geheim : null).then(() => { schluesselGemerkt = merken; untisAuto.schluesselHier = merken; }).catch(() => {});
     return true;
   }
 
@@ -85,10 +85,12 @@
         schritt = 'Übernehmen';
         ergebnis = uebernehmen(d, paket, { beispielEntfernen: beispielDa && beispielEntfernen, benutzer, schule });
         speichern();
+        untisFehlerWeg();
         if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte „Nur Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
       } finally { await sz.abmelden(); }
     } catch (err) {
       fehler = fehlerMeldung(err);
+      untisFehlerMerken(err, art);
     } finally {
       abgleich = false; schritt = '';
     }
@@ -247,7 +249,7 @@
         </div>
       {/if}
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.untisAuto !== false} onchange={autoUmschalten} disabled={!schluesselGemerkt} /> Automatisch abgleichen: beim Entsperren und alle {ABSTAND_MIN} Minuten, solange L.E.O. offen ist</label>
-      <p class="klein leise">{#if !schluesselGemerkt}Dafür muss der Schlüssel bzw. das Passwort auf diesem Gerät gemerkt sein.{:else if d.einstellungen.untisAuto === false}Aus. Abgeglichen wird nur mit „Jetzt abgleichen“.{:else if untisAuto.laeuft}Gleicht gerade ab …{:else if untisAuto.fehler}Letzter automatischer Versuch {uhr(untisAuto.versucht)}: {untisAuto.fehler}. L.E.O. versucht es später wieder.{:else}Neue Schüler und Fehlzeiten meldet eine kurze Hinweisleiste. Beispieldaten bleiben dabei unangetastet.{/if}</p>
+      <p class="klein leise">{#if !schluesselGemerkt}Dafür muss der Schlüssel bzw. das Passwort auf diesem Gerät gemerkt sein.{:else if d.einstellungen.untisAuto === false}Aus. Abgeglichen wird nur mit „Jetzt abgleichen“.{:else if untisAuto.laeuft}Gleicht gerade ab …{:else if untisAuto.art === 'schluessel' || untisAuto.art === 'uhr'}<span class="warn">Angehalten: {untisAuto.art === 'uhr' ? 'Die Uhr dieses Geräts geht falsch, damit passt der Code aus dem Schlüssel nicht.' : 'WebUntis lehnt den gemerkten Schlüssel ab. Oben den aktuellen eintragen und „Jetzt abgleichen“.'}</span>{:else if untisAuto.fehler}Letzter automatischer Versuch {untisAuto.versucht ? uhr(untisAuto.versucht) : ''}: {untisAuto.fehler}. L.E.O. versucht es später wieder.{:else}Neue Schüler und Fehlzeiten meldet eine kurze Hinweisleiste. Beispieldaten bleiben dabei unangetastet.{/if}</p>
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.klassenbuchErinnerung !== false} onchange={(e) => { d.einstellungen.klassenbuchErinnerung = e.currentTarget.checked; speichern(); }} /> Klassenbuch-Erinnerung auf Heute: nach jeder Stunde, bis du sie abhakst oder WebUntis alle Abwesenden aus L.E.O. kennt</label>
       <p class="klein leise">Übernommen werden nur deine eigenen Stunden. Alles andere aus WebUntis wird sofort verworfen. Noten, mündliche Leistungen, Notizen und Sitzpläne bleiben bei jedem Abgleich erhalten. Wer laut WebUntis nicht (mehr) in eine Klasse gehört und dort nichts Eigenes hat, wird einmal am Tag beim vollen Abgleich aus der Liste genommen. Mit Noten oder Smileys bleibt er stehen.</p>
       <h3>Neu anfangen</h3>

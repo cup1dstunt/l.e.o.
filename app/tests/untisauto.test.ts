@@ -1,6 +1,6 @@
 // Prüft, wann der automatische WebUntis-Abgleich läuft und was die Hinweisleiste meldet (WU2).
 // Aufruf: npm test
-import { faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis } from '../src/lib/untisauto.ts';
+import { faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS } from '../src/lib/untisauto.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -53,6 +53,45 @@ gleich('Meldung mit Wechsel', meldung({ ...v, status: alt }, { ...e, offen: 0 },
   gleich('gestern', standHinweis(new Date(2026, 10, 30, 18, 5).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: gestern, 18:05 Uhr. Änderungen seitdem fehlen.');
   gleich('ältere Tage', standHinweis(new Date(2026, 10, 27, 7, 0).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: Fr 27.11., 07:00 Uhr. Änderungen seitdem fehlen.');
   gleich('heute früh', standHinweis(new Date(2026, 11, 1, 6, 0).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: heute, 06:00 Uhr. Änderungen seitdem fehlen.');
+}
+
+// E206: Fehlerarten und deutliche Warnung auf Heute
+{
+  gleich('-8504 mit Schlüssel = Schlüssel', fehlerArt(-8504, 'schluessel'), 'schluessel');
+  gleich('-8504 mit falscher Uhr = Uhr', fehlerArt(-8504, 'schluessel', 5 * 60_000), 'uhr');
+  gleich('-8504 kleine Abweichung = Schlüssel', fehlerArt(-8504, 'schluessel', UHR_TOLERANZ_MS - 1), 'schluessel');
+  gleich('-8504 Passwort, Uhr egal', fehlerArt(-8504, 'passwort', 5 * 60_000), 'schluessel');
+  gleich('Schlüssel kaputt eingegeben', fehlerArt('schluesselformat', 'schluessel'), 'schluessel');
+  gleich('Netz', fehlerArt('netz', 'schluessel'), 'netz');
+  gleich('Durchreicher', fehlerArt('durchreicher', 'schluessel'), 'netz');
+  gleich('Rechte', fehlerArt(-8509, 'schluessel'), 'rechte');
+  gleich('anderer Fehler', fehlerArt(-8998, 'schluessel'), 'sonst');
+  gleich('anhalten bei Schlüssel', anhalten('schluessel'), true);
+  gleich('nicht anhalten bei Netz', anhalten('netz'), false);
+  gleich('angehalten: nicht fällig', faellig({ ...basis, angehalten: true }, jetzt), false);
+
+  const j = new Date(2026, 11, 8, 10, 0);
+  const frisch = new Date(2026, 11, 8, 9, 40).toISOString();
+  const alt = new Date(2026, 11, 7, 15, 5).toISOString();
+  const lage = { auto: true, abgerufen: frisch, schluesselHier: true, anmeldung: 'schluessel' as const };
+  gleich('alles gut: nichts', untisWarnung(lage, j), null);
+  gleich('nie abgeglichen: nichts', untisWarnung({ ...lage, abgerufen: undefined, art: 'schluessel' }, j), null);
+  const s = untisWarnung({ ...lage, art: 'schluessel' }, j)!;
+  gleich('Schlüssel: stark', [s.stufe, s.knopf, s.erneut, s.titel], ['stark', 'schluessel', true, 'WebUntis nimmt deinen Schlüssel nicht mehr an']);
+  gleich('Schlüssel: Stand genannt', s.text.includes('Stand vom 8.12., 09:40 Uhr'), true);
+  gleich('Passwort: eigener Titel', untisWarnung({ ...lage, art: 'schluessel', anmeldung: 'passwort' }, j)!.titel, 'WebUntis nimmt dein Passwort nicht mehr an');
+  const u = untisWarnung({ ...lage, art: 'uhr', uhrAbweichung: 7 * 60_000 }, j)!;
+  gleich('Uhr: vor', [u.knopf, u.text.startsWith('Sie geht 7 Minuten vor.')], ['erneut', true]);
+  gleich('Uhr: nach', untisWarnung({ ...lage, art: 'uhr', uhrAbweichung: -2 * 3600_000 }, j)!.text.startsWith('Sie geht 2 Stunden nach.'), true);
+  gleich('Netz kurz: nichts', untisWarnung({ ...lage, art: 'netz', seit: j.getTime() - 5 * 60_000 }, j), null);
+  gleich('Netz lange, Stand frisch: leise', untisWarnung({ ...lage, art: 'netz', seit: j.getTime() - 40 * 60_000 }, j)!.stufe, 'leise');
+  gleich('Netz lange, Stand alt: stark', untisWarnung({ ...lage, abgerufen: alt, art: 'netz', seit: j.getTime() - 40 * 60_000 }, j)!.stufe, 'stark');
+  gleich('Rechte: stark', untisWarnung({ ...lage, art: 'rechte', fehler: 'Dein Konto hat dafür keine Berechtigung.' }, j)!.stufe, 'stark');
+  gleich('kein Schlüssel, Stand frisch: nichts', untisWarnung({ ...lage, schluesselHier: false }, j), null);
+  const k = untisWarnung({ ...lage, abgerufen: alt, schluesselHier: false }, j)!;
+  gleich('kein Schlüssel, Stand alt: stark', [k.stufe, k.knopf, k.titel], ['stark', 'schluessel', 'Auf diesem Gerät kein WebUntis-Abgleich']);
+  gleich('Stand alt, Schlüssel unbekannt: leise', untisWarnung({ ...lage, abgerufen: alt, schluesselHier: undefined }, j)!.stufe, 'leise');
+  gleich('Auto aus: leise mit Hinweis', untisWarnung({ ...lage, abgerufen: alt, auto: false }, j)!.text.endsWith('Der automatische Abgleich ist aus.'), true);
 }
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);

@@ -1,38 +1,91 @@
 // Automatischer WebUntis-Abgleich im Browser (WU2). Liest nur, wie „Jetzt abgleichen“; Beispieldaten bleiben unangetastet.
-// Kein Dialog: Änderungen kommen als Hinweisleiste, Fehler nur als Zeile unter Mehr › WebUntis.
-import { anmelden, fehlerMeldung, type Zugang } from './untis';
+// Kein Dialog: Änderungen kommen als Hinweisleiste. Fehler zeigt Heute deutlich (E206), ein abgelehnter Schlüssel
+// hält den automatischen Abgleich an, bis die Lehrkraft ihn neu einträgt oder „Erneut versuchen“ tippt.
+import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './untis';
+import { uhr } from './abgleich';
 import { holen, uebernehmen, bekanntAus, KURZ_TAGE } from './untisimport';
 import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
-import { faellig, meldung, abgleichArt, tageZurueck, statusVorher } from './untisauto';
+import { faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
+const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
 
-export const untisAuto = $state({ laeuft: false, fehler: '', versucht: '' as string, letzterFehler: 0 });
+interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number }
+function haltLesen(): Halt | null {
+  try { return JSON.parse(localStorage.getItem(HALT) ?? 'null'); } catch { return null; }
+}
+const halt0 = typeof localStorage === 'undefined' ? null : haltLesen();
+
+export const untisAuto = $state({
+  laeuft: false, fehler: halt0?.fehler ?? '', versucht: '' as string, letzterFehler: 0,
+  art: (halt0?.art ?? '') as FehlerArt | '', // Art des letzten Fehlers (leer = kein Fehler)
+  seit: halt0?.seit ?? 0, // erster Fehler dieser Serie (ms)
+  uhrAbweichung: halt0?.uhr as number | undefined,
+  schluesselHier: undefined as boolean | undefined // Schlüssel auf diesem Gerät gemerkt? (undefined = noch nicht geprüft)
+});
+
+/** Nach erfolgreicher Anmeldung (automatisch oder von Hand): Fehler und Halt vergessen. */
+export function untisFehlerWeg() {
+  untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.uhrAbweichung = undefined;
+  try { localStorage.removeItem(HALT); } catch { /* egal */ }
+}
+
+/** Fehler einer Anmeldung bzw. eines Abgleichs festhalten (auch von Hand unter Mehr › WebUntis). */
+export function untisFehlerMerken(err: unknown, anmeldung: Zugang['art']) {
+  const abw = untisUhr.abweichung ?? (uhr.abweichung || undefined);
+  const art = fehlerArt(fehlerCode(err), anmeldung, abw);
+  untisAuto.fehler = fehlerMeldung(err);
+  if (!untisAuto.art) untisAuto.seit = Date.now();
+  untisAuto.art = art;
+  untisAuto.uhrAbweichung = abw;
+  untisAuto.letzterFehler = Date.now();
+  try {
+    if (anhalten(art)) localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw } satisfies Halt));
+    else localStorage.removeItem(HALT);
+  } catch { /* egal */ }
+}
+
+/** Ist auf diesem Gerät ein Schlüssel gemerkt? Neu nachsehen, z. B. nach dem Eintragen. */
+export async function untisSchluesselPruefen(): Promise<boolean> {
+  const hier = !!(await geheimHolen('untis').catch(() => null));
+  untisAuto.schluesselHier = hier;
+  return hier;
+}
+
+/** „Erneut versuchen“ auf Heute: Halt aufheben und gleich abgleichen, ohne die 30 Minuten abzuwarten. */
+export async function untisErneut() {
+  try { localStorage.removeItem(HALT); } catch { /* egal */ }
+  untisAuto.letzterFehler = 0;
+  await untisAutoVersuchen(true);
+}
 
 function gemerkt(): Partial<Zugang> {
   try { return JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { return {}; }
 }
 
-export async function untisAutoVersuchen(): Promise<void> {
+export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
   const d = app.d;
   if (!d) return;
+  if (untisAuto.schluesselHier === undefined) await untisSchluesselPruefen();
   const z = gemerkt();
   if (!z.schule || !z.benutzer) return;
   const lage = {
-    an: d.einstellungen.untisAuto !== false,
+    an: erzwingen || d.einstellungen.untisAuto !== false,
     zugangGemerkt: true,
     erstUebernahme: !!d.einstellungen.untis,
     online: typeof navigator === 'undefined' || navigator.onLine !== false,
     laeuft: untisAuto.laeuft,
-    abgerufen: d.einstellungen.untis?.abgerufen,
-    letzterFehler: untisAuto.letzterFehler
+    abgerufen: erzwingen ? undefined : d.einstellungen.untis?.abgerufen,
+    letzterFehler: untisAuto.letzterFehler,
+    angehalten: anhalten(untisAuto.art) && !!haltLesen()
   };
   if (!faellig(lage)) return;
   untisAuto.laeuft = true;
   try {
     const geheim = await geheimHolen('untis');
-    if (!geheim) return; // Schlüssel nicht gemerkt: nur von Hand
+    untisAuto.schluesselHier = !!geheim;
+    if (!geheim) return; // Schlüssel nicht gemerkt: nur von Hand (Heute warnt, wenn der Stand alt wird)
     const sz = await anmelden({ schule: z.schule, benutzer: z.benutzer, art: z.art ?? 'schluessel', geheim });
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
@@ -45,14 +98,12 @@ export async function untisAutoVersuchen(): Promise<void> {
         verspaetungen: ziel.verspaetungen.filter((v) => v.quelle === 'untis').length, status: statusVorher(ziel.fehlzeiten) };
       const e = uebernehmen(ziel, paket, { beispielEntfernen: false, benutzer: z.benutzer, schule: z.schule });
       speichern();
-      untisAuto.fehler = '';
-      untisAuto.letzterFehler = 0;
+      untisFehlerWeg();
       const text = meldung(vorher, e, ziel.fehlzeiten);
       if (text) zeige(text);
     } finally { await sz.abmelden(); }
   } catch (err) {
-    untisAuto.fehler = fehlerMeldung(err);
-    untisAuto.letzterFehler = Date.now();
+    untisFehlerMerken(err, z.art ?? 'schluessel');
   } finally {
     untisAuto.versucht = new Date().toISOString();
     untisAuto.laeuft = false;
@@ -68,15 +119,16 @@ export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, bei
   if (!d) throw new Error('Nicht entsperrt.');
   try { localStorage.setItem(MERK, JSON.stringify({ schule: z.schule, benutzer: z.benutzer, art: z.art })); } catch { /* egal */ }
   await geheimSetzen('untis', merken ? z.geheim : null);
+  untisAuto.schluesselHier = merken;
   schritt('Anmeldung');
-  const sz = await anmelden(z);
+  let sz;
+  try { sz = await anmelden(z); } catch (err) { untisFehlerMerken(err, z.art); throw err; }
   try {
     const paket = await holen(sz, schritt, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
     schritt('Übernehmen');
     const e = uebernehmen(d, paket, { beispielEntfernen, benutzer: z.benutzer, schule: z.schule });
     speichern();
-    untisAuto.fehler = '';
-    untisAuto.letzterFehler = 0;
+    untisFehlerWeg();
     return e;
   } finally { await sz.abmelden(); }
 }

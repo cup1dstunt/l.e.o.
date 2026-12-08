@@ -15,11 +15,12 @@ export interface AutoLage {
   laeuft: boolean;
   abgerufen?: string; // ISO-Zeitpunkt des letzten erfolgreichen Abgleichs
   letzterFehler?: number; // ms-Zeitstempel des letzten fehlgeschlagenen Versuchs
+  angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E206)
 }
 
 /** Ist ein automatischer Abgleich jetzt dran? */
 export function faellig(l: AutoLage, jetzt = Date.now()): boolean {
-  if (!l.an || !l.zugangGemerkt || !l.erstUebernahme || !l.online || l.laeuft) return false;
+  if (!l.an || !l.zugangGemerkt || !l.erstUebernahme || !l.online || l.laeuft || l.angehalten) return false;
   if (l.letzterFehler && jetzt - l.letzterFehler < PAUSE_NACH_FEHLER_MIN * 60_000) return false;
   const zuletzt = l.abgerufen ? Date.parse(l.abgerufen) : NaN;
   if (Number.isNaN(zuletzt)) return true;
@@ -104,4 +105,102 @@ export function standHinweis(abgerufen: string | undefined, jetzt = new Date(), 
     : t.toDateString() === gestern.toDateString() ? 'gestern'
     : `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][t.getDay()]} ${t.getDate()}.${t.getMonth() + 1}.`;
   return `Stundenplan-Stand aus WebUntis: ${tag}, ${zeit} Uhr. Änderungen seitdem fehlen.`;
+}
+
+// ---------- Deutliche Warnung bei Abgleichfehlern (E206, 8.12.2026) ----------
+// Bisher stand ein Fehler nur klein unter Mehr › WebUntis, und L.E.O. versuchte es alle 10 Minuten wieder,
+// auch mit einem Schlüssel, den WebUntis gar nicht mehr annimmt. Jetzt: Fehlerart erkennen, auf Heute deutlich warnen,
+// bei abgelehntem Schlüssel nicht weiter anmelden (wiederholte Fehlanmeldungen können das Konto sperren).
+
+export type FehlerArt = 'schluessel' | 'uhr' | 'netz' | 'rechte' | 'sonst';
+/** Ab dieser Abweichung der Geräteuhr passt der 30-Sekunden-Code aus dem App-Schlüssel nicht mehr sicher. */
+export const UHR_TOLERANZ_MS = 60_000;
+/** Netzfehler erst warnen, wenn sie so lange anhalten (kurze Funklöcher sind normal). */
+export const NETZ_WARNEN_NACH_MIN = 30;
+
+/** Fehlercode aus WebUntis bzw. dem Durchreicher einer Fehlerart zuordnen. */
+export function fehlerArt(code: number | string | undefined, anmeldung: 'schluessel' | 'passwort', uhrAbweichung?: number): FehlerArt {
+  const c = Number(code);
+  const uhrFalsch = uhrAbweichung !== undefined && Math.abs(uhrAbweichung) > UHR_TOLERANZ_MS;
+  if (c === -8504) return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'schluessel';
+  if (code === 'schluesselformat') return 'schluessel';
+  if (code === 'netz' || code === 'durchreicher' || code === 'html' || (Number.isFinite(c) && c >= 500)) return 'netz';
+  if (c === -8509 || c === -8510 || c === 403 || c === 401) return 'rechte';
+  return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'sonst';
+}
+
+/** Nach diesen Fehlern meldet sich L.E.O. nicht von selbst wieder an, bis die Lehrkraft handelt. */
+export const anhalten = (a: FehlerArt | '' | undefined): boolean => a === 'schluessel' || a === 'uhr';
+
+export interface WarnLage {
+  art?: FehlerArt | '';
+  fehler?: string; // Klartext des letzten Fehlers
+  seit?: number; // ms: erster Fehler dieser Serie
+  anmeldung?: 'schluessel' | 'passwort';
+  uhrAbweichung?: number; // ms, positiv = Gerät geht vor
+  schluesselHier?: boolean; // Schlüssel auf diesem Gerät gemerkt (undefined = noch nicht bekannt)
+  auto: boolean; // automatischer Abgleich eingeschaltet
+  abgerufen?: string; // letzter erfolgreicher Abgleich (auch von einem anderen Gerät)
+}
+
+export interface Warnung {
+  stufe: 'stark' | 'leise';
+  titel: string;
+  text: string;
+  knopf?: 'schluessel' | 'erneut'; // Hauptknopf
+  erneut?: boolean; // zusätzlich „Erneut versuchen“
+}
+
+function minutenText(ms: number): string {
+  const m = Math.round(Math.abs(ms) / 60_000);
+  if (m >= 90) { const h = Math.round(m / 60); return h === 1 ? 'eine Stunde' : `${h} Stunden`; }
+  return m <= 1 ? 'eine Minute' : `${m} Minuten`;
+}
+
+/** Was steht oben auf Heute? Nichts, wenn alles läuft. */
+export function untisWarnung(l: WarnLage, jetzt = new Date()): Warnung | null {
+  if (!l.abgerufen) return null; // noch nie abgeglichen: dafür gibt es „Erste Schritte“
+  const stand = standHinweis(l.abgerufen, jetzt);
+  const t = new Date(l.abgerufen);
+  const standKurz = `Stundenplan und Fehlzeiten sind auf dem Stand vom ${t.getDate()}.${t.getMonth() + 1}., ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} Uhr.`;
+  const passwort = l.anmeldung === 'passwort';
+  if (l.art === 'schluessel') return {
+    stufe: 'stark',
+    titel: passwort ? 'WebUntis nimmt dein Passwort nicht mehr an' : 'WebUntis nimmt deinen Schlüssel nicht mehr an',
+    text: (passwort
+      ? 'Hast du dein WebUntis-Passwort geändert? Dann trag das neue ein.'
+      : 'Das passiert, wenn der App-Schlüssel in WebUntis neu erzeugt oder vom Admin zurückgesetzt wurde. Trag den aktuellen Schlüssel neu ein (WebUntis › Profil › Freigaben › Zugriff über Untis Mobile › Anzeigen).')
+      + ` ${standKurz} L.E.O. versucht es bis dahin nicht weiter, damit dein Konto nicht gesperrt wird.`,
+    knopf: 'schluessel', erneut: true
+  };
+  if (l.art === 'uhr') {
+    const a = l.uhrAbweichung ?? 0;
+    return {
+      stufe: 'stark',
+      titel: 'Die Uhr dieses Geräts geht falsch',
+      text: `Sie geht ${minutenText(a)} ${a > 0 ? 'vor' : 'nach'}. Mit falscher Uhrzeit erzeugt der App-Schlüssel falsche Codes, und WebUntis lehnt die Anmeldung ab. Stell Datum und Uhrzeit auf „automatisch“ und tippe dann auf „Erneut versuchen“. ${standKurz}`,
+      knopf: 'erneut'
+    };
+  }
+  if (l.art === 'rechte' || l.art === 'sonst') return {
+    stufe: 'stark',
+    titel: 'WebUntis-Abgleich klappt nicht',
+    text: `${l.fehler ?? 'Unbekannter Fehler'}. ${standKurz} L.E.O. versucht es alle ${PAUSE_NACH_FEHLER_MIN} Minuten wieder.`,
+    knopf: 'erneut'
+  };
+  if (l.art === 'netz' && l.seit && jetzt.getTime() - l.seit >= NETZ_WARNEN_NACH_MIN * 60_000) return {
+    stufe: stand ? 'stark' : 'leise',
+    titel: 'WebUntis gerade nicht erreichbar',
+    text: `${l.fehler ?? 'Keine Verbindung'}. ${standKurz} L.E.O. versucht es alle ${PAUSE_NACH_FEHLER_MIN} Minuten wieder.`,
+    knopf: 'erneut'
+  };
+  if (!stand) return null;
+  if (l.schluesselHier === false) return {
+    stufe: 'stark',
+    titel: 'Auf diesem Gerät kein WebUntis-Abgleich',
+    text: `Hier ist kein WebUntis-Schlüssel gemerkt, deshalb gleicht dieses Gerät nicht selbst ab. ${stand} Neue Daten kommen nur, wenn ein anderes Gerät abgleicht.`,
+    knopf: 'schluessel'
+  };
+  if (!l.auto) return { stufe: 'leise', titel: '', text: `${stand} Der automatische Abgleich ist aus.` };
+  return { stufe: 'leise', titel: '', text: stand };
 }
