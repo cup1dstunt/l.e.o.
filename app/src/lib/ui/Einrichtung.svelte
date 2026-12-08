@@ -5,6 +5,7 @@
   import { app, abgleich, speichern, zeige, leerStarten } from '$lib/speicher.svelte';
   import { STARTWEGE, MODULE, auswahlFuer, istAn, type Herkunft } from '$lib/module';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
+  import { sitzung } from '$lib/sitzung.svelte';
 
   const d = app.d!;
   // Beispieldaten nur anbieten zu ersetzen, solange nichts Echtes da ist. Auch importierte oder selbst angelegte Klassen
@@ -33,7 +34,9 @@
     if (nurBeispiel && daten === 'leer') await leerStarten();
     speichern();
     zeige('Eingerichtet. Unter Mehr › Module kannst du jederzeit umstellen.');
-    goto(ziel ?? (nurBeispiel && daten === 'untis' ? '/mehr/webuntis' : '/'));
+    const wohin = ziel ?? (nurBeispiel && daten === 'untis' ? '/mehr/webuntis' : '/');
+    await goto(wohin);
+    if (wohin === '/' && !d.einstellungen.tourGesehen) sitzung.tour = true; // Rundgang gleich nach der Einrichtung (P16, E198)
   }
   function spaeter() {
     d.einstellungen.eingerichtet = true;

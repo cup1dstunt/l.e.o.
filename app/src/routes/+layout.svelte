@@ -9,6 +9,7 @@
   import Suche from '$lib/ui/Suche.svelte';
   import Schnellnotiz from '$lib/ui/Schnellnotiz.svelte';
   import Einrichtung from '$lib/ui/Einrichtung.svelte';
+  import Tour from '$lib/ui/Tour.svelte';
   import Speicherstand from '$lib/ui/Speicherstand.svelte';
   import { istAn, modulFuerPfad, umschalten, type ModulId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
@@ -199,6 +200,7 @@
     <Schnellnotiz {breite} />
   </div>
   <Suche bind:offen={sitzung.suche} />
+  <Tour />
   <ErinnerungAlarm />
   {#if datei.warnen}
     <!-- Datei-Modus (E187): Änderungen stehen noch in keiner Datei. Leiste statt Dialog. -->

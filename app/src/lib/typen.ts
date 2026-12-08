@@ -628,6 +628,7 @@ export interface Einstellungen {
   passwort?: { salz: string; hash: string };
   untis?: UntisStand;
   untisAuto?: boolean; // WebUntis automatisch abgleichen (WU2), fehlt = an
+  tourGesehen?: boolean; // Einführungstour einmal durchlaufen oder beendet (P16, E198)
   klassenbuchErinnerung?: boolean; // Klassenbuch-Erinnerung auf Heute (D11, E197), fehlt = an
   nachschreibMail?: { betreff: string; text: string }; // alte Einzelvorlage (E107), gilt als Überschreibung von „Entschuldigt (E)“
   nachschreibVorlagen?: { id: string; name: string; betreff: string; text: string }[]; // eigene und überschriebene Mailvorlagen (E117)

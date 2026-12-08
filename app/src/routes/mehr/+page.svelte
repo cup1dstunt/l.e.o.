@@ -203,6 +203,11 @@
     <div class="zeile wrap"><a class="knopf" href="/mehr/anmeldungen">Anmeldungen öffnen</a><a class="knopf leise" href="/mehr/webuntis">WebUntis im Detail</a></div>
   </section>
 
+  <section class="karte anker" id="rundgang">
+    <h2>Rundgang</h2>
+    <p class="leise">Zwei Minuten durch L.E.O.: Heute, Klassen, Schülerkarte, Tafel, Suche. Beenden geht jederzeit, auch durch Tippen daneben.</p>
+    <div class="zeile"><a class="knopf" href="/?rundgang=1">Rundgang starten</a></div>
+  </section>
   <section class="karte anker" id="ueber">
     <h2>Über diesen Prototyp</h2>
     <p><b>{versionLang}</b></p>
