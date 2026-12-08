@@ -3,6 +3,7 @@
 // Zugangsdaten bleiben nur im Arbeitsspeicher. Gespeichert wird nichts, angezeigt werden nur Anzahlen und Feldnamen.
 // Ehrlich: gegen das echte WebUntis der Schule noch nicht getestet; die Abfragen folgen der öffentlich bekannten JSON-RPC-Schnittstelle.
 import { leitungErkennen, leitungGepflegt } from './klassenleitung.ts';
+import { uhrAbweichung } from './abgleich.ts';
 
 // ---------- TOTP für den App-Schlüssel (RFC 6238, SHA-1, 30 s, 6 Stellen) ----------
 // Eigenes SHA-1, weil crypto.subtle über http://IP (ohne HTTPS) im Browser fehlt.
@@ -49,6 +50,18 @@ function hmacSha1(schluessel: Uint8Array, nachricht: Uint8Array): Uint8Array {
   return sha1(aussen);
 }
 
+class UntisFehler extends Error {
+  code: number | string;
+  constructor(code: number | string, text: string) { super(text); this.code = code; }
+}
+
+/** Abweichung der Geräteuhr gegenüber dem WebUntis-Durchreicher (ms, positiv = Gerät geht vor), aus dem Date-Kopf (E207). */
+export const untisUhr: { abweichung?: number } = {};
+function uhrMessen(r: Response, vorher: number) {
+  const a = uhrAbweichung(r.headers.get('date'), vorher, Date.now());
+  if (a !== undefined) untisUhr.abweichung = a;
+}
+
 export function base32(text: string): Uint8Array {
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const sauber = text.toUpperCase().replace(/[\s=-]/g, '');
@@ -57,7 +70,7 @@ export function base32(text: string): Uint8Array {
   let wert = 0;
   for (const z of sauber) {
     const i = abc.indexOf(z);
-    if (i < 0) throw new Error('Der Schlüssel enthält ungültige Zeichen');
+    if (i < 0) throw new UntisFehler('schluesselformat', 'Der Schlüssel enthält ungültige Zeichen');
     wert = (wert << 5) | i;
     bits += 5;
     if (bits >= 8) { out.push((wert >>> (bits - 8)) & 0xff); bits -= 8; }
@@ -166,10 +179,6 @@ export interface Zugang {
   geheim: string;
 }
 
-class UntisFehler extends Error {
-  code: number | string;
-  constructor(code: number | string, text: string) { super(text); this.code = code; }
-}
 
 const BASIS = '/WebUntis';
 let zaehler = 0;
@@ -177,6 +186,7 @@ let zaehler = 0;
 async function rpc(pfad: string, schule: string, methode: string, params: unknown, query = ''): Promise<any> {
   const url = `${BASIS}/${pfad}?school=${encodeURIComponent(schule)}${query}`;
   let r: Response;
+  const vorher = Date.now();
   try {
     r = await fetch(url, {
       method: 'POST',
@@ -187,6 +197,7 @@ async function rpc(pfad: string, schule: string, methode: string, params: unknow
   } catch {
     throw new UntisFehler('netz', 'Keine Verbindung zum Durchreicher. Läuft L.E.O. über den Unraid-Container (nicht als Datei)?');
   }
+  uhrMessen(r, vorher);
   if (r.status === 404) throw new UntisFehler('durchreicher', 'Durchreicher fehlt (404). Ist das neue Image geladen (Compose Up)?');
   if (r.status >= 500 && !(r.headers.get('content-type') ?? '').includes('json'))
     throw new UntisFehler('durchreicher', `Der Container erreicht WebUntis nicht (${r.status}). Netz, DNS oder Zertifikat im Container prüfen.`);
@@ -213,11 +224,11 @@ async function rest(pfad: string, token?: string, mehr: Record<string, string> =
 export function fehlerText(code: number | string, text: string): { status: Status; text: string } {
   const c = Number(code);
   if (c === -8500) return { status: 'fehler', text: 'Schulname unbekannt. Steht in WebUntis in der Adresszeile hinter „school=“.' };
-  if (c === -8504) return { status: 'fehler', text: 'Benutzer oder Passwort/Schlüssel falsch.' };
+  if (c === -8504) return { status: 'fehler', text: 'WebUntis lehnt die Anmeldung ab: Benutzer, Schlüssel bzw. Passwort stimmen nicht (Schlüssel neu erzeugt?) oder die Uhr dieses Geräts geht falsch' };
   if (c === -8520) return { status: 'fehler', text: 'Nicht angemeldet (Sitzung fehlt). Werden Cookies durch den Durchreicher weitergegeben?' };
   if (c === -8509 || c === -8510 || c === 403) return { status: 'verwehrt', text: 'Dein Konto hat dafür keine Berechtigung.' };
   if (c === -32601) return { status: 'verwehrt', text: 'Diese Abfrage gibt es auf diesem Server nicht.' };
-  if (code === 'netz' || code === 'durchreicher' || code === 'html') return { status: 'fehler', text };
+  if (code === 'netz' || code === 'durchreicher' || code === 'html' || code === 'schluesselformat') return { status: 'fehler', text };
   return { status: 'fehler', text: `${text} (Code ${code})` };
 }
 
@@ -277,6 +288,10 @@ export async function anmelden(z: Zugang): Promise<Sitzung> {
 }
 
 /** Fehler verständlich machen (für Oberflächen außerhalb des Tests). */
+export function fehlerCode(e: unknown): number | string | undefined {
+  return e instanceof UntisFehler ? e.code : undefined;
+}
+
 export function fehlerMeldung(e: unknown): string {
   return e instanceof UntisFehler ? fehlerText(e.code, e.message).text : String((e as Error)?.message ?? e);
 }

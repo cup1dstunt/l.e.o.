@@ -31,7 +31,11 @@
   let iOk = $state('');
   let merken = $state(true);
 
+  // Von der Warnung auf Heute (E207): gleich ins Schlüsselfeld
+  let geheimFeld = $state<HTMLInputElement>();
+  const neuUntis = typeof location !== 'undefined' && new URLSearchParams(location.search).get('neu') === 'untis';
   onMount(async () => {
+    if (neuUntis) { art = gemerkt.art ?? 'schluessel'; geheimFeld?.focus(); geheimFeld?.scrollIntoView({ block: 'center' }); }
     untisGemerkt = !!(await geheimHolen('untis'));
     await iservGemerkt();
   });
@@ -96,10 +100,12 @@
         </div>
       </div>
       <label class="feld"><span>{art === 'schluessel' ? 'App-Schlüssel' : 'WebUntis-Passwort'}</span>
-        <input type="password" bind:value={geheim} placeholder={untisGemerkt ? '•••••• gemerkt' : ''} autocomplete="off" spellcheck="false" /></label>
+        <input type="password" bind:this={geheimFeld} bind:value={geheim} placeholder={untisGemerkt ? '•••••• gemerkt' : ''} autocomplete="off" spellcheck="false" /></label>
       {#if art === 'schluessel'}<p class="klein leise">In WebUntis: Profil › Freigaben › Zugriff über Untis Mobile › Anzeigen. Den Schlüssel braucht L.E.O., weil die Anmeldung über IServ nur im Browser von WebUntis selbst geht.</p>{/if}
       {#if untisSchritt}<p class="klein leise">{untisSchritt} …</p>{/if}
-      {#if untisFehler || untisAuto.fehler}<p class="klein warn">{untisFehler || untisAuto.fehler}</p>{/if}
+      {#if !untisFehler && untisAuto.art === 'schluessel'}<p class="klein warn"><b>WebUntis lehnt den gemerkten {art === 'passwort' ? 'Passwort' : 'Schlüssel'} ab.</b> {art === 'passwort' ? 'Trag dein aktuelles WebUntis-Passwort ein.' : 'Vermutlich wurde er in WebUntis neu erzeugt. Trag den aktuellen Schlüssel ein und tippe auf „Bei WebUntis anmelden“.'}</p>
+      {:else if !untisFehler && untisAuto.art === 'uhr'}<p class="klein warn"><b>Die Uhr dieses Geräts geht falsch.</b> Stell Datum und Uhrzeit auf „automatisch“, dann klappt die Anmeldung mit dem Schlüssel wieder.</p>
+      {:else if untisFehler || untisAuto.fehler}<p class="klein warn">{untisFehler || untisAuto.fehler}</p>{/if}
       {#if untisOk}<p class="klein gut">{untisOk}</p>{/if}
       <a class="klein mehr" href="/mehr/webuntis">Verbindungstest, Exporte und Klassenleitung ›</a>
     </section>

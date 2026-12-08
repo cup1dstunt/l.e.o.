@@ -25,8 +25,7 @@
   import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
   import { kurznameIn } from '$lib/hilfen';
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
-  import { standHinweis } from '$lib/untisauto';
-  import { untisAuto } from '$lib/untisauto.svelte';
+  import UntisWarnung from '$lib/ui/UntisWarnung.svelte';
   import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, klassenbuchLage, klassenbuchAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
   import { schulprofil } from '$lib/schule';
   import { leitungKlassen } from '$lib/klassenleitung';
@@ -325,9 +324,7 @@
 {/snippet}
 
 <div class="seite">
-  {#if plan.heute.length && standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
-    <p class="standhinweis klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}{untisAuto.fehler ? ` Letzter Versuch: ${untisAuto.fehler}` : ''} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
-  {/if}
+  <UntisWarnung {jetzt} leise={plan.heute.length > 0} />
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
       {#each plan.heute as s}
@@ -592,7 +589,6 @@
   .stunde.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
   .stunde.vertretung { border-style: dashed; cursor: default; }
   .stunde.ausfall b { text-decoration: line-through; }
-  .standhinweis { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); color: var(--leo-leise); }
   .ausfallhinweis { margin: 0; padding: 8px 12px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); color: var(--leo-leise); }
   .mini-balken { height: 4px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 6px; overflow: hidden; }
   .mini-balken span { display: block; height: 100%; background: var(--leo-auf-akzent); }
