@@ -266,7 +266,7 @@
     l.push(...klassenbuchAufgaben(kbLagen, d.kurse));
     l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
-    if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus));
+    if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus, d.schueler));
     // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
     if (ns) l.push({ schluessel: 'notenschluss', art: 'halbjahr', dring: notenschlussDring(ns.tage), ton: ns.tage <= 7 ? 'hinweis' : 'ruhig',
       titel: `Notenschluss ${ns.tage === 0 ? 'heute' : ns.tage === 1 ? 'morgen' : `in ${ns.tage} Tagen`}`, unter: `${datumWt(d.einstellungen.notenschluss!)} · ${ns.offen} von ${ns.klassen} Klassen noch offen`, href: '/halbjahr', aktion: 'Halbjahr' });

@@ -56,11 +56,11 @@ export function notenschlussDring(tage: number): Aufgabe['dring'] {
 }
 
 /** Klassenleitung (E179): offene Fehltage je geleiteter Klasse. Nur Klassen mit abgerufenem Stand. */
-export function leitungAufgaben(klassen: { name: string; k?: LeitungKlasse }[], heute: string, aus: Record<string, string[]> = {}): Aufgabe[] {
+export function leitungAufgaben(klassen: { name: string; k?: LeitungKlasse }[], heute: string, aus: Record<string, string[]> = {}, bekannt: Parameters<typeof ohneAusgeblendete>[2] = []): Aufgabe[] {
   const out: Aufgabe[] = [];
   for (const { name, k } of klassen) {
     if (!k) continue;
-    const offen = offeneTage(ohneAusgeblendete(k, aus), heute);
+    const offen = offeneTage(ohneAusgeblendete(k, aus, bekannt), heute);
     if (!offen.length) continue;
     const ab = offen.filter((t) => t.abgelaufen).length;
     out.push({

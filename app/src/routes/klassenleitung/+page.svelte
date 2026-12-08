@@ -10,8 +10,8 @@
   import WahlKarte from '$lib/ui/WahlKarte.svelte';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
-  import { leitungKlassen, ohneAusgeblendete, ausSchluessel, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, type SchuelerZahlen } from '$lib/klassenleitung';
-  import { tabelleLesen } from '$lib/untisimport';
+  import { leitungKlassen, ohneAusgeblendete, ausSchluessel, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, LISTE_MAX, type SchuelerZahlen } from '$lib/klassenleitung';
+  import { mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { spaltenErkennen, zeileLesen } from '$lib/stammdaten';
   import type { LeitungKlasse, LeitungSchueler } from '$lib/typen';
 
@@ -21,7 +21,8 @@
   const gewaehlt = $derived(klassen.find((x) => klasseNorm(x.name) === klasseNorm(page.url.searchParams.get('k') ?? '')) ?? klassen[0]);
   const roh = $derived(gewaehlt?.k);
   // Von Hand ausgeblendete Schüler (E186) fallen überall auf der Seite raus, auch in der Wahl
-  const k = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus) : undefined);
+  // E206: dazu Schüler, die laut LUSD-/WebUntis-Export sicher in einer anderen Klasse sind
+  const k = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus, d.schueler) : undefined);
   const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
   let ausZeigen = $state(false);
   function ausblenden(s: LeitungSchueler, weg: boolean) {
@@ -83,9 +84,13 @@
     const f = (ev.currentTarget as HTMLInputElement).files?.[0];
     if (!f || !roh) return;
     const k = roh;
-    const zeilen = tabelleLesen(await f.text());
+    // E206: auch .xlsx, z. B. der LUSD-Export der ganzen Schule; Zeilen anderer Klassen fallen über die Klassenspalte raus
+    const m = await mappeAusDatei(new Uint8Array(await f.arrayBuffer()), f.name);
+    if ('fehler' in m) { zeige(m.fehler); return; }
+    const zeilen = m.blaetter[0] ? blattZeilen(m.blaetter[0]) : [];
     const zu = spaltenErkennen(Object.keys(zeilen[0] ?? {}));
-    if (!zu.nachname || !zu.vorname) { zeige('Spalten Nachname und Vorname nicht gefunden. Bitte den Bericht als CSV aus WebUntis nehmen.'); return; }
+    if (!zu.nachname || !zu.vorname) { zeige('Spalten Nachname und Vorname nicht gefunden. Bitte den LUSD-Export oder den WebUntis-Bericht (CSV) nehmen.'); return; }
+    if (!zu.klasse && zeilen.length > LISTE_MAX) { zeige('Die Datei hat keine Spalte „Klasse“ und mehr Zeilen als eine Klasse. Bitte eine Datei mit Klassenspalte oder nur mit deiner Klasse nehmen.'); return; }
     const neu = listeAusExport(zeilen.map((r) => zeileLesen(r, zu)), k.name);
     if (!neu.length) { zeige(`Keine Schüler der Klasse ${k.name} in der Datei.`); return; }
     // Nummern aus dem Klassenbuch behalten, wenn der Export keine hat
@@ -129,8 +134,8 @@
     <div class="kopfzeile">
       <span class="pille ruhig">{k.quelle === 'untis' ? 'Klassenleitung laut WebUntis ✓' : 'Klassenleitung von Hand eingetragen'}</span>
       {#if k.liste === 'klassenbuch'}
-        <span class="hinweis klein">Klassenliste aus dem Klassenbuch: nur wer schon gefehlt hat oder zu spät kam. Falsche Person: Zeile antippen › „Gehört nicht zu {k.name}“.
-          <label class="link">Export einlesen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></span>
+        <span class="hinweis klein">Klassenliste nur geschätzt (aus dem Klassenbuch): nur wer schon gefehlt hat, Fremde möglich. Sicher wird sie mit der Klassenliste aus LUSD oder WebUntis.
+          <label class="link">Klassenliste einlesen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label> Einzelne Person falsch: Zeile antippen › „Gehört nicht zu {k.name}“.</span>
       {/if}
       {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr/webuntis">Mehr › WebUntis</a>.</span>{/if}
     </div>
@@ -238,7 +243,7 @@
           <p class="klein leise">{ausgeblendet.length} von dir ausgeblendet. <button type="button" class="link" onclick={() => (ausZeigen = !ausZeigen)}>{ausZeigen ? 'Zuklappen' : 'Zeigen'}</button></p>
           {#if ausZeigen}<div class="zeile wrap neu">{#each ausgeblendet as s (ausSchluessel(s))}<button class="pille" type="button" onclick={() => ausblenden(s, false)}>{s.nachname}, {s.vorname} · zurückholen</button>{/each}</div>{/if}
         {/if}
-        {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste per Export einlesen: WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".csv,.txt,text/csv" onchange={exportEinlesen} hidden /></label></p>{/if}
+        {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste einlesen: LUSD-Export (.xlsx, ganze Schule geht auch) oder WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label></p>{/if}
       </section>
 
       <div class="rechts">
