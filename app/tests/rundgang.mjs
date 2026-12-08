@@ -52,11 +52,14 @@ for (const g of BREITEN) {
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
   await p.goto(BASIS + '/klassen'); await p.waitForTimeout(800);
-  const klasse = await p.evaluate(() => document.querySelector('a[href^="/kurs/"]')?.getAttribute('href')?.split('/')[2]);
+  // Feste Klassen, damit der Rundgang an jedem Tag dasselbe prüft (FOS und Berufsschule); sonst die erste in der Liste
+  const vorhanden = await p.evaluate(() => [...document.querySelectorAll('a[href^="/kurs/"]')].map((a) => a.getAttribute('href')?.split('/')[2]));
+  const klassen = ['f-fos11w', 'f-bka'].filter((k) => vorhanden.includes(k));
+  if (!klassen.length && vorhanden[0]) klassen.push(vorhanden[0]);
   await p.goto(BASIS + '/schueler'); await p.waitForTimeout(800);
   const schueler = await p.evaluate(() => document.querySelector('a[href^="/schueler/"]')?.getAttribute('href'));
-  if (!klasse || !schueler) { fehler.push(`${g.name}: Fantasie-Daten nicht geladen`); await ctx.close(); continue; }
-  const ziele = [...SEITEN, ...JE_KLASSE.map((x) => `/${x}/${klasse}`), schueler];
+  if (!klassen.length || !schueler) { fehler.push(`${g.name}: Fantasie-Daten nicht geladen`); await ctx.close(); continue; }
+  const ziele = [...SEITEN, ...klassen.flatMap((k) => JE_KLASSE.map((x) => `/${x}/${k}`)), schueler];
   for (const z of ziele) {
     jetzt = z;
     await p.goto(BASIS + z);

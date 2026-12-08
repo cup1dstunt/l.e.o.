@@ -135,7 +135,8 @@
       {#if blatt.sitz}
         <section class="teil sitzteil">
           <h2>Sitzplan</h2>
-          <div class="sitz"><div class="raster" style="grid-template-columns:{blatt.sitz.spalten};grid-template-rows:{blatt.sitz.reihen}">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (EF8: verschiebbarer Bereich muss per Tastatur erreichbar sein) -->
+          <div class="sitz" tabindex="0" role="region" aria-label="Sitzplan, seitlich verschiebbar"><div class="raster" style="grid-template-columns:{blatt.sitz.spalten};grid-template-rows:{blatt.sitz.reihen}">
             {#each blatt.sitz.plaetze as p}<div class="platz" class:leer={!p.name} style="grid-column:{p.s};grid-row:{p.r}">{p.name || 'frei'}</div>{/each}
           </div></div>
           <div class="tafel">vorne · Tafel</div>
