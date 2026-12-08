@@ -30,6 +30,7 @@ export interface Leistung {
   monat?: string; // nur Monatsnoten, Format JJJJ-MM
   ewh?: { titel: string; geholt: string }; // Noten aus EWH Korrektur übernommen (optionales Modul, N4)
   klausur?: KlausurAngaben; // nur Klausuren: Angaben für Einreichen/Genehmigung (Klausurauswertung, E156)
+  maxPunkte?: number; // Höchstpunktzahl: „34“ im Modus Erreicht wird zu 34/max → Prozent → Note (Tippfeld, E204)
   sammel?: boolean; // Sammelspalte „Einzelleistungen“ (E175): mehrere Einträge je Schüler, die Zelle hält den Schnitt
 }
 
