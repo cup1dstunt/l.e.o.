@@ -3,7 +3,7 @@
   // Der Server sieht keine Namen und kann die Antworten nicht lesen; die Zuordnung steht nur in diesem Gerät.
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige, dienstRufen } from '$lib/speicher.svelte';
-  import { name } from '$lib/hilfen';
+  import { name, isoDatum } from '$lib/hilfen';
   import { schulAdresse, mailLink } from '$lib/nachschreiben';
   import { alleRaster, kriteriumAktiv } from '$lib/raster';
   import {
@@ -142,7 +142,7 @@
       zeige('Mail kopiert, zum Einfügen in IServ');
     } catch { zeige('Kopieren ging nicht, bitte „Mail öffnen“ nutzen'); }
   }
-  const heute = new Date().toISOString().slice(0, 10);
+  const heute = isoDatum(new Date());
   // Nächste Mail: erst alle Einladungen, danach Erinnerungen an die Fehlenden (höchstens eine am Tag)
   const naechste = $derived.by(() => {
     if (!runde || runde.beendet || !stand) return null;

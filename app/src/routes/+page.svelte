@@ -588,7 +588,7 @@
   .stunde { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 18px; text-decoration: none; color: var(--leo-tinte); display: flex; flex-direction: column; gap: 2px; min-height: 72px; }
   .stunde b { font-size: 16px; }
   .stunde.jetzt { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
-  .stunde.vorbei { opacity: .6; }
+  .stunde.vorbei { opacity: .8; } /* EF8: lesbar bleiben (4,5:1) */
   .stunde.ausfall { background: transparent; border-style: dashed; color: var(--leo-leise); cursor: default; }
   .stunde.vertretung { border-style: dashed; cursor: default; }
   .stunde.ausfall b { text-decoration: line-through; }

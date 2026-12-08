@@ -36,5 +36,5 @@
   td { padding: 6px; border-bottom: 1px dashed var(--leo-linie-fein); }
   tr.aus td { color: var(--leo-leise); }
   .warn { color: var(--leo-warnung); font-weight: 700; }
-  .stern { color: var(--leo-stern); }
+  .stern { color: var(--leo-stern-text); }
 </style>

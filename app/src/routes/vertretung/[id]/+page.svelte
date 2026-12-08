@@ -5,7 +5,7 @@
   import { tick } from 'svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige, dienstRufen } from '$lib/speicher.svelte';
-  import { schuelerVon } from '$lib/hilfen';
+  import { schuelerVon, isoDatum } from '$lib/hilfen';
   import { mailLink } from '$lib/nachschreiben';
   import { planFuer } from '$lib/sitzplan';
   import { naechsteStunde, vertretungsBlatt, vertretungsMail, neuerZugang, verschluesseln, vertretungsLink } from '$lib/vertretung';
@@ -14,7 +14,7 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id));
   const startKurs = d.kurse.find((k) => k.id === page.params.id);
   const vorschlag = startKurs ? naechsteStunde(startKurs, d.stundenplan) : undefined;
-  let datum = $state(vorschlag?.datum ?? new Date().toISOString().slice(0, 10));
+  let datum = $state(vorschlag?.datum ?? isoDatum(new Date()));
   let beginn = $state(vorschlag?.beginn ?? '08:00');
   let ende = $state(vorschlag?.ende ?? '09:30');
   let raum = $state(vorschlag?.raum ?? '');
@@ -51,7 +51,7 @@
       await dienstRufen('vertretung/ablegen', { id: z.id, bis: datum, ...g });
       kurs.vertretungen ??= {};
       kurs.vertretungen[datum] = z;
-      for (const t of Object.keys(kurs.vertretungen)) if (t < new Date().toISOString().slice(0, 10)) delete kurs.vertretungen[t];
+      for (const t of Object.keys(kurs.vertretungen)) if (t < isoDatum(new Date())) delete kurs.vertretungen[t];
       speichern();
       zeige(gespeichert ? 'Blatt aktualisiert, der Link bleibt gleich.' : 'Link erstellt. Er gilt bis zum Ende des Tages.');
     });

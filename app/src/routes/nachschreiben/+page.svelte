@@ -4,7 +4,7 @@
   // Nichts geht automatisch raus: Die Mail öffnet erst auf Klick im eigenen Mailprogramm.
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
-  import { name, datumWt, heuteISO } from '$lib/hilfen';
+  import { name, datumWt, heuteISO, isoDatum } from '$lib/hilfen';
   import { nachschreibLage, terminSicht, schulAdresse, mailWerte, fuellen, mailLink, mailFuer, terminStand, vorlagenVon, vorlageFuerStatus, PLATZHALTER_INFO, type Fall, type MailVorlage, type TerminSicht } from '$lib/nachschreiben';
   import type { NachTermin, MailEntwurf } from '$lib/typen';
 
@@ -34,7 +34,7 @@
   const gewaehlt = $derived(lage.ohneTermin.filter((f) => auswahl.includes(f.key)));
 
   // ---------- Termin festlegen ----------
-  const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return t.toISOString().slice(0, 10); };
+  const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return isoDatum(t); };
   let neu = $state({ datum: naechsterWerktag(), beginn: '14:00', raum: '', zu: '' });
   const offeneTermine = $derived((d.nachschreiben ?? []).map((t) => terminSicht(d, t)).filter((t) => !t.erledigt || t.eintraege.length === 0).sort((a, b) => (a.termin.datum + a.termin.beginn).localeCompare(b.termin.datum + b.termin.beginn)));
   const erledigteTermine = $derived((d.nachschreiben ?? []).map((t) => terminSicht(d, t)).filter((t) => t.erledigt).sort((a, b) => b.termin.datum.localeCompare(a.termin.datum)));

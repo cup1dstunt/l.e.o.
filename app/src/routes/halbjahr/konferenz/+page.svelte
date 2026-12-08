@@ -3,7 +3,7 @@
   // wer über 30 % Fehlzeiten liegt und wer knapp davor ist. Von hier geht es in die Klasse mit den Blättern.
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app } from '$lib/speicher.svelte';
-  import { datumWt, heuteISO, istTestKurs } from '$lib/hilfen';
+  import { datumWt, heuteISO, istTestKurs, isoDatum } from '$lib/hilfen';
   import { konferenzKlassen } from '$lib/konferenz';
   import { aktiveKurse, mitKonferenz } from '$lib/halbjahr';
 
@@ -15,7 +15,7 @@
   const drueber = $derived(liste.reduce((a, k) => a + k.drueber, 0));
   // Nächste Konferenz laut Kalender (eigene Termine oder IServ), höchstens acht Wochen voraus
   const termin = $derived(d.termine.filter((t) => t.art === 'konferenz' && t.datum >= heute && t.datum <= isoPlus(56)).sort((a, b) => a.datum.localeCompare(b.datum))[0]);
-  function isoPlus(n: number) { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }
+  function isoPlus(n: number) { const t = new Date(); t.setDate(t.getDate() + n); return isoDatum(t); }
   const p = (x: number) => `${Math.round(x * 100)} %`;
 </script>
 

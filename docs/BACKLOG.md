@@ -516,10 +516,10 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 | EF4 | (umgesetzt als Entwurf, E199) Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
 | EF5 | (umgesetzt als Entwurf, E201) Abgleich-Dienst: nächtliche Kopie der Konten (14 Tage) + Anleitung Zurückholen, einmal durchgespielt | C | muss | S–M |
 | EF6 | (Rundgang umgesetzt als Entwurf, E201; Zwei-Browser-Abgleich offen) Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
-| EF7 | Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |
-| EF8 | Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
-| EF9 | Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
-| EF10 | Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
+| EF7 | (umgesetzt als Entwurf, E202) Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |
+| EF8 | (umgesetzt als Entwurf, E202) Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
+| EF9 | (umgesetzt als Entwurf, E202) Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
+| EF10 | (umgesetzt als Entwurf, E202) Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
 | EF11 | Große Dateien (Live-Stunde, speicher, untisimport, Klassenseite) aufteilen, wenn ohnehin angefasst | C | kann | M |
 | EF12 | Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
 | EF13 | Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |

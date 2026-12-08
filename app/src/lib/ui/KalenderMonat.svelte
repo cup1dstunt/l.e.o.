@@ -139,7 +139,7 @@
   <input type="file" accept=".ics,text/calendar" hidden bind:this={datei} onchange={importieren} />
 </div>
 
-<div class="monatsraster" role="grid" aria-label="Kalender {titel}">
+<div class="monatsraster" role="group" aria-label="Kalender {titel}">
   {#each ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as w}<div class="wt klein leise">{w}</div>{/each}
   {#each tage as t (t.datum)}
     {@const es = amTag(liste, t.datum)}
@@ -223,7 +223,7 @@
   .tag { font: inherit; text-align: left; min-height: 92px; padding: 6px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-tinte);
     display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
   .tag.we { background: transparent; border-color: var(--leo-linie-fein); }
-  .tag.aus { opacity: .45; }
+  .tag.aus { opacity: .7; } /* EF8: Nachbarmonat blasser, aber lesbar */
   .tag.ferien:not(.we) { background: var(--leo-flaeche-leise); border-style: dashed; }
   .tag.heute .nr { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-radius: 99px; padding: 0 6px; }
   .tag.gewaehlt { outline: 2px solid var(--leo-akzent); outline-offset: -1px; }

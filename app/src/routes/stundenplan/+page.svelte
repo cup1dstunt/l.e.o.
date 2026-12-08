@@ -274,7 +274,7 @@
   .st b { font-weight: 650; }
   .st.jetzt { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .st.jetzt .leise { color: var(--leo-auf-akzent); opacity: .8; }
-  .st.vorbei { opacity: .6; }
+  .st.vorbei { opacity: .88; } /* EF8: blasser, aber lesbar (4,5:1) */
   .st { position: relative; overflow: hidden; }
   /* Laufende Stunde (Feedback 28.11.): hell in Petrol, verblasst von oben nach unten, so weit sie um ist.
      Der verblasste Teil sieht aus wie die vergangenen Stunden. */

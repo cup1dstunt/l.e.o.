@@ -3,7 +3,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { zurueckholen } from '$lib/halbjahr';
-  import { datumKurz } from '$lib/hilfen';
+  import { datumKurz, isoDatum } from '$lib/hilfen';
   import type { Kurs } from '$lib/typen';
 
   const d = app.d!;
@@ -21,7 +21,7 @@
   function holen(k: Kurs) {
     zurueckholen(k);
     speichern();
-    zeige(`${k.name} ist wieder bei den Klassen`, () => { k.archiviert = new Date().toISOString().slice(0, 10); speichern(); });
+    zeige(`${k.name} ist wieder bei den Klassen`, () => { k.archiviert = isoDatum(new Date()); speichern(); });
   }
 </script>
 

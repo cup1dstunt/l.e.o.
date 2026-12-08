@@ -1,3 +1,4 @@
+import { isoDatum } from './hilfen.ts';
 // Selbsteinschätzung der Schüler per Link (FB7b, E111, E116).
 // Ablauf: Lehrkraft erstellt für Klasse + Monat eine Runde. Jeder Schüler bekommt einen Einmal-Link per Mail
 // an die schulische Adresse. Das Formular (static/e/index.html) läuft auf dem eigenen Server und verschlüsselt
@@ -75,10 +76,11 @@ export function bogenFuer(kurs: Pick<Kurs, 'fach' | 'klasse'>, monat: string, kr
 
 /** Frist als Datum: heute + n Tage. */
 export function fristIn(tage: number, heute = new Date()): string {
-  const d = new Date(heute.getTime() + tage * 864e5);
-  return d.toISOString().slice(0, 10);
+  const d = new Date(heute);
+  d.setDate(d.getDate() + tage); // Kalendertage, auch über die Zeitumstellung (EF9)
+  return isoDatum(d);
 }
-export const abgelaufen = (frist: string, heute = new Date().toISOString().slice(0, 10)) => heute > frist;
+export const abgelaufen = (frist: string, heute = isoDatum(new Date())) => heute > frist;
 
 // ---------- Vergleich Selbst- und Fremdbild ----------
 export interface Vergleich { id: string; name: string; selbst?: number; lehrkraft?: number; abstand: number | null }

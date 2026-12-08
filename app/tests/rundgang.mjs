@@ -1,6 +1,5 @@
 // EF6: Rundgang durch alle Seiten im echten Browser, mit der Fantasie-Sicherung, auf Handy, iPad und PC.
-// Prüft: kein Programmfehler, keine leere Seite, kein seitlicher Überlauf (iPad/PC hart, Handy vorerst Hinweis, EF7),
-// Barrierefreiheit mit axe (WCAG 2 A/AA, am PC; vorerst Hinweis, EF8).
+// Prüft: kein Programmfehler, keine leere Seite, kein seitlicher Überlauf (EF7), Barrierefreiheit mit axe (WCAG 2 A/AA, am PC, EF8).
 // Aufruf: npm run build && npm run rundgang   (Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright)
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -13,7 +12,7 @@ const BUILD = path.join(hier, '..', 'build');
 const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-sicherung.json');
 const AXE = path.join(hier, '..', 'node_modules', 'axe-core', 'axe.min.js');
 const PW = 'rundgang-1234';
-const BREITEN = [{ name: 'Handy', b: 390, h: 844, hart: false }, { name: 'iPad', b: 1024, h: 768, hart: true }, { name: 'PC', b: 1440, h: 900, hart: true, axe: true }];
+const BREITEN = [{ name: 'Handy', b: 390, h: 844, hart: true }, { name: 'iPad', b: 1024, h: 768, hart: true }, { name: 'PC', b: 1440, h: 900, hart: true, axe: true }];
 const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr/muendlich', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/interaktiv', '/auswertung', '/tafel'];
 const JE_KLASSE = ['kurs', 'stunde', 'sitzplan', 'muendlich', 'anwesenheit', 'notenstand', 'planung', 'auswertung', 'kannliste', 'gruppenarbeit', 'klausur', 'halbjahr', 'gespraech', 'vertretung', 'ewh'];
 
@@ -71,7 +70,7 @@ for (const g of BREITEN) {
     if (g.axe) {
       await p.addScriptTag({ path: AXE });
       const v = await p.evaluate(async () => (await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} ×${x.nodes.length}`));
-      if (v.length) hinweise.push(`PC ${z}: ${v.join(', ')}`);
+      if (v.length) fehler.push(`PC ${z}: Barrierefreiheit ${v.join(', ')}`);
     }
   }
   await ctx.close();
@@ -79,7 +78,7 @@ for (const g of BREITEN) {
 await browser.close();
 server.close();
 
-if (hinweise.length) console.log('Hinweise (noch nicht hart, EF7/EF8):\n  ' + hinweise.join('\n  '));
+if (hinweise.length) console.log('Hinweise:\n  ' + hinweise.join('\n  '));
 if (fehler.length) console.log('FEHLER:\n  ' + fehler.join('\n  '));
 console.log(`Rundgang: ${seitenZahl} Seitenaufrufe, ${fehler.length} Fehler, ${hinweise.length} Hinweise`);
 if (fehler.length) process.exit(1);
