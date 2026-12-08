@@ -5,7 +5,7 @@
   import { tick } from 'svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige, dienstRufen } from '$lib/speicher.svelte';
-  import { schuelerVon } from '$lib/hilfen';
+  import { schuelerVon, isoDatum } from '$lib/hilfen';
   import { mailLink } from '$lib/nachschreiben';
   import { planFuer } from '$lib/sitzplan';
   import { naechsteStunde, vertretungsBlatt, vertretungsMail, neuerZugang, verschluesseln, vertretungsLink } from '$lib/vertretung';
@@ -14,7 +14,7 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id));
   const startKurs = d.kurse.find((k) => k.id === page.params.id);
   const vorschlag = startKurs ? naechsteStunde(startKurs, d.stundenplan) : undefined;
-  let datum = $state(vorschlag?.datum ?? new Date().toISOString().slice(0, 10));
+  let datum = $state(vorschlag?.datum ?? isoDatum(new Date()));
   let beginn = $state(vorschlag?.beginn ?? '08:00');
   let ende = $state(vorschlag?.ende ?? '09:30');
   let raum = $state(vorschlag?.raum ?? '');
@@ -51,7 +51,7 @@
       await dienstRufen('vertretung/ablegen', { id: z.id, bis: datum, ...g });
       kurs.vertretungen ??= {};
       kurs.vertretungen[datum] = z;
-      for (const t of Object.keys(kurs.vertretungen)) if (t < new Date().toISOString().slice(0, 10)) delete kurs.vertretungen[t];
+      for (const t of Object.keys(kurs.vertretungen)) if (t < isoDatum(new Date())) delete kurs.vertretungen[t];
       speichern();
       zeige(gespeichert ? 'Blatt aktualisiert, der Link bleibt gleich.' : 'Link erstellt. Er gilt bis zum Ende des Tages.');
     });
@@ -135,7 +135,8 @@
       {#if blatt.sitz}
         <section class="teil sitzteil">
           <h2>Sitzplan</h2>
-          <div class="sitz"><div class="raster" style="grid-template-columns:{blatt.sitz.spalten};grid-template-rows:{blatt.sitz.reihen}">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (EF8: verschiebbarer Bereich muss per Tastatur erreichbar sein) -->
+          <div class="sitz" tabindex="0" role="region" aria-label="Sitzplan, seitlich verschiebbar"><div class="raster" style="grid-template-columns:{blatt.sitz.spalten};grid-template-rows:{blatt.sitz.reihen}">
             {#each blatt.sitz.plaetze as p}<div class="platz" class:leer={!p.name} style="grid-column:{p.s};grid-row:{p.r}">{p.name || 'frei'}</div>{/each}
           </div></div>
           <div class="tafel">vorne · Tafel</div>

@@ -337,8 +337,9 @@
   .art.gut { background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .art.schwach { background: var(--leo-warnung-hell); color: var(--leo-warnung); }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); cursor: pointer; text-decoration: underline; display: block; }
-  .felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 8px; }
+  .felder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* EF7: Eingaben dürfen die Seite nicht verbreitern */ gap: 10px 14px; margin-bottom: 8px; }
   .felder .breit { grid-column: 1 / -1; }
+  .felder :global(input) { min-width: 0; width: 100%; box-sizing: border-box; }
   .umbruch { flex-wrap: wrap; }
   .marke { padding: 6px 12px; border-radius: var(--leo-r-pill); font-weight: 600; }
   .marke.ok { background: var(--leo-akzent-hell); color: var(--leo-akzent); }

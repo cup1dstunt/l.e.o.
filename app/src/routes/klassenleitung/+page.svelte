@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isoDatum } from '$lib/hilfen';
   // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
   // Mehrere Klassen: Reiter oben. Kacheln klappen auf (Rechenweg, konkrete Tage), Zeilen der Tabelle ebenso.
   // Nur lesen: E/UE setzt die Klassenleitung weiter in WebUntis, L.E.O. zeigt nur, was offen ist und wann die Frist abläuft.
@@ -33,8 +34,8 @@
     speichern();
     zeige(weg ? `${s.vorname} ${s.nachname} ausgeblendet` : `${s.vorname} ${s.nachname} wieder in der Klasse`);
   }
-  const heute = new Date().toISOString().slice(0, 10);
-  const vor28 = new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10);
+  const heute = isoDatum(new Date());
+  const vor28 = isoDatum(new Date(Date.now() - 28 * 864e5));
 
   const liste = $derived(k ? zahlen(k, e.leitungNta) : []);
   const offen = $derived(k ? offeneTage(k, heute) : []);

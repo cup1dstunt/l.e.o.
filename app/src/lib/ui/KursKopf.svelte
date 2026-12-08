@@ -34,7 +34,7 @@
       {/each}
       {#if hinten.length}
         <div class="mehr" bind:this={rahmen}>
-          <button class:aktiv={!!hintenAktiv} aria-expanded={offen} aria-haspopup="true" onclick={() => (offen = !offen)}>{hintenAktiv?.text ?? 'Mehr'} <span aria-hidden="true">▾</span></button>
+          <button class:aktiv={!!hintenAktiv} aria-expanded={offen} aria-haspopup="true" onclick={() => (offen = !offen)}><span class="mtext">{hintenAktiv?.text ?? 'Mehr'}</span> <span aria-hidden="true">▾</span></button>
           {#if offen}
             <div class="menue" role="menu">
               {#each hinten as r (r.aktiv)}
@@ -55,7 +55,13 @@
   .reiter a, .mehr > button { padding: 10px 2px 12px; text-decoration: none; color: var(--leo-leise); border: 0; border-bottom: 3px solid transparent; white-space: nowrap; background: none; font: inherit; }
   .reiter a.aktiv, .mehr > button.aktiv { color: var(--leo-tinte); font-weight: 700; border-color: var(--leo-akzent); }
   .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); margin-left: 6px; vertical-align: middle; }
-  .mehr { position: relative; }
+  .mehr { position: relative; min-width: 0; }
+  /* EF7: Am Handy darf der Mehr-Reiter mit langem Namen („Gruppenarbeit“) die Seite nicht verbreitern */
+  @media (max-width: 440px) {
+    .reiter { gap: 10px; }
+    .mehr > button { display: flex; gap: 4px; max-width: 100%; }
+    .mtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
   .menue {
     position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 200px; display: flex; flex-direction: column; padding: 6px;
     background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); box-shadow: var(--leo-schatten-pop);

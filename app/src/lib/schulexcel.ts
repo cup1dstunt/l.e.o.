@@ -1,3 +1,4 @@
+import { isoDatum } from './hilfen.ts';
 // Schul-Excel (Backlog P3, E170): die Notentabelle der Schule je Klasse (.xlsm, Blätter „Namen“, je Fach ein Blatt,
 // „1. Hj“ … „6. Hj“, „Stundentafel“). L.E.O. liest die Datei nur im Gerät und nur die Werte, Makros werden nie
 // ausgeführt. Daraus entsteht eine Notenspalte, die genau zu den Zeilen 4–43 des Fachblatts passt und in die
@@ -137,7 +138,7 @@ export function wahlBilden(x: SchulExcel, datei: string, kurs: Pick<Kurs, 'fach'
   const blatt = vorher && x.faecher.some((f) => f.blatt === vorher.blatt) ? vorher.blatt : blattRaten(x.faecher, kurs.fach);
   const hj = vorher && vorher.hj <= x.halbjahre ? vorher.hj : hjRaten(kurs.klasse || kurs.name, x.halbjahre, heute);
   return {
-    datei, gelesen: heute.toISOString().slice(0, 10), bildungsgang: x.bildungsgang, blatt, hj, halbjahre: x.halbjahre, reihe,
+    datei, gelesen: isoDatum(heute), bildungsgang: x.bildungsgang, blatt, hj, halbjahre: x.halbjahre, reihe,
     fremd: x.zeilen.filter((z) => !zu.has(z.zeile)).map((z) => ({ zeile: z.zeile, name: `${z.nachname}, ${z.vorname}`.replace(/^, |, $/g, ''), weg: z.weg })),
     faecher: x.faecher
   };

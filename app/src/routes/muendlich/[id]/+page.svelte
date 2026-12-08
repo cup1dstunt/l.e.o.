@@ -309,7 +309,7 @@
   .note { min-width: 26px; text-align: right; }
   .marke { font-size: var(--leo-text-xs); border-radius: var(--leo-r-pill); padding: 2px 8px; }
   .marke.raster { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 600; }
-  .marke.wenig { background: var(--leo-stern-hell); color: var(--leo-stern); font-weight: 600; }
+  .marke.wenig { background: var(--leo-stern-hell); color: var(--leo-stern-text); font-weight: 600; }
   h3 { font-size: var(--leo-text-s); color: var(--leo-leise); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 4px; }
   .krit { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--leo-linie-fein); }
   .stufen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

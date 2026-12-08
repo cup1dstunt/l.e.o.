@@ -617,9 +617,9 @@
       </section>
     {:else}
     <!-- Die Kachel füllt sich mit der Zeit (statt eigenem Balken), die Uhrzeit steht nur einmal da -->
-    <div class="balken karte" class:test={slot.art === 'test'} class:nachtrag={nachgetragen}
-      role={slot.balken ? 'progressbar' : undefined} aria-valuemin="0" aria-valuemax="100" aria-valuenow={slot.balken ? Math.round(anteil * 100) : undefined}>
-      {#if slot.balken}<div class="fuellung" class:voll={anteil >= 1} style:width="{anteil * 100}%"></div>{/if}
+    <div class="balken karte" class:test={slot.art === 'test'} class:nachtrag={nachgetragen}>
+      <!-- EF8: Fortschritt auf der Füllung, nicht auf der Kachel mit Knöpfen -->
+      {#if slot.balken}<div class="fuellung" class:voll={anteil >= 1} style:width="{anteil * 100}%" role="progressbar" aria-label="Verlauf der Stunde" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(anteil * 100)}></div>{/if}
       <div class="zeile wrap inhalt">
         <span class="marke" class:test={slot.art === 'test'}>{MARKE[slot.art]}</span>
         {#if slot.balken && zeitText !== 'vorbei'}<b class="zahl rest">{zeitText}</b>{/if}

@@ -50,7 +50,7 @@
   .ruhig .punkt { background: var(--leo-akzent); }
   .laeuft .punkt { background: transparent; border: 2px solid var(--leo-akzent); width: 6px; height: 6px; }
   .wartet .punkt { background: var(--leo-stern); }
-  .wartet b { color: var(--leo-stern); }
+  .wartet b { color: var(--leo-stern-text); }
   .fehler .punkt { background: var(--leo-warnung); }
   .fehler b { color: var(--leo-warnung); }
 

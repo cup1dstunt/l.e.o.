@@ -62,7 +62,7 @@
   .immer { flex: none; min-width: 20px; color: var(--leo-akzent); font-weight: 600; padding-top: 2px; }
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .text b { font-weight: 650; }
-  .ruht { color: var(--leo-stern); }
+  .ruht { color: var(--leo-stern-text); }
   .kompakt .modul { padding: var(--leo-a2) var(--leo-a3); }
   .bald { margin: 0; }
 </style>

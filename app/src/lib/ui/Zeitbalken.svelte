@@ -10,7 +10,7 @@
 
 <div class="zb">
   <div class="beschr zahl"><span>{beginn}</span><b>{jetzt < b ? `beginnt in ${b - jetzt} min` : rest > 0 ? `noch ${rest} min` : 'vorbei'}</b><span>{ende}</span></div>
-  <div class="balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(anteil * 100)}>
+  <div class="balken" role="progressbar" aria-label="Verlauf der Stunde" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(anteil * 100)}>
     <div class="voll" style:width="{anteil * 100}%"></div>
     <div class="jetzt" style:left="{anteil * 100}%"></div>
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { UHR_GRENZE } from '$lib/abgleich';
   // Abgleich zwischen Geräten (F4, E103): verschlüsselte Datensätze über den Dienst auf dem eigenen Server.
   import { app, abgleich, verbinden, trennen, abgleichen, ausstehend, dienstStatus, zeige, geraeteListe, geraetEntfernen, type Geraet } from '$lib/speicher.svelte';
 
@@ -82,6 +83,7 @@
       {:else if abgleich.zuletzt}Zuletzt abgeglichen um {uhr(abgleich.zuletzt)} Uhr{offen ? `, ${offen} Änderungen warten` : ', alles gesendet'}.
       {:else}Noch nicht abgeglichen{offen ? `, ${offen} Änderungen warten` : ''}.{/if}
     </p>
+    {#if Math.abs(abgleich.uhr) > UHR_GRENZE}<p class="klein warn">Die Uhr dieses Geräts geht {Math.round(Math.abs(abgleich.uhr) / 60_000)} Minuten {abgleich.uhr > 0 ? 'vor' : 'nach'}. Bitte in den Einstellungen des Geräts „Uhrzeit automatisch“ einschalten. Sonst kann beim Abgleich eine ältere Eingabe gewinnen.</p>{/if}
     <div class="zeile wrap">
       <button class="knopf" onclick={() => abgleichen()} disabled={abgleich.laeuft}>Jetzt abgleichen</button>
       {#if !trennenFrage}

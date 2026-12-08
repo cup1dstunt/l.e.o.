@@ -95,8 +95,19 @@ export class DienstFehler extends Error {
   constructor(status: number, text: string) { super(text); this.status = status; }
 }
 
+/** EF10: Wie weit geht die Uhr dieses Geräts gegenüber dem Server (ms, positiv = vor)? Aus dem Date-Kopf der Antwort. */
+export function uhrAbweichung(dateKopf: string | null, vorher: number, nachher: number): number | undefined {
+  const server = dateKopf ? Date.parse(dateKopf) : NaN;
+  if (!Number.isFinite(server) || nachher - vorher > 10_000) return undefined; // zu langsam gemessen: lieber nichts sagen
+  return Math.round((vorher + nachher) / 2 - (server + 500)); // Date-Kopf hat nur volle Sekunden
+}
+/** Ab dieser Abweichung kann beim Abgleich die falsche Eingabe gewinnen (Entscheidung nach Änderungszeit). */
+export const UHR_GRENZE = 2 * 60_000;
+export const uhr = { abweichung: 0 };
+
 export async function rufen<T>(pfad: string, opt: { token?: string; body?: unknown; basis?: string } = {}): Promise<T> {
   let r: Response;
+  const vorher = Date.now();
   try {
     r = await fetch((opt.basis ?? '') + '/abgleich/' + pfad, {
       method: opt.body === undefined ? 'GET' : 'POST',
@@ -107,6 +118,8 @@ export async function rufen<T>(pfad: string, opt: { token?: string; body?: unkno
   } catch {
     throw new DienstFehler(0, 'Server nicht erreichbar (offline?)');
   }
+  const a = uhrAbweichung(r.headers.get('date'), vorher, Date.now());
+  if (a !== undefined) uhr.abweichung = a;
   let j: any = {};
   try { j = await r.json(); } catch { /* keine JSON-Antwort, z. B. Dienst fehlt */ }
   if (!r.ok) throw new DienstFehler(r.status, j.fehler ?? (r.status === 404 || r.status === 502 ? 'Abgleich-Dienst auf dem Server nicht gefunden' : `Fehler ${r.status}`));

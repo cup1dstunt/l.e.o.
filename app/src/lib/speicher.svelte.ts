@@ -14,7 +14,7 @@ import { rasterTexteUmstellen } from './raster.ts';
 import { bausteineUmstellen } from './bausteine.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
-import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
 
 /** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
 function migrieren(d: Daten): Daten {
@@ -121,7 +121,8 @@ export const app = $state<{ d: Daten | null; gespeichert: boolean; fehler: strin
   d: null, gespeichert: true, fehler: '', bereit: false, verschluesselt: false
 });
 /** Abgleich-Zustand für die Oberfläche (F4). */
-export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true, abgemeldet: 0 });
+export const abgleich = $state({ verbunden: false, benutzer: '', laeuft: false, zuletzt: '', fehler: '', warten: 0, online: true, abgemeldet: 0, uhr: 0 });
+let uhrGewarnt = false; // EF10: Hinweis zur Geräteuhr höchstens einmal je Sitzung
 
 // T12: Tagesstand sichtbar machen. zuletzt = ISO-Zeit des neuesten Tagesstands im Gerät, fehler = letzter Fehlschlag.
 export const tagesstandLage = $state({ zuletzt: '', fehler: '' });
@@ -641,6 +642,11 @@ async function abgleichJetzt() {
     await dateienSenden(v, k);
     abgleich.zuletzt = new Date().toISOString();
     abgleich.fehler = '';
+    abgleich.uhr = uhr.abweichung;
+    if (Math.abs(uhr.abweichung) > UHR_GRENZE && !uhrGewarnt) {
+      uhrGewarnt = true;
+      zeige(`Die Uhr dieses Geräts geht ${Math.round(Math.abs(uhr.abweichung) / 60_000)} Minuten ${uhr.abweichung > 0 ? 'vor' : 'nach'}. Bitte „Uhrzeit automatisch“ einschalten, sonst kann beim Abgleich eine ältere Eingabe gewinnen.`);
+    }
     if (wieder) abgleichPlanen(1000); // Server hatte inzwischen Neueres: gleich noch einmal holen
   } catch (e) {
     const abgelaufen = e instanceof DienstFehler && e.status === 401;

@@ -683,7 +683,7 @@
   .kopfges { color: var(--leo-akzent); z-index: 4; background: var(--leo-akzent-hell) !important; }
   .gesb { background: none; border: 0; width: 100%; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; }
   .gn { font-size: var(--leo-text-endnote); font-weight: 800; }
-  .hinweis { color: var(--leo-stern); }
+  .hinweis { color: var(--leo-stern-text); }
   tr.aktivzeile .name { background: var(--leo-auswahl); }
   tfoot td, tfoot th { font-size: 12px; padding: 8px 4px; background: var(--leo-flaeche-leise); }
   .notenleiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--unten, 0px)); z-index: 30; padding: 10px 12px; width: min(980px, calc(100vw - 24px)); }
