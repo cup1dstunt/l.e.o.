@@ -2,6 +2,9 @@
 // Aufruf: npm test
 import { stundenHeute, verspaetungenNachWochentag, mitarbeitTrend, isoDatum } from '../src/lib/hilfen.ts';
 import { ausVorlage, ausEigener, alsVorlage } from '../src/lib/sitzplan.ts';
+import { fehltSetzen, daSetzen, verspaetungSetzen, bewerten } from '../src/lib/erfassen.ts';
+import { monatsSpalte } from '../src/lib/raster.ts';
+import { zerlegen, zusammensetzen, datensatz, ARTEN } from '../src/lib/ablage.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -65,6 +68,42 @@ const neu = ausEigener(ev);
 neu.tische[0] = !neu.tische[0];
 gleich('Vorlage bleibt unverändert', ev.tische[0], plan.tische[0]);
 gleich('Vorlage-ID', neu.vorlage, 'eigen-1');
+
+// ---------- Zwei-Geräte-Test 08.12.2026: feste Kennungen, damit iPad und PC denselben Datensatz anlegen ----------
+{
+  const pc: any = { fehlzeiten: [], verspaetungen: [], mitarbeit: [] };
+  const ipad: any = { fehlzeiten: [], verspaetungen: [], mitarbeit: [] };
+  for (const d of [pc, ipad]) fehltSetzen(d, 'k1', 's1', '2026-12-08', 2);
+  gleich('Fehlzeit: gleiche Kennung auf beiden Geräten', pc.fehlzeiten[0].id, ipad.fehlzeiten[0].id);
+  fehltSetzen(pc, 'k1', 's1', '2026-12-08', 2);
+  gleich('Fehlzeit: zweimal fehlt bleibt eine', pc.fehlzeiten.length, 1);
+  verspaetungSetzen(pc, 'k1', 's1', '2026-12-08', '08:10', 10);
+  verspaetungSetzen(ipad, 'k1', 's1', '2026-12-08', '08:15', 15);
+  gleich('Verspätung ersetzt Fehlzeit, gleiche Kennung', [pc.fehlzeiten.length, pc.verspaetungen[0].id === ipad.verspaetungen[0].id], [0, true]);
+  daSetzen(pc, 'k1', 's1', '2026-12-08');
+  gleich('da: nichts mehr eingetragen', [pc.fehlzeiten.length, pc.verspaetungen.length], [0, 0]);
+  const a = bewerten(pc, 'k1', 's1', '2026-12-08', '2026-12-08T09:00:00.000Z', 4);
+  const b = bewerten(ipad, 'k1', 's1', '2026-12-08', '2026-12-08T09:05:00.000Z', 3);
+  gleich('Bewertung: gleiche Kennung, neu ohne „vorher“', [a.e.id === b.e.id, a.vorher], [true, undefined]);
+  gleich('Bewertung: zweite ändert den Eintrag', [bewerten(pc, 'k1', 's1', '2026-12-08', '2026-12-08T09:10:00.000Z', 2).vorher, pc.mitarbeit.length, pc.mitarbeit[0].stufe], [4, 1, 2]);
+  let n = 0;
+  const kurs: any = { leistungen: [] };
+  const kurs2: any = { leistungen: [] };
+  gleich('Monatsspalte: gleiche Kennung auf beiden Geräten', monatsSpalte(kurs, '2026-12', () => 'z' + n++)!.id, monatsSpalte(kurs2, '2026-12', () => 'z' + n++)!.id);
+  kurs.leistungen.push({ id: 'mn-2027-01', gruppe: 'klausuren' });
+  gleich('Monatsspalte: Kennung belegt → zufällig', monatsSpalte(kurs, '2027-01', () => 'zufall')!.id, 'zufall');
+}
+
+// ---------- Schnellnotiz-Eingang und Klassenbuch-Haken werden gespeichert (vorher nach Neuladen weg) ----------
+{
+  const d: any = { einstellungen: { x: 1 }, schueler: [], kurse: [], mitarbeit: [], fehlzeiten: [], verspaetungen: [], notizen: [], nachschreiben: [], termine: [], material: [], stundenplan: [],
+    eingang: [{ id: 'e1', datum: '2026-12-08', text: 'Kopien' }], klassenbuch: ['2026-12-08|k1'] };
+  const teile = zerlegen(d);
+  gleich('Eingang und Klassenbuch werden zerlegt', [[...teile.get('eingang')!.keys()], [...teile.get('klassenbuch')!.keys()]], [['e1'], ['2026-12-08|k1']]);
+  const saetze = new Map(ARTEN.map((art) => [art, [...teile.get(art)!].map(([id, json], i) => datensatz(id, json, i))]));
+  const zurueck = zusammensetzen(saetze)!;
+  gleich('… und kommen wieder heraus', [zurueck.eingang, zurueck.klassenbuch], [d.eingang, d.klassenbuch]);
+}
 
 console.log(`${ok} Live-Stunde-Prüfungen bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

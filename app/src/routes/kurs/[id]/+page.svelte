@@ -7,7 +7,7 @@
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
   import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText } from '$lib/rechnen';
   import { prozentZuNp } from '$lib/import';
-  import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys } from '$lib/raster';
+  import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys, monatsId } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import SchnittKachel from '$lib/ui/SchnittKachel.svelte';
   import WasWaereWenn from '$lib/ui/WasWaereWenn.svelte';
@@ -306,7 +306,7 @@
   function monatUebernehmen(sid?: string) {
     let l = monatSpalte;
     if (!l) {
-      l = { id: neueId(), name: new Date(monat + '-01').toLocaleDateString('de-DE', { month: 'short' }).replace('.', ''), art: 'Monatsnote', gruppe: 'mitarbeit', gewicht: 1, monat };
+      l = { id: monatsId(kurs, monat, neueId), name: new Date(monat + '-01').toLocaleDateString('de-DE', { month: 'short' }).replace('.', ''), art: 'Monatsnote', gruppe: 'mitarbeit', gewicht: 1, monat };
       kurs.leistungen.splice(kurs.leistungen.findLastIndex((x) => x.gruppe === 'mitarbeit') + 1, 0, l);
     }
     for (const r of vorschlaege) {

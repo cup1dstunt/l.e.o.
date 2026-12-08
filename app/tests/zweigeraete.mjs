@@ -1,0 +1,294 @@
+// EF6 Teil 2: Abgleich mit zwei Geräten im echten Browser (PC und iPad) gegen den echten Abgleich-Dienst.
+// Prüft, dass beim gleichzeitigen und abwechselnden Arbeiten nichts verloren geht und nichts doppelt erscheint:
+// Noten, Anwesenheit, Verspätungen, mündliche Leistungen, Monatsnoten, Schnellnotizen, offline/online, Neuladen.
+// Aufruf: npm run zweigeraete (baut eine Test-Version mit Testhaken nach build-test/ und startet dann dieses Skript)
+// Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright. Ausführlich: LEO_LAUT=1
+import http from 'node:http';
+import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.join(hier, '..', 'build-test');
+const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-sicherung.json');
+const PW = 'rundgang-1234';
+const EINLADUNG = 'zwei-geraete-test-2026';
+const LAUT = !!process.env.LEO_LAUT;
+
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst bauen: npm run zweigeraete'); process.exit(1); }
+
+// ---------- Abgleich-Dienst in einem Temp-Ordner ----------
+const ordner = mkdtempSync(path.join(tmpdir(), 'leo-zwei-'));
+process.env.ABGLEICH_DATEN = ordner;
+process.env.LEO_EINLADUNG = EINLADUNG;
+const { dienst } = await import('../abgleich/server.mjs');
+const abgleichServer = dienst().listen(0, '127.0.0.1');
+await new Promise((r) => abgleichServer.once('listening', r));
+const abgleichPort = abgleichServer.address().port;
+
+// ---------- App ausliefern, /abgleich/ wie im nginx an den Dienst ----------
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript' };
+let dienstAus = false; // „Server nicht erreichbar“ für beide Geräte
+const server = http.createServer((q, r) => {
+  const p = decodeURIComponent((q.url ?? '/').split('?')[0]);
+  if (p.startsWith('/abgleich/')) {
+    if (dienstAus) { r.writeHead(502); return r.end(); }
+    const weiter = http.request({ host: '127.0.0.1', port: abgleichPort, path: q.url, method: q.method, headers: q.headers }, (a) => { r.writeHead(a.statusCode ?? 502, a.headers); a.pipe(r); });
+    weiter.on('error', () => { r.writeHead(502); r.end(); });
+    return q.pipe(weiter);
+  }
+  let f = path.join(BUILD, p);
+  if (!f.startsWith(BUILD) || !existsSync(f) || statSync(f).isDirectory()) {
+    if (p.startsWith('/_app/') || p.includes('.')) { r.writeHead(404); return r.end(); }
+    f = path.join(BUILD, 'index.html');
+  }
+  r.writeHead(200, { 'content-type': TYP[path.extname(f)] ?? 'application/octet-stream', date: new Date().toUTCString() });
+  r.end(readFileSync(f));
+}).listen(0, '127.0.0.1');
+await new Promise((r) => server.once('listening', r));
+const BASIS = `http://127.0.0.1:${server.address().port}`;
+
+// ---------- Prüfen ----------
+let ok = 0;
+const fehler = [];
+function gleich(name, ist, soll) {
+  if (JSON.stringify(ist) === JSON.stringify(soll)) { ok++; if (LAUT) console.log('ok  ', name); }
+  else { fehler.push(`${name}: ist ${JSON.stringify(ist)}, soll ${JSON.stringify(soll)}`); console.log('FEHLER', name, 'ist', JSON.stringify(ist), 'soll', JSON.stringify(soll)); }
+}
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Geräte ----------
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+async function geraet(name, viewport) {
+  const ctx = await browser.newContext({ viewport, serviceWorkers: 'block' });
+  await ctx.route(/\/WebUntis\/|openholidaysapi|\/ferien\//, (r) => r.fulfill({ status: 503, body: '{}' }));
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => fehler.push(`${name}: Programmfehler ${e.message.split('\n')[0]}`));
+  p.on('console', (m) => { if (LAUT && m.type() !== 'debug') console.log(`  [${name}] ${m.text().slice(0, 200)}`); });
+  // Fantasie-Sicherung einspielen (wie tests/rundgang.mjs): das Gerät ist dann verschlüsselt und eingerichtet
+  await p.goto(BASIS + '/');
+  await p.getByText('Ich habe eine L.E.O.-Datei').click();
+  await p.locator('input[type=file]').setInputFiles(SICHERUNG);
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.locator('input[type=password]').nth(1).fill(PW, { timeout: 5000 });
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.waitForFunction(() => window.__leo?.app?.d?.kurse?.length > 0, null, { timeout: 15000 });
+  await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
+  return { name, ctx, p };
+}
+/** Über Mehr › Abgleich verbinden, wie eine Lehrkraft es tut. */
+async function verbinden(g, neu) {
+  await g.p.goto(BASIS + '/mehr#abgleich');
+  await g.p.waitForFunction(() => window.__leo?.app?.d, null, { timeout: 15000 });
+  const karte = g.p.locator('#abgleich');
+  await karte.getByLabel(/Benutzername/).fill('lehrkraft');
+  await karte.getByLabel(/L\.E\.O\.-Passwort/).fill(PW);
+  await karte.getByRole('button', { name: /^Verbinden$/ }).click();
+  if (neu) {
+    await karte.getByLabel(/Einladungscode/).fill(EINLADUNG);
+    await karte.getByRole('button', { name: /Konto anlegen und verbinden/ }).click();
+    await g.p.waitForFunction(() => window.__leo.abgleich.verbunden && !window.__leo.abgleich.laeuft && window.__leo.abgleich.zuletzt, null, { timeout: 30000 });
+  } else {
+    await g.p.waitForURL(BASIS + '/', { timeout: 30000 }); // Stand vom Server übernommen, Seite lädt neu
+    await g.p.waitForFunction(() => window.__leo?.app?.d?.kurse?.length > 0 && window.__leo.abgleich.verbunden, null, { timeout: 15000 });
+  }
+}
+/** Abgleich anstoßen und warten, bis nichts mehr aussteht. */
+async function abgleichen(g) {
+  await g.p.evaluate(async () => {
+    const L = window.__leo;
+    await L.sofortSichern();
+    for (let i = 0; i < 5 && (L.abgleich.warten || L.abgleich.laeuft); i++) { await new Promise((r) => setTimeout(r, 300)); await L.abgleichen(); }
+  });
+  const z = await g.p.evaluate(() => ({ warten: window.__leo.abgleich.warten, fehler: window.__leo.abgleich.fehler }));
+  if (z.fehler && !dienstAus && !g.offline) fehler.push(`${g.name}: Abgleich-Fehler ${z.fehler}`);
+  return z;
+}
+/** Beide Geräte hin und her abgleichen, bis beide denselben Stand haben (höchstens 4 Runden). */
+async function angleichen(a, b) {
+  for (let i = 0; i < 4; i++) {
+    await abgleichen(a); await abgleichen(b); await warte(1100); // wieder = true plant einen Nachlauf nach 1 s
+    await abgleichen(a); await abgleichen(b);
+    if (JSON.stringify(await fingerabdruck(a)) === JSON.stringify(await fingerabdruck(b))) return;
+  }
+}
+/** Was beim Vergleich zählt: alle Objektarten, Klassen mit Noten. Reihenfolge egal. */
+const fingerabdruck = (g) => g.p.evaluate(() => {
+  const d = JSON.parse(JSON.stringify(window.__leo.app.d));
+  const sortiert = (l) => [...(l ?? [])].map((x) => JSON.stringify(x)).sort();
+  return {
+    kurse: Object.fromEntries(d.kurse.map((k) => [k.id, JSON.stringify({ ...k, leistungen: [...k.leistungen].sort((x, y) => x.id.localeCompare(y.id)) })])),
+    mitarbeit: sortiert(d.mitarbeit), fehlzeiten: sortiert(d.fehlzeiten), verspaetungen: sortiert(d.verspaetungen),
+    notizen: sortiert(d.notizen), schueler: sortiert(d.schueler), eingang: sortiert(d.eingang), klassenbuch: sortiert(d.klassenbuch)
+  };
+});
+/** Seite neu laden (Schlüssel bleibt im Tab) und warten, bis die Daten wieder da sind. */
+async function neuLaden(g) {
+  await g.p.reload();
+  await g.p.waitForFunction(() => window.__leo?.app?.d?.kurse?.length > 0, null, { timeout: 15000 });
+}
+/** Im Gerät etwas ändern, wie es die Seiten tun: app.d ändern, dann speichern(). */
+const tun = (g, f, arg) => g.p.evaluate(([src, a]) => { const L = window.__leo; const fn = new Function('d', 'a', src); const r = fn(L.app.d, a); L.speichern(); return r; }, [`return (${f.toString()})(d, a)`, arg]);
+const lies = (g, f, arg) => g.p.evaluate(([src, a]) => new Function('d', 'a', src)(JSON.parse(JSON.stringify(window.__leo.app.d)), a), [`return (${f.toString()})(d, a)`, arg]);
+
+try {
+  // ===== Einrichten: PC legt das Konto an, iPad verbindet sich und übernimmt den Stand =====
+  const pc = await geraet('PC', { width: 1440, height: 900 });
+  await verbinden(pc, true);
+  const ipad = await geraet('iPad', { width: 1024, height: 768 });
+  await verbinden(ipad, false);
+  await angleichen(pc, ipad);
+  gleich('Start: beide Geräte haben denselben Stand', await fingerabdruck(ipad), await fingerabdruck(pc));
+
+  // Testklasse: erste Klasse mit mindestens 6 Schülern und 2 Leistungen
+  const K = await lies(pc, (d) => { const k = d.kurse.find((k) => !k.test && !k.archiviert && k.schueler.length >= 6 && k.leistungen.length >= 2); return { id: k.id, s: k.schueler.slice(0, 6), l: k.leistungen.slice(0, 2).map((x) => x.id) }; });
+  const HEUTE = await lies(pc, () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
+  const zelle = (g, l, s) => lies(g, (d, a) => d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]?.wert ?? null, { k: K.id, l, s });
+  const setzeNote = (g, l, s, wert) => tun(g, (d, a) => { d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`] = { wert: a.wert }; }, { k: K.id, l, s, wert });
+
+  // ===== 1. Noten: gleichzeitig verschiedene Zellen derselben Klasse =====
+  await setzeNote(pc, K.l[0], K.s[0], 2);
+  await setzeNote(ipad, K.l[0], K.s[1], 3);
+  await setzeNote(ipad, K.l[1], K.s[0], 4);
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`1 Noten ${g.name}: alle drei Zellen da`, [await zelle(g, K.l[0], K.s[0]), await zelle(g, K.l[0], K.s[1]), await zelle(g, K.l[1], K.s[0])], [2, 3, 4]);
+
+  // ===== 2. Noten: dieselbe Zelle auf beiden Geräten, die spätere Eingabe gilt =====
+  await setzeNote(pc, K.l[0], K.s[2], 5);
+  await warte(50);
+  await setzeNote(ipad, K.l[0], K.s[2], 1);
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`2 dieselbe Zelle ${g.name}: spätere Eingabe (iPad) gilt`, await zelle(g, K.l[0], K.s[2]), 1);
+
+  // ===== 3. Noten löschen auf einem Gerät, anderes ändert eine andere Zelle =====
+  await tun(pc, (d, a) => { delete d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]; }, { k: K.id, l: K.l[0], s: K.s[0] });
+  await setzeNote(ipad, K.l[1], K.s[1], 2);
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`3 Löschen + Ändern ${g.name}`, [await zelle(g, K.l[0], K.s[0]), await zelle(g, K.l[1], K.s[1])], [null, 2]);
+
+  // ===== 4. Anwesenheit: beide Geräte tragen dieselbe Schülerin als fehlend ein (Live-Stunde auf iPad und PC) =====
+  // Über die Funktion der Live-Stunde (lib/erfassen.ts), damit der Test denselben Weg nimmt wie die Seite
+  const fehltWieApp = (g, s) => g.p.evaluate(([k, s, h]) => { const L = window.__leo; L.fehltSetzen(L.app.d, k, s, h, 2); L.speichern(); }, [K.id, s, HEUTE]);
+  await fehltWieApp(pc, K.s[3]);
+  await fehltWieApp(ipad, K.s[3]);
+  await fehltWieApp(ipad, K.s[4]);
+  await angleichen(pc, ipad);
+  const fehlzeitenHeute = (g) => lies(g, (d, a) => d.fehlzeiten.filter((f) => f.kursId === a.k && f.datum === a.h).map((f) => f.schuelerId).sort(), { k: K.id, h: HEUTE });
+  for (const g of [pc, ipad]) gleich(`4 Anwesenheit ${g.name}: jede fehlende Person genau einmal`, await fehlzeitenHeute(g), [K.s[3], K.s[4]].sort());
+
+  // ===== 5. Anwesenheit zurücknehmen auf dem iPad, PC trägt eine Verspätung für jemand anderen ein =====
+  await tun(ipad, (d, a) => { d.fehlzeiten = d.fehlzeiten.filter((f) => !(f.kursId === a.k && f.schuelerId === a.s && f.datum === a.h)); }, { k: K.id, s: K.s[4], h: HEUTE });
+  await pc.p.evaluate(([k, s, h]) => { const L = window.__leo; L.verspaetungSetzen(L.app.d, k, s, h, '08:10', 10); L.speichern(); }, [K.id, K.s[5], HEUTE]);
+  await ipad.p.evaluate(([k, s, h]) => { const L = window.__leo; L.verspaetungSetzen(L.app.d, k, s, h, '08:15', 15); L.speichern(); }, [K.id, K.s[5], HEUTE]);
+  await angleichen(pc, ipad);
+  const verspaetet = (g) => lies(g, (d, a) => d.verspaetungen.filter((v) => v.kursId === a.k && v.datum === a.h).map((v) => `${v.schuelerId}@${v.ankunft}`), { k: K.id, h: HEUTE });
+  for (const g of [pc, ipad]) {
+    gleich(`5 Anwesenheit ${g.name}: zurückgenommene Fehlzeit bleibt weg`, await fehlzeitenHeute(g), [K.s[3]]);
+    gleich(`5 Verspätung ${g.name}: genau eine, die spätere Eingabe gilt`, await verspaetet(g), [`${K.s[5]}@08:15`]);
+  }
+
+  // ===== 6. Mündliche Leistungen: beide Geräte bewerten in derselben Stunde =====
+  const bewerten = (g, s, stufe) => g.p.evaluate(([k, s, h, st]) => { const L = window.__leo; L.bewerten(L.app.d, k, s, h, h + 'T09:00:00.000Z', st); L.speichern(); }, [K.id, s, HEUTE, stufe]);
+  await bewerten(pc, K.s[0], 4);
+  await bewerten(ipad, K.s[1], 2);
+  await bewerten(ipad, K.s[0], 3); // dieselbe Person auf dem iPad, ohne den PC-Eintrag schon zu kennen
+  await angleichen(pc, ipad);
+  const muendlich = (g) => lies(g, (d, a) => d.mitarbeit.filter((m) => m.kursId === a.k && m.zeit.slice(0, 10) === a.h).map((m) => `${m.schuelerId}:${m.stufe}`).sort(), { k: K.id, h: HEUTE });
+  for (const g of [pc, ipad]) gleich(`6 Mündlich ${g.name}: je Person und Stunde ein Eintrag, spätere Bewertung gilt`, await muendlich(g), [`${K.s[0]}:3`, `${K.s[1]}:2`].sort());
+
+  // ===== 7. Monatsnote: beide Geräte legen die Spalte für denselben Monat an =====
+  const monat = HEUTE.slice(0, 7);
+  const monatsnote = (g, s, wert) => g.p.evaluate(([k, m, s, w]) => { const L = window.__leo; const kurs = L.app.d.kurse.find((x) => x.id === k); const l = L.monatsSpalte(kurs, m); kurs.zellen[`${l.id}:${s}`] = { wert: w }; L.speichern(); }, [K.id, monat, s, wert]);
+  await tun(pc, (d, a) => { const k = d.kurse.find((k) => k.id === a.k); k.leistungen = k.leistungen.filter((l) => l.monat !== a.m); }, { k: K.id, m: monat });
+  await angleichen(pc, ipad);
+  await monatsnote(pc, K.s[0], 2);
+  await monatsnote(ipad, K.s[1], 3);
+  await angleichen(pc, ipad);
+  const monatsSpalten = (g) => lies(g, (d, a) => { const k = d.kurse.find((k) => k.id === a.k); return k.leistungen.filter((l) => l.monat === a.m).map((l) => [a.s.map((s) => k.zellen[`${l.id}:${s}`]?.wert ?? null)]); }, { k: K.id, m: monat, s: [K.s[0], K.s[1]] });
+  for (const g of [pc, ipad]) gleich(`7 Monatsnote ${g.name}: eine Spalte mit beiden Noten`, await monatsSpalten(g), [[[2, 3]]]);
+
+  // ===== 8. Offline: iPad ohne Netz arbeitet weiter, PC auch, danach kommt alles zusammen =====
+  await ipad.ctx.setOffline(true);
+  ipad.offline = true;
+  await setzeNote(ipad, K.l[1], K.s[2], 6);
+  await fehltWieApp(ipad, K.s[2]);
+  await bewerten(ipad, K.s[2], 5);
+  const z = await abgleichen(ipad);
+  gleich('8 offline: Änderungen warten im Gerät', z.warten > 0, true);
+  await setzeNote(pc, K.l[1], K.s[3], 1);
+  await abgleichen(pc);
+  // iPad wird ohne Server neu geöffnet (App geschlossen und wieder geöffnet): wartende Änderungen dürfen nicht verloren gehen
+  await ipad.p.evaluate(() => window.__leo.sofortSichern());
+  dienstAus = true; // Seite lädt, der Abgleich-Dienst bleibt weg
+  await ipad.ctx.setOffline(false);
+  ipad.offline = false;
+  await neuLaden(ipad);
+  await warte(1500); // Abgleichversuch nach dem Entsperren abwarten
+  gleich('8 nach Neuladen ohne Server: Änderungen warten weiter', await ipad.p.evaluate(() => window.__leo.abgleich.warten > 0), true);
+  gleich('8 nach Neuladen ohne Server: Note noch im Gerät', await zelle(ipad, K.l[1], K.s[2]), 6);
+  dienstAus = false;
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`8 nach offline ${g.name}: Noten von beiden`, [await zelle(g, K.l[1], K.s[2]), await zelle(g, K.l[1], K.s[3])], [6, 1]);
+    gleich(`8 nach offline ${g.name}: Fehlzeit da`, (await fehlzeitenHeute(g)).includes(K.s[2]), true);
+    gleich(`8 nach offline ${g.name}: Bewertung da`, (await muendlich(g)).includes(`${K.s[2]}:5`), true);
+  }
+
+  // ===== 9. Server nicht erreichbar (Unraid aus), beide arbeiten, Server kommt wieder =====
+  dienstAus = true;
+  await setzeNote(pc, K.l[0], K.s[4], 2);
+  await setzeNote(ipad, K.l[0], K.s[5], 3);
+  await abgleichen(pc); await abgleichen(ipad);
+  dienstAus = false;
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`9 Server zurück ${g.name}: beide Noten da`, [await zelle(g, K.l[0], K.s[4]), await zelle(g, K.l[0], K.s[5])], [2, 3]);
+
+  // ===== 10. Tippen während der Abgleich läuft (R8): die Eingabe darf nicht überschrieben werden =====
+  await setzeNote(pc, K.l[1], K.s[4], 4);
+  await abgleichen(pc);
+  await ipad.p.evaluate(([k, l, s]) => {
+    const L = window.__leo;
+    const p = L.abgleichen();
+    L.app.d.kurse.find((x) => x.id === k).zellen[`${l}:${s}`] = { wert: 5 };
+    L.speichern();
+    return p;
+  }, [K.id, K.l[1], K.s[5]]);
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`10 Tippen beim Abgleich ${g.name}`, [await zelle(g, K.l[1], K.s[4]), await zelle(g, K.l[1], K.s[5])], [4, 5]);
+
+  // ===== 11. Schnellnotiz-Eingang und Klassenbuch-Haken: bleiben nach Neuladen und kommen aufs andere Gerät =====
+  await tun(pc, (d) => { d.eingang = [...(d.eingang ?? []), { id: 'zwei-notiz', datum: '2026-12-08', text: 'Kopien für Freitag' }]; d.klassenbuch = [...(d.klassenbuch ?? []), '2026-12-08|' + 'x']; });
+  await abgleichen(pc);
+  await neuLaden(pc);
+  gleich('11 Eingang nach Neuladen (PC)', await lies(pc, (d) => (d.eingang ?? []).map((e) => e.text)), ['Kopien für Freitag']);
+  gleich('11 Klassenbuch-Haken nach Neuladen (PC)', await lies(pc, (d) => d.klassenbuch ?? []), ['2026-12-08|x']);
+  await angleichen(pc, ipad);
+  gleich('11 Eingang auf dem iPad', await lies(ipad, (d) => (d.eingang ?? []).map((e) => e.text)), ['Kopien für Freitag']);
+
+  // ===== 12. Neue Klasse auf dem iPad, Schülerin auf dem PC: beides kommt an, nichts doppelt =====
+  await tun(ipad, (d) => { const k = JSON.parse(JSON.stringify(d.kurse[0])); k.id = 'zwei-neu'; k.name = 'Neu vom iPad'; k.zellen = {}; d.kurse.push(k); });
+  await tun(pc, (d) => { d.schueler.push({ ...JSON.parse(JSON.stringify(d.schueler[0])), id: 'zwei-s', vorname: 'Zora', nachname: 'Zwei' }); });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`12 neue Datensätze ${g.name}`, await lies(g, (d) => [d.kurse.filter((k) => k.id === 'zwei-neu').length, d.schueler.filter((s) => s.id === 'zwei-s').length]), [1, 1]);
+
+  // ===== Zum Schluss: beide Geräte gleich, auch nach Neuladen, und keine doppelten Kennungen =====
+  await neuLaden(pc); await neuLaden(ipad);
+  await angleichen(pc, ipad);
+  gleich('Ende: beide Geräte haben denselben Stand', await fingerabdruck(ipad), await fingerabdruck(pc));
+  for (const g of [pc, ipad]) gleich(`Ende ${g.name}: keine doppelten Kennungen`, await lies(g, (d) => ['kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'schueler'].filter((a) => new Set(d[a].map((x) => x.id)).size !== d[a].length)), []);
+} catch (e) {
+  fehler.push('Abbruch: ' + (e?.stack ?? e));
+  console.log(e);
+} finally {
+  await browser.close();
+  server.close();
+  abgleichServer.close();
+  rmSync(ordner, { recursive: true, force: true });
+}
+
+if (fehler.length) console.log('FEHLER:\n  ' + fehler.join('\n  '));
+console.log(`Zwei-Geräte-Abgleich: ${ok} Prüfungen bestanden, ${fehler.length} Fehler`);
+process.exit(fehler.length ? 1 : 0);

@@ -169,11 +169,16 @@ export function belege(
 export const monatsName = (m: string) => new Date(m + '-01T12:00').toLocaleDateString('de-DE', { month: 'short' }).replace('.', '');
 export const monatsNameLang = (m: string) => new Date(m + '-01T12:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
 
+/** Feste Kennung der Monatsspalte (Zwei-Geräte-Test 08.12.2026): legen iPad und PC die Spalte für denselben Monat an,
+ *  ist es nach dem Abgleich eine Spalte mit allen Noten statt zwei halbvoller. Nur falls belegt, eine zufällige. */
+export const monatsId = (kurs: Pick<Kurs, 'leistungen'>, monat: string, neueId: () => string) =>
+  kurs.leistungen.some((x) => x.id === `mn-${monat}`) ? neueId() : `mn-${monat}`;
+
 /** Spalte für die Monatsnote suchen, auf Wunsch anlegen (wie „Monatsnote vorschlagen“ im Notenbuch). */
 export function monatsSpalte(kurs: Kurs, monat: string, neueId?: () => string): Leistung | undefined {
   let l = kurs.leistungen.find((x) => x.gruppe === 'mitarbeit' && x.monat === monat);
   if (!l && neueId) {
-    l = { id: neueId(), name: monatsName(monat), art: 'Monatsnote', gruppe: 'mitarbeit', gewicht: 1, monat };
+    l = { id: monatsId(kurs, monat, neueId), name: monatsName(monat), art: 'Monatsnote', gruppe: 'mitarbeit', gewicht: 1, monat };
     // nach Monat einsortieren
     const ma = kurs.leistungen.filter((x) => x.gruppe === 'mitarbeit');
     const nach = ma.filter((x) => !x.monat || x.monat < monat).at(-1) ?? kurs.leistungen.filter((x) => x.gruppe !== 'mitarbeit').at(-1);
