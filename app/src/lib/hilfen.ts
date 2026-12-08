@@ -49,8 +49,18 @@ export const alter = (s: Schueler, heute = new Date()) => {
   return a;
 };
 export const heuteISO = () => isoDatum(new Date());
-export const datumKurz = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-export const datumWt = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+/**
+ * Schlüssel einer Stunde in `kurs.lernstoff` und beim Material (E208): Die erste Stunde (der erste Block) einer Klasse
+ * an einem Tag heißt wie das Datum, weitere am selben Tag `datum#2`, `datum#3`. So bleiben alte Einträge (je Tag)
+ * bei der ersten Stunde, und die Schlüssel sortieren sich weiter nach der Zeit.
+ */
+export const stundeSchluessel = (datum: string, nr = 1) => (nr > 1 ? `${datum}#${nr}` : datum);
+/** Datum aus einem Stunden-Schlüssel (oder einem Datum). */
+export const datumVon = (schluessel: string) => schluessel.slice(0, 10);
+/** Nummer der Stunde am Tag aus dem Schlüssel (1 = erste). */
+export const stundeNr = (schluessel: string) => Number(schluessel.split('#')[1] ?? 1) || 1;
+export const datumKurz = (iso: string) => new Date(iso.slice(0, 10)).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+export const datumWt = (iso: string) => new Date(iso.slice(0, 10)).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 export const minuten = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;

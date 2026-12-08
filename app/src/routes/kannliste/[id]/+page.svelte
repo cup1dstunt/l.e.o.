@@ -37,7 +37,7 @@
   const themen = $derived.by(() => {
     if (!kurs || !kl?.reiheId) return [];
     const plan = semesterPlan(d, kurs, aktuellesHalbjahr(d, heuteISO()), heuteISO());
-    return plan.bloecke.filter((b) => b.reihe?.id === kl.reiheId).map((b) => kurs.lernstoff[b.datum]?.text ?? '').filter(Boolean);
+    return plan.bloecke.filter((b) => b.reihe?.id === kl.reiheId).map((b) => kurs.lernstoff[b.schluessel]?.text ?? '').filter(Boolean);
   });
   const vorschlaege = $derived(kl ? vorschlaegeAusThemen(themen, kl.punkte) : []);
 

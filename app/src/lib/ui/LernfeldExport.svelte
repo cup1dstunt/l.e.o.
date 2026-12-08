@@ -26,22 +26,21 @@
       && ((m.ort === 'reihe' && m.reiheId === id) || (m.ort === 'stunde' && m.datum && tage.has(m.datum))));
   }
   const auswahl = $derived(reihen.filter((r) => wahl[r.id]));
-  const anzahlMaterial = $derived(mitMaterial ? auswahl.reduce((a, r) => a + materialDer(r.id, new Set(gehalten(r.id).map((b) => b.datum))).length, 0) : 0);
+  const anzahlMaterial = $derived(mitMaterial ? auswahl.reduce((a, r) => a + materialDer(r.id, new Set(gehalten(r.id).map((b) => b.schluessel))).length, 0) : 0);
 
   async function exportieren() {
     laeuft = true;
     try {
       const ex: ExportReihe[] = auswahl.map((r) => {
-        const bl = gehalten(r.id).filter((b, i, l) => l.findIndex((x) => x.datum === b.datum) === i); // ein Eintrag je Tag
+        const bl = gehalten(r.id); // jeder Block ein Eintrag, auch zwei am selben Tag (E208)
         return {
           reihe: r,
           bloecke: bl.map((b) => {
-            const e = kurs.lernstoff[b.datum];
-            const tag = gehalten(r.id).filter((x) => x.datum === b.datum);
-            return { datum: b.datum, bloecke: tag.length, einheiten: tag.reduce((a, x) => a + x.einheiten, 0), thema: e?.text ?? '', methoden: (e?.methoden ?? []).map(methodeName), ablauf: e?.ablauf };
+            const e = kurs.lernstoff[b.schluessel];
+            return { datum: b.datum, bloecke: 1, einheiten: b.einheiten, thema: e?.text ?? '', methoden: (e?.methoden ?? []).map(methodeName), ablauf: e?.ablauf };
           }),
           kann: (kurs.kannListen ?? []).find((k) => k.reiheId === r.id),
-          material: mitMaterial ? materialDer(r.id, new Set(bl.map((b) => b.datum))) : []
+          material: mitMaterial ? materialDer(r.id, new Set(bl.map((b) => b.schluessel))) : []
         };
       });
       const { json, dateien } = lernfeldExport({ titel: titel.trim() || 'Lernfeld', kuerzel: kuerzel.trim(), vorlage: kurs.lernfeldVorlage, reihen: ex, uuid: () => crypto.randomUUID() });

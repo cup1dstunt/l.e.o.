@@ -1,7 +1,10 @@
 // Modul „Wo wir stehengeblieben sind“ (PB1, PF10, E70, V18, docs/MODUL_STUNDENSTAND.md).
-// Der Stand hängt an der Klasse (Kurs = Klasse + Fach) und am Tag: `kurs.lernstoff[datum].stand`.
+// Der Stand hängt an der Klasse (Kurs = Klasse + Fach) und an der Stunde: `kurs.lernstoff[schluessel].stand`.
+// Schlüssel (E208): erste Stunde des Tages = Datum, weitere `datum#2` … (hilfen.ts). Wo hier `datum` steht, ist dieser
+// Schlüssel gemeint; er sortiert sich wie die Zeit, die zweite Stunde eines Tages sieht also den Stand der ersten.
 // `kurs.uebergang` bleibt als „neuester Stand“ erhalten (ältere Daten, Abgleich), wird aber hieraus nachgeführt.
 import type { Kurs, Material, Merker } from './typen.ts';
+import { stundeSchluessel } from './hilfen.ts';
 
 export interface StandEintrag { datum: string; text: string }
 
@@ -50,7 +53,7 @@ const hatInhalt = (l: { text?: string; hausaufgabe?: string; stand?: string } | 
 
 /** Tage zwischen zwei ISO-Daten (ohne Zeitzonen-Sprünge). */
 export function tageZwischen(von: string, bis: string) {
-  const t = (iso: string) => { const [j, m, d] = iso.split('-').map(Number); return Date.UTC(j, m - 1, d); };
+  const t = (iso: string) => { const [j, m, d] = iso.slice(0, 10).split('-').map(Number); return Date.UTC(j, m - 1, d); };
   return Math.round((t(bis) - t(von)) / 86_400_000);
 }
 
@@ -129,23 +132,34 @@ export function merkerWeg(kurs: Pick<Kurs, 'merker'>, id: string): (() => void) 
 
 interface Slot { kursId: string; beginn: string; ende: string; ausfall?: boolean }
 
-/** Je Klasse die heutigen Stunden zusammengefasst; offen, wenn die letzte vorbei ist und kein Stand für heute da ist. */
+/**
+ * Je Klasse die heutigen Stunden zusammengefasst; offen, wenn die letzte vorbei ist und ihr Block keinen Stand hat.
+ * Seit E208 hat jeder Block am Tag einen eigenen Eintrag (`datum`, `datum#2` …): Es zählt der Stand des letzten
+ * gehaltenen Blocks, `schluessel` sagt, wohin der Nachtrag gehört. Blöcke wie in semester.ts (Pause höchstens 5 Minuten).
+ */
 export function ohneStand(kurse: Pick<Kurs, 'id' | 'lernstoff'>[], heuteSlots: Slot[], minJetzt: number, heute: string) {
   const min = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
-  const je = new Map<string, { kursId: string; beginn: string; ende: string; anzahl: number }>();
-  for (const s of heuteSlots) {
+  const je = new Map<string, { kursId: string; beginn: string; ende: string; anzahl: number; schluessel: string }>();
+  const bloecke = new Map<string, { ende: string; ausfall: boolean }[]>();
+  for (const s of [...heuteSlots].sort((a, b) => min(a.beginn) - min(b.beginn))) {
+    const l = bloecke.get(s.kursId) ?? [];
+    const letzter = l.at(-1);
+    if (letzter && min(s.beginn) - min(letzter.ende) <= 5) { letzter.ende = s.ende; letzter.ausfall &&= !!s.ausfall; }
+    else l.push({ ende: s.ende, ausfall: !!s.ausfall });
+    bloecke.set(s.kursId, l);
     if (s.ausfall) continue;
+    const nr = l.length;
     const a = je.get(s.kursId);
-    if (!a) je.set(s.kursId, { kursId: s.kursId, beginn: s.beginn, ende: s.ende, anzahl: 1 });
+    if (!a) je.set(s.kursId, { kursId: s.kursId, beginn: s.beginn, ende: s.ende, anzahl: 1, schluessel: stundeSchluessel(heute, nr) });
     else {
       a.anzahl += 1;
       if (min(s.beginn) < min(a.beginn)) a.beginn = s.beginn;
-      if (min(s.ende) > min(a.ende)) a.ende = s.ende;
+      if (min(s.ende) > min(a.ende)) { a.ende = s.ende; a.schluessel = stundeSchluessel(heute, nr); }
     }
   }
   return [...je.values()]
     .filter((x) => min(x.ende) <= minJetzt)
-    .filter((x) => { const k = kurse.find((k) => k.id === x.kursId); return k && !k.lernstoff[heute]?.stand?.trim(); })
+    .filter((x) => { const k = kurse.find((k) => k.id === x.kursId); return k && !k.lernstoff[x.schluessel]?.stand?.trim(); })
     .sort((a, b) => min(a.beginn) - min(b.beginn));
 }
 

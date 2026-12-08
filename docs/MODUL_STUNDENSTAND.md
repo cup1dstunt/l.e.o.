@@ -36,7 +36,7 @@ Grundsätze:
 
 ## 4 Daten
 
-- Stand je Tag: `kurs.lernstoff[datum].stand` (gibt es seit E114). `kurs.uebergang` bleibt als „neuester Stand“ und wird daraus nachgeführt, damit ältere Geräte und Sicherungen weiter passen.
+- Stand je Stunde: `kurs.lernstoff[schluessel].stand` (seit E114 je Tag, seit E208 je Block: erster Block des Tages = Datum, weitere `datum#2` …; die zweite Stunde sieht den Stand der ersten). `kurs.uebergang` bleibt als „neuester Stand“ und wird daraus nachgeführt, damit ältere Geräte und Sicherungen weiter passen.
 - Neu: `kurs.merker` (id, text, seit). Ein Merker erscheint ab der nächsten Stunde und bleibt, bis er abgehakt ist. Der Abgleich führt Merker je Eintrag zusammen (Abhaken auf dem Handy gilt auch am PC).
 - Logik in `app/src/lib/stand.ts`, Prüfungen in `app/tests/stand.test.ts`.
 

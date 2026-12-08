@@ -21,7 +21,7 @@
   import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
   import { artName, artenAn } from '$lib/mitmachen';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
-  import { blockAm, reiheText } from '$lib/semester';
+  import { blockAm, schluesselAm, reiheText } from '$lib/semester';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import { materialListe, zuletztGezeigt, alsGezeigt } from '$lib/material';
   import { standSetzen, letzteStunde, tageZwischen, seitText, LANGE_PAUSE, verlauf, vorschlaege as standVorschlaegeFuer, faelligeMerker, merkerDazu, merkerWeg, MERKER_VORSCHLAEGE } from '$lib/stand';
@@ -288,21 +288,22 @@
     return m;
   });
 
-  // Lernstoff (E70, E78)
+  // Lernstoff (E70, E78): je Stunde ein Eintrag, die zweite Stunde am selben Tag hat ihren eigenen (E208)
+  const sk = $derived(kurs ? schluesselAm(d, kurs, heute, slot.beginn) : heute);
   $effect.pre(() => {
-    if (kurs && !kurs.lernstoff[heute]) kurs.lernstoff[heute] = { text: '', hausaufgabe: '' };
+    if (kurs && !kurs.lernstoff[sk]) kurs.lernstoff[sk] = { text: '', hausaufgabe: '' };
   });
-  const lernstoff = $derived(kurs?.lernstoff[heute]);
+  const lernstoff = $derived(kurs?.lernstoff[sk]);
   // Semesterplanung (E114): welcher Block der Reihe ist heute dran? Nur wenn das Modul an ist
   const planAn = $derived(istAn(d.einstellungen, 'planung'));
-  const block = $derived(planAn ? blockAm(d, kurs, heute) : undefined);
+  const block = $derived(planAn ? blockAm(d, kurs, heute, heute, slot.beginn) : undefined);
   let mehrBlock = $state(false);
   // Dateiablage (V14): Material der Stunde, der Reihe und der Klasse; was zuletzt gezeigt wurde
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
-  const material = $derived(ablageAn ? materialListe(d.material, kurs.id, heute, block?.reihe?.id) : []);
-  const zuletzt = $derived(ablageAn ? zuletztGezeigt(d.material, kurs.id, heute) : null);
+  const material = $derived(ablageAn ? materialListe(d.material, kurs.id, sk, block?.reihe?.id) : []);
+  const zuletzt = $derived(ablageAn ? zuletztGezeigt(d.material, kurs.id, sk) : null);
   async function wiederOeffnen(m: (typeof d.material)[number]) {
-    if ((await materialOeffnen(m)) && alsGezeigt(m, heute)) speichern();
+    if ((await materialOeffnen(m)) && alsGezeigt(m, sk)) speichern();
   }
   function blockMehr() {
     if (!block?.reihe) return;
@@ -316,28 +317,28 @@
   // Wo wir stehengeblieben sind (Modul „stand“, V18): oben der Stand der letzten Stunde, rechts der Stand für die nächste.
   // Der neue Stand wird beim Tippen gespeichert.
   const standAn = $derived(istAn(d.einstellungen, 'stand'));
-  const vorher = $derived(standAn ? letzteStunde(kurs, heute) : undefined);
+  const vorher = $derived(standAn ? letzteStunde(kurs, sk) : undefined);
   const davor = $derived(vorher && tageZwischen(vorher.datum, heute) >= LANGE_PAUSE ? verlauf(kurs, ablageAn ? d.material : [], vorher.datum, 4).slice(1) : []);
   let davorZeigen = $state(false);
   // Stand-Karte einklappbar (UI-Runde 01.12.): einmal gelesen, dann nur noch eine Zeile. Gilt je Klasse und Tag auf diesem Gerät.
-  const standZuSchluessel = $derived(`leo-stand-zu-${kurs.id}-${heute}`);
+  const standZuSchluessel = $derived(`leo-stand-zu-${kurs.id}-${sk}`);
   let standZu = $state(false);
   $effect(() => { try { standZu = localStorage.getItem(standZuSchluessel) === '1'; } catch { standZu = false; } });
   function standKlappen() {
     standZu = !standZu;
     try { if (standZu) localStorage.setItem(standZuSchluessel, '1'); else localStorage.removeItem(standZuSchluessel); } catch { /* privat */ }
   }
-  const merkerJetzt = $derived(standAn ? faelligeMerker(kurs, heute) : []);
-  const merkerNeu = $derived((kurs?.merker ?? []).filter((m) => m.seit >= heute));
+  const merkerJetzt = $derived(standAn ? faelligeMerker(kurs, sk) : []);
+  const merkerNeu = $derived((kurs?.merker ?? []).filter((m) => m.seit >= sk));
   let standText = $state('');
   let standFuer = '';
   $effect.pre(() => {
-    if (kurs && standFuer !== kurs.id + heute) { standFuer = kurs.id + heute; standText = kurs.lernstoff[heute]?.stand ?? ''; davorZeigen = false; }
+    if (kurs && standFuer !== kurs.id + sk) { standFuer = kurs.id + sk; standText = kurs.lernstoff[sk]?.stand ?? ''; davorZeigen = false; }
   });
   let standFeld = $state<HTMLTextAreaElement>();
   const thema = $derived(lernstoff?.text?.trim() || block?.reihe?.titel || '');
   const standVorschlaege = $derived(standVorschlaegeFuer(thema));
-  function standTippen() { standSetzen(kurs, heute, standText); speichern(); }
+  function standTippen() { standSetzen(kurs, sk, standText); speichern(); }
   function standVorschlag(v: { wert: string; offen: boolean }, feld = standFeld) {
     standText = v.wert;
     standTippen();
@@ -345,7 +346,7 @@
   }
   let merkerText = $state('');
   function merken(text = merkerText) {
-    if (!merkerDazu(kurs, text, neueId(), heute)) return;
+    if (!merkerDazu(kurs, text, neueId(), sk)) return;
     if (text === merkerText) merkerText = '';
     speichern();
   }
@@ -363,7 +364,7 @@
   // Kommt ein neuer Stand vom anderen Gerät (Abgleich), das Feld nachführen, solange hier niemand darin tippt (E172).
   // Sonst würde der alte Text beim nächsten Tippen den neueren Stand überschreiben.
   $effect.pre(() => {
-    const fern = kurs?.lernstoff[heute]?.stand ?? '';
+    const fern = kurs?.lernstoff[sk]?.stand ?? '';
     untrack(() => {
       const tippt = document.activeElement && (document.activeElement === standFeld || document.activeElement === abschlussFeld);
       if (!tippt && fern !== standText.trim()) standText = fern;
@@ -372,10 +373,10 @@
   let geplanteHA = $state('');
   let haFuer = '';
   $effect.pre(() => {
-    if (kurs && haFuer !== kurs.id + heute) { haFuer = kurs.id + heute; geplanteHA = kurs.lernstoff[heute]?.hausaufgabe?.trim() ?? ''; abschluss = false; }
+    if (kurs && haFuer !== kurs.id + sk) { haFuer = kurs.id + sk; geplanteHA = kurs.lernstoff[sk]?.hausaufgabe?.trim() ?? ''; abschluss = false; }
   });
   const naechsteGeplant = $derived.by(() => {
-    const k = Object.keys(kurs?.lernstoff ?? {}).filter((x) => x > heute && kurs.lernstoff[x]?.text?.trim()).sort()[0];
+    const k = Object.keys(kurs?.lernstoff ?? {}).filter((x) => x > sk && kurs.lernstoff[x]?.text?.trim()).sort()[0];
     return k ? { datum: k, text: kurs.lernstoff[k].text.trim() } : undefined;
   });
   async function beenden() {
@@ -671,7 +672,7 @@
         </div>
         {#if naechsteGeplant}<p class="klein leise naechst">Nächstes Mal geplant ({datumWt(naechsteGeplant.datum)}): {naechsteGeplant.text}</p>{/if}
         <div class="zeile wrap abende">
-          {#if ablageAn}<TafelbildKnopf {kurs} datum={heute} />{/if}
+          {#if ablageAn}<TafelbildKnopf {kurs} datum={sk} />{/if}
           <span class="raum klein leise">Wird beim Tippen gespeichert.</span>
           <button class="knopf haupt" onclick={abschlussFertig}>Fertig</button>
         </div>
@@ -869,7 +870,7 @@
   </div>
 
   {#if tafel && !werkzeugeDa}
-    <Tafel {kurs} {anwesend} {lernstoff} {phasen} {material} datum={heute} zu={() => (tafel = false)} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
+    <Tafel {kurs} {anwesend} {lernstoff} {phasen} {material} datum={sk} zu={() => (tafel = false)} phase={typeof tafel === 'object' ? tafel : undefined} start={typeof tafel === 'string' ? tafel : undefined} />
   {/if}
 
   {#if verspaetung}
@@ -975,7 +976,7 @@
           {#if werkzeug}<svg class="wki" viewBox="0 0 24 24" aria-hidden="true">{@html ICON[werkzeug]}</svg><h2 class="raum">{WERKZEUG_TITEL[werkzeug]}</h2>{/if}
           <button class="zu" onclick={() => (werkzeug = null)} aria-label="Schließen">×</button>
         </div>
-        {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={heute} zeige={werkzeug === 'zufall' ? 'zufall' : werkzeug === 'gruppen' ? 'gruppen' : 'keins'} />{/if}
+        {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={sk} zeige={werkzeug === 'zufall' ? 'zufall' : werkzeug === 'gruppen' ? 'gruppen' : 'keins'} />{/if}
         {#if interaktivAn && lernstoff}
           <div hidden={werkzeug !== 'methode'}><MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => { werkzeug = null; tafel = 'methode'; }} /></div>
           <div hidden={werkzeug !== 'mitmachen'}><MitmachenKarte {kurs} {lernstoff} {anwesend} anTafel={() => { werkzeug = null; tafel = 'mitmachen'; }} /></div>
@@ -989,8 +990,8 @@
         {/if}
         {#if werkzeug === 'material' && ablageAn}
           <section class="karte stapel">
-            <MaterialListe {kurs} eintraege={material} ziel={{ ort: 'stunde', datum: heute }} live leer="Für heute liegt nichts bereit. Neues hängt an dieser Stunde." />
-            <TafelbildKnopf {kurs} datum={heute} klasse="pille tafelbild" />
+            <MaterialListe {kurs} eintraege={material} ziel={{ ort: 'stunde', datum: sk }} live leer="Für heute liegt nichts bereit. Neues hängt an dieser Stunde." />
+            <TafelbildKnopf {kurs} datum={sk} klasse="pille tafelbild" />
           </section>
         {/if}
         {#if werkzeug === 'naechste' && standAn}
