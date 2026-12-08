@@ -31,7 +31,7 @@
   let iOk = $state('');
   let merken = $state(true);
 
-  // Von der Warnung auf Heute (E206): gleich ins Schlüsselfeld
+  // Von der Warnung auf Heute (E207): gleich ins Schlüsselfeld
   let geheimFeld = $state<HTMLInputElement>();
   const neuUntis = typeof location !== 'undefined' && new URLSearchParams(location.search).get('neu') === 'untis';
   onMount(async () => {

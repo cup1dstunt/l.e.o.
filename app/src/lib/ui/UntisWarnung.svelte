@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Deutliche Warnung bei WebUntis-Problemen (E206): abgelehnter Schlüssel, falsche Geräteuhr, anhaltende Fehler,
+  // Deutliche Warnung bei WebUntis-Problemen (E207): abgelehnter Schlüssel, falsche Geräteuhr, anhaltende Fehler,
   // kein Schlüssel auf diesem Gerät. Ohne Fehler und bei frischem Stand: nichts. Sonst leiser Hinweis zum Stand.
   import { app } from '$lib/speicher.svelte';
   import { untisAuto, untisErneut, MERK } from '$lib/untisauto.svelte';

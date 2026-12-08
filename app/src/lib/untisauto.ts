@@ -15,7 +15,7 @@ export interface AutoLage {
   laeuft: boolean;
   abgerufen?: string; // ISO-Zeitpunkt des letzten erfolgreichen Abgleichs
   letzterFehler?: number; // ms-Zeitstempel des letzten fehlgeschlagenen Versuchs
-  angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E206)
+  angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E207)
 }
 
 /** Ist ein automatischer Abgleich jetzt dran? */
@@ -107,7 +107,7 @@ export function standHinweis(abgerufen: string | undefined, jetzt = new Date(), 
   return `Stundenplan-Stand aus WebUntis: ${tag}, ${zeit} Uhr. Änderungen seitdem fehlen.`;
 }
 
-// ---------- Deutliche Warnung bei Abgleichfehlern (E206, 8.12.2026) ----------
+// ---------- Deutliche Warnung bei Abgleichfehlern (E207, 8.12.2026) ----------
 // Bisher stand ein Fehler nur klein unter Mehr › WebUntis, und L.E.O. versuchte es alle 10 Minuten wieder,
 // auch mit einem Schlüssel, den WebUntis gar nicht mehr annimmt. Jetzt: Fehlerart erkennen, auf Heute deutlich warnen,
 // bei abgelehntem Schlüssel nicht weiter anmelden (wiederholte Fehlanmeldungen können das Konto sperren).

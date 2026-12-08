@@ -55,7 +55,7 @@ gleich('Meldung mit Wechsel', meldung({ ...v, status: alt }, { ...e, offen: 0 },
   gleich('heute früh', standHinweis(new Date(2026, 11, 1, 6, 0).toISOString(), jetzt), 'Stundenplan-Stand aus WebUntis: heute, 06:00 Uhr. Änderungen seitdem fehlen.');
 }
 
-// E206: Fehlerarten und deutliche Warnung auf Heute
+// E207: Fehlerarten und deutliche Warnung auf Heute
 {
   gleich('-8504 mit Schlüssel = Schlüssel', fehlerArt(-8504, 'schluessel'), 'schluessel');
   gleich('-8504 mit falscher Uhr = Uhr', fehlerArt(-8504, 'schluessel', 5 * 60_000), 'uhr');

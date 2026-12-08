@@ -55,7 +55,7 @@ class UntisFehler extends Error {
   constructor(code: number | string, text: string) { super(text); this.code = code; }
 }
 
-/** Abweichung der Geräteuhr gegenüber dem WebUntis-Durchreicher (ms, positiv = Gerät geht vor), aus dem Date-Kopf (E206). */
+/** Abweichung der Geräteuhr gegenüber dem WebUntis-Durchreicher (ms, positiv = Gerät geht vor), aus dem Date-Kopf (E207). */
 export const untisUhr: { abweichung?: number } = {};
 function uhrMessen(r: Response, vorher: number) {
   const a = uhrAbweichung(r.headers.get('date'), vorher, Date.now());

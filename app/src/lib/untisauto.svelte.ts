@@ -1,5 +1,5 @@
 // Automatischer WebUntis-Abgleich im Browser (WU2). Liest nur, wie „Jetzt abgleichen“; Beispieldaten bleiben unangetastet.
-// Kein Dialog: Änderungen kommen als Hinweisleiste. Fehler zeigt Heute deutlich (E206), ein abgelehnter Schlüssel
+// Kein Dialog: Änderungen kommen als Hinweisleiste. Fehler zeigt Heute deutlich (E207), ein abgelehnter Schlüssel
 // hält den automatischen Abgleich an, bis die Lehrkraft ihn neu einträgt oder „Erneut versuchen“ tippt.
 import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './untis';
 import { uhr } from './abgleich';
