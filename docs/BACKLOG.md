@@ -504,6 +504,26 @@ Grundlage: Claude Doc „L.E.O.: Zweitprüfung des Review-Pakets“. Konstantin 
 | VK1 | **Vorlagenkatalog (Idee 20/29 der Zweitprüfung, Konstantin 07.12.):** Konstantin veröffentlicht seine Vorlagen (Raster, Kann-Listen, Quiz, Reihen) als Katalog auf seinem **eigenen Server** (nicht GitHub, das Repo wird privat). L.E.O. zeigt „Neue Vorlagen verfügbar“ zum Übernehmen an. Keine Schülerdaten, keine Konten. Nicht bauen ohne Ansage | K, C | 3 | M |
 | G19b | **Doppelsteckung (Rückfrage zu G19/E31, 07.12.):** Viele Klassen sind doppelt gesteckt, meist sammelt aber eine Lehrkraft die Noten. Ob und wie zwei Lehrkräfte die Noten einer Klasse gemeinsam verwalten (ohne Chaos), ist noch in Klärung. Nicht bauen | K | ? | L |
 
+## Aus der Durchsicht vor der Einführung (08.12.2026, Herkunft C, nichts davon gebaut)
+
+Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3Zrq
+
+| Nr. | Punkt | Herkunft | Prio | Aufwand |
+|---|---|---|---|---|
+| EF1 | Neue Version bei offener App: Hinweis „neu laden“ (nie in Live-Stunde/Tafel), Ladefehler alter Programmteile abfangen und einmal neu laden | C | muss | S |
+| EF2 | Eigene deutsche Fehlerseite + Fehlerfang („Daten sind gespeichert“, Neu laden, Zu Heute, Sicherung), Fehlerprotokoll im Gerät ohne Namen | C | muss | S |
+| EF3 | Beim Verlassen/Hintergrund immer Unterschied prüfen und schreiben, auch wenn eine Seite speichern() vergessen hat | C | muss | S |
+| EF4 | Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
+| EF5 | Abgleich-Dienst: nächtliche Kopie der Konten (14 Tage) + Anleitung Zurückholen, einmal durchgespielt | C | muss | S–M |
+| EF6 | Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
+| EF7 | Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |
+| EF8 | Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
+| EF9 | Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
+| EF10 | Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
+| EF11 | Große Dateien (Live-Stunde, speicher, untisimport, Klassenseite) aufteilen, wenn ohnehin angefasst | C | kann | M |
+| EF12 | Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
+| EF13 | Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |
