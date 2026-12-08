@@ -133,14 +133,21 @@ export class Sammler {
     }
     const passend = tag.filter((s) => s.start <= Number(z.startTime) && Number(z.startTime) < s.ende);
     if (!passend.length) return;
-    const mit = passend.find((s) => kennungen.some((k) => s.lehrer.has(k) || s.lehrer.has(k.replace(/^u:/, ''))));
     const t = Array.isArray(z.teacherIds) ? z.teacherIds.filter(Boolean) : [];
+    // E206: „u:…“ ist, wer die Zeile eingetragen hat, nicht wer die Stunde hält. Trägt die Klassenleitung einer anderen
+    // Klasse einen ganzen Fehltag ein und unterrichtet zur selben Zeit unsere Klasse, passte ihr Name auf unsere Stunde
+    // und ihre Schüler landeten in unserer Liste. Nennt die Zeile eine Lehrkraft, zählt nur diese.
+    const pruefen = t.length ? kennungen.filter((k) => !k.startsWith('u:')) : kennungen;
+    const mit = passend.find((s) => pruefen.some((k) => s.lehrer.has(k) || s.lehrer.has(k.replace(/^u:/, ''))));
     if (mit) this.zeilen.push({ z, s: mit, lehrer: true });
     else if (!t.length) this.zeilen.push({ z, s: passend[0], lehrer: false });
   }
 }
 
 export type Art = 'E' | 'UE' | 'offen' | 'verspaetung' | null;
+
+/** Mehr Personen hat keine Klasse: größere eingelesene Listen stammen aus einer Datei ohne Klassenspalte (E206). */
+export const LISTE_MAX = 60;
 
 /** Mindestanteil der Klassenbuch-Zeilen eines Schülers, die in Stunden der Klasse liegen (E186). */
 export const KLASSE_ANTEIL = 0.5;
@@ -185,6 +192,7 @@ export function auswerten(
     herkunft = 'export';
   } else {
     const tage = new Map<number, Set<number>>();
+    const faecher = new Map<number, Set<string>>(); // E206: verschiedene Fächer (sonst Lehrkräfte) der Klasse je Schüler
     const treffer = new Map<string, number>(); // Zeilen mit Lehrkraft der Klassenstunde, je Klassenbuch-Nummer
     for (const x of roh) {
       if (!x.lehrer) continue;
@@ -193,6 +201,7 @@ export function auswerten(
       if (x.s.mehrere) continue;
       const id = Number(x.st.id);
       tage.set(id, (tage.get(id) ?? new Set()).add(Number(x.z.date)));
+      faecher.set(id, (faecher.get(id) ?? new Set()).add(x.s.fach || [...x.s.lehrer].sort().join(',')));
     }
     const ueberwiegend = (id: number) => {
       if (!gesamt) return true;
@@ -200,7 +209,10 @@ export function auswerten(
       const alle = gesamt.get(String(nr)) ?? 0;
       return !alle || (treffer.get(String(nr)) ?? 0) / alle >= KLASSE_ANTEIL;
     };
-    schueler = [...tage].filter(([id, t]) => t.size >= 2 && ueberwiegend(id)).map(([id]) => {
+    // E206: Wer nur in EINEM Fach der Klasse auftaucht, sitzt meist in einem gekoppelten Kurs (Religion/Ethik, Sport,
+    // Wahlpflicht), den WebUntis im Klassenplan nicht als zusammengelegt kennzeichnet. Schüler der Klasse fehlen in
+    // mehreren Fächern (ganzer Tag) und kommen spätestens mit dem Export dazu.
+    schueler = [...tage].filter(([id, t]) => t.size >= 2 && (faecher.get(id)?.size ?? 0) >= 2 && ueberwiegend(id)).map(([id]) => {
       const st = roh.find((x) => Number(x.st.id) === id)!.st;
       return { untisId: id, vorname: String(st.foreName ?? ''), nachname: String(st.longName || st.name || ''), geschlecht: gesch(st.gender) };
     });
@@ -399,7 +411,9 @@ export function leitungOpt(e: { leitungHand?: string[]; leitung?: LeitungStand; 
   const listen: Record<string, LeitungSchueler[]> = {};
   // Nur von Hand eingelesene Listen bleiben (E186). Bericht und Ableitung prüft jeder Abgleich neu, damit eine falsche
   // Liste nicht für immer hängen bleibt.
-  for (const k of e.leitung?.klassen ?? []) if (k.liste === 'export' && k.vonHand && k.schueler.length) listen[klasseNorm(k.name)] = k.schueler;
+  // E206: Eine eingelesene „Klassenliste“ mit mehr als 60 Personen war eine Datei ohne Klassenspalte (ganze Schule):
+  // nicht weiter behalten, dann schätzt der Abgleich neu.
+  for (const k of e.leitung?.klassen ?? []) if (k.liste === 'export' && k.vonHand && k.schueler.length && k.schueler.length <= LISTE_MAX) listen[klasseNorm(k.name)] = k.schueler;
   return { hand: e.leitungHand ?? [], listen };
 }
 
@@ -415,9 +429,17 @@ export function leitungKlassen(e: { leitungHand?: string[]; leitung?: LeitungSta
 /** Schlüssel für „gehört nicht zu meiner Klasse“: WebUntis-Nummer, sonst Name. */
 export const ausSchluessel = (s: LeitungSchueler) => (s.untisId ? String(s.untisId) : nn(s.nachname + ' ' + s.vorname));
 
-/** Klasse ohne die Schüler, die die Klassenleitung ausgeblendet hat; Fehlzeiten usw. hängen an der Liste. */
-export function ohneAusgeblendete(k: LeitungKlasse, aus: Record<string, string[]> = {}): LeitungKlasse {
+/**
+ * Klasse ohne die Schüler, die die Klassenleitung ausgeblendet hat; Fehlzeiten usw. hängen an der Liste.
+ * `bekannt` (E206): Schüler aus den eigenen Kursen. Steht dort für eine abgeleitete Liste (Klassenbuch) eine ANDERE
+ * Klasse sicher fest (LUSD- oder WebUntis-Export, `klasseSicher`), fällt der Schüler ebenfalls raus.
+ */
+export function ohneAusgeblendete(k: LeitungKlasse, aus: Record<string, string[]> = {}, bekannt: { untisId?: number; klasse?: string; klasseSicher?: boolean }[] = []): LeitungKlasse {
   const weg = new Set(aus[klasseNorm(k.name)] ?? []);
-  if (!weg.size) return k;
-  return { ...k, schueler: k.schueler.filter((s) => !weg.has(ausSchluessel(s))) };
+  const fremd = new Set(k.liste === 'klassenbuch'
+    ? bekannt.filter((s) => s.untisId && s.klasseSicher && s.klasse && !klassenTeileN(s.klasse).includes(klasseNorm(k.name))).map((s) => s.untisId)
+    : []);
+  if (!weg.size && !fremd.size) return k;
+  return { ...k, schueler: k.schueler.filter((s) => !weg.has(ausSchluessel(s)) && !fremd.has(s.untisId)) };
 }
+const klassenTeileN = (k: string) => [klasseNorm(k), ...k.split(/[+,/]/).map(klasseNorm)].filter(Boolean);

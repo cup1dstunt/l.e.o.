@@ -96,9 +96,40 @@ gleich('Fremde Schüler verworfen', a.fehl.some((f) => f.untisId === 509 || f.un
   for (const x of zz) sam2.nimm(x, x.teacherIds);
   const alle2 = [...alle, { id: 507, key: 'X7', foreName: 'Max', longName: 'Fremdklasse' }];
   const f2 = (nr: unknown) => alle2.find((s) => s.key === nr);
-  gleich('ohne Anteil: Kursschüler aus anderer Klasse rutscht rein', auswerten(sam2.zeilen, f2, art).schueler.map((s) => s.vorname), ['Max', 'Anna']);
+  gleich('ohne Anteil: nur ein Fach der Klasse reicht nicht (E206)', auswerten(sam2.zeilen, f2, art).schueler.map((s) => s.vorname), ['Anna']);
   gleich('mit Anteil: nur wer überwiegend in Stunden der Klasse fehlt', auswerten(sam2.zeilen, f2, art, undefined, undefined, sam2.gesamt).schueler.map((s) => s.vorname), ['Anna']);
   gleich('Anteil zählt alle Zeilen an Klassentagen', sam2.gesamt.get('X7'), 6);
+}
+
+// E206: Fremde Schüler in der Klassenleitung
+{
+  // (a) Klassenleitung einer anderen Klasse (Kol) trägt ganze Fehltage ihrer Schüler ein und unterrichtet zur selben
+  // Zeit unsere Klasse. Die Zeile nennt die Lehrkraft der Stunde (Fremd), „u:Kol“ ist nur, wer eingetragen hat.
+  const plan = [t1, t3].flatMap((t) => [st(t, EN, 'Kol', 800, 930), st(t, MA, 'Kol', 1000, 1130)]);
+  const sam3 = new Sammler(klassenStunden(plan));
+  const zeilen3 = [t1, t3].flatMap((t) => [z('X6', t, 800, ['Fremd'], 'entsch.'), z('X6', t, 1000, ['Fremd2'], 'entsch.')]);
+  for (const x of zeilen3) sam3.nimm(x, [...x.teacherIds, 'u:Kol']);
+  gleich('Eintragende Person zählt nicht, wenn die Zeile eine Lehrkraft nennt', sam3.zeilen.filter((x) => x.lehrer).length, 0);
+  // ohne Lehrkraft in der Zeile bleibt „u:“ als Hinweis erlaubt
+  const sam4 = new Sammler(klassenStunden(plan));
+  sam4.nimm(z('S1', t1, 800, [], 'entsch.'), ['u:Kol']);
+  gleich('ohne Lehrkraft in der Zeile: eintragende Person gilt weiter', sam4.zeilen[0]?.lehrer, true);
+
+  // (b) Nur in einem Fach (gekoppelter Kurs), dafür an zwei Tagen und ohne andere Zeilen: nicht in die Liste
+  const sam5 = new Sammler(ks);
+  for (const x of [z('X5', t1, 800, ['Ben'], 'Verspätung', 'V (z)', 5), z('X5', t3, 800, ['Ben'], 'Verspätung', 'V (z)', 7)]) sam5.nimm(x, x.teacherIds);
+  const f5 = (nr: unknown) => (nr === 'X5' ? { id: 505, foreName: 'Ole', longName: 'Kurs' } : undefined);
+  gleich('nur ein Fach der Klasse: nicht abgeleitet', auswerten(sam5.zeilen, f5, art, undefined, undefined, sam5.gesamt).schueler.length, 0);
+
+  // (c) Schüler, die laut LUSD-/WebUntis-Export sicher in einer anderen Klasse sind, fallen aus der geschätzten Liste
+  const kl = { name: '2FOS25-1', liste: 'klassenbuch', schueler: [{ untisId: 501, vorname: 'Anna', nachname: 'Muster' }, { untisId: 509, vorname: 'Fremd', nachname: 'Andere' }] } as LeitungKlasse;
+  const bekannt = [{ untisId: 501, klasse: '2FOS 25-1', klasseSicher: true }, { untisId: 509, klasse: 'KA25i', klasseSicher: true }];
+  gleich('sicher andere Klasse: raus', ohneAusgeblendete(kl, {}, bekannt).schueler.map((s) => s.vorname), ['Anna']);
+  gleich('nur geratene Klasse: bleibt', ohneAusgeblendete(kl, {}, [{ untisId: 509, klasse: 'KA25i' }]).schueler.length, 2);
+  gleich('zusammengelegte Klasse mit unserer: bleibt', ohneAusgeblendete(kl, {}, [{ untisId: 509, klasse: 'KA25i+2FOS25-1', klasseSicher: true }]).schueler.length, 2);
+  const viele = Array.from({ length: 70 }, (_, i) => ({ untisId: i + 1, vorname: 'V' + i, nachname: 'N' + i }));
+  gleich('eingelesene Liste mit 70 Personen (ganze Schule) wird nicht behalten', Object.keys(leitungOpt({ leitung: { klassen: [{ ...kl, liste: 'export', vonHand: true, schueler: viele }] } as any })!.listen).length, 0);
+  gleich('eingelesene Liste: unberührt', ohneAusgeblendete({ ...kl, liste: 'export' }, {}, bekannt).schueler.length, 2);
 }
 
 // Export-Liste: Lea ist laut Export in der Klasse, Gero nicht (z. B. gewechselt)
