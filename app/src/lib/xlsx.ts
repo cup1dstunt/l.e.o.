@@ -195,3 +195,30 @@ export function excelDatum(n: number): string {
   const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Blatt als Zeilen mit Spaltenköpfen aus Zeile 1 (wie tabelleLesen für CSV). Leere Zeilen fallen weg.
+ * Datumsspalten, die Excel als Zahl speichert, werden zu TT.MM.JJJJ (LUSD-Export, D12).
+ */
+export function blattZeilen(b: Blatt): Record<string, string>[] {
+  const kopf: string[] = [];
+  for (let s = 1; s <= b.spalten; s++) kopf.push(String(b.zellen.get(spaltenName(s) + 1) ?? '').trim());
+  const datumSpalte = kopf.map((k) => /datum|geburt|freigabe|eintritt|birth|date/i.test(k));
+  const out: Record<string, string>[] = [];
+  for (let z = 2; z <= b.zeilen; z++) {
+    const r: Record<string, string> = {};
+    let gefuellt = false;
+    kopf.forEach((k, i) => {
+      if (!k) return;
+      const v = b.zellen.get(spaltenName(i + 1) + z);
+      if (v === undefined || v === '') { r[k] = ''; return; }
+      gefuellt = true;
+      if (typeof v === 'number' && datumSpalte[i] && v > 1000 && v < 80000) {
+        const [j, m, t] = excelDatum(v).split('-');
+        r[k] = `${t}.${m}.${j}`;
+      } else r[k] = String(v).trim();
+    });
+    if (gefuellt) out.push(r);
+  }
+  return out;
+}

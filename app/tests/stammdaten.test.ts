@@ -124,5 +124,54 @@ const m2 = daten();
 gleich('nur Auswahl', schulmailsEinlesen(m2, 'b.beispiel@osz-lus.de', new Set(['u1'])).zugeordnet, 0);
 gleich('Stand', mailStand(daten().schueler), { hinterlegt: 0, muster: 3, pruefen: 1 });
 
+
+// ---------- LUSD-Export (D12, E199), erfundene Daten im Aufbau der echten Datei ----------
+const LUSD_KOPF = 'Schueler_Nachname;Schueler_Vorname;Schueler_Geschlecht;Klassen_Klassenbezeichnung;Schueler_Geburtsdatum;Schueler_Eintritt_AktuelleSchule;Schueler_Freigabe_Zum;Schueler_Email;Schueler_LokalerCode';
+const lusd = (zeilen: string[]) => [LUSD_KOPF, ...zeilen].join('\n');
+gleich('LUSD Spalten', spaltenErkennen(LUSD_KOPF.split(';')),
+  { nachname: 'Schueler_Nachname', vorname: 'Schueler_Vorname', geburt: 'Schueler_Geburtsdatum', klasse: 'Klassen_Klassenbezeichnung', geschlecht: 'Schueler_Geschlecht', mail: 'Schueler_Email', lusd: 'Schueler_LokalerCode', abgang: 'Schueler_Freigabe_Zum' });
+const datei1 = lusd([
+  'Muster;Anna;w;FOS 12a;03.04.2008;01.08.2025;;;Ab3dE5fG7hJ9',
+  'Neu;Nora;w;FOS12a;11.11.2008;01.08.2025;;;Zz1yY2xX3wW4',
+  'Weg;Willi;m;FOS12a;01.01.2008;01.08.2025;30.11.2026;;Qq9pP8oO7nN6',
+  'Fremd;Fritz;m;KA25-1;02.02.2007;01.08.2025;;;Mm5lL4kK3jJ2'
+]);
+const dl = daten();
+let vl = stammdatenPruefen(dl, datei1, undefined, '2026-12-08');
+gleich('LUSD erkannt', vl.quelle, 'lusd');
+gleich('LUSD Treffer über Namen', vl.treffer.map((t) => t.schuelerId), ['u1']);
+gleich('LUSD neu nur eigene Klasse, Leerzeichen egal', vl.neu.map((g) => [g.kursId, g.zeilen.map((z) => z.vorname)]), [['k1', ['Nora']]]);
+gleich('LUSD Abgang nicht neu', [vl.abgegangen, vl.ignoriert], [1, 1]);
+let rl = stammdatenAnwenden(dl, vl, { aufnehmen: { k1: [0] } });
+gleich('LUSD angewendet', [rl.neu, rl.geburt], [1, 2]);
+gleich('LUSD-Code gemerkt', dl.schueler.filter((x) => x.lusd).map((x) => [x.id, x.lusd]), [['u1', 'Ab3dE5fG7hJ9'], ['l-Zz1yY2xX3wW4', 'Zz1yY2xX3wW4']]);
+gleich('LUSD Neue in der Klasse', dl.kurse[0].schueler, ['u1', 'u2', 'l-Zz1yY2xX3wW4']);
+// Zweiter Import der ergänzten Datei (Schuljahresbeginn): keine Doppelten, nur der Neue kommt dazu
+const anzahl = dl.schueler.length;
+const datei2 = lusd([
+  'Muster;Anna;w;FOS12a;03.04.2008;01.08.2025;;;Ab3dE5fG7hJ9',
+  'Neu-Name;Nora;w;FOS12a;11.11.2008;01.08.2025;;;Zz1yY2xX3wW4', // Name geändert, Code bleibt
+  'Spät;Sami;d;FOS12a;05.05.2008;01.09.2026;;;Ss1tT2uU3vV4'
+]);
+vl = stammdatenPruefen(dl, datei2, undefined, '2026-12-08');
+gleich('LUSD 2. Lauf: Treffer über Code', vl.treffer.map((t) => t.schuelerId), ['u1', 'l-Zz1yY2xX3wW4']);
+gleich('LUSD 2. Lauf: nur der Neue', vl.neu.flatMap((g) => g.zeilen.map((z) => z.vorname)), ['Sami']);
+rl = stammdatenAnwenden(dl, vl, { aufnehmen: { k1: [0] } });
+gleich('LUSD 2. Lauf: ein Schüler mehr', dl.schueler.length, anzahl + 1);
+vl = stammdatenPruefen(dl, datei2, undefined, '2026-12-08');
+stammdatenAnwenden(dl, vl, { aufnehmen: Object.fromEntries(vl.neu.map((g) => [g.kursId, g.zeilen.map((_, i) => i)])) });
+gleich('LUSD 3. Lauf: unverändert', [dl.schueler.length, dl.kurse[0].schueler.length], [anzahl + 1, 4]);
+// Gleicher Name, anderer Code: anderer Schüler
+const zwilling = lusd(['Muster;Anna;w;FOS12a;03.04.2008;01.08.2025;;;Xx0xX0xX0xX0']);
+gleich('LUSD anderer Code = anderer Schüler', stammdatenPruefen(dl, zwilling, undefined, '2026-12-08').treffer.length, 0);
+// Klassenname aus LUSD, den es in L.E.O. nicht gibt, ändert die Klasse eines Bekannten nicht
+const dk = daten();
+dk.schueler[0].klasse = 'FOS12a';
+const vk = stammdatenPruefen(dk, lusd(['Muster;Anna;w;FOS-12-A;03.04.2008;01.08.2025;;;Ab3dE5fG7hJ9']), undefined, '2026-12-08');
+stammdatenAnwenden(dk, vk);
+gleich('LUSD fremder Klassenname bleibt draußen', [dk.schueler[0].klasse, dk.schueler[0].lusd, dk.schueler[0].geburt], ['FOS12a', 'Ab3dE5fG7hJ9', '2008-04-03']);
+// Zeilen aus .xlsx (blattZeilen) gehen genauso
+gleich('LUSD aus Zeilen', stammdatenPruefen(daten(), [{ Schueler_Nachname: 'Muster', Schueler_Vorname: 'Anna', Klassen_Klassenbezeichnung: 'FOS12a', Schueler_LokalerCode: 'Ab3dE5fG7hJ9', Schueler_Geburtsdatum: '03.04.2008' }]).treffer.length, 1);
+
 console.log(`Schülerimport: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

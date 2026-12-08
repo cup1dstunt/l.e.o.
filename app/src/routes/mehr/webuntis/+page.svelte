@@ -5,6 +5,7 @@
   import { leitungOpt, leitungKlassen } from '$lib/klassenleitung';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { istAn } from '$lib/module';
+  import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
@@ -96,13 +97,19 @@
   // ---------- Stammdaten-Export (Geburtsdatum, Klassenliste, Schulmail, Nachteilsausgleich), E119 ----------
   // Erst Vorschau, dann übernehmen. Die Dateien bleiben nur im Arbeitsspeicher, bis „Übernehmen“ getippt ist.
   let exportDatei = $state<HTMLInputElement>();
-  let texte = $state<string[]>([]);
+  let texte = $state<(string | Record<string, string>[])[]>([]); // CSV-Text oder Zeilen aus .xlsx (LUSD, D12)
   let vorschauen = $state<Vorschau[]>([]);
   let wahl = $state<Record<string, Set<number>>>({}); // `${datei}|${kursId}` → aufzunehmende Zeilen
   async function exportLesen(e: Event) {
     const feld = e.currentTarget as HTMLInputElement; // nach await ist currentTarget leer
     const dateien = [...(feld.files ?? [])];
-    texte = await Promise.all(dateien.map((f) => f.text()));
+    texte = await Promise.all(dateien.map(async (f) => {
+      const b = new Uint8Array(await f.arrayBuffer());
+      if (!istZip(b) && !istOle(b) && !/\.xlsx?$/i.test(f.name)) return textDekodieren(b);
+      const m = await mappeAusDatei(b, f.name);
+      if ('fehler' in m) { zeige(`${f.name}: ${m.fehler}`); return ''; }
+      return m.blaetter[0] ? blattZeilen(m.blaetter[0]) : '';
+    }));
     vorschauen = texte.map((t) => stammdatenPruefen(d, t));
     wahl = {};
     vorschauen.forEach((v, i) => v.neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j)))));
@@ -269,17 +276,19 @@
 
     <section class="karte">
       <h2>Klassenliste, Geburtsdatum und Schulmail</h2>
-      <p>Der Abgleich kennt nur Schüler, die in deinen Stunden schon einmal gefehlt haben oder zu spät kamen. Die vollständige Liste und das Geburtsdatum stehen im Export je Klasse. In WebUntis: <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b>. Die Datei hier einlesen, auch mehrere auf einmal.</p>
+      <p>Der Abgleich kennt nur Schüler, die in deinen Stunden schon einmal gefehlt haben oder zu spät kamen. Die vollständige Liste und das Geburtsdatum stehen im Export je Klasse. In WebUntis: <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b>. Oder der <b>LUSD-Export</b> (.xlsx mit Schueler_LokalerCode) für die ganze Schule. Die Datei hier einlesen, auch mehrere auf einmal.</p>
+      <p class="klein leise">Wiederholt einlesen ist sicher, etwa wenn die LUSD-Liste zu Schuljahresbeginn wächst: Wer schon da ist, wird nur ergänzt, neue Schüler deiner Klassen kommen dazu. Doppelte entstehen nicht, beim LUSD-Export zählt der LokalerCode, auch wenn sich Name oder Klasse ändern.</p>
       <p class="klein leise">Übernommen werden Name, Geburtsdatum, Geschlecht, Klasse, Nachteilsausgleich und die schulische Mailadresse (@osz-lus.de), nur für deine Klassen. Private Adressen, Anschrift und Telefon werden nicht gespeichert.</p>
       <div class="zeile wrap">
         <button class="knopf" onclick={() => exportDatei?.click()}>Export einlesen</button>
-        <input type="file" accept=".csv,.txt,text/csv,text/plain" multiple bind:this={exportDatei} onchange={exportLesen} hidden />
+        <input type="file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple bind:this={exportDatei} onchange={exportLesen} hidden />
       </div>
 
       {#each vorschauen as v, i}
         <div class="detail">
-          <h3>Datei {vorschauen.length > 1 ? i + 1 : ''} · {v.gelesen} Zeilen</h3>
-          <p class="klein leise">Spalten</p>
+          <h3>{v.quelle === 'lusd' ? 'LUSD-Export' : 'Datei'} {vorschauen.length > 1 ? i + 1 : ''} · {v.gelesen} Zeilen</h3>
+          <details open={v.fehlt.length > 0}>
+          <summary class="klein leise">Spalten: {FELDER.filter((f) => v.zuordnung[f.feld]).length} erkannt{v.fehlt.length ? '' : ', antippen zum Ändern'}</summary>
           <div class="spalten">
             {#each FELDER as f}
               <label class="klein"><span class={!v.zuordnung[f.feld] && f.noetig ? 'warn' : 'leise'}>{f.titel}</span>
@@ -290,10 +299,12 @@
               </label>
             {/each}
           </div>
+          </details>
           {#if v.fehlt.length}
             <p class="klein warn">Bitte die Spalten für Vor- und Nachname wählen.</p>
           {:else}
-            <p class="klein">{v.treffer.length} schon in L.E.O. (werden ergänzt){v.ignoriert ? ` · ${v.ignoriert} aus anderen Klassen (ignoriert)` : ''}{v.privatIgnoriert ? ` · ${v.privatIgnoriert} ${v.privatIgnoriert === 1 ? 'private Mailadresse' : 'private Mailadressen'} (ignoriert)` : ''}</p>
+            <p class="klein">{v.treffer.length} schon in L.E.O. (werden ergänzt){v.ignoriert ? ` · ${v.ignoriert} aus anderen Klassen (ignoriert)` : ''}{v.privatIgnoriert ? ` · ${v.privatIgnoriert} ${v.privatIgnoriert === 1 ? 'private Mailadresse' : 'private Mailadressen'} (ignoriert)` : ''}{v.abgegangen ? ` · ${v.abgegangen} in deinen Klassen mit Abgangsdatum (nicht aufgenommen)` : ''}</p>
+            {#if !v.neu.length}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
             {#each v.neu as g (g.kursId)}
               {@const k = `${i}|${g.kursId}`}
               <p class="klein"><b>{g.kurs}:</b> {g.zeilen.length} {g.zeilen.length === 1 ? 'Schüler fehlt' : 'Schüler fehlen'} in L.E.O. Antippen nimmt jemanden heraus (z. B. andere Teilungsgruppe).</p>
