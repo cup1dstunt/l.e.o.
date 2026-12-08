@@ -125,7 +125,7 @@ gleich('nur Auswahl', schulmailsEinlesen(m2, 'b.beispiel@osz-lus.de', new Set(['
 gleich('Stand', mailStand(daten().schueler), { hinterlegt: 0, muster: 3, pruefen: 1 });
 
 
-// ---------- LUSD-Export (D12, E199), erfundene Daten im Aufbau der echten Datei ----------
+// ---------- LUSD-Export (D12, E200), erfundene Daten im Aufbau der echten Datei ----------
 const LUSD_KOPF = 'Schueler_Nachname;Schueler_Vorname;Schueler_Geschlecht;Klassen_Klassenbezeichnung;Schueler_Geburtsdatum;Schueler_Eintritt_AktuelleSchule;Schueler_Freigabe_Zum;Schueler_Email;Schueler_LokalerCode';
 const lusd = (zeilen: string[]) => [LUSD_KOPF, ...zeilen].join('\n');
 gleich('LUSD Spalten', spaltenErkennen(LUSD_KOPF.split(';')),

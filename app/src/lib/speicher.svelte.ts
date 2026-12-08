@@ -142,7 +142,7 @@ export const kannVerschluesseln = () => tresorFn.verfuegbar();
 async function schreiben(d: Daten, neuerTresor?: Tresor) {
   const neu = zerlegen(d);
   const { schreiben: s, loeschen } = unterschied(neuerTresor ? new Map() : zuletzt, neu);
-  if (!s.length && !loeschen.length && !neuerTresor) return;
+  if (!s.length && !loeschen.length && !neuerTresor) return 0;
   const jetzt = new Date();
   // Erst alles verschlüsseln, dann in einem Vorgang schreiben
   const k = schluessel;
@@ -178,6 +178,7 @@ async function schreiben(d: Daten, neuerTresor?: Tresor) {
     if (neuerTresor) t.objectStore('tresor').put(neuerTresor);
   });
   zuletzt = neu;
+  return s.length + loeschen.length;
 }
 
 // T04: Woher kommen doppelte Kennungen? Jede Reparatur mit dem letzten Vorgang davor im Gerät merken (höchstens 20),
@@ -202,14 +203,16 @@ export function speichern() {
   clearTimeout(zeitgeber);
   zeitgeber = setTimeout(() => (offenesSpeichern = jetztSpeichern()), 300);
 }
-async function jetztSpeichern() {
+async function jetztSpeichern(nachsicht = false) {
   zeitgeber = undefined;
   if (!app.d || angehalten) return;
   try {
     const doppelt = kennungenEindeutig(app.d);
     if (doppelt.length) doppeltProtokollieren(doppelt);
     if (doppelt.length) zeige(`${doppelt.length} doppelte Kennung${doppelt.length > 1 ? 'en' : ''} repariert (${doppelt.map((x) => x.alt).slice(0, 3).join(', ')}), nichts überschrieben`);
-    await schreiben($state.snapshot(app.d) as Daten);
+    const n = await schreiben($state.snapshot(app.d) as Daten);
+    // EF3: Fand die Nachsicht etwas, hat eine Seite speichern() vergessen. Gesichert ist es jetzt, die Stelle bleibt im Protokoll.
+    if (nachsicht && n) console.warn('L.E.O.: ungespeicherte Änderung nachgesichert', { anzahl: n, pfad: location.pathname, vorgang: letzterVorgang });
     letzterVorgang = 'eingabe'; // was danach doppelt wird, kam aus einer normalen Eingabe
     app.gespeichert = true;
     app.fehler = '';
@@ -217,6 +220,14 @@ async function jetztSpeichern() {
   } catch (e) {
     app.fehler = 'Speichern fehlgeschlagen: ' + (e as Error).message;
   }
+}
+/**
+ * Sicherheitsnetz (EF3): Unterschied zum zuletzt Geschriebenen prüfen und schreiben, auch wenn keine Seite speichern() gerufen hat.
+ * Läuft beim Verlassen/Hintergrund und jede Minute. Ohne Änderung schreibt es nichts.
+ */
+export function nachsichern() {
+  if (zeitgeber || !app.d || angehalten) return;
+  offenesSpeichern = offenesSpeichern.then(() => jetztSpeichern(true));
 }
 async function fertigSpeichern() {
   if (zeitgeber) { clearTimeout(zeitgeber); offenesSpeichern = jetztSpeichern(); }
@@ -229,6 +240,7 @@ async function fertigSpeichern() {
  * damit das nächste Gerät den Stand schon hat (sonst erst, wenn dieses Gerät wieder geöffnet wird).
  */
 export async function sofortSichern() {
+  nachsichern();
   await fertigSpeichern();
   if (!verbindung || !schluessel || !app.d || angehalten) return;
   await abgleichen();

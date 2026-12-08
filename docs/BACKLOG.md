@@ -474,7 +474,7 @@ Alle Seiten auf PC (1400 px), iPad hochkant (820 px) und Handy (390 px) mit Beis
 | D9 | (umgesetzt als Entwurf, E195) Korrektur-Uhr: nach einer Klausur zeigt Heute „korrigiert 9 von 14 · Rückgabe in 6 Tagen“ (Frist einstellbar) | C | 3 | S |
 | D10 | (umgesetzt als Entwurf, E196) Namen lernen ohne Fotos (Ergänzung zu P10): Sitzplan-Quiz, ein Platz leuchtet, Name aus drei Vorschlägen antippen | C | 2 | S |
 | D11 | (umgesetzt als Entwurf, E197) Klassenbuch-Erinnerung: am Stundenende Hinweis, wenn in WebUntis für die Stunde noch keine Anwesenheit steht (nur lesen; ob der App-Schlüssel das liefert, ist ungeprüft) | C | 3 | S |
-| D12 | (umgesetzt als Entwurf, E199) LUSD-Export als zweiter Weg für Stammdaten (Geburtsdatum, Geschlecht, später Ausbildungsbetrieb T-2/P14) im vorhandenen Stammdaten-Import; WebUntis bleibt die tägliche Quelle für Klassen und Fehlzeiten | K, C | 3 | S |
+| D12 | (umgesetzt als Entwurf, E200) LUSD-Export als zweiter Weg für Stammdaten (Geburtsdatum, Geschlecht, später Ausbildungsbetrieb T-2/P14) im vorhandenen Stammdaten-Import; WebUntis bleibt die tägliche Quelle für Klassen und Fehlzeiten | K, C | 3 | S |
 | D13 | (umgesetzt als Entwurf, E189; Heute seit E192 in drei Zonen) Heute: laufende Stunde direkt unter der Zeitleiste, ein Einstieg „Live-Stunde öffnen“ (bisher führen „Stunde öffnen“ und „Mündlich und Anwesenheit“ auf dieselbe Seite), „Stand fehlt“ an der vergangenen Stunde statt eigener Karte, „Erste Schritte“ als eine Zeile unten. Bild: Projektordner leo/ui-intuitiv/1-heute-handy.png | K, C | 4 | S |
 | D14 | (umgesetzt als Entwurf, E189) Live-Stunde: ein Schalter „Antippen für: Anwesenheit · Mündlich · Hausaufgaben“, Sitzplan/A–Z als kleiner Ansichtsschalter, „Stunde beenden“ als Hauptknopf, leere Tischreihen gestaucht. Bild: 2-live-stunde-pc.png | K, C | 4 | S–M |
 | D15 | (umgesetzt als Entwurf, E189) Schülerkarte: oben Gesamtnote, Fehlzeitquote und Trend, darunter Smiley/Notiz/Mail; Kontakt und Nachteilsausgleich eingeklappt; leere Klausur „–“ statt „·“. Bild: 3-schuelerkarte-handy.png | K, C | 4 | S |
@@ -503,6 +503,26 @@ Grundlage: Claude Doc „L.E.O.: Zweitprüfung des Review-Pakets“. Konstantin 
 | T16 | Große Dateien (Live-Stunde, Speicher, Notenbuch, Server) nur bei konkreter Arbeit aufteilen | B | – | – |
 | VK1 | **Vorlagenkatalog (Idee 20/29 der Zweitprüfung, Konstantin 07.12.):** Konstantin veröffentlicht seine Vorlagen (Raster, Kann-Listen, Quiz, Reihen) als Katalog auf seinem **eigenen Server** (nicht GitHub, das Repo wird privat). L.E.O. zeigt „Neue Vorlagen verfügbar“ zum Übernehmen an. Keine Schülerdaten, keine Konten. Nicht bauen ohne Ansage | K, C | 3 | M |
 | G19b | **Doppelsteckung (Rückfrage zu G19/E31, 07.12.):** Viele Klassen sind doppelt gesteckt, meist sammelt aber eine Lehrkraft die Noten. Ob und wie zwei Lehrkräfte die Noten einer Klasse gemeinsam verwalten (ohne Chaos), ist noch in Klärung. Nicht bauen | K | ? | L |
+
+## Aus der Durchsicht vor der Einführung (08.12.2026, Herkunft C, nichts davon gebaut)
+
+Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3Zrq
+
+| Nr. | Punkt | Herkunft | Prio | Aufwand |
+|---|---|---|---|---|
+| EF1 | (umgesetzt als Entwurf, E199) Neue Version bei offener App: Hinweis „neu laden“ (nie in Live-Stunde/Tafel), Ladefehler alter Programmteile abfangen und einmal neu laden | C | muss | S |
+| EF2 | (umgesetzt als Entwurf, E199) Eigene deutsche Fehlerseite + Fehlerfang („Daten sind gespeichert“, Neu laden, Zu Heute, Sicherung), Fehlerprotokoll im Gerät ohne Namen | C | muss | S |
+| EF3 | (umgesetzt als Entwurf, E199) Beim Verlassen/Hintergrund immer Unterschied prüfen und schreiben, auch wenn eine Seite speichern() vergessen hat | C | muss | S |
+| EF4 | (umgesetzt als Entwurf, E199) Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
+| EF5 | Abgleich-Dienst: nächtliche Kopie der Konten (14 Tage) + Anleitung Zurückholen, einmal durchgespielt | C | muss | S–M |
+| EF6 | Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
+| EF7 | Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |
+| EF8 | Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
+| EF9 | Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
+| EF10 | Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
+| EF11 | Große Dateien (Live-Stunde, speicher, untisimport, Klassenseite) aufteilen, wenn ohnehin angefasst | C | kann | M |
+| EF12 | Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
+| EF13 | Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
 
 ## Offen
 

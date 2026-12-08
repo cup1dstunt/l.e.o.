@@ -16,7 +16,7 @@ export interface Schueler {
   untisId?: number; // Herkunft WebUntis (V11): Abgleich über diese Nummer
   klasse?: string; // Klassenname laut WebUntis
   klasseSicher?: boolean; // Klasse stammt aus dem Export bzw. Stammdaten-Bericht, nicht aus dem Stundenplan geraten
-  lusd?: string; // LokalerCode aus dem LUSD-Export (D12, E199): ordnet wiederholte Importe sicher zu
+  lusd?: string; // LokalerCode aus dem LUSD-Export (D12, E200): ordnet wiederholte Importe sicher zu
   herkunft?: 'datei'; // aus dem Stammdaten-Export aufgenommen (E119); der WebUntis-Abgleich ordnet später über den Namen zu
 }
 

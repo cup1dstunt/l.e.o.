@@ -41,7 +41,7 @@ const ALIASE: Record<Feld, string[]> = {
   mail: ['iservmail', 'schulmail', 'mailschule', 'emailschule', 'addressemail', 'email', 'emailadresse', 'mail', 'mailadresse', 'schueleremail'],
   nta: ['attributenachteilsausgleich', 'nachteilsausgleich', 'nta'],
   id: ['id', 'untisid', 'schuelerid'],
-  // LUSD-Export (D12, E199): Spalten „Schueler_…“ und „Klassen_Klassenbezeichnung“
+  // LUSD-Export (D12, E200): Spalten „Schueler_…“ und „Klassen_Klassenbezeichnung“
   lusd: ['schuelerlokalercode', 'lokalercode', 'lusdcode', 'lusd'],
   abgang: ['schuelerfreigabezum', 'freigabezum', 'abgang', 'abgangsdatum']
 };
@@ -130,7 +130,7 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
     const g = vergeben?.get(x.id);
     return g === undefined || (!!g && !!z.geburt && g === z.geburt) || (!g && !z.geburt);
   };
-  // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E199)
+  // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E200)
   if (z.lusd) {
     const s = alle.find((x) => x.lusd === z.lusd);
     if (s) return s;

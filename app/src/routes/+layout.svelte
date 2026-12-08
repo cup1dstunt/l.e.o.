@@ -1,9 +1,10 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, beforeNavigate } from '$app/navigation';
+  import { updated } from '$app/state';
   import { merkenswert, ZULETZT } from '$lib/unterricht';
-  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern, sofortSichern } from '$lib/speicher.svelte';
+  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern, sofortSichern, nachsichern } from '$lib/speicher.svelte';
   import Hinweisleiste from '$lib/ui/Hinweisleiste.svelte';
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
   import Suche from '$lib/ui/Suche.svelte';
@@ -23,6 +24,12 @@
   import ErinnerungAlarm from '$lib/ui/ErinnerungAlarm.svelte';
   import { fremd, abmelden, abmeldeText, automatischAbmelden, loeschenUndAbmelden } from '$lib/fremd.svelte';
   import DateiLeiste from '$lib/ui/DateiLeiste.svelte';
+  import Fehlerhilfe from '$lib/ui/Fehlerhilfe.svelte';
+  import { fehlerMerken, meldungKuerzen } from '$lib/fehlerprotokoll';
+  import { version as leoVersion } from '$lib/version';
+  // EF2: Programmfehler ins Gerät-Protokoll; nach einem Seitenwechsel startet die Fehlergrenze neu
+  let fehlerReset: (() => void) | undefined;
+  const seitenFehler = (e: unknown, reset: () => void) => { fehlerReset = reset; fehlerMerken(e, location.pathname, leoVersion); };
   import { datei, dateiModusAn, dateiPruefen, dateiSpeichern } from '$lib/dateimodus.svelte';
   // Datei-Modus (E187): vor dem Sperren bzw. Abmelden erst an die Datei erinnern (Leiste, kein Dialog)
   async function mitDateiAbmelden(speichernVorher: boolean) {
@@ -53,7 +60,7 @@
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, aktiv);
     // Abgleich (F4): jede Minute, beim Zurückkehren in den Tab und wenn das Netz wieder da ist
     // WebUntis (WU2): dieselben Anlässe; ob ein Abruf dran ist (30 Minuten), entscheidet untisAutoVersuchen selbst
-    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); dateiPruefen(); } }, 60_000);
+    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { nachsichern(); abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); dateiPruefen(); } }, 60_000);
     // Datei-Modus (E187): Steht etwas noch in keiner Datei, fragt der Browser vor dem Schließen nach (Text legt der Browser fest)
     const zu = (e: BeforeUnloadEvent) => {
       if (datei.verlassenOk || !sitzung.entsperrt || !dateiModusAn() || !dateiPruefen()) return;
@@ -70,8 +77,22 @@
     };
     document.addEventListener('visibilitychange', sichtbar);
     addEventListener('pagehide', weg);
+    // EF1: Programmteil der alten Version nicht mehr da (nach einem Update): einmal neu laden statt leerer Seite
+    const ladeFehler = (e: Event) => {
+      try {
+        const zuletzt = Number(sessionStorage.getItem('leo-neu-geladen') ?? 0);
+        if (Date.now() - zuletzt < 30_000) return; // nicht im Kreis laden; dann greift die Fehlerseite
+        sessionStorage.setItem('leo-neu-geladen', String(Date.now()));
+      } catch { return; }
+      e.preventDefault();
+      Promise.race([sofortSichern().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]).then(() => { if (unterwegs) location.href = unterwegs; else location.reload(); });
+    };
+    addEventListener('vite:preloadError', ladeFehler);
+    const fehlerFang = (e: ErrorEvent | PromiseRejectionEvent) => { fehlerMerken('reason' in e ? e.reason : e.error ?? e.message, location.pathname, leoVersion); };
+    addEventListener('error', fehlerFang);
+    addEventListener('unhandledrejection', fehlerFang);
     addEventListener('online', sichtbar);
-    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('beforeunload', zu); };
+    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
   });
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
@@ -80,7 +101,19 @@
   });
   // Weitermachen (P10, E155): die zuletzt geöffnete Eingabestelle je Gerät merken, Heute bietet sie danach an.
   // Der Titel steht erst nach dem Zeichnen der Seite fest, daher kurz warten. Abmelden am fremden Rechner löscht alles mit „leo“.
+  // EF1: Liegt eine neue Version auf dem Server, lädt der nächste Seitenwechsel die App ganz neu (erst sichern).
+  // Sonst holt eine seit Tagen offene App Programmteile, die es nicht mehr gibt, und die Seite bleibt leer.
+  let unterwegs: string | undefined; // Ziel des laufenden Seitenwechsels, falls dessen Programmteil fehlt
+  beforeNavigate((nav) => {
+    unterwegs = nav.to?.url && !nav.willUnload ? nav.to.url.href : undefined;
+    if (!updated.current || nav.willUnload || !nav.to?.url || nav.to.url.origin !== location.origin) return;
+    const ziel = nav.to.url.href;
+    nav.cancel();
+    Promise.race([sofortSichern().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]).then(() => { location.href = ziel; });
+  });
   afterNavigate(({ to }) => {
+    unterwegs = undefined;
+    if (fehlerReset) { const r = fehlerReset; fehlerReset = undefined; r(); }
     const pfad = to?.url.pathname ?? '';
     // Letzte Seite vor der Tafel (E176), ohne Tafel und ohne ?tafel
     if (pfad && !pfad.startsWith('/tafel') && !to?.url.searchParams.has('tafel')) {
@@ -193,7 +226,13 @@
           <div class="zeile"><button class="knopf haupt" onclick={() => modulEinschalten(gesperrt.id)}>Einschalten</button><a class="knopf leise" href="/mehr#module">Alle Module</a></div>
         </section>
       {:else}
-        {@render children()}
+        <!-- EF2: Fehler in einer Seite legen nicht die ganze App lahm; Leiste und Navigation bleiben bedienbar -->
+        <svelte:boundary onerror={seitenFehler}>
+          {@render children()}
+          {#snippet failed(fehler, reset)}
+            <Fehlerhilfe meldung={meldungKuerzen(fehler)} nochmal={reset} />
+          {/snippet}
+        </svelte:boundary>
       {/if}
     </main>
     <Hinweisleiste />
