@@ -11,7 +11,7 @@
   import { hinweise, brauchtAufmerksamkeit, schwellenVon } from '$lib/auswertung';
   import Zeitbalken from '$lib/ui/Zeitbalken.svelte';
   import { onMount } from 'svelte';
-  import { naechsterBlock, reiheText } from '$lib/semester';
+  import { blockAm, blockZu, schluesselAm, reiheText } from '$lib/semester';
   import { materialListe } from '$lib/material';
   import { eintraege, artName } from '$lib/kalender';
   import { isoDatum, tagesplan } from '$lib/hilfen';
@@ -114,15 +114,17 @@
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
   const an = (m: ModulId) => istAn(d.einstellungen, m);
   // Dateiablage (V14): wie viel Material liegt für die Stunde bereit (Stunde + Reihe + Klasse)?
-  const materialFuerStunde = (kursId: string, datum: string) => {
-    const b = planAn ? naechsterBlock(d, kurs(kursId), datum) : undefined;
-    return materialListe(d.material, kursId, datum, b && b.datum === datum ? b.reihe?.id : undefined).filter((m) => !m.loesung).length;
+  // Jede Stunde hat ihren eigenen Eintrag, auch die zweite am selben Tag (E208): Schlüssel aus Datum und Beginn
+  const stundeVon = (kursId: string, datum: string, beginn?: string) => schluesselAm(d, kurs(kursId), datum, beginn);
+  const materialFuerStunde = (kursId: string, datum: string, beginn?: string) => {
+    const b = planAn ? blockAm(d, kurs(kursId), datum, hISO, beginn) : undefined;
+    return materialListe(d.material, kursId, stundeVon(kursId, datum, beginn), b?.reihe?.id).filter((m) => !m.loesung).length;
   };
-  const geplantFuer = (kursId: string, datum: string) => {
+  const geplantFuer = (kursId: string, datum: string, beginn?: string) => {
     const k = kurs(kursId);
-    const b = naechsterBlock(d, k, datum);
-    if (!b || b.datum !== datum) return '';
-    return [reiheText(b), k.lernstoff[datum]?.text].filter(Boolean).join(' · ');
+    const b = blockAm(d, k, datum, hISO, beginn);
+    if (!b) return '';
+    return [reiheText(b), k.lernstoff[b.schluessel]?.text].filter(Boolean).join(' · ');
   };
   // Morgen-Karte (D7): erst wenn heute keine eigene Stunde mehr kommt (Konstantin 04.12.: der laufende Tag geht vor),
   // also nach der letzten Stunde, an freien Tagen und am Wochenende. Zeigt den nächsten Tag mit Unterricht (bis 10 Tage).
@@ -158,14 +160,14 @@
   const felder: Record<string, HTMLInputElement> = {};
   const themaHeute = (kursId: string) => {
     const k = kurs(kursId);
-    if (k.lernstoff[hISO]?.text?.trim()) return k.lernstoff[hISO].text;
-    const b = planAn ? naechsterBlock(d, k, hISO) : undefined;
-    return b && b.datum === hISO ? b.reihe?.titel ?? '' : '';
+    const sk = nachtrag.find((n) => n.kursId === kursId)?.schluessel ?? hISO;
+    if (k.lernstoff[sk]?.text?.trim()) return k.lernstoff[sk].text;
+    return planAn ? blockZu(d, k, sk)?.reihe?.titel ?? '' : '';
   };
   function nachtragen(kursId: string, text = nachtragText[kursId] ?? '') {
     if (!text.trim()) return;
     const k = kurs(kursId);
-    standSetzen(k, hISO, text);
+    standSetzen(k, nachtrag.find((n) => n.kursId === kursId)?.schluessel ?? hISO, text);
     nachtragText[kursId] = '';
     speichern();
     zeige(`${k.klasse} ${k.fach}: Stand gespeichert`, () => { standSetzen(k, hISO, ''); speichern(); });
@@ -378,8 +380,8 @@
           <p class="leise zahl">{haupt.beginn} bis {haupt.ende}</p>
         {/if}
         {#if standAn}
-          {@const v = letzteStunde(k, hauptDatum)}
-          {@const mk = faelligeMerker(k, hauptDatum)}
+          {@const v = letzteStunde(k, stundeVon(k.id, hauptDatum, haupt.beginn))}
+          {@const mk = faelligeMerker(k, stundeVon(k.id, hauptDatum, haupt.beginn))}
           {#if v?.stand || v?.hausaufgabe || mk.length}
             <div class="uebergang">
               <span class="klein leise">Wo wir stehengeblieben sind{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
@@ -393,14 +395,14 @@
           {@const st = stilleIn(k.id, hauptDatum)}
           <p class="klein radarzeile nur-gross"><span class="still" aria-hidden="true"></span><span><span class="leise">Länger nicht dran:</span> {st.slice(0, 5).join(', ')}{st.length > 5 ? ` und ${st.length - 5} weitere` : ''}</span></p>
         {/if}
-        {#if an('hausaufgaben') && an('stunde') && standAn && letzteStunde(k, hauptDatum)?.hausaufgabe}
+        {#if an('hausaufgaben') && an('stunde') && standAn && letzteStunde(k, stundeVon(k.id, hauptDatum, haupt.beginn))?.hausaufgabe}
           <p class="klein geplant nur-gross"><span class="leise">Hausaufgabe aufgegeben:</span> <a href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&ha=1">in der Stunde kontrollieren ›</a></p>
         {/if}
-        {#if planAn && geplantFuer(k.id, hauptDatum)}
-          <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum)} · <a href="/planung/{k.id}">Planung</a></p>
+        {#if planAn && geplantFuer(k.id, hauptDatum, haupt.beginn)}
+          <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum, haupt.beginn)} · <a href="/planung/{k.id}">Planung</a></p>
         {/if}
-        {#if ablageAn && materialFuerStunde(k.id, hauptDatum)}
-          <p class="klein geplant"><span class="leise">Material:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{materialFuerStunde(k.id, hauptDatum)} bereit</a></p>
+        {#if ablageAn && materialFuerStunde(k.id, hauptDatum, haupt.beginn)}
+          <p class="klein geplant"><span class="leise">Material:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{materialFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>
         {/if}
         <div class="knoepfe">
           {#if an('stunde')}
@@ -425,10 +427,10 @@
             </a>
             {#if !s.ausfall}
               {#each pruefungenAm(k, morgen.iso) as l (l.id)}<p class="klein"><span class="pruefung">{l.name}</span></p>{/each}
-              {#if planAn && geplantFuer(k.id, morgen.iso)}<p class="klein"><span class="leise">Geplant:</span> {geplantFuer(k.id, morgen.iso)}</p>{/if}
-              {#if ablageAn}{@const m = materialFuerStunde(k.id, morgen.iso)}<p class="klein"><span class="leise">Material:</span> {m ? `${m} ${m === 1 ? 'Datei' : 'Dateien'} bereit` : 'noch nichts abgelegt'}{#if planAn} · <a href="/planung/{k.id}">{m ? 'ansehen' : 'ablegen'}</a>{/if}</p>{/if}
-              {#if standAn && faelligeMerker(k, morgen.iso).length}<p class="klein"><span class="leise">Nicht vergessen:</span> {faelligeMerker(k, morgen.iso).map((x) => x.text).join(' · ')}</p>{/if}
-              {#if standAn && an('hausaufgaben') && letzteStunde(k, morgen.iso)?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe fällig:</span> {letzteStunde(k, morgen.iso)?.hausaufgabe}</p>{/if}
+              {#if planAn && geplantFuer(k.id, morgen.iso, s.beginn)}<p class="klein"><span class="leise">Geplant:</span> {geplantFuer(k.id, morgen.iso, s.beginn)}</p>{/if}
+              {#if ablageAn}{@const m = materialFuerStunde(k.id, morgen.iso, s.beginn)}<p class="klein"><span class="leise">Material:</span> {m ? `${m} ${m === 1 ? 'Datei' : 'Dateien'} bereit` : 'noch nichts abgelegt'}{#if planAn} · <a href="/planung/{k.id}">{m ? 'ansehen' : 'ablegen'}</a>{/if}</p>{/if}
+              {#if standAn && faelligeMerker(k, stundeVon(k.id, morgen.iso, s.beginn)).length}<p class="klein"><span class="leise">Nicht vergessen:</span> {faelligeMerker(k, stundeVon(k.id, morgen.iso, s.beginn)).map((x) => x.text).join(' · ')}</p>{/if}
+              {#if standAn && an('hausaufgaben') && letzteStunde(k, stundeVon(k.id, morgen.iso, s.beginn))?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe fällig:</span> {letzteStunde(k, stundeVon(k.id, morgen.iso, s.beginn))?.hausaufgabe}</p>{/if}
             {/if}
           </li>
         {/each}

@@ -3,7 +3,7 @@
 // Ferien und Feiertage für Berlin liefert L.E.O. selbst (ferien.ts, E130). Unterrichtsfreie Termine
 // aus dem Kalender (Exkursion, Zeugniskonferenz) zählen als Ausfall.
 import type { Daten, FreieZeit, Kurs, Leistung, Reihe, Termin } from './typen.ts';
-import { isoDatum, minuten } from './hilfen.ts';
+import { isoDatum, minuten, stundeSchluessel } from './hilfen.ts';
 import { freiBerlin } from './ferien.ts';
 
 /**
@@ -60,6 +60,7 @@ export interface Block {
   grund?: string; // Ferienname, „Ausfall laut WebUntis“ oder Termin-Titel
   terminId?: string; // eigener Ausfall-Termin, zum Zurücknehmen
   leistungen: Leistung[];
+  schluessel: string; // eigener Eintrag in kurs.lernstoff (E208): erster Block des Tages = Datum, weitere `datum#2` …
 }
 
 const einheitenVon = (b: string, e: string) => Math.max(1, Math.round((minuten(e) - minuten(b)) / 45));
@@ -93,7 +94,8 @@ export function bloecke(d: Daten, kurs: Kurs, von: string, bis: string): Block[]
     if (!teile.length) return;
     const datum = teile[0].datum, beginn = teile[0].beginn, ende = teile[teile.length - 1].ende;
     const einheiten = teile.reduce((a, x) => a + einheitenVon(x.beginn, x.ende), 0);
-    const b: Block = { datum, beginn, ende, einheiten, zustand: 'unterricht', leistungen: kurs.leistungen.filter((l) => l.datum === datum) };
+    const nr = out.filter((x) => x.datum === datum).length + 1;
+    const b: Block = { datum, beginn, ende, einheiten, zustand: 'unterricht', leistungen: kurs.leistungen.filter((l) => l.datum === datum), schluessel: stundeSchluessel(datum, nr) };
     const f = frei.find((x) => datum >= x.von && datum <= x.bis);
     const t = termine.find((x) => freiDurchTermin(x, kurs.id, datum, beginn, ende));
     if (f) { b.zustand = 'frei'; b.grund = f.name; }
@@ -172,10 +174,33 @@ export function semesterPlan(d: Daten, kurs: Kurs, hj: Halbjahr, heute: string) 
   };
 }
 
-/** Der Plan-Block einer Klasse an einem Tag (für Live-Stunde und Heute), im passenden Halbjahr. */
-export function blockAm(d: Daten, kurs: Kurs, datum: string, heute = datum) {
+/** Der Plan-Block einer Klasse an einem Tag (für Live-Stunde und Heute), im passenden Halbjahr.
+ *  Mit `beginn` der Block, in dem diese Uhrzeit liegt (zweite Stunde am selben Tag, E208), sonst der erste. */
+export function blockAm(d: Daten, kurs: Kurs, datum: string, heute = datum, beginn?: string) {
   const p = semesterPlan(d, kurs, aktuellesHalbjahr(d, datum), heute);
-  return p.bloecke.find((b) => b.datum === datum && b.zustand === 'unterricht');
+  const tag = p.bloecke.filter((b) => b.datum === datum && b.zustand === 'unterricht');
+  return (beginn ? tag.find((b) => b.schluessel === schluesselAm(d, kurs, datum, beginn)) : undefined) ?? tag[0];
+}
+
+/**
+ * Welcher Eintrag in `kurs.lernstoff` gehört zur Stunde, die an `datum` um `beginn` läuft (E208)?
+ * Liegt die Uhrzeit in einem Block, dessen Schlüssel; sonst der Block, der zuletzt davor begonnen hat; sonst der erste.
+ */
+export function schluesselAm(d: Daten, kurs: Kurs, datum: string, beginn?: string): string {
+  if (!beginn) return datum;
+  const tag = bloecke(d, kurs, datum, datum);
+  if (tag.length < 2) return datum;
+  const m = minuten(beginn);
+  const drin = tag.find((b) => minuten(b.beginn) <= m && m < minuten(b.ende));
+  if (drin) return drin.schluessel;
+  const davor = tag.filter((b) => minuten(b.beginn) <= m).at(-1);
+  return (davor ?? tag[0]).schluessel;
+}
+
+/** Der Plan-Block zu einem Stunden-Schlüssel (`datum` oder `datum#2`, E208). */
+export function blockZu(d: Daten, kurs: Kurs, schluessel: string) {
+  const datum = schluessel.slice(0, 10);
+  return semesterPlan(d, kurs, aktuellesHalbjahr(d, datum), datum).bloecke.find((b) => b.schluessel === schluessel && b.zustand === 'unterricht');
 }
 
 /** Nächster Unterrichtsblock ab einem Tag (auch nach Ferien), mit Reihe. */

@@ -109,7 +109,7 @@ export function wochenRueckblick(d: Pick<Daten, 'kurse' | 'mitarbeit' | 'fehlzei
   const klassen: WochenKlasse[] = [];
   for (const k of d.kurse) {
     if (k.archiviert) continue;
-    for (const [datum, ls] of Object.entries(k.lernstoff ?? {})) if (inWoche(datum) && ls?.stand?.trim()) staende++;
+    for (const [datum, ls] of Object.entries(k.lernstoff ?? {})) if (inWoche(datum.slice(0, 10)) && ls?.stand?.trim()) staende++; // Schlüssel je Stunde (E208)
     const km = m.filter((e) => e.kursId === k.id);
     const mit = new Set(km.map((e) => e.schuelerId));
     const leistungen = k.leistungen

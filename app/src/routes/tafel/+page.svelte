@@ -8,6 +8,7 @@
   import { istAn } from '$lib/module';
   import { stundenAdresse } from '$lib/stundenzeit';
   import { materialListe } from '$lib/material';
+  import { schluesselAm } from '$lib/semester';
   import { untrack } from 'svelte';
   import Tafel from '$lib/ui/Tafel.svelte';
 
@@ -20,11 +21,12 @@
   const datum = isoDatum(jetzt);
   const umleiten = !!kurs && istAn(d.einstellungen, 'stunde');
   if (umleiten && kurs && s) untrack(() => goto(`${stundenAdresse(kurs.id, { datum, beginn: s.beginn })}&tafel=1`, { replaceState: true }));
-  const material = kurs && istAn(d.einstellungen, 'ablage') ? materialListe(d.material, kurs.id, datum) : [];
+  const sk = kurs ? schluesselAm(d, kurs, datum, s?.beginn) : datum; // eigene Stunde, auch die zweite am Tag (E208)
+  const material = kurs && istAn(d.einstellungen, 'ablage') ? materialListe(d.material, kurs.id, sk) : [];
 </script>
 
 <svelte:head><title>Tafel</title></svelte:head>
 
 {#if !umleiten}
-  <Tafel {kurs} lernstoff={kurs?.lernstoff[datum]} {material} {datum} />
+  <Tafel {kurs} lernstoff={kurs?.lernstoff[sk]} {material} datum={sk} />
 {/if}

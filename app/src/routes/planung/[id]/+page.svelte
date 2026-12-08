@@ -37,8 +37,9 @@
   const ton = (b: PlanBlock) => (b.reihe ? (reihenIndex.get(b.reihe.id) ?? 0) % 4 : -1);
 
   // Lernstoff-Einträge für sichtbare Blöcke anlegen, damit die Felder gebunden werden können
-  $effect.pre(() => { for (const b of kommend.slice(0, alleZeigen ? undefined : 12)) kurs.lernstoff[b.datum] ??= { text: '', hausaufgabe: '' }; });
-  const geplant = $derived(kommend.filter((b) => b.zustand === 'unterricht' && kurs.lernstoff[b.datum]?.text.trim()).length);
+  // Jeder Block hat seinen eigenen Eintrag, auch die zweite Stunde am selben Tag (E208)
+  $effect.pre(() => { for (const b of kommend.slice(0, alleZeigen ? undefined : 12)) kurs.lernstoff[b.schluessel] ??= { text: '', hausaufgabe: '' }; });
+  const geplant = $derived(kommend.filter((b) => b.zustand === 'unterricht' && kurs.lernstoff[b.schluessel]?.text.trim()).length);
 
   function reiheNeu() {
     kurs.reihen ??= [];
@@ -71,11 +72,11 @@
   const gefunden = $derived(eigenesMaterial.filter((m) => !suche.trim() || [m.titel, m.datei?.name, m.url].join(' ').toLowerCase().includes(suche.trim().toLowerCase())));
   /** Fällt ein Block mit eigenem Material aus: auf den nächsten Unterrichtsblock legen. */
   function materialWeiter(b: PlanBlock) {
-    const naechster = kommend.find((x) => x.datum > b.datum && x.zustand === 'unterricht');
+    const naechster = kommend.find((x) => x.schluessel > b.schluessel && x.zustand === 'unterricht');
     if (!naechster) { zeige('Kein weiterer Block im Halbjahr'); return; }
-    const n = verschieben(d.material, kurs.id, b.datum, naechster.datum);
+    const n = verschieben(d.material, kurs.id, b.schluessel, naechster.schluessel);
     speichern();
-    zeige(`${n} Material${n === 1 ? '' : 'ien'} auf ${datumWt(naechster.datum)}`, () => { verschieben(d.material, kurs.id, naechster.datum, b.datum); speichern(); });
+    zeige(`${n} Material${n === 1 ? '' : 'ien'} auf ${datumWt(naechster.datum)} ${naechster.beginn}`, () => { verschieben(d.material, kurs.id, naechster.schluessel, b.schluessel); speichern(); });
   }
 
   /** Eigener Ausfall als Kalendertermin (E115), ein Tipp setzt und nimmt zurück. */
@@ -88,7 +89,7 @@
   // Planungshilfen (P20, P21, E160): Tätigkeitsbereich und Methode je Block, Mischung je Reihe
   let offenHilfe = $state<string | null>(null);
   let eigeneMethode = $state('');
-  const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.datum), kurs.lernstoff);
+  const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.schluessel), kurs.lernstoff);
   function hilfe(datum: string, feld: 'taetigkeiten' | 'methoden', id: string) {
     kurs.lernstoff[datum] ??= { text: '', hausaufgabe: '' };
     umschalten(kurs.lernstoff[datum], feld, id);
@@ -249,30 +250,28 @@
       <div class="zeile"><h2 class="raum">Kommende Blöcke</h2><span class="klein leise">{geplant} mit Thema · steht in der Live-Stunde unter „Lernstoff“</span></div>
       <ul class="plan">
         {#each kommend.slice(0, alleZeigen ? undefined : 12) as b, i (b.datum + b.beginn)}
-          {@const e = kurs.lernstoff[b.datum]}
+          {@const e = kurs.lernstoff[b.schluessel]}
           <li class:heute={b.datum === heute} class:aus={b.zustand === 'ausfall'}>
             <div class="wann">
               <b>{datumWt(b.datum)}</b><span class="klein leise zahl">{b.beginn}–{b.ende}</span>
               {#each b.leistungen as l}<span class="kennz">{l.name}</span>{/each}
               {#if b.zustand === 'unterricht' && reiheText(b)}<span class="klein reihe t{ton(b)}">{reiheText(b)}</span>{/if}
-              {#if !(i > 0 && kommend[i - 1].datum === b.datum)}
+              {#if e}
                 {#each e?.taetigkeiten ?? [] as t}<span class="chip tk">{taetigkeitName(t)}</span>{/each}
                 {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
                 {#each formate.filter((f) => e?.formate?.includes(f.id)) as f}<span class="chip tk">{f.name}</span>{/each}
                 {#if ablaufLesen(e?.ablauf).length}<span class="chip">Ablauf {summe(ablaufLesen(e?.ablauf))}′</span>{/if}
               {/if}
-              {#if b.zustand === 'unterricht' && e && !(i > 0 && kommend[i - 1].datum === b.datum)}
+              {#if b.zustand === 'unterricht' && e}
                 <button class="pille mat" aria-expanded={offenHilfe === b.datum + b.beginn} onclick={() => (offenHilfe = offenHilfe === b.datum + b.beginn ? null : b.datum + b.beginn)} title="Tätigkeit und Methode für diesen Block">Wie?</button>
               {/if}
               {#if ablageAn && b.zustand !== 'frei'}
-                {@const n = anzahlFuer(d.material, kurs.id, b.datum, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
+                {@const n = anzahlFuer(d.material, kurs.id, b.schluessel, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
                 <button class="pille mat" aria-expanded={offenBlock === b.datum + b.beginn} onclick={() => (offenBlock = offenBlock === b.datum + b.beginn ? null : b.datum + b.beginn)}>Material{n ? ` ${n}` : ''}</button>
               {/if}
             </div>
             {#if b.zustand === 'ausfall'}
               <span class="leise">{b.grund}</span><span></span>
-            {:else if i > 0 && kommend[i - 1].datum === b.datum && kommend[i - 1].zustand === 'unterricht'}
-              <span class="klein leise">gleicher Tag: Thema und Hausaufgabe oben</span><span></span>
             {:else if e}
               <input class="eingabe" placeholder="Thema / Stoff" bind:value={e.text} oninput={speichern} />
               <input class="eingabe" placeholder="Hausaufgabe" bind:value={e.hausaufgabe} oninput={speichern} />
@@ -284,22 +283,22 @@
               <div class="material hilfe">
                 <div class="klein leise">Was tun die Schüler vor allem? <span class="leise">(Kognitive Landkarte)</span></div>
                 <div class="zeile wrap">
-                  {#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe(b.datum, 'taetigkeiten', t.id)} title={t.beispiele}>{t.name}</button>{/each}
+                  {#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe(b.schluessel, 'taetigkeiten', t.id)} title={t.beispiele}>{t.name}</button>{/each}
                 </div>
                 {#each TAETIGKEITEN.filter((t) => e.taetigkeiten?.includes(t.id)) as t}<p class="klein"><b>{t.name}:</b> {t.frage} <span class="leise">Zum Beispiel {t.beispiele}.</span></p>{:else}<p class="klein leise">Tipp: Über eine Reihe hinweg alle fünf Bereiche einmal vorkommen lassen.</p>{/each}
                 {#if formate.length}
                   <div class="klein leise">Format (eingeführt oder geübt)</div>
-                  <div class="zeile wrap">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(b.datum, f.id)}>{f.name}</button>{/each}</div>
+                  <div class="zeile wrap">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(b.schluessel, f.id)}>{f.name}</button>{/each}</div>
                 {/if}
                 <div class="klein leise">Methode</div>
                 <div class="zeile wrap">
-                  {#each METHODEN.filter((m) => m.art === 'methode') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.datum, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
+                  {#each METHODEN.filter((m) => m.art === 'methode') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.schluessel, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
                 </div>
                 <div class="klein leise">Arbeitstechnik</div>
                 <div class="zeile wrap">
-                  {#each METHODEN.filter((m) => m.art === 'technik') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.datum, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
-                  {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe(b.datum, 'methoden', m)}>{m}</button>{/each}
-                  <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen(b.datum)} onblur={() => methodeEigen(b.datum)} />
+                  {#each METHODEN.filter((m) => m.art === 'technik') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.schluessel, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
+                  {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe(b.schluessel, 'methoden', m)}>{m}</button>{/each}
+                  <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen(b.schluessel)} onblur={() => methodeEigen(b.schluessel)} />
                 </div>
                 {#if e.methoden?.length}
                   {@const erkl = e.methoden.map((m) => METHODEN.find((x) => x.id === m)).filter((m) => !!m)}
@@ -312,12 +311,12 @@
               </div>
             {/if}
             {#if ablageAn && offenBlock === b.datum + b.beginn}
-              {@const f = materialFuer(d.material, kurs.id, b.datum, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
+              {@const f = materialFuer(d.material, kurs.id, b.schluessel, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
               <div class="material">
                 {#if b.zustand === 'ausfall' && f.stunde.length}
                   <div class="zeile wrap"><span class="klein warn">Der Block fällt aus, {f.stunde.length} Material{f.stunde.length === 1 ? '' : 'ien'} hängen an ihm.</span><button class="pille" onclick={() => materialWeiter(b)}>auf den nächsten Block</button></div>
                 {/if}
-                <MaterialListe {kurs} eintraege={[...f.stunde, ...f.reihe]} ziel={{ ort: 'stunde', datum: b.datum }} leer="Noch kein Material für diese Stunde. Neues hängt an diesem Tag." />
+                <MaterialListe {kurs} eintraege={[...f.stunde, ...f.reihe]} ziel={{ ort: 'stunde', datum: b.schluessel }} leer="Noch kein Material für diese Stunde. Neues hängt an diesem Tag." />
               </div>
             {/if}
           </li>
@@ -349,12 +348,12 @@
       {#if alteZeigen}
         <ul class="plan alt">
           {#each [...vergangen].reverse() as b (b.datum + b.beginn)}
-            {@const e = kurs.lernstoff[b.datum]}
+            {@const e = kurs.lernstoff[b.schluessel]}
             <li>
-              <div class="wann"><b>{datumWt(b.datum)}</b>{#if reiheText(b)}<span class="klein reihe t{ton(b)}">{reiheText(b)}</span>{/if}</div>
+              <div class="wann"><b>{datumWt(b.datum)}</b><span class="klein leise zahl">{b.beginn}</span>{#if reiheText(b)}<span class="klein reihe t{ton(b)}">{reiheText(b)}</span>{/if}</div>
               <span class:leise={!e?.text}>{e?.text || 'kein Thema eingetragen'}{e?.hausaufgabe ? ` · HA: ${e.hausaufgabe}` : ''}</span>
               <span class="klein">{#if e?.stand && istAn(d.einstellungen, 'stand')}<span class="leise">Stand:</span> {e.stand}{/if}
-                {#if ablageAn && gezeigtAm(d.material, kurs.id, b.datum).length}<br /><span class="leise">Gezeigt:</span> {gezeigtAm(d.material, kurs.id, b.datum).map((m) => m.titel).join(', ')}{/if}</span>
+                {#if ablageAn && gezeigtAm(d.material, kurs.id, b.schluessel).length}<br /><span class="leise">Gezeigt:</span> {gezeigtAm(d.material, kurs.id, b.schluessel).map((m) => m.titel).join(', ')}{/if}</span>
             </li>
           {/each}
         </ul>
