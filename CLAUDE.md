@@ -4,7 +4,7 @@ L.E.O. (Leistung, Entwicklung, Organisation): selbst gehostetes Werkzeug für Le
 iDoceo-Ersatz, ausgelegt für ca. 100 Lehrkräfte mit IServ-SSO. Stand: Prototyp 0.8 in `app/` (SvelteKit-PWA, lokal-first und im Gerät verschlüsselt, E79/E101; Abgleich-Dienst `app/abgleich/server.mjs`, E103), Testbetrieb auf Unraid mit erfundenen Daten, Betrieb siehe `docs/PROTOTYP_UNRAID.md`. Ziel 1.0: schulweit mit IServ-SSO.
 
 ## Befehle
-- Alles in `app/`: `npm ci`, `npm run dev`, `npm test` (alle Tests, Node 22 mit `--experimental-strip-types`), `npm run check` (svelte-check).
+- Alles in `app/`: `npm ci`, `npm run dev`, `npm test` (alle Tests, Node 22 mit `--experimental-strip-types`), `npm run check` (svelte-check), `npm run build && npm run rundgang` (alle Seiten im Browser, EF6).
 - Vor jedem PR müssen `npm test` und `npm run check` grün sein; der Workflow „Prüfen“ (`.github/workflows/pruefen.yml`) prüft das bei jedem Pull Request. „Image bauen“ baut beim Push auf `main` das Image (Tests laufen im Docker-Build noch einmal).
 - Neue Testdatei: in `app/package.json` beim Skript `test` anhängen, sonst läuft sie nicht.
 - Version: Haupt.Neben in `app/package.json` von Hand (E135), dritte Stelle ist die Build-Nummer aus GitHub.

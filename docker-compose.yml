@@ -13,6 +13,7 @@ services:
                                       # „bitte-aendern“ oder unter 12 Zeichen legt der Server keine neuen Konten an (T02)
       # - LEO_PROXY=192.168.178.20    # nur von dieser Adresse (z. B. Nginx Proxy Manager) die echte Absender-IP übernehmen (T10)
       # - ABGLEICH_GERAET_TAGE=180    # Geräte ohne Abgleich so viele Tage später automatisch abmelden, 0 = nie (T09b)
+      # - ABGLEICH_KOPIEN_TAGE=14    # tägliche Kopie der Konten unter daten/kopien/, so viele Tage behalten, 0 = aus (EF5)
       # - ISERV_SERVER=osz-lus.de     # IServ der Schule (voreingestellt), nur für eine andere Schule ändern
     volumes:
       - ./daten:/daten   # verschlüsselte Abgleich-Daten

@@ -33,3 +33,22 @@ jobs:
         run: npm test
       - name: Typprüfung (npm run check)
         run: npm run check
+
+  # EF6: alle Seiten im echten Browser öffnen (Fantasie-Daten, Handy/iPad/PC, axe). Hinweise zu EF7/EF8 brechen noch nicht ab.
+  rundgang:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Rundgang (npm run rundgang)
+        run: npm run rundgang

@@ -146,6 +146,13 @@ Jede Kachel klappt auf und zeigt, wofür L.E.O. die Daten braucht, und welche Fe
 
 Der Server speichert je Konto eine Datei unter `/daten/konten/`, darin nur verschlüsselte Datensätze, nicht das Passwort. Er übernimmt eine Änderung erst in den Arbeitsspeicher, wenn die Datei geschrieben ist (T05). Die Datei gehört in die Unraid-Sicherung. Passwort vergessen heißt auch hier: Daten nur über eine eigene Sicherungsdatei zurück.
 
+**Tägliche Kopie auf dem Server (EF5, E201):** Der Dienst legt jeden Tag unter `/daten/kopien/JJJJ-MM-TT/konten/` eine Kopie aller Konten an und behält 14 Tage (`ABGLEICH_KOPIEN_TAGE`, 0 = aus). Es sind harte Links: Platz kostet nur, was sich seitdem geändert hat. Dateien aus der Dateiablage (`/daten/dateien/`) sind nicht dabei, die gehören weiter in die Unraid-Sicherung.
+
+Zurückholen, wenn auf allen Geräten etwas fehlt (erst die Tagesstände im Gerät unter Mehr › Sicherung › „Automatisch gesichert“ versuchen, die reichen meistens):
+1. Kontodatei finden: `node -e "console.log(require('crypto').createHash('sha256').update('leo-konto|'+process.argv[1].trim().toLowerCase()).digest('hex').slice(0,32))" BENUTZERNAME`
+2. Container stoppen, `daten/kopien/<Tag>/konten/<id>.json` nach `daten/konten/<id>.json` kopieren, Container starten.
+3. Auf jedem Gerät Mehr › Abgleich › Trennen und wieder mit Benutzername und Passwort verbinden. Dann gilt der Stand vom Server; der bisherige Stand des Geräts bleibt unter „Automatisch gesichert“.
+
 ## Öffentlich erreichbar über Nginx Proxy Manager (E100, E140)
 
 Beispiel: `https://leo.kolacloud.de`. Browser verschlüsseln Daten (F2), gleichen ab (F4) und installieren die App nur über **HTTPS**.

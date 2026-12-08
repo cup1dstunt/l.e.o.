@@ -1001,7 +1001,45 @@ export function dienst() {
   });
 }
 
+// ---------- EF5: tägliche Kopie der Konten (nur verschlüsselte Datensätze) ----------
+// /daten/kopien/JJJJ-MM-TT/konten/*.json, die letzten ABGLEICH_KOPIEN_TAGE Tage (Standard 14, 0 = aus).
+// Konten werden nur per rename ersetzt, darum reicht ein harter Link: er hält den alten Stand fest und kostet keinen Platz,
+// bis sich das Konto ändert. Geht das nicht (anderes Dateisystem), wird kopiert. Dateien aus der Dateiablage sind nicht dabei.
+const KOPIEN_TAGE_ROH = Number(process.env.ABGLEICH_KOPIEN_TAGE ?? 14);
+export const KOPIEN_TAGE = Number.isFinite(KOPIEN_TAGE_ROH) && KOPIEN_TAGE_ROH >= 0 ? Math.floor(KOPIEN_TAGE_ROH) : 14;
+const tagIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Legt die Kopie für heute an (falls noch nicht da) und löscht ältere als `tage`. Gibt die Zahl der kopierten Konten zurück. */
+export async function tagesKopie(ordner = ORDNER, jetzt = new Date(), tage = KOPIEN_TAGE) {
+  if (!tage) return 0;
+  const wurzel = path.join(ordner, 'kopien');
+  const heute = tagIso(jetzt);
+  const ziel = path.join(wurzel, heute);
+  let n = 0;
+  let schonDa = false;
+  try { await fs.access(path.join(ziel, 'fertig')); schonDa = true; } catch { /* noch nicht */ }
+  if (!schonDa) {
+    let namen = [];
+    try { namen = (await fs.readdir(path.join(ordner, 'konten'))).filter((x) => /^[0-9a-f]{32}\.json$/.test(x)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    await fs.mkdir(path.join(ziel, 'konten'), { recursive: true });
+    for (const name of namen) {
+      const von = path.join(ordner, 'konten', name), nach = path.join(ziel, 'konten', name);
+      await fs.rm(nach, { force: true });
+      try { await fs.link(von, nach); } catch { await fs.copyFile(von, nach); }
+      n++;
+    }
+    await fs.writeFile(path.join(ziel, 'fertig'), new Date().toISOString());
+  }
+  // Aufräumen: Ordner älter als `tage` Tage
+  const grenze = tagIso(new Date(jetzt.getTime() - tage * TAG_MS));
+  let alle = [];
+  try { alle = await fs.readdir(wurzel); } catch { /* nichts */ }
+  for (const t of alle) if (/^\d{4}-\d{2}-\d{2}$/.test(t) && t <= grenze) await fs.rm(path.join(wurzel, t), { recursive: true, force: true });
+  return n;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e));
+  setInterval(() => tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e)), 3600_000).unref();
   selbstAufraeumen().catch((e) => console.error(e));
   geraeteAufraeumen().catch((e) => console.error(e));
   setInterval(() => geraeteAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();

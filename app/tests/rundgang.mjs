@@ -1,0 +1,85 @@
+// EF6: Rundgang durch alle Seiten im echten Browser, mit der Fantasie-Sicherung, auf Handy, iPad und PC.
+// Prüft: kein Programmfehler, keine leere Seite, kein seitlicher Überlauf (iPad/PC hart, Handy vorerst Hinweis, EF7),
+// Barrierefreiheit mit axe (WCAG 2 A/AA, am PC; vorerst Hinweis, EF8).
+// Aufruf: npm run build && npm run rundgang   (Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright)
+import http from 'node:http';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.join(hier, '..', 'build');
+const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-sicherung.json');
+const AXE = path.join(hier, '..', 'node_modules', 'axe-core', 'axe.min.js');
+const PW = 'rundgang-1234';
+const BREITEN = [{ name: 'Handy', b: 390, h: 844, hart: false }, { name: 'iPad', b: 1024, h: 768, hart: true }, { name: 'PC', b: 1440, h: 900, hart: true, axe: true }];
+const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr/muendlich', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/interaktiv', '/auswertung', '/tafel'];
+const JE_KLASSE = ['kurs', 'stunde', 'sitzplan', 'muendlich', 'anwesenheit', 'notenstand', 'planung', 'auswertung', 'kannliste', 'gruppenarbeit', 'klausur', 'halbjahr', 'gespraech', 'vertretung', 'ewh'];
+
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst bauen: npm run build'); process.exit(1); }
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript' };
+const server = http.createServer((q, r) => {
+  const p = decodeURIComponent((q.url ?? '/').split('?')[0]);
+  let f = path.join(BUILD, p);
+  if (!f.startsWith(BUILD) || !existsSync(f) || statSync(f).isDirectory()) {
+    if (p.startsWith('/_app/') || p.includes('.')) { r.writeHead(404); return r.end(); }
+    f = path.join(BUILD, 'index.html');
+  }
+  r.writeHead(200, { 'content-type': TYP[path.extname(f)] ?? 'application/octet-stream' });
+  r.end(readFileSync(f));
+}).listen(0, '127.0.0.1');
+await new Promise((r) => server.once('listening', r));
+const BASIS = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+const fehler = [], hinweise = [];
+let seitenZahl = 0;
+
+for (const g of BREITEN) {
+  // Abgleich-Dienst, WebUntis und Ferien gibt es hier nicht: diese Anfragen ins Leere laufen lassen, nicht als Fehler zählen
+  const ctx = await browser.newContext({ viewport: { width: g.b, height: g.h }, serviceWorkers: 'block', bypassCSP: !!g.axe });
+  await ctx.route(/\/(abgleich|WebUntis)\/|openholidaysapi/, (r) => r.fulfill({ status: 503, body: '{}' }));
+  const p = await ctx.newPage();
+  let jetzt = '';
+  p.on('pageerror', (e) => fehler.push(`${g.name} ${jetzt}: Programmfehler ${e.message.split('\n')[0]}`));
+  await p.goto(BASIS + '/');
+  await p.getByText('Ich habe eine L.E.O.-Datei').click();
+  await p.locator('input[type=file]').setInputFiles(SICHERUNG);
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.locator('input[type=password]').nth(1).fill(PW, { timeout: 5000 }); // unverschlüsselte Datei: wiederholen (EF4)
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.waitForTimeout(2500);
+  await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
+  await p.goto(BASIS + '/klassen'); await p.waitForTimeout(800);
+  const klasse = await p.evaluate(() => document.querySelector('a[href^="/kurs/"]')?.getAttribute('href')?.split('/')[2]);
+  await p.goto(BASIS + '/schueler'); await p.waitForTimeout(800);
+  const schueler = await p.evaluate(() => document.querySelector('a[href^="/schueler/"]')?.getAttribute('href'));
+  if (!klasse || !schueler) { fehler.push(`${g.name}: Fantasie-Daten nicht geladen`); await ctx.close(); continue; }
+  const ziele = [...SEITEN, ...JE_KLASSE.map((x) => `/${x}/${klasse}`), schueler];
+  for (const z of ziele) {
+    jetzt = z;
+    await p.goto(BASIS + z);
+    await p.waitForLoadState('networkidle').catch(() => {});
+    await p.waitForTimeout(300);
+    seitenZahl++;
+    const info = await p.evaluate(() => ({ breit: document.documentElement.scrollWidth, text: (document.querySelector('main') ?? document.body).innerText.trim().length, fehlerseite: !!document.querySelector('.fehlerhilfe') }));
+    if (info.text < 20) fehler.push(`${g.name} ${z}: Seite leer`);
+    if (info.fehlerseite) fehler.push(`${g.name} ${z}: Fehlerseite`);
+    if (info.breit > g.b + 2) (g.hart ? fehler : hinweise).push(`${g.name} ${z}: ${info.breit - g.b} px zu breit`);
+    if (g.axe) {
+      await p.addScriptTag({ path: AXE });
+      const v = await p.evaluate(async () => (await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} ×${x.nodes.length}`));
+      if (v.length) hinweise.push(`PC ${z}: ${v.join(', ')}`);
+    }
+  }
+  await ctx.close();
+}
+await browser.close();
+server.close();
+
+if (hinweise.length) console.log('Hinweise (noch nicht hart, EF7/EF8):\n  ' + hinweise.join('\n  '));
+if (fehler.length) console.log('FEHLER:\n  ' + fehler.join('\n  '));
+console.log(`Rundgang: ${seitenZahl} Seitenaufrufe, ${fehler.length} Fehler, ${hinweise.length} Hinweise`);
+if (fehler.length) process.exit(1);
