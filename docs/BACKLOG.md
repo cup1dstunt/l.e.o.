@@ -510,10 +510,10 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 
 | Nr. | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
-| EF1 | Neue Version bei offener App: Hinweis „neu laden“ (nie in Live-Stunde/Tafel), Ladefehler alter Programmteile abfangen und einmal neu laden | C | muss | S |
-| EF2 | Eigene deutsche Fehlerseite + Fehlerfang („Daten sind gespeichert“, Neu laden, Zu Heute, Sicherung), Fehlerprotokoll im Gerät ohne Namen | C | muss | S |
-| EF3 | Beim Verlassen/Hintergrund immer Unterschied prüfen und schreiben, auch wenn eine Seite speichern() vergessen hat | C | muss | S |
-| EF4 | Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
+| EF1 | (umgesetzt als Entwurf, E199) Neue Version bei offener App: Hinweis „neu laden“ (nie in Live-Stunde/Tafel), Ladefehler alter Programmteile abfangen und einmal neu laden | C | muss | S |
+| EF2 | (umgesetzt als Entwurf, E199) Eigene deutsche Fehlerseite + Fehlerfang („Daten sind gespeichert“, Neu laden, Zu Heute, Sicherung), Fehlerprotokoll im Gerät ohne Namen | C | muss | S |
+| EF3 | (umgesetzt als Entwurf, E199) Beim Verlassen/Hintergrund immer Unterschied prüfen und schreiben, auch wenn eine Seite speichern() vergessen hat | C | muss | S |
+| EF4 | (umgesetzt als Entwurf, E199) Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
 | EF5 | Abgleich-Dienst: nächtliche Kopie der Konten (14 Tage) + Anleitung Zurückholen, einmal durchgespielt | C | muss | S–M |
 | EF6 | Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
 | EF7 | Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Sicherung (F3, E102): verschlüsselte Datei, automatische Tagesstände, Wiederherstellen erst nach Vorschau.
+  import { fehlerListe, fehlerText } from '$lib/fehlerprotokoll';
   import { app, speichern, exportieren, dateiLesen, einspielen, staendeListe, standLesen, jetzigerUeberblick, zuruecksetzen, zeige, kannVerschluesseln } from '$lib/speicher.svelte';
   import type { Daten } from '$lib/typen';
   import type { Ueberblick } from '$lib/sicherung';
@@ -73,6 +74,11 @@
     } finally { arbeitet = false; }
   }
   const zeilen: [keyof Ueberblick, string][] = [['schueler', 'Schülerinnen und Schüler'], ['noten', 'Noteneinträge'], ['muendlich', 'Einträge mündlich'], ['fehlzeiten', 'Fehlzeiten'], ['notizen', 'Notizen']];
+  // EF2: Fehlerprotokoll zum Mitschicken
+  const fehlerAnzahl = fehlerListe().length;
+  async function fehlerKopieren() {
+    try { await navigator.clipboard.writeText(fehlerText(fehlerListe())); zeige('Fehlerprotokoll kopiert'); } catch { zeige('Kopieren nicht möglich'); }
+  }
 </script>
 
 <section class="karte">
@@ -88,6 +94,10 @@
     : kannVerschluesseln() ? 'Nach dem nächsten Anmelden wird die Datei verschlüsselt.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei ist lesbar, bewahre sie sicher auf.'}</p>
   {#if app.d?.material?.some((m) => m.art === 'datei')}
     <p class="klein leise">Dateien aus der Dateiablage sind nicht in der Sicherungsdatei, nur ihre Namen und alle Links. Mit Abgleich liegen sie verschlüsselt auf deinem Server.</p>
+  {/if}
+
+  {#if fehlerAnzahl}
+    <p class="klein leise">Fehlerprotokoll: {fehlerAnzahl} Programmfehler auf diesem Gerät (nur Seite und Meldung, keine Namen). <button class="link klein" onclick={fehlerKopieren}>Kopieren</button> und bei einer Rückmeldung mitschicken.</p>
   {/if}
 
   {#if pwNoetig && gewaehlt}

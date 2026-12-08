@@ -15,6 +15,7 @@
   const kann = kannVerschluesseln();
   let pw = $state('');
   let pw2 = $state('');
+  let wdhNoetig = $state(false); // EF4: unverschlüsselte Datei, das Passwort wird hier neu festgelegt
   let konto = $state(false); // neues Gerät: mit dem Abgleich-Konto anmelden (F4)
   let benutzer = $state('');
   let fehler = $state('');
@@ -36,7 +37,10 @@
         const r = await dateiLesen(datei, pw);
         if ('fehler' in r) { fehler = r.fehler.replace('Passwort passt nicht zu dieser Sicherung.', 'Das Passwort passt nicht zu dieser Datei.'); return; }
         if ('passwort' in r) { fehler = 'Bitte das Passwort eingeben.'; return; }
-        if (!r.verschluesselt && pw !== pw2) { fehler = 'Die beiden Eingaben sind verschieden.'; return; }
+        if (!r.verschluesselt && pw !== pw2) {
+          if (kann && !wdhNoetig) { wdhNoetig = true; fehler = 'Diese Datei ist nicht verschlüsselt. Das Passwort gilt ab jetzt für L.E.O. auf diesem Gerät, bitte einmal wiederholen.'; return; }
+          fehler = 'Die beiden Eingaben sind verschieden.'; return;
+        }
         await festlegen(pw); // gleiches Passwort wie in der Datei: die nächste Datei öffnet sich überall damit
         fremdSetzen(fremdWahl);
         try { sessionStorage.setItem('leo-entsperrt', '1'); } catch {} // nach dem Neuladen gleich entsperrt
@@ -90,9 +94,9 @@
         <button type="button" class="knopf" onclick={() => dateiFeld?.click()}>{datei ? 'Andere Datei …' : 'Datei wählen …'}</button>
         <span class="klein dateiname">{datei?.name ?? 'keine gewählt'}</span>
       </div>
-      <input type="file" accept="application/json,.json" bind:this={dateiFeld} hidden onchange={(e) => { datei = e.currentTarget.files?.[0] ?? null; e.currentTarget.value = ''; fehler = ''; }} />
+      <input type="file" accept="application/json,.json" bind:this={dateiFeld} hidden onchange={(e) => { datei = e.currentTarget.files?.[0] ?? null; e.currentTarget.value = ''; fehler = ''; wdhNoetig = false; pw2 = ''; }} />
       <label class="feld"><span>L.E.O.-Passwort der Datei</span><input type="password" bind:value={pw} autocomplete="current-password" /></label>
-      {#if !kann}<label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>{/if}
+      {#if !kann || wdhNoetig}<label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>{/if}
       <label class="fremd"><input type="checkbox" bind:checked={fremdWahl} /> <span><b>Fremder Rechner:</b> beim Abmelden alles löschen<br /><span class="leise klein">Für den Lehrer-PC in der Schule. Vor dem Abmelden erinnert L.E.O. dich, die Datei wieder zu speichern.</span></span></label>
     {:else if neu && konto}
       <h1>Mit Konto anmelden</h1>
