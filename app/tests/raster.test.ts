@@ -91,7 +91,7 @@ const kurs = (): Kurs => ({
   gleich('vorhandene Spalte', monatsSpalte(k, '2026-11')?.id, 'm11');
   gleich('ohne anlegen', monatsSpalte(k, '2026-10'), undefined);
   monatsSpalte(k, '2026-10', () => 'm10');
-  gleich('Okt zwischen Sep und Nov', k.leistungen.map((l) => l.id), ['k1', 'm9', 'm10', 'm11', 't1']);
+  gleich('Okt zwischen Sep und Nov, feste Kennung (Zwei-Geräte-Test)', k.leistungen.map((l) => l.id), ['k1', 'm9', 'mn-2026-10', 'm11', 't1']);
 }
 // Raster der Klasse: Fach passt zur Vorlage, sonst fachübergreifend; Kopie bekommt neue id
 {

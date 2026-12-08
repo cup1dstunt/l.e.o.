@@ -8,7 +8,7 @@
   import { druck } from '$lib/druck';
   import Smiley from '$lib/ui/Smiley.svelte';
   import KursKopf from '$lib/ui/KursKopf.svelte';
-  import type { MitarbeitEintrag, Stufe, Schueler } from '$lib/typen';
+  import type { Stufe, Schueler } from '$lib/typen';
   import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { stundeBestimmen, erfassbar, zeitstempel, stundenZahl, terminText, stundenAdresse, istTestKurs, testklasse } from '$lib/stundenzeit';
@@ -30,6 +30,7 @@
   import { halbjahrRaum } from '$lib/hilfen';
   import { einzelDazu, einzelVon, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
   import { SKALA } from '$lib/rechnen';
+  import { fehltSetzen as erfFehlt, daSetzen as erfDa, verspaetungSetzen as erfSpaet, bewerten as erfBewerten } from '$lib/erfassen';
   import { rundenStand, neuerStand } from '$lib/zufall';
   import type { Sitzplan } from '$lib/typen';
 
@@ -69,21 +70,14 @@
   const ohneEintrag = $derived(anwesend.filter((s) => !letzter(s.id)).length);
 
   function bewerten(s: Schueler, stufe: Stufe) {
-    const alt = letzter(s.id);
-    if (alt) {
-      const vorher = alt.stufe;
-      alt.stufe = stufe;
+    const { e, vorher } = erfBewerten(d, kurs.id, s.id, heute, zeitstempel(slot), stufe);
+    speichern();
+    if (vorher !== undefined) zeige(`${kurzname(s)}: ${STUFEN[stufe - 1].name}`, () => { e.stufe = vorher; speichern(); });
+    else zeige(`${kurzname(s)}: ${STUFEN[stufe - 1].name} gespeichert`, () => {
+      const i = d.mitarbeit.findIndex((x) => x.id === e.id);
+      if (i >= 0) d.mitarbeit.splice(i, 1);
       speichern();
-      zeige(`${kurzname(s)}: ${STUFEN[stufe - 1].name}`, () => { alt.stufe = vorher; speichern(); });
-    } else {
-      const e: MitarbeitEintrag = { id: neueId(), kursId: kurs.id, schuelerId: s.id, zeit: zeitstempel(slot), stufe, bausteine: [] };
-      d.mitarbeit.push(e);
-      speichern();
-      zeige(`${kurzname(s)}: ${STUFEN[stufe - 1].name} gespeichert`, () => {
-        d.mitarbeit.splice(d.mitarbeit.findIndex((x) => x.id === e.id), 1);
-        speichern();
-      });
-    }
+    });
   }
 
   // Anwesenheit (E84): nur da / fehlt. Zweiter Klick auf „fehlt“ erfasst eine Verspätung.
@@ -92,16 +86,11 @@
   const zuSpaet = (sid: string) => d.verspaetungen.find((v) => v.kursId === kurs.id && v.schuelerId === sid && v.datum === heute);
   const hhmm = (dt = new Date()) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function fehltSetzen(s: Schueler) {
-    const v = zuSpaet(s.id);
-    if (v) d.verspaetungen.splice(d.verspaetungen.indexOf(v), 1);
-    if (!fehlt(s.id)) d.fehlzeiten.push({ id: neueId(), kursId: kurs.id, schuelerId: s.id, datum: heute, stunden: stundenZahl(slot), status: 'offen' });
+    erfFehlt(d, kurs.id, s.id, heute, stundenZahl(slot));
     speichern();
   }
   function daSetzen(s: Schueler) {
-    const f = fehlt(s.id);
-    if (f) d.fehlzeiten.splice(d.fehlzeiten.indexOf(f), 1);
-    const v = zuSpaet(s.id);
-    if (v) d.verspaetungen.splice(d.verspaetungen.indexOf(v), 1);
+    erfDa(d, kurs.id, s.id, heute);
     speichern();
   }
   let verspaetung = $state<{ s: Schueler; zeit: string; zurueck?: boolean } | null>(null);
@@ -212,9 +201,8 @@
   function verspaetungSpeichern() {
     if (!verspaetung) return;
     const { s, zeit } = verspaetung;
-    daSetzen(s);
     const min = Math.max(0, minuten(zeit) - minuten(slot.beginn));
-    d.verspaetungen.push({ id: neueId(), kursId: kurs.id, schuelerId: s.id, datum: heute, ankunft: zeit, minuten: min });
+    erfSpaet(d, kurs.id, s.id, heute, zeit, min);
     speichern();
     zeige(`${kurzname(s)}: ${min} min verspätet`);
     verspaetungZu();

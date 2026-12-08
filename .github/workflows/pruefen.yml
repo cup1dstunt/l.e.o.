@@ -52,3 +52,21 @@ jobs:
       - run: npm run build
       - name: Rundgang (npm run rundgang)
         run: npm run rundgang
+
+  # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
+  zweigeraete:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Zwei-Geräte-Abgleich (npm run zweigeraete)
+        run: npm run zweigeraete

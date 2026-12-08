@@ -27,6 +27,7 @@
   import Fehlerhilfe from '$lib/ui/Fehlerhilfe.svelte';
   import { fehlerMerken, meldungKuerzen } from '$lib/fehlerprotokoll';
   import { version as leoVersion } from '$lib/version';
+  import { testhakenSetzen } from '$lib/testhaken';
   // EF2: Programmfehler ins Gerät-Protokoll; nach einem Seitenwechsel startet die Fehlergrenze neu
   let fehlerReset: (() => void) | undefined;
   const seitenFehler = (e: unknown, reset: () => void) => { fehlerReset = reset; fehlerMerken(e, location.pathname, leoVersion); };
@@ -46,6 +47,7 @@
   // Entsperrt bleibt die App nur in diesem Tab und nur bis zur Sperre nach Inaktivität (E81)
   let letzteAktivitaet = Date.now();
   onMount(() => {
+    testhakenSetzen(); // nur im Test-Build (EF6 Zwei-Geräte-Test)
     laden();
     try { sitzung.entsperrt = sessionStorage.getItem('leo-entsperrt') === '1'; } catch {}
     const aktiv = () => (letzteAktivitaet = Date.now());

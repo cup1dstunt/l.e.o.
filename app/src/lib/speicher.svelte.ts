@@ -22,6 +22,8 @@ function migrieren(d: Daten): Daten {
   d.nachschreiben ??= [];
   d.termine ??= [];
   d.material ??= [];
+  d.eingang ??= [];
+  d.klassenbuch ??= [];
   d.einstellungen.liveAnsicht ??= 'sitzplan';
   // Live-Stunde (E175): Sitzplan ist jetzt Standard, einmalig umstellen; danach gilt wieder die eigene Wahl
   if (!d.einstellungen.liveSitzplanStandard) { d.einstellungen.liveAnsicht = 'sitzplan'; d.einstellungen.liveSitzplanStandard = true; }
@@ -58,7 +60,7 @@ function oeffnenAlt(): Promise<IDBDatabase> {
 let dbOffen: Promise<IDBDatabase> | undefined;
 function oeffnen(): Promise<IDBDatabase> {
   dbOffen ??= new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 6); // 2: tresor (F2), 3: staende + ausgang (F3, F4), 4: nachschreiben (F8), 5: termine (E115), 6: material + dateien (V14)
+    const r = indexedDB.open(DB, 7); // 2: tresor (F2), 3: staende + ausgang (F3, F4), 4: nachschreiben (F8), 5: termine (E115), 6: material + dateien (V14), 7: eingang + klassenbuch
     r.onupgradeneeded = () => {
       for (const s of [...ARTEN, 'tresor', 'staende', 'dateien']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' });
       if (!r.result.objectStoreNames.contains('ausgang')) r.result.createObjectStore('ausgang', { keyPath: 'key' });
@@ -767,7 +769,10 @@ function imSpeicherEinspielen(art: Art, id: string, satz: Datensatz | null) {
   if (!satz) { if (i >= 0) liste.splice(i, 1); merke(null); return; }
   const neu = satz.daten as any;
   if (art === 'kurse') kursMigrieren(neu);
-  if (i >= 0) {
+  if (i >= 0 && (typeof neu !== 'object' || neu === null)) {
+    liste[i] = neu; // klassenbuch: Text statt Objekt
+    merke(JSON.stringify(neu));
+  } else if (i >= 0) {
     ersetzen(liste[i], neu);
     merke(JSON.stringify($state.snapshot(liste[i])));
   } else {

@@ -515,7 +515,7 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 | EF3 | (umgesetzt als Entwurf, E199) Beim Verlassen/Hintergrund immer Unterschied prüfen und schreiben, auch wenn eine Seite speichern() vergessen hat | C | muss | S |
 | EF4 | (umgesetzt als Entwurf, E199) Start „Ich habe eine L.E.O.-Datei“ mit unverschlüsselter Datei: Wiederholfeld ausgeblendet, Prüfung verlangt es → Sackgasse (Anmeldung.svelte) | C | muss | S |
 | EF5 | (umgesetzt als Entwurf, E201) Abgleich-Dienst: nächtliche Kopie der Konten (14 Tage) + Anleitung Zurückholen, einmal durchgespielt | C | muss | S–M |
-| EF6 | (Rundgang umgesetzt als Entwurf, E201; Zwei-Browser-Abgleich offen) Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
+| EF6 | (Rundgang umgesetzt als Entwurf, E201; Zwei-Browser-Abgleich umgesetzt als Entwurf, E205) Rundgang-Test aller Seiten (Fantasie-Daten, Handy/iPad/PC, Programmfehler, Überlauf, axe) im Workflow „Prüfen“ + Abgleich-Test mit zwei Browsern | C | muss | M |
 | EF7 | (umgesetzt als Entwurf, E202) Handy-Überlauf: Anwesenheit 402 px, Gruppenarbeit 411 px, Auswertung Klasse 396 px (bei 390) | C | sollte | S |
 | EF8 | (umgesetzt als Entwurf, E202) Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
 | EF9 | (umgesetzt als Entwurf, E202) Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |

@@ -6,7 +6,8 @@ export default {
   preprocess: vitePreprocess(),
   kit: {
     // Reine Browser-App: alle Seiten werden im Gerät gerendert, der Server liefert nur Dateien aus.
-    adapter: adapter({ fallback: 'index.html' }),
+    // LEO_AUSGABE: eigener Ordner für den Test-Build mit Testhaken (npm run zweigeraete), damit build/ unberührt bleibt
+    adapter: adapter({ fallback: 'index.html', pages: process.env.LEO_AUSGABE ?? 'build', assets: process.env.LEO_AUSGABE ?? 'build' }),
     // EF1: alle 5 Minuten nachsehen, ob eine neue Version auf dem Server liegt; der nächste Seitenwechsel lädt sie dann ganz
     version: { pollInterval: 5 * 60_000 },
     // T07 (E193): Content-Security-Policy. Eigentlicher Schutz des Abgleich-Schlüssels im sessionStorage gegen eingeschleustes
