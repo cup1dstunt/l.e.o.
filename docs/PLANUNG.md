@@ -90,6 +90,8 @@ auffällig oft montags fehlt.
 
 ## 4 Grundgerüst für den schulweiten Betrieb
 
+> Stand 08.12.2026: Das aktuelle Konzept für die schulweite Einführung steht in [EINFUEHRUNG_SCHULWEIT.md](EINFUEHRUNG_SCHULWEIT.md). Die Technikwahl in 4.3 (PostgreSQL, FastAPI) ist durch V12/E97 und F2/F4 überholt.
+
 Das muss **vor** dem ersten Modul stehen, weil es sich später kaum nachrüsten lässt.
 Gebaut wird zuerst nur, was ein einzelner Nutzer braucht, aber die Fundamente tragen 100.
 

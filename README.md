@@ -36,6 +36,7 @@ mit Anmeldung über **IServ (Single-Sign-On)**.
 | [docs/FRAGEN_SCHULE.md](docs/FRAGEN_SCHULE.md) | offene Fragen an Schulleitung, Untis- und IServ-Admin, Datenschutz |
 | [docs/PROTOTYP_UNRAID.md](docs/PROTOTYP_UNRAID.md) | Betrieb des Prototyps, alle Funktionen, bekannte Grenzen |
 | [docs/FUNDAMENT.md](docs/FUNDAMENT.md) | Fundament F1–F4: Datenablage, Verschlüsselung, Sicherung, Abgleich |
+| [docs/EINFUEHRUNG_SCHULWEIT.md](docs/EINFUEHRUNG_SCHULWEIT.md) | Konzept schulweite Einführung: IServ-Anmeldung, Datentrennung, Betrieb, Pilot (nicht gebaut) |
 
 ## Grundsätze in Kürze
 
