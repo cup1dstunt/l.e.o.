@@ -524,6 +524,13 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 | EF12 | Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
 | EF13 | Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
 
+## Noteneingabe per Tippfeld am Tablet/Handy (08.12.2026, Herkunft K, Vorschläge, nicht gebaut)
+Wunsch Konstantin: Beim Antippen einer Notenzelle nicht nur Tastatur, sondern ein Klickfeld. Drei Vorschläge als Bilder in den Projektdateien `leo/noteneingabe-tippfeld/` (iPad FOS/OSZ, Handy):
+- **NE1 Ziffernblock unten:** großer Zahlenblock wie am Taschenrechner, Umschalter Note / % / Punkte (OSZ) bzw. Notenpunkte / Punkte (FOS), Anzeige „34/40 = 85 % → Note 1“, E/UE/offen/leeren, großer Knopf „Weiter ↓“. Deckt jede Eingabe ab, braucht aber 2–3 Tipper je Note.
+- **NE2 Notenraster an der Zelle:** Fenster neben der Zelle, Zeilen = Noten 1–6. FOS: Notenpunkte je Note (15 14 13 | 12 11 10 …), ein Tipper. OSZ: Note (zählt als Mitte der Stufe) oder feinere Prozente der Stufe; krumme Werte/Punkte über ⌨. Springt nach dem Tipper zum Nächsten.
+- **NE3 Eintragen am Stück:** Seitenleiste für eine Leistung, Schüler für Schüler mit großen Kacheln, Fortschritt „11 von 28“, OSZ mit Punkte-Schieber (± und Regler, Höchstpunktzahl einmal je Klausur), zurück/überspringen, wischen.
+Mitgefunden und behoben (E203): Seit der UI-Runde vom 01.12. versteckte die Regel `@media (pointer: coarse) { .taste { display: none } }` in app.css auf Touch-Geräten die vorhandene Notenleiste (und die Endnoten-Tasten im Halbjahr sowie ± in der Auswertung). Da die Notenzelle am Tablet keine Tastatur öffnet (inputmode none), ging dort gar keine Eingabe.
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |

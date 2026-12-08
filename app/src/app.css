@@ -85,8 +85,6 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 }
 /* Nur am Handy (untere Leiste) sichtbar, z. B. Sperren im Kopf, weil es dort in der Navigation fehlt */
 @media (min-width: 720px) { .nur-handy { display: none !important; } }
-/* Tastenhinweise wie „Strg K“ nur mit Maus und Tastatur */
-@media (pointer: coarse) { .taste { display: none !important; } }
 
 .zeile.wrap { flex-wrap: wrap; }
 /* Lesbarkeit am Handy (UI-Runde 01.12.): kleine Texte eine Stufe größer */
