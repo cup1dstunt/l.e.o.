@@ -7,6 +7,8 @@ export default {
   kit: {
     // Reine Browser-App: alle Seiten werden im Gerät gerendert, der Server liefert nur Dateien aus.
     adapter: adapter({ fallback: 'index.html' }),
+    // EF1: alle 5 Minuten nachsehen, ob eine neue Version auf dem Server liegt; der nächste Seitenwechsel lädt sie dann ganz
+    version: { pollInterval: 5 * 60_000 },
     // T07 (E193): Content-Security-Policy. Eigentlicher Schutz des Abgleich-Schlüssels im sessionStorage gegen eingeschleustes
     // Skript: nur eigene Skripte (SvelteKit trägt die Prüfsumme seines Startskripts selbst ein), keine fremden Server außer
     // den Berliner Ferien (OpenHolidays). blob: für Material-Vorschau, PDF-Anzeige und Downloads. frame-ancestors setzt nginx.
