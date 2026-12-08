@@ -159,7 +159,7 @@
 <section class="karte wahl" aria-labelledby="wahl-titel">
   <h3 id="wahl-titel" class="ueber">Klassensprecherwahl</h3>
   {#if !abgleich.verbunden}
-    <p class="klein">Braucht deinen Server: Die Handys schicken die Stimmen dorthin. <a href="/mehr#daten">Mehr › Daten und Geräte</a></p>
+    <p class="klein">Braucht deinen Server: Die Handys schicken die Stimmen dorthin. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>
   {/if}
 
   {#if aktiv}

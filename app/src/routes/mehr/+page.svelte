@@ -81,6 +81,7 @@
     const g = ANKER[location.hash.slice(1)];
     if (!g) return;
     offen = g;
+    if (location.hash === '#abgleich') wegWahl = 'server'; // Links „braucht deinen Server“ zeigen gleich die Anmeldung
     await tick();
     document.getElementById(`teil-${g}`)?.scrollIntoView({ block: 'start' });
   }
