@@ -24,6 +24,7 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
   const heute = heuteISO();
   const hjs = $derived(halbjahre(d));
+  const grenzeJetzt = $derived(d.einstellungen.halbjahrGrenze || `${Number((d.einstellungen.untis?.halbjahrVon || `${Number(heute.slice(0, 4)) - (Number(heute.slice(5, 7)) >= 8 ? 0 : 1)}-08-01`).slice(0, 4)) + 1}-02-01`);
   let hjNr = $state(aktuellesHalbjahr(app.d!, heuteISO()).nr);
   const hj = $derived(hjs[hjNr - 1]);
   const plan = $derived(semesterPlan(d, kurs, hj, heute));
@@ -171,6 +172,12 @@
         Quelle: {quelle}; Ferien und Feiertage für Berlin von L.E.O.{quelleFrei.abgerufen ? ` (Schulferien abgerufen ${new Date(quelleFrei.abgerufen).toLocaleDateString('de-DE')})` : ' (eingebauter Stand)'}{quelleFrei.untis ? `, dazu ${quelleFrei.untis} freie Tage aus WebUntis` : ''}.
         Ausfälle: WebUntis und unterrichtsfreie Termine aus dem Kalender.
       </p>
+      <!-- Halbjahresgrenze (aus Mehr hierher verlegt, Mehr-Menü 08.12.2026): selten nötig, deshalb zugeklappt -->
+      <details class="grenze klein leise">
+        <summary>2. Halbjahr beginnt am {datumKurz(grenzeJetzt)}{d.einstellungen.halbjahrGrenze ? '' : ' (Standard)'}</summary>
+        <label class="feld"><span>Erster Tag des 2. Halbjahres (für die Blockzählung aller Klassen)</span>
+          <input type="date" value={grenzeJetzt} onchange={(e) => { d.einstellungen.halbjahrGrenze = e.currentTarget.value || undefined; speichern(); }} /></label>
+      </details>
     </section>
 
     {#if hjNr === aktuellesHalbjahr(d, heute).nr}
@@ -445,4 +452,7 @@
   .hfeld p { margin: 2px 0 0; white-space: pre-line; font-size: var(--leo-text-m); }
   .herkunft > p { margin: 0; }
   .ablauf textarea { width: 100%; font-variant-numeric: tabular-nums; }
+  .grenze { margin-top: var(--leo-a2); }
+  .grenze summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .grenze .feld { max-width: 340px; margin-top: var(--leo-a2); }
 </style>

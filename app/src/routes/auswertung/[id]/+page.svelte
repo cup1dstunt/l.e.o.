@@ -96,7 +96,7 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="auswertung" />
   {#if !istAn(d.einstellungen, 'statistik')}
-    <div class="seite"><p class="karte breit">Das Modul Auswertung ist ausgeschaltet. Deine Daten sind alle noch da. Einschalten unter <a href="/mehr">Mehr › Module</a>.</p></div>
+    <div class="seite"><p class="karte breit">Das Modul Auswertung ist ausgeschaltet. Deine Daten sind alle noch da. Einschalten unter <a href="/mehr#module">Mehr › Module</a>.</p></div>
   {:else}
   <div class="seite">
     <section class="karte breit">

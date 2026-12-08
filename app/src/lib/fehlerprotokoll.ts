@@ -1,5 +1,5 @@
 // Fehlerprotokoll im Gerät (EF2): die letzten 20 Programmfehler mit Zeit, Seite und Meldung, nie Daten oder Namen.
-// Ansehen: Mehr › Sicherung › „Fehlerprotokoll kopieren“ bzw. localStorage „leo-fehler“.
+// Ansehen: Mehr › Daten und Geräte › „Fehlerprotokoll kopieren“ bzw. localStorage „leo-fehler“.
 export interface Fehlereintrag { zeit: string; pfad: string; meldung: string; version: string }
 const SCHLUESSEL = 'leo-fehler';
 const MAX = 20;

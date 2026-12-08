@@ -35,7 +35,7 @@
     if (!gewaehlt.length) return;
     if (!sicher) { sicher = true; return; }
     sicher = false;
-    await standVorher(); // wiederherstellbar unter Mehr › Sicherung › Stände
+    await standVorher(); // wiederherstellbar unter Mehr › Daten und Geräte › Stände
     const erledigt: Kurs[] = [];
     for (const x of gewaehlt) {
       halbjahrAbschliessen(d, x.kurs, x.raum, wahl[x.kurs.id].art, neueId, jetzt);
@@ -136,7 +136,7 @@
         <button class="knopf haupt" disabled={!gewaehlt.length} onclick={abschliessen}>{sicher ? `Wirklich ${gewaehlt.length} ${gewaehlt.length === 1 ? 'Klasse' : 'Klassen'} abschließen?` : `${gewaehlt.length} ${gewaehlt.length === 1 ? 'Klasse' : 'Klassen'} abschließen`}</button>
         <button class="knopf leise" onclick={() => { wechselOffen = false; sicher = false; }}>Abbrechen</button>
       </div>
-      <p class="klein leise">Vorher legt L.E.O. einen Stand ab (Mehr › Sicherung). Direkt danach geht auch „Rückgängig“.</p>
+      <p class="klein leise">Vorher legt L.E.O. einen Stand ab (Mehr › Daten und Geräte). Direkt danach geht auch „Rückgängig“.</p>
     {/if}
   </section>
   {/if}

@@ -137,7 +137,7 @@
         <span class="hinweis klein">Klassenliste nur geschätzt (aus dem Klassenbuch): nur wer schon gefehlt hat, Fremde möglich. Sicher wird sie mit der Klassenliste aus LUSD oder WebUntis.
           <label class="link">Klassenliste einlesen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label> Einzelne Person falsch: Zeile antippen › „Gehört nicht zu {k.name}“.</span>
       {/if}
-      {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr/webuntis">Mehr › WebUntis</a>.</span>{/if}
+      {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr#module">Mehr › Module › Klassenleitung</a>.</span>{/if}
     </div>
 
     <div class="kacheln">

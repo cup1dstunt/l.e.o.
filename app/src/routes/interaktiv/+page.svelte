@@ -58,7 +58,7 @@
 
 <svelte:head><title>Interaktiv</title></svelte:head>
 
-<Seitenkopf titel="Interaktiv" zurueck={{ href: '/mehr', text: 'Mehr' }} info="Einstellungen: Arten in der Live-Stunde, Sammlung, Verlauf" />
+<Seitenkopf titel="Interaktiv" zurueck={{ href: '/mehr#module', text: 'Mehr' }} info="Einstellungen: Arten in der Live-Stunde, Sammlung, Verlauf" />
 
 <div class="seite">
   <section class="karte">

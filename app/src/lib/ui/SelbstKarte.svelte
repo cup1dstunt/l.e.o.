@@ -186,7 +186,7 @@
   {#if !runde}
     <p class="klein leise">Jeder Schüler bekommt einen eigenen Link per Mail und schätzt sich mit denselben {kriterien.length} Kriterien ein wie du. Das zählt nicht zur Note, du siehst das Selbstbild neben deinem Raster. Der Server sieht keine Namen und kann die Antworten nicht lesen.</p>
     {#if !abgleich.verbunden}
-      <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Schüler öffnen den Bogen dort. <a href="/mehr">Mehr › Abgleich</a></p>
+      <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Schüler öffnen den Bogen dort. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>
     {/if}
     <div class="zeile wrap">
       <div class="feld"><span>Zeit zum Ausfüllen</span>

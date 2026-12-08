@@ -26,7 +26,7 @@
     {#if app.d}<button class="knopf leise" onclick={sicherung}>Sicherung herunterladen</button>{/if}
   </div>
   {#if gesichert}<p class="klein">{gesichert}</p>{/if}
-  {#if meldung}<details class="klein leise"><summary>Technische Meldung</summary><code>{meldung}</code><p>Steht auch unter Mehr › Sicherung › Fehlerprotokoll.</p></details>{/if}
+  {#if meldung}<details class="klein leise"><summary>Technische Meldung</summary><code>{meldung}</code><p>Steht auch unter Mehr › Daten und Geräte › Fehlerprotokoll.</p></details>{/if}
 </section>
 
 <style>

@@ -79,11 +79,12 @@ async function geraet(name, viewport) {
   await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
   return { name, ctx, p };
 }
-/** Über Mehr › Abgleich verbinden, wie eine Lehrkraft es tut. */
+/** Über Mehr › Daten und Geräte › „Über meinen Server“ verbinden, wie eine Lehrkraft es tut (E209). */
 async function verbinden(g, neu) {
-  await g.p.goto(BASIS + '/mehr#abgleich');
+  await g.p.goto(BASIS + '/mehr#daten');
   await g.p.waitForFunction(() => window.__leo?.app?.d, null, { timeout: 15000 });
-  const karte = g.p.locator('#abgleich');
+  const karte = g.p.locator('#teil-daten');
+  await karte.getByRole('radio', { name: /Über meinen Server/ }).click();
   await karte.getByLabel(/Benutzername/).fill('lehrkraft');
   await karte.getByLabel(/L\.E\.O\.-Passwort/).fill(PW);
   await karte.getByRole('button', { name: /^Verbinden$/ }).click();

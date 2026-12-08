@@ -396,7 +396,7 @@
 
   <div class="seite">
     {#if !liste.length}
-      <section class="karte leer"><p>Noch keine Schülerinnen und Schüler in dieser Klasse. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> holst du die Klassenliste aus WebUntis oder aus dem Stammdaten-Export.</p></section>
+      <section class="karte leer"><p>Noch keine Schülerinnen und Schüler in dieser Klasse. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du die Klassenliste aus WebUntis oder aus dem Stammdaten-Export.</p></section>
     {/if}
     {#if alsListe}
       <div class="karte liste">

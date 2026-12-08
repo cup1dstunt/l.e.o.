@@ -5,6 +5,8 @@
   import type { Daten } from '$lib/typen';
   import type { Ueberblick } from '$lib/sicherung';
 
+  // Mehr-Menü (08.12.2026): „Beispieldaten neu laden“ steht dort unter Erweitert, das Fehlerprotokoll unter Hilfe
+  let { beispiel = true, fehlerZeigen = true }: { beispiel?: boolean; fehlerZeigen?: boolean } = $props();
   type Vorschau = { titel: string; daten: Daten; ueberblick: Ueberblick; hinweis?: string };
   let vorschau = $state<Vorschau | null>(null);
   let staende = $state<{ id: string; erstellt: string; anlass: string }[]>([]);
@@ -96,7 +98,7 @@
     <p class="klein leise">Dateien aus der Dateiablage sind nicht in der Sicherungsdatei, nur ihre Namen und alle Links. Mit Abgleich liegen sie verschlüsselt auf deinem Server.</p>
   {/if}
 
-  {#if fehlerAnzahl}
+  {#if fehlerAnzahl && fehlerZeigen}
     <p class="klein leise">Fehlerprotokoll: {fehlerAnzahl} Programmfehler auf diesem Gerät (nur Seite und Meldung, keine Namen). <button class="link klein" onclick={fehlerKopieren}>Kopieren</button> und bei einer Rückmeldung mitschicken.</p>
   {/if}
 
@@ -142,6 +144,7 @@
     </div>
   {/if}
 
+  {#if beispiel}
   <div class="zeile wrap">
     {#if !sicher}
       <button class="knopf leise" onclick={() => (sicher = true)}>Beispieldaten neu laden …</button>
@@ -151,6 +154,7 @@
       <button class="knopf leise" onclick={() => (sicher = false)}>Abbrechen</button>
     {/if}
   </div>
+  {/if}
 </section>
 
 <style>

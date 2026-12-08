@@ -24,7 +24,7 @@
     if (entfernen !== id) { entfernen = id; return; }
     entfernen = null;
     await testklasseWeg(id);
-    zeige('Testklasse entfernt. Ein Stand von vorher liegt unter Mehr › Sicherung.');
+    zeige('Testklasse entfernt. Ein Stand von vorher liegt unter Mehr › Daten und Geräte.');
   }
 
   // Ordnung je Gerät merken (wie die Ansicht im Stundenplan)
@@ -123,7 +123,7 @@
 
 <div class="seite">
   {#if !d.kurse.length}
-    <section class="karte leer"><p>Noch keine Klassen. Unter <a href="/mehr/webuntis">Mehr › WebUntis</a> holst du sie aus deinem Stundenplan.{#if istAn(d.einstellungen, 'import')} Oder du übernimmst sie <a href="/import">aus einer Datei</a> (UPZ, Excel, iDoceo).{/if}</p></section>
+    <section class="karte leer"><p>Noch keine Klassen. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du sie aus deinem Stundenplan.{#if istAn(d.einstellungen, 'import')} Oder du übernimmst sie <a href="/import">aus einer Datei</a> (UPZ, Excel, iDoceo).{/if}</p></section>
   {/if}
   {#if anzahlEcht > 1}
     <div class="ordnen" role="group" aria-label="Klassen ordnen nach">

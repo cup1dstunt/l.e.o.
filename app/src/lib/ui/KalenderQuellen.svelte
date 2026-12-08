@@ -122,7 +122,7 @@
 
 {#if offen === 'untis'}
   <section class="karte detail">
-    <p>Aus WebUntis kommen beim Abgleich unter <a href="/mehr/webuntis">Mehr › WebUntis</a> (und danach alle 30 Minuten von selbst):</p>
+    <p>Aus WebUntis kommen beim Abgleich unter <a href="/mehr/webuntis">Mehr › WebUntis und IServ</a> (und danach alle 30 Minuten von selbst):</p>
     <ul>
       <li><b>Ferien und Feiertage</b>: ganze Tage, zählen in der Semesterplanung nicht als Block.</li>
       <li><b>Ausfälle</b> deiner Stunden: erscheinen als „Fällt aus“ und fehlen in der Blockzählung.</li>

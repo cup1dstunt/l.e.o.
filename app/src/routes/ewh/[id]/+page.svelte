@@ -92,7 +92,7 @@
   <KursKopf {kurs} aktiv="noten" info="Klausurnoten aus EWH Korrektur übernehmen" />
   <div class="seite">
     {#if !istAn(d.einstellungen, 'ewh')}
-      <p class="karte">Die EWH-Übernahme ist ausgeschaltet. Einschalten unter <a href="/mehr">Mehr › Module</a>.</p>
+      <p class="karte">Die EWH-Übernahme ist ausgeschaltet. Einschalten unter <a href="/mehr#module">Mehr › Module</a>.</p>
     {:else}
       <section class="karte">
         <h2>1 · Datei aus EWH wählen</h2>

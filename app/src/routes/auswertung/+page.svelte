@@ -22,7 +22,7 @@
 <div class="seite">
   <p class="leise">Vorläufige Gesamtnoten, Fehlzeiten und mündliche Leistungen deiner Klassen auf einen Blick. Eine Zeile öffnet die Auswertung der Klasse.</p>
   {#if !istAn(d.einstellungen, 'statistik')}
-    <p class="karte">Das Modul Auswertung ist ausgeschaltet. Einschalten unter <a href="/mehr">Mehr › Module</a>.</p>
+    <p class="karte">Das Modul Auswertung ist ausgeschaltet. Einschalten unter <a href="/mehr#module">Mehr › Module</a>.</p>
   {:else}
     <div class="karte fest1" use:tabelle>
       <table class="zahl">

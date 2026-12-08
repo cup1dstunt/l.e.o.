@@ -149,9 +149,14 @@
 
 <svelte:head><title>Mündliche Leistungen einrichten</title></svelte:head>
 
-<Seitenkopf titel="Mündliche Leistungen einrichten" info="Textbausteine und Raster" zurueck={{ href: '/mehr', text: 'Mehr' }} />
+<Seitenkopf titel="Mündliche Leistungen einrichten" info="Textbausteine und Raster" zurueck={{ href: '/mehr#module', text: 'Mehr' }} />
 
 <div class="seite">
+
+  <!-- Aus Mehr › Darstellung hierher verlegt (Mehr-Menü 08.12.2026) -->
+  <section class="karte">
+    <label class="zeile schalter"><input type="checkbox" bind:checked={d.einstellungen.stundenendeHinweis} onchange={speichern} /> Am Ende der Stunde zeigen, wer noch keine mündliche Bewertung hat</label>
+  </section>
 
   <section class="karte">
     <div class="zeile"><h2 class="raum">Textbausteine</h2>{#if d.einstellungen.bausteine}<button class="knopf leise" onclick={startsatz}>Startsatz wiederherstellen</button>{/if}</div>
@@ -223,4 +228,6 @@
   .opt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--leo-leise); }
   .warn { color: var(--leo-warnung); }
   @media (max-width: 720px) { .seite { padding: 16px; } .stufen { grid-template-columns: 1fr 1fr; } td:first-child { width: auto; } }
+  .schalter { gap: var(--leo-a2); align-items: center; }
+  .schalter input { width: 20px; height: 20px; accent-color: var(--leo-akzent); }
 </style>

@@ -82,7 +82,7 @@ export async function dateiSpeichern(): Promise<boolean> {
 
 export const dateiOeffnen = (f: File, passwort?: string): Promise<DateiErgebnis> => dateiLesen(f, passwort);
 
-/** Gelesene Datei einspielen (ersetzt den Stand dieses Geräts, der alte bleibt unter Mehr › Sicherung) und neu laden. */
+/** Gelesene Datei einspielen (ersetzt den Stand dieses Geräts, der alte bleibt unter Mehr › Daten und Geräte) und neu laden. */
 export async function dateiEinspielen(daten: Daten, erstellt?: string, neuLaden = true) {
   await einspielen(daten);
   merkSetzen({ abdruck: fingerabdruck($state.snapshot(app.d) as Daten), zeit: erstellt ?? new Date().toISOString(), art: 'eingespielt' });
