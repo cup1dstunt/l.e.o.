@@ -12,7 +12,7 @@ import type { Daten, Kurs, Schueler } from './typen.ts';
 import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile, exportVermerken } from './untisimport.ts';
 import { DOMAIN, adressVorschlag } from './nachschreiben.ts';
 
-export type Feld = 'nachname' | 'vorname' | 'geburt' | 'geschlecht' | 'klasse' | 'mail' | 'nta' | 'id';
+export type Feld = 'nachname' | 'vorname' | 'geburt' | 'geschlecht' | 'klasse' | 'mail' | 'nta' | 'id' | 'lusd' | 'abgang';
 
 export const FELDER: { feld: Feld; titel: string; noetig?: boolean }[] = [
   { feld: 'nachname', titel: 'Nachname', noetig: true },
@@ -22,7 +22,9 @@ export const FELDER: { feld: Feld; titel: string; noetig?: boolean }[] = [
   { feld: 'geschlecht', titel: 'Geschlecht' },
   { feld: 'mail', titel: 'Schulmail' },
   { feld: 'nta', titel: 'Nachteilsausgleich' },
-  { feld: 'id', titel: 'WebUntis-Nummer' }
+  { feld: 'id', titel: 'WebUntis-Nummer' },
+  { feld: 'lusd', titel: 'LUSD-Code (LokalerCode)' },
+  { feld: 'abgang', titel: 'Abgang (Freigabe zum)' }
 ];
 
 /** Spaltenköpfe vereinheitlichen: klein, ohne Umlaute, ohne Leer- und Satzzeichen. */
@@ -33,12 +35,15 @@ export const kopfNorm = (k: string) =>
 const ALIASE: Record<Feld, string[]> = {
   nachname: ['longname', 'nachname', 'familienname', 'name', 'schuelernachname'],
   vorname: ['forename', 'vorname', 'rufname', 'firstname', 'schuelervorname'],
-  geburt: ['birthdate', 'geburtsdatum', 'gebdatum', 'geboren', 'geburtstag', 'dateofbirth'],
-  geschlecht: ['gender', 'geschlecht', 'sex'],
-  klasse: ['klassename', 'klasse', 'klassenname', 'class', 'stammklasse'],
-  mail: ['iservmail', 'schulmail', 'mailschule', 'emailschule', 'addressemail', 'email', 'emailadresse', 'mail', 'mailadresse'],
+  geburt: ['birthdate', 'geburtsdatum', 'gebdatum', 'geboren', 'geburtstag', 'dateofbirth', 'schuelergeburtsdatum'],
+  geschlecht: ['gender', 'geschlecht', 'sex', 'schuelergeschlecht'],
+  klasse: ['klassename', 'klasse', 'klassenname', 'class', 'stammklasse', 'klassenklassenbezeichnung', 'klassenbezeichnung'],
+  mail: ['iservmail', 'schulmail', 'mailschule', 'emailschule', 'addressemail', 'email', 'emailadresse', 'mail', 'mailadresse', 'schueleremail'],
   nta: ['attributenachteilsausgleich', 'nachteilsausgleich', 'nta'],
-  id: ['id', 'untisid', 'schuelerid']
+  id: ['id', 'untisid', 'schuelerid'],
+  // LUSD-Export (D12, E200): Spalten „Schueler_…“ und „Klassen_Klassenbezeichnung“
+  lusd: ['schuelerlokalercode', 'lokalercode', 'lusdcode', 'lusd'],
+  abgang: ['schuelerfreigabezum', 'freigabezum', 'abgang', 'abgangsdatum']
 };
 
 export type Zuordnung = Partial<Record<Feld, string>>;
@@ -62,6 +67,9 @@ export const nameNorm = (x: string) =>
     .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐'’]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const klassenVon = (k: Kurs) => klassenTeile(k.klasse);
+/** Klassen vergleichen ohne Leerzeichen: LUSD schreibt „KBM25-2“, WebUntis mitunter „KBM 25-2“. */
+// Gleiche Regel wie klNorm in untisimport.ts (klein, ohne Leerzeichen), damit falscheKlasseEntfernen dasselbe sieht.
+export const klasseGleich = (a: string, b: string) => !!a && !!b && a.toLowerCase().replace(/\s+/g, '') === b.toLowerCase().replace(/\s+/g, '');
 const istSchulmail = (m: string) => new RegExp(`@${DOMAIN.replace(/\./g, '\\.')}$`, 'i').test(m.trim());
 
 export interface Zeile {
@@ -73,6 +81,8 @@ export interface Zeile {
   mail: string; // nur schulische Adresse, sonst leer
   nta: string;
   untisId?: number;
+  lusd?: string; // LokalerCode aus der LUSD: bleibt gleich, auch wenn Name oder Klasse sich ändern
+  abgang?: string; // ISO-Datum „Freigabe zum“ (LUSD): Schüler verlässt die Schule
 }
 
 export interface Vorschau {
@@ -84,6 +94,8 @@ export interface Vorschau {
   neu: { kursId: string; kurs: string; zeilen: Zeile[] }[]; // in einer eigenen Klasse, aber noch nicht in L.E.O.
   ignoriert: number; // andere Klassen, nicht gespeichert
   privatIgnoriert: number; // Mailadressen außerhalb der Schule, nicht gespeichert
+  abgegangen: number; // Abgang (LUSD „Freigabe zum“) erreicht: nicht neu aufgenommen
+  quelle: 'lusd' | 'untis' | 'liste'; // woran die Datei erkannt wurde, nur für die Anzeige
 }
 
 export function zeileLesen(r: Record<string, string>, z: Zuordnung): Zeile {
@@ -92,12 +104,15 @@ export function zeileLesen(r: Record<string, string>, z: Zuordnung): Zeile {
   const id = Number(w('id'));
   const nta = w('nta');
   const g = w('geschlecht');
+  const lusd = w('lusd');
+  const abgang = datumLesen(w('abgang'));
   return {
     vorname: w('vorname'), nachname: w('nachname'), geburt: datumLesen(w('geburt')),
     geschlecht: g ? (/^(w|f|weibl)/i.test(g) ? 'w' : /^(m|maennl|männl)/i.test(g) ? 'm' : /^d/i.test(g) ? 'd' : geschlechtAus(g)) : undefined,
     klasse: w('klasse'), mail: istSchulmail(mail) ? mail.toLowerCase() : '',
     nta: nta && !/^(nein|false|0|-)$/i.test(nta) ? (/^(ja|true|1|x)$/i.test(nta) ? 'Nachteilsausgleich (laut WebUntis)' : nta) : '',
-    untisId: Number.isFinite(id) && id > 0 ? id : undefined
+    untisId: Number.isFinite(id) && id > 0 ? id : undefined,
+    ...(lusd ? { lusd } : {}), ...(abgang ? { abgang } : {})
   };
 }
 
@@ -115,13 +130,20 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
     const g = vergeben?.get(x.id);
     return g === undefined || (!!g && !!z.geburt && g === z.geburt) || (!g && !z.geburt);
   };
+  // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E200)
+  if (z.lusd) {
+    const s = alle.find((x) => x.lusd === z.lusd);
+    if (s) return s;
+  }
   if (z.untisId !== undefined) {
     const s = alle.find((x) => x.untisId === z.untisId && nameNorm(x.nachname) === nameNorm(z.nachname));
     if (s) return s;
   }
-  let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x));
+  // Ein anderer LUSD-Code heißt: anderer Schüler, auch bei gleichem Namen
+  let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
+  if (!z.nachname.trim() && !z.lusd) return undefined; // nur Vorname: zu unsicher
   if (gleich.length <= 1) return gleich[0];
-  const inKlasse = gleich.filter((x) => x.klasse && z.klasse && nameNorm(x.klasse) === nameNorm(z.klasse));
+  const inKlasse = gleich.filter((x) => klasseGleich(x.klasse ?? '', z.klasse));
   if (inKlasse.length === 1) return inKlasse[0];
   // Mehrere Gleichnamige (in dieser Klasse oder ohne Klassenangabe): nur das Geburtsdatum entscheidet, sonst nicht raten
   const auswahl = inKlasse.length ? inKlasse : gleich;
@@ -134,12 +156,13 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
  * Datei prüfen, ohne etwas zu ändern. Ergebnis zeigt die Oberfläche als Vorschau: wer zugeordnet wird,
  * wer in einer eigenen Klasse noch fehlt (zum Antippen), was ignoriert wird.
  */
-export function stammdatenPruefen(d: Daten, text: string, zuordnung?: Zuordnung): Vorschau {
-  const zeilen = tabelleLesen(text);
+export function stammdatenPruefen(d: Daten, quelle: string | Record<string, string>[], zuordnung?: Zuordnung, heute = new Date().toISOString().slice(0, 10)): Vorschau {
+  const zeilen = typeof quelle === 'string' ? tabelleLesen(quelle) : quelle;
   const kopf = zeilen.length ? Object.keys(zeilen[0]) : [];
   const z = zuordnung ?? spaltenErkennen(kopf);
   const fehlt = FELDER.filter((f) => f.noetig && !z[f.feld]).map((f) => f.feld);
-  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, privatIgnoriert: 0 };
+  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, privatIgnoriert: 0, abgegangen: 0,
+    quelle: z.lusd ? 'lusd' : z.id || kopf.some((k) => /^(longname|forename)$/i.test(kopfNorm(k))) ? 'untis' : 'liste' };
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
   const neuJeKurs = new Map<string, Zeile[]>();
@@ -151,8 +174,9 @@ export function stammdatenPruefen(d: Daten, text: string, zuordnung?: Zuordnung)
     const s = findeSchueler(d.schueler, zl, vergeben);
     if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl }); continue; }
     // Neu nur, wenn die Klasse zu einer eigenen Klasse gehört
-    const kurse = zl.klasse ? d.kurse.filter((k) => klassenVon(k).some((x) => nameNorm(x) === nameNorm(zl.klasse))) : [];
+    const kurse = zl.klasse ? d.kurse.filter((k) => !k.archiviert && klassenVon(k).some((x) => klasseGleich(x, zl.klasse))) : [];
     if (!kurse.length) { v.ignoriert++; continue; }
+    if (zl.abgang && zl.abgang <= heute) { v.abgegangen++; continue; } // hat die Schule verlassen: nicht neu aufnehmen
     for (const k of kurse) {
       if (!neuJeKurs.has(k.id)) neuJeKurs.set(k.id, []);
       neuJeKurs.get(k.id)!.push(zl);
@@ -163,7 +187,7 @@ export function stammdatenPruefen(d: Daten, text: string, zuordnung?: Zuordnung)
 }
 
 /** Eindeutige, gleichbleibende Nummer für Schüler aus einer Datei (damit ein zweiter Import keine Doppelten anlegt). */
-export const dateiId = (z: Zeile) => `x-${nameNorm(z.klasse)}-${nameNorm(z.nachname)}-${nameNorm(z.vorname)}`.replace(/\s/g, '_');
+export const dateiId = (z: Zeile) => z.lusd ? `l-${z.lusd}` : `x-${nameNorm(z.klasse)}-${nameNorm(z.nachname)}-${nameNorm(z.vorname)}`.replace(/\s/g, '_');
 
 /** Kennung mit Geburtsdatum, wenn die einfache Kennung schon ein gleichnamiger Schüler mit anderem Geburtsdatum hat (R5). */
 const dateiIdMitGeburt = (z: Zeile) => `${dateiId(z)}-${z.geburt}`;
@@ -176,11 +200,16 @@ export interface Anwenden {
 /** Vorschau übernehmen. Vorhandene Werte werden nur durch gefüllte Werte aus der Datei ersetzt, nie geleert. */
 export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): { zugeordnet: number; geburt: number; mail: number; neu: number } {
   let geburt = 0, mail = 0, neu = 0;
+  // LUSD-Klassennamen, die keiner eigenen Klasse entsprechen, ändern die Klasse eines schon bekannten Schülers nicht.
+  // Sonst würde ein abweichend geschriebener Name ihn aus der WebUntis-Klasse nehmen (falscheKlasseEntfernen).
+  const eigene = d.kurse.filter((k) => !k.archiviert).flatMap((k) => klassenVon(k));
+  const klasseUebernehmen = (s: Schueler, z: Zeile) => !z.lusd || !s.klasse || eigene.some((x) => klasseGleich(x, z.klasse));
   const setzen = (s: Schueler, z: Zeile, istNeu = false) => {
     if (z.geburt && s.geburt !== z.geburt) { s.geburt = z.geburt; geburt++; }
     if (z.mail && s.mailDienst !== z.mail) { s.mailDienst = z.mail; mail++; }
     if (z.nta) s.nta = z.nta;
-    if (z.klasse) { s.klasse = z.klasse; s.klasseSicher = true; }
+    if (z.klasse && klasseUebernehmen(s, z)) { s.klasse = z.klasse; s.klasseSicher = true; }
+    if (z.lusd && !s.lusd) s.lusd = z.lusd;
     if (z.geschlecht && (istNeu || s.untisId === undefined)) s.geschlecht = z.geschlecht; // WebUntis-Angabe hat Vorrang
   };
   for (const t of v.treffer) {
@@ -195,7 +224,7 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
       const z = gruppe.zeilen[i];
       if (!z) continue;
       const ids = z.geburt ? [dateiId(z), dateiIdMitGeburt(z)] : [dateiId(z)];
-      let s = d.schueler.find((x) => ids.includes(x.id) && geburtPasst(x, z)) ?? findeSchueler(d.schueler, z);
+      let s = (z.lusd ? d.schueler.find((x) => x.lusd === z.lusd) : undefined) ?? d.schueler.find((x) => ids.includes(x.id) && geburtPasst(x, z)) ?? findeSchueler(d.schueler, z);
       if (!s) {
         const id = ids.find((i) => !d.schueler.some((x) => x.id === i)) ?? `${dateiId(z)}-${d.schueler.length}`;
         s = { id, vorname: z.vorname, nachname: z.nachname, geburt: '', geschlecht: z.geschlecht ?? 'd', mailDienst: '', herkunft: 'datei' };
