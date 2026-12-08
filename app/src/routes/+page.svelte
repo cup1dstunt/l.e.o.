@@ -40,6 +40,7 @@
     { text: 'Klassen holen', hilfe: 'aus WebUntis oder einer Datei (UPZ, Excel, iDoceo)', fertig: echteKurse.length > 0, href: '/mehr/webuntis' },
     { text: 'Erste Leistung eintragen', hilfe: 'eine Spalte im Notenbuch anlegen', fertig: echteKurse.some((k) => k.leistungen.length > 0), href: echteKurse[0] ? `/kurs/${echteKurse[0].id}?neu=1` : '/klassen' },
     { text: 'Sicherungsdatei ablegen', hilfe: 'einmal herunterladen, z. B. in die IServ-Dateien', fertig: !!d.einstellungen.sicherungsdatei, href: '/mehr#sicherung' },
+    { text: 'Rundgang machen', hilfe: 'zwei Minuten: wo was ist', fertig: !!d.einstellungen.tourGesehen, href: '/?rundgang=1' },
     { text: 'L.E.O. als App aufs Gerät holen', hilfe: 'iPad/iPhone: Teilen › Zum Home-Bildschirm. PC: Installieren in der Adresszeile', fertig: alsApp, href: '/mehr#ueber' }
   ]);
   let ersteOffen = $state(false);
@@ -357,7 +358,7 @@
   <!-- Drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick. Leere Zonen verschwinden. -->
   <div class="zonen" class:einzeln={!jetztZone || !aufgaben.length}>
     {#if jetztZone}
-    <div class="zone">
+    <div class="zone" data-tour="jetzt">
       <h2 class="zonetitel">Jetzt</h2>
     {#if jetztZone === 'stunde' && haupt}
       {@const k = kurs(haupt.kursId)}
@@ -450,7 +451,7 @@
     {/if}
 
     {#if aufgaben.length}
-    <section class="zone" aria-label="Zu erledigen">
+    <section class="zone" aria-label="Zu erledigen" data-tour="erledigen">
       <h2 class="zonetitel">Zu erledigen <span class="anz zahl">{aufgaben.length}</span></h2>
       <div class="karte aufgaben">
         <ul class="aufg">
