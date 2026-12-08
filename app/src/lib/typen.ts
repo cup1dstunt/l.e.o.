@@ -92,7 +92,7 @@ export interface Kurs {
   endnoten: Record<string, number>; // festgelegte Endnote je Schüler
   stundenGehalten: number; // Basis der Fehlzeitenquote
   eintritt?: Record<string, string>; // später eingetreten oder gewechselt (F14, E163): ISO-Datum je Schüler, Quote erst ab da
-  lernstoff: Record<string, Lernstoff>; // je Datum
+  lernstoff: Record<string, Lernstoff>; // je Stunde (E208): erster Block des Tages = Datum, weitere `datum#2` …
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
@@ -312,7 +312,7 @@ export interface Material {
   kursId: string;
   ort: 'reihe' | 'stunde' | 'klasse';
   reiheId?: string; // bei ort „reihe“: gilt für jeden Block der Reihe
-  datum?: string; // bei ort „stunde“: ISO-Datum des Blocks
+  datum?: string; // bei ort „stunde“: Schlüssel des Blocks (ISO-Datum, zweiter Block am Tag `datum#2`, E208)
   titel: string;
   art: 'datei' | 'link';
   url?: string; // bei Links

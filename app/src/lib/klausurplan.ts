@@ -138,8 +138,8 @@ export function formatStaende(formate: Format[], kurs: Pick<Kurs, 'lernstoff' | 
   const tage = Object.keys(kurs.lernstoff).sort();
   return formate.map((f) => {
     const mit = tage.filter((t) => kurs.lernstoff[t]?.formate?.includes(f.id));
-    const vorbei = mit.filter((t) => t <= heute);
-    return { format: f, eingefuehrt: vorbei[0], geuebt: vorbei.length, zuletzt: vorbei[vorbei.length - 1], geprueft: kurs.formatGeprueft?.[f.id], geplant: mit.find((t) => t > heute) };
+    const vorbei = mit.filter((t) => t.slice(0, 10) <= heute); // Schlüssel je Stunde: `datum#2` (E208)
+    return { format: f, eingefuehrt: vorbei[0]?.slice(0, 10), geuebt: vorbei.length, zuletzt: vorbei[vorbei.length - 1]?.slice(0, 10), geprueft: kurs.formatGeprueft?.[f.id], geplant: mit.find((t) => t.slice(0, 10) > heute)?.slice(0, 10) };
   });
 }
 
