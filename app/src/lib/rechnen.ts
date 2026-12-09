@@ -3,7 +3,7 @@
 //
 // FOS: Notenpunkte 0–15. Jede Leistung ist eine ganze Note; Klausur-Ø, Tests, mündlich, AT und Gesamt
 //      werden in jeder Stufe kaufmännisch gerundet wie die UPZ-Datei (4.4). Keine Prozente (E154).
-// FHR: FHR-Prüfungsfach einer KA-Klasse (E212): Noten 1–6, Notenschnitt ohne Prozente und ohne Zwischenrundung
+// FHR: FHR-Prüfungsfach einer KA-Klasse (E213): Noten 1–6, Notenschnitt ohne Prozente und ohne Zwischenrundung
 //      (wie die KA-Notentabelle), bei genau x,50 entscheidet die Lehrkraft. Prozente/Punkte werden sofort zur Note.
 // OSZ: Noten 1–6, gerechnet wird wie die UPZ mit Prozenten (E154): Klausuren und Tests über ihre Prozente
 //      (eingetragene Prozente/Punkte, sonst die Mitte der Notenstufe), mündlich als Notenschnitt, der erst
@@ -24,7 +24,7 @@ export function kaufm(x: number): number {
 }
 
 export function bestanden(profil: Profil, wert: number): boolean {
-  if (profil === 'FHR') return wert <= 4.5 + 1e-9; // Notenschnitt: bis 4,49 wird 4, bei genau 4,50 entscheidet die Lehrkraft (E212)
+  if (profil === 'FHR') return wert <= 4.5 + 1e-9; // Notenschnitt: bis 4,49 wird 4, bei genau 4,50 entscheidet die Lehrkraft (E213)
   return profil === 'FOS' ? wert >= 5 - 1e-9 : wert <= 4 + 1e-9;
 }
 
@@ -175,7 +175,7 @@ export function gruppenPosten(kurs: Kurs, schuelerId: string, gruppe: Gruppe): P
     });
 }
 
-/** Gesamtwert für die Anzeige: FOS und ganze Noten ohne Komma, ein FHR-Notenschnitt mit zwei Stellen (E212). */
+/** Gesamtwert für die Anzeige: FOS und ganze Noten ohne Komma, ein FHR-Notenschnitt mit zwei Stellen (E213). */
 export const wertText = (x: number | null | undefined) => (x === null || x === undefined ? '–' : Number.isInteger(x) ? String(x) : zahl(x));
 export const zahl = (x: number | null, stellen = 2) =>
   x === null ? '–' : fest(stellen).format(x);

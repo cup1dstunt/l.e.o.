@@ -45,7 +45,7 @@ export function artAusUntis(excuseStatus?: string | null, grund?: string | null,
 
 export const geschlechtAus = (g?: string): Schueler['geschlecht'] => (/^(f|w)/i.test(g ?? '') ? 'w' : /^m/i.test(g ?? '') ? 'm' : 'd');
 
-/** Schlüssel für eine neue Klasse aus WebUntis: FOS-Klassen FOS, KA-Klassen je Fach (E212), sonst OSZ. */
+/** Schlüssel für eine neue Klasse aus WebUntis: FOS-Klassen FOS, KA-Klassen je Fach (E213), sonst OSZ. */
 export const profilAus = (klasse: string, fach = ''): Kurs['profil'] => profilVorschlag(klasse, fach);
 
 /** Tabelle aus einem WebUntis-Export (CSV oder Tab) lesen. Trennzeichen wird erkannt, Anführungszeichen beachtet. */
@@ -1008,7 +1008,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       }
       kurs.stundenGehalten = k.gehalten;
       if (k.raum) kurs.raum = k.raum;
-      kaSchluesselAngleichen(kurs); // KA-Klasse ohne Noten: Schlüssel je Fach nachziehen (E212)
+      kaSchluesselAngleichen(kurs); // KA-Klasse ohne Noten: Schlüssel je Fach nachziehen (E213)
     }
     kid.set(key, kurs.id);
     for (const i of ids) { const s = d.schueler.find((x) => x.id === i); if (s && !s.klasse) s.klasse = k.klasse; }

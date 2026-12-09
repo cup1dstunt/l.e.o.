@@ -1,4 +1,4 @@
-// Prüft KA-Klassen mit Doppelqualifikation (E212): Schlüssel je Fach, stilles Angleichen nur ohne Noten,
+// Prüft KA-Klassen mit Doppelqualifikation (E213): Schlüssel je Fach, stilles Angleichen nur ohne Noten,
 // FHR-Rechnung als Notenschnitt ohne Prozente. Aufruf: npm test. Alle Namen erfunden.
 import { istKA, kaFosFach, profilVorschlag, kaVorschlagOffen, kaSchluesselAngleichen, hatNoten, schluesselText } from '../src/lib/bildungsgang.ts';
 import { profilAus } from '../src/lib/untisimport.ts';

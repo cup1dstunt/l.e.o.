@@ -41,7 +41,7 @@ function kursMigrieren(k: Kurs) {
   k.gewichte.klausuren = 0.5;
   k.gewichte.sonstige = 0.5;
   if (!k.sitzplan) k.sitzplan = ausVorlage('reihen');
-  kaSchluesselAngleichen(k); // KA-Klassen ohne Noten: Englisch, Deutsch, Mathe, WLSK nach FOS (E212)
+  kaSchluesselAngleichen(k); // KA-Klassen ohne Noten: Englisch, Deutsch, Mathe, WLSK nach FOS (E213)
 }
 
 // ---------- IndexedDB ----------

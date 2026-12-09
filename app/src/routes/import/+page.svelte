@@ -67,7 +67,7 @@
       neu = {
         name: [neuP.klasse, neuP.fach].filter(Boolean).join(' ') || dateiname.replace(/\.[^.]+$/, ''),
         klasse: neuP.klasse ?? '', fach: neuP.fach ?? '',
-        // KA-Klasse (E212): FHR-Fach nach dem Fach vorschlagen, sonst gilt die Erkennung aus der Datei
+        // KA-Klasse (E213): FHR-Fach nach dem Fach vorschlagen, sonst gilt die Erkennung aus der Datei
         profil: istKA(neuP.klasse ?? '') && neuP.profil !== 'FOS' ? profilVorschlag(neuP.klasse ?? '', neuP.fach ?? '') : neuP.profil ?? 'OSZ'
       };
     }

@@ -399,7 +399,7 @@
   <div class="seite">
     {#if kaVorschlagOffen(kurs)}
       {@const v = kaVorschlagOffen(kurs)}
-      <!-- KA-Klassen (Doppelqualifikation, E212): Klasse wurde mit dem anderen Schlüssel angelegt und hat schon Noten -->
+      <!-- KA-Klassen (Doppelqualifikation, E213): Klasse wurde mit dem anderen Schlüssel angelegt und hat schon Noten -->
       <section class="karte ka-hinweis">
         <p><b>{kurs.klasse} ist eine Doppelqualifikationsklasse.</b> {kurs.fach || 'Dieses Fach'} {v === 'FHR' ? 'ist dort FHR-Fach: Noten 1–6 als Notenschnitt ohne Prozente' : 'wird dort nach OSZ bewertet (Prozente wie die UPZ)'}, diese Klasse rechnet noch als {kurs.profil}. Beim Umstellen ändert sich nur der Rechenweg der Gesamtnote{kurs.profil === 'OSZ' ? ', die eingetragenen Noten bleiben' : ''}.{#if kurs.profil === 'FOS'} Eingetragene Notenpunkte bleiben beim Umstellen stehen und werden nicht in Noten umgerechnet.{/if}</p>
         <div class="zeile"><button class="knopf haupt" onclick={() => { const neu = v!; kurs.profil = neu; kurs.profilFest = true; speichern(); zeige(`${kurs.name} rechnet jetzt als ${neu === 'FHR' ? 'FHR-Fach (Notenschnitt)' : neu}.`); }}>Auf {v} umstellen</button><button class="knopf leise" onclick={() => { kurs.profilFest = true; speichern(); }}>{kurs.profil} behalten</button></div>

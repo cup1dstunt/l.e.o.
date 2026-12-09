@@ -79,7 +79,7 @@
     return 'Später';
   }
   const GANG: Record<string, string> = { OSZ: 'Berufsschule (OSZ)', KA: 'Kaufmännische Assistenz (KA, Doppelqualifikation)', FOS: 'Fachoberschule (FOS)' };
-  // KA-Klassen stehen zusammen, egal ob Lernfeld (OSZ) oder FHR-Fach (E212); Reihenfolge OSZ, KA, FOS
+  // KA-Klassen stehen zusammen, egal ob Lernfeld (OSZ) oder FHR-Fach (E213); Reihenfolge OSZ, KA, FOS
   const gangVon = (k: Kurs) => (istKA(k.klasse) ? 'KA' : k.profil === 'FHR' ? 'KA' : k.profil);
   const GANG_REIHE = ['OSZ', 'KA', 'FOS'];
 

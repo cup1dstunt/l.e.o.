@@ -137,7 +137,7 @@ Alles berechnet, nichts von Hand gepflegt (Leitsatz 8):
 
 Geprüft: alle 14 OSZ-Schüler der Referenzwerte stimmen in Klausur-, SL-, AT- und Zeugnisprozent und Zeugnisnote mit der UPZ überein (`app/tests/rechnen.test.ts`). Abweichungen zur UPZ sind gewollt: Ohne mündlich oder ohne Klausur zeigt L.E.O. eine vorläufige Note (die UPZ keine), und „ue“ zählt überall als 0 %.
 
-## 10 FHR-Fächer in KA-Klassen (E212)
+## 10 FHR-Fächer in KA-Klassen (E213)
 
 KA-Klassen sind Doppelqualifikationsklassen. Lernfelder rechnen nach OSZ (Abschnitt 9). Deutsch, Englisch, Mathe und WLSK bekommen das Profil **FHR**: Jede Leistung ist eine Note 1–6, Klausur-Ø, mündlich, Tests, AT und Gesamt sind gewichtete Notenschnitte ohne Prozente und ohne Zwischenrundung. Die Gesamtnote steht mit zwei Stellen da; bis x,49 wird abgerundet, ab x,51 aufgerundet, bei genau x,50 entscheidet die Lehrkraft (wie die KA-Notentabelle: Schnitt mit einer Stelle, bei ,5 „keine“ Vorgabe). Bestanden bis 4,50. Getippte Prozente oder Punkte werden sofort zur Note (Grenzen 85/70/55/45/9 %, gleich für FOS und OSZ), die Rechnung nutzt nur die Note.
 

@@ -1,4 +1,4 @@
-// Bildungsgang und Notenschlüssel je Klasse und Fach (E212).
+// Bildungsgang und Notenschlüssel je Klasse und Fach (E213).
 // L.E.O. speichert den Schlüssel am Kurs (Klasse + Fach), nicht an der Klasse allein. Das reicht für die
 // Doppelqualifikation: KA-Klassen (Kaufmännische Assistenz mit Fachhochschulreife) werden in den Lernfeldern nach dem
 // OSZ-Schlüssel bewertet (Prozentkette wie die UPZ), in den FHR-Fächern Deutsch, Englisch, Mathe (und WLSK) mit
