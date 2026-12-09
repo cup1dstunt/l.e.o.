@@ -117,6 +117,7 @@ export interface Kurs {
   untis?: { klasseId: number; fachId: number; klassen?: number[] }; // Herkunft WebUntis: Klasse + Fach; `klassen` bei zusammengelegten Klassen
   zufall?: ZufallStand; // fairer Zufall über mehrere Stunden (P5, E109)
   gruppenRegeln?: GruppenRegeln; // „nicht zusammen“ / „gern zusammen“ (P7)
+  sitzWuensche?: Record<string, { vorne?: boolean; fest?: boolean }>; // Platzwünsche je Schüler (vorne sitzen, fester Platz)
   gruppensaetze?: Gruppensatz[]; // gespeicherte Gruppen, neueste zuerst (P8)
   gruppenAktiv?: string; // id des Gruppensatzes, der im Sitzplan erscheint
   muendlich?: MuendlichEinstellung; // Raster und Schwelle für die mündlichen Leistungen (FB7, E110)

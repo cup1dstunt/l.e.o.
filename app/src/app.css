@@ -149,3 +149,11 @@ kbd.taste {
 
 /* Tippfeld im Notenbuch (E204): solange die Notenleiste offen ist, verdeckt der Notiz-Knopf sie nicht */
 body:has(.notenleiste) .schnellknopf { display: none; }
+
+/* Ein-Tipp-Sichtschutz (G15): sensible Werte (Noten, Endnoten, Fehlzeiten, private Notizen) verschleiern */
+:root[data-sichtschutz='1'] .sensibel {
+  filter: blur(6px);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: filter .12s;
+}

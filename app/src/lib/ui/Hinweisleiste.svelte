@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { hinweis } from '$lib/speicher.svelte';
+  import { hinweis, hinweisRueckgaengig } from '$lib/speicher.svelte';
 </script>
 
 {#if hinweis.text}
   <div class="leiste" role="status">
     <span>{hinweis.text}</span>
     {#if hinweis.rueck}
-      <button onclick={() => { hinweis.rueck?.(); hinweis.text = ''; }}>Rückgängig</button>
+      <button onclick={hinweisRueckgaengig}>Rückgängig</button>
     {/if}
   </div>
 {/if}

@@ -4,7 +4,8 @@
   import { afterNavigate, beforeNavigate } from '$app/navigation';
   import { updated } from '$app/state';
   import { merkenswert, ZULETZT } from '$lib/unterricht';
-  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern, sofortSichern, nachsichern } from '$lib/speicher.svelte';
+  import { app, laden, sperren, lebenszeichen, abgleichPlanen, speichern, sofortSichern, nachsichern, rueckgaengig } from '$lib/speicher.svelte';
+  import { sichtschutz, sichtschutzUmschalten } from '$lib/sichtschutz.svelte';
   import Hinweisleiste from '$lib/ui/Hinweisleiste.svelte';
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
   import Suche from '$lib/ui/Suche.svelte';
@@ -140,6 +141,17 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && sitzung.entsperrt) {
       e.preventDefault();
       sitzung.suche = !sitzung.suche;
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyS' || e.key.toLowerCase() === 's') && sitzung.entsperrt) {
+      e.preventDefault();
+      sichtschutzUmschalten();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && sitzung.entsperrt) {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      if (rueckgaengig()) e.preventDefault();
     }
   }
 
@@ -147,6 +159,10 @@
     const t = app.d?.einstellungen.theme;
     if (t && t !== 'system') document.documentElement.dataset.theme = t;
     else delete document.documentElement.dataset.theme;
+  });
+  $effect(() => {
+    if (sichtschutz.an) document.documentElement.dataset.sichtschutz = '1';
+    else delete document.documentElement.dataset.sichtschutz;
   });
 
   const alleNav: { href: string; text: string; icon: string; modul?: ModulId }[] = [
@@ -211,6 +227,14 @@
    {#if lage !== 'unten'}<kbd class="taste">{mac ? '⌘K' : 'Strg+K'}</kbd>{/if}
  </button>
       {#if lage !== 'unten'}
+        <button class="navknopf sichtschutz-knopf" class:aktiv={sichtschutz.an} aria-pressed={sichtschutz.an} onclick={() => sichtschutzUmschalten()} aria-label={sichtschutz.an ? 'Sichtschutz ausschalten (Alt+S)' : 'Sichtschutz einschalten (Alt+S)'} title="Sichtschutz (Alt+S)">
+          {#if sichtschutz.an}
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+          {/if}
+          <span>{sichtschutz.an ? 'Verdeckt' : 'Sichtschutz'}</span>
+        </button>
         <button class="navknopf sperre" onclick={() => abmelden()} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
           {#if fremd.an}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10" /></svg>
@@ -285,9 +309,9 @@
   nav a:not(.logo):not(.status) { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); text-decoration: none; font-size: 13px; }
   /* Zweizeilige Beschriftung (Klassen-/leitung) mittig wie die einzeiligen, nicht linksbündig (E186) */
   nav a span, .navknopf span { text-align: center; line-height: 1.2; }
-  nav a.aktiv { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
+  nav a.aktiv, .navknopf.aktiv { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
   .navknopf { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); background: none; border: 0; font-size: 13px; }
-  .sperre { margin-top: auto; }
+  .sichtschutz-knopf { margin-top: auto; }
   .unten .navknopf { width: auto; flex: 1; border-radius: 0; padding: 8px 0; }
   main { flex: 1; min-width: 0; }
   .unten { flex-direction: column; }

@@ -148,9 +148,9 @@
       <h1>{name(s)} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
       <div class="ueberblick">
-        <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
-        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
-        {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
+        <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl sensibel {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
+        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl sensibel" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
+        {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl sensibel" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
       </div>
       <div class="zeile wrap aktionen">
         <button class="knopf" onclick={() => hin('notizen', () => setTimeout(() => notizFeld?.focus({ preventScroll: true }), 350))}>Notiz</button>
@@ -170,7 +170,7 @@
 
     <section class="karte noten" id="noten">
       <div class="zeile"><h2 class="raum">Noten</h2><span class="klein leise">{kurs.profil} · {fos ? 'Notenpunkte' : 'Noten'} · Kachel antippen für Details</span></div>
-      <div class="kacheln">
+      <div class="kacheln sensibel">
         {#each klausuren as l}
           <button class="kz" aria-expanded={notenOffen === l.id} onclick={() => umschalten(l.id)}><span class="klein leise">{l.name}</span><b class="zahl {wert(l.id) === 'UE' ? 'warn' : ost(zellWert(kurs.profil, zelle(l.id)))}">{wert(l.id)}</b></button>
         {/each}
@@ -218,7 +218,7 @@
     {#if an('anwesenheit')}
     <section class="karte fehl" id="fehl">
       <div class="zeile"><h2 class="raum">Fehlzeiten und Verspätungen</h2><span class="klein leise">{d.einstellungen.untis ? `WebUntis, Stand ${new Date(d.einstellungen.untis.abgerufen).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'E/UE später aus WebUntis'}</span></div>
-      <div class="kacheln">
+      <div class="kacheln sensibel">
         {#if fz.tageOffen}<button class="kz" aria-expanded={fehlOffen === 'offen'} onclick={() => (fehlOffen = fehlOffen === 'offen' ? null : 'offen')}><b class="zahl">{fz.tageOffen}</b><span class="klein leise">Tage noch offen</span></button>{/if}
         <button class="kz" aria-expanded={fehlOffen === 'E'} onclick={() => (fehlOffen = fehlOffen === 'E' ? null : 'E')}><b class="zahl">{fz.tageE}</b><span class="klein leise">Tage entschuldigt</span></button>
         <button class="kz" aria-expanded={fehlOffen === 'UE'} onclick={() => (fehlOffen = fehlOffen === 'UE' ? null : 'UE')}><b class="zahl" class:warn={fz.tageUE > 0}>{fz.tageUE}</b><span class="klein leise">Tage unentschuldigt</span></button>
@@ -314,7 +314,7 @@
         <textarea class="eingabe raum" rows="2" bind:this={notizFeld} bind:value={neueNotiz} placeholder="Neue Notiz (Stift und Diktat gehen auch)"></textarea>
         <button class="knopf" onclick={notizSpeichern} disabled={!neueNotiz.trim()}>+ Notiz</button>
       </div>
-      <div class="nraster">
+      <div class="nraster sensibel">
         {#each notizen as n}
           <div class="notiz"><div class="zeile"><span class="klein leise raum">{datumKurz(n.datum)}</span><button class="x" onclick={() => notizLoeschen(n.id)} aria-label="Notiz löschen">×</button></div><p>{n.text}</p></div>
         {/each}

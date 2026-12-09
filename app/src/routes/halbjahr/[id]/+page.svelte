@@ -114,7 +114,7 @@
               <button class="zl" class:an={z === aktuell} onclick={() => (wahlId = z.s.id)}>
                 <span class="sym" class:ok={z.endnote !== undefined && !z.geaendert} class:frage={z.endnote === undefined && !z.eindeutig} class:stern={z.geaendert} aria-hidden="true">{z.endnote !== undefined ? (z.geaendert ? '★' : '✓') : z.eindeutig ? '•' : '?'}</span>
                 <span class="zn"><span class="nm"><b>{z.s.nachname}</b>, {z.s.vorname}{#if z.fz.hoch}<span class="fzm" title="über 30 % Fehlzeiten">über 30 %</span>{/if}</span><span class="klein leise">{kurzStatus(z)}</span></span>
-                <span class="zw zahl" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{z.endnote ?? note(z)}</span>
+                <span class="zw zahl sensibel" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{z.endnote ?? note(z)}</span>
               </button>
             </li>
           {/each}
