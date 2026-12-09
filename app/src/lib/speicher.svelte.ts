@@ -6,6 +6,8 @@ import { beispielDaten } from './beispiel.ts';
 import { testklasseEntfernen } from './stundenzeit.ts';
 import { hashen, neuesSalz } from './sicherheit.ts';
 import * as tresorFn from './tresor.ts';
+import * as passkeyFn from './passkey.ts';
+import type { PasskeyEintrag } from './passkey.ts';
 import type { Tresor, Datenschluessel, GeheimSatz, GeheimText } from './tresor.ts';
 import type { Daten, Kurs, Material } from './typen.ts';
 import { MAX_DATEI, dateienInBenutzung, zeigbar } from './material.ts';
@@ -362,11 +364,7 @@ export async function entsperren(passwort: string): Promise<{ ok: boolean; neuVe
   if (tresor) {
     const roh = await tresorFn.oeffnen(tresor, passwort);
     if (!roh) return { ok: false };
-    schluessel = await tresorFn.schluesselAus(roh);
-    if (!app.d) await datenLesen();
-    merken(roh);
-    speichern();
-    nachEntsperren();
+    await mitSchluesselEntsperren(roh);
     return { ok: true };
   }
   const p = app.d?.einstellungen.passwort;
@@ -374,6 +372,58 @@ export async function entsperren(passwort: string): Promise<{ ok: boolean; neuVe
   if (kannVerschluesseln()) { await verschluesselungEinrichten(passwort); return { ok: true, neuVerschluesselt: true }; }
   nachEntsperren();
   return { ok: true };
+}
+
+async function mitSchluesselEntsperren(roh: Uint8Array<ArrayBuffer>) {
+  schluessel = await tresorFn.schluesselAus(roh);
+  if (!app.d) {
+    try { await datenLesen(); } catch (e) { schluessel = undefined; app.d = null; throw e; }
+  }
+  merken(roh);
+  speichern();
+  nachEntsperren();
+}
+
+// Passkeys (E215): je Gerät eine verpackte Kopie des Datenschlüssels im Speicher „tresor“ (id `passkey-…`).
+// Sie verlässt das Gerät nicht (kein Abgleich, nicht in Sicherungen). Das Passwort bleibt immer gültig.
+export async function passkeysLesen(): Promise<PasskeyEintrag[]> {
+  try { return (await alle<PasskeyEintrag>('tresor')).filter((x) => x.id.startsWith('passkey-')); } catch { return []; }
+}
+
+/** Passkey für dieses Gerät einrichten. Leerer Text = geklappt, sonst die Fehlermeldung. */
+export async function passkeyEinrichten(): Promise<string> {
+  if (!tresor || !rohAktiv) return 'Passkeys gehen nur mit verschlüsselten Daten (HTTPS-Adresse) und wenn L.E.O. entsperrt ist.';
+  try {
+    const e = await passkeyFn.passkeyAnlegen(rohAktiv, verbindung?.benutzer ?? '', geraetName());
+    await vorgang(['tresor'], (t) => t.objectStore('tresor').put(e));
+    return '';
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
+export async function passkeyEntfernen(id: string) {
+  const e = await holen<PasskeyEintrag>('tresor', id);
+  await vorgang(['tresor'], (t) => t.objectStore('tresor').delete(id));
+  if (e) await passkeyFn.vergessenMelden(e.kennung);
+}
+
+/** Mit Passkey entsperren. Leerer Text = geklappt, sonst die Fehlermeldung. */
+export async function mitPasskeyEntsperren(): Promise<string> {
+  if (!tresor) return 'Auf diesem Gerät gibt es nichts zu entsperren.';
+  try {
+    const { roh, eintrag } = await passkeyFn.passkeyOeffnen(await passkeysLesen());
+    try {
+      await mitSchluesselEntsperren(roh);
+    } catch {
+      return 'Der Passkey passt nicht mehr zu den Daten auf diesem Gerät. Bitte mit dem Passwort entsperren und den Passkey unter Mehr › Schutz neu einrichten.';
+    }
+    eintrag.benutzt = new Date().toISOString();
+    vorgang(['tresor'], (t) => t.objectStore('tresor').put(eintrag)).catch(() => {});
+    return '';
+  } catch (e) {
+    return (e as Error).message;
+  }
 }
 
 /** Sperren: offene Änderungen schreiben, dann Schlüssel und Daten aus dem Arbeitsspeicher nehmen. */
@@ -986,6 +1036,9 @@ async function kontoUebernehmen(benutzer: string, roh: Uint8Array<ArrayBuffer>, 
         tx.objectStore('tresor').put(v);
       });
     }
+    // Neuer Datenschlüssel vom Konto: alte Passkey-Kopien öffnen ihn nicht (E215), neu einrichten
+    const alteKeys = await passkeysLesen();
+    if (alteKeys.length) await vorgang(['tresor'], (tx) => { for (const p of alteKeys) tx.objectStore('tresor').delete(p.id); });
     tresor = t;
     app.verschluesselt = true;
     merken(roh);
