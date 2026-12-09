@@ -14,7 +14,7 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 |---|---|---|---|---|
 | G1 | Mandantenfähiges Datenmodell (`schule_id`), Schuljahr, Halbjahre, Ferien | K, C | G | M |
 | G2 | PostgreSQL, Migrationen, Testdaten-Generator (erfundene Schüler) | C | G | M |
-| G3 | Anmeldung lokal + Passkey als Notfall-Zugang | C | G | S |
+| G3 | Anmeldung lokal + Passkey als Notfall-Zugang (Passkey zum Entsperren umgesetzt als Entwurf, E215; Passkey-Anmeldung an neuem Gerät offen) | C | G | S |
 | G4 | **IServ-SSO** per OpenID Connect (Scopes `openid profile email iserv:uuid iserv:groups iserv:roles`), nur Lehrkräfte | K | G (vorbereiten), 2 (live) | M |
 | G5 | Rollen: Lehrkraft, Klassenleitung (nur Fehlzeiten der Klasse), Admin ohne Notenzugriff; Noten nur für die eigene Lehrkraft (E29) | K, B, C | G | M |
 | G6 | Co-Teaching: mehrere Lehrkräfte je Kurs | C | G | S |

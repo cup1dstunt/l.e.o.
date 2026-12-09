@@ -1,7 +1,9 @@
 <script lang="ts">
   // Anmeldung auch lokal (E81): ohne Passwort keine Daten sichtbar.
   // Ab F2 entschlüsselt das Passwort die Daten (über HTTPS bzw. localhost).
-  import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden } from '$lib/speicher.svelte';
+  import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden, passkeysLesen, mitPasskeyEntsperren } from '$lib/speicher.svelte';
+  import { passkeyMoeglich } from '$lib/passkey';
+  import { onMount } from 'svelte';
   import { fremd, fremdSetzen } from '$lib/fremd.svelte';
   import { dateiLesen } from '$lib/speicher.svelte';
   import { dateiEinspielen } from '$lib/dateimodus.svelte';
@@ -24,6 +26,19 @@
   const abgemeldet = typeof location !== 'undefined' && new URLSearchParams(location.search).has('abgemeldet');
   let fremdWahl = $state(fremd.an);
   $effect(() => feld?.focus());
+  // Passkey (E215): nur wo auf diesem Gerät einer eingerichtet ist; das Passwort bleibt darunter
+  let passkeys = $state(0);
+  onMount(async () => { if (!neu && app.verschluesselt && passkeyMoeglich()) passkeys = (await passkeysLesen()).length; });
+  async function mitPasskey() {
+    if (arbeitet) return;
+    fehler = '';
+    arbeitet = true;
+    try {
+      const f = await mitPasskeyEntsperren();
+      if (f) { fehler = f; return; }
+      entsperrt = true;
+    } finally { arbeitet = false; }
+  }
 
   async function los(e: Event) {
     e.preventDefault();
@@ -111,10 +126,17 @@
       <label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>
     {:else}
       <h1>Anmelden</h1>
+      {#if passkeys}
+        <button type="button" class="knopf haupt" onclick={mitPasskey} disabled={arbeitet}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="M10.8 12.2 20 3M17 6l3 3M15 8l2 2" /></svg>
+          Mit Passkey entsperren
+        </button>
+        <p class="oder klein leise">oder mit dem Passwort</p>
+      {/if}
       <label class="feld"><span>Passwort</span><input type="password" bind:value={pw} bind:this={feld} autocomplete="current-password" /></label>
     {/if}
     {#if fehler}<p class="warn klein">{fehler}</p>{/if}
-    <button class="knopf haupt" type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && mitDatei ? 'Einspielen und starten' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : 'Entsperren'}</button>
+    <button class="knopf" class:haupt={!passkeys} type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && mitDatei ? 'Einspielen und starten' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : 'Entsperren'}</button>
     {#if neu && (konto || mitDatei)}
       <button type="button" class="knopf leise" onclick={() => { konto = mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Neu anfangen: Passwort festlegen</button>
     {/if}
@@ -139,6 +161,7 @@
   .abgemeldet { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-radius: var(--leo-r-m); padding: 8px 12px; }
   .knopf { justify-content: center; min-height: 46px; }
   .dateiname { overflow-wrap: anywhere; }
+  .oder { text-align: center; }
   .dunkel { display: none; }
   :global(:root[data-theme='dunkel']) .dunkel { display: block; }
   :global(:root[data-theme='dunkel']) .hell { display: none; }

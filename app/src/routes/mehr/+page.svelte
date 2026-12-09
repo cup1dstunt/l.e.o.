@@ -1,6 +1,7 @@
 <script lang="ts">
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
-  import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen } from '$lib/speicher.svelte';
+  import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen, passkeysLesen, passkeyEinrichten, passkeyEntfernen } from '$lib/speicher.svelte';
+  import { passkeyMoeglich, type PasskeyEintrag } from '$lib/passkey';
   import { onMount, tick } from 'svelte';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { fehlerListe, fehlerText } from '$lib/fehlerprotokoll';
@@ -26,6 +27,31 @@
     await loeschenUndAbmelden(false);
   }
   const d = app.d!;
+  // Passkey (E215): zusätzlich zum Passwort, je Gerät
+  let passkeys = $state<PasskeyEintrag[]>([]);
+  let passkeyLaeuft = $state(false);
+  let passkeyFehler = $state('');
+  let passkeyWeg = $state('');
+  const passkeyGeht = passkeyMoeglich();
+  onMount(async () => { passkeys = await passkeysLesen(); });
+  async function passkeyNeu() {
+    passkeyLaeuft = true;
+    passkeyFehler = '';
+    try {
+      const f = await passkeyEinrichten();
+      if (f) { passkeyFehler = f; return; }
+      passkeys = await passkeysLesen();
+      zeige('Passkey eingerichtet. Beim nächsten Entsperren reicht Face ID, Fingerabdruck oder die Geräte-PIN.');
+    } finally { passkeyLaeuft = false; }
+  }
+  async function passkeyLoeschen(id: string) {
+    if (passkeyWeg !== id) { passkeyWeg = id; return; }
+    passkeyWeg = '';
+    await passkeyEntfernen(id);
+    passkeys = await passkeysLesen();
+    zeige('Passkey entfernt. Das Passwort gilt weiter.');
+  }
+  const tag = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
   let altPw = $state('');
   let neuPw = $state('');
   let neuPw2 = $state('');
@@ -132,7 +158,7 @@
   const kacheln = $derived<Kachel[]>([
     { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'}` },
     { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
-    { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
+    { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
     { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}`, warn: !!abgleich.fehler },
     { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
     { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
@@ -228,6 +254,21 @@
       {/each}
       <button class="knopf leise" onclick={() => (sitzung.entsperrt = false)}>Jetzt sperren</button>
     </div>
+    {#if app.verschluesselt && passkeyGeht && !fremd.an}
+      <div class="passkey">
+        <p class="klein leise"><b>Passkey:</b> Entsperren mit Face ID, Fingerabdruck oder Windows Hello statt Passwort. Gilt nur für dieses Gerät, das Passwort bleibt immer gültig.</p>
+        {#each passkeys as p (p.id)}
+          <div class="zeile pkzeile">
+            <span class="klein">{p.name} · eingerichtet {tag(p.erstellt)}{p.benutzt ? ` · zuletzt ${tag(p.benutzt)}` : ''}</span>
+            <button class="knopf leise" class:warn={passkeyWeg === p.id} onclick={() => passkeyLoeschen(p.id)}>{passkeyWeg === p.id ? 'Wirklich entfernen?' : 'Entfernen'}</button>
+          </div>
+        {/each}
+        {#if !passkeys.length}
+          <div class="zeile"><button class="knopf" disabled={passkeyLaeuft} onclick={passkeyNeu}>{passkeyLaeuft ? 'Einen Moment …' : 'Passkey für dieses Gerät einrichten'}</button></div>
+        {/if}
+        {#if passkeyFehler}<p class="klein warn">{passkeyFehler}</p>{/if}
+      </div>
+    {/if}
     <details class="pwklapp">
       <summary>Passwort ändern</summary>
       <form class="pw" onsubmit={pwAendern}>
@@ -341,6 +382,8 @@
   .innen :global(h2) { font-size: var(--leo-text-m); }
   .status { list-style: none; margin: 0; padding: 0; }
   .status li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .passkey { display: flex; flex-direction: column; gap: 8px; }
+  .pkzeile { justify-content: space-between; }
   .pwklapp summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--leo-akzent); }
   .pw { display: flex; flex-direction: column; gap: 8px; max-width: 360px; margin: 6px 0; }
   .schalter { gap: 10px; }
