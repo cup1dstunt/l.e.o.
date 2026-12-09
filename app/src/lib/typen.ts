@@ -794,6 +794,8 @@ export interface UntisTag {
   eigeneKlassen?: string[]; // eigene Klassen (Kurs-IDs) dieser Stunde, wenn das Fach ein anderes ist
 }
 
+export interface GemerkterZugang { id: string; wert: string } // E214
+
 export interface Daten {
   version: 1;
   schueler: Schueler[];
@@ -804,6 +806,9 @@ export interface Daten {
   notizen: Notiz[];
   eingang?: EingangNotiz[]; // Schnellnotizen ohne Ziel (D8), auf Heute zum späteren Zuordnen
   klassenbuch?: string[]; // Klassenbuch-Erinnerung (D11, E197): „Erledigt“ je `${datum}|${kursId}`, nur heute und gestern
+  // Zugangsdaten (E214): WebUntis-Schlüssel, IServ-Passwort, Kalender-Links, WebUntis-Schule/-Benutzer. Nur mit
+  // Verschlüsselung belegt, gehören zum Konto und wandern verschlüsselt auf jedes angemeldete Gerät. Nie anzeigen oder drucken.
+  zugaenge?: GemerkterZugang[];
   nachschreiben: NachTermin[];
   termine: Termin[];
   material: Material[];

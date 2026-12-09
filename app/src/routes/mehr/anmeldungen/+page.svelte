@@ -1,18 +1,17 @@
 <script lang="ts">
   // Anmeldungen auf einer Seite (E188): WebUntis und IServ nebeneinander, ein Knopf meldet bei beiden an.
   // L.E.O. kann die IServ-Anmeldung von WebUntis (SSO) nicht nutzen, deshalb zwei Zugänge: WebUntis mit App-Schlüssel,
-  // IServ mit Benutzername und Passwort. Beide liegen verschlüsselt im Tresor dieses Geräts (F3, E120).
+  // IServ mit Benutzername und Passwort. Beide liegen verschlüsselt in den Daten und wandern mit dem Konto (E214).
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, zeige, geheimHolen } from '$lib/speicher.svelte';
-  import { MERK, untisAuto, untisAnmeldenUndAbgleichen } from '$lib/untisauto.svelte';
+  import { untisZugangLesen, untisZugangMerken, untisAuto, untisAnmeldenUndAbgleichen } from '$lib/untisauto.svelte';
   import { iserv, iservGemerkt, iservAbgleichen, anmeldungSetzen, anmeldungEntfernen } from '$lib/iserv.svelte';
   import { fehlerMeldung, type Zugang } from '$lib/untis';
   import { BEISPIEL_KURSE } from '$lib/beispiel';
   import { onMount } from 'svelte';
 
   const d = app.d!;
-  let gemerkt: Partial<Zugang> = {};
-  try { gemerkt = JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { /* privat */ }
+  const gemerkt: Partial<Zugang> = untisZugangLesen();
 
   // WebUntis
   let schule = $state(gemerkt.schule ?? 'osz-lus');
@@ -129,7 +128,7 @@
   </div>
 
   <div class="karte fuss">
-    <label class="zeile schalter"><input type="checkbox" bind:checked={merken} /> <span>Auf diesem Gerät merken{app.verschluesselt ? ', verschlüsselt mit deinem L.E.O.-Passwort' : '. Ohne HTTPS: WebUntis-Schlüssel unverschlüsselt, IServ-Passwort nur bis zum Neuladen'}</span></label>
+    <label class="zeile schalter"><input type="checkbox" bind:checked={merken} /> <span>{app.verschluesselt ? 'Merken, verschlüsselt mit deinem L.E.O.-Passwort. Mit Abgleich gilt es auf allen deinen Geräten, dein Server kann es nicht lesen' : 'Auf diesem Gerät merken. Ohne HTTPS: WebUntis-Schlüssel unverschlüsselt, IServ-Passwort nur bis zum Neuladen'}</span></label>
     <button class="knopf haupt" type="submit" disabled={laeuft || (!untisNeu && !iservNeu)}>{laeuft ? 'Melde an …' : untisNeu && iservNeu ? 'Bei beiden anmelden' : untisNeu ? 'Bei WebUntis anmelden' : iservNeu ? 'Bei IServ anmelden' : 'Anmelden'}</button>
   </div>
 </form>

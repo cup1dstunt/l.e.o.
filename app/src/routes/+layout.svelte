@@ -15,7 +15,7 @@
   import { istAn, modulFuerPfad, umschalten, type ModulId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
   import { sitzung } from '$lib/sitzung.svelte';
-  import { untisAutoVersuchen } from '$lib/untisauto.svelte';
+  import { untisAutoVersuchen, untisSchluesselPruefen } from '$lib/untisauto.svelte';
   import { iservAbgleichen } from '$lib/iserv.svelte';
   import { ferienHolen } from '$lib/ferien.svelte';
   import { onMount, untrack } from 'svelte';
@@ -94,7 +94,10 @@
     addEventListener('error', fehlerFang);
     addEventListener('unhandledrejection', fehlerFang);
     addEventListener('online', sichtbar);
-    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
+    // E214: Zugangsdaten kamen vom Konto (anderes Gerät) oder wurden übernommen: WebUntis und IServ gleich nutzen
+    const zugaenge = () => { if (sitzung.entsperrt) { untisSchluesselPruefen().then(() => untisAutoVersuchen()).catch(() => {}); iservAbgleichen(); } };
+    addEventListener('leo-zugaenge', zugaenge);
+    return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('leo-zugaenge', zugaenge); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
   });
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}

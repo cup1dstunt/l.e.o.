@@ -198,7 +198,7 @@ export function untisWarnung(l: WarnLage, jetzt = new Date()): Warnung | null {
   if (l.schluesselHier === false) return {
     stufe: 'stark',
     titel: 'Auf diesem Gerät kein WebUntis-Abgleich',
-    text: `Hier ist kein WebUntis-Schlüssel gemerkt, deshalb gleicht dieses Gerät nicht selbst ab. ${stand} Neue Daten kommen nur, wenn ein anderes Gerät abgleicht.`,
+    text: `Hier ist kein WebUntis-Schlüssel gemerkt, deshalb gleicht dieses Gerät nicht selbst ab. ${stand} Neue Daten kommen nur, wenn ein anderes Gerät abgleicht. Einmal eintragen und merken genügt: mit Abgleich gilt der Schlüssel dann auf allen deinen Geräten.`,
     knopf: 'schluessel'
   };
   if (!l.auto) return { stufe: 'leise', titel: '', text: `${stand} Der automatische Abgleich ist aus.` };

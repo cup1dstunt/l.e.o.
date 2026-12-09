@@ -153,7 +153,7 @@
         <button class="knopf haupt" type="submit" disabled={iserv.laeuft}>Anmelden und abgleichen</button>
       </form>
       <label class="zeile schalter"><input type="checkbox" bind:checked={merkenPw} disabled={!app.verschluesselt} />
-        {app.verschluesselt ? 'Passwort verschlüsselt auf diesem Gerät merken (sonst nur bis zum Neuladen)' : 'Passwort wird nicht gemerkt: L.E.O. läuft ohne HTTPS und damit ohne Verschlüsselung'}</label>
+        {app.verschluesselt ? 'Passwort verschlüsselt merken, mit Abgleich auf allen deinen Geräten (sonst nur bis zum Neuladen)' : 'Passwort wird nicht gemerkt: L.E.O. läuft ohne HTTPS und damit ohne Verschlüsselung'}</label>
     {/if}
 
     <h3>Kalender</h3>
@@ -207,7 +207,7 @@
 
     <label class="zeile schalter"><input type="checkbox" checked={ka.iservAuto !== false} onchange={(e) => setzen('iservAuto', e.currentTarget.checked)} /> Automatisch abgleichen (beim Öffnen und alle 30 Minuten)</label>
     <ul class="klein leise">
-      <li>Passwort und Links liegen verschlüsselt nur auf diesem Gerät und wandern nicht in den Abgleich zwischen Geräten. Die Anmeldung geht nur über deinen Container an IServ, nur lesend.</li>
+      <li>Passwort und Links liegen verschlüsselt in deinen Daten. Mit Abgleich kommen sie auf jedes angemeldete Gerät; dein Server sieht sie nur verschlüsselt und kann sie nicht lesen. Die Anmeldung geht nur über deinen Container an IServ, nur lesend.</li>
       <li>Was IServ ändert oder löscht, ändert L.E.O. mit. Was du an einem IServ-Termin festlegst (Art, Klassen, „Unterricht fällt aus“, ausblenden), bleibt.</li>
       <li>Ferien aus IServ zählen in der Semesterplanung, solange WebUntis keine liefert.</li>
     </ul>
