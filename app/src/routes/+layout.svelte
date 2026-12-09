@@ -28,6 +28,7 @@
   import { fehlerMerken, meldungKuerzen } from '$lib/fehlerprotokoll';
   import { version as leoVersion } from '$lib/version';
   import { testhakenSetzen } from '$lib/testhaken';
+  import { groesseLesen, groesseAnwenden } from '$lib/groesse';
   // EF2: Programmfehler ins Gerät-Protokoll; nach einem Seitenwechsel startet die Fehlergrenze neu
   let fehlerReset: (() => void) | undefined;
   const seitenFehler = (e: unknown, reset: () => void) => { fehlerReset = reset; fehlerMerken(e, location.pathname, leoVersion); };
@@ -47,6 +48,7 @@
   // Entsperrt bleibt die App nur in diesem Tab und nur bis zur Sperre nach Inaktivität (E81)
   let letzteAktivitaet = Date.now();
   onMount(() => {
+    groesseAnwenden(groesseLesen());
     testhakenSetzen(); // nur im Test-Build (EF6 Zwei-Geräte-Test)
     laden();
     try { sitzung.entsperrt = sessionStorage.getItem('leo-entsperrt') === '1'; } catch {}
@@ -181,6 +183,7 @@
     : href === '/mehr' ? /^\/(mehr|interaktiv)/.test(page.url.pathname)
     : page.url.pathname.startsWith(href);
   const lage = $derived(breite < 720 ? 'unten' : (app.d?.einstellungen.navigation ?? 'links'));
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 </script>
 
 <svelte:window bind:innerWidth={breite} onkeydown={tasten} />
@@ -202,10 +205,11 @@
           <span>{n.text}</span>
         </a>
       {/each}
- <button class="navknopf" onclick={() => (sitzung.suche = true)} aria-label="Suchen (Strg+K)">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-        <span>Suche</span>
-      </button>
+ <button class="navknopf" onclick={() => (sitzung.suche = true)} aria-label="Suchen ({mac ? '⌘K' : 'Strg+K'})">
+   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+   <span>Suche</span>
+   {#if lage !== 'unten'}<kbd class="taste">{mac ? '⌘K' : 'Strg+K'}</kbd>{/if}
+ </button>
       {#if lage !== 'unten'}
         <button class="navknopf sperre" onclick={() => abmelden()} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
           {#if fremd.an}
