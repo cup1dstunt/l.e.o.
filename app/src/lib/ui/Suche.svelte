@@ -46,7 +46,7 @@
         {/each}
         {#if treffer.length === 0}<li class="leise klein leer">Nichts gefunden.</li>{/if}
       </ul>
-      <p class="klein leise">↑ ↓ wählen · Enter öffnen · Esc schließen · Tipps: „notiz …“, „sichtschutz“</p>
+      <p class="klein leise"><kbd class="taste">↑</kbd> <kbd class="taste">↓</kbd> wählen · <kbd class="taste">Enter</kbd> öffnen · <kbd class="taste">Esc</kbd> schließen · Tipps: „notiz …“, „sichtschutz“</p>
     </div>
   </div>
 {/if}

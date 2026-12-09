@@ -19,6 +19,8 @@
   import { datei, dateiModusAn, dateiModusSetzen, dateiSpeichern } from '$lib/dateimodus.svelte';
   import { wannText } from '$lib/dateimodus';
   import DateiEinspielen from '$lib/ui/DateiEinspielen.svelte';
+  import { groesseLesen, groesseSetzen, type Groesse } from '$lib/groesse';
+  let groesse = $state<Groesse>(groesseLesen());
   // Fremder Rechner (E143): ohne Abgleich wäre nach dem Löschen alles weg, deshalb zweimal tippen
   let loeschenSicher = $state(false);
   async function jetztLoeschen() {
@@ -156,7 +158,7 @@
 
   type Kachel = { id: Gruppe; titel: string; stand: string; warn?: boolean };
   const kacheln = $derived<Kachel[]>([
-    { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'}` },
+    { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'} · Schrift ${groesse === 'gross' ? 'groß' : 'normal'}` },
     { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
     { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
     { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}`, warn: !!abgleich.fehler },
@@ -217,6 +219,12 @@
     <div class="zeile">
       {#each [['links', 'Seitenleiste links'], ['rechts', 'Seitenleiste rechts'], ['unten', 'Leiste unten']] as [w, t]}
         <button class="pille" aria-pressed={d.einstellungen.navigation === w} onclick={() => { d.einstellungen.navigation = w as 'links'; speichern(); }}>{t}</button>
+      {/each}
+    </div>
+    <p class="klein leise">Schrift- und Ansichtsgröße (nur auf diesem Gerät)</p>
+    <div class="zeile">
+      {#each [['normal', 'Normal'], ['gross', 'Groß']] as [w, t]}
+        <button class="pille" aria-pressed={groesse === w} onclick={() => { groesse = groesseSetzen(w as Groesse); }}>{t}</button>
       {/each}
     </div>
     <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>

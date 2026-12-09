@@ -74,13 +74,14 @@
   function aussen(e: PointerEvent) { if (schnell.offen && blatt && !blatt.contains(e.target as Node) && !(e.target as HTMLElement).closest('.schnellknopf')) zu(); }
   // Am Handy liegt in der Live-Stunde die Werkzeugleiste unten, der Knopf rückt darüber
   const hoeher = $derived(breite < 720 && pfad.startsWith('/stunde/'));
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 </script>
 
 <svelte:window onkeydown={taste} onpointerdown={aussen} />
 
 {#if sichtbar}
   {#if !schnell.offen}
-    <button class="schnellknopf knopf haupt" class:hoeher onclick={() => (schnell.offen = true)} title="Schnellnotiz (Strg+Enter speichert)">＋ Notiz</button>
+    <button class="schnellknopf knopf" class:hoeher onclick={() => (schnell.offen = true)} title="Schnellnotiz (Strg+Enter speichert)">＋ Notiz</button>
   {:else}
     <section class="blatt karte" bind:this={blatt} aria-label="Schnellnotiz">
       <div class="zeile"><b class="raum">Schnellnotiz</b>{#if (d.eingang ?? []).length}<span class="klein leise">Eingang {(d.eingang ?? []).length}</span>{/if}<button class="weg" onclick={zu} aria-label="Schließen">×</button></div>
@@ -101,7 +102,7 @@
       </div>
       <input class="eingabe suche" bind:value={suche} placeholder="Anderen Schüler suchen …" aria-label="Schüler suchen" />
       <div class="zeile unten">
-        <button class="knopf haupt raum" onclick={sichern} disabled={!schnell.text.trim()}>Speichern</button>
+        <button class="knopf haupt raum" onclick={sichern} disabled={!schnell.text.trim()}>Speichern <kbd class="taste">{mac ? '⌘↵' : 'Strg+↵'}</kbd></button>
         <button class="knopf leise" onclick={zu}>Abbrechen</button>
       </div>
       <p class="klein leise">{ziel.art === 'schueler' ? 'Landet auf der Schülerkarte unter Notizen.' : ziel.art === 'kurs' ? 'Erscheint in der nächsten Stunde der Klasse unter „Nicht vergessen“.' : 'Liegt im Eingang auf Heute, bis du ihn zuordnest oder abhakst.'} Diktieren geht über die Tastatur des Geräts.</p>

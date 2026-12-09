@@ -10,8 +10,18 @@
   --leo-gesicht: #2b2f33;
   color-scheme: light;
 }
-:root[data-theme='dunkel'] { color-scheme: dark; --leo-gesicht: #1d2125; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='hell']) { color-scheme: dark; --leo-gesicht: #1d2125; } }
+:root[data-theme='dunkel'] {
+  color-scheme: dark;
+  --leo-gesicht: var(--leo-tinte);
+  --leo-mit-1: #21382a; --leo-mit-2: #2a3723; --leo-mit-3: #3a331e; --leo-mit-4: #3d2b1f; --leo-mit-5: #3b2321;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='hell']) {
+    color-scheme: dark;
+    --leo-gesicht: var(--leo-tinte);
+    --leo-mit-1: #21382a; --leo-mit-2: #2a3723; --leo-mit-3: #3a331e; --leo-mit-4: #3d2b1f; --leo-mit-5: #3b2321;
+  }
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -58,7 +68,7 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .chips, .chipzeile { align-items: flex-start; }
 /* Textbausteine je Smiley-Stufe (E131): heller Grund der Stufe, kräftiger Streifen links (Verlaufston E88),
    damit „sehr gut“ und „gut“ klar zu unterscheiden sind. Die Stufe steht zusätzlich als kleines Smiley davor. */
-.chip.s1, .chip.s2, .chip.s3, .chip.s4, .chip.s5 { border-color: transparent; color: #1d2125; padding-left: 14px; }
+.chip.s1, .chip.s2, .chip.s3, .chip.s4, .chip.s5 { border-color: transparent; color: var(--leo-tinte); padding-left: 14px; }
 .chip.s1 { background: var(--leo-mit-1); box-shadow: inset 5px 0 0 var(--leo-mitv-1); }
 .chip.s2 { background: var(--leo-mit-2); box-shadow: inset 5px 0 0 var(--leo-mitv-2); }
 .chip.s3 { background: var(--leo-mit-3); box-shadow: inset 5px 0 0 var(--leo-mitv-3); }
@@ -87,8 +97,8 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 @media (min-width: 720px) { .nur-handy { display: none !important; } }
 
 .zeile.wrap { flex-wrap: wrap; }
-/* Lesbarkeit am Handy (UI-Runde 01.12.): kleine Texte eine Stufe größer */
-@media (max-width: 720px) { :root { --leo-text-s: 13px; --leo-text-xs: 12px; } }
+/* Lesbarkeit am Handy (UI-Runde 01.12.): kleine Texte eine Stufe größer (außer bei gewählter Größe „Groß“) */
+@media (max-width: 720px) { :root:not([data-groesse='gross']) { --leo-text-s: 13px; --leo-text-xs: 12px; } }
 /* Restliche kleine Tippziele auf Touch (UI-Runde 01.12., gemessen auf iPad und Handy):
    Anwesenheit „da“, Namen in der Stunde, Textlinks, −/+ in der Planung, Material-Pillen, Stufen in der Gruppenarbeit, Monate in der Schülerkarte.
    Sitzplan-Gangschalter bleiben bewusst klein (liegen im Raster zwischen den Plätzen). */
@@ -121,6 +131,21 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 /* Lange Hinweise unter Namen umbrechen statt die Spalte aufzublähen */
 .tabrahmen .umbruch { white-space: normal; max-width: 15rem; }
 @media print { .tabrahmen { overflow: visible; width: auto; } .tabrahmen .fest, .tabrahmen .fest-r, .fest1 > table tr > :first-child { position: static !important; box-shadow: none !important; } }
+
+/* Tastenkürzel am PC dezent sichtbar; auf Touch-Geräten ausgeblendet */
+kbd.taste {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--leo-schrift-mono); font-size: 11px; font-weight: 600; line-height: 1;
+  padding: 2px 5px; border-radius: 4px;
+  border: 1px solid var(--leo-linie); background: var(--leo-flaeche-leise); color: var(--leo-leise);
+  vertical-align: baseline; white-space: nowrap;
+}
+.knopf.haupt kbd.taste {
+  background: color-mix(in srgb, var(--leo-auf-akzent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--leo-auf-akzent) 35%, transparent);
+  color: var(--leo-auf-akzent);
+}
+@media (pointer: coarse) { kbd.taste { display: none !important; } }
 
 /* Tippfeld im Notenbuch (E204): solange die Notenleiste offen ist, verdeckt der Notiz-Knopf sie nicht */
 body:has(.notenleiste) .schnellknopf { display: none; }
