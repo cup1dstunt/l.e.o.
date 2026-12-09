@@ -137,6 +137,10 @@ Alles berechnet, nichts von Hand gepflegt (Leitsatz 8):
 
 Geprüft: alle 14 OSZ-Schüler der Referenzwerte stimmen in Klausur-, SL-, AT- und Zeugnisprozent und Zeugnisnote mit der UPZ überein (`app/tests/rechnen.test.ts`). Abweichungen zur UPZ sind gewollt: Ohne mündlich oder ohne Klausur zeigt L.E.O. eine vorläufige Note (die UPZ keine), und „ue“ zählt überall als 0 %.
 
+## 10 FHR-Fächer in KA-Klassen (E212)
+
+KA-Klassen sind Doppelqualifikationsklassen. Lernfelder rechnen nach OSZ (Abschnitt 9). Deutsch, Englisch, Mathe und WLSK bekommen das Profil **FHR**: Jede Leistung ist eine Note 1–6, Klausur-Ø, mündlich, Tests, AT und Gesamt sind gewichtete Notenschnitte ohne Prozente und ohne Zwischenrundung. Die Gesamtnote steht mit zwei Stellen da; bis x,49 wird abgerundet, ab x,51 aufgerundet, bei genau x,50 entscheidet die Lehrkraft (wie die KA-Notentabelle: Schnitt mit einer Stelle, bei ,5 „keine“ Vorgabe). Bestanden bis 4,50. Getippte Prozente oder Punkte werden sofort zur Note (Grenzen 85/70/55/45/9 %, gleich für FOS und OSZ), die Rechnung nutzt nur die Note.
+
 ## 8 Abgleich mit der UPZ-Datei (09.11.2026)
 
 Die UPZ-Datei rechnet anders als E40 vorsieht: OSZ/IHK rechnen in **Prozent, auf 2 Stellen abgeschnitten**, FOS in **Notenpunkten mit Rundung in drei Stufen**. Entschieden (E64, E63): Der Rechenkern bekommt je Kurs ein **Rechenprofil** **OSZ** oder **FOS**, genau nach UPZ (von der Schulleitung abgesegnet, verbindlich). IHK nur als unauffällige Zusatzoption, kein „L.E.O.-Standard“. Notenschlüssel sind Daten, Gewichte frei einstellbar. Offen bleibt, ob das iDoceo-Notenbuch von Konstantin (E40) als weiteres Profil bleibt. Testwerte stehen in [testfaelle/upz_referenzwerte.json](testfaelle/upz_referenzwerte.json) (nur mit LibreOffice nachgerechnet, nicht mit Excel). Einzelheiten und Rückfragen: [UPZ_ANALYSE.md](UPZ_ANALYSE.md).

@@ -21,12 +21,12 @@ export function einzelSpalteAnlegen(kurs: Kurs, id: string): Leistung {
   return l;
 }
 
-/** Schnitt der Einträge in die Zelle schreiben. FOS: Punkte (zwei Nachkommastellen), OSZ: Prozent abgerundet + Note. */
+/** Schnitt der Einträge in die Zelle schreiben. FOS: Punkte, FHR: Notenschnitt (je zwei Nachkommastellen), OSZ: Prozent abgerundet + Note. */
 export function einzelRechnen(profil: Profil, z: Zelle): void {
   const e = z.eintraege ?? [];
   delete z.wert; delete z.prozent;
   if (!e.length) return;
-  if (profil === 'FOS') {
+  if (profil === 'FOS' || profil === 'FHR') {
     z.wert = Math.round((e.reduce((s, x) => s + x.wert, 0) / e.length) * 100) / 100;
   } else {
     const p = Math.floor(e.reduce((s, x) => s + (OSZ_MITTE[x.wert] ?? 0), 0) / e.length + 1e-9);

@@ -5,6 +5,7 @@
   import { kursReiter } from '$lib/module';
   import { stundenHeute } from '$lib/hilfen';
   import Seitenkopf from './Seitenkopf.svelte';
+  import { schluesselText } from '$lib/bildungsgang';
   let { kurs, aktiv, info = '', rechts }: { kurs: Kurs; aktiv: 'noten' | 'stunde' | 'planung' | 'sitzplan' | 'anwesenheit' | 'muendlich' | 'gruppenarbeit' | 'auswertung'; info?: string; rechts?: Snippet } = $props();
 
   // D16 (04.12.): auf allen Geräten dieselben vier Reiter in fester Reihenfolge, der Rest liegt hinter „Mehr“.
@@ -26,7 +27,7 @@
 
 <svelte:window onpointerdown={aussen} />
 
-<Seitenkopf titel={kurs.name} info={info || `Schüler (${kurs.schueler.length}) · Raum ${kurs.raum} · ${kurs.profil}`} {rechts} aktionsZeile klein>
+<Seitenkopf titel={kurs.name} info={info || `Schüler (${kurs.schueler.length}) · Raum ${kurs.raum} · ${schluesselText(kurs)}`} {rechts} aktionsZeile klein>
   {#snippet unten()}
     <nav class="reiter" aria-label="Kursansichten">
       {#each vorne as r (r.aktiv)}

@@ -20,7 +20,7 @@ export const aktiveKurse = (d: Pick<Daten, 'kurse'>) => d.kurse.filter(istAktiv)
 /** Gilt die 30-%-Regel mit Zeugniskonferenz? FOS und KA-Klassen (E134), je Klasse umstellbar. */
 export function mitKonferenz(k: Pick<Kurs, 'konferenz' | 'profil' | 'klasse' | 'name'>): boolean {
   if (k.konferenz !== undefined) return k.konferenz;
-  return k.profil === 'FOS' || /^KA/i.test((k.klasse || k.name || '').trim());
+  return k.profil === 'FOS' || k.profil === 'FHR' || /^KA/i.test((k.klasse || k.name || '').trim());
 }
 
 const tage = (a: string, b: string) => Math.round((new Date(b + 'T12:00').getTime() - new Date(a + 'T12:00').getTime()) / 864e5);

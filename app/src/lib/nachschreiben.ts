@@ -259,7 +259,7 @@ export function schulAdresse(s: Schueler, alle: Schueler[]): { adresse: string; 
 // ---------- Fehlzeiten der Klasse (F11) ----------
 
 /** Frist für die Entschuldigung in Kalendertagen: FOS 3, Berufsschule 14 (E96). */
-export const FRIST_TAGE: Record<Profil, number> = { FOS: 3, OSZ: 14 };
+export const FRIST_TAGE: Record<Profil, number> = { FOS: 3, OSZ: 14, FHR: 14 }; // FHR: KA-Klasse (Berufsfachschule), Frist wie bisher 14 Tage (E212, Rückfrage offen)
 
 /** Tage seit dem Fehltag, ab wann die Frist abgelaufen ist. */
 export function fristAbgelaufen(profil: Profil, datum: string, heute: string): boolean {

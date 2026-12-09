@@ -15,6 +15,7 @@
     importZuruecknehmen, type ImportVorher, type Paket, type Skala
   } from '$lib/import';
   import type { Gruppe, Kurs, Profil } from '$lib/typen';
+  import { istKA, profilVorschlag } from '$lib/bildungsgang';
 
   const d = app.d!;
   let eingabe = $state<HTMLInputElement>();
@@ -65,7 +66,9 @@
       ziel = vor && d.kurse.some((k) => k.id === vor) ? vor : '';
       neu = {
         name: [neuP.klasse, neuP.fach].filter(Boolean).join(' ') || dateiname.replace(/\.[^.]+$/, ''),
-        klasse: neuP.klasse ?? '', fach: neuP.fach ?? '', profil: neuP.profil ?? 'OSZ'
+        klasse: neuP.klasse ?? '', fach: neuP.fach ?? '',
+        // KA-Klasse (E212): FHR-Fach nach dem Fach vorschlagen, sonst gilt die Erkennung aus der Datei
+        profil: istKA(neuP.klasse ?? '') && neuP.profil !== 'FOS' ? profilVorschlag(neuP.klasse ?? '', neuP.fach ?? '') : neuP.profil ?? 'OSZ'
       };
     }
     zielGewaehlt();
@@ -212,11 +215,12 @@
             <div class="feld"><span>Rechnet in</span><div class="zeile">
               <button class="pille" aria-pressed={neu.profil === 'FOS'} onclick={() => (neu.profil = 'FOS')}>Punkten 0–15 (FOS)</button>
               <button class="pille" aria-pressed={neu.profil === 'OSZ'} onclick={() => (neu.profil = 'OSZ')}>Noten 1–6 (OSZ)</button>
+              {#if istKA(neu.klasse) || neu.profil === 'FHR'}<button class="pille" aria-pressed={neu.profil === 'FHR'} onclick={() => (neu.profil = 'FHR')}>Noten 1–6, FHR-Fach (KA)</button>{/if}
             </div></div>
           </div>
           {#if d.einstellungen.untis}<p class="klein warn">Du hast WebUntis verbunden. Kommt die Klasse auch aus WebUntis, wähle sie oben statt einer neuen Klasse, sonst gibt es sie zweimal.</p>{/if}
         {:else}
-          <p class="klein leise">{kurs.name} rechnet in {kurs.profil === 'FOS' ? 'Punkten 0–15' : 'Noten 1–6'}. Die Werte der Datei werden dahin umgerechnet{p.quelle === 'upz' ? ` (Schlüssel ${p.schluessel})` : ''}.{#if p.profil && p.profil !== kurs.profil} <b class="warn">Die Datei rechnet in {p.profil === 'FOS' ? 'Punkten' : 'Noten'}. Ist das die richtige Klasse?</b>{/if}</p>
+          <p class="klein leise">{kurs.name} rechnet in {kurs.profil === 'FOS' ? 'Punkten 0–15' : 'Noten 1–6'}. Die Werte der Datei werden dahin umgerechnet{p.quelle === 'upz' ? ` (Schlüssel ${p.schluessel})` : ''}.{#if p.profil && (p.profil === 'FOS') !== (kurs.profil === 'FOS')} <b class="warn">Die Datei rechnet in {p.profil === 'FOS' ? 'Punkten' : 'Noten'}. Ist das die richtige Klasse?</b>{/if}</p>
         {/if}
       </section>
 

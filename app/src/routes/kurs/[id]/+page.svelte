@@ -6,7 +6,7 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, name, verspaetungenImMonat, verspaetungText, alter, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
-  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText } from '$lib/rechnen';
+  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText, wertText } from '$lib/rechnen';
   import { prozentZuNp } from '$lib/import';
   import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys, monatsId } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
@@ -21,6 +21,7 @@
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
   import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
   import { tabelle } from '$lib/tabelle';
+  import { istKA, kaVorschlagOffen, profilVorschlag, PROFIL_NAME } from '$lib/bildungsgang';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -396,6 +397,14 @@
   </KursKopf>
 
   <div class="seite">
+    {#if kaVorschlagOffen(kurs)}
+      {@const v = kaVorschlagOffen(kurs)}
+      <!-- KA-Klassen (Doppelqualifikation, E212): Klasse wurde mit dem anderen Schlüssel angelegt und hat schon Noten -->
+      <section class="karte ka-hinweis">
+        <p><b>{kurs.klasse} ist eine Doppelqualifikationsklasse.</b> {kurs.fach || 'Dieses Fach'} {v === 'FHR' ? 'ist dort FHR-Fach: Noten 1–6 als Notenschnitt ohne Prozente' : 'wird dort nach OSZ bewertet (Prozente wie die UPZ)'}, diese Klasse rechnet noch als {kurs.profil}. Beim Umstellen ändert sich nur der Rechenweg der Gesamtnote{kurs.profil === 'OSZ' ? ', die eingetragenen Noten bleiben' : ''}.{#if kurs.profil === 'FOS'} Eingetragene Notenpunkte bleiben beim Umstellen stehen und werden nicht in Noten umgerechnet.{/if}</p>
+        <div class="zeile"><button class="knopf haupt" onclick={() => { const neu = v!; kurs.profil = neu; kurs.profilFest = true; speichern(); zeige(`${kurs.name} rechnet jetzt als ${neu === 'FHR' ? 'FHR-Fach (Notenschnitt)' : neu}.`); }}>Auf {v} umstellen</button><button class="knopf leise" onclick={() => { kurs.profilFest = true; speichern(); }}>{kurs.profil} behalten</button></div>
+      </section>
+    {/if}
     {#if !liste.length}
       <section class="karte leer"><p>Noch keine Schülerinnen und Schüler in dieser Klasse. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du die Klassenliste aus WebUntis oder aus dem Stammdaten-Export.</p></section>
     {/if}
@@ -405,7 +414,7 @@
           {@const e = ergebnisse[s.id]}
           <a class="lz" href="/schueler/{s.id}?kurs={kurs.id}">
             <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
-            <div class="lnote zahl {ost(e.gesamt)}">{e.gesamt ?? '–'}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
+            <div class="lnote zahl {ost(e.gesamt)}">{wertText(e.gesamt)}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
           </a>
         {/each}
       </div>
@@ -469,10 +478,10 @@
                 <td class="ges fest-r">
                   <button class="gesb" onclick={() => (dlg = { s })}>
                     {#if fos}
-                      <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
+                      <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
                     {:else}
-                      <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
+                      <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : e.prozent?.gesamt != null ? `${e.prozent.gesamt} %` : ''}</span>
                     {/if}
                     {#if kurs.endnoten[s.id] !== undefined && !e.vorschlag.includes(kurs.endnoten[s.id])}<span class="klein hinweis">★ Rechnung geändert</span>{/if}
@@ -607,11 +616,11 @@
             {/each}
           </div>
           <label class="feld"><span>Rechenprofil</span>
-            <select bind:value={kurs.profil} onchange={speichern}>
-              <option value="FOS">FOS: Notenpunkte 0–15, Rundung in Stufen (UPZ)</option>
-              <option value="OSZ">OSZ: Noten 1–6, Notenschnitt (vereinfacht)</option>
+            <select bind:value={kurs.profil} onchange={() => { kurs.profilFest = true; speichern(); }}>
+              {#each ['FOS', 'OSZ', 'FHR'] as const as p}<option value={p}>{PROFIL_NAME[p]}</option>{/each}
             </select>
           </label>
+          {#if istKA(kurs.klasse)}<p class="klein">Doppelqualifikation (KA): Lernfelder und übrige Fächer nach OSZ, Deutsch, Englisch, Mathe und WLSK als FHR-Fach (Noten 1–6 ohne Prozente). Vorschlag für {kurs.fach || 'dieses Fach'}: <b>{profilVorschlag(kurs.klasse, kurs.fach)}</b>.</p>{/if}
           <p class="klein leise">Achtung: Beim Wechsel des Profils bleiben die eingetragenen Zahlen stehen und werden nicht umgerechnet.</p>
           <div class="zeile ende"><button class="knopf haupt" onclick={() => (dlg = null)}>Fertig</button></div>
         {:else if dlg === 'monat'}
@@ -706,7 +715,7 @@
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (sammel = null)}>
       <div class="schweben dialog" role="dialog" aria-modal="true" aria-label="Einzelleistungen {name(ss)}">
         <h2>Einzelleistungen · {name(ss)}</h2>
-        <p class="klein leise">Eine Spalte für alle einzelnen Leistungen im Halbjahr (Tests/Sonstiges). Die Zelle zeigt den Schnitt{kurs.profil === 'OSZ' ? ' (Prozent wie die UPZ)' : ''}. Eintragen geht auch in der Live-Stunde über die Schülerkarte.</p>
+        <p class="klein leise">Eine Spalte für alle einzelnen Leistungen im Halbjahr (Tests/Sonstiges). Die Zelle zeigt den Schnitt{kurs.profil === 'OSZ' ? ' (Prozent wie die UPZ)' : kurs.profil === 'FHR' ? ' der Noten' : ''}. Eintragen geht auch in der Live-Stunde über die Schülerkarte.</p>
         {#if liste2.length}
           <ul class="sammelliste">
             {#each liste2 as x (x.id)}<li><span>{datumKurz(x.datum)} · {x.art}</span><b class="zahl">{x.wert}</b><button class="weg" onclick={() => sammelWeg(x.id)} aria-label="{x.art} entfernen">×</button></li>{/each}
@@ -776,6 +785,8 @@
   .pz { position: absolute; bottom: 2px; left: 4px; color: var(--leo-leise); font-size: 10px; pointer-events: none; }
   .ber { color: var(--leo-berechnet); font-size: 13px; font-weight: 500; text-decoration: underline dotted; text-underline-offset: 3px; }
   .warn { color: var(--leo-warnung) !important; }
+  .ka-hinweis { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border-left: 4px solid var(--leo-akzent); }
+  .ka-hinweis p { margin: 0; }
   .ges { position: sticky; right: 0; background: var(--leo-akzent-hell); border-left: 3px solid var(--leo-akzent); min-width: 104px; z-index: 2; }
   .kopfges { color: var(--leo-akzent); z-index: 4; background: var(--leo-akzent-hell) !important; }
   .gesb { background: none; border: 0; width: 100%; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; }

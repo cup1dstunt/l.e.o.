@@ -1,6 +1,6 @@
 // Gruppen bilden (P7): zufällig oder leistungsgemischt, auf Wunsch nach Geschlecht ausgewogen,
 // mit „nicht zusammen“ und „gern zusammen“. Erst verteilen, dann durch Tauschen verbessern.
-import type { GruppenRegeln } from './typen.ts';
+import type { GruppenRegeln, Profil } from './typen.ts';
 
 export interface Mitglied {
   id: string;
@@ -23,7 +23,7 @@ export function gruppenAnzahl(n: number, w: Pick<GruppenWahl, 'art' | 'zahl'>) {
 }
 
 /** Stärke aus der Gesamtnote: FOS 0–15 Punkte, OSZ Note 1–6 (1 = stark). */
-export function staerke(profil: 'FOS' | 'OSZ', wert: number | null): number | null {
+export function staerke(profil: Profil, wert: number | null): number | null {
   if (wert === null) return null;
   return profil === 'FOS' ? wert / 15 : (6 - wert) / 5;
 }
