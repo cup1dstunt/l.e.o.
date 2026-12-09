@@ -275,7 +275,7 @@ try {
   await angleichen(pc, ipad);
   for (const g of [pc, ipad]) gleich(`12 neue Datensätze ${g.name}`, await lies(g, (d) => [d.kurse.filter((k) => k.id === 'zwei-neu').length, d.schueler.filter((s) => s.id === 'zwei-s').length]), [1, 1]);
 
-  // ===== 13. Zugangsdaten gehören zum Konto (E212): einmal eintragen, auf jedem Gerät da, Server sieht nur Verschlüsseltes =====
+  // ===== 13. Zugangsdaten gehören zum Konto (E213): einmal eintragen, auf jedem Gerät da, Server sieht nur Verschlüsseltes =====
   const geheim = (g, name) => g.p.evaluate((n) => window.__leo.geheimHolen(n), name);
   await pc.p.evaluate(async () => {
     const L = window.__leo;

@@ -45,6 +45,18 @@ export interface KlausurAngaben {
   abgegeben?: string; // ISO-Datum: eingereicht bzw. zur Genehmigung gegeben
   genehmigt?: string; // ISO-Datum der Genehmigung
   zurueck?: string; // ISO-Datum: an die Klasse zurückgegeben (Korrektur-Uhr, D9/E195)
+  inhalte?: KlausurInhalt[]; // Klausurstoff (P27, E212): was in der Klausur drankommt
+  haken?: Record<string, string>; // Checkliste (E212): Punkt-id → ISO-Datum von Hand abgehakt oder „aus“ (ausgeblendet)
+  eigene?: { id: string; text: string }[]; // eigene Checklisten-Punkte nur dieser Klausur
+}
+
+/** Ein Inhalt des Klausurstoffs (P27, E212): gleiche Form wie ein Kann-Punkt, nur ohne „Ich kann“. */
+export interface KlausurInhalt {
+  id: string; // eindeutig in der Klasse, steht in lernstoff[…].klausurStoff
+  text: string;
+  level: 1 | 2 | 3;
+  bereich: 'fach' | 'ueber';
+  herkunft?: string; // „reihe:<id>“, „format:<id>“, „curriculum“, „klausur:<id>“ oder leer = eigener
 }
 
 export interface Zelle {
@@ -155,6 +167,7 @@ export interface Lernstoff {
   methode?: MethodeStand; // Methodenhelfer der Stunde (P15, E167)
   mitmachen?: MitRaum; // Blitzfragen der Stunde (Interaktiv Stufe 1, E174)
   formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
+  klausurStoff?: string[]; // Klausurinhalte, die in dieser Stunde drankommen (P27, E212), ids aus Leistung.klausur.inhalte
 }
 
 /** Exit-Ticket per QR (P15, E167): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
@@ -405,8 +418,9 @@ export interface KannListe {
   fragen: string[]; // Schlussfragen (offen), z. B. „Mein größter Lernerfolg …“
   runde?: KannRunde; // per Link verschickt
   erstellt: string;
+  gedruckt?: string; // ISO-Datum, zuletzt gedruckt (Checkliste der Klausur, E212)
 }
-export interface KannPunkt { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber' }
+export interface KannPunkt { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber'; inhaltId?: string } // inhaltId: aus dem Klausurstoff (E212)
 /** Runde wie bei der Selbsteinschätzung: Server sieht nur Punkte ohne Namen, Hashes der Links, verschlüsselte Antworten. */
 export interface KannRunde {
   id: string;
@@ -618,6 +632,7 @@ export interface Einstellungen {
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
+  klausurVorlage?: { aus: string[]; eigene: string[]; hinweis?: boolean }; // Checkliste der Klausur (E212): ausgeblendete Punkte, eigene Punkte für alle Klausuren, Hinweis auf Heute (fehlt = an)
   korrekturTage?: number; // Korrektur-Uhr (D9, E195): Rückgabe so viele Tage nach der Klausur, Standard 14
   mitTop?: number; // Plätze in der Rangliste an der Tafel (3, 5 oder 10), Standard 5
   navigation: 'links' | 'rechts' | 'unten';
@@ -777,7 +792,7 @@ export interface UntisTag {
   eigeneKlassen?: string[]; // eigene Klassen (Kurs-IDs) dieser Stunde, wenn das Fach ein anderes ist
 }
 
-export interface GemerkterZugang { id: string; wert: string } // E212
+export interface GemerkterZugang { id: string; wert: string } // E213
 
 export interface Daten {
   version: 1;
@@ -789,7 +804,7 @@ export interface Daten {
   notizen: Notiz[];
   eingang?: EingangNotiz[]; // Schnellnotizen ohne Ziel (D8), auf Heute zum späteren Zuordnen
   klassenbuch?: string[]; // Klassenbuch-Erinnerung (D11, E197): „Erledigt“ je `${datum}|${kursId}`, nur heute und gestern
-  // Zugangsdaten (E212): WebUntis-Schlüssel, IServ-Passwort, Kalender-Links, WebUntis-Schule/-Benutzer. Nur mit
+  // Zugangsdaten (E213): WebUntis-Schlüssel, IServ-Passwort, Kalender-Links, WebUntis-Schule/-Benutzer. Nur mit
   // Verschlüsselung belegt, gehören zum Konto und wandern verschlüsselt auf jedes angemeldete Gerät. Nie anzeigen oder drucken.
   zugaenge?: GemerkterZugang[];
   nachschreiben: NachTermin[];

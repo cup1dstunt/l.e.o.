@@ -5,7 +5,7 @@ import type { Daten } from './typen.ts';
 export const SCHEMA = 1;
 // eingang (Schnellnotizen ohne Ziel, D8) und klassenbuch (Haken, D11) seit dem Zwei-Geräte-Test 08.12.2026: vorher wurden sie
 // gar nicht gespeichert und waren nach dem Neuladen weg. klassenbuch ist eine Liste von Texten, der Text ist die Kennung.
-// zugaenge (E212): Zugangsdaten für WebUntis und IServ, je Name ein Datensatz. Wandern wie alles verschlüsselt mit dem Konto.
+// zugaenge (E213): Zugangsdaten für WebUntis und IServ, je Name ein Datensatz. Wandern wie alles verschlüsselt mit dem Konto.
 export const ARTEN = ['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge'] as const;
 export type Art = (typeof ARTEN)[number];
 

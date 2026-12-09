@@ -9,7 +9,7 @@ import { leitungOpt } from './klassenleitung';
 import { faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
-const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E212)
+const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E213)
 
 /** Schule, Benutzer und Art der Anmeldung. Mit Verschlüsselung aus den Zugangsdaten des Kontos (kommen so auf jedes
  *  angemeldete Gerät), sonst aus diesem Browser. Ältere Geräte haben es nur im Browser: dann einmal ins Konto übernehmen. */

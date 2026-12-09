@@ -12,7 +12,10 @@
   import { istAn } from '$lib/module';
   import { ablaufLesen, summe } from '$lib/ablauf';
   import { TAETIGKEITEN, METHODEN, taetigkeitName, methodeName, umschalten, reiheMischung } from '$lib/planungshilfe';
-  import ZeitstrahlKlausur from '$lib/ui/ZeitstrahlKlausur.svelte';
+  import KlausurKarte from '$lib/ui/KlausurKarte.svelte';
+  import KlausurTermin from '$lib/ui/KlausurTermin.svelte';
+  import { stoffDerStunde } from '$lib/klausurstoff';
+  import { LEVEL } from '$lib/kannliste';
   import KlausurAssistent from '$lib/ui/KlausurAssistent.svelte';
   import LernfeldImport from '$lib/ui/LernfeldImport.svelte';
   import LernfeldExport from '$lib/ui/LernfeldExport.svelte';
@@ -89,6 +92,7 @@
   }
   // Planungshilfen (P20, P21, E160): Tätigkeitsbereich und Methode je Block, Mischung je Reihe
   let offenHilfe = $state<string | null>(null);
+  let offenKlausur = $state<string | null>(null); // Klausur an diesem Block festlegen (P27, E212)
   let eigeneMethode = $state('');
   const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.schluessel), kurs.lernstoff);
   function hilfe(datum: string, feld: 'taetigkeiten' | 'methoden', id: string) {
@@ -181,7 +185,7 @@
     </section>
 
     {#if hjNr === aktuellesHalbjahr(d, heute).nr}
-      <ZeitstrahlKlausur bloecke={plan.bloecke} {heute} kursId={kurs.id} ton={(id) => reihenIndex.get(id) ?? 0} kannListen={kurs.kannListen ?? []} onassistent={(dt) => (assistentFuer = dt)} />
+      <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
     {/if}
 
     <section class="karte">
@@ -268,9 +272,13 @@
                 {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
                 {#each formate.filter((f) => e?.formate?.includes(f.id)) as f}<span class="chip tk">{f.name}</span>{/each}
                 {#if ablaufLesen(e?.ablauf).length}<span class="chip">Ablauf {summe(ablaufLesen(e?.ablauf))}′</span>{/if}
+                {#each stoffDerStunde(kurs, e) as x (x.id)}<span class="chip ka" title="Klausurstoff">{x.bereich === 'ueber' ? 'Ü' : LEVEL[x.level]} · {x.text}</span>{/each}
               {/if}
               {#if b.zustand === 'unterricht' && e}
                 <button class="pille mat" aria-expanded={offenHilfe === b.datum + b.beginn} onclick={() => (offenHilfe = offenHilfe === b.datum + b.beginn ? null : b.datum + b.beginn)} title="Tätigkeit und Methode für diesen Block">Wie?</button>
+              {/if}
+              {#if b.zustand === 'unterricht' && !b.klausur && b.datum > heute && !b.leistungen.length}
+                <button class="pille mat" aria-expanded={offenKlausur === b.schluessel} onclick={() => (offenKlausur = offenKlausur === b.schluessel ? null : b.schluessel)} title="An diesem Tag eine Klausur oder einen Test schreiben">+ Klausur</button>
               {/if}
               {#if ablageAn && b.zustand !== 'frei'}
                 {@const n = anzahlFuer(d.material, kurs.id, b.schluessel, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
@@ -286,6 +294,9 @@
             {#if b.zustand === 'unterricht' || (b.terminId && d.termine.find((t) => t.id === b.terminId)?.art === 'ausfall')}
               <button class="pille" aria-pressed={!!b.terminId} onclick={() => ausfallUmschalten(b)} title={b.terminId ? 'Ausfall zurücknehmen' : 'Block fällt aus (z. B. Prüfung, Fortbildung)'}>{b.terminId ? 'fällt aus ✓' : 'fällt aus'}</button>
             {:else if b.terminId && istAn(d.einstellungen, 'kalender')}<a class="klein" href="/kalender">im Kalender</a>{:else}<span></span>{/if}
+            {#if offenKlausur === b.schluessel}
+              <div class="material"><KlausurTermin {d} {kurs} bloecke={plan.bloecke} {heute} datum={b.datum} onfertig={() => (offenKlausur = null)} /></div>
+            {/if}
             {#if offenHilfe === b.datum + b.beginn && e}
               <div class="material hilfe">
                 <div class="klein leise">Was tun die Schüler vor allem? <span class="leise">(Kognitive Landkarte)</span></div>
@@ -424,6 +435,7 @@
   .tk.null { border-style: dashed; border-color: var(--leo-linie); color: var(--leo-leise); }
   .chip { font-size: 12px; border-radius: var(--leo-r-pill); padding: 1px 8px; background: var(--leo-taste); }
   .chip.tk { background: var(--leo-akzent-hell); border-color: transparent; }
+  .chip.ka { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 3px solid var(--leo-akzent); border-radius: 6px; }
   .hilfe .pille { min-height: 32px; }
   .hilfe .zeile { flex-wrap: wrap; gap: 6px; }
   .hilfe { min-width: 0; }
