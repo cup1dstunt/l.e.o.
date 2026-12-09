@@ -20,7 +20,7 @@ export function einladungSchwach(code) {
   return !!code && (code.toLowerCase() === 'bitte-aendern' || code.length < EINLADUNG_MIN);
 }
 const EINLADUNG = einladungSchwach(EINLADUNG_ROH) ? '' : EINLADUNG_ROH;
-const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch']); // eingang, klassenbuch: 08.12.2026
+const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge']); // eingang, klassenbuch: 08.12.2026; zugaenge (E214): Zugangsdaten, wie alles nur verschlüsselt
 const MAX_KOERPER = 16 * 1024 * 1024; // eine Anfrage
 const MAX_SATZ = 4 * 1024 * 1024; // ein Datensatz (z. B. eine Klasse mit allen Noten)
 const MAX_SAETZE = 50_000; // je Konto
