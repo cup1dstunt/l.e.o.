@@ -1,7 +1,7 @@
 <script lang="ts">
   // Anmeldungen auf einer Seite (E188): WebUntis und IServ nebeneinander, ein Knopf meldet bei beiden an.
   // L.E.O. kann die IServ-Anmeldung von WebUntis (SSO) nicht nutzen, deshalb zwei Zugänge: WebUntis mit App-Schlüssel,
-  // IServ mit Benutzername und Passwort. Beide liegen verschlüsselt in den Daten und wandern mit dem Konto (E213).
+  // IServ mit Benutzername und Passwort. Beide liegen verschlüsselt in den Daten und wandern mit dem Konto (E214).
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, zeige, geheimHolen } from '$lib/speicher.svelte';
   import { untisZugangLesen, untisZugangMerken, untisAuto, untisAnmeldenUndAbgleichen } from '$lib/untisauto.svelte';

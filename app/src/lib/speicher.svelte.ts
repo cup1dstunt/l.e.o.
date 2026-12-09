@@ -47,7 +47,7 @@ function kursMigrieren(k: Kurs) {
 // Der alte Gesamtblock („leo-prototyp“/„alles“) wird beim ersten Start übernommen (F1).
 const DB_ALT = 'leo-prototyp';
 const DB = 'leo';
-// Speicher außer den Objektarten: tresor (verpackter Schlüssel, Abgleich-Verbindung; Zugangsdaten bis E213),
+// Speicher außer den Objektarten: tresor (verpackter Schlüssel, Abgleich-Verbindung; Zugangsdaten bis E214),
 // staende (F3, automatische Stände), ausgang (F4, noch nicht gesendete Änderungen)
 type Speicher = Art | 'tresor' | 'staende' | 'ausgang' | 'dateien'; // dateien: Inhalte der Dateiablage (V14)
 
@@ -62,7 +62,7 @@ function oeffnenAlt(): Promise<IDBDatabase> {
 let dbOffen: Promise<IDBDatabase> | undefined;
 function oeffnen(): Promise<IDBDatabase> {
   dbOffen ??= new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 8); // 2: tresor (F2), 3: staende + ausgang (F3, F4), 4: nachschreiben (F8), 5: termine (E115), 6: material + dateien (V14), 7: eingang + klassenbuch, 8: zugaenge (E213)
+    const r = indexedDB.open(DB, 8); // 2: tresor (F2), 3: staende + ausgang (F3, F4), 4: nachschreiben (F8), 5: termine (E115), 6: material + dateien (V14), 7: eingang + klassenbuch, 8: zugaenge (E214)
     r.onupgradeneeded = () => {
       for (const s of [...ARTEN, 'tresor', 'staende', 'dateien']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' });
       if (!r.result.objectStoreNames.contains('ausgang')) r.result.createObjectStore('ausgang', { keyPath: 'key' });
@@ -486,7 +486,7 @@ export async function sicherungInhalt(): Promise<{ text: string; verschluesselt:
   await fertigSpeichern();
   const d = $state.snapshot(app.d) as Daten;
   if (schluessel && tresor) return { text: JSON.stringify(await sich.dateiBauen(schluessel, tresor, d)), verschluesselt: true, daten: d };
-  delete d.zugaenge; // Zugangsdaten nie im Klartext in eine Datei (E213)
+  delete d.zugaenge; // Zugangsdaten nie im Klartext in eine Datei (E214)
   return { text: JSON.stringify(d, null, 1), verschluesselt: false, daten: d };
 }
 
@@ -525,7 +525,7 @@ export async function einspielen(d: Daten) {
   app.d = migrieren(JSON.parse(JSON.stringify(d))); // d kann ein $state-Proxy sein (structuredClone geht damit nicht)
   if (pw) app.d.einstellungen.passwort = pw; // eigenes Passwort behalten
   if (tresor) delete app.d.einstellungen.passwort; // verschlüsselt prüft der Tresor das Passwort
-  if (!schluessel) app.d.zugaenge = []; // unverschlüsselt keine Zugangsdaten in der Datenbank (E213)
+  if (!schluessel) app.d.zugaenge = []; // unverschlüsselt keine Zugangsdaten in der Datenbank (E214)
   speichern();
   await fertigSpeichern();
 }
@@ -579,11 +579,11 @@ async function staendeUmschluesseln(alt: Datenschluessel | undefined, neu: Daten
   });
 }
 
-// ---------- Gemerkte Zugangsdaten (WebUntis-Schlüssel, IServ-Passwort und -Links, E213) ----------
+// ---------- Gemerkte Zugangsdaten (WebUntis-Schlüssel, IServ-Passwort und -Links, E214) ----------
 // Mit Verschlüsselung gehören sie zu den Daten (Art „zugaenge“): verschlüsselt mit dem Datenschlüssel wie Noten,
 // in Sicherungen, Tagesständen und der Datei für den USB-Stick, und mit dem Konto auf jedem angemeldeten Gerät.
 // Der Abgleich-Dienst sieht nur Verschlüsseltes. Ohne Verschlüsselung (http://IP) bleiben sie wie bisher nur in diesem Browser.
-// Bis E213 lagen sie nur im Speicher „tresor“ dieses Geräts (id `geheim-…`); geheimUebernehmen holt sie von dort.
+// Bis E214 lagen sie nur im Speicher „tresor“ dieses Geräts (id `geheim-…`); geheimUebernehmen holt sie von dort.
 const geheimAlt = (name: string) => `leo-${name}-geheim`; // ohne HTTPS (und bis 0.5) unverschlüsselt im localStorage
 const ZUGANG_NAMEN = /^(untis|untis-zugang|iserv|iserv-passwort|iserv-feed-[\w-]+)$/;
 export async function geheimHolen(name: string): Promise<string> {
@@ -613,7 +613,7 @@ function zugangSchreiben(d: Daten, name: string, wert: string | null) {
   if (i >= 0) { if (liste[i].wert !== wert) liste[i].wert = wert; }
   else liste.push({ id: name, wert });
 }
-/** Zugangsdaten aus dem Gerät (Tresor bis E213, localStorage ohne HTTPS bis 0.5) in die Daten holen.
+/** Zugangsdaten aus dem Gerät (Tresor bis E214, localStorage ohne HTTPS bis 0.5) in die Daten holen.
  *  Was das Konto schon hat, gewinnt: ein neues Gerät überschreibt nichts mit älteren eigenen Werten. */
 async function geheimUebernehmen() {
   if (!schluessel || !app.d) return;
@@ -791,7 +791,7 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     for (const x of ausNeu) t.objectStore('ausgang').put(x);
   });
   if (app.d) for (const x of ins) if (!ungesichert(x.art, x.id)) imSpeicherEinspielen(x.art, x.id, x.satz);
-  if (ins.some((x) => x.art === 'zugaenge')) zugaengeMelden(); // E213: z. B. WebUntis-Schlüssel von einem anderen Gerät
+  if (ins.some((x) => x.art === 'zugaenge')) zugaengeMelden(); // E214: z. B. WebUntis-Schlüssel von einem anderen Gerät
   return true;
 }
 

@@ -16,7 +16,7 @@
   const d = app.d!;
 
   // Schule und Benutzer merkt sich L.E.O. immer, Schlüssel bzw. Passwort nur auf Wunsch, über HTTPS verschlüsselt
-  // in den Daten (wandern mit dem Konto auf jedes Gerät, E213), sonst unverschlüsselt nur in diesem Browser.
+  // in den Daten (wandern mit dem Konto auf jedes Gerät, E214), sonst unverschlüsselt nur in diesem Browser.
   const gemerkt: Partial<Zugang> = untisZugangLesen();
 
   let schule = $state(gemerkt.schule ?? 'osz-lus');

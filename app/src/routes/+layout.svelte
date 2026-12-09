@@ -94,7 +94,7 @@
     addEventListener('error', fehlerFang);
     addEventListener('unhandledrejection', fehlerFang);
     addEventListener('online', sichtbar);
-    // E213: Zugangsdaten kamen vom Konto (anderes Gerät) oder wurden übernommen: WebUntis und IServ gleich nutzen
+    // E214: Zugangsdaten kamen vom Konto (anderes Gerät) oder wurden übernommen: WebUntis und IServ gleich nutzen
     const zugaenge = () => { if (sitzung.entsperrt) { untisSchluesselPruefen().then(() => untisAutoVersuchen()).catch(() => {}); iservAbgleichen(); } };
     addEventListener('leo-zugaenge', zugaenge);
     return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('leo-zugaenge', zugaenge); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
