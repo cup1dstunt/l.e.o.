@@ -213,7 +213,9 @@ async function jetztSpeichern(nachsicht = false) {
     const doppelt = kennungenEindeutig(app.d);
     if (doppelt.length) doppeltProtokollieren(doppelt);
     if (doppelt.length) zeige(`${doppelt.length} doppelte Kennung${doppelt.length > 1 ? 'en' : ''} repariert (${doppelt.map((x) => x.alt).slice(0, 3).join(', ')}), nichts überschrieben`);
-    const n = await schreiben($state.snapshot(app.d) as Daten);
+    // EF12: direkt zerlegen statt erst alles zu kopieren ($state.snapshot kostete mit Jahresdaten fast eine Sekunde je Speichern).
+    // zerlegen macht aus jedem Datensatz ohnehin einen JSON-Text; der ist vom Proxy unabhängig.
+    const n = await schreiben(app.d);
     // EF3: Fand die Nachsicht etwas, hat eine Seite speichern() vergessen. Gesichert ist es jetzt, die Stelle bleibt im Protokoll.
     if (nachsicht && n) console.warn('L.E.O.: ungespeicherte Änderung nachgesichert', { anzahl: n, pfad: location.pathname, vorgang: letzterVorgang });
     letzterVorgang = 'eingabe'; // was danach doppelt wird, kam aus einer normalen Eingabe

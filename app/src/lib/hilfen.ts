@@ -1,5 +1,6 @@
 import type { Daten, Kurs, KurznameArt, Schueler, Stunde, UntisTag } from './typen.ts';
 import { BEISPIEL_KURSE } from './beispiel.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 export const name = (s: Schueler) => `${s.vorname} ${s.nachname}`;
 /** Abgekürzter Name: „Anna M.“ oder, wenn die Lehrkraft lieber Nachnamen nutzt, „Muster A.“ (Einstellung `kurzname`). */
@@ -241,7 +242,7 @@ export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetz
   const ein = kurs.eintritt?.[schuelerId];
   const r = ein && ein > r0.von && ein <= r0.bis ? { ...r0, von: ein } : r0;
   const hjVon = r.von, hjBis = r.bis;
-  const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId && f.datum >= hjVon && f.datum <= hjBis);
+  const alle = jeSchueler(d.fehlzeiten, kursId, schuelerId).filter((f) => f.datum >= hjVon && f.datum <= hjBis);
   // Hat WebUntis für den Tag einen Eintrag, gilt dieser; die eigene Erfassung zählt dann nicht doppelt
   const ausUntis = new Set(alle.filter((f) => f.quelle === 'untis').map((f) => f.datum));
   const liste = alle.filter((f) => f.quelle === 'untis' || !ausUntis.has(f.datum)).sort((a, b) => a.datum.localeCompare(b.datum));
@@ -300,7 +301,7 @@ export function spielraumKurz(fz: ReturnType<typeof fehlzeitenVon>) {
 
 /** Verspätungen eines Schülers; WebUntis gewinnt bei gleichem Tag. */
 export function verspaetungenVon(d: Daten, kursId: string | undefined, schuelerId: string) {
-  const alle = d.verspaetungen.filter((v) => v.kursId === kursId && v.schuelerId === schuelerId);
+  const alle = jeSchueler(d.verspaetungen, kursId, schuelerId);
   const ausUntis = new Set(alle.filter((v) => v.quelle === 'untis').map((v) => v.datum));
   return alle.filter((v) => v.quelle === 'untis' || !ausUntis.has(v.datum)).sort((a, b) => b.datum.localeCompare(a.datum));
 }
@@ -315,7 +316,8 @@ export function verspaetungText(x: { anzahl: number; minuten: number; tage: stri
   if (!x.anzahl) return '';
   return `${x.anzahl}× zu spät, ${x.minuten} Min.${mitTagen ? ` (${x.tage.join(', ')})` : ''}`;
 }
-export const prozent = (x: number) => (x * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
+const PROZENT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }); // EF12: einmal anlegen
+export const prozent = (x: number) => PROZENT.format(x * 100) + ' %';
 
 export const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 /** Anzahl verschiedener Tage je Wochentag Mo–Fr */
@@ -327,7 +329,7 @@ export function nachWochentag(daten: string[]) {
 /** Trendpfeil mündliche Leistungen (E88, PB5): Smiley-Schnitt im letzten Monat gegen den Monat davor; niedrig = besser. */
 export function mitarbeitTrend(d: Daten, kursId: string, schuelerId: string): '' | 'besser' | 'gleich' | 'schlechter' {
   const m = new Map<string, number[]>();
-  for (const e of d.mitarbeit) if (e.kursId === kursId && e.schuelerId === schuelerId) m.set(e.zeit.slice(0, 7), [...(m.get(e.zeit.slice(0, 7)) ?? []), e.stufe]);
+  for (const e of jeSchueler(d.mitarbeit, kursId, schuelerId)) m.set(e.zeit.slice(0, 7), [...(m.get(e.zeit.slice(0, 7)) ?? []), e.stufe]);
   const r = [...m.entries()].sort().slice(-2).map(([, v]) => v.reduce((a, b) => a + b, 0) / v.length);
   if (r.length < 2) return '';
   return r[1] < r[0] - 0.3 ? 'besser' : r[1] > r[0] + 0.3 ? 'schlechter' : 'gleich';

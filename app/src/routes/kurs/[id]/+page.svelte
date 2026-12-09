@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { jeSchueler } from '$lib/nachschlagen';
   import MehrMenue from '$lib/ui/MehrMenue.svelte';
   import { page } from '$app/state';
   import { istAn } from '$lib/module';
@@ -294,7 +295,7 @@
   const monatSpalte = $derived(spalten.mitarbeit.find((l) => l.monat === monat));
   const vorschlaege = $derived(
     liste.map((s) => {
-      const stufen = d.mitarbeit.filter((e) => e.kursId === kurs.id && e.schuelerId === s.id && e.zeit.startsWith(monat)).map((e) => e.stufe);
+      const stufen = jeSchueler(d.mitarbeit, kurs.id, s.id).filter((e) => e.zeit.startsWith(monat)).map((e) => e.stufe);
       // Raster-Einschätzung des Monats geht vor (E110)
       const ein = einschaetzungVon(kurs, monat, s.id);
       const r = ein ? rasterErgebnis(rasterDerEinschaetzung(d, kurs, ein), ein.stufen, kurs.profil, kurs) : null;

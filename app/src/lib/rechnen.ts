@@ -134,7 +134,16 @@ export interface Schritt {
   formel: string; // z. B. „(8 × 1 + 6 × 0,5) : 1,5 = 7,33“
 }
 
-const dez = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+// EF12: Zahlformate einmal anlegen. toLocaleString mit Optionen baut jedes Mal ein neues Format; bei jedem Rechenweg im
+// Notenbuch und in der Auswertung kostete das mit Ganzjahresdaten mehrere hundert Millisekunden.
+const DEZ = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+const FEST = new Map<number, Intl.NumberFormat>();
+const fest = (stellen: number) => {
+  let f = FEST.get(stellen);
+  if (!f) FEST.set(stellen, (f = new Intl.NumberFormat('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen })));
+  return f;
+};
+const dez = (x: number) => DEZ.format(x);
 
 /** Formel eines gewichteten Mittels in Worten, so wie man sie auf Papier nachrechnet. */
 export function formel(posten: SchrittPosten[], roh: number | null, gerundet: number | null, fos: boolean): string {
@@ -163,7 +172,7 @@ export function gruppenPosten(kurs: Kurs, schuelerId: string, gruppe: Gruppe): P
 }
 
 export const zahl = (x: number | null, stellen = 2) =>
-  x === null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+  x === null ? '–' : fest(stellen).format(x);
 
 // Ab hier nur noch FOS: OSZ rechnet seit E154 in rechneOsz (Prozentkette).
 export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {

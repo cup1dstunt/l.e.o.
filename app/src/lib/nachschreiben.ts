@@ -1,6 +1,7 @@
 // Modul 1 Nachschreiben (E104–E106, Backlog F8–F11): Fälle aus Notenbuch und Fehlzeiten, Termine, Mail-Entwurf, Fristen.
 // Reine Funktionen ohne Speicher, damit sie getestet werden können (tests/nachschreiben.test.ts).
 import type { Daten, Fehlzeit, Kurs, Leistung, NachTermin, Profil, Schueler } from './typen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 /** Schlüssel eines Falls: Klasse, Klausur, Schüler. */
 export const fallSchluessel = (kursId: string, leistungId: string, schuelerId: string) => `${kursId}|${leistungId}|${schuelerId}`;
@@ -36,7 +37,7 @@ export interface TerminSicht {
 /** Status der Fehlzeit am Klausurtag. WebUntis gewinnt vor der eigenen Erfassung (wie fehlzeitenVon). */
 export function statusAmTag(fehlzeiten: Fehlzeit[], kursId: string, schuelerId: string, datum: string | undefined): Fehlzeit['status'] | undefined {
   if (!datum) return undefined;
-  const am = fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === schuelerId && f.datum === datum);
+  const am = jeSchueler(fehlzeiten, kursId, schuelerId).filter((f) => f.datum === datum);
   return (am.find((f) => f.quelle === 'untis') ?? am[0])?.status;
 }
 
@@ -47,10 +48,11 @@ export function nachschreibLage(d: Daten) {
   for (const t of termine) for (const k of t.faelle) terminVon.set(k, t);
   const faelle: Fall[] = [];
   const hinweise: Hinweis[] = [];
+  const schuelerVon = new Map(d.schueler.map((s) => [s.id, s]));
   for (const kurs of d.kurse.filter((k) => !k.archiviert)) { // beendete Klassen (E143) nicht mehr
     for (const leistung of kurs.leistungen.filter((l) => l.gruppe === 'klausuren')) {
       for (const sid of kurs.schueler) {
-        const schueler = d.schueler.find((s) => s.id === sid);
+        const schueler = schuelerVon.get(sid);
         if (!schueler) continue;
         const key = fallSchluessel(kurs.id, leistung.id, sid);
         const z = kurs.zellen[`${leistung.id}:${sid}`];

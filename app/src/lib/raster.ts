@@ -3,6 +3,7 @@
 // und dessen Ergebnis wird die Monatsnote. Freiwillig geht das Raster immer.
 import type { Baustein, Daten, Kurs, Leistung, Profil, Raster, RasterEinschaetzung, RasterKriterium } from './typen.ts';
 import { monatsVorschlag } from './rechnen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 type Stufen4 = [string, string, string, string];
 /** stufen: Beschreibung für die Lehrkraft (dritte Person). selbst: dieselben Stufen in Ich-Form für den Schülerbogen (E127). */
@@ -144,7 +145,7 @@ export function einschaetzungVon(kurs: Kurs, monat: string, sid: string): Raster
 
 /** Smileys eines Schülers in einem Monat (Stufen 1–5). */
 export const smileysImMonat = (d: Pick<Daten, 'mitarbeit'>, kursId: string, sid: string, monat: string) =>
-  d.mitarbeit.filter((e) => e.kursId === kursId && e.schuelerId === sid && e.zeit.startsWith(monat));
+  jeSchueler(d.mitarbeit, kursId, sid).filter((e) => e.zeit.startsWith(monat));
 
 /** Belege je Kriterium aus dem Monat: Bausteine mit passendem Kriterium, Verspätungen bei Arbeitsverhalten bzw. Pünktlichkeit. */
 export function belege(
@@ -159,7 +160,7 @@ export function belege(
     }
   const out = [...zaehler.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n}× „${t}“`);
   if (name === 'pünktlichkeit' || name === 'arbeitsverhalten') {
-    const v = d.verspaetungen.filter((x) => x.kursId === kursId && x.schuelerId === sid && x.datum.startsWith(monat));
+    const v = jeSchueler(d.verspaetungen, kursId, sid).filter((x) => x.datum.startsWith(monat));
     const tage = v.map((x) => x.datum.slice(8, 10) + '.' + x.datum.slice(5, 7) + '.').sort().join(', ');
     out.push(v.length ? `${v.length}× zu spät, ${v.reduce((a, x) => a + x.minuten, 0)} Min. (${tage})` : 'keine Verspätung');
   }

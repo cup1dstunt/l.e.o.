@@ -2,6 +2,7 @@
 // Reine Hilfen ohne Svelte, damit Reihenfolge und Auswahl testbar sind.
 import { offeneTage, ohneAusgeblendete, klasseNorm } from './klassenleitung.ts';
 import type { LeitungKlasse, Kurs, Fehlzeit, FreieZeit } from './typen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 /** Ton des Punkts vor einer Zeile. Rot nur, wo es um Grenze, UE oder verpasste Fristen geht (DESIGN 1.4). */
 export type Ton = 'warn' | 'hinweis' | 'ruhig';
@@ -131,7 +132,7 @@ export function korrekturStaende(kurse: Kurs[], fehlzeiten: Pick<Fehlzeit, 'kurs
       const bis = rueckgabeDatum(l.datum, tage, frei);
       const rest = tageZwischen(heute, bis);
       if (rest < -KORREKTUR_NACHLAUF) continue;
-      const pflicht = k.schueler.filter((sid) => !fehlzeiten.some((f) => f.kursId === k.id && f.schuelerId === sid && f.datum === l.datum));
+      const pflicht = k.schueler.filter((sid) => !jeSchueler(fehlzeiten, k.id, sid).some((f) => f.datum === l.datum));
       if (!pflicht.length) continue;
       const korrigiert = pflicht.filter((sid) => k.zellen[`${l.id}:${sid}`]?.wert !== undefined).length;
       raus.push({ kursId: k.id, leistungId: l.id, korrigiert, von: pflicht.length, bis, rest });

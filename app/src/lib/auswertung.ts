@@ -6,6 +6,7 @@ import type { Daten, Einstellungen, Kurs, Leistung, Profil } from './typen.ts';
 import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA } from './rechnen.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
 import { fehlVerlauf, fehltMehr, fehltMehrText } from './alltag.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 /** Note 1–6 für den Notenspiegel. FOS-Punkte werden nach der UPZ-Tabelle umgesetzt, OSZ ganzzahlig gerundet. */
 export const spiegelNote = (profil: Profil, wert: number) => (profil === 'FOS' ? npZuNote(wert) : Math.min(6, Math.max(1, Math.round(wert))));
@@ -100,8 +101,8 @@ export interface MonatStat {
 export function muendlichVerlauf(d: Pick<Daten, 'mitarbeit'>, kurs: Kurs, ids: string[]): MonatStat[] {
   const set = new Set(ids);
   const m = new Map<string, { stufen: number[]; wer: Set<string> }>();
-  for (const e of d.mitarbeit) {
-    if (e.kursId !== kurs.id || !set.has(e.schuelerId)) continue;
+  // EF12: nur die Einträge der Klasse ansehen (je Person nachgeschlagen), nicht alle Smileys aller Klassen
+  for (const sid of set) for (const e of jeSchueler(d.mitarbeit, kurs.id, sid)) {
     const k = e.zeit.slice(0, 7);
     const x = m.get(k) ?? { stufen: [], wer: new Set<string>() };
     x.stufen.push(e.stufe);
@@ -215,7 +216,7 @@ export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: 
       const anGrenze = fos ? letzte.w <= s.grenzeNP + 1e-9 : letzte.w >= s.grenzeNote - 1e-9;
       if (anGrenze) raus.push({ sid, art: 'grenze', text: `${letzte.l.name}: ${zeigeNote(letzte.w)}` });
     }
-    const eigene = d.mitarbeit.filter((m) => m.kursId === kurs.id && m.schuelerId === sid);
+    const eigene = jeSchueler(d.mitarbeit, kurs.id, sid);
     if (eigene.length) {
       const zuletzt = eigene.reduce((a, m) => (m.zeit > a ? m.zeit : a), '');
       const tage = Math.floor((Date.parse(heute + 'T12:00') - Date.parse(zuletzt.slice(0, 10) + 'T12:00')) / TAG);

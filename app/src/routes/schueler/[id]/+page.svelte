@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { jeSchueler } from '$lib/nachschlagen';
   import { istAn, type ModulId } from '$lib/module';
   // Schülerkarte: jede Kennzahl ist eine Kachel, die ihre Herkunft öffnet (E89).
   import { page } from '$app/state';
@@ -80,7 +81,7 @@
   const STATUS: Record<string, string> = { E: 'entschuldigt', UE: 'unentschuldigt', offen: 'noch offen (E/UE folgt)' };
 
   // ---------- Mitarbeit (Smileys) ----------
-  const eintraege = $derived(d.mitarbeit.filter((e) => e.kursId === kurs?.id && e.schuelerId === s.id).sort((a, b) => b.zeit.localeCompare(a.zeit)));
+  const eintraege = $derived(jeSchueler(d.mitarbeit, kurs?.id, s.id).filter(() => true).sort((a, b) => b.zeit.localeCompare(a.zeit)));
   let monatOffen = $state<string | null>(null);
   const monate = $derived.by(() => {
     const m = new Map<string, number[]>();

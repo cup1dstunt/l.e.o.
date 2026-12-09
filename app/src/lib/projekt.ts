@@ -4,6 +4,7 @@
 // Reine Logik ohne Oberfläche, deshalb einzeln testbar.
 import type { Daten, Kurs, Leistung, Profil, Projekt, ProjektGruppe, Raster, RasterKriterium, Schueler } from './typen.ts';
 import { zellSchluessel, kaufm } from './rechnen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 type Stufen4 = [string, string, string, string];
 const k = (id: string, name: string, stufen: Stufen4, gewicht?: number): RasterKriterium => ({ id, name, stufen, ...(gewicht ? { gewicht } : {}) });
@@ -255,9 +256,9 @@ export interface Beleg { fehlStunden: number; fehlTage: string[]; smileys: numbe
 /** Was L.E.O. im Projektzeitraum über ein Mitglied weiß: Fehlzeiten (E und UE), Smileys, Verspätungen. */
 export function belegeMitglied(d: Pick<Daten, 'fehlzeiten' | 'mitarbeit' | 'verspaetungen'>, kursId: string, p: Pick<Projekt, 'von' | 'bis'>, sid: string): Beleg {
   const imZeitraum = (iso: string) => iso.slice(0, 10) >= p.von && iso.slice(0, 10) <= p.bis;
-  const f = d.fehlzeiten.filter((x) => x.kursId === kursId && x.schuelerId === sid && imZeitraum(x.datum));
-  const m = d.mitarbeit.filter((x) => x.kursId === kursId && x.schuelerId === sid && imZeitraum(x.zeit));
-  const v = d.verspaetungen.filter((x) => x.kursId === kursId && x.schuelerId === sid && imZeitraum(x.datum));
+  const f = jeSchueler(d.fehlzeiten, kursId, sid).filter((x) => imZeitraum(x.datum));
+  const m = jeSchueler(d.mitarbeit, kursId, sid).filter((x) => imZeitraum(x.zeit));
+  const v = jeSchueler(d.verspaetungen, kursId, sid).filter((x) => imZeitraum(x.datum));
   return {
     fehlStunden: f.reduce((a, x) => a + x.stunden, 0),
     fehlTage: [...new Set(f.map((x) => x.datum))].sort(),
