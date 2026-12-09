@@ -99,8 +99,13 @@
 
 <div class="flaeche">
   <form class="karte box" onsubmit={los}>
-    <img src="/wortmarke.svg" alt="L.E.O." width="150" class="hell" />
-    <img src="/wortmarke-dunkel.svg" alt="L.E.O." width="150" class="dunkel" />
+    <!-- Doppellogo groß (E47, E216): Schullogo unverändert links, feine Linie, L.E.O.-Wortmarke mit Unterzeile rechts -->
+    <div class="logo" role="img" aria-label="OSZ Wirtschaft und L.E.O. – Leistung, Entwicklung, Organisation">
+      <span class="schule"><img src="/osz.png" alt="" /></span>
+      <span class="trenner" aria-hidden="true"></span>
+      <img src="/wortmarke.svg" alt="" class="marke hell" />
+      <img src="/wortmarke-dunkel.svg" alt="" class="marke dunkel" />
+    </div>
     {#if abgemeldet && neu}<p class="klein abgemeldet">Abgemeldet. Auf diesem Rechner ist nichts mehr von L.E.O. gespeichert.</p>{/if}
     {#if neu && mitDatei}
       <h1>Mit Datei anfangen</h1>
@@ -152,7 +157,14 @@
 
 <style>
   .flaeche { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
-  .box { width: min(400px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 28px; }
+  .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 28px; }
+  /* Doppellogo: so groß, wie die Karte breit ist (PC/iPad ca. 500 px, Handy volle Breite) */
+  .logo { --h: clamp(80px, calc((100vw - 120px) / 3.4), 140px); display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 22px); padding: 4px 0 18px; margin-bottom: 4px; border-bottom: 1px solid var(--leo-linie-fein); }
+  .schule { display: block; flex: none; line-height: 0; }
+  .schule img { height: var(--h); width: auto; }
+  .trenner { flex: none; width: 2px; align-self: stretch; margin: 8% 0; background: var(--leo-linie); border-radius: 1px; }
+  /* Die Wortmarke hat im SVG Luft drumherum; so stehen Buchstaben und Schullogo optisch gleich hoch */
+  .marke { height: calc(var(--h) * 0.9); width: auto; margin-left: calc(var(--h) * -0.07); flex: none; }
   .box h1 { font-size: 20px; }
   .box p { margin: 0; line-height: 1.5; }
   .warn { color: var(--leo-warnung); }
@@ -163,6 +175,21 @@
   .dateiname { overflow-wrap: anywhere; }
   .oder { text-align: center; }
   .dunkel { display: none; }
+  /* Dunkel: Schullogo bleibt unverändert auf weißem Grund */
+  :global(:root[data-theme='dunkel']) .schule { background: #fff; border-radius: var(--leo-r-m); padding: 6px; }
+  /* Handy: Doppellogo hoch (E47), Schullogo oben, L.E.O. darunter, so groß wie die Breite erlaubt */
+  @media (max-width: 520px) {
+    .box { padding: 20px; }
+    .logo { --h: clamp(96px, 32vw, 132px); flex-direction: column; gap: 10px; padding: 4px 0 14px; }
+    .trenner { align-self: center; width: 60%; height: 2px; margin: 2px 0; }
+    .marke { height: calc(var(--h) * 0.95); margin-left: 0; }
+  }
   :global(:root[data-theme='dunkel']) .dunkel { display: block; }
   :global(:root[data-theme='dunkel']) .hell { display: none; }
+  /* Vor dem Entsperren gilt oft noch die Systemeinstellung */
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='hell'])) .schule { background: #fff; border-radius: var(--leo-r-m); padding: 6px; }
+    :global(:root:not([data-theme='hell'])) .dunkel { display: block; }
+    :global(:root:not([data-theme='hell'])) .hell { display: none; }
+  }
 </style>
