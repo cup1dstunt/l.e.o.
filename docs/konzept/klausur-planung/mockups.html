@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Klausur in der Planung – Konzeptbilder</title>
+<link rel="stylesheet" href="../../../design/tokens.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,var(--leo-schrift);color:var(--leo-tinte);background:#ccc;font-size:14px;font-feature-settings:'cv11'}
+.screen{background:var(--leo-papier);margin:0 0 40px;position:relative;overflow:hidden}
+.pc{width:1440px;display:flex;min-height:900px}
+.ipad{width:820px;display:flex;min-height:1180px}
+.handy{width:390px;min-height:844px}
+nav.side{width:94px;flex:none;background:var(--leo-karte);border-right:1px solid var(--leo-linie);padding:18px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+nav.side .logo{width:24px;height:24px;border:4px solid var(--leo-marke-rot);border-radius:50%;border-top-color:transparent;transform:rotate(30deg);margin-bottom:22px}
+nav.side a{font-size:13px;color:var(--leo-leise);text-align:center;display:block;padding:8px 4px;border-radius:12px;width:80px}
+nav.side a i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 6px}
+nav.side a.on{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+main{flex:1;min-width:0}
+header.kopf{background:var(--leo-karte);border-bottom:1px solid var(--leo-linie);padding:0 32px;height:74px;display:flex;align-items:center;gap:16px}
+header.kopf .zur{color:var(--leo-akzent);font-weight:600;font-size:15px}
+header.kopf h1{font-size:22px;font-weight:700}
+header.kopf small{font-size:15px;color:var(--leo-leise)}
+header.kopf .rechts{margin-left:auto;display:flex;gap:10px}
+.inhalt{padding:22px 28px;display:flex;flex-direction:column;gap:16px}
+.karte{background:var(--leo-karte);border:1px solid var(--leo-linie);border-radius:12px;padding:18px 22px}
+h2{font-size:16px;font-weight:650}
+.leise{color:var(--leo-leise)}.klein{font-size:12px}
+.knopf{min-height:40px;padding:0 16px;border-radius:10px;border:1.5px solid var(--leo-akzent);background:#fff;color:var(--leo-akzent);font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.knopf.haupt{background:var(--leo-akzent);color:#fff}
+.knopf.leise{border-color:var(--leo-linie);color:var(--leo-tinte);font-weight:500}
+.knopf.klein{min-height:32px;padding:0 12px;font-size:13px}
+.pille{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--leo-linie);background:#fff;color:var(--leo-leise);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.pille.an{border-color:var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.zeile{display:flex;align-items:center;gap:12px}
+.zahlen{display:flex;gap:44px;align-items:flex-end}
+.zahlen b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.zahlen span{font-size:13px;color:var(--leo-leise)}
+.ampel{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.ampel.gelb{background:var(--leo-stern-hell);color:var(--leo-stern-text)}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+/* Klausurkopf mit Reitern */
+.kkopf{display:flex;align-items:center;gap:14px;margin:-18px -22px 16px;padding:14px 22px;border-bottom:1px solid var(--leo-linie-fein)}
+.kkopf .ka{background:var(--leo-akzent);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;text-align:center;line-height:1.15}
+.kkopf .ka small{display:block;font-weight:500;font-size:12px;opacity:.9}
+.reiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px;margin-left:auto}
+.reiter span{padding:8px 16px;border-radius:8px;color:var(--leo-leise);font-weight:500}
+.reiter span.an{background:#fff;color:var(--leo-tinte);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fort{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--leo-leise)}
+.fort .bar{width:120px;height:8px;border-radius:4px;background:var(--leo-linie-fein);overflow:hidden}
+.fort .bar i{display:block;height:100%;background:var(--leo-akzent)}
+/* Zeitstrahl */
+.strahl{display:grid;gap:0;border:1px solid var(--leo-linie-fein);border-radius:10px;overflow:visible;position:relative}
+.sk{font-size:12px;color:var(--leo-leise);padding:8px 2px;text-align:center;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise);line-height:1.3}
+.sk b{display:block;color:var(--leo-tinte);font-size:14px}
+.sk.heute{background:var(--leo-auswahl)}
+.sk.ferien{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.sk.kl{background:var(--leo-akzent);color:#fff}.sk.kl b{color:#fff}
+.bz{padding:6px 3px;border-left:1px solid var(--leo-linie-fein)}
+.balken{height:30px;border-radius:7px;background:var(--leo-akzent);color:#fff;font-size:13px;display:flex;align-items:center;padding:0 10px;font-weight:500;white-space:nowrap;overflow:hidden}
+.balken.b2{background:#5d8a8e}.balken.b3{background:#aec4c6;color:var(--leo-tinte)}
+.balken.puffer{background:repeating-linear-gradient(135deg,var(--leo-stern-hell) 0 6px,#fff 6px 12px);color:var(--leo-stern-text);border:1px dashed #d9b85a}
+.spurtitel{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--leo-leise);padding:10px 10px 4px;border-top:1px solid var(--leo-linie);text-transform:none}
+.zelle{min-height:118px;border-left:1px solid var(--leo-linie-fein);padding:6px 5px;display:flex;flex-direction:column;gap:5px}
+.zelle.ziel{background:var(--leo-akzent-hell);outline:2px dashed var(--leo-akzent);outline-offset:-4px;border-radius:8px}
+.zelle.gesperrt{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.st{font-size:12px;line-height:1.25;border-radius:7px;padding:5px 7px;background:#fff;border:1px solid var(--leo-linie);border-left:4px solid var(--leo-akzent)}
+.st .lv{font-weight:700;font-size:11px;color:var(--leo-akzent);margin-right:3px}
+.st.ueber{border-left-color:#8fb0b2}
+.st.ok{background:var(--leo-flaeche-leise);color:var(--leo-leise)}
+.st.zieht{box-shadow:var(--leo-schatten-pop);transform:rotate(-2deg);background:#fff;position:absolute;width:150px;z-index:5;border:1.5px solid var(--leo-akzent);border-left:4px solid var(--leo-akzent)}
+.vorrat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px dashed var(--leo-linie);border-radius:10px;background:var(--leo-flaeche-leise)}
+.vorrat .st{width:auto}
+.lv-tasten{display:inline-flex;border:1px solid var(--leo-linie);border-radius:999px;overflow:hidden;flex:none}
+.lv-tasten span{width:30px;height:30px;display:grid;place-items:center;font-size:12px;color:var(--leo-leise);font-weight:600}
+.lv-tasten span.an{background:var(--leo-akzent);color:#fff}
+/* Stoffliste */
+.stoff{display:grid;grid-template-columns:110px 1fr 170px 190px 40px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.stoff .text{border:1px solid var(--leo-linie);border-radius:10px;padding:9px 12px;min-height:42px}
+.her{font-size:12px;color:var(--leo-leise)}
+.stand{font-size:13px;display:flex;align-items:center;gap:6px}
+.stand.ok{color:var(--leo-akzent);font-weight:600}
+.stand.offen{color:var(--leo-stern-text);font-weight:600}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--leo-linie);display:grid;place-items:center;color:var(--leo-leise)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.kann li{list-style:none;padding:8px 0;border-top:1px solid var(--leo-linie-fein);display:flex;gap:10px;font-size:14px}
+.kann li .lv{font-weight:700;color:var(--leo-akzent);width:28px;flex:none}
+/* Checkliste */
+.gruppe{margin-top:6px}
+.gruppe h3{font-size:13px;font-weight:650;color:var(--leo-leise);margin:14px 0 4px;display:flex;gap:10px;align-items:baseline}
+.cl{display:grid;grid-template-columns:34px 1fr auto auto;gap:14px;align-items:center;padding:11px 4px;border-top:1px solid var(--leo-linie-fein)}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--leo-linie);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.box.an{background:var(--leo-akzent);border-color:var(--leo-akzent)}
+.box.halb{border-color:var(--leo-akzent);background:linear-gradient(90deg,var(--leo-akzent-hell) 60%,#fff 60%)}
+.cl .t{font-weight:600}
+.cl .t small{display:block;font-weight:400;color:var(--leo-leise);font-size:13px;margin-top:2px}
+.cl.erledigt .t{color:var(--leo-leise)}
+.auto{font-size:11px;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px;font-weight:600}
+.faellig{font-size:12px;color:var(--leo-leise);white-space:nowrap}
+.faellig.bald{color:var(--leo-stern-text);font-weight:650;background:var(--leo-stern-hell);padding:3px 9px;border-radius:999px}
+.pop{position:absolute;background:#fff;border:1px solid var(--leo-linie);border-radius:14px;box-shadow:var(--leo-schatten-dialog);padding:18px 20px;z-index:9}
+.feld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--leo-leise)}
+.feld div{border:1px solid var(--leo-linie);border-radius:10px;padding:10px 12px;color:var(--leo-tinte);font-size:14px;min-height:42px}
+.notiz{background:var(--leo-stern-hell);border:1px solid #ecd9a0;color:var(--leo-stern-text);border-radius:10px;padding:10px 14px;font-size:13px}
+/* Blockliste */
+.blk{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.blk .d{font-weight:650}.blk .d small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+/* Handy */
+.hkopf{background:#fff;border-bottom:1px solid var(--leo-linie);padding:14px 16px 12px}
+.hkopf .zur{color:var(--leo-akzent);font-weight:600;font-size:14px}
+.hkopf h1{font-size:20px;font-weight:700;margin-top:4px}
+.hinhalt{padding:14px 12px 90px;display:flex;flex-direction:column;gap:12px}
+.handy .karte{padding:14px 14px}
+.handy .reiter span{padding:7px 10px;font-size:13px}
+.handy .cl{grid-template-columns:30px 1fr auto;gap:10px;padding:10px 0}
+.handy .cl .t{font-size:14px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:68px;background:#fff;border-top:1px solid var(--leo-linie);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--leo-leise)}
+.tabbar span{text-align:center}.tabbar i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 4px}
+.tabbar .an{color:var(--leo-akzent);font-weight:650}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:10px 16px 24px;z-index:9}
+.sheet .griff{width:40px;height:5px;border-radius:3px;background:var(--leo-linie);margin:0 auto 12px}
+.dimm{position:absolute;inset:0;background:rgba(29,33,37,.35);z-index:8}
+</style>
+</head>
+<body>
+
+<!-- ============ 1 PC: Weg zur Klausur mit Stoff-Spur, Drag & Drop ============ -->
+<section class="screen pc" id="pc-1-verteilen" style="min-height:640px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a><i></i>Kalender</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Notenbuch</span><h1>Planung</h1><small>2FOS 25-1 · Englisch</small><div class="rechts"><span class="pille">1. Halbjahr</span></div></header>
+<div class="inhalt">
+ <div class="karte">
+  <div class="kkopf">
+   <div class="ka">KA 2<small>Do 21.01.</small></div>
+   <div><h2>Klausur 2 · Global challenges</h2><div class="leise klein">90 Minuten · steht im Notenbuch · in WebUntis gefunden</div></div>
+   <div class="reiter"><span class="an">Weg</span><span>Stoff 6</span><span>Checkliste 4/14</span></div>
+   <span class="pille">Klausur 3 · 11.03.</span>
+  </div>
+  <div class="zeile" style="justify-content:space-between;margin-bottom:16px">
+   <div class="zahlen"><div><b>8</b><span>Blöcke bis dahin</span></div><div><b>6</b><span>verplant</span></div><div><b>1</b><span>Puffer</span></div><div><b>5 von 6</b><span>Inhalte verteilt</span></div></div>
+   <div class="zeile"><span class="ampel gelb"><span class="dot"></span>1 Inhalt noch ohne Stunde</span><span class="knopf">Auf die Klausur hin planen</span></div>
+  </div>
+  <div class="strahl" style="grid-template-columns:repeat(4,1fr) 0.9fr repeat(5,1fr)">
+   <div class="sk heute"><b>1</b>Do 10.12.</div><div class="sk"><b>2</b>Mo 14.12.</div><div class="sk"><b>3</b>Do 17.12.</div><div class="sk"><b>4</b>Mo 04.01.</div>
+   <div class="sk ferien" style="grid-column:5;grid-row:1"><b>&nbsp;</b>Ferien</div>
+   <div class="sk"><b>5</b>Do 07.01.</div><div class="sk"><b>6</b>Mo 11.01.</div><div class="sk"><b>7</b>Do 14.01.</div><div class="sk"><b>8</b>Mo 18.01.</div><div class="sk kl"><b>KA</b>Do 21.01.</div>
+   <!-- Reihen -->
+   <div class="bz" style="grid-column:1/3"><div class="balken">Unit 7 · Global challenges</div></div>
+   <div class="bz" style="grid-column:3/6"><div class="balken b2">Mediation</div></div>
+   <div class="bz" style="grid-column:6/8"><div class="balken b2">Comment</div></div>
+   <div class="bz" style="grid-column:8/9"><div class="balken puffer">Puffer</div></div>
+   <div class="bz" style="grid-column:9/10"><div class="balken b3">Wiederholung</div></div>
+   <div class="bz" style="grid-column:10/11"></div>
+   <div class="spurtitel">Klausurstoff in den Stunden · ziehen zum Verteilen, Klick auf eine Stunde öffnet sie</div>
+   <div class="zelle"><div class="st ok"><span class="lv">I</span>Wortschatz Umwelt und Klima</div><div class="st"><span class="lv">II</span>Grafik beschreiben</div></div>
+   <div class="zelle"><div class="st"><span class="lv">II</span>Grafik beschreiben</div></div>
+   <div class="zelle"><div class="st"><span class="lv">II</span>Text sinngemäß mitteln</div></div>
+   <div class="zelle"><div class="st"><span class="lv">II</span>Text sinngemäß mitteln</div></div>
+   <div class="zelle gesperrt"></div>
+   <div class="zelle"><div class="st"><span class="lv">III</span>Begründet Stellung nehmen</div></div>
+   <div class="zelle ziel"><div class="st"><span class="lv">III</span>Begründet Stellung nehmen</div></div>
+   <div class="zelle"><span class="leise klein" style="padding:4px">Puffer, bleibt frei</span></div>
+   <div class="zelle"><div class="st">alles wiederholen</div><div class="st ueber"><span class="lv">Ü</span>Zeit in der Klausur einteilen</div></div>
+   <div class="zelle" style="background:var(--leo-flaeche-leise)"></div>
+  </div>
+  <div class="st zieht" style="left:905px;top:455px"><span class="lv">I</span>Linking words beim Argumentieren</div>
+  <div style="margin-top:14px" class="zeile"><span class="klein leise" style="width:130px">Noch ohne Stunde</span>
+   <div class="vorrat" style="flex:1"><span class="st" style="opacity:.35;border-style:dashed"><span class="lv">I</span>Linking words beim Argumentieren</span><span class="leise klein">Hierher ziehen, um einen Inhalt wieder von der Stunde zu nehmen.</span></div>
+  </div>
+  <p class="klein leise" style="margin-top:12px">Ein Inhalt kann auf mehreren Stunden liegen (einführen, üben). Liegt er auf einer leeren Stunde, wird er ihr Thema. Grau = Stunde vorbei, als behandelt gezählt.</p>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 2 PC: Klausurstoff festlegen und ausgeben ============ -->
+<section class="screen pc" id="pc-2-stoff" style="min-height:780px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a><i></i>Kalender</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Notenbuch</span><h1>Planung</h1><small>2FOS 25-1 · Englisch</small></header>
+<div class="inhalt">
+ <div class="karte">
+  <div class="kkopf">
+   <div class="ka">KA 2<small>Do 21.01.</small></div>
+   <div><h2>Klausur 2 · Global challenges</h2><div class="leise klein">90 Minuten · steht im Notenbuch · in WebUntis gefunden</div></div>
+   <div class="reiter"><span>Weg</span><span class="an">Stoff 6</span><span>Checkliste 4/14</span></div>
+  </div>
+  <div class="grid2">
+   <div>
+    <div class="zeile" style="justify-content:space-between"><h2>Was kommt in der Klausur dran?</h2><span class="klein leise">Level I Grundlagen · II Anwenden · III Weiterdenken</span></div>
+    <div class="zeile" style="margin:12px 0 6px;flex-wrap:wrap;gap:8px"><span class="klein leise">Übernehmen aus</span><span class="pille an">Reihe Unit 7 · 4 Themen</span><span class="pille">Curriculum: Kompetenzen</span><span class="pille">Formate: Mediation, Comment, Chart</span><span class="pille">Klausur 1</span></div>
+    <div class="stoff" style="border:none;font-size:12px;color:var(--leo-leise);padding-bottom:0"><span>Level</span><span>Inhalt</span><span>Herkunft</span><span>Stand</span><span></span></div>
+    <div class="stoff"><span class="lv-tasten"><span class="an">I</span><span>II</span><span>III</span></span><div class="text">Wortschatz zu Umwelt und Klima richtig verwenden</div><span class="her">Reihe Unit 7</span><span class="stand ok">✓ behandelt 01.12.–10.12.</span><span class="x">×</span></div>
+    <div class="stoff"><span class="lv-tasten"><span>I</span><span class="an">II</span><span>III</span></span><div class="text">Eine Grafik beschreiben und auswerten</div><span class="her">Format Describing a chart</span><span class="stand">geplant Do 10.12., Mo 14.12.</span><span class="x">×</span></div>
+    <div class="stoff"><span class="lv-tasten"><span>I</span><span class="an">II</span><span>III</span></span><div class="text">Einen englischen Text sinngemäß ins Deutsche mitteln</div><span class="her">Format Mediation</span><span class="stand">geplant Do 17.12., Mo 04.01.</span><span class="x">×</span></div>
+    <div class="stoff"><span class="lv-tasten"><span>I</span><span>II</span><span class="an">III</span></span><div class="text">Zu einer Klimamaßnahme begründet Stellung nehmen</div><span class="her">Format Comment</span><span class="stand">geplant Do 07.01., Mo 11.01.</span><span class="x">×</span></div>
+    <div class="stoff"><span class="lv-tasten"><span class="an">I</span><span>II</span><span>III</span></span><div class="text">Linking words beim Argumentieren nutzen</div><span class="her">eigener</span><span class="stand offen">● noch ohne Stunde</span><span class="x">×</span></div>
+    <div class="stoff"><span class="lv-tasten"><span>I</span><span class="an">II</span><span>III</span></span><div class="text">Meine Zeit in der Klausur einteilen <span class="leise klein">· überfachlich</span></div><span class="her">eigener</span><span class="stand">geplant Mo 18.01.</span><span class="x">×</span></div>
+    <div class="zeile" style="margin-top:12px"><span class="knopf leise">+ Inhalt</span><span class="knopf leise">+ überfachlich</span><span class="klein leise" style="margin-left:auto">Reihenfolge per Ziehen. Höchstens 30 wie die Kann-Liste.</span></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="karte" style="background:var(--leo-flaeche-leise)">
+     <div class="zeile" style="justify-content:space-between"><h2>Als Kann-Liste</h2><span class="auto">verknüpft</span></div>
+     <p class="klein leise" style="margin:6px 0 4px">Gleiche Punkte, als „Ich kann …“ formuliert. Änderst du hier den Stoff, fragt L.E.O. in der Kann-Liste, ob sie nachziehen soll.</p>
+     <ul class="kann"><li><span class="lv">I</span>Ich kann Wörter zu Umwelt und Klima richtig verwenden.</li><li><span class="lv">II</span>Ich kann eine Grafik beschreiben und auswerten.</li><li><span class="lv">II</span>Ich kann einen englischen Text sinngemäß ins Deutsche mitteln.</li><li><span class="lv">III</span>Ich kann zu einer Maßnahme begründet Stellung nehmen.</li><li class="leise"><span class="lv">…</span>2 weitere</li></ul>
+     <div class="zeile" style="margin-top:12px;flex-wrap:wrap"><span class="knopf haupt">Kann-Liste öffnen</span><span class="knopf leise">Drucken</span><span class="knopf leise">Per Link</span></div>
+    </div>
+    <div class="karte">
+     <div class="zeile" style="justify-content:space-between"><h2>Auf Stunden verteilen</h2><span class="klein leise">5 von 6</span></div>
+     <p class="klein leise" style="margin:6px 0 12px">Im Reiter Weg ziehen oder hier mit einem Klick: L.E.O. legt jeden Inhalt auf die Stunden seiner Reihe.</p>
+     <span class="knopf">Vorschlag verteilen</span>
+    </div>
+    <div class="karte">
+     <h2>Für die Vordrucke</h2>
+     <p class="klein leise" style="margin:6px 0 10px">Geht in Einreichen und Genehmigung der Klausurauswertung, änderbar.</p>
+     <div class="feld" style="margin-bottom:8px">Thema<div>Global challenges: Mediation, Chart, Comment</div></div>
+     <div class="feld">Stoff behandelt in<div>14 Unterrichtsstunden (01.12.–18.01.)</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 3 PC: Checkliste ============ -->
+<section class="screen pc" id="pc-3-checkliste">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a><i></i>Kalender</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Notenbuch</span><h1>Planung</h1><small>2FOS 25-1 · Englisch</small></header>
+<div class="inhalt">
+ <div class="karte" style="max-width:1080px">
+  <div class="kkopf">
+   <div class="ka">KA 2<small>Do 21.01.</small></div>
+   <div><h2>Klausur 2 · Global challenges</h2><div class="leise klein">noch 6 Unterrichtsblöcke · 43 Tage</div></div>
+   <div class="reiter"><span>Weg</span><span>Stoff 6</span><span class="an">Checkliste 4/14</span></div>
+  </div>
+  <div class="zeile" style="justify-content:space-between">
+   <div class="fort"><div class="bar" style="width:260px"><i style="width:29%"></i></div>4 von 14 erledigt</div>
+   <span class="klein leise"><span class="auto">auto</span> hakt L.E.O. selbst ab, sobald es passiert ist. Den Rest hakst du ab.</span>
+  </div>
+  <div class="gruppe"><h3>Vorbereiten</h3>
+   <div class="cl erledigt"><span class="box an">✓</span><div class="t">Termin steht<small>Do 21.01., 90 Minuten · Spalte „Klausur 2“ im Notenbuch · auch in WebUntis</small></div><span class="auto">auto</span><span class="faellig">erledigt 02.12.</span></div>
+   <div class="cl erledigt"><span class="box an">✓</span><div class="t">Klausurstoff festgelegt<small>6 Inhalte, Level I bis III</small></div><span class="auto">auto</span><span class="faellig">erledigt 03.12.</span></div>
+   <div class="cl erledigt"><span class="box an">✓</span><div class="t">Zeit reicht bis zur Klausur<small>8 Blöcke, 6 verplant, 1 Puffer · Auf die Klausur hin planen</small></div><span class="auto">auto</span><span class="faellig">Ampel gelb</span></div>
+   <div class="cl"><span class="box halb"></span><div class="t">Stoff auf Stunden verteilt<small>5 von 6 · „Linking words“ hat noch keine Stunde</small></div><span class="auto">auto</span><span class="knopf klein">Verteilen</span></div>
+   <div class="cl erledigt"><span class="box an">✓</span><div class="t">Wiederholung vor der Klausur geplant<small>Mo 18.01. · Reihe „Wiederholung“</small></div><span class="auto">auto</span><span class="faellig">erledigt 03.12.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Kann-Liste an die Klasse<small>Papier drucken oder Links verschicken · Vorschlag: zwei Wochen vorher</small></div><span class="auto">auto</span><span class="faellig bald">bis Mo 04.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Stand der Kann-Liste ansehen<small>„lohnt sich zu üben“ in die Wiederholung übernehmen</small></div><span class="auto">auto</span><span class="faellig">bis Mo 11.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Klausur und Erwartungshorizont fertig</div><span></span><span class="faellig">bis Do 14.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Nachteilsausgleich bedacht<small>2 Schüler mit Zeitverlängerung 25 % · Raum und Aufsicht klären</small></div><span></span><span class="faellig">bis Do 14.01.</span></div>
+  </div>
+  <div class="gruppe"><h3>Am Klausurtag</h3>
+   <div class="cl"><span class="box"></span><div class="t">Klausur-Uhr an die Tafel<small>90 Minuten, Verlängerung für 2 Schüler eingetragen</small></div><span class="auto">auto</span><span class="knopf klein">Öffnen</span></div>
+  </div>
+  <div class="gruppe"><h3>Danach</h3>
+   <div class="cl"><span class="box"></span><div class="t">Noten eingetragen<small>Fehlende stehen im Notenbuch als offen, E oder UE</small></div><span class="auto">auto</span><span class="faellig">Korrektur-Uhr</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Nachschreibetermin festgelegt<small>erst danach geht die Mail an die Schüler</small></div><span class="auto">auto</span><span class="faellig">wenn jemand fehlt</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Einreichen oder Genehmigung<small>mehr als ein Drittel nicht bestanden → Genehmigung</small></div><span class="auto">auto</span><span class="faellig">Klausurauswertung</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Zurückgegeben und besprochen</div><span class="auto">auto</span><span class="faellig"></span></div>
+  </div>
+  <div class="zeile" style="margin-top:14px"><span class="knopf leise">+ eigener Punkt</span><span class="knopf leise">Als meine Vorlage für alle Klausuren</span><span class="klein leise" style="margin-left:auto">Punkte, die du nicht brauchst, blendest du in der Vorlage aus.</span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 4 PC: Termin in der Planung festlegen ============ -->
+<section class="screen pc" id="pc-4-termin" style="min-height:760px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Stundenplan</a><a><i></i>Kalender</a><a class="on"><i></i>Klassen</a><a><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Notenbuch</span><h1>Planung</h1><small>2FOS 25-1 · Englisch</small></header>
+<div class="inhalt">
+ <div class="karte" style="max-width:820px">
+  <div class="zeile" style="justify-content:space-between;margin-bottom:6px"><h2>Kommende Stunden</h2><span class="knopf leise klein">+ Klausur</span></div>
+  <div class="blk"><span class="d">Mo 11.01.<small>Block 6</small></span><span>Comment · Stellung nehmen üben</span><span class="leise klein">Wie?</span></div>
+  <div class="blk"><span class="d">Do 14.01.<small>Block 7</small></span><span class="leise">Puffer</span><span class="leise klein">Wie?</span></div>
+  <div class="blk"><span class="d">Mo 18.01.<small>Block 8</small></span><span>Wiederholung</span><span class="leise klein">Wie?</span></div>
+  <div class="blk" style="background:var(--leo-auswahl);margin:0 -22px;padding:10px 22px"><span class="d">Do 21.01.<small>Block 9</small></span><span>Global challenges · Comment</span><span class="knopf klein">⋯</span></div>
+  <div class="blk"><span class="d">Mo 25.01.<small>Block 10</small></span><span class="leise">noch nichts geplant</span><span class="leise klein">Wie?</span></div>
+ </div>
+ <div class="pop" style="left:560px;top:330px;width:460px">
+  <h2 style="margin-bottom:4px">Klausur am Do 21.01.</h2>
+  <p class="klein leise" style="margin-bottom:14px">Legt die Spalte im Notenbuch an. Die Stunde zählt dann nicht mehr als Unterrichtsblock.</p>
+  <div class="zeile" style="gap:10px;margin-bottom:12px"><span class="pille an">Klausur</span><span class="pille">Test</span><span class="pille">Präsentation</span></div>
+  <div class="zeile" style="gap:10px;align-items:stretch">
+   <div class="feld" style="flex:1">Name<div>Klausur 2</div></div>
+   <div class="feld" style="width:110px">Minuten<div>90</div></div>
+  </div>
+  <div class="feld" style="margin-top:10px">Thema (für Vordrucke)<div>Global challenges</div></div>
+  <div class="notiz" style="margin-top:12px">WebUntis meldet hier schon eine Prüfung „EN KA“. L.E.O. verbindet beide.</div>
+  <div class="zeile" style="justify-content:flex-end;margin-top:14px"><span class="knopf leise">Abbrechen</span><span class="knopf haupt">Klausur festlegen</span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 5 iPad: Verteilen durch Antippen ============ -->
+<section class="screen ipad" id="ipad-verteilen">
+<nav class="side" style="width:80px"><div class="logo"></div><a style="width:70px"><i></i>Heute</a><a style="width:70px"><i></i>Plan</a><a class="on" style="width:70px"><i></i>Klassen</a><a style="width:70px"><i></i>Schüler</a><a style="width:70px"><i></i>Mehr</a></nav>
+<main>
+<header class="kopf" style="padding:0 20px"><span class="zur">‹ Notenbuch</span><h1>Planung</h1><small>2FOS 25-1</small></header>
+<div class="inhalt" style="padding:16px">
+ <div class="karte">
+  <div class="kkopf" style="flex-wrap:wrap">
+   <div class="ka">KA 2<small>Do 21.01.</small></div>
+   <div><h2>Klausur 2</h2><div class="leise klein">Global challenges</div></div>
+   <div class="reiter"><span class="an">Weg</span><span>Stoff</span><span>Checkliste</span></div>
+  </div>
+  <div class="notiz" style="margin-bottom:12px;background:var(--leo-akzent-hell);border-color:transparent;color:var(--leo-akzent)"><b>„Linking words“ gewählt.</b> Tippe auf eine Stunde, um den Inhalt dort abzulegen. Noch einmal auf den Inhalt tippen hebt die Wahl auf.</div>
+  <div class="zeile" style="flex-wrap:wrap;gap:8px;margin-bottom:14px"><span class="klein leise">Noch ohne Stunde</span><div class="st" style="border:2px solid var(--leo-akzent);border-left:5px solid var(--leo-akzent);font-size:14px;padding:8px 12px"><span class="lv">I</span>Linking words beim Argumentieren</div></div>
+  <div class="blk"><span class="d">Do 10.12.<small>heute · Unit 7</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="st ok"><span class="lv">I</span>Wortschatz</span><span class="st"><span class="lv">II</span>Grafik beschreiben</span></span><span></span></div>
+  <div class="blk"><span class="d">Mo 14.12.<small>Unit 7</small></span><span style="display:flex;gap:6px"><span class="st"><span class="lv">II</span>Grafik beschreiben</span></span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk"><span class="d">Do 17.12.<small>Mediation</small></span><span style="display:flex;gap:6px"><span class="st"><span class="lv">II</span>Text mitteln</span></span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk" style="color:var(--leo-leise)"><span class="d" style="color:var(--leo-leise)">21.12.–02.01.<small>Ferien</small></span><span></span><span></span></div>
+  <div class="blk"><span class="d">Mo 04.01.<small>Mediation</small></span><span style="display:flex;gap:6px"><span class="st"><span class="lv">II</span>Text mitteln</span></span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk"><span class="d">Do 07.01.<small>Comment</small></span><span style="display:flex;gap:6px"><span class="st"><span class="lv">III</span>Stellung nehmen</span></span><span class="knopf haupt klein">Hier ablegen</span></div>
+  <div class="blk"><span class="d">Mo 11.01.<small>Comment</small></span><span style="display:flex;gap:6px"><span class="st"><span class="lv">III</span>Stellung nehmen</span></span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk"><span class="d">Do 14.01.<small>Puffer</small></span><span class="leise klein">bleibt frei</span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk"><span class="d">Mo 18.01.<small>Wiederholung</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="st">alles wiederholen</span><span class="st ueber"><span class="lv">Ü</span>Zeit einteilen</span></span><span class="knopf klein">Hier ablegen</span></div>
+  <div class="blk" style="background:var(--leo-akzent);color:#fff;margin:0 -22px -18px;padding:12px 22px;border-radius:0 0 12px 12px"><span class="d" style="color:#fff">Do 21.01.<small style="color:#fff;opacity:.85">Klausur 2</small></span><span>90 Minuten</span><span></span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 6 Handy: Checkliste ============ -->
+<section class="screen handy" id="handy-checkliste">
+ <div class="hkopf"><span class="zur">‹ Planung 2FOS 25-1</span><h1>Klausur 2 · Do 21.01.</h1></div>
+ <div class="hinhalt">
+  <div class="reiter" style="margin:0"><span>Weg</span><span>Stoff 6</span><span class="an">Checkliste 4/14</span></div>
+  <div class="fort"><div class="bar" style="width:200px"><i style="width:29%"></i></div>4 von 14</div>
+  <div class="karte">
+   <h3 class="klein leise" style="font-weight:650;margin-bottom:4px">Als Nächstes</h3>
+   <div class="cl" style="border:none"><span class="box halb"></span><div class="t">Stoff auf Stunden verteilt<small>5 von 6 · Linking words fehlt</small></div><span class="knopf klein">Verteilen</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Kann-Liste an die Klasse<small>Drucken oder per Link</small></div><span class="faellig bald">bis 04.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Stand der Kann-Liste ansehen</div><span class="faellig">bis 11.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Klausur und Erwartungshorizont</div><span class="faellig">bis 14.01.</span></div>
+   <div class="cl"><span class="box"></span><div class="t">Nachteilsausgleich bedacht<small>2 Schüler, +25 %</small></div><span class="faellig">bis 14.01.</span></div>
+  </div>
+  <div class="karte"><div class="zeile" style="justify-content:space-between"><span class="t" style="font-weight:600">Erledigt</span><span class="leise">5 ›</span></div></div>
+  <div class="karte"><div class="zeile" style="justify-content:space-between"><span class="t" style="font-weight:600">Am Klausurtag und danach</span><span class="leise">5 ›</span></div></div>
+ </div>
+ <div class="tabbar"><span><i></i>Heute</span><span><i></i>Plan</span><span class="an"><i></i>Klassen</span><span><i></i>Schüler</span><span><i></i>Mehr</span></div>
+</section>
+
+<!-- ============ 7 Handy: Stoff einer Stunde zuordnen ============ -->
+<section class="screen handy" id="handy-stoff">
+ <div class="hkopf"><span class="zur">‹ Planung 2FOS 25-1</span><h1>Klausur 2 · Do 21.01.</h1></div>
+ <div class="hinhalt">
+  <div class="reiter" style="margin:0"><span>Weg</span><span class="an">Stoff 6</span><span>Checkliste</span></div>
+  <div class="karte" style="display:flex;flex-direction:column;gap:2px">
+   <div class="cl" style="border:none"><span class="lv-tasten" style="transform:scale(.8);transform-origin:left"><span class="an">I</span></span><div class="t">Wortschatz Umwelt und Klima<small>✓ behandelt</small></div><span class="leise">›</span></div>
+   <div class="cl"><span class="lv-tasten" style="transform:scale(.8);transform-origin:left"><span class="an">II</span></span><div class="t">Grafik beschreiben<small>10.12., 14.12.</small></div><span class="leise">›</span></div>
+   <div class="cl"><span class="lv-tasten" style="transform:scale(.8);transform-origin:left"><span class="an">II</span></span><div class="t">Text sinngemäß mitteln<small>17.12., 04.01.</small></div><span class="leise">›</span></div>
+   <div class="cl"><span class="lv-tasten" style="transform:scale(.8);transform-origin:left"><span class="an">III</span></span><div class="t">Begründet Stellung nehmen<small>07.01., 11.01.</small></div><span class="leise">›</span></div>
+   <div class="cl"><span class="lv-tasten" style="transform:scale(.8);transform-origin:left"><span class="an">I</span></span><div class="t">Linking words<small style="color:var(--leo-stern-text);font-weight:600">● noch ohne Stunde</small></div><span class="leise">›</span></div>
+  </div>
+ </div>
+ <div class="dimm"></div>
+ <div class="sheet">
+  <div class="griff"></div>
+  <h2>Linking words · auf welche Stunde?</h2>
+  <p class="klein leise" style="margin:4px 0 8px">Mehrere möglich. Leere Stunde: wird ihr Thema.</p>
+  <div class="cl" style="border:none"><span class="box"></span><div class="t">Do 07.01.<small>Comment</small></div><span></span></div>
+  <div class="cl"><span class="box an">✓</span><div class="t">Mo 11.01.<small>Comment</small></div><span></span></div>
+  <div class="cl"><span class="box"></span><div class="t">Do 14.01.<small>Puffer</small></div><span></span></div>
+  <div class="cl"><span class="box"></span><div class="t">Mo 18.01.<small>Wiederholung</small></div><span></span></div>
+  <div class="zeile" style="margin-top:10px"><span class="knopf haupt" style="flex:1;justify-content:center">Fertig</span></div>
+ </div>
+</section>
+
+</body></html>
