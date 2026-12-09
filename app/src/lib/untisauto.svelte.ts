@@ -9,6 +9,25 @@ import { leitungOpt } from './klassenleitung';
 import { faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
+const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E212)
+
+/** Schule, Benutzer und Art der Anmeldung. Mit Verschlüsselung aus den Zugangsdaten des Kontos (kommen so auf jedes
+ *  angemeldete Gerät), sonst aus diesem Browser. Ältere Geräte haben es nur im Browser: dann einmal ins Konto übernehmen. */
+export function untisZugangLesen(): Partial<Zugang> {
+  let lokal: Partial<Zugang> = {};
+  try { lokal = JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { /* privat */ }
+  const d = app.d;
+  if (!app.verschluesselt || !d) return lokal;
+  const z = d.zugaenge?.find((x) => x.id === ZUGANG);
+  if (z) { try { return JSON.parse(z.wert); } catch { return {}; } }
+  if (lokal.schule && lokal.benutzer) geheimSetzen(ZUGANG, JSON.stringify({ schule: lokal.schule, benutzer: lokal.benutzer, art: lokal.art })).catch(() => {});
+  return lokal;
+}
+export function untisZugangMerken(z: Pick<Zugang, 'schule' | 'benutzer' | 'art'>) {
+  const text = JSON.stringify({ schule: z.schule, benutzer: z.benutzer, art: z.art });
+  try { localStorage.setItem(MERK, text); } catch { /* egal */ }
+  if (app.verschluesselt) geheimSetzen(ZUGANG, text).catch(() => {});
+}
 const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
 
 interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number }
@@ -60,15 +79,12 @@ export async function untisErneut() {
   await untisAutoVersuchen(true);
 }
 
-function gemerkt(): Partial<Zugang> {
-  try { return JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { return {}; }
-}
 
 export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
   const d = app.d;
   if (!d) return;
   if (untisAuto.schluesselHier === undefined) await untisSchluesselPruefen();
-  const z = gemerkt();
+  const z = untisZugangLesen();
   if (!z.schule || !z.benutzer) return;
   const lage = {
     an: erzwingen || d.einstellungen.untisAuto !== false,
@@ -117,7 +133,7 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
 export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void = () => {}) {
   const d = app.d;
   if (!d) throw new Error('Nicht entsperrt.');
-  try { localStorage.setItem(MERK, JSON.stringify({ schule: z.schule, benutzer: z.benutzer, art: z.art })); } catch { /* egal */ }
+  untisZugangMerken(z);
   await geheimSetzen('untis', merken ? z.geheim : null);
   untisAuto.schluesselHier = merken;
   schritt('Anmeldung');

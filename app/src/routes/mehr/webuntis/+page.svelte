@@ -9,16 +9,15 @@
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
   import { app, zeige, speichern, geheimHolen, geheimSetzen, leerStarten, abgleich as abgleichStatus } from '$lib/speicher.svelte';
-  import { MERK, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
+  import { untisZugangLesen, untisZugangMerken, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
   import { ABSTAND_MIN } from '$lib/untisauto';
   import { BEISPIEL_KURSE } from '$lib/beispiel';
 
   const d = app.d!;
 
-  // Schule und Benutzer merkt sich das Gerät immer, Schlüssel bzw. Passwort nur auf Wunsch,
-  // über HTTPS verschlüsselt mit dem L.E.O.-Passwort (F3), sonst unverschlüsselt im Browser.
-  let gemerkt: Partial<Zugang> = {};
-  try { gemerkt = JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { /* privat */ }
+  // Schule und Benutzer merkt sich L.E.O. immer, Schlüssel bzw. Passwort nur auf Wunsch, über HTTPS verschlüsselt
+  // in den Daten (wandern mit dem Konto auf jedes Gerät, E212), sonst unverschlüsselt nur in diesem Browser.
+  const gemerkt: Partial<Zugang> = untisZugangLesen();
 
   let schule = $state(gemerkt.schule ?? 'osz-lus');
   let benutzer = $state(gemerkt.benutzer ?? '');
@@ -65,9 +64,7 @@
 
   function pruefen() {
     if (!schule.trim() || !benutzer.trim() || !geheim) { zeige('Schule, Benutzer und Schlüssel bzw. Passwort ausfüllen'); return false; }
-    try {
-      localStorage.setItem(MERK, JSON.stringify({ schule, benutzer, art }));
-    } catch { /* egal */ }
+    untisZugangMerken({ schule, benutzer, art });
     geheimSetzen('untis', merken ? geheim : null).then(() => { schluesselGemerkt = merken; untisAuto.schluesselHier = merken; }).catch(() => {});
     return true;
   }
@@ -224,7 +221,7 @@
       <label class="feld"><span>{art === 'schluessel' ? 'Schlüssel (WebUntis › Profil › Freigaben › Zugriff über Untis Mobile › Anzeigen)' : 'WebUntis-Passwort (nicht das IServ-Passwort)'}</span>
         <input type="password" bind:value={geheim} autocomplete={art === 'passwort' ? 'current-password' : 'off'} spellcheck="false" />
       </label>
-      <label class="zeile schalter"><input type="checkbox" bind:checked={merken} /> Schlüssel bzw. Passwort auf diesem Gerät merken</label>
+      <label class="zeile schalter"><input type="checkbox" bind:checked={merken} /> {app.verschluesselt ? 'Schlüssel bzw. Passwort merken (verschlüsselt, mit Abgleich auf allen deinen Geräten)' : 'Schlüssel bzw. Passwort auf diesem Gerät merken'}</label>
       {/if}
       {#if beispielDa}
         <label class="zeile schalter"><input type="checkbox" bind:checked={beispielEntfernen} /> Beispielklassen und Beispielschüler beim Abgleich entfernen (eigene und importierte Klassen bleiben)</label>
@@ -252,7 +249,7 @@
         </div>
       {/if}
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.untisAuto !== false} onchange={autoUmschalten} disabled={!schluesselGemerkt} /> Automatisch abgleichen: beim Entsperren und alle {ABSTAND_MIN} Minuten, solange L.E.O. offen ist</label>
-      <p class="klein leise">{#if !schluesselGemerkt}Dafür muss der Schlüssel bzw. das Passwort auf diesem Gerät gemerkt sein.{:else if d.einstellungen.untisAuto === false}Aus. Abgeglichen wird nur mit „Jetzt abgleichen“.{:else if untisAuto.laeuft}Gleicht gerade ab …{:else if untisAuto.art === 'schluessel' || untisAuto.art === 'uhr'}<span class="warn">Angehalten: {untisAuto.art === 'uhr' ? 'Die Uhr dieses Geräts geht falsch, damit passt der Code aus dem Schlüssel nicht.' : 'WebUntis lehnt den gemerkten Schlüssel ab. Oben den aktuellen eintragen und „Jetzt abgleichen“.'}</span>{:else if untisAuto.fehler}Letzter automatischer Versuch {untisAuto.versucht ? uhr(untisAuto.versucht) : ''}: {untisAuto.fehler}. L.E.O. versucht es später wieder.{:else}Neue Schüler und Fehlzeiten meldet eine kurze Hinweisleiste. Beispieldaten bleiben dabei unangetastet.{/if}</p>
+      <p class="klein leise">{#if !schluesselGemerkt}Dafür muss der Schlüssel bzw. das Passwort gemerkt sein.{:else if d.einstellungen.untisAuto === false}Aus. Abgeglichen wird nur mit „Jetzt abgleichen“.{:else if untisAuto.laeuft}Gleicht gerade ab …{:else if untisAuto.art === 'schluessel' || untisAuto.art === 'uhr'}<span class="warn">Angehalten: {untisAuto.art === 'uhr' ? 'Die Uhr dieses Geräts geht falsch, damit passt der Code aus dem Schlüssel nicht.' : 'WebUntis lehnt den gemerkten Schlüssel ab. Oben den aktuellen eintragen und „Jetzt abgleichen“.'}</span>{:else if untisAuto.fehler}Letzter automatischer Versuch {untisAuto.versucht ? uhr(untisAuto.versucht) : ''}: {untisAuto.fehler}. L.E.O. versucht es später wieder.{:else}Neue Schüler und Fehlzeiten meldet eine kurze Hinweisleiste. Beispieldaten bleiben dabei unangetastet.{/if}</p>
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.klassenbuchErinnerung !== false} onchange={(e) => { d.einstellungen.klassenbuchErinnerung = e.currentTarget.checked; speichern(); }} /> Klassenbuch-Erinnerung auf Heute: nach jeder Stunde, bis du sie abhakst oder WebUntis alle Abwesenden aus L.E.O. kennt</label>
       <p class="klein leise">Übernommen werden nur deine eigenen Stunden. Alles andere aus WebUntis wird sofort verworfen. Noten, mündliche Leistungen, Notizen und Sitzpläne bleiben bei jedem Abgleich erhalten. Wer laut WebUntis nicht (mehr) in eine Klasse gehört und dort nichts Eigenes hat, wird einmal am Tag beim vollen Abgleich aus der Liste genommen. Mit Noten oder Smileys bleibt er stehen.</p>
       <h3>Neu anfangen</h3>

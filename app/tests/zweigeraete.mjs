@@ -4,7 +4,7 @@
 // Aufruf: npm run zweigeraete (baut eine Test-Version mit Testhaken nach build-test/ und startet dann dieses Skript)
 // Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright. Ausführlich: LEO_LAUT=1
 import http from 'node:http';
-import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -274,6 +274,33 @@ try {
   await tun(pc, (d) => { d.schueler.push({ ...JSON.parse(JSON.stringify(d.schueler[0])), id: 'zwei-s', vorname: 'Zora', nachname: 'Zwei' }); });
   await angleichen(pc, ipad);
   for (const g of [pc, ipad]) gleich(`12 neue Datensätze ${g.name}`, await lies(g, (d) => [d.kurse.filter((k) => k.id === 'zwei-neu').length, d.schueler.filter((s) => s.id === 'zwei-s').length]), [1, 1]);
+
+  // ===== 13. Zugangsdaten gehören zum Konto (E212): einmal eintragen, auf jedem Gerät da, Server sieht nur Verschlüsseltes =====
+  const geheim = (g, name) => g.p.evaluate((n) => window.__leo.geheimHolen(n), name);
+  await pc.p.evaluate(async () => {
+    const L = window.__leo;
+    await L.geheimSetzen('untis', 'GEHEIMSCHLUESSEL4711');
+    L.untisZugangMerken({ schule: 'osz-lus', benutzer: 'Zweitest', art: 'schluessel' });
+  });
+  await angleichen(pc, ipad);
+  gleich('13 iPad hat den WebUntis-Schlüssel vom PC', await geheim(ipad, 'untis'), 'GEHEIMSCHLUESSEL4711');
+  gleich('13 iPad kennt Schule und Benutzer', await ipad.p.evaluate(() => { const z = window.__leo.untisZugangLesen(); return [z.schule, z.benutzer]; }), ['osz-lus', 'Zweitest']);
+  await ipad.p.evaluate(() => window.__leo.geheimSetzen('iserv-passwort', 'IServPasswort0815'));
+  await angleichen(pc, ipad);
+  gleich('13 PC hat das IServ-Passwort vom iPad', await geheim(pc, 'iserv-passwort'), 'IServPasswort0815');
+  const imServer = () => { const dir = path.join(ordner, 'konten'); return readdirSync(dir).some((f) => { const t = readFileSync(path.join(dir, f), 'utf8'); return t.includes('GEHEIMSCHLUESSEL4711') || t.includes('IServPasswort0815') || t.includes('Zweitest'); }); };
+  gleich('13 Server sieht keine Zugangsdaten im Klartext', imServer(), false);
+  // Älteres Gerät: Link lag unverschlüsselt im Browser (bis 0.5), wird beim nächsten Start ins Konto übernommen
+  await pc.p.evaluate(() => localStorage.setItem('leo-iserv-geheim', 'https://iserv.example/kalender.ics'));
+  await neuLaden(pc);
+  await pc.p.waitForFunction(() => !localStorage.getItem('leo-iserv-geheim'), null, { timeout: 10000 }).catch(() => {});
+  await angleichen(pc, ipad);
+  gleich('13 alter Link übernommen und auf dem iPad', await geheim(ipad, 'iserv'), 'https://iserv.example/kalender.ics');
+  gleich('13 alter Link nicht mehr unverschlüsselt im Browser', await pc.p.evaluate(() => localStorage.getItem('leo-iserv-geheim')), null);
+  await pc.p.evaluate(() => window.__leo.geheimSetzen('untis', null));
+  await angleichen(pc, ipad);
+  gleich('13 Schlüssel auf dem PC entfernt: auch auf dem iPad weg', await geheim(ipad, 'untis'), '');
+  gleich('13 Neuladen: IServ-Passwort bleibt', (await neuLaden(ipad), await geheim(ipad, 'iserv-passwort')), 'IServPasswort0815');
 
   // ===== Zum Schluss: beide Geräte gleich, auch nach Neuladen, und keine doppelten Kennungen =====
   await neuLaden(pc); await neuLaden(ipad);
