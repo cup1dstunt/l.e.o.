@@ -32,7 +32,13 @@ const b64 = (b: ArrayBuffer | Uint8Array) => {
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+// EF12: Beim Entsperren läuft das für jeden Datensatz zweimal; Uint8Array.from mit Rückruf je Zeichen war spürbar langsam
+const unb64 = (s: string): Uint8Array<ArrayBuffer> => {
+  const roh = atob(s);
+  const u = new Uint8Array(roh.length);
+  for (let i = 0; i < roh.length; i++) u[i] = roh.charCodeAt(i);
+  return u;
+};
 const zufall = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 const text = new TextEncoder();
 const lies = new TextDecoder();

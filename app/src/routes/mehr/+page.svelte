@@ -9,6 +9,7 @@
   import { sitzung } from '$lib/sitzung.svelte';
   import { version, versionLang } from '$lib/version';
   import SicherungKarte from '$lib/ui/SicherungKarte.svelte';
+  import AufbewahrungKarte from '$lib/ui/AufbewahrungKarte.svelte';
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
@@ -260,6 +261,7 @@
       <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
     {/if}
     <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
+    <div class="innen"><AufbewahrungKarte /></div>
 
   {:else if offen === 'untis'}
     <h2>WebUntis und IServ</h2>

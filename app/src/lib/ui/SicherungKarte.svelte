@@ -111,11 +111,11 @@
   {/if}
 
   <h3>Automatisch gesichert</h3>
-  <p class="klein leise">Einmal am Tag beim ersten Anmelden legt L.E.O. einen Stand in diesem Gerät ab und behält die letzten 7, dazu den Stand vor jedem Einspielen.</p>
+  <p class="klein leise">Einmal am Tag beim ersten Anmelden legt L.E.O. einen Stand in diesem Gerät ab und behält die letzten 7, dazu den Stand vor jedem Einspielen, Halbjahreswechsel oder Löschen (höchstens 30 Tage).</p>
   {#if staende.length}
     <ul class="staende">
       {#each staende as s (s.id)}
-        <li><button class="stand" onclick={() => standAnsehen(s.id, s.erstellt, s.anlass)}><span>{wann(s.erstellt)}</span><span class="leise klein">{s.anlass === 'vorher' ? 'vor dem Einspielen' : 'täglich'}</span><span class="pfeil" aria-hidden="true">›</span></button></li>
+        <li><button class="stand" onclick={() => standAnsehen(s.id, s.erstellt, s.anlass)}><span>{wann(s.erstellt)}</span><span class="leise klein">{s.anlass === 'vorher' ? 'vor einer Änderung' : 'täglich'}</span><span class="pfeil" aria-hidden="true">›</span></button></li>
       {/each}
     </ul>
   {:else}

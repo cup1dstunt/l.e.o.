@@ -50,7 +50,7 @@ Offene Fragen aus dem Prototyp-Feedback vom 09.11.2026 ([prototyp-feedback/2026-
 1. Darf ein schulweites Werkzeug Noten, Fehlzeiten und Notizen verarbeiten? Wer ist verantwortlich, auf welchem Server läuft es?
 2. Darf ein Pilot mit echten Daten auf einem privat betriebenen Server laufen, oder nur auf einem Server der Schule/des Trägers?
 3. Ist es ok, dass die Klassenleitung alle Fehlzeiten der Klasse sieht? (Noten sieht nur die jeweilige Lehrkraft, E29.)
-4. Aufbewahrungs- und Löschfristen für Noten, Fehlzeiten, Notizen.
+4. Aufbewahrungs- und Löschfristen für Noten, Fehlzeiten, Notizen. Vorschlag in L.E.O.: Ende des Schuljahres + 1 Schuljahr, einstellbar 0–2 (E211, docs/LOESCHKONZEPT.md).
 5. ~~Dürfen private Mailadressen der Schüler gespeichert werden (Einwilligung)?~~ Entfällt: L.E.O. speichert keine privaten Adressen (E119).
 6. Dürfen Schüler ohne eigenes Konto über einen persönlichen Einmal-Link eine Selbsteinschätzung abgeben?
 7. ~~Darf L.E.O. das Schullogo verwenden?~~ Ja, laut Konstantin (E47). Offen: Schullogo als Vektordatei (SVG/PDF/EPS) für scharfe Darstellung.

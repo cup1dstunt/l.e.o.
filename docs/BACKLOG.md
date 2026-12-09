@@ -521,8 +521,8 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 | EF9 | (umgesetzt als Entwurf, E202) Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
 | EF10 | (umgesetzt als Entwurf, E202) Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
 | EF11 | Große Dateien (Live-Stunde, speicher, untisimport, Klassenseite) aufteilen, wenn ohnehin angefasst | C | kann | M |
-| EF12 | Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
-| EF13 | Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
+| EF12 | (umgesetzt als Entwurf, E210) Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
+| EF13 | (umgesetzt als Entwurf, E211) Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
 
 ## Noteneingabe per Tippfeld am Tablet/Handy (08.12.2026, Herkunft K, Vorschläge, nicht gebaut)
 Wunsch Konstantin: Beim Antippen einer Notenzelle nicht nur Tastatur, sondern ein Klickfeld. Drei Vorschläge als Bilder in den Projektdateien `leo/noteneingabe-tippfeld/` (iPad FOS/OSZ, Handy):

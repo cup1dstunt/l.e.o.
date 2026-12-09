@@ -5,6 +5,7 @@
 // Reine Funktionen, getestet in tests/alltag.test.ts.
 import type { Daten, Kurs, Leistung, Profil } from './typen.ts';
 import { bestanden } from './rechnen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 const TAG = 86_400_000;
 const plusTage = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * TAG).toISOString().slice(0, 10);
@@ -24,7 +25,7 @@ const drin = (kurs: Pick<Kurs, 'zellen'>, lid: string, sid: string) => {
 export function fehlendInSpalte(kurs: Pick<Kurs, 'id' | 'zellen'>, l: Pick<Leistung, 'id' | 'datum' | 'sammel'>, ids: string[], fehlzeiten: Daten['fehlzeiten'] = []): string[] {
   if (l.sammel) return []; // Einzelleistungen (E175): leer heißt „kein Eintrag“, nicht „vergessen“
   if (!ids.some((sid) => drin(kurs, l.id, sid))) return [];
-  return ids.filter((sid) => !drin(kurs, l.id, sid) && !(l.datum && fehlzeiten.some((f) => f.kursId === kurs.id && f.schuelerId === sid && f.datum === l.datum)));
+  return ids.filter((sid) => !drin(kurs, l.id, sid) && !(l.datum && jeSchueler(fehlzeiten, kurs.id, sid).some((f) => f.datum === l.datum)));
 }
 
 /** „1 fehlt“, „3 fehlen“ oder leer. */
@@ -58,7 +59,7 @@ export const FEHL_MEHR_AB = 4; // so viele Stunden im letzten Fenster mindestens
  */
 export function fehlVerlauf(d: Pick<Daten, 'fehlzeiten'>, kursId: string, sid: string, heute: string, tage = FEHL_FENSTER) {
   const ab = plusTage(heute, -tage + 1), abDavor = plusTage(heute, -2 * tage + 1);
-  const alle = d.fehlzeiten.filter((f) => f.kursId === kursId && f.schuelerId === sid && f.datum >= abDavor && f.datum <= heute);
+  const alle = jeSchueler(d.fehlzeiten, kursId, sid).filter((f) => f.datum >= abDavor && f.datum <= heute);
   const ausUntis = new Set(alle.filter((f) => f.quelle === 'untis').map((f) => f.datum));
   const liste = alle.filter((f) => f.quelle === 'untis' || !ausUntis.has(f.datum));
   const jetzt = liste.filter((f) => f.datum >= ab).reduce((a, f) => a + f.stunden, 0);

@@ -2,6 +2,7 @@
 // Aufmerksamkeitsradar, Hausaufgabenkontrolle, „Alle füllen“ beim Verspätungstest, Weitermachen.
 // Nur Rechnung, keine Oberfläche: die Seiten (Live-Stunde, Notenbuch, Heute) holen sich hier ihre Listen.
 import type { Daten, Kurs, Leistung, Zelle } from './typen.ts';
+import { jeSchueler } from './nachschlagen.ts';
 
 const tag = (iso: string) => iso.slice(0, 10);
 
@@ -103,8 +104,8 @@ export function fuellPlan(d: Pick<Daten, 'fehlzeiten' | 'verspaetungen'>, kurs: 
   for (const sid of ids) {
     const z = kurs.zellen[`${l.id}:${sid}`];
     if (z?.wert !== undefined || z?.status) p.schon.push(sid);
-    else if (l.datum && d.fehlzeiten.some((f) => f.kursId === kurs.id && f.schuelerId === sid && f.datum === l.datum)) p.fehlt.push(sid);
-    else if (l.datum && d.verspaetungen.some((v) => v.kursId === kurs.id && v.schuelerId === sid && v.datum === l.datum)) p.spaet.push(sid);
+    else if (l.datum && jeSchueler(d.fehlzeiten, kurs.id, sid).some((f) => f.datum === l.datum)) p.fehlt.push(sid);
+    else if (l.datum && jeSchueler(d.verspaetungen, kurs.id, sid).some((v) => v.datum === l.datum)) p.spaet.push(sid);
     else p.voll.push(sid);
   }
   return p;
@@ -148,7 +149,7 @@ export function offeneSpalten(d: Pick<Daten, 'kurse' | 'fehlzeiten'>, heute: str
     if (k.archiviert) continue;
     for (const l of k.leistungen) {
       if (l.gruppe === 'mitarbeit' || !l.datum || l.datum < ab || l.datum > heute) continue;
-      const pflicht = k.schueler.filter((sid) => !d.fehlzeiten.some((f) => f.kursId === k.id && f.schuelerId === sid && f.datum === l.datum));
+      const pflicht = k.schueler.filter((sid) => !jeSchueler(d.fehlzeiten, k.id, sid).some((f) => f.datum === l.datum));
       const drin = (sid: string) => { const z = k.zellen[`${l.id}:${sid}`]; return z?.wert !== undefined || !!z?.status; };
       const eingetragen = pflicht.filter(drin).length;
       if (eingetragen > 0 && eingetragen < pflicht.length) raus.push({ kursId: k.id, leistungId: l.id, eingetragen, von: pflicht.length });
