@@ -20,7 +20,7 @@ export interface Aufgabe {
   /** z. B. „Klassenleitung 2FOS25-1“ */
   quelle?: string;
   /** Art für Sonderfälle in der Seite (Stand nachtragen, Eingang, Spalte ausblenden) */
-  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat' | 'korrektur' | 'klassenbuch';
+  art: 'stand' | 'eingang' | 'zuletzt' | 'spalte' | 'nachschreiben' | 'frueh' | 'leitung' | 'halbjahr' | 'monat' | 'korrektur' | 'klassenbuch' | 'loeschen';
   /** Bezug für Sonderfälle: Kurs-ID, Eingang-ID, Spalten-Schlüssel */
   bezug?: string;
 }

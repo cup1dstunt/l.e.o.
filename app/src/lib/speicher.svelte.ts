@@ -1,6 +1,7 @@
 // Lokaler Speicher: alle Daten in IndexedDB dieses Browsers.
 // F1 je Objektart, F2 verschlüsselt (über HTTPS oder localhost), F3 Sicherung und Tagesstände,
 // F4 Abgleich mit dem Dienst auf dem Unraid, der nur verschlüsselte Datensätze sieht (docs/FUNDAMENT.md).
+import { loeschen as loeschenFn } from './loeschen.ts';
 import { beispielDaten } from './beispiel.ts';
 import { testklasseEntfernen } from './stundenzeit.ts';
 import { hashen, neuesSalz } from './sicherheit.ts';
@@ -434,6 +435,20 @@ export async function zuruecksetzen() {
 export async function standVorher() {
   await fertigSpeichern();
   await standAnlegen('vorher').catch(() => {});
+}
+
+/**
+ * Löschkonzept (EF13): fällige Daten löschen. Vorher ein Stand (bleibt höchstens 30 Tage), danach gleich abgleichen,
+ * damit die anderen Geräte und der Server die Daten auch löschen. Gibt den Plan zurück, nach dem gelöscht wurde.
+ */
+export async function faelligesLoeschen(heute: string) {
+  if (!app.d) return null;
+  await standVorher();
+  const plan = loeschenFn(app.d, heute);
+  vorgangMerken('loeschen');
+  speichern();
+  await sofortSichern();
+  return plan;
 }
 
 /** Testklasse entfernen (E126), vorher einen Stand ablegen. */

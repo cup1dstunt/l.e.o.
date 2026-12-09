@@ -63,11 +63,19 @@ export function tag(t: Date): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
 
-/** Welche Stände fallen weg? Behalten werden die neuesten 7 Tagesstände und die neuesten 3 „vorher“-Stände. */
-export function ueberzaehlig(staende: Pick<Stand, 'id' | 'erstellt' | 'anlass'>[]): string[] {
+/** „vorher“-Stände (vor Halbjahreswechsel, Einspielen, Löschen) bleiben höchstens so viele Tage (Löschkonzept, EF13). */
+export const VORHER_TAGE = 30;
+
+/**
+ * Welche Stände fallen weg? Behalten werden die neuesten 7 Tagesstände und die neuesten 3 „vorher“-Stände,
+ * diese aber höchstens 30 Tage: sonst hielte ein alter Stand gelöschte Daten unbegrenzt fest (EF13).
+ */
+export function ueberzaehlig(staende: Pick<Stand, 'id' | 'erstellt' | 'anlass'>[], jetzt = new Date()): string[] {
   const neu = [...staende].sort((a, b) => b.erstellt.localeCompare(a.erstellt));
   const t = neu.filter((s) => s.anlass === 'taeglich').slice(STAENDE);
-  const v = neu.filter((s) => s.anlass === 'vorher').slice(3);
+  const grenze = new Date(jetzt.getTime() - VORHER_TAGE * 864e5).toISOString();
+  const vorher = neu.filter((s) => s.anlass === 'vorher');
+  const v = [...vorher.slice(3), ...vorher.slice(0, 3).filter((s) => s.erstellt < grenze)];
   return [...t, ...v].map((s) => s.id);
 }
 

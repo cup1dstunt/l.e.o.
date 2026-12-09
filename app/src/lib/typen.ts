@@ -617,6 +617,7 @@ export interface Einstellungen {
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
+  aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
   korrekturTage?: number; // Korrektur-Uhr (D9, E195): Rückgabe so viele Tage nach der Klausur, Standard 14
   mitTop?: number; // Plätze in der Rangliste an der Tafel (3, 5 oder 10), Standard 5
   navigation: 'links' | 'rechts' | 'unten';

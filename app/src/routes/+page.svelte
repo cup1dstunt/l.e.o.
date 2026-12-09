@@ -20,6 +20,7 @@
   import { stundenAdresse, testklasse, istTestKurs } from '$lib/stundenzeit';
   import { goto } from '$app/navigation';
   import { notenschlussHinweis } from '$lib/halbjahr';
+  import { loeschPlan } from '$lib/loeschen';
   import { abmeldeText, abmelden } from '$lib/fremd.svelte';
   import { letzteStunde, seitText, faelligeMerker, ohneStand, standSetzen, vorschlaege } from '$lib/stand';
   import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
@@ -269,6 +270,11 @@
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
     if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus, d.schueler));
     // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
+    // Löschkonzept (EF13): nach dem Schuljahreswechsel einmal leise erinnern, wenn alte Daten fällig sind
+    if (jetzt.getMonth() === 7 || jetzt.getMonth() === 8) {
+      const lp = loeschPlan(d, isoDatum(jetzt));
+      if (lp.posten.length) l.push({ schluessel: 'loeschen', art: 'loeschen', dring: 1, ton: 'ruhig', titel: 'Alte Schülerdaten löschen', unter: 'Aufbewahrungsfrist abgelaufen', href: '/mehr#daten', aktion: 'Ansehen' });
+    }
     if (ns) l.push({ schluessel: 'notenschluss', art: 'halbjahr', dring: notenschlussDring(ns.tage), ton: ns.tage <= 7 ? 'hinweis' : 'ruhig',
       titel: `Notenschluss ${ns.tage === 0 ? 'heute' : ns.tage === 1 ? 'morgen' : `in ${ns.tage} Tagen`}`, unter: `${datumWt(d.einstellungen.notenschluss!)} · ${ns.offen} von ${ns.klassen} Klassen noch offen`, href: '/halbjahr', aktion: 'Halbjahr' });
     const monat = jetzt.toISOString().slice(0, 7);
