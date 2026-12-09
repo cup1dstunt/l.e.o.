@@ -8,6 +8,7 @@ import { alsListe, kennungenVon, type Sitzung } from './untis.ts';
 import { alleSitzplaene, ausVorlage } from './sitzplan.ts';
 import { BEISPIEL_KURSE, istBeispielSchueler } from './beispiel.ts';
 import { schluessel } from './ablage.ts';
+import { profilVorschlag, kaSchluesselAngleichen } from './bildungsgang.ts';
 import { leitungErkennen, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, listeAusBericht, leitungMischen, type KlStunde } from './klassenleitung.ts';
 import type { LeitungKlasse, LeitungSchueler } from './typen.ts';
 
@@ -44,7 +45,8 @@ export function artAusUntis(excuseStatus?: string | null, grund?: string | null,
 
 export const geschlechtAus = (g?: string): Schueler['geschlecht'] => (/^(f|w)/i.test(g ?? '') ? 'w' : /^m/i.test(g ?? '') ? 'm' : 'd');
 
-export const profilAus = (klasse: string): Kurs['profil'] => (/FOS/i.test(klasse) ? 'FOS' : 'OSZ');
+/** Schlüssel für eine neue Klasse aus WebUntis: FOS-Klassen FOS, KA-Klassen je Fach (E213), sonst OSZ. */
+export const profilAus = (klasse: string, fach = ''): Kurs['profil'] => profilVorschlag(klasse, fach);
 
 /** Tabelle aus einem WebUntis-Export (CSV oder Tab) lesen. Trennzeichen wird erkannt, Anführungszeichen beachtet. */
 export function tabelleLesen(text: string): Record<string, string>[] {
@@ -984,7 +986,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       let id = `uk${key}`;
       for (let n = 2; d.kurse.some((x) => x.id === id); n++) id = `uk${key}~${n}`;
       const neu: Kurs = {
-        id, name: k.name, fach: k.fach, klasse: k.klasse, raum: k.raum, profil: profilAus(k.klasse),
+        id, name: k.name, fach: k.fach, klasse: k.klasse, raum: k.raum, profil: profilAus(k.klasse, k.fach),
         schueler: ids, leistungen: neueLeistungen(id, p.von, p.bis),
         gewichte: { klausuren: 0.5, sonstige: 0.5, mitarbeit: 0.6, sl: 0.4 },
         zellen: {}, endnoten: {}, stundenGehalten: k.gehalten, lernstoff: {}, uebergang: null,
@@ -1006,6 +1008,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       }
       kurs.stundenGehalten = k.gehalten;
       if (k.raum) kurs.raum = k.raum;
+      kaSchluesselAngleichen(kurs); // KA-Klasse ohne Noten: Schlüssel je Fach nachziehen (E213)
     }
     kid.set(key, kurs.id);
     for (const i of ids) { const s = d.schueler.find((x) => x.id === i); if (s && !s.klasse) s.klasse = k.klasse; }

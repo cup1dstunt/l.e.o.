@@ -13,6 +13,7 @@ import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammense
 import { ausVorlage, alleUmstellen } from './sitzplan.ts';
 import { rasterTexteUmstellen } from './raster.ts';
 import { bausteineUmstellen } from './bausteine.ts';
+import { kaSchluesselAngleichen } from './bildungsgang.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
@@ -41,6 +42,7 @@ function kursMigrieren(k: Kurs) {
   k.gewichte.klausuren = 0.5;
   k.gewichte.sonstige = 0.5;
   if (!k.sitzplan) k.sitzplan = ausVorlage('reihen');
+  kaSchluesselAngleichen(k); // KA-Klassen ohne Noten: Englisch, Deutsch, Mathe, WLSK nach FOS (E213)
 }
 
 // ---------- IndexedDB ----------

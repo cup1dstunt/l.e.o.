@@ -1,6 +1,7 @@
 // Datenmodell des Prototyps. Alles liegt lokal im Gerät (IndexedDB), es gibt keinen Notenserver.
 
-export type Profil = 'FOS' | 'OSZ';
+// FHR (E213): FHR-Prüfungsfach einer KA-Klasse (Doppelqualifikation), Noten 1–6 als Notenschnitt ohne Prozente
+export type Profil = 'FOS' | 'OSZ' | 'FHR';
 export type Gruppe = 'klausuren' | 'sl' | 'mitarbeit';
 export type Stufe = 1 | 2 | 3 | 4 | 5; // Smiley 1 = Note 1 (sehr gut) … Smiley 5 = Note 5 (E72)
 
@@ -97,6 +98,7 @@ export interface Kurs {
   klasse: string;
   raum: string;
   profil: Profil;
+  profilFest?: boolean; // Schlüssel von der Lehrkraft selbst gewählt: keine Vorbelegung, kein Hinweis mehr (KA-Klassen, E213)
   schueler: string[];
   leistungen: Leistung[];
   gewichte: Gewichte;

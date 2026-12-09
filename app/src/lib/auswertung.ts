@@ -319,6 +319,7 @@ export function klassenVergleich(d: Daten, s: Schwellen = SCHWELLEN_STANDARD): K
 /** Beschriftung der Notenspiegel-Spalten. FOS zeigt dazu den Punktebereich. */
 export const SPIEGEL_BEREICH: Record<Profil, string[]> = {
   FOS: ['15–13', '12–10', '9–7', '6–5', '4–1', '0'],
-  OSZ: ['1', '2', '3', '4', '5', '6']
+  OSZ: ['1', '2', '3', '4', '5', '6'],
+  FHR: ['1', '2', '3', '4', '5', '6']
 };
 export const einheit = (p: Profil) => SKALA[p].einheit;

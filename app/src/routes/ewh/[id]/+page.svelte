@@ -125,7 +125,7 @@
           {#if istAbgabe}<p class="klein leise">Abgaben aus EWH zählen zu den sonstigen Leistungen. Gewicht und Name der Spalte änderst du wie immer im Notenbuch.</p>{/if}
           {#if nurNoteFOS}<p class="klein warn">Einige Abgaben sind in EWH nur mit einer Note 1–6 bewertet. In dieser FOS-Klasse lassen sie sich nicht in Punkte umrechnen und werden übersprungen. Trag in EWH Notenpunkte ein, wenn sie mitkommen sollen.</p>{/if}
           {#if ziel === ''}<label class="feld neu"><span>Name der neuen Spalte</span><input bind:value={neuName} /></label>{/if}
-          {#if kurs.profil === 'OSZ'}<p class="klein leise">Diese Klasse rechnet in Noten 1–6. L.E.O. setzt die Punkte nach dem Leistungsspiegel um (15–13 = 1, 12–10 = 2, 9–7 = 3, 6–5 = 4, 4–1 = 5, 0 = 6).</p>{/if}
+          {#if kurs.profil !== 'FOS'}<p class="klein leise">Diese Klasse rechnet in Noten 1–6. L.E.O. setzt die Punkte nach dem Leistungsspiegel um (15–13 = 1, 12–10 = 2, 9–7 = 3, 6–5 = 4, 4–1 = 5, 0 = 6).</p>{/if}
         </section>
 
         <section class="karte">

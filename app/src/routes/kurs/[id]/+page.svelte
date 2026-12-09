@@ -6,7 +6,7 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, name, verspaetungenImMonat, verspaetungText, alter, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
-  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText } from '$lib/rechnen';
+  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText, wertText } from '$lib/rechnen';
   import { prozentZuNp } from '$lib/import';
   import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys, monatsId } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
@@ -21,6 +21,8 @@
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
   import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
   import { tabelle } from '$lib/tabelle';
+  import { istKA, kaWahlOffen, kaNotenProfil, hatNoten, endProfil, npTendenz, PROFIL_NAME } from '$lib/bildungsgang';
+  import type { Profil } from '$lib/typen';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -361,6 +363,15 @@
     if (n === null) delete kurs.endnoten[s.id]; else kurs.endnoten[s.id] = n;
     speichern();
   }
+  function schemaWaehlen(p: Profil) {
+    const vorher = kurs!.profil;
+    kurs!.profil = p;
+    kurs!.profilFest = true;
+    speichern();
+    zeige(p === 'FOS' ? `${kurs!.name}: Punkte 0–15, Halbjahresnote 1–6.` : `${kurs!.name}: Noten 1–6.`, vorher !== p ? () => { kurs!.profil = vorher; kurs!.profilFest = false; speichern(); } : undefined);
+  }
+  const endSkala = $derived(SKALA[endProfil(kurs!)]);
+  const kaNote = $derived(endProfil(kurs!) !== kurs!.profil); // KA mit Punkten: Halbjahresnote 1–6
   const ost = (x: number | null) => (x !== null && !bestanden(kurs.profil, x) ? 'warn' : '');
   // Fehlende Werte je angefangener Spalte (P11, Q5, E163); wer am Tag fehlte, regelt das Nachschreiben
   const fehlend = $derived(Object.fromEntries(kurs.leistungen.map((l) => [l.id, fehlendInSpalte(kurs, l, liste.map((s) => s.id), d.fehlzeiten)])));
@@ -396,6 +407,19 @@
   </KursKopf>
 
   <div class="seite">
+    {#if kaWahlOffen(kurs)}
+      {@const noten = kaNotenProfil(kurs.fach)}
+      {@const mitNoten = hatNoten(kurs)}
+      <!-- KA-Klassen (Doppelqualifikation, E213): einmal fragen, wie die Einzelleistungen bewertet werden -->
+      <section class="karte ka-hinweis">
+        <p><b>Wie bewertest du die Einzelleistungen in {kurs.name}?</b> {kurs.klasse} ist eine Doppelqualifikationsklasse: Die Halbjahresnote ist immer eine Note 1–6. Klausuren und Tests kannst du in Punkten oder in Noten eintragen.</p>
+        <div class="zeile">
+          <button class="pille" aria-pressed={kurs.profil === 'FOS'} onclick={() => schemaWaehlen('FOS')}>Punkte 0–15 <span class="klein leise">(L.E.O. schlägt am Ende die Note 1–6 mit Tendenz vor)</span></button>
+          <button class="pille" aria-pressed={kurs.profil === noten} onclick={() => schemaWaehlen(noten)}>Noten 1–6 <span class="klein leise">({noten === 'FHR' ? 'Notenschnitt ohne Prozente' : 'Prozente wie die UPZ'})</span></button>
+        </div>
+        {#if mitNoten}<p class="klein leise">Es sind schon Werte eingetragen ({kurs.profil === 'FOS' ? 'Punkte' : 'Noten'}). Beim Wechsel zwischen Punkten und Noten werden sie nicht umgerechnet.</p>{/if}
+      </section>
+    {/if}
     {#if !liste.length}
       <section class="karte leer"><p>Noch keine Schülerinnen und Schüler in dieser Klasse. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du die Klassenliste aus WebUntis oder aus dem Stammdaten-Export.</p></section>
     {/if}
@@ -405,7 +429,7 @@
           {@const e = ergebnisse[s.id]}
           <a class="lz" href="/schueler/{s.id}?kurs={kurs.id}">
             <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
-            <div class="lnote zahl {ost(e.gesamt)}">{e.gesamt ?? '–'}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
+            <div class="lnote zahl {ost(e.gesamt)}">{wertText(e.gesamt)}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
           </a>
         {/each}
       </div>
@@ -469,10 +493,10 @@
                 <td class="ges fest-r">
                   <button class="gesb" onclick={() => (dlg = { s })}>
                     {#if fos}
-                      <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
-                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
+                      <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
+                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : kaNote && e.gesamt !== null ? `Note ${npTendenz(e.gesamt, e.gesamtExakt).note}${npTendenz(e.gesamt, e.gesamtExakt).tendenz ? ` → ${npTendenz(e.gesamt, e.gesamtExakt).tendenz}` : ''}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
                     {:else}
-                      <span class="gn {ost(e.gesamt)}">{e.gesamt ?? '–'}</span>
+                      <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : e.prozent?.gesamt != null ? `${e.prozent.gesamt} %` : ''}</span>
                     {/if}
                     {#if kurs.endnoten[s.id] !== undefined && !e.vorschlag.includes(kurs.endnoten[s.id])}<span class="klein hinweis">★ Rechnung geändert</span>{/if}
@@ -607,11 +631,11 @@
             {/each}
           </div>
           <label class="feld"><span>Rechenprofil</span>
-            <select bind:value={kurs.profil} onchange={speichern}>
-              <option value="FOS">FOS: Notenpunkte 0–15, Rundung in Stufen (UPZ)</option>
-              <option value="OSZ">OSZ: Noten 1–6, Notenschnitt (vereinfacht)</option>
+            <select bind:value={kurs.profil} onchange={() => { kurs.profilFest = true; speichern(); }}>
+              {#each ['FOS', 'OSZ', 'FHR'] as const as p}<option value={p}>{PROFIL_NAME[p]}</option>{/each}
             </select>
           </label>
+          {#if istKA(kurs.klasse)}<p class="klein">Doppelqualifikation (KA): Die Halbjahresnote ist immer eine Note 1–6. Einzelleistungen in Punkten (FOS-Rechnung, am Ende Note mit Tendenz) oder in Noten (Lernfelder OSZ, Deutsch/Englisch/Mathe/WLSK als Notenschnitt).</p>{/if}
           <p class="klein leise">Achtung: Beim Wechsel des Profils bleiben die eingetragenen Zahlen stehen und werden nicht umgerechnet.</p>
           <div class="zeile ende"><button class="knopf haupt" onclick={() => (dlg = null)}>Fertig</button></div>
         {:else if dlg === 'monat'}
@@ -689,9 +713,10 @@
           <WasWaereWenn {kurs} sid={s.id} />
           {#if kurs.halbjahre?.[0]?.schueler.includes(s.id)}{@const a = kurs.halbjahre[0]}<p class="klein leise">{a.name}: Endnote {a.nVermerk?.[s.id] ? 'N' : a.endnoten[s.id] ?? 'nicht festgelegt'} (Richtwert)</p>{/if}
           <p class="klein leise">Endnote festlegen {e.vorschlag.length > 1 ? '(genau ,50: du entscheidest)' : ''}</p>
+          {#if endProfil(kurs) !== kurs.profil && e.gesamt !== null}<p class="klein">Halbjahresnote 1–6: {npTendenz(e.gesamt, e.gesamtExakt).text}. Die Note legst du fest.</p>{/if}
           <div class="tasten">
-            {#each skala.werte as w}
-              <button class="taste" class:vorschlag={e.vorschlag.includes(w)} class:an={kurs.endnoten[s.id] === w} class:rot={!bestanden(kurs.profil, w)} onclick={() => festlegen(s, w)}>{w}</button>
+            {#each endSkala.werte as w}
+              <button class="taste" class:vorschlag={e.vorschlag.includes(w)} class:an={kurs.endnoten[s.id] === w} class:rot={!bestanden(endProfil(kurs), w)} onclick={() => festlegen(s, w)}>{w}</button>
             {/each}
           </div>
           <div class="zeile ende">
@@ -709,7 +734,7 @@
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (sammel = null)}>
       <div class="schweben dialog" role="dialog" aria-modal="true" aria-label="Einzelleistungen {name(ss)}">
         <h2>Einzelleistungen · {name(ss)}</h2>
-        <p class="klein leise">Eine Spalte für alle einzelnen Leistungen im Halbjahr (Tests/Sonstiges). Die Zelle zeigt den Schnitt{kurs.profil === 'OSZ' ? ' (Prozent wie die UPZ)' : ''}. Eintragen geht auch in der Live-Stunde über die Schülerkarte.</p>
+        <p class="klein leise">Eine Spalte für alle einzelnen Leistungen im Halbjahr (Tests/Sonstiges). Die Zelle zeigt den Schnitt{kurs.profil === 'OSZ' ? ' (Prozent wie die UPZ)' : kurs.profil === 'FHR' ? ' der Noten' : ''}. Eintragen geht auch in der Live-Stunde über die Schülerkarte.</p>
         {#if liste2.length}
           <ul class="sammelliste">
             {#each liste2 as x (x.id)}<li><span>{datumKurz(x.datum)} · {x.art}</span><b class="zahl">{x.wert}</b><button class="weg" onclick={() => sammelWeg(x.id)} aria-label="{x.art} entfernen">×</button></li>{/each}
@@ -779,6 +804,8 @@
   .pz { position: absolute; bottom: 2px; left: 4px; color: var(--leo-leise); font-size: 10px; pointer-events: none; }
   .ber { color: var(--leo-berechnet); font-size: 13px; font-weight: 500; text-decoration: underline dotted; text-underline-offset: 3px; }
   .warn { color: var(--leo-warnung) !important; }
+  .ka-hinweis { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border-left: 4px solid var(--leo-akzent); }
+  .ka-hinweis p { margin: 0; }
   .ges { position: sticky; right: 0; background: var(--leo-akzent-hell); border-left: 3px solid var(--leo-akzent); min-width: 104px; z-index: 2; }
   .kopfges { color: var(--leo-akzent); z-index: 4; background: var(--leo-akzent-hell) !important; }
   .gesb { background: none; border: 0; width: 100%; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; }

@@ -10,6 +10,7 @@
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { name, datumWt } from '$lib/hilfen';
   import { SKALA, bestanden, zahl } from '$lib/rechnen';
+  import { endProfil } from '$lib/bildungsgang';
   import { klassenSchluss, eindeutigeUebernehmen, mitKonferenz, prozent, type SchuelerSchluss } from '$lib/halbjahr';
 
   const d = app.d!;
@@ -17,7 +18,7 @@
   const lage = $derived(kurs ? klassenSchluss(d, kurs) : null);
   const ansicht = $derived(page.url.searchParams.get('ansicht') === 'liste' ? 'liste' : 'festlegen');
   const fos = $derived(kurs?.profil === 'FOS');
-  const skala = $derived(kurs ? SKALA[kurs.profil] : SKALA.OSZ);
+  const skala = $derived(kurs ? SKALA[endProfil(kurs)] : SKALA.OSZ); // Endnote: KA mit Punkten in Noten 1–6 (E213)
 
   type Filter = 'alle' | 'offen' | 'klaeren';
   let filter = $state<Filter>('alle');
@@ -174,7 +175,7 @@
             <p class="klein leise">Endnote festlegen{z.vorschlag.length > 1 ? ' (genau ,50: du entscheidest)' : ''}</p>
             <div class="tasten">
               {#each skala.werte as w}
-                <button class="taste" class:vorschlag={z.vorschlag.includes(w)} class:an={z.endnote === w} class:rot={!bestanden(kurs.profil, w)} onclick={() => festlegen(z, w)}>{w}</button>
+                <button class="taste" class:vorschlag={z.vorschlag.includes(w)} class:an={z.endnote === w} class:rot={!bestanden(endProfil(kurs), w)} onclick={() => festlegen(z, w)}>{w}</button>
               {/each}
             </div>
             <div class="zeile">

@@ -3,16 +3,20 @@
 //
 // FOS: Notenpunkte 0–15. Jede Leistung ist eine ganze Note; Klausur-Ø, Tests, mündlich, AT und Gesamt
 //      werden in jeder Stufe kaufmännisch gerundet wie die UPZ-Datei (4.4). Keine Prozente (E154).
+// FHR: FHR-Prüfungsfach einer KA-Klasse (E213): Noten 1–6, Notenschnitt ohne Prozente und ohne Zwischenrundung
+//      (wie die KA-Notentabelle), bei genau x,50 entscheidet die Lehrkraft. Prozente/Punkte werden sofort zur Note.
 // OSZ: Noten 1–6, gerechnet wird wie die UPZ mit Prozenten (E154): Klausuren und Tests über ihre Prozente
 //      (eingetragene Prozente/Punkte, sonst die Mitte der Notenstufe), mündlich als Notenschnitt, der erst
 //      beim Zusammenführen einmal in Prozent umgerechnet wird. Jede Stufe auf ganze Prozent abgerundet,
 //      die Note kommt aus dem OSZ-Schlüssel.
 
 import type { Gruppe, Kurs, Profil, Zelle } from './typen.ts';
+import { istKA, npTendenz } from './bildungsgang.ts';
 
 export const SKALA: Record<Profil, { min: number; max: number; werte: number[]; einheit: string }> = {
   FOS: { min: 0, max: 15, werte: [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], einheit: 'NP' },
-  OSZ: { min: 1, max: 6, werte: [1, 2, 3, 4, 5, 6], einheit: 'Note' }
+  OSZ: { min: 1, max: 6, werte: [1, 2, 3, 4, 5, 6], einheit: 'Note' },
+  FHR: { min: 1, max: 6, werte: [1, 2, 3, 4, 5, 6], einheit: 'Note' }
 };
 
 /** Kaufmännisch runden wie Excel RUNDEN (x,5 → aufwärts). Kleiner Zuschlag gegen Gleitkommafehler. */
@@ -21,6 +25,7 @@ export function kaufm(x: number): number {
 }
 
 export function bestanden(profil: Profil, wert: number): boolean {
+  if (profil === 'FHR') return wert <= 4.5 + 1e-9; // Notenschnitt: bis 4,49 wird 4, bei genau 4,50 entscheidet die Lehrkraft (E213)
   return profil === 'FOS' ? wert >= 5 - 1e-9 : wert <= 4 + 1e-9;
 }
 
@@ -171,6 +176,8 @@ export function gruppenPosten(kurs: Kurs, schuelerId: string, gruppe: Gruppe): P
     });
 }
 
+/** Gesamtwert für die Anzeige: FOS und ganze Noten ohne Komma, ein FHR-Notenschnitt mit zwei Stellen (E213). */
+export const wertText = (x: number | null | undefined) => (x === null || x === undefined ? '–' : Number.isInteger(x) ? String(x) : zahl(x));
 export const zahl = (x: number | null, stellen = 2) =>
   x === null ? '–' : fest(stellen).format(x);
 
@@ -217,7 +224,8 @@ export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
     { wert: ka, gewicht: g.klausuren },
     { wert: sonstige, gewicht: g.sonstige }
   ]);
-  const gesamt = r(gesRoh);
+  // FHR: Notenschnitt auf zwei Stellen (keine langen Kommazahlen in Listen und Ausdrucken), entschieden wird bei ,50
+  const gesamt = fos ? r(gesRoh) : gesRoh === null ? null : Math.round(gesRoh * 100) / 100;
   // Ohne Klausurnote ist die Gesamtnote nur eine Live-Note aus dem AT (E121): rechnen, aber ehrlich benennen und warnen
   weg.push(ka === null && sonstige !== null
     ? `Gesamt vorläufig = nur AT, weil noch keine Klausurnote: ${fmt(gesRoh, gesamt)}`
@@ -243,7 +251,13 @@ export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
     }
   }
   if (fos) weg.push('FOS-Profil: jede Stufe wird kaufmännisch gerundet (wie UPZ).');
-  else weg.push('OSZ-Profil (vereinfacht): Notenschnitt ohne Zwischenrundung, bei ,50 entscheidest du.');
+  // KA mit Punkten (E213): Halbjahresnote ist eine Note 1–6, Vorschlag aus der UPZ-Tabelle, Tendenz für die eigene Entscheidung
+  if (fos && istKA(kurs.klasse) && gesamt !== null) {
+    const t = npTendenz(gesamt, gesamtExakt);
+    vorschlag = [t.note];
+    weg.push(`KA-Klasse: Halbjahresnote als Note 1–6. ${t.text}.`);
+  }
+  else weg.push('FHR-Fach (KA): Notenschnitt ohne Prozente und ohne Zwischenrundung wie die KA-Notentabelle, bei ,50 entscheidest du.');
 
   const pk = schrittPosten('klausuren'), pm = schrittPosten('mitarbeit'), ps = schrittPosten('sl');
   const zweig = (name: string, wert: number | null, gewicht: number): SchrittPosten => ({

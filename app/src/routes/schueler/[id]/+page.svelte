@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { mitarbeitTrend, PFEIL, name, alter, fehlzeitenVon, basisText, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
-  import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel } from '$lib/rechnen';
+  import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel, wertText } from '$lib/rechnen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { mindestSmileys, einschaetzungVon } from '$lib/raster';
   import { nachschreibLage, schulAdresse } from '$lib/nachschreiben';
@@ -148,7 +148,7 @@
       <h1>{name(s)} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
       <div class="ueberblick">
-        <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl {ost(erg.gesamt)}">{erg.gesamt ?? '–'}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
+        <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
         <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
         {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
       </div>

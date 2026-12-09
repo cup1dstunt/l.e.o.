@@ -8,6 +8,7 @@
   import { naechsterBlock } from '$lib/semester';
   import { nachschreibLage } from '$lib/nachschreiben';
   import type { Kurs } from '$lib/typen';
+  import { istKA, schluesselText } from '$lib/bildungsgang';
 
   // Klassenübersicht, neu geordnet am 29.11.2026 (E132): gleich aufgebaute Kacheln in einem festen Raster
   // (höchstens 4 Spalten), Ordnen nach nächster Stunde, Bildungsgang oder Fach, Testklassen abgesetzt ganz unten.
@@ -77,15 +78,18 @@
     if (z.nb.datum <= naechsterSonntag) return 'Nächste Woche';
     return 'Später';
   }
-  const GANG: Record<string, string> = { OSZ: 'Berufsschule (OSZ)', FOS: 'Fachoberschule (FOS)' };
+  const GANG: Record<string, string> = { OSZ: 'Berufsschule (OSZ)', KA: 'Kaufmännische Assistenz (KA, Doppelqualifikation)', FOS: 'Fachoberschule (FOS)' };
+  // KA-Klassen stehen zusammen, egal ob Lernfeld (OSZ) oder FHR-Fach (E213); Reihenfolge OSZ, KA, FOS
+  const gangVon = (k: Kurs) => (istKA(k.klasse) ? 'KA' : k.profil === 'FHR' ? 'KA' : k.profil);
+  const GANG_REIHE = ['OSZ', 'KA', 'FOS'];
 
   const gruppen = $derived.by(() => {
     const echt = zeilen.filter((z) => !istTestKurs(z.k));
     const vergleich =
       ordnung === 'stunde' ? (a: Zeile, b: Zeile) => zeitpunkt(a).localeCompare(zeitpunkt(b)) || nachKlasse(a, b)
       : ordnung === 'fach' ? (a: Zeile, b: Zeile) => (a.k.fach ?? '').localeCompare(b.k.fach ?? '', 'de') || nachKlasse(a, b)
-      : (a: Zeile, b: Zeile) => b.k.profil.localeCompare(a.k.profil) || nachKlasse(a, b); // OSZ vor FOS
-    const titel = (z: Zeile) => (ordnung === 'stunde' ? gruppeStunde(z) : ordnung === 'fach' ? z.k.fach || 'Ohne Fach' : GANG[z.k.profil] ?? z.k.profil);
+      : (a: Zeile, b: Zeile) => GANG_REIHE.indexOf(gangVon(a.k)) - GANG_REIHE.indexOf(gangVon(b.k)) || nachKlasse(a, b); // OSZ, KA, FOS
+    const titel = (z: Zeile) => (ordnung === 'stunde' ? gruppeStunde(z) : ordnung === 'fach' ? z.k.fach || 'Ohne Fach' : GANG[gangVon(z.k)] ?? z.k.profil);
     const aus: { titel: string; zeilen: Zeile[] }[] = [];
     for (const z of [...echt].sort(vergleich)) {
       const t = titel(z);
@@ -164,7 +168,7 @@
       {#if z.nb}<span class="wann" class:jetzt={z.nb.datum === heute}>{wann(z)}</span>{/if}
       {#if fachVon(k)}<span class="fach">{fachVon(k)}</span>{/if}
     </a>
-    <p class="meta klein leise">{k.schueler.length} Schüler · Raum {k.raum} · {k.profil}</p>
+    <p class="meta klein leise">{k.schueler.length} Schüler · Raum {k.raum} · {schluesselText(k)}</p>
     {#if z.nach}
       <div class="marken"><a class="marke" href="/nachschreiben">{z.nach} Nachschreiber ohne Termin</a></div>
     {/if}
