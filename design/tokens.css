@@ -54,6 +54,13 @@
   --leo-notentaste: 58px;       /* Notenleiste Tablet; Handy 46px */
 }
 
+/* Schrift- und Ansichtsgröße „Groß“ (je Gerät über data-groesse="gross") */
+:root[data-groesse='gross'] {
+  --leo-text-xs: 13px; --leo-text-s: 14px; --leo-text-m: 16px; --leo-text-l: 18px;
+  --leo-text-xl: 25px; --leo-text-note: 17px; --leo-text-endnote: 19px;
+  --leo-zeile: 48px;
+}
+
 /* Dunkelmodus (Q15), noch nicht in Konzeptbildern geprüft */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="hell"]) {

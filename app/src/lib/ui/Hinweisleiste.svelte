@@ -16,6 +16,17 @@
     position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom) + var(--unten, 0px));
     background: #1d2125; color: #f5f3ee; border-radius: var(--leo-r-m); padding: 10px 12px 10px 18px; display: flex; gap: 16px; align-items: center;
     box-shadow: var(--leo-schatten-pop); z-index: 60; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
+    border: 1px solid transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='hell'])) .leiste {
+      background: var(--leo-taste); color: var(--leo-tinte); border-color: var(--leo-linie);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    }
+  }
+  :global(:root[data-theme='dunkel']) .leiste {
+    background: var(--leo-taste); color: var(--leo-tinte); border-color: var(--leo-linie);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
   }
   span { min-width: 0;
   }

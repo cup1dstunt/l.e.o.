@@ -383,6 +383,7 @@
     f?.focus();
   }
   const spaltenSchnitt = (l: Leistung) => mittel(liste.map((s) => ({ wert: zellWert(kurs.profil, zelle(l, s)), gewicht: 1 })));
+  const gefuellt = (l: Leistung) => liste.filter((s) => { const z = zelle(l, s); return z?.wert !== undefined || !!z?.status; }).length;
 </script>
 
 <svelte:window bind:innerWidth={breite} />
@@ -451,7 +452,12 @@
             <tr>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                 {#each gruppe as l}
-                  <th class="sp" class:monat={l.gruppe === 'mitarbeit'}><button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht">{l.name}{#if l.klausur?.abgegeben}<span class="abg" title={l.klausur.genehmigt ? 'genehmigt' : 'eingereicht'}> ✓</span>{/if}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}</span></button></th>
+                  {@const voll = gefuellt(l)}
+                  {@const spOffen = liste.length > 0 && voll < liste.length && !l.sammel}
+                  <th class="sp" class:monat={l.gruppe === 'mitarbeit'}>
+                    <button onclick={() => (dlg = { l })} title="Name, Datum, Gewicht{spOffen ? ` · ${voll} von ${liste.length} eingetragen` : ''}">{l.name}{#if l.klausur?.abgegeben}<span class="abg" title={l.klausur.genehmigt ? 'genehmigt' : 'eingereicht'}> ✓</span>{/if}<span class="klein leise">{l.datum ? datumKurz(l.datum) : ''} {gewText(l.gewicht)}{#if spOffen}{l.datum || l.gewicht !== 1 ? ' · ' : ''}{voll}/{liste.length}{/if}</span></button>
+                    {#if spOffen}<span class="fortschritt" aria-hidden="true"><i style:width="{(voll / liste.length) * 100}%"></i></span>{/if}
+                  </th>
                 {/each}
                 {#if gi === 1 && spalten.mitarbeit.length}
                   <th class="sp schnitt"><button class="klapp" onclick={muendlichUmschalten} aria-expanded={muendlichOffen}
@@ -520,7 +526,7 @@
           </tfoot>
         </table>
       </div>
-      <p class="klein leise">Eintippen wie in Excel: Zahl, Prozent (72 %), Punkte (34/40), E, UE oder ? (offen = gefehlt, Status ungeklärt, darf nachschreiben), Enter oder Pfeiltasten springen weiter. Klick auf eine Spalte ändert Name, Datum und Gewicht, Klick auf die Gesamtnote zeigt den Rechenweg.</p>
+      <p class="klein leise">Eintippen wie in Excel: Zahl, Prozent (72 %), Punkte (34/40), E, UE oder ? (offen = gefehlt, Status ungeklärt, darf nachschreiben), <kbd class="taste">Enter</kbd> oder <kbd class="taste">↑</kbd><kbd class="taste">↓</kbd><kbd class="taste">←</kbd><kbd class="taste">→</kbd> springen weiter, <kbd class="taste">Esc</kbd> bricht ab. Klick auf eine Spalte ändert Name, Datum und Gewicht, Klick auf die Gesamtnote zeigt den Rechenweg.</p>
     {/if}
   </div>
 
@@ -782,6 +788,8 @@
   /* Schmale Bildschirme (E184): feste Spalten schmaler, damit zwischen Name und Gesamtnote Platz für Noten bleibt */
   @media (max-width: 720px) { .name { min-width: 0; padding: 6px 8px; } .name .umbruch { max-width: 7.5rem; } th.name:not(.kopfname) .umbruch { font-size: 11px; } .ges { min-width: 64px; } .gesb { padding: 6px 4px; } .kopfges { font-size: 12px; } }
   .sp button { background: none; border: 0; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; width: 100%; font-weight: 600; min-width: 56px; white-space: nowrap; }
+  .fortschritt { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--leo-linie-fein); pointer-events: none; }
+  .fortschritt i { display: block; height: 100%; background: var(--leo-akzent); opacity: .55; }
   .schnitt { background: var(--leo-flaeche-leise); min-width: 62px; }
   .zelle { position: relative; min-width: 56px; }
   .zelle.monat { min-width: 52px; width: 52px; }
@@ -812,17 +820,21 @@
   .gn { font-size: var(--leo-text-endnote); font-weight: 800; }
   .hinweis { color: var(--leo-stern-text); }
   tr.aktivzeile .name { background: var(--leo-auswahl); }
+  @media (hover: hover) {
+    tbody tr:hover td:not(.ges):not(.ue):not(.schnitt) { background: var(--leo-flaeche-leise); }
+    tbody tr:not(.aktivzeile):hover th.name { background: var(--leo-flaeche-leise); }
+  }
   tfoot td, tfoot th { font-size: 12px; padding: 8px 4px; background: var(--leo-flaeche-leise); }
   .notenleiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--unten, 0px)); z-index: 30; padding: 10px 12px; width: min(980px, calc(100vw - 24px)); }
   .kopfzeile { margin: 0 4px 8px; padding-right: 40px; position: relative; }
   .zu { position: absolute; right: -6px; top: -8px; }
   .tasten { display: flex; flex-wrap: wrap; gap: 6px; }
   .tasten.sonder { margin-top: 6px; }
-  .taste { min-width: 46px; height: 46px; border-radius: var(--leo-r-m); border: 0; background: var(--leo-taste); font-weight: 700; font-size: 16px; padding: 0 10px; font-variant-numeric: tabular-nums; }
-  .taste.rot { color: var(--leo-warnung); }
-  .taste.rahmen { background: var(--leo-karte); border: 1px solid var(--leo-linie); font-size: 14px; font-weight: 600; }
-  .taste.an { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
-  .taste.vorschlag { outline: 2px solid var(--leo-akzent); }
+  :not(kbd).taste { min-width: 46px; height: 46px; border-radius: var(--leo-r-m); border: 0; background: var(--leo-taste); font-weight: 700; font-size: 16px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+  :not(kbd).taste.rot { color: var(--leo-warnung); }
+  :not(kbd).taste.rahmen { background: var(--leo-karte); border: 1px solid var(--leo-linie); font-size: 14px; font-weight: 600; }
+  :not(kbd).taste.an { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  :not(kbd).taste.vorschlag { outline: 2px solid var(--leo-akzent); }
   .tippfeld { display: flex; gap: 14px; align-items: flex-start; }
   .tf-links { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
   .seg { display: inline-flex; align-self: flex-start; background: var(--leo-taste); border-radius: var(--leo-r-pill); padding: 3px; gap: 2px; }
