@@ -1,6 +1,7 @@
 <script lang="ts">
   // Kann-Liste (P19, E161): „Ich kann …“-Punkte zu einer Reihe oder Klausur. Auf Papier drucken oder per Link
   // (wie die Selbsteinschätzung, E116: Server sieht keine Namen, Antworten verschlüsselt). Stand der Klasse je Punkt.
+  import { kannAbweichung, kannNachziehen } from '$lib/klausurstoff';
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
@@ -48,6 +49,16 @@
     kurs.kannListen = [l, ...(kurs.kannListen ?? [])];
     gewaehlt = l.id;
     speichern();
+  }
+  // Verknüpft mit dem Klausurstoff (P27, E212): Änderungen am Stoff anbieten, nie still überschreiben
+  const stoffKlausur = $derived(kl?.leistungId ? klausuren.find((x) => x.id === kl.leistungId && x.klausur?.inhalte?.length) : undefined);
+  const abw = $derived(stoffKlausur && kl ? kannAbweichung(stoffKlausur.klausur!.inhalte!, kl) : null);
+  const abwZahl = $derived(abw ? abw.neu + abw.weg + abw.geaendert : 0);
+  function nachziehen() {
+    if (!kl || !stoffKlausur) return;
+    kannNachziehen(stoffKlausur.klausur!.inhalte!, kl, () => neueId());
+    speichern();
+    zeige('Klausurstoff übernommen');
   }
   function bezugSetzen(v: string) {
     if (!kl) return;
@@ -145,7 +156,10 @@
     const l = kl?.runde?.links[sid];
     if (l) { l.mail = new Date().toISOString(); speichern(); }
   }
-  async function drucken() { await tick(); window.print(); }
+  async function drucken() {
+    if (kl) { kl.gedruckt = heuteISO(); speichern(); } // Checkliste der Klausur (E212)
+    await tick(); window.print();
+  }
 </script>
 
 <svelte:head>
@@ -187,6 +201,12 @@
             </select>
           </label>
         </div>
+        {#if stoffKlausur && abwZahl}
+          <div class="nachziehen klein">
+            <span>Der Klausurstoff von „{stoffKlausur.name}“ hat sich geändert: {[abw!.neu ? `${abw!.neu} neu` : '', abw!.weg ? `${abw!.weg} entfernt` : '', abw!.geaendert ? `${abw!.geaendert} mit anderem Level` : ''].filter(Boolean).join(', ')}. Deine Umformulierungen bleiben.</span>
+            <button class="knopf" onclick={nachziehen}>Übernehmen</button>
+          </div>
+        {/if}
 
         {#each [['fach', 'Fachlich'], ['ueber', 'Überfachlich']] as [b, name]}
           {@const ps = kl.punkte.filter((p) => p.bereich === b)}
@@ -332,6 +352,7 @@
   .antworten li { margin: 2px 0; }
   .warn-text { color: var(--leo-warnung); }
   .nur-drucken { display: none; }
+  .nachziehen { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--leo-stern-hell); color: var(--leo-stern-text); border-radius: var(--leo-r-m); padding: 10px 14px; margin: 10px 0; }
   @media (max-width: 700px) {
     .seite { padding: 12px 16px 80px; }
     .punkte li { grid-template-columns: auto minmax(0, 1fr); padding-bottom: 6px; border-bottom: 1px solid var(--leo-linie-fein); }

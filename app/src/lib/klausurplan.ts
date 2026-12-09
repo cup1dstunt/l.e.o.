@@ -9,6 +9,7 @@ export interface Spalte {
   datum: string;
   bisDatum?: string; // bei zusammengefassten Ferien
   nr?: number; // laufende Nummer der Unterrichtsblöcke bis zur Klausur
+  schluessel?: string; // Lernstoff-Schlüssel des Blocks (E208), für die Stoff-Spur (E212)
   text?: string;
   heute?: boolean;
 }
@@ -51,7 +52,7 @@ export function wegZurKlausur(bloecke: PlanBlock[], heute: string, klausurDatum?
       spalten.push({ art: 'klausur', datum: b.datum, text: klausurName(b) });
       reiheJe.push(null);
     } else {
-      spalten.push({ art: 'block', datum: b.datum, nr: ++nr });
+      spalten.push({ art: 'block', datum: b.datum, nr: ++nr, schluessel: b.schluessel });
       reiheJe.push(b.reihe?.puffer ? undefined : b.reihe);
     }
   }
