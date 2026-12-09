@@ -13,7 +13,7 @@
   import { istAn } from '$lib/module';
 
   let { d, kurs, l, w, bloecke, heute, onweg }: {
-    d: Daten; kurs: Kurs; l: Leistung; w: WegZurKlausur; bloecke: PlanBlock[]; heute: string; onweg: () => void;
+    d: Daten; kurs: Kurs; l: Leistung; w: WegZurKlausur | null; bloecke: PlanBlock[]; heute: string; onweg: () => void;
   } = $props();
 
   const inhalte = $derived(l.klausur?.inhalte ?? []);

@@ -11,7 +11,9 @@
   import { hinweise, brauchtAufmerksamkeit, schwellenVon } from '$lib/auswertung';
   import Zeitbalken from '$lib/ui/Zeitbalken.svelte';
   import { onMount } from 'svelte';
-  import { blockAm, blockZu, schluesselAm, reiheText } from '$lib/semester';
+  import { blockAm, blockZu, schluesselAm, reiheText, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
+  import { wegZurKlausur } from '$lib/klausurplan';
+  import { checkliste, faelligBald, klausurLeistung, plusTage } from '$lib/klausurstoff';
   import { materialListe } from '$lib/material';
   import { eintraege, artName } from '$lib/kalender';
   import { isoDatum, tagesplan } from '$lib/hilfen';
@@ -227,6 +229,29 @@
   }
   const zuletztText = (z: Zuletzt) => (z.titel && z.titel !== 'L.E.O.' ? z.titel : z.pfad); // ältere Einträge ohne Seitentitel
 
+  // Checkliste der Klausur (P27, E212): je Klausur der nächsten drei Wochen der dringendste offene Punkt
+  const klausurAufgaben = $derived.by(() => {
+    const raus: Aufgabe[] = [];
+    if (!an('planung') || d.einstellungen.klausurVorlage?.hinweis === false) return raus;
+    const bis = plusTage(hISO, 21);
+    for (const k of d.kurse.filter((x) => !x.archiviert && x.leistungen.some((y) => y.gruppe === 'klausuren' && y.datum && y.datum >= hISO && y.datum <= bis))) {
+      const plan = semesterPlan(d, k, aktuellesHalbjahr(d, hISO), hISO);
+      for (const b of plan.bloecke.filter((x) => x.klausur && x.datum >= hISO && x.datum <= bis)) {
+        const l = klausurLeistung(b);
+        if (!l) continue;
+        const ps = checkliste({ kurs: k, l, weg: wegZurKlausur(plan.bloecke, hISO, b.datum), bloecke: plan.bloecke, heute: hISO, nachschreiben: d.nachschreiben ?? [],
+          klausurUhrAbgabe: d.einstellungen.klausurUhr?.abgabe, ntaZahl: k.schueler.filter((sid) => d.schueler.find((s) => s.id === sid)?.nta).length, an: (m) => an(m as ModulId), vorlage: d.einstellungen.klausurVorlage });
+        const f = faelligBald(ps, hISO).filter((p) => p.gruppe === 'vor');
+        if (!f.length) continue;
+        const offen = ps.filter((p) => !p.erledigt && p.gruppe === 'vor').length;
+        raus.push({ schluessel: `klausur|${k.id}|${l.id}`, art: 'klausur', dring: f[0].faellig! < hISO ? 3 : 2, ton: f[0].faellig! < hISO ? 'hinweis' : 'ruhig',
+          titel: `${l.name} ${k.klasse}: ${f[0].titel}`, unter: `Klausur ${datumWt(b.datum)} · ${offen === 1 ? 'noch 1 Punkt' : `noch ${offen} Punkte`} offen`,
+          href: `/planung/${k.id}?klausur=${l.id}&reiter=checkliste`, aktion: 'Checkliste' });
+      }
+    }
+    return raus;
+  });
+
   // ---------- Heute-Cockpit in drei Zonen (UI-01, E192) ----------
   // Zone 1 „Jetzt“: genau eins von laufender/nächster Stunde, nächstem Unterrichtstag, Erste Schritte, „noch keine Klassen“.
   const zeigeHaupt = $derived(!!haupt && !(morgen && 'tagText' in haupt && haupt.tagText));
@@ -265,6 +290,7 @@
       l.push({ schluessel: `spalte|${o.kursId}|${o.leistungId}`, art: 'spalte', bezug: `${o.kursId}|${o.leistungId}`, dring: 2, ton: 'ruhig', titel: `${sp.name} weiter eintragen`,
         unter: `${k.klasse} ${k.fach} · ${o.eingetragen} von ${o.von} eingetragen`, href: `/kurs/${k.id}?spalte=${sp.id}`, aktion: 'Weiter' });
     }
+    l.push(...klausurAufgaben);
     l.push(...klassenbuchAufgaben(kbLagen, d.kurse));
     l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));

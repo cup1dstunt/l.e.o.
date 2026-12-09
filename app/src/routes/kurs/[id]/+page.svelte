@@ -644,6 +644,9 @@
             <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" bind:value={l.gewicht} oninput={speichern} /></label>
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Höchstpunktzahl (für „Erreicht“, leer = keine)</span><input inputmode="decimal" value={l.maxPunkte !== undefined ? String(l.maxPunkte).replace('.', ',') : ''} onchange={(e) => maxSetzen(l, (e.currentTarget as HTMLInputElement).value)} /></label>{/if}
           </div>
+          {#if l.gruppe === 'klausuren' && l.datum && istAn(d.einstellungen, 'planung')}
+            <a class="kauswertung" href="/planung/{kurs.id}?klausur={l.id}&reiter=checkliste"><b>Planung und Checkliste ›</b><span class="klein leise">{l.klausur?.inhalte?.length ? `${l.klausur.inhalte.length} Inhalte im Klausurstoff` : 'Stoff festlegen, verteilen, abhaken'}</span></a>
+          {/if}
           {#if l.gruppe === 'klausuren' && istAn(d.einstellungen, 'klausur')}
             {@const ke = klausurErgebnis(kurs, l, liste.map((s) => s.id))}
             <a class="kauswertung" href="/klausur/{kurs.id}?l={l.id}"><b>Klausur auswerten ›</b><span class="klein" class:gen={ke.genehmigung}>{kurzText(kurs.profil, ke)}{l.klausur?.abgegeben ? ` · ✓ ${l.klausur.genehmigt ? 'genehmigt' : ke.genehmigung ? 'zur Genehmigung' : 'eingereicht'}` : ''}</span><span class="klein leise">Leistungsspiegel, 3 Arbeiten, Vordruck</span></a>

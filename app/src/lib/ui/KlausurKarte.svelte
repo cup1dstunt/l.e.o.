@@ -7,10 +7,10 @@
   import type { Daten, Kurs } from '$lib/typen';
   import type { PlanBlock } from '$lib/semester';
   import { wegZurKlausur, klausurName } from '$lib/klausurplan';
-  import { klausurLeistung, klausurAnlegen, staende, checkliste } from '$lib/klausurstoff';
+  import { klausurLeistung, klausurAnlegen, staende, checkliste, plusTage } from '$lib/klausurstoff';
   import { datumKurz, datumWt } from '$lib/hilfen';
   import { speichern, zeige, neueId } from '$lib/speicher.svelte';
-  import { istAn } from '$lib/module';
+  import { istAn, type ModulId } from '$lib/module';
   import KlausurWeg from './KlausurWeg.svelte';
   import KlausurStoff from './KlausurStoff.svelte';
   import KlausurCheckliste from './KlausurCheckliste.svelte';
@@ -20,15 +20,17 @@
     d: Daten; kurs: Kurs; bloecke: PlanBlock[]; heute: string; ton: (reiheId: string) => number; onassistent: (datum: string) => void;
   } = $props();
 
-  const klausuren = $derived(bloecke.filter((b) => b.datum >= heute && b.zustand === 'unterricht' && b.klausur));
+  // Kommende Klausuren und die der letzten sechs Wochen (für „Danach“: Noten, Nachschreiben, Rückgabe)
+  const klausuren = $derived(bloecke.filter((b) => b.datum >= plusTage(heute, -42) && b.zustand === 'unterricht' && b.klausur));
   // Aus dem Link (Heute, Notenbuch): ?klausur=<Spalte>&reiter=checkliste
   const ausLink = untrack(() => page.url.searchParams.get('klausur'));
   let gewaehlt = $state<string | null>(untrack(() => (ausLink ? (kurs.leistungen.find((l) => l.id === ausLink)?.datum ?? null) : null)));
   let reiter = $state<'weg' | 'stoff' | 'check'>(untrack(() => (page.url.searchParams.get('reiter') === 'checkliste' ? 'check' : page.url.searchParams.get('reiter') === 'stoff' ? 'stoff' : 'weg')));
-  const w = $derived(wegZurKlausur(bloecke, heute, klausuren.some((k) => k.datum === gewaehlt) ? gewaehlt! : undefined));
-  const l = $derived(w ? klausurLeistung(w.klausur) : undefined);
+  const kb = $derived(klausuren.find((k) => k.datum === gewaehlt) ?? klausuren.find((k) => k.datum >= heute) ?? klausuren.at(-1));
+  const w = $derived(kb && kb.datum >= heute ? wegZurKlausur(bloecke, heute, kb.datum) : null);
+  const l = $derived(kb ? klausurLeistung(kb) : undefined);
   const st = $derived(l ? staende(l, bloecke, kurs.lernstoff, heute) : []);
-  const an = (m: string) => istAn(d.einstellungen, m);
+  const an = (m: string) => istAn(d.einstellungen, m as ModulId);
   const punkte = $derived(l ? checkliste({ kurs, l, weg: w, bloecke, heute, nachschreiben: d.nachschreiben ?? [], klausurUhrAbgabe: d.einstellungen.klausurUhr?.abgabe,
     ntaZahl: kurs.schueler.filter((sid) => d.schueler.find((s) => s.id === sid)?.nta).length, an, vorlage: d.einstellungen.klausurVorlage }) : []);
   const erledigt = $derived(punkte.filter((p) => p.erledigt).length);
@@ -37,8 +39,8 @@
 
   /** WebUntis-Prüfung ohne Spalte: im Notenbuch anlegen, damit Stoff und Checkliste einen Platz haben. */
   function spalteAnlegen() {
-    if (!w) return;
-    const neu = klausurAnlegen(kurs, { datum: w.klausur.datum, art: 'Klausur' }, neueId());
+    if (!kb) return;
+    const neu = klausurAnlegen(kurs, { datum: kb.datum, art: 'Klausur' }, neueId());
     speichern();
     zeige(`${neu.name} im Notenbuch angelegt`, () => { kurs.leistungen = kurs.leistungen.filter((x) => x !== neu); speichern(); });
   }
@@ -55,7 +57,7 @@
 </script>
 
 <section class="karte">
-  {#if !w}
+  {#if !kb}
     <div class="zeile wrap">
       <h2 class="raum">Weg zur Klausur</h2>
       <span class="klein leise">In diesem Halbjahr steht keine Klausur mehr im Notenbuch oder in WebUntis.</span>
@@ -64,10 +66,10 @@
     {#if terminNeu}<KlausurTermin {d} {kurs} {bloecke} {heute} onfertig={(dt) => { terminNeu = false; if (dt) gewaehlt = dt; }} />{/if}
   {:else}
     <div class="kkopf">
-      <div class="ka"><b>{l?.art === 'Klausur' || !l ? 'KA' : l.art}</b><span>{datumWt(w.klausur.datum)}</span></div>
+      <div class="ka"><b>{l?.art === 'Klausur' || !l ? 'KA' : l.art}</b><span>{datumWt(kb.datum)}</span></div>
       <div class="titel">
-        <h2>{w.name}{l?.klausur?.thema ? ` · ${l.klausur.thema}` : ''}</h2>
-        <span class="klein leise">{[l?.klausur?.dauer ? `${l.klausur.dauer} Minuten` : '', l ? 'steht im Notenbuch' : 'nur in WebUntis', l && d.termine?.some((t) => t.quelle === 'untis' && t.art === 'pruefung' && t.datum === w.klausur.datum && t.kursIds?.includes(kurs.id)) ? 'auch in WebUntis' : ''].filter(Boolean).join(' · ')}</span>
+        <h2>{klausurName(kb)}{l?.klausur?.thema ? ` · ${l.klausur.thema}` : ''}</h2>
+        <span class="klein leise">{[l?.klausur?.dauer ? `${l.klausur.dauer} Minuten` : '', l ? 'steht im Notenbuch' : 'nur in WebUntis', l && d.termine?.some((t) => t.quelle === 'untis' && t.art === 'pruefung' && t.datum === kb.datum && t.kursIds?.includes(kurs.id)) ? 'auch in WebUntis' : ''].filter(Boolean).join(' · ')}</span>
       </div>
       {#if l}
         <div class="reiter" role="tablist">
@@ -80,7 +82,7 @@
     <div class="zeile wrap leiste">
       {#if klausuren.length > 1}
         {#each klausuren as k (k.datum)}
-          <button class="pille" aria-pressed={k.datum === w.klausur.datum} onclick={() => (gewaehlt = k.datum)}>{klausurName(k)} · {datumKurz(k.datum)}</button>
+          <button class="pille" aria-pressed={k.datum === kb.datum} onclick={() => (gewaehlt = k.datum)}>{klausurName(k)} · {datumKurz(k.datum)}{k.datum < heute ? ' · vorbei' : ''}</button>
         {/each}
       {/if}
       <span class="raum"></span>
@@ -100,12 +102,14 @@
       <div class="hinweis klein">WebUntis meldet hier eine Prüfung, im Notenbuch gibt es dazu noch keine Spalte. Stoff und Checkliste brauchen die Spalte.
         <button class="knopf" onclick={spalteAnlegen}>Im Notenbuch anlegen</button></div>
     {/if}
-    {#if !l || reiter === 'weg'}
-      <KlausurWeg {w} {kurs} {l} {bloecke} {heute} {ton} {onassistent} onstoff={() => (reiter = 'stoff')} />
+    {#if (!l || reiter === 'weg') && !w}
+      <p class="klein leise">Diese Klausur ist geschrieben. Stoff und Checkliste bleiben bis zur Rückgabe hier.</p>
+    {:else if !l || reiter === 'weg'}
+      <KlausurWeg w={w!} {kurs} {l} {bloecke} {heute} {ton} {onassistent} onstoff={() => (reiter = 'stoff')} />
     {:else if reiter === 'stoff'}
       <KlausurStoff {d} {kurs} {l} {w} {bloecke} {heute} onweg={() => (reiter = 'weg')} />
     {:else}
-      <KlausurCheckliste {d} {kurs} {l} {punkte} {heute} onreiter={(r) => (reiter = r)} onassistent={() => onassistent(w!.klausur.datum)} />
+      <KlausurCheckliste {d} {kurs} {l} {punkte} {heute} onreiter={(r) => (reiter = r)} onassistent={() => onassistent(kb!.datum)} />
     {/if}
   {/if}
 </section>
