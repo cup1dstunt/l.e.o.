@@ -1,49 +1,37 @@
 <script lang="ts">
-  // Suche mit Strg+K / ⌘K (E90): Schüler, Klassen, Seiten
+  // Suche mit Strg+K / ⌘K (E90): Schüler, Klassen, Seiten, Inhalte und Schnellaktionen
   import { goto } from '$app/navigation';
   import { app } from '$lib/speicher.svelte';
-  import { name } from '$lib/hilfen';
-  import { istAn, MODULE, type ModulId } from '$lib/module';
-  import { leitungKlassen } from '$lib/klassenleitung';
+  import { sichtschutz, sichtschutzUmschalten } from '$lib/sichtschutz.svelte';
+  import { schnell } from '$lib/schnellnotiz.svelte';
+  import { suchen, type SuchTreffer } from '$lib/suche';
+
   let { offen = $bindable() }: { offen: boolean } = $props();
   let q = $state('');
   let aktiv = $state(0);
   let feld = $state<HTMLInputElement>();
   $effect(() => { if (offen) { q = ''; aktiv = 0; setTimeout(() => feld?.focus(), 0); } });
 
-  const treffer = $derived.by(() => {
-    const d = app.d!;
-    const t = q.trim().toLowerCase();
-    const liste: { text: string; neben: string; href: string }[] = [];
-    const namen = new Map<string, number>();
-    for (const s of d.schueler) namen.set(name(s), (namen.get(name(s)) ?? 0) + 1);
-    for (const s of d.schueler) {
-      const k = d.kurse.find((x) => !x.archiviert && x.schueler.includes(s.id)) ?? d.kurse.find((x) => x.schueler.includes(s.id));
-      const zusatz = (namen.get(name(s)) ?? 0) > 1 ? (s.geburt ? ` · geb. ${s.geburt.slice(0, 4)}` : ' · gleicher Name') : ''; // B4
-      liste.push({ text: name(s), neben: `Schüler · ${k?.klasse ?? ''}${zusatz}`, href: `/schueler/${s.id}?kurs=${k?.id}` });
+  const treffer = $derived(app.d ? suchen(app.d, q, { sichtschutzAn: sichtschutz.an }) : []);
+
+  function ausfuehren(item: SuchTreffer) {
+    offen = false;
+    if (item.aktion) {
+      if (item.aktion.art === 'sichtschutz') {
+        sichtschutzUmschalten();
+      } else if (item.aktion.art === 'notiz') {
+        schnell.text = item.aktion.text;
+        schnell.offen = true;
+      }
+      return;
     }
-    // Nur eingeschaltete Module (E180): ausgeschaltete Reiter und Seiten tauchen nicht auf
-    const an = (m: ModulId) => istAn(d.einstellungen, m);
-    const kursZiele: [ModulId, string, string][] = [['notenbuch', 'Notenbuch', '/kurs/'], ['stunde', 'Stunde', '/stunde/'], ['sitzplan', 'Sitzplan', '/sitzplan/'],
-      ['muendlich', 'Mündlich', '/muendlich/'], ['anwesenheit', 'Anwesenheit', '/anwesenheit/'], ['planung', 'Planung', '/planung/']];
-    for (const k of d.kurse.filter((x) => !x.archiviert))
-      for (const [m, text, pfad] of kursZiele) if (an(m)) liste.push({ text: k.name, neben: `Klasse · ${text}`, href: `${pfad}${k.id}` });
-    const seiten: [string, string, ModulId?][] = [['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Halbjahresende', '/halbjahr'],
-      ['Stundenplan', '/stundenplan', 'stundenplan'], ['Kalender', '/kalender', 'kalender'], ['Nachschreiben', '/nachschreiben', 'nachschreiben'],
-      ['Interaktiv', '/interaktiv', 'interaktiv'], ['Auswertung', '/auswertung', 'statistik'], ['Klassen und Noten übernehmen', '/import', 'import'], ['Tafel', '/tafel'],
-      ['Einstellungen und Sicherung', '/mehr']];
-    if (an('klassenleitung') && leitungKlassen(d.einstellungen).length) seiten.push(['Klassenleitung', '/klassenleitung']);
-    for (const [text, href, m] of seiten) if (!m || an(m)) liste.push({ text, neben: 'Seite', href });
-    // Module selbst: „Sitzplan“ findet auch ein ausgeschaltetes Modul und führt zum Schalter
-    if (t) for (const m of MODULE.filter((x) => !x.kern && !x.bald)) liste.push({ text: m.name, neben: an(m.id) ? 'Modul · an' : 'Modul · aus, hier einschalten', href: '/mehr#module' });
-    if (!t) return liste.filter((x) => x.neben === 'Seite' || x.neben === 'Klasse · Notenbuch');
-    return liste.filter((x) => (x.text + ' ' + x.neben).toLowerCase().includes(t)).slice(0, 12);
-  });
-  function oeffnen(href: string) { offen = false; goto(href); }
+    if (item.href) goto(item.href);
+  }
+
   function taste(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') { aktiv = Math.min(treffer.length - 1, aktiv + 1); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { aktiv = Math.max(0, aktiv - 1); e.preventDefault(); }
-    else if (e.key === 'Enter' && treffer[aktiv]) oeffnen(treffer[aktiv].href);
+    else if (e.key === 'Enter' && treffer[aktiv]) ausfuehren(treffer[aktiv]);
     else if (e.key === 'Escape') offen = false;
   }
 </script>
@@ -51,14 +39,14 @@
 {#if offen}
   <div class="hintergrund oben" role="presentation" onclick={(e) => e.target === e.currentTarget && (offen = false)}>
     <div class="schweben suche" role="dialog" aria-label="Suche">
-      <input class="eingabe" bind:this={feld} bind:value={q} oninput={() => (aktiv = 0)} onkeydown={taste} placeholder="Schüler, Klasse oder Seite suchen …" />
+      <input class="eingabe" bind:this={feld} bind:value={q} oninput={() => (aktiv = 0)} onkeydown={taste} placeholder="Schüler, Klasse, Stoff, Notiz oder „notiz …“ / „sichtschutz“ …" />
       <ul>
         {#each treffer as t, i}
-          <li><button class:aktiv={i === aktiv} onmouseenter={() => (aktiv = i)} onclick={() => oeffnen(t.href)}><b>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
+          <li><button class:aktiv={i === aktiv} onmouseenter={() => (aktiv = i)} onclick={() => ausfuehren(t)}><b class:sensibel={t.sensibel}>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
         {/each}
         {#if treffer.length === 0}<li class="leise klein leer">Nichts gefunden.</li>{/if}
       </ul>
-      <p class="klein leise">↑ ↓ wählen · Enter öffnen · Esc schließen</p>
+      <p class="klein leise">↑ ↓ wählen · Enter öffnen · Esc schließen · Tipps: „notiz …“, „sichtschutz“</p>
     </div>
   </div>
 {/if}

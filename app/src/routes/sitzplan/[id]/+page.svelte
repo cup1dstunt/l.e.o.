@@ -9,7 +9,8 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { schuelerVon, kurznameIn, name } from '$lib/hilfen';
   import { VORLAGEN, ausVorlage, ausEigener, alsVorlage, verteilen, setzen, aufstellungWechseln, rasterLage, gangUmschalten,
-    kanteUmschalten, rasterAendern, wegfallend, GRENZE, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum } from '$lib/sitzplan';
+    kanteUmschalten, rasterAendern, wegfallend, GRENZE, alleSitzplaene, raumSpeichern, raumZuordnen, raumEntfernen, gleicherRaum,
+    zufallMitRegeln, klausurSitzplan } from '$lib/sitzplan';
   import type { Kante, Sitzplan } from '$lib/typen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import NamenQuiz from '$lib/ui/NamenQuiz.svelte';
@@ -74,6 +75,20 @@
   const platzVon = (sid: string) => Object.entries(sp.belegung).find(([, v]) => v === sid)?.[0];
   const ohnePlatz = $derived(liste.filter((s) => platzVon(s.id) === undefined));
   let gewaehlt = $state<string | null>(null); // Schüler-ID zum Setzen per Antippen
+  let klausurModus = $state(false);
+
+  const wunschVon = (sid: string) => kurs.sitzWuensche?.[sid] ?? {};
+  function wunschUmschalten(sid: string, feld: 'vorne' | 'fest') {
+    const aktuell = { ...(kurs.sitzWuensche?.[sid] ?? {}) };
+    if (aktuell[feld]) delete aktuell[feld];
+    else aktuell[feld] = true;
+    const alle = { ...(kurs.sitzWuensche ?? {}) };
+    if (aktuell.vorne || aktuell.fest) alle[sid] = aktuell;
+    else delete alle[sid];
+    if (Object.keys(alle).length) kurs.sitzWuensche = alle;
+    else delete kurs.sitzWuensche;
+    speichern();
+  }
 
   function ablegen(sid: string, ziel: number) {
     setzen(sp, sid, ziel);
@@ -200,14 +215,42 @@
     speichern();
     zeige(`Vorlage gelöscht, der Sitzplan bleibt`, () => { d.einstellungen.eigeneVorlagen = alt; speichern(); });
   }
-  function neuVerteilen(art: 'abc' | 'zufall' | 'leeren') {
+  function neuVerteilen(art: 'abc' | 'zufall' | 'klausur' | 'leeren') {
     const alt = { ...sp.belegung };
+    const altKlausur = klausurModus;
     const ids = liste.map((s) => s.id);
-    if (art === 'zufall') ids.sort(() => Math.random() - 0.5);
-    if (art === 'leeren') sp.belegung = {};
-    else verteilen(sp, ids);
+    if (art === 'leeren') {
+      sp.belegung = {};
+      klausurModus = false;
+      speichern();
+      zeige('Alle vom Platz genommen', () => { sp.belegung = alt; klausurModus = altKlausur; speichern(); });
+      return;
+    }
+    if (art === 'klausur') {
+      const erg = klausurSitzplan(sp, ids);
+      klausurModus = true;
+      speichern();
+      zeige(erg.ohnePlatz ? `Klausur-Sitzplan: ${erg.ohnePlatz} ohne Platz` : 'Klausur-Sitzplan gesetzt', () => {
+        sp.belegung = alt;
+        klausurModus = altKlausur;
+        speichern();
+      });
+      return;
+    }
+    klausurModus = false;
+    if (art === 'zufall') {
+      const erg = zufallMitRegeln(sp, ids, { regeln: kurs.gruppenRegeln, wuensche: kurs.sitzWuensche });
+      speichern();
+      zeige(erg.kosten > 0 ? 'Zufällig gesetzt (nicht alle Wünsche/Regeln erfüllbar)' : 'Zufällig mit Regeln gesetzt', () => {
+        sp.belegung = alt;
+        klausurModus = altKlausur;
+        speichern();
+      });
+      return;
+    }
+    verteilen(sp, ids);
     speichern();
-    zeige(art === 'abc' ? 'Alphabetisch gesetzt' : art === 'zufall' ? 'Zufällig gesetzt' : 'Alle vom Platz genommen', () => { sp.belegung = alt; speichern(); });
+    zeige('Alphabetisch gesetzt', () => { sp.belegung = alt; klausurModus = altKlausur; speichern(); });
   }
   // Rastergröße (E162): gilt für alle Sitzordnungen im selben Raum. Verkleinern nimmt nur eine Spalte bzw. Reihe,
   // in der in keiner dieser Klassen jemand sitzt; sonst bleibt das Raster, und ein Hinweis sagt warum.
@@ -292,7 +335,8 @@
       <span class="raum"></span>
       <button class="knopf leise" onclick={() => (lernen = true)} disabled={!Object.keys(sp.belegung).length} title="Sitzplan-Quiz ohne Fotos">Namen lernen</button>
       <button class="knopf leise" onclick={() => neuVerteilen('abc')}>Alphabetisch setzen</button>
-      <button class="knopf leise" onclick={() => neuVerteilen('zufall')}>Zufällig setzen</button>
+      <button class="knopf leise" onclick={() => neuVerteilen('zufall')} title="Berücksichtigt Gruppenregeln und Platzwünsche">Zufällig setzen</button>
+      <button class="pille" aria-pressed={klausurModus} onclick={() => neuVerteilen('klausur')} title="Mit möglichst großem Abstand im Schachbrett setzen und Nachteilsausgleich hervorheben">Klausur-Sitzplan</button>
       {#if Object.keys(sp.belegung).length}<button class="knopf leise" onclick={() => neuVerteilen('leeren')}>Alle vom Platz</button>{/if}
     </div>
 
@@ -322,14 +366,25 @@
             {#each sp.tische as tisch, i (i)}
               {@const s = sp.belegung[i] ? sch(sp.belegung[i]) : undefined}
               {@const z = lage.zelle(i)}
+              {@const w = s ? wunschVon(s.id) : undefined}
               <button class="zelle" class:tisch class:belegt={!!s} class:auswahl={!!s && gewaehlt === s.id} class:ziel={ueber === i} class:wartet={!!gewaehlt && !s}
                 class:gezogen={!!s && geist?.sid === s.id}
+                class:nta-platz={klausurModus && !!s?.nta}
                 style:grid-column={z.spalte} style:grid-row={z.reihe}
                 data-platz={i}
-                aria-label={s ? `Platz von ${name(s)}` : 'freier Platz'}
+                aria-label={s ? `Platz von ${name(s)}${s.nta ? ` (${s.nta})` : ''}` : 'freier Platz'}
                 onpointerdown={(e) => { if (s) greifen(e, s.id); }}
                 onclick={() => platzKlick(i)}>
-                {#if s}{kurzname(s)}{:else}<span class="leise">frei</span>{/if}
+                {#if s}
+                  <span class="zname">{kurzname(s)}</span>
+                  {#if w?.fest || w?.vorne || (klausurModus && s.nta)}
+                    <span class="zmerk">
+                      {#if w?.fest}<span class="merk" title="Fester Platz">fix</span>{/if}
+                      {#if w?.vorne}<span class="merk" title="Vorne sitzen">vorne</span>{/if}
+                      {#if klausurModus && s.nta}<span class="nta-merk" title="Nachteilsausgleich: {s.nta}">N</span>{/if}
+                    </span>
+                  {/if}
+                {:else}<span class="leise">frei</span>{/if}
               </button>
             {/each}
           </div></div>
@@ -350,8 +405,15 @@
           {#if ohnePlatz.length === 0}<p class="leise klein">Alle haben einen Platz.</p>{/if}
         </div>
         {#if gewaehlt}
-          <p class="klein">Gewählt: <b>{name(sch(gewaehlt)!)}</b>, jetzt Platz antippen.</p>
-          {#if platzVon(gewaehlt) !== undefined}<button class="knopf leise" onclick={() => { if (gewaehlt) entfernen(gewaehlt); gewaehlt = null; }}>Vom Platz nehmen</button>{/if}
+          {@const w = wunschVon(gewaehlt)}
+          <div class="wunschbox">
+            <p class="klein">Gewählt: <b>{name(sch(gewaehlt)!)}</b>, jetzt Platz antippen.</p>
+            <div class="zeile wrap" role="group" aria-label="Platzwünsche">
+              <button class="pille" aria-pressed={!!w.vorne} onclick={() => wunschUmschalten(gewaehlt!, 'vorne')}>Vorne sitzen</button>
+              <button class="pille" aria-pressed={!!w.fest} onclick={() => wunschUmschalten(gewaehlt!, 'fest')}>Fester Platz</button>
+            </div>
+            {#if platzVon(gewaehlt) !== undefined}<button class="knopf leise" onclick={() => { if (gewaehlt) entfernen(gewaehlt); gewaehlt = null; }}>Vom Platz nehmen</button>{/if}
+          </div>
         {/if}
       </aside>
     </div>
@@ -412,7 +474,12 @@
   .geist { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -120%); background: var(--leo-karte); border: 2px solid var(--leo-akzent);
     border-radius: var(--leo-r-m); padding: 8px 12px; font-weight: 600; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); white-space: nowrap; }
   .zelle.tisch { background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie); }
-  .zelle.belegt { background: var(--leo-karte); cursor: grab; }
+  .zelle.belegt { background: var(--leo-karte); cursor: grab; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .zelle.nta-platz { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); }
+  .zmerk { display: inline-flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+  .merk { font-size: 10px; font-weight: 600; padding: 0 4px; border-radius: var(--leo-r-s); background: var(--leo-taste); color: var(--leo-leise); }
+  .nta-merk { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--leo-akzent); color: var(--leo-akzent); border-radius: 50%; font-size: 10px; font-weight: 700; }
+  .wunschbox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--leo-linie-fein); }
   .zelle.auswahl, .name.auswahl { background: var(--leo-auswahl); border: 2px solid var(--leo-akzent); }
   .namen { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .name { text-align: left; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); padding: 10px 12px; cursor: grab; }

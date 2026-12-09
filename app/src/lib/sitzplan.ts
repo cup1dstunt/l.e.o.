@@ -1,6 +1,6 @@
 // Vorlagen für Tischaufstellungen (E86). Seit E162 ist jedes Feld ein freier Platz: Es gibt keinen Zustand „leer“ mehr,
 // die Aufstellung entsteht aus Rastergröße und Gängen; Schüler werden nur noch hineingezogen.
-import type { Daten, EigeneVorlage, Kante, KantenArt, Kurs, Raum, RaumLayout, Sitzplan } from './typen.ts';
+import type { Daten, EigeneVorlage, GruppenRegeln, Kante, KantenArt, Kurs, Raum, RaumLayout, Sitzplan } from './typen.ts';
 
 export const VORLAGEN: { id: string; name: string; spalten: number; reihen: number; gangSpalten?: number[]; gangReihen?: number[] }[] = [
   { id: 'reihen', name: 'Reihen (2er-Tische)', spalten: 6, reihen: 5, gangSpalten: [1, 3] },
@@ -330,4 +330,178 @@ export function spaltenVorlage(plan: Pick<Sitzplan, 'spalten' | 'reihen' | 'tisc
     spalten.push(tisch ? `minmax(${min}px, 1fr)` : leer);
   }
   return spalten.join(' ');
+}
+
+// ---------- Sitzplan-Generator mit Regeln & Klausur-Sitzplan ----------
+
+export interface SitzWunsch {
+  vorne?: boolean;
+  fest?: boolean;
+}
+
+/** Prüft, ob zwei Plätze im Raster direkte Nachbartische sind (ohne Gang dazwischen). */
+export function sindNachbarn(plan: Pick<RaumLayout, 'spalten' | 'gangSpalten' | 'gangReihen'>, a: number, b: number): 'seitlich' | 'vorne_hinten' | null {
+  const ra = Math.floor(a / plan.spalten), ca = a % plan.spalten;
+  const rb = Math.floor(b / plan.spalten), cb = b % plan.spalten;
+  if (ra === rb && Math.abs(ca - cb) === 1 && !(plan.gangSpalten ?? []).includes(Math.min(ca, cb))) return 'seitlich';
+  if (ca === cb && Math.abs(ra - rb) === 1 && !(plan.gangReihen ?? []).includes(Math.min(ra, rb))) return 'vorne_hinten';
+  return null;
+}
+
+/** Bewertet eine Sitzordnung anhand von gruppenRegeln (nicht/gern) und Platzwünschen (vorne). */
+export function planKosten(
+  plan: Pick<RaumLayout, 'spalten' | 'gangSpalten' | 'gangReihen'>,
+  belegung: Record<number, string>,
+  regeln?: GruppenRegeln,
+  wuensche?: Record<string, SitzWunsch>
+): number {
+  const platzVon = new Map<string, number>();
+  for (const [p, sid] of Object.entries(belegung)) platzVon.set(sid, Number(p));
+
+  let k = 0;
+  for (const [a, b] of regeln?.nicht ?? []) {
+    const pa = platzVon.get(a), pb = platzVon.get(b);
+    if (pa === undefined || pb === undefined) continue;
+    const art = sindNachbarn(plan, pa, pb);
+    if (art === 'seitlich') k += 1000;
+    else if (art === 'vorne_hinten') k += 200;
+  }
+  for (const [a, b] of regeln?.gern ?? []) {
+    const pa = platzVon.get(a), pb = platzVon.get(b);
+    if (pa === undefined || pb === undefined) continue;
+    const art = sindNachbarn(plan, pa, pb);
+    if (art !== 'seitlich') k += art === 'vorne_hinten' ? 40 : 100;
+  }
+  for (const [sid, w] of Object.entries(wuensche ?? {})) {
+    if (!w.vorne) continue;
+    const p = platzVon.get(sid);
+    if (p === undefined) continue;
+    const r = Math.floor(p / plan.spalten);
+    if (r > 1) k += 300 * (r - 1);
+  }
+  return k;
+}
+
+function mischen<T>(arr: T[], rnd: () => number): T[] {
+  const kopie = [...arr];
+  for (let i = kopie.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+  }
+  return kopie;
+}
+
+/**
+ * Zufällig verteilen mit Berücksichtigung von „nicht zusammen“ / „gern zusammen“ (gruppenRegeln),
+ * „vorne sitzen“ (Reihe 0/1) und „fester Platz“ (bleibt stehen).
+ */
+export function zufallMitRegeln(
+  plan: Sitzplan,
+  schuelerIds: string[],
+  opt?: { regeln?: GruppenRegeln; wuensche?: Record<string, SitzWunsch>; rnd?: () => number }
+): { gesetzt: number; kosten: number } {
+  const rnd = opt?.rnd ?? Math.random;
+  const wuensche = opt?.wuensche ?? {};
+  const gueltig = new Set(schuelerIds);
+  const neu: Record<number, string> = {};
+  const festIds = new Set<string>();
+
+  for (const [k, sid] of Object.entries(plan.belegung)) {
+    const i = Number(k);
+    if (gueltig.has(sid) && wuensche[sid]?.fest && plan.tische[i]) {
+      neu[i] = sid;
+      festIds.add(sid);
+    }
+  }
+
+  const freiePlaetze = plan.tische.map((t, i) => (t && !neu[i] ? i : -1)).filter((i) => i >= 0);
+  const restGemischt = mischen(schuelerIds.filter((id) => !festIds.has(id)), rnd);
+  // Vorne-Wünsche zuerst in die vorderen Plätze setzen als gute Startlösung
+  const rest = [
+    ...restGemischt.filter((id) => wuensche[id]?.vorne),
+    ...restGemischt.filter((id) => !wuensche[id]?.vorne)
+  ];
+
+  rest.forEach((id, idx) => {
+    if (idx < freiePlaetze.length) neu[freiePlaetze[idx]] = id;
+  });
+
+  let k = planKosten(plan, neu, opt?.regeln, wuensche);
+  if (freiePlaetze.length >= 2 && rest.length >= 1) {
+    for (let t = 0; t < 2500 && k > 0; t++) {
+      const a = Math.floor(rnd() * freiePlaetze.length);
+      let b = Math.floor(rnd() * (freiePlaetze.length - 1));
+      if (b >= a) b++;
+      const pa = freiePlaetze[a], pb = freiePlaetze[b];
+      if (!neu[pa] && !neu[pb]) continue;
+      const sa = neu[pa], sb = neu[pb];
+      if (sb !== undefined) neu[pa] = sb; else delete neu[pa];
+      if (sa !== undefined) neu[pb] = sa; else delete neu[pb];
+      const nk = planKosten(plan, neu, opt?.regeln, wuensche);
+      if (nk <= k) k = nk;
+      else {
+        if (sa !== undefined) neu[pa] = sa; else delete neu[pa];
+        if (sb !== undefined) neu[pb] = sb; else delete neu[pb];
+      }
+    }
+  }
+
+  plan.belegung = neu;
+  return { gesetzt: Object.keys(neu).length, kosten: k };
+}
+
+/**
+ * Ein-Klick-Klausur-Sitzplan: verteilt Schüler mit möglichst großem Abstand (Schachbrett / Einzelplätze).
+ */
+export function klausurSitzplan(
+  plan: Sitzplan,
+  schuelerIds: string[],
+  opt?: { rnd?: () => number }
+): { gesetzt: number; ohnePlatz: number } {
+  const rnd = opt?.rnd ?? Math.random;
+  const freie = plan.tische.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+  const gerade: number[] = [];
+  const ungerade: number[] = [];
+  for (const i of freie) {
+    const r = Math.floor(i / plan.spalten), c = i % plan.spalten;
+    if ((r + c) % 2 === 0) gerade.push(i);
+    else ungerade.push(i);
+  }
+  const primaer = gerade.length >= ungerade.length ? gerade : ungerade;
+  const sekundaer = gerade.length >= ungerade.length ? ungerade : gerade;
+
+  const belegt = new Set<number>();
+  const gewaehlt: number[] = [];
+  for (const p of primaer) {
+    if (gewaehlt.length >= schuelerIds.length) break;
+    gewaehlt.push(p);
+    belegt.add(p);
+  }
+
+  // Falls mehr Schüler als Schachbrett-Plätze: restliche Plätze nach geringster Nachbardichte wählen
+  if (gewaehlt.length < schuelerIds.length) {
+    const nachbarZahl = (p: number) => {
+      let n = 0;
+      for (const b of belegt) if (sindNachbarn(plan, p, b)) n++;
+      return n;
+    };
+    const restSortiert = [...sekundaer];
+    while (gewaehlt.length < schuelerIds.length && restSortiert.length) {
+      restSortiert.sort((a, b) => nachbarZahl(a) - nachbarZahl(b) || a - b);
+      const naechster = restSortiert.shift()!;
+      gewaehlt.push(naechster);
+      belegt.add(naechster);
+    }
+  }
+
+  const gemischt = mischen(schuelerIds, rnd);
+  plan.belegung = {};
+  gewaehlt.forEach((p, idx) => {
+    if (idx < gemischt.length) plan.belegung[p] = gemischt[idx];
+  });
+
+  return {
+    gesetzt: Object.keys(plan.belegung).length,
+    ohnePlatz: Math.max(0, schuelerIds.length - freie.length)
+  };
 }

@@ -3,7 +3,7 @@
   import { taetigkeitName, methodeName } from '$lib/planungshilfe';
   import { istAn } from '$lib/module';
   import { page } from '$app/state';
-  import { app, speichern, zeige, neueId, materialOeffnen } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, neueId, materialOeffnen, undoVerlauf, rueckgaengig } from '$lib/speicher.svelte';
   import { schuelerVon, kurznameIn, namenIn, name, verspaetungenImMonat, verspaetungText, minuten, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { druck } from '$lib/druck';
@@ -555,6 +555,9 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : slot.art === 'vorbei' ? 'Nachtragen' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
     {#snippet rechts()}
+      {#if undoVerlauf.length}
+        <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.at(-1)?.text}">↶ Rückgängig{#if undoVerlauf.length > 1} <span class="klein leise">({undoVerlauf.length})</span>{/if}</button>
+      {/if}
       {#if erfassbar(slot)}
       {#if sitzplanAn}
       <div class="umschalter bleibt" role="group" aria-label="Ansicht">

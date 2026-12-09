@@ -3,7 +3,8 @@
   import MehrMenue from '$lib/ui/MehrMenue.svelte';
   import { page } from '$app/state';
   import { istAn } from '$lib/module';
-  import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, neueId, undoVerlauf, rueckgaengig } from '$lib/speicher.svelte';
+  import { schuelerFiltern, schuelerSortieren, FILTER_TEXT, type SortierArt, type FilterArt } from '$lib/notenbuchFilter';
   import { schuelerVon, name, verspaetungenImMonat, verspaetungText, alter, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
   import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText, wertText } from '$lib/rechnen';
@@ -69,6 +70,10 @@
   }
   const komma = (x: number) => String(x).replace('.', ',');
   const ergebnisse = $derived(Object.fromEntries(liste.map((s) => [s.id, rechne(kurs, s.id)])));
+  let sortierung = $state<SortierArt>('name');
+  let filter = $state<FilterArt>('alle');
+  const sichtAlle = $derived([...sicht.klausuren, ...sicht.mitarbeit, ...sicht.sl]);
+  const angezeigteListe = $derived(schuelerSortieren(schuelerFiltern(liste, kurs, ergebnisse, sichtAlle, filter), kurs, ergebnisse, sortierung));
   const g = $derived(kurs.gewichte);
   const pz = (a: number, b: number) => Math.round((a / (a + b || 1)) * 100) + ' %';
   const gewText = (x: number) => (x === 1 ? '' : '×' + x.toLocaleString('de-DE'));
@@ -136,11 +141,11 @@
       const f = feld(li + dl, si + ds);
       if (f) { ev.preventDefault(); f.focus(); }
     };
-    if (ev.key === 'Enter' || ev.key === 'ArrowDown') { if (uebernehmen(eingabeSpalten[li], liste[si], ziel.value)) weiter(0, ev.shiftKey && ev.key === 'Enter' ? -1 : 1); }
-    else if (ev.key === 'ArrowUp') { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(0, -1); }
-    else if (ev.key === 'ArrowRight' && ziel.selectionStart === ziel.value.length) { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(1, 0); }
-    else if (ev.key === 'ArrowLeft' && ziel.selectionStart === 0) { uebernehmen(eingabeSpalten[li], liste[si], ziel.value); weiter(-1, 0); }
-    else if (ev.key === 'Escape') { ziel.value = anzeige(zelle(eingabeSpalten[li], liste[si])); ziel.blur(); }
+    if (ev.key === 'Enter' || ev.key === 'ArrowDown') { if (uebernehmen(eingabeSpalten[li], angezeigteListe[si], ziel.value)) weiter(0, ev.shiftKey && ev.key === 'Enter' ? -1 : 1); }
+    else if (ev.key === 'ArrowUp') { uebernehmen(eingabeSpalten[li], angezeigteListe[si], ziel.value); weiter(0, -1); }
+    else if (ev.key === 'ArrowRight' && ziel.selectionStart === ziel.value.length) { uebernehmen(eingabeSpalten[li], angezeigteListe[si], ziel.value); weiter(1, 0); }
+    else if (ev.key === 'ArrowLeft' && ziel.selectionStart === 0) { uebernehmen(eingabeSpalten[li], angezeigteListe[si], ziel.value); weiter(-1, 0); }
+    else if (ev.key === 'Escape') { ziel.value = anzeige(zelle(eingabeSpalten[li], angezeigteListe[si])); ziel.blur(); }
   }
   /** Feldinhalt übernehmen. Unverändert = nichts tun: sonst würde „2“ eine aus 34/40 berechnete Zelle zur reinen Note machen und die Prozent verlieren (E204). */
   function uebernehmen(l: Leistung, s: Schueler, wert: string): boolean {
@@ -157,7 +162,7 @@
   function leiste(wert: string) {
     if (!aktiv) return;
     const li = eingabeSpalten.indexOf(aktiv.l);
-    const si = liste.indexOf(aktiv.s);
+    const si = angezeigteListe.indexOf(aktiv.s);
     const { l, s } = aktiv;
     if (!setzen(l, s, wert)) return;
     // Das Feld zeigt den neuen Wert erst nach dem nächsten Zeichnen. Beim Weiterspringen löst der Fokuswechsel sofort
@@ -352,7 +357,7 @@
     await tick();
     const li = eingabeSpalten.findIndex((l) => l.id === sp);
     if (li < 0) return;
-    const si = liste.findIndex((s) => { const z = zelle(eingabeSpalten[li], s); return z?.wert === undefined && !z?.status; });
+    const si = angezeigteListe.findIndex((s) => { const z = zelle(eingabeSpalten[li], s); return z?.wert === undefined && !z?.status; });
     const f = feld(li, Math.max(0, si));
     f?.scrollIntoView({ block: 'center', inline: 'center' });
     f?.focus();
@@ -377,7 +382,7 @@
   const fehlend = $derived(Object.fromEntries(kurs.leistungen.map((l) => [l.id, fehlendInSpalte(kurs, l, liste.map((s) => s.id), d.fehlzeiten)])));
   async function zuLuecke(l: Leistung) {
     if (l.gruppe === 'mitarbeit' && !muendlichOffen) { muendlichUmschalten(); await tick(); }
-    const si = liste.findIndex((s) => s.id === fehlend[l.id]?.[0]);
+    const si = angezeigteListe.findIndex((s) => s.id === fehlend[l.id]?.[0]);
     const f = feld(eingabeSpalten.indexOf(l), Math.max(0, si));
     f?.scrollIntoView({ block: 'center', inline: 'center' });
     f?.focus();
@@ -391,6 +396,9 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="noten">
     {#snippet rechts()}
+      {#if undoVerlauf.length}
+        <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.at(-1)?.text}">↶ Rückgängig{#if undoVerlauf.length > 1} <span class="klein leise">({undoVerlauf.length})</span>{/if}</button>
+      {/if}
       <button class="pille" onclick={() => (dlg = 'gewichte')}>Profil <b>{kurs.profil}</b> · Gewichte</button>
       <!-- Selteneres hinter „Mehr zur Klasse“ (UI-Runde 01.12.): der Kopf läuft sonst schon am PC über -->
       <MehrMenue text="Mehr zur Klasse">
@@ -423,13 +431,42 @@
     {#if !liste.length}
       <section class="karte leer"><p>Noch keine Schülerinnen und Schüler in dieser Klasse. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du die Klassenliste aus WebUntis oder aus dem Stammdaten-Export.</p></section>
     {/if}
+    {#if liste.length}
+      <div class="filterleiste zeile wrap" role="region" aria-label="Sortieren und Filtern">
+        <div class="zeile wrap gruppe" role="group" aria-label="Sortieren">
+          <span class="klein leise">Sortiert:</span>
+          <button class="pille" aria-pressed={sortierung === 'name'} onclick={() => (sortierung = 'name')}>Name</button>
+          <button class="pille" aria-pressed={sortierung === 'gesamt_schlecht'} onclick={() => (sortierung = 'gesamt_schlecht')}>Schlechteste zuerst</button>
+          <button class="pille" aria-pressed={sortierung === 'gesamt_gut'} onclick={() => (sortierung = 'gesamt_gut')}>Beste zuerst</button>
+          {#if sichtAlle.length}
+            <select class="pille spaltenwahl" aria-label="Nach Spalte sortieren" value={sortierung.startsWith('spalte:') ? sortierung : ''} onchange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; sortierung = v ? (v as SortierArt) : 'name'; }}>
+              <option value="">Nach Spalte …</option>
+              {#each sichtAlle as l (l.id)}<option value="spalte:{l.id}">{l.name}</option>{/each}
+            </select>
+          {/if}
+        </div>
+        <div class="zeile wrap gruppe" role="group" aria-label="Filtern">
+          <span class="klein leise">Filter:</span>
+          <button class="pille" aria-pressed={filter === 'alle'} onclick={() => (filter = 'alle')}>Alle</button>
+          <button class="pille" aria-pressed={filter === 'unter_grenze'} onclick={() => (filter = 'unter_grenze')}>Unter Grenze</button>
+          <button class="pille" aria-pressed={filter === 'vorbehalt'} onclick={() => (filter = 'vorbehalt')}>Mit Vorbehalt ★</button>
+          <button class="pille" aria-pressed={filter === 'fehlend'} onclick={() => (filter = 'fehlend')}>Fehlende Werte</button>
+        </div>
+      </div>
+      {#if filter !== 'alle'}
+        <div class="filterhinweis zeile wrap" role="status">
+          <span class="klein">Gefiltert ({FILTER_TEXT[filter]}): <b>{angezeigteListe.length}</b> von {liste.length} Schülern sichtbar.</span>
+          <button class="pille" onclick={() => (filter = 'alle')}>Filter zurücksetzen</button>
+        </div>
+      {/if}
+    {/if}
     {#if alsListe}
       <div class="karte liste">
-        {#each liste as s}
+        {#each angezeigteListe as s}
           {@const e = ergebnisse[s.id]}
           <a class="lz" href="/schueler/{s.id}?kurs={kurs.id}">
-            <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
-            <div class="lnote zahl {ost(e.gesamt)}">{wertText(e.gesamt)}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
+            <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise sensibel">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
+            <div class="lnote zahl sensibel {ost(e.gesamt)}">{wertText(e.gesamt)}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
           </a>
         {/each}
       </div>
@@ -439,7 +476,7 @@
         <table class="zahl">
           <thead>
             <tr>
-              <th rowspan="3" class="name kopfname fest">Schüler ({liste.length})</th>
+              <th rowspan="3" class="name kopfname fest">Schüler ({angezeigteListe.length})</th>
               <th colspan={spalten.klausuren.length + 1} rowspan="2" class="gk"><div class="gkb fest">Klausuren</div></th>
               <th colspan={sicht.mitarbeit.length + sicht.sl.length + 2} class="gk"><div class="gkb fest">Sonstige Leistungen (AT)</div></th>
               <th rowspan="3" class="ges kopfges fest-r">Gesamtnote<div class="klein">live · {fos ? 'Notenpunkte' : 'Note'}</div></th>
@@ -463,10 +500,10 @@
             </tr>
           </thead>
           <tbody>
-            {#each liste as s, si}
+            {#each angezeigteListe as s, si}
               {@const e = ergebnisse[s.id]}
               <tr class:aktivzeile={aktiv?.s === s}>
-                <th class="name fest" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise umbruch">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></th>
+                <th class="name fest" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise umbruch">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art} sensibel">{w.text}</span>{/each}</div></th>
                 {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                   {#each gruppe as l}
                     {@const z = zelle(l, s)}
@@ -474,24 +511,24 @@
                     {@const fall = l.gruppe === 'klausuren' ? fallVon(l, s) : undefined}
                     <td class="zelle" class:monat={l.gruppe === 'mitarbeit'} class:ue={z?.status === 'UE'} class:e={z?.status === 'E' || z?.status === 'offen' || fall?.quelle === 'fehlzeit'} class:rot={z?.wert !== undefined && !bestanden(kurs.profil, z.wert)}>
                       {#if l.sammel}
-                      <button class="sammelz" onclick={() => (sammel = { s })} title="Einzelleistungen: {z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine'}">{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
+                      <button class="sammelz sensibel" onclick={() => (sammel = { s })} title="Einzelleistungen: {z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine'}">{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
                       {:else}
-                      <input data-p="{li}-{si}" size="3" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
+                      <input class="sensibel" data-p="{li}-{si}" size="3" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
                         onfocus={(ev) => { aktiv = { l, s }; sternText = z?.stern ?? ''; (ev.currentTarget as HTMLInputElement).select(); }}
                         onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
                       {/if}
                       {#if fall?.termin}<span class="nt" aria-hidden="true">{datumKurz(fall.termin.datum)}</span>{/if}
-                      {#if z?.stern}<span class="stern" title={z.stern}>★</span>{/if}
-                      {#if z?.prozent !== undefined}<span class="pz" title="aus {z.prozent} % berechnet">{z.prozent}%</span>{/if}
+                      {#if z?.stern}<span class="stern sensibel" title={z.stern}>★</span>{/if}
+                      {#if z?.prozent !== undefined}<span class="pz sensibel" title="aus {z.prozent} % berechnet">{z.prozent}%</span>{/if}
                       {#if z?.gewicht !== undefined}<span class="eg">{gewText(z.gewicht) || '×1'}</span>{/if}
                     </td>
                   {/each}
                   {@const w = gi === 0 ? e.klausuren : gi === 1 ? e.mitarbeit : e.sl}
                   {@const gr = (['klausuren', 'mitarbeit', 'sl'] as const)[gi]}
-                  <td class="schnitt"><button class="ber {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{/if}</button></td>
+                  <td class="schnitt"><button class="ber sensibel {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{/if}</button></td>
                 {/each}
                 <td class="ges fest-r">
-                  <button class="gesb" onclick={() => (dlg = { s })}>
+                  <button class="gesb sensibel" onclick={() => (dlg = { s })}>
                     {#if fos}
                       <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : kaNote && e.gesamt !== null ? `Note ${npTendenz(e.gesamt, e.gesamtExakt).note}${npTendenz(e.gesamt, e.gesamtExakt).tendenz ? ` → ${npTendenz(e.gesamt, e.gesamtExakt).tendenz}` : ''}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
@@ -761,6 +798,10 @@
   .sammelliste .weg { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); }
   .fehlt { display: block; margin: 2px auto 0; padding: 1px 6px; border: 0; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: #8a6200; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
   .leer { margin-bottom: 14px; }
+  .filterleiste { justify-content: space-between; gap: 10px 18px; margin-bottom: 10px; }
+  .filterleiste .gruppe { gap: 6px; }
+  .spaltenwahl { max-width: 180px; }
+  .filterhinweis { gap: 10px; margin-bottom: 10px; padding: 8px 12px; border-radius: var(--leo-r-m); background: var(--leo-stern-hell); border: 1px solid var(--leo-stern); }
   .seite { padding: 18px 32px 200px; }
   .tabwrap { padding: 0; overflow: auto; max-height: calc(100dvh - 190px); }
   /* Spalten nach Inhalt statt auf volle Breite gestreckt (E148, E184): jede Leistungsspalte so schmal wie ihr Kopf,

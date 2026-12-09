@@ -1,7 +1,8 @@
 // Sitzplan-Editor (30.11.2026): Raum aufbauen, setzen ohne automatische Verteilung
 // Aufruf: npm test
 import { ausVorlage, setzen, aufstellungWechseln, rasterLage, gangUmschalten, kanteUmschalten, rasterAendern, wegfallend, nurFreiePlaetze, alleUmstellen, layoutAnwenden,
-  raumZuordnen, raumSpeichern, raumEntfernen, planFuer, alleSitzplaene, alsVorlage, ausEigener } from '../src/lib/sitzplan.ts';
+  raumZuordnen, raumSpeichern, raumEntfernen, planFuer, alleSitzplaene, alsVorlage, ausEigener,
+  sindNachbarn, planKosten, zufallMitRegeln, klausurSitzplan } from '../src/lib/sitzplan.ts';
 import type { Kurs, Schueler, Sitzplan } from '../src/lib/typen.ts';
 import { kurznameIn } from '../src/lib/hilfen.ts';
 
@@ -152,6 +153,47 @@ gleich('Vorlage bringt Gänge', ausVorlage('gruppen').gangReihen, [1, 3]);
   const v = kurznameIn(sus), n = kurznameIn(sus, 'nachname');
   gleich('Vorname zuerst', sus.map(v), ['Anna Mu.', 'Anton M.', 'Ben B.', 'Anna Ma.']);
   gleich('Nachname zuerst', sus.map(n), ['Muster Ann.', 'Muster Ant.', 'Beispiel B.', 'Mahler A.']);
+}
+
+// ---------- Sitzplan-Generator mit Regeln, Platzwünschen & Klausur-Sitzplan ----------
+{
+  const g = ausVorlage('reihen'); // 6x5, gangSpalten: [1, 3]
+  gleich('Nachbarn ohne Gang', sindNachbarn(g, 0, 1), 'seitlich');
+  gleich('Gang trennt Spalte 1 und 2', sindNachbarn(g, 1, 2), null);
+  gleich('Vorne/Hinten Nachbarn', sindNachbarn(g, 0, 6), 'vorne_hinten');
+
+  // Fester Platz bleibt unverändert, Vorne-Wunsch landet in Reihe 0/1, nicht-zusammen wird getrennt
+  const pReg = ausVorlage('reihen');
+  pReg.belegung = { 29: 's1' }; // s1 hinten rechts fest
+  const ids = ['s1', 's2', 's3', 's4', 's5', 's6'];
+  let seed = 42;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const erg = zufallMitRegeln(pReg, ids, {
+    regeln: { nicht: [['s2', 's3']], gern: [['s4', 's5']] },
+    wuensche: { s1: { fest: true }, s6: { vorne: true } },
+    rnd
+  });
+  gleich('alle 6 gesetzt', erg.gesetzt, 6);
+  gleich('fester Platz s1 bleibt auf 29', pReg.belegung[29], 's1');
+  const pos = (id: string) => Number(Object.entries(pReg.belegung).find(([, v]) => v === id)![0]);
+  gleich('vorne sitzen s6 in Reihe 0 oder 1', Math.floor(pos('s6') / pReg.spalten) <= 1, true);
+  gleich('nicht zusammen s2/s3 nicht seitlich nebeneinander', sindNachbarn(pReg, pos('s2'), pos('s3')) === 'seitlich', false);
+  gleich('gern zusammen s4/s5 seitlich nebeneinander', sindNachbarn(pReg, pos('s4'), pos('s5')), 'seitlich');
+  gleich('Kosten 0 bei erfüllbaren Regeln', planKosten(pReg, pReg.belegung, { nicht: [['s2', 's3']], gern: [['s4', 's5']] }, { s6: { vorne: true } }), 0);
+
+  // Klausur-Sitzplan: Schachbrett ohne direkte Nachbarn bei ausreichend Plätzen
+  const pKl = ausVorlage('leer'); // 6x5 = 30 Plätze, 15 Schachbrett-Plätze
+  const klIds = Array.from({ length: 12 }, (_, i) => `k${i}`);
+  const klErg = klausurSitzplan(pKl, klIds, { rnd });
+  gleich('Klausur alle gesetzt', klErg, { gesetzt: 12, ohnePlatz: 0 });
+  const belegt = Object.keys(pKl.belegung).map(Number);
+  let hatNachbar = false;
+  for (let i = 0; i < belegt.length; i++) {
+    for (let j = i + 1; j < belegt.length; j++) {
+      if (sindNachbarn(pKl, belegt[i], belegt[j])) hatNachbar = true;
+    }
+  }
+  gleich('Klausur-Sitzplan hat bei 12/30 Plätzen keine direkten Nachbarn', hatNachbar, false);
 }
 
 console.log(`sitzplan: ${ok} ok, ${fehler} Fehler`);

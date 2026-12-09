@@ -19,6 +19,7 @@ import { kaSchluesselAngleichen } from './bildungsgang.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { undoMerken, undoAusfuehren, undoEntfernen, type UndoEintrag } from './undo.ts';
 
 /** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
 function migrieren(d: Daten): Daten {
@@ -428,6 +429,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 
 /** Sperren: offene Änderungen schreiben, dann Schlüssel und Daten aus dem Arbeitsspeicher nehmen. */
 export async function sperren() {
+  undoVerlauf.length = 0;
   try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();
@@ -1262,15 +1264,32 @@ export async function materialOeffnen(m: Material, herunterladen = false): Promi
 
 export const neueId = () => Math.random().toString(36).slice(2, 10);
 
-// Hinweisleiste unten mit „Rückgängig“ (DESIGN 1.5: nichts unterbricht)
+// Hinweisleiste unten mit „Rückgängig“ (DESIGN 1.5: nichts unterbricht) und mehrstufigem Verlauf (Strg+Z)
 export const hinweis = $state<{ text: string; rueck?: () => void; n: number }>({ text: '', n: 0 });
+export const undoVerlauf = $state<UndoEintrag[]>([]);
 let hz: ReturnType<typeof setTimeout> | undefined;
 export function zeige(text: string, rueck?: () => void) {
+  if (rueck) undoMerken(undoVerlauf, text, rueck);
   hinweis.text = text;
   hinweis.rueck = rueck;
   hinweis.n++;
   clearTimeout(hz);
   hz = setTimeout(() => (hinweis.text = ''), 5000);
+}
+export function hinweisRueckgaengig() {
+  const fn = hinweis.rueck;
+  if (!fn) return;
+  undoEntfernen(undoVerlauf, fn);
+  hinweis.text = '';
+  hinweis.rueck = undefined;
+  fn();
+}
+export function rueckgaengig(): boolean {
+  const eintrag = undoAusfuehren(undoVerlauf);
+  if (!eintrag) return false;
+  hinweis.rueck = undefined;
+  zeige(`Rückgängig: ${eintrag.text}`);
+  return true;
 }
 
 /** Aufruf an den eigenen Server mit der Anmeldung des Abgleichs, z. B. für die Selbsteinschätzung (E116). */
