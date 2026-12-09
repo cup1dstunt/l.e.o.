@@ -21,7 +21,8 @@
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
   import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
   import { tabelle } from '$lib/tabelle';
-  import { istKA, kaVorschlagOffen, profilVorschlag, PROFIL_NAME } from '$lib/bildungsgang';
+  import { istKA, kaWahlOffen, kaNotenProfil, hatNoten, endProfil, npTendenz, PROFIL_NAME } from '$lib/bildungsgang';
+  import type { Profil } from '$lib/typen';
 
   const d = app.d!;
   const kurs = $derived(d.kurse.find((k) => k.id === page.params.id)!);
@@ -362,6 +363,15 @@
     if (n === null) delete kurs.endnoten[s.id]; else kurs.endnoten[s.id] = n;
     speichern();
   }
+  function schemaWaehlen(p: Profil) {
+    const vorher = kurs!.profil;
+    kurs!.profil = p;
+    kurs!.profilFest = true;
+    speichern();
+    zeige(p === 'FOS' ? `${kurs!.name}: Punkte 0–15, Halbjahresnote 1–6.` : `${kurs!.name}: Noten 1–6.`, vorher !== p ? () => { kurs!.profil = vorher; kurs!.profilFest = false; speichern(); } : undefined);
+  }
+  const endSkala = $derived(SKALA[endProfil(kurs!)]);
+  const kaNote = $derived(endProfil(kurs!) !== kurs!.profil); // KA mit Punkten: Halbjahresnote 1–6
   const ost = (x: number | null) => (x !== null && !bestanden(kurs.profil, x) ? 'warn' : '');
   // Fehlende Werte je angefangener Spalte (P11, Q5, E163); wer am Tag fehlte, regelt das Nachschreiben
   const fehlend = $derived(Object.fromEntries(kurs.leistungen.map((l) => [l.id, fehlendInSpalte(kurs, l, liste.map((s) => s.id), d.fehlzeiten)])));
@@ -397,12 +407,17 @@
   </KursKopf>
 
   <div class="seite">
-    {#if kaVorschlagOffen(kurs)}
-      {@const v = kaVorschlagOffen(kurs)}
-      <!-- KA-Klassen (Doppelqualifikation, E213): Klasse wurde mit dem anderen Schlüssel angelegt und hat schon Noten -->
+    {#if kaWahlOffen(kurs)}
+      {@const noten = kaNotenProfil(kurs.fach)}
+      {@const mitNoten = hatNoten(kurs)}
+      <!-- KA-Klassen (Doppelqualifikation, E213): einmal fragen, wie die Einzelleistungen bewertet werden -->
       <section class="karte ka-hinweis">
-        <p><b>{kurs.klasse} ist eine Doppelqualifikationsklasse.</b> {kurs.fach || 'Dieses Fach'} {v === 'FHR' ? 'ist dort FHR-Fach: Noten 1–6 als Notenschnitt ohne Prozente' : 'wird dort nach OSZ bewertet (Prozente wie die UPZ)'}, diese Klasse rechnet noch als {kurs.profil}. Beim Umstellen ändert sich nur der Rechenweg der Gesamtnote{kurs.profil === 'OSZ' ? ', die eingetragenen Noten bleiben' : ''}.{#if kurs.profil === 'FOS'} Eingetragene Notenpunkte bleiben beim Umstellen stehen und werden nicht in Noten umgerechnet.{/if}</p>
-        <div class="zeile"><button class="knopf haupt" onclick={() => { const neu = v!; kurs.profil = neu; kurs.profilFest = true; speichern(); zeige(`${kurs.name} rechnet jetzt als ${neu === 'FHR' ? 'FHR-Fach (Notenschnitt)' : neu}.`); }}>Auf {v} umstellen</button><button class="knopf leise" onclick={() => { kurs.profilFest = true; speichern(); }}>{kurs.profil} behalten</button></div>
+        <p><b>Wie bewertest du die Einzelleistungen in {kurs.name}?</b> {kurs.klasse} ist eine Doppelqualifikationsklasse: Die Halbjahresnote ist immer eine Note 1–6. Klausuren und Tests kannst du in Punkten oder in Noten eintragen.</p>
+        <div class="zeile">
+          <button class="pille" aria-pressed={kurs.profil === 'FOS'} onclick={() => schemaWaehlen('FOS')}>Punkte 0–15 <span class="klein leise">(L.E.O. schlägt am Ende die Note 1–6 mit Tendenz vor)</span></button>
+          <button class="pille" aria-pressed={kurs.profil === noten} onclick={() => schemaWaehlen(noten)}>Noten 1–6 <span class="klein leise">({noten === 'FHR' ? 'Notenschnitt ohne Prozente' : 'Prozente wie die UPZ'})</span></button>
+        </div>
+        {#if mitNoten}<p class="klein leise">Es sind schon Werte eingetragen ({kurs.profil === 'FOS' ? 'Punkte' : 'Noten'}). Beim Wechsel zwischen Punkten und Noten werden sie nicht umgerechnet.</p>{/if}
       </section>
     {/if}
     {#if !liste.length}
@@ -479,7 +494,7 @@
                   <button class="gesb" onclick={() => (dlg = { s })}>
                     {#if fos}
                       <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
-                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
+                      <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : kaNote && e.gesamt !== null ? `Note ${npTendenz(e.gesamt, e.gesamtExakt).note}${npTendenz(e.gesamt, e.gesamtExakt).tendenz ? ` → ${npTendenz(e.gesamt, e.gesamtExakt).tendenz}` : ''}` : `ungerundet ${zahl(e.gesamtExakt)}`}</span>
                     {:else}
                       <span class="gn {ost(e.gesamt)}">{wertText(e.gesamt)}</span>
                       <span class="klein">{kurs.endnoten[s.id] !== undefined ? `festgelegt ${kurs.endnoten[s.id]}` : e.prozent?.gesamt != null ? `${e.prozent.gesamt} %` : ''}</span>
@@ -620,7 +635,7 @@
               {#each ['FOS', 'OSZ', 'FHR'] as const as p}<option value={p}>{PROFIL_NAME[p]}</option>{/each}
             </select>
           </label>
-          {#if istKA(kurs.klasse)}<p class="klein">Doppelqualifikation (KA): Lernfelder und übrige Fächer nach OSZ, Deutsch, Englisch, Mathe und WLSK als FHR-Fach (Noten 1–6 ohne Prozente). Vorschlag für {kurs.fach || 'dieses Fach'}: <b>{profilVorschlag(kurs.klasse, kurs.fach)}</b>.</p>{/if}
+          {#if istKA(kurs.klasse)}<p class="klein">Doppelqualifikation (KA): Die Halbjahresnote ist immer eine Note 1–6. Einzelleistungen in Punkten (FOS-Rechnung, am Ende Note mit Tendenz) oder in Noten (Lernfelder OSZ, Deutsch/Englisch/Mathe/WLSK als Notenschnitt).</p>{/if}
           <p class="klein leise">Achtung: Beim Wechsel des Profils bleiben die eingetragenen Zahlen stehen und werden nicht umgerechnet.</p>
           <div class="zeile ende"><button class="knopf haupt" onclick={() => (dlg = null)}>Fertig</button></div>
         {:else if dlg === 'monat'}
@@ -695,9 +710,10 @@
           <WasWaereWenn {kurs} sid={s.id} />
           {#if kurs.halbjahre?.[0]?.schueler.includes(s.id)}{@const a = kurs.halbjahre[0]}<p class="klein leise">{a.name}: Endnote {a.nVermerk?.[s.id] ? 'N' : a.endnoten[s.id] ?? 'nicht festgelegt'} (Richtwert)</p>{/if}
           <p class="klein leise">Endnote festlegen {e.vorschlag.length > 1 ? '(genau ,50: du entscheidest)' : ''}</p>
+          {#if endProfil(kurs) !== kurs.profil && e.gesamt !== null}<p class="klein">Halbjahresnote 1–6: {npTendenz(e.gesamt, e.gesamtExakt).text}. Die Note legst du fest.</p>{/if}
           <div class="tasten">
-            {#each skala.werte as w}
-              <button class="taste" class:vorschlag={e.vorschlag.includes(w)} class:an={kurs.endnoten[s.id] === w} class:rot={!bestanden(kurs.profil, w)} onclick={() => festlegen(s, w)}>{w}</button>
+            {#each endSkala.werte as w}
+              <button class="taste" class:vorschlag={e.vorschlag.includes(w)} class:an={kurs.endnoten[s.id] === w} class:rot={!bestanden(endProfil(kurs), w)} onclick={() => festlegen(s, w)}>{w}</button>
             {/each}
           </div>
           <div class="zeile ende">

@@ -15,7 +15,7 @@
     importZuruecknehmen, type ImportVorher, type Paket, type Skala
   } from '$lib/import';
   import type { Gruppe, Kurs, Profil } from '$lib/typen';
-  import { istKA, profilVorschlag } from '$lib/bildungsgang';
+  import { istKA, kaNotenProfil } from '$lib/bildungsgang';
 
   const d = app.d!;
   let eingabe = $state<HTMLInputElement>();
@@ -67,8 +67,8 @@
       neu = {
         name: [neuP.klasse, neuP.fach].filter(Boolean).join(' ') || dateiname.replace(/\.[^.]+$/, ''),
         klasse: neuP.klasse ?? '', fach: neuP.fach ?? '',
-        // KA-Klasse (E213): FHR-Fach nach dem Fach vorschlagen, sonst gilt die Erkennung aus der Datei
-        profil: istKA(neuP.klasse ?? '') && neuP.profil !== 'FOS' ? profilVorschlag(neuP.klasse ?? '', neuP.fach ?? '') : neuP.profil ?? 'OSZ'
+        // KA-Klasse (E213): Punkte oder Noten wie in der Datei; Noten im FHR-Fach als Notenschnitt
+        profil: istKA(neuP.klasse ?? '') && neuP.profil !== 'FOS' ? kaNotenProfil(neuP.fach ?? '') : neuP.profil ?? 'OSZ'
       };
     }
     zielGewaehlt();
@@ -145,6 +145,7 @@
     const neuAngelegt = !k;
     if (!k) {
       k = kursAnlegen(neueId(), { name: neu.name.trim() || 'Neue Klasse', fach: neu.fach.trim(), klasse: neu.klasse.trim(), profil: neu.profil });
+      if (istKA(k.klasse)) k.profilFest = true; // beim Anlegen gewählt (E213)
       d.kurse.push(k);
       k = d.kurse[d.kurse.length - 1];
     }
@@ -215,7 +216,7 @@
             <div class="feld"><span>Rechnet in</span><div class="zeile">
               <button class="pille" aria-pressed={neu.profil === 'FOS'} onclick={() => (neu.profil = 'FOS')}>Punkten 0–15 (FOS)</button>
               <button class="pille" aria-pressed={neu.profil === 'OSZ'} onclick={() => (neu.profil = 'OSZ')}>Noten 1–6 (OSZ)</button>
-              {#if istKA(neu.klasse) || neu.profil === 'FHR'}<button class="pille" aria-pressed={neu.profil === 'FHR'} onclick={() => (neu.profil = 'FHR')}>Noten 1–6, FHR-Fach (KA)</button>{/if}
+              {#if istKA(neu.klasse) || neu.profil === 'FHR'}<button class="pille" aria-pressed={neu.profil === 'FHR'} onclick={() => (neu.profil = 'FHR')}>Noten 1–6 als Notenschnitt (KA)</button>{/if}
             </div></div>
           </div>
           {#if d.einstellungen.untis}<p class="klein warn">Du hast WebUntis verbunden. Kommt die Klasse auch aus WebUntis, wähle sie oben statt einer neuen Klasse, sonst gibt es sie zweimal.</p>{/if}

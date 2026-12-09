@@ -8,13 +8,16 @@
   import { rechne, zahl, bestanden } from '$lib/rechnen';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import { mappeAusDatei } from '$lib/xlsx';
+  import { zeugnisInNoten } from '$lib/bildungsgang';
   import { schulExcelLesen, wahlBilden, excelSpalte, excelSpaltenText, ohneExcel, zielZelle, type ExcelNote } from '$lib/schulexcel';
 
   let { kurs, archiv, titel }: { kurs: Kurs; archiv?: HalbjahrArchiv; titel: string } = $props();
   const d = app.d!;
   const wahl = $derived(d.einstellungen.zeugnisListe ?? { reihe: 'nachname' as Reihe, spalten: 'alle' as const });
   const zeilen = $derived(zeugnisZeilen(d, kurs, archiv, wahl.reihe));
-  const fos = $derived((archiv?.profil ?? kurs.profil) === 'FOS');
+  // Halbjahresnote in Punkten nur in FOS-Klassen; KA-Klassen mit Punkten geben Noten 1–6 (E213)
+  const fos = $derived(!zeugnisInNoten({ klasse: kurs.klasse, profil: archiv?.profil ?? kurs.profil }));
+  const rechenFos = $derived((archiv?.profil ?? kurs.profil) === 'FOS');
   const fehlt = $derived(zeilen.filter((z) => z.note === '').length);
 
   // Name antippen: Schülerkarte als Kachel über der Liste (nur lesen), mit Weg zur ganzen Karte
@@ -22,7 +25,7 @@
   let offen = $state<ZeugnisZeile | null>(null);
   const erg = $derived(offen ? rechne(quelle, offen.sid) : null);
   // Gesamt wie im Rechenweg darunter (FOS ganze Punkte, OSZ zwei Stellen); die Teile stehen im Rechenweg
-  const wertText = (x: number | null) => (x === null ? '–' : fos || Number.isInteger(x) ? String(x) : zahl(x));
+  const wertText = (x: number | null) => (x === null ? '–' : rechenFos || Number.isInteger(x) ? String(x) : zahl(x));
   const warnWert = (x: number | null) => x !== null && !bestanden(quelle.profil, x);
   function tasten(e: KeyboardEvent) {
     if (!offen) return;
@@ -173,7 +176,7 @@
         <button class="knopf haupt" onclick={excelKopieren}>Für Schul-Excel kopieren</button>
       </div>
       <p class="klein">Einfügen in Blatt <b>{sx.blatt.trim()}</b>{fachblatt && fachblatt.zeugnis !== fachblatt.kuerzel ? ` (${fachblatt.zeugnis})` : ''}, Zelle <b>{zielZelle(sx.hj)}</b>. Das füllt „Note“ und „min.70%“ des {sx.hj}. Halbjahres; N bei „min.70%“ kommt aus dem Konferenzbeschluss.</p>
-      {#if !profilPasst}<p class="klein warn">Die Excel ist {sx.bildungsgang === 'F' ? 'eine FOS-Tabelle (0–15 Punkte)' : 'keine FOS-Tabelle (Noten 1–6)'}, die Klasse rechnet aber {fos ? 'als FOS' : 'als OSZ'}. Bitte die Datei prüfen.</p>{/if}
+      {#if !profilPasst}<p class="klein warn">Die Excel ist {sx.bildungsgang === 'F' ? 'eine FOS-Tabelle (0–15 Punkte)' : 'keine FOS-Tabelle (Noten 1–6)'}, die Klasse gibt aber {fos ? 'Punkte 0–15' : 'Noten 1–6'}. Bitte die Datei prüfen.</p>{/if}
       {#if exOhne.length}<p class="klein warn">Nicht in der Excel gefunden: {exOhne.map(nameVon).join('; ')}. Diese Noten bitte von Hand eintragen.</p>{/if}
       <div class="tabwrap">
         <table class="zahl">

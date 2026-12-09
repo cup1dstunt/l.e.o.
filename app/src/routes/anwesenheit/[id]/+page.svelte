@@ -2,6 +2,7 @@
   // Anwesenheit der Klasse (FB14): Verspätungen mit Wochentagsanalyse, Fehlzeiten je Schüler. Jede Kachel öffnet ihre Herkunft (E89).
   import { page } from '$app/state';
   import { app } from '$lib/speicher.svelte';
+  import { fristProfil } from '$lib/bildungsgang';
   import { schuelerVon, kurznameIn, name, fehlzeitenVon, stundenbasis, zeitraumText, spielraumKurz, verspaetungenVon, verspaetungenNachWochentag, prozent, datumWt } from '$lib/hilfen';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import { fristAbgelaufen, quotenStufe, FRIST_TAGE } from '$lib/nachschreiben';
@@ -43,7 +44,7 @@
   const fzZeilen = $derived(zeilen.map((z) => {
     const st = (s: string) => z.fz.liste.filter((f) => f.status === s).reduce((a, f) => a + f.stunden, 0);
     const offenListe = z.fz.liste.filter((f) => f.status === 'offen');
-    return { ...z, stufe: quotenStufe(z.fz.quote), stE: st('E'), stUE: st('UE'), stOffen: st('offen'), ueberfaellig: offenListe.filter((f) => fristAbgelaufen(kurs.profil, f.datum, heute)).length };
+    return { ...z, stufe: quotenStufe(z.fz.quote), stE: st('E'), stUE: st('UE'), stOffen: st('offen'), ueberfaellig: offenListe.filter((f) => fristAbgelaufen(fristProfil(kurs), f.datum, heute)).length };
   }));
   let fzFilter = $state<'' | 'hoch' | 'mittel' | 'offen' | 'frist'>('');
   let fzOffen = $state<string | null>(null);
@@ -73,7 +74,7 @@
         <button class="kz" aria-expanded={fzFilter === 'hoch'} onclick={() => filtern('hoch')}><b class="zahl" class:warn={fzZahl.hoch > 0}>{fzZahl.hoch}</b><span class="klein leise">über 30 %</span></button>
         <button class="kz" aria-expanded={fzFilter === 'mittel'} onclick={() => filtern('mittel')}><b class="zahl" class:gold={fzZahl.mittel > 0}>{fzZahl.mittel}</b><span class="klein leise">20 bis 30 %</span></button>
         <button class="kz" aria-expanded={fzFilter === 'offen'} onclick={() => filtern('offen')}><b class="zahl">{fzZahl.offen}</b><span class="klein leise">Tage noch offen</span></button>
-        <button class="kz" aria-expanded={fzFilter === 'frist'} onclick={() => filtern('frist')}><b class="zahl" class:warn={fzZahl.frist > 0}>{fzZahl.frist}</b><span class="klein leise">davon Frist vorbei ({FRIST_TAGE[kurs.profil]} Tage)</span></button>
+        <button class="kz" aria-expanded={fzFilter === 'frist'} onclick={() => filtern('frist')}><b class="zahl" class:warn={fzZahl.frist > 0}>{fzZahl.frist}</b><span class="klein leise">davon Frist vorbei ({FRIST_TAGE[fristProfil(kurs)]} Tage)</span></button>
       </div>
       {#if fzZahl.hoch}<p class="klein warn">Über 30 %: „N“ im Halbjahreszeugnis möglich, die Zeugniskonferenz entscheidet (E62).</p>{/if}
       <ul class="fzl">
@@ -91,7 +92,7 @@
             {#if fzOffen === z.s.id}
               <ul class="fl tage">
                 {#each [...z.fz.liste].reverse() as f}
-                  <li><span class="dt">{datumWt(f.datum)}</span><span class="kennz" class:ue={f.status === 'UE'}>{f.status === 'offen' ? '?' : f.status}</span><span class="leise klein">{f.stunden} Std.{f.status === 'offen' ? (fristAbgelaufen(kurs.profil, f.datum, heute) ? ' · Frist vorbei' : ' · Frist läuft') : ''}{f.grund ? ` · ${f.grund}` : ''}{f.quelle === 'untis' ? ' · WebUntis' : ' · eigene Erfassung'}</span></li>
+                  <li><span class="dt">{datumWt(f.datum)}</span><span class="kennz" class:ue={f.status === 'UE'}>{f.status === 'offen' ? '?' : f.status}</span><span class="leise klein">{f.stunden} Std.{f.status === 'offen' ? (fristAbgelaufen(fristProfil(kurs), f.datum, heute) ? ' · Frist vorbei' : ' · Frist läuft') : ''}{f.grund ? ` · ${f.grund}` : ''}{f.quelle === 'untis' ? ' · WebUntis' : ' · eigene Erfassung'}</span></li>
                 {/each}
                 {#if z.fz.liste.length === 0}<li class="leise klein">Keine Fehltage.</li>{/if}
               </ul>

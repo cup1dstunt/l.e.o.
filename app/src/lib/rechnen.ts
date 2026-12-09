@@ -11,6 +11,7 @@
 //      die Note kommt aus dem OSZ-Schlüssel.
 
 import type { Gruppe, Kurs, Profil, Zelle } from './typen.ts';
+import { istKA, npTendenz } from './bildungsgang.ts';
 
 export const SKALA: Record<Profil, { min: number; max: number; werte: number[]; einheit: string }> = {
   FOS: { min: 0, max: 15, werte: [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], einheit: 'NP' },
@@ -250,6 +251,12 @@ export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
     }
   }
   if (fos) weg.push('FOS-Profil: jede Stufe wird kaufmännisch gerundet (wie UPZ).');
+  // KA mit Punkten (E213): Halbjahresnote ist eine Note 1–6, Vorschlag aus der UPZ-Tabelle, Tendenz für die eigene Entscheidung
+  if (fos && istKA(kurs.klasse) && gesamt !== null) {
+    const t = npTendenz(gesamt, gesamtExakt);
+    vorschlag = [t.note];
+    weg.push(`KA-Klasse: Halbjahresnote als Note 1–6. ${t.text}.`);
+  }
   else weg.push('FHR-Fach (KA): Notenschnitt ohne Prozente und ohne Zwischenrundung wie die KA-Notentabelle, bei ,50 entscheidest du.');
 
   const pk = schrittPosten('klausuren'), pm = schrittPosten('mitarbeit'), ps = schrittPosten('sl');

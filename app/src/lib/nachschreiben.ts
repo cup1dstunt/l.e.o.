@@ -2,6 +2,7 @@
 // Reine Funktionen ohne Speicher, damit sie getestet werden können (tests/nachschreiben.test.ts).
 import type { Daten, Fehlzeit, Kurs, Leistung, NachTermin, Profil, Schueler } from './typen.ts';
 import { jeSchueler } from './nachschlagen.ts';
+import { fristProfil } from './bildungsgang.ts';
 
 /** Schlüssel eines Falls: Klasse, Klausur, Schüler. */
 export const fallSchluessel = (kursId: string, leistungId: string, schuelerId: string) => `${kursId}|${leistungId}|${schuelerId}`;
@@ -183,7 +184,7 @@ export function fristBis(profil: Profil, klausurdatum?: string): string | undefi
 }
 
 export function mailWerte(t: NachTermin, kurs: Kurs, leistung: Leistung, s: Schueler, status: 'E' | 'offen' = 'E'): Record<string, string> {
-  const frist = fristBis(kurs.profil, leistung.datum);
+  const frist = fristBis(fristProfil(kurs), leistung.datum);
   return {
     vorname: s.vorname, nachname: s.nachname, klausur: leistung.name, fach: kurs.fach, klasse: kurs.klasse,
     klausurdatum: datumLang(leistung.datum), datum: datumLang(t.datum), uhrzeit: t.beginn, raum: t.raum || '–',
@@ -259,7 +260,7 @@ export function schulAdresse(s: Schueler, alle: Schueler[]): { adresse: string; 
 // ---------- Fehlzeiten der Klasse (F11) ----------
 
 /** Frist für die Entschuldigung in Kalendertagen: FOS 3, Berufsschule 14 (E96). */
-export const FRIST_TAGE: Record<Profil, number> = { FOS: 3, OSZ: 14, FHR: 14 }; // FHR: KA-Klasse (Berufsfachschule), Frist wie bisher 14 Tage (E213, Rückfrage offen)
+export const FRIST_TAGE: Record<Profil, number> = { FOS: 3, OSZ: 14, FHR: 14 }; // KA-Klassen über fristProfil (E213)
 
 /** Tage seit dem Fehltag, ab wann die Frist abgelaufen ist. */
 export function fristAbgelaufen(profil: Profil, datum: string, heute: string): boolean {
