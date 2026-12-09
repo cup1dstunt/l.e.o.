@@ -127,5 +127,5 @@
   .aendern { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
   .aendern select { max-width: 220px; }
   .hinweis { background: var(--leo-stern-hell); color: var(--leo-stern-text); border-radius: var(--leo-r-m); padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-  @media (max-width: 700px) { .reiter { width: 100%; } .reiter button { flex: 1; padding: 0 6px; } }
+  @media (max-width: 700px) { .reiter { width: 100%; } .reiter button { flex: 1; padding: 0 4px; font-size: 13px; min-width: 0; } }
 </style>

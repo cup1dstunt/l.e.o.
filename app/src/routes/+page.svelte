@@ -238,7 +238,8 @@
       const plan = semesterPlan(d, k, aktuellesHalbjahr(d, hISO), hISO);
       for (const b of plan.bloecke.filter((x) => x.klausur && x.datum >= hISO && x.datum <= bis)) {
         const l = klausurLeistung(b);
-        if (!l) continue;
+        // nur Klausuren, an denen schon geplant wird (Stoff, Haken, eigene Punkte): wer die Checkliste nicht nutzt, wird nicht erinnert
+        if (!l || !(l.klausur?.inhalte?.length || Object.keys(l.klausur?.haken ?? {}).length || l.klausur?.eigene?.length)) continue;
         const ps = checkliste({ kurs: k, l, weg: wegZurKlausur(plan.bloecke, hISO, b.datum), bloecke: plan.bloecke, heute: hISO, nachschreiben: d.nachschreiben ?? [],
           klausurUhrAbgabe: d.einstellungen.klausurUhr?.abgabe, ntaZahl: k.schueler.filter((sid) => d.schueler.find((s) => s.id === sid)?.nta).length, an: (m) => an(m as ModulId), vorlage: d.einstellungen.klausurVorlage });
         const f = faelligBald(ps, hISO).filter((p) => p.gruppe === 'vor');

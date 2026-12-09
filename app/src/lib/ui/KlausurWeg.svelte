@@ -59,7 +59,7 @@
 </div>
 
 <div class="rollen">
-  <div class="gitter" style="grid-template-columns: repeat({w.spalten.length}, minmax(96px, 1fr))">
+  <div class="gitter" style="grid-template-columns: repeat({w.spalten.length}, minmax(86px, 1fr))">
     {#each w.spalten as s}
       <div class="spalte {s.art}" class:heute={s.heute} title={s.text ?? ''}>
         {#if s.art === 'block'}<b class="zahl">{s.nr}</b><span>{wt(s.datum)} {datumKurz(s.datum)}</span>
@@ -83,7 +83,7 @@
             ondragover={(e) => drueber(e, k)} ondragleave={() => (ueber = null)} ondrop={(e) => fallen(e, k)}>
             {#each hier as x (x.id)}
               <button class="stoff" class:ueber={x.bereich === 'ueber'} class:gewaehlt={sel?.id === x.id && sel.von === k} draggable="true"
-                ondragstart={(e) => ziehStart(e, x, k)} onclick={() => waehlen(x, k)} title={x.text}><span class="lv">{x.bereich === 'ueber' ? 'Ü' : LEVEL[x.level]}</span>{x.text}</button>
+                ondragstart={(e) => ziehStart(e, x, k)} onclick={() => waehlen(x, k)} title={x.text}><span class="t"><span class="lv">{x.bereich === 'ueber' ? 'Ü' : LEVEL[x.level]}</span>{x.text}</span></button>
             {/each}
             {#if sel && !hier.some((x) => x.id === sel!.id)}<button class="hier klein" onclick={() => nach(k)}>hier</button>{/if}
           </div>
@@ -100,7 +100,7 @@
     <span class="klein leise">Noch ohne Stunde</span>
     {#each ohne as s (s.inhalt.id)}
       <button class="stoff" class:ueber={s.inhalt.bereich === 'ueber'} class:gewaehlt={sel?.id === s.inhalt.id && !sel.von} draggable="true"
-        ondragstart={(e) => ziehStart(e, s.inhalt)} onclick={() => waehlen(s.inhalt)}><span class="lv">{s.inhalt.bereich === 'ueber' ? 'Ü' : LEVEL[s.inhalt.level]}</span>{s.inhalt.text}</button>
+        ondragstart={(e) => ziehStart(e, s.inhalt)} onclick={() => waehlen(s.inhalt)}><span class="t"><span class="lv">{s.inhalt.bereich === 'ueber' ? 'Ü' : LEVEL[s.inhalt.level]}</span>{s.inhalt.text}</span></button>
     {/each}
     {#if sel?.von}<button class="knopf leise mini" onclick={() => nach(null)}>„{selInhalt?.text}“ von {datumKurz(sel.von.slice(0, 10))} nehmen</button>
     {:else if !st.length}<button class="knopf leise mini" onclick={onstoff}>Klausurstoff festlegen</button>
@@ -141,8 +141,8 @@
   .zelle { min-height: 64px; border-left: 1px solid var(--leo-linie-fein); padding: 4px; display: flex; flex-direction: column; gap: 4px; border-radius: 6px; }
   .zelle.ziel, .vorrat.ziel { background: var(--leo-akzent-hell); outline: 2px dashed var(--leo-akzent); outline-offset: -3px; }
   .zelle.klausur { background: var(--leo-flaeche-leise); }
-  .stoff { text-align: left; font-size: 12px; line-height: 1.25; border-radius: 7px; padding: 5px 7px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 4px solid var(--leo-akzent); color: var(--leo-tinte); cursor: grab;
-    display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px; }
+  .stoff { text-align: left; font-size: 12px; line-height: 1.25; border-radius: 7px; padding: 5px 7px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 4px solid var(--leo-akzent); color: var(--leo-tinte); cursor: grab; min-height: 32px; }
+  .stoff .t { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .stoff.ueber { border-left-color: color-mix(in srgb, var(--leo-akzent) 38%, var(--leo-karte)); }
   .stoff.gewaehlt { border-color: var(--leo-akzent); box-shadow: 0 0 0 2px var(--leo-akzent); }
   .lv { font-weight: 700; font-size: 11px; color: var(--leo-akzent); margin-right: 4px; }

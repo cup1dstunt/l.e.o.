@@ -1,6 +1,6 @@
 # Klausur in der Planung (Konzept P27, 09.12.2026)
 
-Stand: Konzept, **nichts gebaut**. Bauen erst nach Konstantins Freigabe. Bilder: `docs/konzept/klausur-planung/*.png`
+Stand: von Konstantin am 09.12. freigegeben (K1–K7 wie vorgeschlagen, K8: keine Einreichfrist) und als Entwurf gebaut, siehe E212. Bilder: `docs/konzept/klausur-planung/*.png`
 (Quelle `mockups.html`, Fantasiedaten 2FOS 25-1 Englisch), Projektdateien `leo/klausur-planung/`.
 
 Wunsch Konstantin (09.12.): Klausurtermine direkt in der Planung festlegen, die Inhalte der Klausur dort definieren,

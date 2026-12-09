@@ -123,15 +123,17 @@
             {#each [1, 2, 3] as const as lv}<button aria-pressed={i.level === lv} title={LEVEL_TEXT[lv]} onclick={() => { i.level = lv; speichern(); }}>{LEVEL[lv]}</button>{/each}
           </span>
           <input class="eingabe" bind:value={i.text} oninput={speichern} placeholder="z. B. Eine Grafik beschreiben und auswerten" aria-label="Inhalt" />
-          <button class="pille bereich" aria-pressed={i.bereich === 'ueber'} onclick={() => { i.bereich = i.bereich === 'ueber' ? 'fach' : 'ueber'; speichern(); }} title="fachlich oder überfachlich">{i.bereich === 'ueber' ? 'überfachlich' : 'fachlich'}</button>
-          <span class="her klein leise">{herkunftText(i.herkunft)}</span>
-          <button class="stand klein {s?.art ?? 'ohne'}" aria-expanded={offenStunden === i.id} onclick={() => (offenStunden = offenStunden === i.id ? null : i.id)} title="Stunden wählen">
-            {#if !i.text.trim()}–{:else if s?.art === 'behandelt'}✓ behandelt{:else if s?.art === 'geplant'}{tage(s.stunden)}{:else}● noch ohne Stunde{/if}
-          </button>
           <span class="knoepfe">
             <button class="knopf leise mini" onclick={() => schieben(i, -1)} disabled={n === 0} aria-label="nach oben">↑</button>
             <button class="knopf leise mini" onclick={() => entfernen(i)} aria-label="Inhalt entfernen">×</button>
           </span>
+          <div class="meta">
+            <button class="pille bereich" aria-pressed={i.bereich === 'ueber'} onclick={() => { i.bereich = i.bereich === 'ueber' ? 'fach' : 'ueber'; speichern(); }} title="fachlich oder überfachlich">{i.bereich === 'ueber' ? 'überfachlich' : 'fachlich'}</button>
+            <span class="her klein leise">{herkunftText(i.herkunft)}</span>
+            <button class="stand klein {s?.art ?? 'ohne'}" aria-expanded={offenStunden === i.id} onclick={() => (offenStunden = offenStunden === i.id ? null : i.id)} title="Stunden wählen">
+              {#if !i.text.trim()}–{:else if s?.art === 'behandelt'}✓ behandelt{:else if s?.art === 'geplant'}{tage(s.stunden)} ▾{:else}● noch ohne Stunde ▾{/if}
+            </button>
+          </div>
           {#if offenStunden === i.id}
             <div class="stunden">
               <span class="klein leise">Auf welche Stunden? Mehrere möglich. Leere Stunde: der Inhalt wird ihr Thema.</span>
@@ -200,12 +202,13 @@
   .chip { border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-tinte); min-height: 34px; text-align: left; }
   .leerhinweis { margin: 8px 0; }
   .stoff { list-style: none; padding: 0; margin: 8px 0 12px; }
-  .stoff li { display: grid; grid-template-columns: auto minmax(160px, 1fr) auto 120px 170px auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .stoff li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .meta { grid-column: 2 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .lvt { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .lvt button { border: 0; background: var(--leo-karte); width: 34px; min-height: 34px; font-size: 12px; font-weight: 650; color: var(--leo-leise); }
   .lvt button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .bereich { min-height: 30px; font-size: 12px; padding: 0 10px; }
-  .her { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .her { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
   .stand { border: 0; background: transparent; text-align: left; min-height: 34px; color: var(--leo-tinte); padding: 0 4px; border-radius: 6px; }
   .stand:hover { background: var(--leo-taste); }
   .stand.behandelt { color: var(--leo-akzent); font-weight: 600; }
@@ -218,13 +221,15 @@
   .box { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
   .leise-flaeche { background: var(--leo-flaeche-leise); }
   .box p { margin: 0; }
+  .box > .mini { align-self: flex-start; }
   .marke { font-size: 11px; font-weight: 650; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-pill); padding: 2px 8px; }
   .warnton { color: var(--leo-stern-text); font-weight: 600; }
   @media (max-width: 1100px) { .raster { grid-template-columns: 1fr; } }
   @media (max-width: 700px) {
-    .stoff li { grid-template-columns: auto minmax(0, 1fr) auto; }
     .stoff li input { grid-column: 1 / -1; grid-row: 1; }
+    .meta { grid-column: 2 / 3; grid-row: 2; gap: 6px; }
+    .knoepfe { grid-column: 3; grid-row: 2; align-self: start; }
+    .lvt { align-self: start; }
     .her { display: none; }
-    .stand { grid-column: 1 / 3; }
   }
 </style>

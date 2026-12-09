@@ -160,7 +160,7 @@
   .weg { border: 0; background: transparent; color: var(--leo-leise); min-width: 32px; min-height: 32px; border-radius: 6px; }
   .weg:hover { background: var(--leo-taste); }
   .unten { margin-top: 14px; }
-  .unten input { flex: 1; min-width: 200px; }
+  .unten input.eingabe { flex: 1; min-width: 200px; }
   .chip { border: 1px solid var(--leo-linie); background: var(--leo-karte); min-height: 32px; }
   .schalter { display: inline-flex; gap: 6px; align-items: center; }
   @media (max-width: 700px) {

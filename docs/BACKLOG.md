@@ -456,7 +456,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P24 | Referendariatsmodus (Vorbereitungsdienst Berlin, berufliche Schule): nur gemeinsam mit Konstantin konzipieren, Ablauf vorher erfragen | K | ? | L | später |
 | P25 | Freie Planung ohne ausgearbeitetes Curriculum (FOS-Prüfungsfächer, wechselnde Themen): Assistent mit freien Themen und eigenem Vorrat, Formate-Spur je Fach/Bildungsgang (eingeführt/geübt/geprüft je Klasse), gehaltene Stunden als Grundlage | K | 5 | M–L | Entwurf (E169) |
 | P26 | Export der gelaufenen Planung als IServ-Lernfeld (gleiches Format wie IServ-Export) mit Vorschau, damit das schulinterne Curriculum aktuell bleibt; IServ-Annahme ungetestet | K | 5 | M | Entwurf (E169) |
-| P27 | Klausur in der Planung: Termin aus der Planung anlegen (= Notenbuch-Spalte), Klausurstoff mit Level festlegen, als verknüpfte Kann-Liste ausgeben, per Ziehen/Antippen auf Stunden verteilen, Checkliste „Auf die Klausur hin planen“ mit Auto-Haken. Konzept docs/konzept/klausur-planung/KONZEPT.md | K | 5 | M–L | Konzept 09.12., wartet auf Freigabe |
+| P27 | Klausur in der Planung: Termin aus der Planung anlegen (= Notenbuch-Spalte), Klausurstoff mit Level festlegen, als verknüpfte Kann-Liste ausgeben, per Ziehen/Antippen auf Stunden verteilen, Checkliste „Auf die Klausur hin planen“ mit Auto-Haken. Konzept docs/konzept/klausur-planung/KONZEPT.md | K | 5 | M–L | umgesetzt als Entwurf, E212 |
 
 ## Aus der UI-Durchsicht vom 04.12.2026 (Herkunft C, nichts davon gebaut)
 
