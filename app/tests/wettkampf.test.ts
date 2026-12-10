@@ -50,7 +50,7 @@ const rl = rangliste(raum);
 gleich('Rangliste: Gleichstand gleicher Platz, Blitzfrage zählt nicht', rl.map((p) => [p.name, p.punkte, p.platz, p.zuletzt]), [['Anna M.', 1000, 1, -1], ['Ben K.', 1000, 1, 0], ['Cem O.', 1000, 1, 1000], ['Dana P.', 1000, 1, 1000]]);
 gleich('Rangliste bis Frage 2', rangliste(raum, 2).map((p) => [p.name, p.platz]), [['Anna M.', 1], ['Ben K.', 1], ['Cem O.', 3], ['Dana P.', 3]]);
 gleich('Aufsteiger: Cem von 3 auf 1', [aufsteiger(raum)?.name, aufsteiger(raum)?.um], ['Cem O.', 2]);
-gleich('Ergebnis fürs Handy', ergebnisFuerHandy(raum, raum.fragen[2]), [[1, -1, 1000, 1], [2, 0, 1000, 1], [3, 1000, 1000, 1], [4, 1000, 1000, 1]]);
+gleich('Ergebnis fürs Handy', ergebnisFuerHandy(raum, raum.fragen[2]), [[1, -1, 1000, 1, -1], [2, 0, 1000, 1, 0], [3, 1000, 1000, 1, 100], [4, 1000, 1000, 1, 100]]);
 gleich('Anteil richtig', wettkampfAnteil(raum), 4 / 7);
 gleich('häufigster Irrtum', irrtum(raum.fragen[1]), { i: 1, text: 'b', zahl: 2 });
 const oe = frageOeffentlich(raum.fragen[2], raum) as any;
@@ -145,7 +145,7 @@ gleich('Leserennen aus Text', [le.lesetext, le.aufgaben.map((a) => [a.art, a.ric
 gleich('Leserennen ohne Text', rundeAusText('? A\n= x', 'lesen').fehler, ['Lesetext fehlt: Er steht oben, vor der ersten Frage.']);
 gleich('Rundweg Quiz', rundeAusText(rundeAlsText({ art: 'quiz', folien: qe.folien }), 'quiz').folien, qe.folien);
 gleich('Rundweg Leserennen', rundeAusText(rundeAlsText({ art: 'lesen', folien: [], lesetext: le.lesetext, aufgaben: le.aufgaben }), 'lesen').aufgaben, le.aufgaben);
-gleich('KI-Vorlage nennt Schreibweise', [kiVorlage('quiz', 'Trends beschreiben').includes('? Fragetext'), kiVorlage('lesen', '').includes('= not given')], [true, true]);
+gleich('KI-Vorlage nennt Schreibweise', [kiVorlage('quiz', 'Trends beschreiben').includes('?! Risiko-Frage') && kiVorlage('quiz', '').includes('## Level 1'), kiVorlage('lesen', '').includes('= not given')], [true, true]);
 const nr = neueRunde('quiz', 'x', t0);
 gleich('neue Runde', [nr.sek, nr.tempo, nr.knapp, rundeFehlt(nr)], [20, false, true, 'Das Quiz hat noch keine Fragen.']);
 nr.folien = qe.folien;
@@ -180,7 +180,7 @@ try {
   const f1 = { nr: 1, art: 'quiz', text: 'Q1', optionen: ['a', 'b'], offen: true, wk: [1, 3], sek: 20, knapp: true };
   const s1 = await lehrer('frage', { id, frage: f1 });
   gleich('Startzeit vom Server', typeof s1.start === 'string' && Math.abs(Date.parse(s1.start) - Date.now()) < 5000, true);
-  const s1b = await lehrer('frage', { id, frage: { ...f1, offen: false, erg: [[1, 1000, 1000, 1]] } });
+  const s1b = await lehrer('frage', { id, frage: { ...f1, offen: false, erg: [[1, 1000, 1000, 1, 100]] } });
   gleich('gleiche Frage behält Startzeit', s1b.start, s1.start);
   gleich('Ergebnis mit falscher Form abgelehnt', await status(() => lehrer('frage', { id, frage: { ...f1, erg: [[1, 2]] } })), 400);
   gleich('Lösung im Leserennen abgelehnt', await status(() => lehrer('frage', { id, frage: { nr: 2, art: 'lesen', text: 'L', offen: true, lesetext: 'x', aufgaben: [{ t: 'Q', a: 'wort', w: ['rise'] }], fort: [], loesung: 1 } })), 200); // unbekannte Felder fallen weg

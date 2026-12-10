@@ -1,0 +1,73 @@
+# Quiz-Wettkampf mit Leveln (E181, E219)
+
+Kurzanleitung für ein Kahoot-ähnliches Spiel in der Stunde: Fragen an der Tafel, Antworten am Handy, Rangliste an der Tafel.
+Eigenes Design (Richtung A), keine Note.
+
+## 1. Runde anlegen
+
+**Interaktiv › Meine Sammlung › Neues Quiz.** Fragen in die linke Spalte tippen oder einfügen (auch die Antwort einer KI,
+die Bitte dafür steht unter „Fragen von einer KI erstellen lassen“). Rechts erscheint die Vorschau, nach Level gegliedert.
+Fehler stehen rot darüber, mit Zeilennummer.
+
+```
+# Titel der Runde
+## Level 1: Warm-up            (alle Fragen bis zum nächsten ## gehören zu Level 1; ohne ## gibt es keine Level)
+? Auswahlfrage
++ richtig
+- falsch
+? Wahr-falsch-Aussage
+= wahr                         (oder = falsch)
+? Schätzfrage
+= 200000                       (volle Punkte bis 5 % daneben, 0 Punkte ab 50 % daneben)
+= 200000 ± 50000               (eigene Grenze: ab 50 000 daneben 0 Punkte)
+? Reihenfolge
+> erster Schritt               (3 bis 8 Zeilen, in der richtigen Reihenfolge; die Handys sehen sie gemischt)
+> zweiter Schritt
+> dritter Schritt
+? Zuordnen
+~ Begriff = Kategorie          (2 bis 10 Zeilen, 2 bis 5 Kategorien)
+? Freitext
+* Musterlösung                 (eine oder mehrere)
+?! Frage                       (?! statt ? = Risiko-Frage, mit jeder Art)
+@ 30                           (eigene Sekunden für diese Frage, @ 0 = ohne Zeit)
+```
+
+Zahlen: `200000`, `200.000` und `200 000` sind zweihunderttausend, `1,8` und `1.8` sind eins Komma acht.
+Höchstens 60 Fragen je Runde.
+
+**Einstellungen oben:** Zeit je Frage (gilt, wenn eine Frage kein `@` hat), Tempo-Bonus, Handy nur A–D oder mit Antworttexten,
+**Level-Faktor** je Level (Standard ×1, ×1, ×1,5, ×2, ×2,5).
+**In der Vorschau** je Frage: Risiko an/aus, Zeit, Level. Bei Auswahlfragen macht Antippen einer Antwort sie zur richtigen.
+
+## 2. Spielen
+
+Live-Stunde › Mitmachen › Runde aus der Sammlung › Starten. Die Tafel zeigt QR-Code und „dabei“. Schüler tippen am Handy
+ihren Namen an (aus der Anwesenheit).
+
+- **Level-Bildschirm:** Vor der ersten Frage eines Levels steht 8 Sekunden lang „Level 3 · Name · Punkte ×1,5“ mit dem
+  Zwischenstand an der Tafel. „Weiter“ geht sofort.
+- **Frage:** Restzeit an der Tafel, schließt bei Ablauf oder wenn alle geantwortet haben. „Jetzt auflösen“ geht immer.
+- **Risiko-Frage:** Erst kündigt die Tafel groß „Risiko-Frage!“ an. 15 Sekunden lang wählt jedes Handy 0, 25 oder 50 % der
+  eigenen Punkte (ohne Wahl = 0). Dann kommt die Frage. Ganz richtig: normale Punkte plus Einsatz. Falsch oder keine Antwort:
+  Einsatz weg. Teilweise richtig (Reihenfolge, Zuordnen, Schätzen, halb richtiger Freitext) liegt dazwischen, halb richtig = ±0.
+  Niemand fällt unter 0.
+- **Freitext:** Nach dem Schließen zeigt die Tafel nur „wird geprüft“. In der Karte Mitmachen (Live-Stunde) stehen alle Antworten
+  mit Namen, L.E.O. hat vorab markiert (gestrichelt = Vorschlag). Ein Tipp auf richtig / halb / falsch ändert das Urteil, dann
+  „Fertig geprüft: auflösen“. Die Tafel zeigt danach die Musterlösung und wie viele richtig waren, keine Namen. Wer nur die Tafel
+  offen hat: „Vorschlag übernehmen und auflösen“.
+- **Punkte:** 1000 je ganz richtige Antwort (Reihenfolge, Zuordnen, Schätzen anteilig), mal Level-Faktor, mit Tempo-Bonus
+  500 bis 1000.
+- **Handy:** sieht nie die Lösung vorher, nach jeder Frage „Richtig! +1.500 · Platz 2 von 24 · 6.250 Punkte“.
+
+## 3. Endstand und CSV
+
+Nach der letzten Frage „Endstand zeigen“: Siegertreppchen an der Tafel, alle sehen ihren Platz am Handy.
+**„Ergebnis herunterladen (CSV)“** speichert auf dem Gerät der Lehrkraft eine Datei mit Name, Punkten je Level, Gesamt,
+Anzahl ganz richtig und Platz (öffnet sich direkt in Excel). Die Datei geht nicht an den Server und bleibt nicht in der Runde
+gespeichert. Keine Note.
+
+## Grenzen (ehrlich)
+
+- Getestet mit zwei simulierten Handys in Chromium (`npm run quizspiel`, ganze Runde „Overtourism Quiz League“) und im Node-Test.
+  Nicht getestet: echte Handys, eine ganze Klasse, Schulmonitor, iPad als Lehrergerät, Tafel und Karte auf zwei verschiedenen
+  Lehrergeräten gleichzeitig (dann könnten beide weiterschalten wollen; besser ein Gerät steuern lassen).

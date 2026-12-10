@@ -3,8 +3,8 @@
   // `tafel`: groß für Beamer und Schulmonitor, mit Kurznamen nur in der Rangliste (erste 3, 5 oder 10), alle anderen sehen ihren
   // Platz nur am Handy. Ohne `tafel` (Karte der Lehrkraft in der Live-Stunde): alle Namen, Antworten je Person, Fehlversuche.
   import { app, zeige } from '$lib/speicher.svelte';
-  import { mitLauf, naechsteFolie, folieSchliessen, wettkampfEnde } from '$lib/mitlauf.svelte';
-  import { rangliste, aufsteiger, irrtum, wkLetzte, leseStand } from '$lib/wettkampf';
+  import { mitLauf, naechsteFolie, folieSchliessen, wettkampfEnde, freiBewerten, freiAufloesen } from '$lib/mitlauf.svelte';
+  import { rangliste, aufsteiger, irrtum, wkLetzte, leseStand, stufeVon, faktorVon, faktorText, levelTitel, hatLevel, freiListe, ergebnisCsv, LEVEL_S, RISIKO_EINSATZ } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
   import type { MitRaum } from '$lib/typen';
 
@@ -25,11 +25,36 @@
     return () => clearInterval(t);
   });
   const rest = $derived(f?.sek && offen ? Math.max(0, Math.ceil(f.sek - (jetzt - Date.parse(f.start)) / 1000)) : undefined);
+  // Level-Bildschirm (E219): Restsekunden bis es von selbst weitergeht
+  $effect(() => {
+    if (!wk.level) return;
+    const t = setInterval(() => (jetzt = Date.now()), 500);
+    return () => clearInterval(t);
+  });
+  const levelRest = $derived(wk.level ? Math.min(LEVEL_S, Math.max(0, Math.ceil(LEVEL_S - (jetzt - Date.parse(wk.level.seit)) / 1000))) : 0);
+  const mitLevel = $derived(hatLevel(wk));
+  const st = $derived(f ? stufeVon(wk.folien[f.wk ?? 0] ?? f) : 1);
+  const kopf = $derived(f ? `Frage ${f.wk! + 1} von ${wk.folien.length}${mitLevel ? ` · Level ${st} · Punkte ${faktorText(faktorVon(wk.stufen, st))}` : ''}` : '');
+  const einsatz = $derived(f?.art === 'einsatz');
+  const pruefen = $derived(!!f && f.art === 'frei' && !!f.ende && !f.aufgeloest); // Freitext: Lehrkraft prüft
+  const frei = $derived(f?.art === 'frei' ? freiListe(raum, f) : []);
+  const freiRichtig = $derived(frei.reduce((s, x) => s + x.wert, 0));
+  const vorzeichen = (n: number) => (n > 0 ? `+${tausend(n)}` : `−${tausend(-n)}`);
 
-  const rl = $derived(wk.art === 'quiz' && f?.ende ? rangliste(raum) : []);
+  function csvLaden() {
+    const blob = new Blob([ergebnisCsv(raum)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${wk.titel.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'Quiz'} ${wk.klasse} ${wk.datum}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  const rl = $derived(wk.art === 'quiz' && (f?.ende || wk.level) ? rangliste(raum) : []);
   const hoch = $derived(wk.art === 'quiz' && f?.ende && !wk.ende ? aufsteiger(raum) : undefined);
   const irr = $derived(f && f.ende && f.art === 'quiz' ? irrtum(f) : undefined);
   const richtigAnteil = $derived(f && f.art === 'quiz' && f.antworten.length ? f.antworten.filter((a) => a.wert === f.richtig).length / f.antworten.length : undefined);
+  const gesetzt = $derived(einsatz && f ? f.antworten.filter((a) => (a.wert as number) > 0).length : 0);
   const ls = $derived(wk.art === 'lesen' && f ? leseStand(raum, f) : undefined);
 
   let arbeitet = $state(false);
@@ -39,26 +64,86 @@
   }
   const weiter = () => tun(() => naechsteFolie(raum));
   const aufloesen = () => tun(() => folieSchliessen(raum, f!));
+  const freiFertig = () => tun(() => freiAufloesen(raum, f!));
   const ende = () => tun(() => wettkampfEnde(raum, d.einstellungen.mitRunden));
 </script>
 
 {#if wk.art === 'quiz'}
-  {#if wk.pos === -1}
+  {#if wk.pos === -1 && !wk.level}
     <div class="lobby" class:gross={tafel}>
       <p class="art">Quiz-Wettkampf</p>
       <h1>{wk.titel}</h1>
-      <p class="info">{wk.folien.length} Fragen{wk.sek ? ` · ${wk.sek} Sekunden je Frage` : ''}{wk.tempo ? ' · schnell sein bringt mehr Punkte' : ' · nur richtig zählt'}</p>
+      <p class="info">{wk.folien.length} Fragen{mitLevel ? ` in ${new Set(wk.folien.map((x) => stufeVon(x))).size} Leveln` : ''}{wk.sek ? ` · ${wk.sek} Sekunden je Frage` : ''}{wk.tempo ? ' · schnell sein bringt mehr Punkte' : ' · nur richtig zählt'}</p>
       <p class="zahl"><b>{mitLauf.dabei}</b> dabei</p>
       <button class="knopf haupt los" disabled={arbeitet} onclick={weiter}>Los geht's: erste Frage</button>
     </div>
+  {:else if wk.level}
+    <!-- Level-Bildschirm (E219): kurz vor der ersten Folie eines Levels, mit Zwischenstand -->
+    <div class="level" class:gross={tafel}>
+      <p class="art">Neues Level</p>
+      <h1 class="lvl">{levelTitel(wk.stufen, wk.level.stufe)}</h1>
+      <p class="faktor">Punkte {faktorText(faktorVon(wk.stufen, wk.level.stufe))}</p>
+      {#if rl.length}
+        <p class="art">Zwischenstand</p>
+        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
+      {/if}
+      <button class="knopf haupt los" disabled={arbeitet} onclick={weiter}>Weiter{levelRest ? ` (${levelRest})` : ''}</button>
+    </div>
+  {:else if f && offen && einsatz}
+    <!-- Risiko-Frage (E219): erst setzen, dann kommt die Frage -->
+    <div class="risiko" class:gross={tafel}>
+      <div class="oben"><span class="art">{kopf}</span>{#if rest !== undefined}<span class="uhr" class:knapp={rest <= 5}>{rest}</span>{/if}</div>
+      {#if f.sek && rest !== undefined}<div class="zeitbalken"><i style:width="{(rest / f.sek) * 100}%"></i></div>{/if}
+      <h1 class="ansage">Risiko-Frage!</h1>
+      <p class="info">Setzt am Handy 0, {RISIKO_EINSATZ.slice(1).map((x) => x * 100).join(' oder ')} % eurer Punkte. Richtig: Einsatz dazu. Falsch oder keine Antwort: Einsatz weg.</p>
+      <div class="zeile fuss"><p class="zahl raum"><b>{f.antworten.length}</b> von {mitLauf.dabei} haben gewählt{#if gesetzt}<span> · {gesetzt} setzen etwas</span>{/if}</p>
+        <button class="knopf" disabled={arbeitet} onclick={weiter}>Frage zeigen</button></div>
+    </div>
   {:else if f && offen}
     <div class="frage" class:gross={tafel}>
-      <div class="oben"><span class="art">Frage {f.wk! + 1} von {wk.folien.length}</span>{#if rest !== undefined}<span class="uhr" class:knapp={rest <= 5}>{rest}</span>{/if}</div>
+      <div class="oben"><span class="art">{kopf}{#if f.risiko}<b class="rot"> · Risiko</b>{/if}</span>{#if rest !== undefined}<span class="uhr" class:knapp={rest <= 5}>{rest}</span>{/if}</div>
       {#if f.sek && rest !== undefined}<div class="zeitbalken"><i style:width="{(rest / f.sek) * 100}%"></i></div>{/if}
       <h1>{f.text}</h1>
-      <ol class="optionen">{#each f.optionen ?? [] as o, i}<li><span class="bu">{bu(i)}</span>{o}</li>{/each}</ol>
+      {#if f.art === 'quiz'}
+        <ol class="optionen">{#each f.optionen ?? [] as o, i}<li><span class="bu">{bu(i)}</span>{o}</li>{/each}</ol>
+      {:else if f.art === 'reihenfolge'}
+        <ul class="optionen eins">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li>{o}</li>{/each}</ul>
+        <p class="info leise">Am Handy in die richtige Reihenfolge tippen.</p>
+      {:else if f.art === 'zuordnen'}
+        <ul class="optionen">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li>{o}</li>{/each}</ul>
+        <p class="info leise">Kategorien: <b>{(f.kategorien ?? []).join(' · ')}</b></p>
+      {:else if f.art === 'schaetzen'}
+        <p class="info leise">Schätzt am Handy eine Zahl. Je näher, desto mehr Punkte.</p>
+      {:else if f.art === 'frei'}
+        <p class="info leise">Antwort am Handy tippen (höchstens 120 Zeichen).</p>
+      {/if}
       <div class="zeile fuss"><p class="zahl raum"><b>{f.antworten.length}</b> von {mitLauf.dabei} geantwortet</p>
-        <button class="knopf" disabled={arbeitet} onclick={aufloesen}>Jetzt auflösen</button></div>
+        <button class="knopf" disabled={arbeitet} onclick={aufloesen}>{f.art === 'frei' ? 'Antworten schließen' : 'Jetzt auflösen'}</button></div>
+    </div>
+  {:else if f && pruefen}
+    <!-- Freitext (E219): erst prüft die Lehrkraft, dann Auflösung. Tafel ohne Namen und ohne Antworten. -->
+    <div class="frage" class:gross={tafel}>
+      <p class="art">{kopf} · Antworten prüfen</p>
+      <h2>{f.text}</h2>
+      {#if tafel}
+        <p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'} · werden gerade geprüft</p>
+        <p class="leise klein">Prüfen geht in der Live-Stunde (Karte Mitmachen), dort mit Namen. Hier ohne Prüfung weiter: L.E.O. nimmt den Vorschlag.</p>
+        <button class="knopf" disabled={arbeitet} onclick={freiFertig}>Vorschlag übernehmen und auflösen</button>
+      {:else}
+        <p class="klein">Musterlösung: <b>{(f.muster ?? []).join(' · ')}</b></p>
+        <p class="klein leise">L.E.O. hat vorab markiert (gestrichelt = Vorschlag). Ein Tipp ändert das Urteil.</p>
+        <ul class="pruefliste">
+          {#each frei as x (x.a.wer)}
+            <li><span class="pn2">{x.name}</span><span class="raum ant">{x.text}</span>
+              <span class="drei" role="group" aria-label="Urteil für {x.name}">
+                {#each [[1, 'richtig'], [0.5, 'halb'], [0, 'falsch']] as [w, t]}
+                  <button class="chip" class:vor={x.a.bewertet === undefined && x.vorschlag === w} aria-pressed={x.wert === w} onclick={() => freiBewerten(f, x.a.wer, x.a.bewertet === w ? undefined : (w as 0 | 0.5 | 1))}>{t}</button>
+                {/each}
+              </span></li>
+          {:else}<li class="leise">Keine Antworten.</li>{/each}
+        </ul>
+        <button class="knopf haupt los" disabled={arbeitet} onclick={freiFertig}>Fertig geprüft: auflösen ({tausend(freiRichtig)} richtig)</button>
+      {/if}
     </div>
   {:else if f && wk.ende}
     <div class="endstand" class:gross={tafel}>
@@ -72,13 +157,15 @@
       {:else}
         <ol class="liste">{#each rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><span class="leise klein">{p.richtig} richtig</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
       {/if}
+      {#if rl.length}<button class="knopf csv" onclick={csvLaden}>Ergebnis herunterladen (CSV)</button>
+        <p class="leise klein">Nur auf dieses Gerät: Name, Punkte je Level, Gesamt, Anzahl richtig, Platz. Nichts geht an den Server, nichts bleibt in der Runde.</p>{/if}
     </div>
   {:else if f}
     <div class="aufloesung" class:gross={tafel}>
       <div class="links">
-        <p class="art">Frage {f.wk! + 1} von {wk.folien.length} · Auflösung</p>
+        <p class="art">{kopf} · Auflösung</p>
         <h2>{f.text}</h2>
-        {#if tafel}
+        {#if f.art === 'quiz' && tafel}
           <ol class="loesung">
             {#each f.optionen ?? [] as o, i}
               {@const z = f.antworten.filter((a) => a.wert === i).length}
@@ -86,14 +173,19 @@
             {/each}
           </ol>
           <p class="info">{#if richtigAnteil !== undefined}<b>{Math.round(richtigAnteil * 100)} %</b> richtig{:else}Keine Antworten{/if}{#if irr} · häufigster Irrtum: <b>{bu(irr.i)}</b> {irr.text} ({irr.zahl}){/if}</p>
+        {:else if f.art === 'frei'}
+          <p class="klein leise">Musterlösung</p>
+          <ul class="muster">{#each f.muster ?? [] as m}<li>{m}</li>{/each}</ul>
+          <p class="info"><b>{tausend(freiRichtig)}</b> von {f.antworten.length} richtig</p>
         {:else}
-          <MitErgebnis {raum} frage={f} />
+          <MitErgebnis {raum} frage={f} {tafel} />
+          {#if f.art === 'schaetzen' && f.richtig !== undefined}<p class="info">Richtig: <b>{f.richtig.toLocaleString('de-DE')}</b></p>{/if}
           {#if irr}<p class="info klein">Häufigster Irrtum: <b>{bu(irr.i)}</b> {irr.text} ({irr.zahl})</p>{/if}
         {/if}
       </div>
       <div class="rechts">
         <p class="art">Zwischenstand</p>
-        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span>{#if p.zuletzt > 0}<span class="plus">+{tausend(p.zuletzt)}</span>{/if}<b>{tausend(p.punkte)}</b></li>{/each}</ol>
+        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span>{#if p.zuletzt > 0}<span class="plus">{vorzeichen(p.zuletzt)}</span>{:else if p.zuletzt < 0}<span class="minus">{vorzeichen(p.zuletzt)}</span>{/if}<b>{tausend(p.punkte)}</b></li>{/each}</ol>
         {#if hoch}<p class="hoch">Aufsteiger: <b>{hoch.name}</b>, {hoch.um} Plätze nach oben</p>{/if}
         <button class="knopf haupt los" disabled={arbeitet} onclick={letzte ? ende : weiter}>{letzte ? 'Endstand zeigen' : 'Nächste Frage'}</button>
       </div>
@@ -170,6 +262,23 @@
   .liste li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--leo-linie-fein); font-variant-numeric: tabular-nums; }
   .pl { width: 2em; color: var(--leo-leise); font-weight: 700; }
   .plus { color: var(--leo-akzent); font-size: .85em; font-weight: 650; }
+  .minus { color: var(--leo-warnung); font-size: .85em; font-weight: 650; }
+  .rot { color: var(--leo-warnung); }
+  .level { text-align: center; }
+  .level .liste { max-width: 520px; margin: 0 auto; text-align: left; }
+  .lvl { margin: 6px 0 4px; }
+  .faktor { margin: 0 0 16px; font-size: 20px; font-weight: 800; color: var(--leo-akzent); }
+  .risiko .ansage { color: var(--leo-warnung); font-size: 30px; }
+  .optionen.eins { grid-template-columns: 1fr; }
+  .muster { margin: 4px 0 8px; padding-left: 20px; font-weight: 650; }
+  .pruefliste { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; }
+  .pruefliste li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; border-bottom: 1px solid var(--leo-linie-fein); }
+  .pn2 { width: 8em; flex: none; font-weight: 650; }
+  .ant { min-width: 10em; }
+  .drei { display: flex; gap: 4px; }
+  .drei .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .drei .chip.vor[aria-pressed='true'] { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-style: dashed; } /* nur Vorschlag */
+  .csv { margin-top: 12px; }
   .hoch { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--leo-r-m); background: var(--leo-stern-hell); }
   .podest { display: flex; align-items: flex-end; justify-content: center; gap: 16px; margin: 20px 0; }
   .stufe { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 30%; max-width: 280px; }
@@ -216,4 +325,7 @@
   .lobby.gross .info { font-size: 26px; }
   .lobby.gross .zahl { font-size: 28px; }
   .lobby.gross .zahl b { font-size: 56px; }
+  .level.gross .lvl { font-size: clamp(40px, 5vw, 72px); }
+  .level.gross .faktor { font-size: clamp(28px, 3vw, 44px); }
+  .risiko.gross .ansage { font-size: clamp(48px, 6vw, 96px); }
 </style>

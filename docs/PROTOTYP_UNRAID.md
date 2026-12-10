@@ -104,6 +104,7 @@ Ungetestet: Ich konnte das fertige Image nicht komplett auf einem Unraid starten
 | Sitzplan | Lehrersicht mit Lehrertisch unten (E91), Vorlagen (Reihen, U-Form, Gruppentische, Doppel-U, leer), Tische an/aus, Raster ändern, alphabetisch oder zufällig setzen, Ziehen oder Antippen zum Setzen und Tauschen (E86) |
 | Planung | kommende Stunden mit Stoff und Hausaufgabe, Blöcke im Halbjahr (Beispiel-Ferien) |
 | Schülerkarte | Kacheln Klausur 1, Klausur 2, AT, mündlich Ø, Tests Ø, jede aufklappbar mit Herkunft (E89), Verlaufsgrafik mündlich, Fehlzeiten-Kacheln zeigen die Tage, Verspätungen mit Minuten, Wochentag-Auswertung für Fehltage oder Verspätungen, Mitarbeit je Monat in kräftigen Farben mit Trendpfeil, Monat antippen zeigt die Einträge (E88), Notizen |
+| Interaktiv | Mitmachen am Handy (E174), Meine Sammlung mit Quiz-Wettkampf und Leserennen (E181). **Quiz-Wettkampf seit 0.9 (E219):** bis 60 Folien, Level 1–5 mit Punktfaktor (Standard ×1, ×1, ×1,5, ×2, ×2,5) und Level-Bildschirm mit Zwischenstand an der Tafel, Folienarten Auswahl, Wahr/falsch, Schätzen (Toleranz), Reihenfolge, Zuordnen, Freitext (Lehrkraft prüft richtig/halb/falsch), Risiko-Fragen mit Einsatz 0/25/50 %, eigene Zeit je Folie, Endstand als CSV nur auf dem Gerät der Lehrkraft. Anleitung: [QUIZ_WETTKAMPF.md](QUIZ_WETTKAMPF.md) |
 | Mehr | Anmeldung, Navigation links/rechts/unten, hell/dunkel, Sicherung, Beispieldaten neu laden, **WebUntis-Verbindungstest** (siehe unten) |
 
 Noch nicht drin: Kriterienraster und Selbsteinschätzungsbogen für mündliche Leistungen (FB7), Kalender, IServ. WebUntis nur als Verbindungstest, die Daten werden noch nicht übernommen.
@@ -255,6 +256,10 @@ Die Klasse scannt `https://<deine-adresse>/x/#<id>.<token>` von der Tafel, ohne 
 ## Mitmachen an der Tafel (P15, E174)
 
 Die Klasse scannt `https://<deine-adresse>/m/#<raum>` von der Tafel oder tippt den 6-stelligen Code unter `https://<deine-adresse>/m` ein. Nötig: Gerät mit dem Abgleich verbunden, Image neu gebaut (neue Seite `/m/`, neue Wege `/abgleich/mit/…`). Im Nginx Proxy Manager ist nichts extra einzustellen: die Handys fragen alle 2 Sekunden nach, es gibt keine stehende Verbindung. Der Server hält die Räume nur im Arbeitsspeicher (Neustart des Containers beendet laufende Runden, die schon geholten Antworten bleiben auf dem Gerät der Lehrkraft). Er sieht Titel, Fragen und die Kurznamen der Liste, Antworten nur verschlüsselt. Nach 30 falschen Codes in 10 Minuten sperrt er eine Adresse kurz. Ungetestet auf dem Unraid und mit echten Handys.
+
+## Quiz-Wettkampf mit Leveln (E219)
+
+Läuft über dieselben Wege wie Mitmachen, nur das Image muss neu gebaut sein (Server kennt die Einsatz-Phase und erlaubt bis 5000 Antworten je Runde). Bedienung: [QUIZ_WETTKAMPF.md](QUIZ_WETTKAMPF.md). Getestet mit zwei simulierten Handys in Chromium (`npm run quizspiel`), ungetestet auf dem Unraid, mit echten Handys und mit einer ganzen Klasse.
 
 ## Selbsteinschätzung der Schüler per Link (FB7b, E116)
 

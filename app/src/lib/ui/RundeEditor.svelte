@@ -3,13 +3,16 @@
   // daneben die fertigen Fragen zur Kontrolle. Antippen einer Antwort in der Vorschau macht sie zur richtigen (antippen statt tippen).
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
   import { untrack } from 'svelte';
-  import { rundeAusText, rundeAlsText, kiVorlage, WK_SEK, WFN, LESE_SPERRE_S } from '$lib/wettkampf';
+  import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN } from '$lib/wettkampf';
   import type { MitRunde } from '$lib/typen';
 
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
   let titel = $state(untrack(() => runde.titel));
   let text = $state(untrack(() => rundeAlsText(runde)));
+  // Level-Faktoren (E219): Standard ×1, ×1, ×1,5, ×2, ×2,5; Namen kommen aus „## Level n: Name“ im Text
+  let faktoren = $state<number[]>(untrack(() => STUFEN_FAKTOR.map((x, i) => runde.stufen?.[i]?.faktor ?? x)));
+  const FAKTOR_WAHL = [1, 1.5, 2, 2.5, 3];
   let sek = $state(untrack(() => runde.sek ?? 20));
   let tempo = $state(untrack(() => !!runde.tempo));
   let knapp = $state(untrack(() => runde.knapp ?? true));
@@ -17,18 +20,33 @@
   let team = $state(untrack(() => runde.team ?? 0));
   const e = $derived(rundeAusText(text, quiz ? 'quiz' : 'lesen'));
   const anzahl = $derived(quiz ? e.folien.length : e.aufgaben.length);
+  const stufen = $derived(quiz ? stufenAus(e.stufen, e.stufen ? faktoren : undefined) : undefined);
+  const benutzt = $derived([...new Set(e.folien.map((f) => stufeVon(f)))].sort((a, b) => a - b));
+  const ARTNAME: Record<string, string> = { quiz: 'Auswahl', schaetzen: 'Schätzen', reihenfolge: 'Reihenfolge', zuordnen: 'Zuordnen', frei: 'Freitext' };
+  const artVon = (f: { art: string; optionen?: string[] }) => (f.art === 'quiz' && f.optionen?.length === 2 && f.optionen[0] === 'wahr' ? 'Wahr/falsch' : ARTNAME[f.art] ?? f.art);
   const woerter = $derived((e.lesetext ?? '').split(/\s+/).filter(Boolean).length);
 
   // Titel aus „# …“ übernehmen, wenn noch der Standardtitel drinsteht
   $effect(() => { if (e.titel && /^Neues (Quiz|Leserennen)$/.test(untrack(() => titel))) titel = e.titel; });
 
   function richtigSetzen(i: number, j: number) {
-    const r = { art: runde.art, folien: structuredClone($state.snapshot(e.folien)), lesetext: e.lesetext, aufgaben: structuredClone($state.snapshot(e.aufgaben)) };
+    const r = { art: runde.art, folien: structuredClone($state.snapshot(e.folien)), lesetext: e.lesetext, aufgaben: structuredClone($state.snapshot(e.aufgaben)), stufen: $state.snapshot(stufen) };
     if (quiz) r.folien[i].richtig = j; else r.aufgaben[i].richtig = j;
     text = rundeAlsText(r);
   }
-  function anfuegen(art: 'auswahl' | 'wfn' | 'wort') {
-    const muster = art === 'auswahl' ? '? Frage\n+ richtige Antwort\n- falsche Antwort\n- falsche Antwort' : art === 'wfn' ? (quiz ? '? Aussage\n= wahr' : '? Statement about the text.\n= not given') : '? Find a word in the text that means "…".\n= word';
+  // Kleine Änderungen an einer Folie über den Text, damit Text und Vorschau eins bleiben (E219)
+  function folieAendern(i: number, x: (f: (typeof e.folien)[number]) => void) {
+    const folien = structuredClone($state.snapshot(e.folien));
+    x(folien[i]);
+    text = rundeAlsText({ art: 'quiz', folien, stufen: $state.snapshot(stufen) });
+  }
+  const SEK_FOLIE = [undefined, 0, 10, 20, 30, 45, 60, 90];
+  function anfuegen(art: 'auswahl' | 'wfn' | 'wort' | 'zahl' | 'folge' | 'paare' | 'frei' | 'level') {
+    const n = (e.stufen?.length ?? 0) + 1;
+    const muster = art === 'auswahl' ? '? Frage\n+ richtige Antwort\n- falsche Antwort\n- falsche Antwort' : art === 'wfn' ? (quiz ? '? Aussage\n= wahr' : '? Statement about the text.\n= not given')
+      : art === 'zahl' ? '? Schätzfrage\n= 1000 ± 300' : art === 'folge' ? '? Bringe in die richtige Reihenfolge.\n> erster Schritt\n> zweiter Schritt\n> dritter Schritt'
+      : art === 'paare' ? '? Ordne zu.\n~ Begriff = Kategorie A\n~ Begriff = Kategorie B' : art === 'frei' ? '? Freitext-Frage\n* Musterlösung'
+      : art === 'level' ? `## Level ${Math.min(5, n)}: Name` : '? Find a word in the text that means "…".\n= word';
     text = `${text.trimEnd()}${text.trim() ? '\n\n' : ''}${muster}`;
   }
   let thema = $state('');
@@ -39,7 +57,7 @@
   function speichern() {
     fertig({
       ...runde, titel: titel.trim().slice(0, 120) || (quiz ? 'Quiz' : 'Leserennen'), geaendert: new Date().toISOString(),
-      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
+      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, stufen } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
     });
   }
   const PLATZ_QUIZ = `? What does "to decline" mean?
@@ -78,6 +96,13 @@
         <button class="chip" aria-pressed={knapp} onclick={() => (knapp = true)}>nur A–D</button>
         <button class="chip" aria-pressed={!knapp} onclick={() => (knapp = false)}>mit Antworttexten</button>
       </div>
+      {#if e.stufen}
+        <div class="zeile klein wrap"><span class="name">Level-Faktor</span>
+          {#each benutzt as st}
+            <label class="faktor">L{st}<select class="eingabe klein" bind:value={faktoren[st - 1]}>{#each FAKTOR_WAHL as x}<option value={x}>{faktorText(x)}</option>{/each}</select></label>
+          {/each}
+        </div>
+      {/if}
       <p class="klein leise">{tempo && sek ? 'Richtig sofort: 1000 Punkte, richtig kurz vor Schluss: 500.' : 'Jede richtige Antwort 1000 Punkte, egal wie schnell. So kommen langsame Leser und schwaches WLAN mit.'} {knapp ? 'Die Frage steht groß an der Tafel, am Handy nur die Buchstaben.' : 'Für hintere Reihen: Antworten auch am Handy.'}</p>
     {:else}
       <div class="zeile klein wrap"><span class="name">Erst lesen</span>{#each [0, 1, 2, 3, 5] as m}<button class="chip" aria-pressed={lesezeit === m} onclick={() => (lesezeit = m)}>{m ? `${m} min` : 'Aufgaben sofort'}</button>{/each}</div>
@@ -88,13 +113,20 @@
 
   <div class="spalten">
     <div class="links">
-      <p class="klein leise hilfe">{#if quiz}Jede Frage beginnt mit <code>?</code>. Darunter <code>+</code> die richtige und <code>-</code> falsche Antworten (2 bis 6), oder <code>= wahr</code> / <code>= falsch</code>.{:else}Oben der <b>Lesetext</b>. Darunter die Aufgaben, jede beginnt mit <code>?</code>: Auswahl mit <code>+</code>/<code>-</code>, <code>= true</code> / <code>= false</code> / <code>= not given</code>, oder <code>= Lösungswort</code> (mehrere mit <code>|</code>, kleine Tippfehler zählen).{/if}</p>
+      <p class="klein leise hilfe">{#if quiz}Jede Frage beginnt mit <code>?</code> (Risiko-Frage: <code>?!</code>). Darunter <code>+</code> richtig / <code>-</code> falsch (2 bis 6), <code>= wahr</code> / <code>= falsch</code>, <code>= Zahl</code> zum Schätzen (<code>± Toleranz</code>), <code>&gt;</code> Schritte in Reihenfolge, <code>~ Begriff = Kategorie</code>, <code>*</code> Musterlösung (Freitext), <code>@ 30</code> eigene Sekunden. Level: <code>## Level 2: Name</code>.{:else}Oben der <b>Lesetext</b>. Darunter die Aufgaben, jede beginnt mit <code>?</code>: Auswahl mit <code>+</code>/<code>-</code>, <code>= true</code> / <code>= false</code> / <code>= not given</code>, oder <code>= Lösungswort</code> (mehrere mit <code>|</code>, kleine Tippfehler zählen).{/if}</p>
       <textarea class="eingabe text" rows={quiz ? 16 : 22} bind:value={text} placeholder={quiz ? PLATZ_QUIZ : PLATZ_LESEN} aria-label={quiz ? 'Fragen' : 'Lesetext und Aufgaben'} spellcheck="false"></textarea>
       <div class="zeile wrap klein">
         <span class="leise">Anfügen:</span>
         <button class="chip" onclick={() => anfuegen('auswahl')}>Auswahl A–D</button>
         <button class="chip" onclick={() => anfuegen('wfn')}>{quiz ? 'Wahr/falsch' : 'True/false/not given'}</button>
         {#if !quiz}<button class="chip" onclick={() => anfuegen('wort')}>Wort im Text</button>{/if}
+        {#if quiz}
+          <button class="chip" onclick={() => anfuegen('zahl')}>Schätzen</button>
+          <button class="chip" onclick={() => anfuegen('folge')}>Reihenfolge</button>
+          <button class="chip" onclick={() => anfuegen('paare')}>Zuordnen</button>
+          <button class="chip" onclick={() => anfuegen('frei')}>Freitext</button>
+          <button class="chip" onclick={() => anfuegen('level')}>Neues Level</button>
+        {/if}
       </div>
       <details class="ki">
         <summary class="klein">Fragen von einer KI erstellen lassen</summary>
@@ -105,15 +137,35 @@
     </div>
 
     <div class="rechts">
-      <p class="klein"><b>{anzahl}</b> {quiz ? `Frage${anzahl === 1 ? '' : 'n'}` : `Aufgabe${anzahl === 1 ? '' : 'n'} · ${woerter} Wörter Text`}<span class="leise"> · Antippen macht eine Antwort zur richtigen</span></p>
+      <p class="klein"><b>{anzahl}</b> {quiz ? `Frage${anzahl === 1 ? '' : 'n'} (höchstens ${MAX_FOLIEN})${e.stufen ? ` · ${benutzt.length} Level` : ''}${e.folien.some((f) => f.risiko) ? ` · ${e.folien.filter((f) => f.risiko).length} Risiko` : ''}` : `Aufgabe${anzahl === 1 ? '' : 'n'} · ${woerter} Wörter Text`}<span class="leise"> · Antippen macht eine Antwort zur richtigen</span></p>
       {#if e.fehler.length}
         <ul class="fehler klein">{#each e.fehler as f}<li>{f}</li>{/each}</ul>
       {/if}
       <ol class="vorschau">
         {#if quiz}
           {#each e.folien as f, i}
-            <li><p class="ft">{f.text}</p>
-              <div class="opts">{#each f.optionen ?? [] as o, j}<button class="opt" class:ok={j === f.richtig} onclick={() => richtigSetzen(i, j)}><span class="bu">{String.fromCharCode(65 + j)}</span>{o}</button>{/each}</div>
+            {#if e.stufen && (i === 0 || stufeVon(e.folien[i - 1]) !== stufeVon(f))}
+              <li class="lvl-kopf" aria-hidden="true"><b>Level {stufeVon(f)}{e.stufen[stufeVon(f) - 1] ? ` · ${e.stufen[stufeVon(f) - 1]}` : ''}</b><span class="leise"> · Punkte {faktorText(faktoren[stufeVon(f) - 1])} · {e.folien.filter((x) => stufeVon(x) === stufeVon(f)).length} Folien</span></li>
+            {/if}
+            <li value={i + 1}><p class="ft"><span class="typ">{artVon(f)}</span>{#if f.risiko}<span class="risiko">Risiko</span>{/if}{f.text}</p>
+              {#if f.art === 'quiz'}
+                <div class="opts">{#each f.optionen ?? [] as o, j}<button class="opt" class:ok={j === f.richtig} onclick={() => richtigSetzen(i, j)}><span class="bu">{String.fromCharCode(65 + j)}</span>{o}</button>{/each}</div>
+              {:else if f.art === 'reihenfolge'}
+                <ol class="klein folge">{#each f.optionen ?? [] as o}<li>{o}</li>{/each}</ol>
+              {:else if f.art === 'zuordnen'}
+                <p class="klein">{#each f.optionen ?? [] as o, j}<span class="paar">{o} → <b>{f.kategorien?.[f.loesung?.[j] ?? 0]}</b></span>{/each}</p>
+              {:else if f.art === 'schaetzen'}
+                <p class="klein">Ziel <b>{(f.richtig ?? 0).toLocaleString('de-DE')}</b> · volle Punkte bis ±5 %, 0 Punkte ab ±{(f.toleranz ?? Math.abs((f.richtig ?? 0) / 2)).toLocaleString('de-DE')}</p>
+              {:else if f.art === 'frei'}
+                <p class="klein">Musterlösung: {(f.muster ?? []).join(' · ')}</p>
+              {/if}
+              <div class="zeile wrap klein folie-einst">
+                <button class="chip" aria-pressed={!!f.risiko} onclick={() => folieAendern(i, (x) => { if (x.risiko) delete x.risiko; else x.risiko = true; })}>Risiko</button>
+                <label class="leise">Zeit <select class="eingabe klein" value={f.sek === undefined ? '' : String(f.sek)} onchange={(ev) => { const v = (ev.currentTarget as HTMLSelectElement).value; folieAendern(i, (x) => { if (v === '') delete x.sek; else x.sek = Number(v); }); }}>
+                  {#each SEK_FOLIE as s}<option value={s === undefined ? '' : String(s)}>{s === undefined ? `wie Runde (${sek ? `${sek} s` : 'ohne'})` : s ? `${s} s` : 'ohne Zeit'}</option>{/each}
+                </select></label>
+                {#if e.stufen}<label class="leise">Level <select class="eingabe klein" value={String(stufeVon(f))} onchange={(ev) => { const v = Number((ev.currentTarget as HTMLSelectElement).value); folieAendern(i, (x) => { x.stufe = v; }); }}>{#each [1, 2, 3, 4, 5] as n}<option value={String(n)}>{n}</option>{/each}</select></label>{/if}
+              </div>
             </li>
           {/each}
         {:else}
@@ -165,7 +217,14 @@
   .opt.ok { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 650; }
   .bu { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 800; font-size: 13px; }
   .opt.ok .bu { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
-  .typ { color: var(--leo-leise); margin-right: 4px; }
+  .typ { color: var(--leo-leise); margin-right: 6px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+  .risiko { color: var(--leo-warnung); margin-right: 6px; font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+  .lvl-kopf { list-style: none; margin-left: -22px; padding: 6px 10px !important; border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); border-bottom: 0 !important; }
+  .folge { margin: 0; padding-left: 20px; }
+  .paar { display: inline-block; margin-right: 12px; }
+  .folie-einst { margin-top: 6px; gap: 8px; align-items: center; }
+  .folie-einst select, .faktor select { min-height: 30px; padding: 2px 6px; width: auto; }
+  .faktor { display: inline-flex; align-items: center; gap: 4px; }
   .fuss { gap: 8px; }
   .warn { color: var(--leo-warnung); }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }

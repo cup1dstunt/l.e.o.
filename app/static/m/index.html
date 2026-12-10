@@ -88,6 +88,7 @@
   .oben { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--leo-leise); margin: -4px 0 10px; }
   .uhr { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--leo-akzent); font-size: 15px; }
   .uhr.knapp { color: var(--leo-warnung); }
+  .risiko { color: var(--leo-warnung); }
   .tasten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .tasten button { font: inherit; font-size: 40px; font-weight: 800; color: var(--leo-akzent); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 14px; min-height: 120px; cursor: pointer; }
   .tasten button:disabled { opacity: .5; cursor: default; }
@@ -257,8 +258,14 @@
     z.key = key; z.neuZeichnen = false;
     if (f && f.offen && f.art === 'fragen' && z.fb && z.fb.nr === f.nr) return z.fb.liste(f.liste || []); // nur die Liste, das Eingabefeld bleibt
     if (f && !f.offen && f.erg) return wkErgebnis(f);
+    if (f && !f.offen && f.wk) return warten(f.art === 'frei' ? 'Deine Lehrkraft prüft gerade die Antworten. Gleich kommt die Auflösung.' : 'Die Frage ist geschlossen. Schau zur Tafel.');
     if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
-    if (f.wk) { z.nr = f.nr; return l.beantwortet ? wkAngekommen(f) : wkFrage(f); }
+    if (f.wk) {
+      z.nr = f.nr;
+      if (f.art === 'einsatz') return einsatzZeigen(f);
+      if (l.beantwortet) return wkAngekommen(f);
+      return f.art === 'quiz' ? wkFrage(f) : frageZeigen(f); // Reihenfolge, Zuordnen, Schätzen, Freitext wie bei den Blitzfragen (E219)
+    }
     if (f.art === 'ampel') { z.nr = f.nr; return ampelZeigen(f); }
     if (f.art === 'fragen') { z.nr = f.nr; return fragenboxZeigen(f); }
     if (f.art === 'themen') { z.nr = f.nr; return themenZeigen(f); }
@@ -374,7 +381,7 @@
     let wert;
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { los.disabled = !ok; };
-    const teile = [$(`<h1>${esc(f.text)}</h1>`)];
+    const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
     if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein') {
       const o = f.art === 'janein' ? JANEIN : f.optionen;
       const w = $(`<div class="wahl" role="group"></div>`);
@@ -458,9 +465,10 @@
       x.oninput = () => { const v = Number(x.value.replace(/\s/g, '').replace(',', '.')); wert = v; bereit(x.value.trim() !== '' && Number.isFinite(v)); };
       teile.push(x);
     } else {
-      const x = $(`<textarea maxlength="280" placeholder="Ein paar Worte"></textarea>`);
+      const n = f.wk ? 120 : 280; // Freitext im Wettkampf: kurz (E219)
+      const x = $(`<textarea maxlength="${n}" placeholder="${f.wk ? 'Deine Antwort' : 'Ein paar Worte'}"></textarea>`);
       x.oninput = () => { wert = x.value.trim(); bereit(!!wert); };
-      teile.push(x, $(`<p class="leise klein" style="margin:0">Höchstens 280 Zeichen</p>`));
+      teile.push(x, $(`<p class="leise klein" style="margin:0">Höchstens ${n} Zeichen${f.wk ? ' · ein Versuch, deine Lehrkraft prüft' : ''}</p>`));
     }
     const fuss = $(`<div class="fuss"></div>`);
     fuss.append(los);
@@ -472,8 +480,8 @@
         const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
         await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
         z.aendern = false;
-        z.key = `${f.nr}:true:true`;
-        angekommen(f);
+        z.key = `${f.nr}:true:true${f.wk ? ':' : ''}`;
+        if (f.wk) wkAngekommen(f); else angekommen(f);
       } catch (e) {
         if (e.status === 410) { z.key = ''; return lage(); }
         if (e.status === 409) { z.key = ''; return lage(); }
@@ -486,7 +494,7 @@
   // ---------- Quiz-Wettkampf (E181): ein Tipp zählt, Punkte und Platz kommen nach dem Schließen vom Gerät der Lehrkraft ----------
   const tausend = (n) => Number(n).toLocaleString('de-DE');
   function wkKopf(f) {
-    const k = $(`<div class="oben"><span>Frage ${f.wk[0]} von ${f.wk[1]}</span><span class="uhr"></span></div>`);
+    const k = $(`<div class="oben"><span>Frage ${f.wk[0]} von ${f.wk[1]}${f.stufe ? ` · Level ${f.stufe}` : ''}${f.risiko ? ' · <b class="risiko">Risiko</b>' : ''}</span><span class="uhr"></span></div>`);
     if (f.sek) {
       z.gesehen = z.gesehen || {};
       const ab = (z.gesehen[f.nr] ??= Date.now());
@@ -521,13 +529,38 @@
     const box = $(`<div class="mitte"><div class="haken">✓</div><h1>${i === undefined ? 'Angekommen' : `Antwort ${BU(i)} ist angekommen`}</h1><p class="leise">Gleich kommt die Auflösung an der Tafel.</p></div>`);
     zeigen(wkKopf(f), box);
   }
+  // Risiko-Frage (E219): erst den Einsatz wählen (0, 25 oder 50 % der eigenen Punkte), dann kommt die Frage
+  const EINSATZ = [0, 0.25, 0.5]; // wie RISIKO_EINSATZ in src/lib/wettkampf.ts
+  function einsatzZeigen(f) {
+    const meine = ((f.stand || []).find((x) => x[0] === z.wer) || [0, 0])[1];
+    const gewaehlt = z.einsatz && z.einsatz.nr === f.nr ? z.einsatz.i : null;
+    const info = $(`<p class="leise klein" style="margin:12px 0 0">${gewaehlt === null ? 'Ohne Wahl setzt du nichts.' : 'Angekommen. Du kannst noch umstellen, bis die Frage kommt.'}</p>`);
+    const w = $(`<div class="wahl" role="group" aria-label="Einsatz"></div>`);
+    EINSATZ.forEach((x, i) => {
+      const b = $(`<button type="button" aria-pressed="${gewaehlt === i}"><span class="bu">${x * 100}</span><span>${x ? `${x * 100} % setzen <span class="leise klein">(${tausend(Math.round(meine * x))} Punkte)</span>` : 'Nichts setzen'}</span></button>`);
+      b.onclick = async () => {
+        w.querySelectorAll('button').forEach((y) => { y.disabled = true; });
+        try {
+          await senden(f, i);
+          z.einsatz = { nr: f.nr, i };
+          w.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', String(y === b)));
+          info.textContent = `Angekommen: ${x ? `${x * 100} % (${tausend(Math.round(meine * x))} Punkte)` : 'kein Einsatz'}. Du kannst noch umstellen, bis die Frage kommt.`;
+        } catch (e) {
+          if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); }
+          info.textContent = e.message;
+        } finally { w.querySelectorAll('button').forEach((y) => { y.disabled = false; }); }
+      };
+      w.append(b);
+    });
+    zeigen(wkKopf(f), $(`<h1>Risiko-Frage!</h1>`), $(`<p>Du hast <b>${tausend(meine)}</b> Punkte. Wie viel setzt du? Richtig: Einsatz dazu. Falsch oder keine Antwort: Einsatz weg.</p>`), w, info);
+  }
   function wkErgebnis(f) {
     const mein = (f.erg || []).find((x) => x[0] === z.wer);
     const von = (f.erg || []).length;
     if (!mein) return warten('Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
-    const [, p, gesamt, platz] = mein;
-    const titel = f.fertig ? 'Endstand' : p > 0 ? 'Richtig!' : p === 0 ? 'Leider nicht' : 'Keine Antwort';
-    const zahl = f.fertig ? `Platz ${platz}` : p > 0 ? `+${tausend(p)}` : '0';
+    const [, p, gesamt, platz, anteil] = mein;
+    const titel = f.fertig ? 'Endstand' : anteil >= 100 ? 'Richtig!' : anteil > 0 ? 'Teilweise richtig' : anteil === 0 ? 'Leider nicht' : 'Keine Antwort';
+    const zahl = f.fertig ? `Platz ${platz}` : p > 0 ? `+${tausend(p)}` : p < 0 ? `−${tausend(-p)}` : '0';
     const farbe = f.fertig || p > 0 ? 'ok-farbe' : 'nein-farbe';
     const unter = f.fertig ? `von ${von} · ${tausend(gesamt)} Punkte. Danke fürs Mitmachen!` : `Platz ${platz} von ${von} · ${tausend(gesamt)} Punkte`;
     zeigen($(`<div class="mitte"><p class="leise klein">${f.fertig ? `${f.wk[1]} Fragen` : `Frage ${f.wk[0]} von ${f.wk[1]}`}</p><h1>${titel}</h1><p class="gross ${farbe}">${zahl}</p><p>${esc(unter)}</p><p class="leise klein">${f.fertig ? 'Keine Note.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.'}</p></div>`));
