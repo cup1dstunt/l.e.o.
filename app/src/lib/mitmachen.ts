@@ -89,7 +89,7 @@ export function mischen(n: number, zufall: () => number = Math.random): number[]
 
 /** Eingabe säubern. Gibt einen Fehlertext zurück oder die fertige Vorlage. Möglichkeiten: eine je Zeile.
  *  `max`: Wortwolke Wörter je Person, Themenvergabe Plätze je Thema. */
-export function frageAus(art: MitArt, text: string, optionenText: string, richtig?: number, max?: number): MitVorlage | string {
+export function frageAus(art: MitArt, text: string, optionenText: string, richtig?: number, max?: number, zuordnung?: { begriffe: string[]; kategorien: string[]; loesung: number[] }): MitVorlage | string {
   const t = text.trim().replace(/\s+/g, ' ').slice(0, 300) || (art === 'ampel' ? AMPEL_TEXT : art === 'fragen' ? FRAGEN_TEXT : '');
   if (!t) return art === 'linie' ? 'Bitte eine These eingeben.' : art === 'feedback' ? 'Bitte eintragen, wer oder was bewertet wird.' : art === 'galerie' || art === 'themen' ? 'Bitte eine Aufgabe oder Überschrift eingeben.' : 'Bitte eine Frage eingeben.';
   const v: MitVorlage = { art, text: t };
@@ -101,12 +101,18 @@ export function frageAus(art: MitArt, text: string, optionenText: string, richti
     v.misch = mischen(o.length);
   }
   if (art === 'zuordnen') {
-    const paare = optionenText.split('\n').map((x) => x.split(/\s*(?:=|→|->|:)\s*/)).filter((x) => x.length >= 2 && x[0].trim() && x[1].trim())
+    if (zuordnung) {
+      if (zuordnung.kategorien.some(k => !k.trim()) || new Set(zuordnung.kategorien.map(k => k.trim())).size !== zuordnung.kategorien.length) return 'Jede Kategorie braucht einen eigenen Namen.';
+      if (zuordnung.begriffe.some(b => !b.trim())) return 'Bitte alle Begriffe ausfüllen.';
+      if (zuordnung.begriffe.some((_,i) => !zuordnung.kategorien[zuordnung.loesung[i]])) return 'Bitte für jeden Begriff eine Kategorie wählen.';
+      if (zuordnung.kategorien.some((_,i) => !zuordnung.loesung.includes(i))) return 'Bitte jede Kategorie mindestens einmal zuordnen.';
+    }
+    const paare = zuordnung ? zuordnung.begriffe.map((b,i) => [b.trim(),zuordnung.kategorien[zuordnung.loesung[i]].trim()]) : optionenText.split('\n').map((x) => x.split(/\s*(?:=|→|->|:)\s*/)).filter((x) => x.length >= 2 && x[0].trim() && x[1].trim())
       .map(([b, k]) => [b.trim().replace(/\s+/g, ' ').slice(0, 80), k.trim().replace(/\s+/g, ' ').slice(0, 40)]);
     const begriffe = [...new Set(paare.map((x) => x[0]))];
     if (begriffe.length < 2 || begriffe.length !== paare.length) return 'Bitte je Zeile „Begriff = Kategorie“ eingeben, jeden Begriff nur einmal.';
     if (begriffe.length > 10) return 'Höchstens 10 Begriffe.';
-    const kat = [...new Set(paare.map((x) => x[1]))];
+    const kat = zuordnung ? zuordnung.kategorien.map(k => k.trim()) : [...new Set(paare.map((x) => x[1]))];
     if (kat.length < 2 || kat.length > 5) return 'Bitte 2 bis 5 verschiedene Kategorien verwenden.';
     v.optionen = begriffe;
     v.kategorien = kat;

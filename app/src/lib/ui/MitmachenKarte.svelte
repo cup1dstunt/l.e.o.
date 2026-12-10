@@ -49,6 +49,24 @@
     galerie: ['Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“']
   };
   let text = $state('');
+  const leerZuordnen = () => ({ begriffe:['',''], kategorien:['Kategorie A','Kategorie B'], loesung:[0,1] });
+  let zuordnung = $state(leerZuordnen());
+  let themen = $state(['','']);
+  let liste = $state('');
+  let listenfeld = $state(false);
+  let entfernt = $state<{text:string; index:number} | null>(null);
+  const sauber = (t:string) => t.trim().replace(/\s+/g,' ');
+  const gueltigeThemen = $derived([...new Set(themen.map(sauber).filter(Boolean))]);
+  const importListe = $derived(liste.split(/\r?\n/).map(sauber).filter(Boolean));
+  const zusammen = $derived([...themen.map(sauber).filter(Boolean), ...importListe]);
+  function themaWeg(i:number) {
+    entfernt = {text:themen[i],index:i}; themen.splice(i,1);
+  }
+  function kategorieWeg(i:number) {
+    if (zuordnung.loesung.includes(i)) return;
+    zuordnung.kategorien.splice(i,1);
+    zuordnung.loesung = zuordnung.loesung.map(k => k > i ? k-1 : k);
+  }
   let optionenText = $state('');
   let richtig = $state<number | undefined>(undefined);
   let schaetzZiel = $state('');
@@ -68,12 +86,15 @@
   }
   function vorlage(): MitVorlage {
     const z = schaetzZiel.trim() ? Number(schaetzZiel.replace(',', '.')) : undefined;
-    const v = frageAus(art, text, optionenText, art === 'schaetzen' ? z : richtig, art === 'themen' ? plaetze : max);
+    if (art === 'themen' && (themen.some(t => !sauber(t)) || gueltigeThemen.length !== themen.length)) throw new Error('Bitte jede Themenzeile ausfüllen und jedes Thema nur einmal eintragen.');
+    const v = frageAus(art, text, art === 'themen' ? themen.join('\n') : optionenText, art === 'schaetzen' ? z : richtig, art === 'themen' ? plaetze : max, art === 'zuordnen' ? zuordnung : undefined);
     if (typeof v === 'string') throw new Error(v);
     return v;
   }
   function laden(v: MitVorlage) {
     art = v.art; text = v.text;
+    if (art === 'zuordnen') zuordnung = { begriffe:[...(v.optionen ?? [])], kategorien:[...(v.kategorien ?? [])], loesung:[...(v.loesung ?? [])] };
+    if (art === 'themen') { themen = [...(v.optionen ?? [])]; entfernt=null; liste=''; listenfeld=false; }
     optionenText = v.art === 'zuordnen' ? (v.optionen ?? []).map((o, i) => `${o} = ${v.kategorien?.[v.loesung?.[i] ?? 0] ?? ''}`).join('\n') : (v.optionen ?? []).join('\n');
     plaetze = v.plaetze ?? 1;
     richtig = v.art === 'quiz' ? v.richtig : undefined;
@@ -81,7 +102,7 @@
     max = v.max ?? 3;
     eingabe = true;
   }
-  function leeren() { text = ''; optionenText = ''; richtig = undefined; schaetzZiel = ''; }
+  function leeren() { zuordnung=leerZuordnen(); themen=['','']; liste=''; listenfeld=false; entfernt=null; text = ''; optionenText = ''; richtig = undefined; schaetzZiel = ''; }
   function rundeLos() {
     return mitFehler(async () => {
       const r = gewaehlt!;
@@ -112,6 +133,7 @@
   function merken() {
     try {
       d.einstellungen.mitVorlagen = vorlageMerken(d.einstellungen.mitVorlagen, vorlage());
+      fehler = '';
       speichern();
       zeige('Frage gemerkt. Du findest sie hier und unter Interaktiv.');
     } catch (e) { fehler = (e as Error).message; }
@@ -251,8 +273,36 @@
       {/if}
       <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=sammlung#arten">Arten wählen</a></p>
       <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={PLATZ[art]?.[0] ?? 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
-      {#if PLATZ[art]?.[1]}
-        <textarea class="eingabe" rows={art === 'themen' ? 6 : 4} bind:value={optionenText} placeholder={PLATZ[art]?.[1]} aria-label="Antworten"></textarea>
+      {#if art === 'zuordnen' || art === 'themen'}
+        <div class="entwurf"><div>
+        {#if art === 'zuordnen'}
+          <h3>Kategorien</h3>
+          {#each zuordnung.kategorien as kat,k}<div class="zeile"><input class="eingabe raum" aria-label={'Kategorie '+(k+1)} maxlength="40" bind:value={zuordnung.kategorien[k]} /><button class="chip" aria-label={'Kategorie '+(k+1)+' entfernen'} disabled={zuordnung.kategorien.length<=2 || zuordnung.loesung.includes(k)} onclick={() => kategorieWeg(k)}>×</button></div>{/each}
+          <button class="chip" disabled={zuordnung.kategorien.length>=5} onclick={() => zuordnung.kategorien.push('')}>+ Kategorie</button>
+          <h3>Begriffe und Lösung</h3>
+          {#each zuordnung.begriffe as b,i}<div class="zeile wrap"><input class="eingabe raum" aria-label={'Begriff '+(i+1)} maxlength="80" bind:value={zuordnung.begriffe[i]} />
+            {#if fehler && !b.trim()}<small class="warn-text">Begriff fehlt</small>{/if}
+            {#each zuordnung.kategorien as k,n}<button class="chip" aria-pressed={zuordnung.loesung[i]===n} onclick={() => zuordnung.loesung[i]=n}>{k || 'Kategorie '+(n+1)}</button>{/each}
+            <button class="chip" aria-label={'Begriff '+(i+1)+' entfernen'} disabled={zuordnung.begriffe.length<=2} onclick={() => {zuordnung.begriffe.splice(i,1); zuordnung.loesung.splice(i,1);}}>×</button></div>
+          {/each}
+          <button class="chip" disabled={zuordnung.begriffe.length>=10} onclick={() => {zuordnung.begriffe.push(''); zuordnung.loesung.push(-1);}}>+ Begriff</button>
+        {:else}
+          <h3>Themen</h3>
+          {#each themen as t,i}<div class="zeile"><input class="eingabe raum" aria-label={'Thema '+(i+1)} maxlength="120" bind:value={themen[i]} />{#if fehler && !t.trim()}<small class="warn-text">Thema fehlt</small>{/if}<button class="chip" aria-label={'Thema '+(i+1)+' entfernen'} onclick={() => themaWeg(i)}>×</button></div>{/each}
+          <button class="chip" disabled={themen.length>=20} onclick={() => themen.push('')}>+ Thema</button>
+          <button class="chip" aria-expanded={listenfeld} onclick={() => listenfeld=!listenfeld}>Liste einfügen</button>
+          {#if listenfeld}<label>Ein Thema pro Zeile<textarea class="eingabe" rows="4" bind:value={liste}></textarea></label>
+            <button class="knopf" disabled={!importListe.length || zusammen.length>20 || zusammen.some(t=>t.length>120) || new Set(zusammen).size!==zusammen.length} onclick={() => {themen=zusammen.slice();liste='';listenfeld=false;entfernt=null;}}>Themen übernehmen</button>
+            {#if zusammen.length>20 || zusammen.some(t=>t.length>120) || new Set(zusammen).size!==zusammen.length}<p>Höchstens 20 verschiedene Themen mit je bis zu 120 Zeichen.</p>{/if}
+          {/if}
+          {#if entfernt}<p>Thema entfernt <button class="chip" disabled={themen.length>=20} onclick={() => {if(entfernt) themen.splice(entfernt.index,0,entfernt.text); entfernt=null;}}>Rückgängig</button></p>{/if}
+        {/if}
+        </div><aside class="karte"><h3>Vorschau am Handy</h3><b>{text}</b>
+          {#if art==='themen'}<p>{gueltigeThemen.length} Themen × {plaetze} Plätze = <strong>{gueltigeThemen.length*plaetze} Plätze</strong></p>{#each gueltigeThemen as t}<p>{t} · {plaetze} frei</p>{/each}
+          {:else}{#each zuordnung.begriffe.filter(b=>b.trim()) as b}<p>{b}<br/><small>{zuordnung.kategorien.filter(Boolean).join(' · ')}</small></p>{/each}{/if}
+        </aside></div>
+      {:else if PLATZ[art]?.[1]}
+        <textarea class="eingabe" rows="4" bind:value={optionenText} placeholder={PLATZ[art]?.[1]} aria-label="Antworten"></textarea>
       {/if}
       {#if art === 'themen'}
         <div class="zeile klein"><span class="raum">Plätze je Thema</span>{#each [1, 2, 3, 4, 5] as n}<button class="chip" aria-pressed={plaetze === n} onclick={() => (plaetze = n)}>{n}</button>{/each}</div>
@@ -329,6 +379,7 @@
 </section>
 
 <style>
+  .entwurf {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start;gap:12px}.entwurf .zeile {margin:6px 0}.entwurf input {min-width:80px}.entwurf :is(input,button){min-height:44px}.entwurf aside{overflow-wrap:anywhere}@media(max-width:850px){.entwurf{grid-template-columns:minmax(0,1fr)}}
   .kopf { align-items: baseline; }
   .frage { margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--leo-linie-fein); }
   .ftext { font-weight: 650; margin: 4px 0 6px; }
