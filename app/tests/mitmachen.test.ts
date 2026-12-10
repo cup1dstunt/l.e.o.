@@ -184,6 +184,10 @@ gleich('Link mit Token hinter #', mitLink('https://leo.example/', 'abc'), 'https
 gleich('Adresse für die Tafel', mitAdresse('https://leo.kolacloud.de'), 'leo.kolacloud.de/m');
 
 // ---------- Dienst ----------
+const grafisch = frageAus('zuordnen','Ordne zu','',undefined,undefined,{begriffe:['x = y','a: b'],kategorien:['A','B'],loesung:[1,0]});
+gleich('Grafische Zuordnung bewahrt Satzzeichen', typeof grafisch === 'string' ? grafisch : grafisch.optionen, ['x = y','a: b']);
+gleich('Nicht verwendete Kategorie wird gemeldet', typeof frageAus('zuordnen','F','',undefined,undefined,{begriffe:['a','b'],kategorien:['A','B'],loesung:[0,0]}), 'string');
+
 const ordner = mkdtempSync(path.join(tmpdir(), 'leo-mit-'));
 process.env.ABGLEICH_DATEN = ordner;
 process.env.LEO_EINLADUNG = 'einladung-test';
