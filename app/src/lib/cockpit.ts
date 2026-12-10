@@ -132,7 +132,7 @@ export function korrekturStaende(kurse: Kurs[], fehlzeiten: Pick<Fehlzeit, 'kurs
       const bis = rueckgabeDatum(l.datum, tage, frei);
       const rest = tageZwischen(heute, bis);
       if (rest < -KORREKTUR_NACHLAUF) continue;
-      const pflicht = k.schueler.filter((sid) => !jeSchueler(fehlzeiten, k.id, sid).some((f) => f.datum === l.datum));
+      const pflicht = k.schueler.filter((sid) => k.zellen[`${l.id}:${sid}`]?.anwesend || !jeSchueler(fehlzeiten, k.id, sid).some((f) => f.datum === l.datum)); // „doch anwesend“ (E223) muss korrigiert werden
       if (!pflicht.length) continue;
       const korrigiert = pflicht.filter((sid) => k.zellen[`${l.id}:${sid}`]?.wert !== undefined).length;
       raus.push({ kursId: k.id, leistungId: l.id, korrigiert, von: pflicht.length, bis, rest });

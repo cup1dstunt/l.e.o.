@@ -67,6 +67,7 @@ export interface Zelle {
   gewicht?: number; // Einzelgewicht, ersetzt das Spaltengewicht für diesen Schüler
   stern?: string; // Vorbehalt (E42)
   eintraege?: EinzelEintrag[]; // nur Sammelspalte (E175): einzelne Leistungen, wert/prozent sind ihr Schnitt
+  anwesend?: boolean; // nur Klausuren: trotz Fehlzeit am Tag mitgeschrieben, kein Nachschreiben (E223)
 }
 
 /** Eine einzelne Leistung in der Sammelspalte „Einzelleistungen“ (E175), z. B. aus der Live-Stunde. */

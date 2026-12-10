@@ -1,7 +1,7 @@
 // Prüft Modul 1 Nachschreiben: Fälle aus Notenbuch und Fehlzeiten (E104), Hinweise bei Statusänderung (F10),
 // Termine, Mail-Platzhalter und Adressmuster (E105, E106), Fristen und Quote (F11).
 // Aufruf: npm test
-import { nachschreibLage, terminSicht, fallSchluessel, adressVorschlag, schulAdresse, fuellen, mailLink, fristAbgelaufen, quotenStufe, mailWerte, MAIL_STANDARD, vorlagenVon, mailFuer, terminStand, fristBis, VORLAGEN_STANDARD } from '../src/lib/nachschreiben.ts';
+import { nachschreibLage, terminSicht, fallSchluessel, adressVorschlag, schulAdresse, fuellen, mailLink, fristAbgelaufen, quotenStufe, mailWerte, MAIL_STANDARD, vorlagenVon, mailFuer, terminStand, fristBis, VORLAGEN_STANDARD, dochAnwesend, dochNichtAnwesend, NACHSCHREIB_BEGINN, NACHSCHREIB_RAUM } from '../src/lib/nachschreiben.ts';
 import { zellWert, rechne } from '../src/lib/rechnen.ts';
 
 let ok = 0;
@@ -89,6 +89,27 @@ gleich('angepasster Text gewinnt, Betreff aus gewählter Vorlage', [m2.text, m2.
 gleich('Termin verschoben: Entwurf veraltet', mailFuer({ ...ta, raum: '1.01' }, kurs, kurs.leistungen[0], schueler[0], 'offen', vs, ka).veraltet, true);
 gleich('NTA-Satz', mailWerte(tt, kurs, kurs.leistungen[0], { ...schueler[0], nta: 'Zeitverlängerung 25 %' }).nta, 'Dein Nachteilsausgleich (Zeitverlängerung 25 %) gilt auch beim Nachschreiben.');
 gleich('Standardvorlagen ohne unbekannte Platzhalter', VORLAGEN_STANDARD.every((v) => !/\{\w+\}/.test(fuellen(v.text, mailWerte(tt, kurs, kurs.leistungen[0], schueler[0])))), true);
+
+// ---------- Doch anwesend, Voreinstellungen, Texte (E223) ----------
+{
+  const k2: any = JSON.parse(JSON.stringify(kurs));
+  const d2: any = { ...d, kurse: [k2], nachschreiben: [] };
+  const alt = dochAnwesend(k2, 'k1', 'e'); // e: Zelle leer, Fehlzeit offen
+  gleich('anwesend: e kein Fall mehr', nachschreibLage(d2).faelle.some((f) => f.schueler.id === 'e'), false);
+  gleich('anwesend: e in Liste doch anwesend', nachschreibLage(d2).anwesend.map((a) => a.schueler.id), ['e']);
+  gleich('anwesend: alte Zelle leer', alt, undefined);
+  dochAnwesend(k2, 'k1', 'b'); // b: offen im Notenbuch
+  gleich('anwesend: Status offen fällt weg', k2.zellen['k1:b'], { anwesend: true });
+  gleich('anwesend: b ohne Fehlzeit nicht in Liste', nachschreibLage(d2).anwesend.map((a) => a.schueler.id), ['e']);
+  k2.zellen['k1:e'].wert = 10;
+  gleich('Note eingetragen: aus der Liste', nachschreibLage(d2).anwesend.length, 0);
+  delete k2.zellen['k1:e'].wert;
+  dochNichtAnwesend(k2, 'k1', 'e');
+  gleich('zurückgenommen: Fall wieder da, Zelle weg', [nachschreibLage(d2).faelle.some((f) => f.schueler.id === 'e'), 'k1:e' in k2.zellen], [true, false]);
+  gleich('Voreinstellung 15:30, Raum 2002', [NACHSCHREIB_BEGINN, NACHSCHREIB_RAUM], ['15:30', '2002']);
+  gleich('offen-Text nennt ungenügend', VORLAGEN_STANDARD[1].text.includes('„ungenügend“'), true);
+  gleich('{zusatz} und alter Name {hinweis}', [fuellen('{zusatz}|{hinweis}', mailWerte(tt, kurs, kurs.leistungen[0], schueler[0]))], ['Taschenrechner mitbringen.|Taschenrechner mitbringen.']);
+}
 
 // ---------- Adressmuster (E106) ----------
 gleich('einfach', adressVorschlag('Max', 'Mustermann'), { adresse: 'm.mustermann@osz-lus.de', pruefen: [] });
