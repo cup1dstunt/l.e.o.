@@ -118,6 +118,70 @@ try {
   await editor.getByLabel('Titel',{exact:true}).fill('Overtourism Quiz League');
   await p.getByText('„Unterrichtsquiz“ gespeichert.',{exact:false}).waitFor({state:'hidden',timeout:12000});
   if (BILDER) await p.screenshot({path:path.join(BILDER,'baukasten.png')});
+  await klick(editor,'Text');
+  const overtourism = await quelle.inputValue();
+  await klick(editor,'Studio');
+  assert.equal(await editor.locator('.minikarte').count(),50);
+  await p.setViewportSize({width:1024,height:768});
+  await klick(editor,'Liste einklappen'); await klick(editor,'Folienliste');
+  await p.setViewportSize({width:768,height:1024});
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await p.setViewportSize({width:1440,height:960});
+  await editor.locator('#mini-0').click();
+  if (BILDER) await p.screenshot({path:path.join(BILDER,'studio.png')});
+  await klick(editor,'Text'); assert.equal(await quelle.inputValue(),overtourism);
+  await klick(editor,'Baukasten'); await klick(editor,'Studio');
+  await knopf(editor,'Abbrechen').first().click();
+  await p.getByRole('button',{name:/Neues Quiz/}).click();
+  assert.equal(await knopf(editor,'Studio').getAttribute('aria-pressed'),'true');
+  await editor.getByLabel('Titel',{exact:true}).fill('Studioprobe');
+  const buehne = editor.getByRole('region',{name:'Bühne'});
+  const eig = editor.locator('.eigenschaften');
+  for (const [i,a] of arten.entries()) {
+    if (i===3) await klick(editor,'+ Level');
+    await klick(editor.locator('.minigruppe').last(),'+ Frage');
+    await klick(eig,a);
+    await fuellen(buehne,i);
+    if (i===0) { await klick(eig,'45 s'); await klick(eig,'Risiko'); }
+  }
+  await ziehen(knopf(editor.locator('.minirow').nth(1),'Frage 2 ziehen'),editor.locator('.minirow').first());
+  assert.equal(await buehne.getByLabel('Fragetext').inputValue(),fragen[1]);
+  await editor.locator('#mini-0').focus(); await p.keyboard.press('ArrowDown');
+  assert.equal(await buehne.getByLabel('Fragetext').inputValue(),fragen[0]);
+  await p.keyboard.press('Control+d'); assert.equal(await editor.locator('.minikarte').count(),7);
+  await p.keyboard.press('Delete'); assert.equal(await editor.locator('.minikarte').count(),6);
+  await klick(editor,'Rückgängig'); assert.equal(await editor.locator('.minikarte').count(),7);
+  await klick(eig,'Löschen');
+  await klick(editor,'Text'); const vorher=await quelle.inputValue();
+  assert.equal(await speichern.isEnabled(),true,vorher);
+  await klick(editor,'Baukasten'); await klick(editor,'Studio'); await klick(editor,'Text');
+  assert.equal(await quelle.inputValue(),vorher); await klick(editor,'Studio');
+  await klick(editor,'▷ Probespiel');
+  const probe = editor.getByRole('region',{name:'Probespiel'});
+  await klick(probe,'Level starten');
+  for (const [j,i] of [1,0,2,3,4,5].entries()) {
+    if (i===0) await klick(probe,'0 %');
+    if (i===3) await klick(probe,'Level starten');
+    if (i===0) await probe.getByRole('button',{name:/increase/}).click();
+    else if (i===1) await probe.getByRole('button',{name:/falsch/}).click();
+    else {
+      if (i===2) await probe.getByLabel('Deine Schätzung').fill('12,5');
+      if (i===3) for (const t of ['Planen','Bauen','Prüfen']) await klick(probe,t);
+      if (i===4) {
+        await klick(probe.locator('.wahl').filter({hasText:'sales'}),'Nomen');
+        await klick(probe.locator('.wahl').filter({hasText:'sell'}),'Verb');
+      }
+      if (i===5) await probe.getByLabel('Deine Antwort').fill('revenue');
+      await klick(probe,'Antwort abgeben');
+    }
+    assert.match(await probe.innerText(),/100 % richtig/);
+    await klick(probe,j === 5 ? 'Endstand anzeigen' : 'Nächste Frage');
+  }
+  assert.match(await probe.innerText(),/6.000 Punkte/);
+  if (BILDER) await p.screenshot({path:path.join(BILDER,'probe.png')});
+  await klick(probe,'Probe beenden');
+  await speichern.click();
+  console.log('Studio: 6 Fragearten, 5 Level/50 Miniaturen, Sortieren, Tastatur, beide Ausrichtungen, Ansichtswechsel und 6 Probespielfragen bis 6000 Punkte geprüft.');
   assert.deepEqual(fehler,[]);
   console.log('Quiz-Baukasten: 6 Arten, 2 Level, Sortieren, Rückgängig, Validierung, Speichern, Text und KI-Import mit 50 Fragen geprüft.');
 } finally { await browser.close(); }

@@ -2,7 +2,7 @@
   import type { MitVorlage } from '$lib/typen';
   import { quizArt } from '$lib/quizbau';
   import { zahlLesen, zahlSchreiben } from '$lib/wettkampf';
-  let { f = $bindable() }: { f: MitVorlage } = $props();
+  let { f = $bindable(), buehne = false }: { f: MitVorlage; buehne?: boolean } = $props();
   const art = $derived(quizArt(f));
   const wort = $derived(art === 'quiz' ? 'Antwort' : art === 'reihenfolge' ? 'Schritt' : art === 'frei' ? 'Musterlösung' : 'Begriff');
   const min = $derived(art === 'reihenfolge' ? 3 : art === 'frei' ? 1 : 2);
@@ -46,7 +46,11 @@
       <div class="antwort" data-schritt={art === 'reihenfolge' ? j : undefined}>
         {#if art === 'quiz'}<button class="chip loesung" aria-label={'Richtig ' + String.fromCharCode(65+j)} aria-pressed={f.richtig === j} onclick={() => f.richtig = j}>{f.richtig === j ? '●' : '○'} {String.fromCharCode(65+j)}</button>{/if}
         {#if art === 'reihenfolge'}<button class="chip griff" aria-label={'Schritt ' + (j+1) + ' ziehen'} onpointerdown={e => e.currentTarget.setPointerCapture(e.pointerId)} onpointerup={e => ablegen(e,j)}>⠿ {j+1}</button>{/if}
+        {#if buehne && art === 'quiz'}
+          <textarea rows="2" class="eingabe kacheltext" aria-label={wort + ' ' + (j+1)} maxlength="120" value={t} oninput={e => texte[j] = e.currentTarget.value.replace(/[\r\n]+/g,' ')}></textarea>
+        {:else}
         <input aria-label={wort + ' ' + (j+1)} maxlength={art === 'frei' ? 200 : art === 'zuordnen' ? 80 : 120} class="eingabe raum" value={t} oninput={e => texte[j] = e.currentTarget.value} />
+        {/if}
         {#if art === 'zuordnen'}{#each f.kategorien ?? [] as k, n}<button class="chip" aria-pressed={f.loesung?.[j] === n} onclick={() => f.loesung![j] = n}>{k || 'Kategorie ' + (n+1)}</button>{/each}{/if}
         {#if art === 'reihenfolge'}<button class="chip" aria-label="Schritt nach oben" disabled={!j} onclick={() => schritt(j,j-1)}>↑</button><button class="chip" aria-label="Schritt nach unten" disabled={j === texte.length-1} onclick={() => schritt(j,j+1)}>↓</button>{/if}
         <button class="chip" aria-label={wort + ' ' + (j+1) + ' entfernen'} disabled={texte.length <= min} onclick={() => entfernen(j)}>×</button>
@@ -57,6 +61,8 @@
   {#if art === 'frei'}<small>Kurz, 1 bis 5 Wörter.</small>{/if}
 {/if}
 <style>
+  .kacheltext {width:100%;font:inherit;line-height:1.35;resize:vertical;min-height:64px;color:inherit;background:transparent;border-color:transparent;padding:4px}
+  .kacheltext:focus {border-color:var(--leo-akzent)}
   .antworten {display:grid;gap:6px;margin:8px 0}
   .antwort,.wahl {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .antwort input {width:8em;min-width:5em;flex:1}
