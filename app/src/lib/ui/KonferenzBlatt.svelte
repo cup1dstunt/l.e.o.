@@ -65,7 +65,7 @@
     </div>
     <div class="kachel" class:festgelegt={b.endnote !== undefined}>
       <span class="klein leise">Gesamt{fos ? ' (NP)' : ''} · Endnote</span>
-      <b class="gross zahl" class:warn={b.erg.gesamt !== null && !bestanden(b.kurs.profil, b.erg.gesamt)}>{note(b.erg.gesamt)} · {b.n ? 'N' : b.endnote ?? '–'}</b>
+      <b class="gross zahl sensibel" class:warn={b.erg.gesamt !== null && !bestanden(b.kurs.profil, b.erg.gesamt)}>{note(b.erg.gesamt)} · {b.n ? 'N' : b.endnote ?? '–'}</b>
       <span class="klein leise">{b.n ? 'N laut Konferenz' : b.endnote !== undefined ? 'Endnote festgelegt' : 'Endnote noch offen'}</span>
     </div>
   </div>
@@ -142,12 +142,12 @@
           <div class="lz">
             <span class="klein">{l.name}{l.datum ? ` · ${datumKurz(l.datum)}` : ''}{#if l.stern}&nbsp;<span class="stern" title={l.stern}>★</span>{/if}</span>
             <span class="r zahl" class:warn={l.anzeige === 'UE' || (/^\d/.test(l.anzeige) && !bestanden(b.kurs.profil, Number(l.anzeige)))}>{l.anzeige}</span>
-            <span class="r zahl leise klein">{schnitt(l.schnitt)}</span>
+            <span class="r zahl leise klein sensibel">{schnitt(l.schnitt)}</span>
           </div>
         {/each}
         <div class="lz summe">
           <span class="klein"><b>Gesamt</b> (Klausuren : AT 50 : 50)</span>
-          <span class="r zahl"><b>{note(b.erg.gesamt)}</b></span><span></span>
+          <span class="r zahl sensibel"><b>{note(b.erg.gesamt)}</b></span><span></span>
         </div>
       </div>
       {#if b.vorher}<p class="klein leise">{b.vorher.name}: {b.vorher.n ? 'N' : b.vorher.note ?? 'ohne Endnote'}{b.vorher.quote !== undefined ? ` · Fehlzeiten ${p(b.vorher.quote)}` : ''}</p>{/if}

@@ -103,7 +103,7 @@
       <div class="zeile"><h2 class="raum">Leistungsbild</h2><span class="klein leise untertitel">vorläufige Gesamtnoten, so wie das Notenbuch sie gerade rechnet</span><button class="pille nicht-drucken" onclick={() => window.print()}>Drucken oder als PDF</button></div>
       <p class="nur-drucken klein">{kurs.name} · {kurs.profil} · Stand {datumKurz(heuteISO())} · nur für die eigene Lehrkraft</p>
       <div class="kacheln">
-        <div class="kz"><b class="zahl">{schnitt(gesamt.spiegel.schnitt)}</b><span class="klein leise">Ø Gesamt ({gesamt.spiegel.anzahl} mit Note)</span></div>
+        <div class="kz"><b class="zahl sensibel">{schnitt(gesamt.spiegel.schnitt)}</b><span class="klein leise">Ø Gesamt ({gesamt.spiegel.anzahl} mit Note)</span></div>
         <button class="kz" aria-expanded={kachel === 'unter'} onclick={() => umschalten('unter')}><b class="zahl" class:warn={gesamt.unterIds.length > 0}>{gesamt.unterIds.length}</b><span class="klein leise">unter der Grenze</span></button>
         <button class="kz" aria-expanded={kachel === 'kippe'} onclick={() => umschalten('kippe')}><b class="zahl" class:gold={gesamt.kippe.length > 0}>{gesamt.kippe.length}</b><span class="klein leise">auf der Kippe</span></button>
         <button class="kz" aria-expanded={kachel === 'ohne'} onclick={() => umschalten('ohne')}><b class="zahl">{gesamt.ohne.length}</b><span class="klein leise">noch ohne Note</span></button>
@@ -195,7 +195,7 @@
         </p>
         <table class="zahl">
           <thead><tr><th>Leistung</th><th>Datum</th><th class="r">Ø Klasse</th>{#if verlaufSid}<th class="r">{wer(verlaufSid) ? kurzname(wer(verlaufSid)!) : 'Schüler'}</th>{/if}</tr></thead>
-          <tbody>{#each verlauf as p (p.leistung.id)}<tr><td>{p.leistung.name} <span class="klein leise">{p.leistung.art}</span></td><td>{datumKurz(p.leistung.datum!)}</td><td class="r">{wertText(p.klasse)} <span class="klein leise">({p.anzahl})</span></td>{#if verlaufSid}<td class="r" class:warn={p.schueler !== null && p.schueler !== undefined && (fos ? p.schueler < 5 : p.schueler > 4)}>{wertText(p.schueler)}</td>{/if}</tr>{/each}</tbody>
+          <tbody>{#each verlauf as p (p.leistung.id)}<tr><td>{p.leistung.name} <span class="klein leise">{p.leistung.art}</span></td><td>{datumKurz(p.leistung.datum!)}</td><td class="r sensibel">{wertText(p.klasse)} <span class="klein leise">({p.anzahl})</span></td>{#if verlaufSid}<td class="r sensibel" class:warn={p.schueler !== null && p.schueler !== undefined && (fos ? p.schueler < 5 : p.schueler > 4)}>{wertText(p.schueler)}</td>{/if}</tr>{/each}</tbody>
         </table>
         {#if verlaufSid}
           <div class="zeile mv">
@@ -218,7 +218,7 @@
             <li>
               <button class="lz" aria-expanded={offen === l.id} onclick={() => (offen = offen === l.id ? null : l.id)}>
                 <span class="ln"><b>{l.name}</b> <span class="klein leise">{l.art}{l.datum ? ' · ' + datumKurz(l.datum) : ''}{l.ewh ? ' · aus EWH' : ''}</span></span>
-                <span class="zahl">{schnitt(sp.schnitt)}</span>
+                <span class="zahl sensibel">{schnitt(sp.schnitt)}</span>
                 <span class="mini" aria-hidden="true">{#each sp.noten as n, i}<span class="mb" class:schlecht={i >= 4} style:height={hoehe(sp, i)}></span>{/each}</span>
                 <span class="klein" class:warn={sp.unter > 0}>{!sp.anzahl ? 'noch keine Noten' : sp.unter ? `${sp.unter} unter der Grenze (${prozent(sp.unter / sp.anzahl)})` : 'alle bestanden'}</span>
                 <span class="klein leise">{[st.E.length && `${st.E.length} E`, st.offen.length && `${st.offen.length} offen`, st.UE.length && `${st.UE.length} UE`, st.leer.length && `${st.leer.length} leer`].filter(Boolean).join(' · ') || 'vollständig'}</span>

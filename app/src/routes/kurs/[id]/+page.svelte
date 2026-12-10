@@ -397,8 +397,8 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="noten">
     {#snippet rechts()}
-      {#if undoVerlauf.length}
-        <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.at(-1)?.text}">↶ Rückgängig{#if undoVerlauf.length > 1} <span class="klein leise">({undoVerlauf.length})</span>{/if}</button>
+      {#if undoVerlauf.n}
+        <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.text}">↶ Rückgängig{#if undoVerlauf.n > 1} <span class="klein leise">({undoVerlauf.n})</span>{/if}</button>
       {/if}
       <button class="pille" onclick={() => (dlg = 'gewichte')}>Profil <b>{kurs.profil}</b> · Gewichte</button>
       <!-- Selteneres hinter „Mehr zur Klasse“ (UI-Runde 01.12.): der Kopf läuft sonst schon am PC über -->

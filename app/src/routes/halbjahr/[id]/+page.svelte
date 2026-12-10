@@ -140,7 +140,7 @@
           <div class="kacheln">
             <div class="kachel">
               <span class="klein leise">Gesamt{fos ? ' (NP)' : ''}</span>
-              <b class="gross zahl" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{note(z)}</b>
+              <b class="gross zahl sensibel" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{note(z)}</b>
               <span class="klein leise">{fos ? `ungerundet ${zahl(z.erg.gesamtExakt)}` : z.vorschlag.length ? `Vorschlag ${z.vorschlag.join(' oder ')}` : 'noch kein Vorschlag'}</span>
             </div>
             <div class="kachel" class:festgelegt={z.endnote !== undefined}>

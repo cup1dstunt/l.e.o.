@@ -67,7 +67,7 @@ gleich('Hausaufgabe im Lernstoff gefunden', haTreffer[0]?.text.includes('Arbeits
 
 // Inhaltssuche: Schülernotizen -> Schülerkarte (#notizen) und als sensibel markiert
 const notizTreffer = suchen(daten, 'Praktikum');
-gleich('Schülernotiz gefunden', [notizTreffer[0]?.href, notizTreffer[0]?.sensibel], ['/schueler/s1?kurs=k1#notizen', true]);
+gleich('Schülernotiz gefunden, nicht verdeckt (Sichtschutz nur für Noten)', [notizTreffer[0]?.href, notizTreffer[0]?.sensibel], ['/schueler/s1?kurs=k1#notizen', undefined]);
 
 // Schnellaktionen: notiz <Text>
 const aktionNotiz = suchen(daten, 'notiz Lena fehlt heute');

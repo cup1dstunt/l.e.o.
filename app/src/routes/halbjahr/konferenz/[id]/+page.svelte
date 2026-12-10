@@ -112,8 +112,8 @@
             </span>
             <span class="r klein zahl breit" role="cell">{z.std.E} · <span class:warn={z.std.UE > 0}>{z.std.UE}</span> · {z.std.offen}</span>
             <span class="r klein zahl breit" role="cell">{z.versp.anzahl ? `${z.versp.anzahl}× ${z.versp.minuten}′` : ''}</span>
-            <span class="r zahl" role="cell" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{note(z)}</span>
-            <span class="r zahl" role="cell"><b>{z.n ? 'N' : z.endnote ?? ''}</b></span>
+            <span class="r zahl sensibel" role="cell" class:warn={z.erg.gesamt !== null && !bestanden(kurs.profil, z.erg.gesamt)}>{note(z)}</span>
+            <span class="r zahl sensibel" role="cell"><b>{z.n ? 'N' : z.endnote ?? ''}</b></span>
           </button>
         {/each}
       </div>

@@ -186,7 +186,7 @@
               <tr class:fremd={!z.sid}>
                 <td class="nr leise">{z.zeile}</td>
                 <td class="links">{z.name || '–'}</td>
-                <td class="note" class:leer={z.note === ''}>{z.note || '–'}</td>
+                <td class="note sensibel" class:leer={z.note === ''}>{z.note || '–'}</td>
                 <td class="note n">{z.min70}</td>
                 <td class="links klein hw" class:warn={!!z.hinweis && z.hinweis !== 'verlassen (laut Excel)'}>{z.hinweis}</td>
               </tr>
@@ -207,7 +207,7 @@
             <td class="nr leise">{z.nr}</td>
             <td class="links"><button class="nm" onclick={() => (offen = z)}>{z.nachname}</button>{#if z.hinweis}<span class="hw-mobil klein" class:warn={z.hinweis.startsWith('über') || z.hinweis.startsWith('N ')}>{z.hinweis}</span>{/if}</td>
             <td class="links"><button class="nm" onclick={() => (offen = z)}>{z.vorname}</button></td>
-            <td class="note" class:leer={z.note === ''} class:n={z.note === 'N'}>{z.note || '–'}</td>
+            <td class="note sensibel" class:leer={z.note === ''} class:n={z.note === 'N'}>{z.note || '–'}</td>
             <td>{prozent(z.quote)}</td>
             <td class="links klein hw" class:warn={z.hinweis.startsWith('über') || z.hinweis.startsWith('N ')}>{z.hinweis}</td>
           </tr>
@@ -225,7 +225,7 @@
     <div class="dialog schweben sk" role="dialog" aria-label="Schülerkarte {z.vorname} {z.nachname}">
       <div class="zeile"><h2 class="raum">{z.vorname} {z.nachname}</h2><span class="klein leise">{titel}</span></div>
       <div class="kacheln">
-        <div class="kachel"><span class="klein leise">Gesamt</span><b class="ber" class:warn={warnWert(erg.gesamt)}>{wertText(erg.gesamt)}</b></div>
+        <div class="kachel"><span class="klein leise">Gesamt</span><b class="ber sensibel" class:warn={warnWert(erg.gesamt)}>{wertText(erg.gesamt)}</b></div>
         <div class="kachel"><span class="klein leise">Endnote</span><b class:n={z.note === 'N'}>{z.note || '–'}</b></div>
         <div class="kachel"><span class="klein leise">Fehlzeiten</span><b>{prozent(z.quote) || '–'}</b></div>
       </div>

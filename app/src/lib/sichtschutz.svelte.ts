@@ -1,4 +1,4 @@
-// Ein-Tipp-Sichtschutz (G15): verschleiert sensible Werte (Noten, Endnoten, Fehlzeiten, private Notizen)
+// Ein-Tipp-Sichtschutz (G15): verschleiert Noten (Notenbuch, Schülerkarte, Auswertung, Halbjahr, Konferenz, Zeugnisliste)
 // ohne Passwort-Sperre, z. B. wenn jemand neben dem Lehrertisch steht oder der Bildschirm geteilt wird.
 export const sichtschutz = $state({ an: false });
 
