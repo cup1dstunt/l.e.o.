@@ -36,9 +36,9 @@
               <td class="r sensibel" class:warn={z.unter > 0}>{z.unter}</td>
               <td class="r sensibel" class:gold={z.kippe > 0}>{z.kippe}</td>
               <td class="r sensibel">{z.ohne}</td>
-              <td class="r sensibel" class:warn={z.hoch > 0}>{z.hoch}</td>
+              <td class="r" class:warn={z.hoch > 0}>{z.hoch}</td>
               <td class="sensibel">{#if z.muendlich !== null}<span class="ms"><Smiley stufe={Math.round(z.muendlich)} groesse={20} /> {zahl(z.muendlich, 1)}</span>{:else}<span class="leise">–</span>{/if}</td>
-              <td class="r sensibel">{z.verspaetungen}</td>
+              <td class="r">{z.verspaetungen}</td>
             </tr>
           {/each}
         </tbody>

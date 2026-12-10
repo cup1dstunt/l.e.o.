@@ -19,7 +19,7 @@ import { kaSchluesselAngleichen } from './bildungsgang.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
-import { undoMerken, undoAusfuehren, undoEntfernen, type UndoEintrag } from './undo.ts';
+import { undoMerken, undoAusfuehren, undoPerHinweis, undoAenderung, undoLeeren, type UndoStand } from './undo.ts';
 
 /** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
 function migrieren(d: Daten): Daten {
@@ -209,6 +209,8 @@ let offenesSpeichern: Promise<void> = Promise.resolve();
 let angehalten = false; // während das Gerät den Schlüssel eines Kontos übernimmt, wird nichts geschrieben
 export function speichern() {
   if (angehalten) return;
+  undoAenderung(undo); // jede Änderung zählt, damit Strg+Z nichts Neueres überschreibt
+  undoZeigen();
   app.gespeichert = false;
   clearTimeout(zeitgeber);
   zeitgeber = setTimeout(() => (offenesSpeichern = jetztSpeichern()), 300);
@@ -429,7 +431,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 
 /** Sperren: offene Änderungen schreiben, dann Schlüssel und Daten aus dem Arbeitsspeicher nehmen. */
 export async function sperren() {
-  undoVerlauf.length = 0;
+  undoLeeren(undo); undoZeigen();
   try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();
@@ -576,6 +578,7 @@ export async function einspielen(d: Daten) {
   await fertigSpeichern();
   if (app.d) await standAnlegen('vorher');
   const pw = app.d?.einstellungen.passwort;
+  undoLeeren(undo); undoZeigen();
   app.d = migrieren(JSON.parse(JSON.stringify(d))); // d kann ein $state-Proxy sein (structuredClone geht damit nicht)
   if (pw) app.d.einstellungen.passwort = pw; // eigenes Passwort behalten
   if (tresor) delete app.d.einstellungen.passwort; // verschlüsselt prüft der Tresor das Passwort
@@ -860,6 +863,8 @@ function ungesichert(art: Art, id: string): boolean {
 
 /** Einen Datensatz in app.d ersetzen, ohne das Objekt auszutauschen (Seiten halten Verweise darauf). */
 function imSpeicherEinspielen(art: Art, id: string, satz: Datensatz | null) {
+  undoAenderung(undo); // Änderung vom anderen Gerät: ältere Rückgängig-Schritte nicht mehr darüber ausführen
+  undoZeigen();
   const d = app.d!;
   const merke = (json: string | null) => {
     const m = zuletzt.get(art) ?? new Map<string, string>();
@@ -1266,10 +1271,21 @@ export const neueId = () => Math.random().toString(36).slice(2, 10);
 
 // Hinweisleiste unten mit „Rückgängig“ (DESIGN 1.5: nichts unterbricht) und mehrstufigem Verlauf (Strg+Z)
 export const hinweis = $state<{ text: string; rueck?: () => void; n: number }>({ text: '', n: 0 });
-export const undoVerlauf = $state<UndoEintrag[]>([]);
+// Kein $state: der Verlauf wird nirgends angezeigt, und die Rückgängig-Funktionen sollen keine Proxys werden.
+const undo: UndoStand = { verlauf: [], z: 0 };
+/** Für den Rückgängig-Knopf: wie viele Schritte gehen gerade sicher zurück, und welcher ist der nächste. */
+export const undoVerlauf = $state<{ n: number; text: string }>({ n: 0, text: '' });
+function undoZeigen() {
+  const oben = undo.verlauf[undo.verlauf.length - 1];
+  const n = oben && oben.z === undo.z ? undo.verlauf.length : 0;
+  if (undoVerlauf.n !== n) undoVerlauf.n = n;
+  const text = n ? oben.text : '';
+  if (undoVerlauf.text !== text) undoVerlauf.text = text;
+}
 let hz: ReturnType<typeof setTimeout> | undefined;
 export function zeige(text: string, rueck?: () => void) {
-  if (rueck) undoMerken(undoVerlauf, text, rueck);
+  // Erst nach dem laufenden Klick merken: manche Stellen speichern nach zeige(), der Zähler soll den Schritt enthalten.
+  if (rueck) queueMicrotask(() => { undoMerken(undo, text, rueck); undoZeigen(); });
   hinweis.text = text;
   hinweis.rueck = rueck;
   hinweis.n++;
@@ -1279,16 +1295,17 @@ export function zeige(text: string, rueck?: () => void) {
 export function hinweisRueckgaengig() {
   const fn = hinweis.rueck;
   if (!fn) return;
-  undoEntfernen(undoVerlauf, fn);
   hinweis.text = '';
   hinweis.rueck = undefined;
-  fn();
+  undoPerHinweis(undo, fn);
+  undoZeigen();
 }
 export function rueckgaengig(): boolean {
-  const eintrag = undoAusfuehren(undoVerlauf);
+  const eintrag = undoAusfuehren(undo);
+  undoZeigen();
   if (!eintrag) return false;
   hinweis.rueck = undefined;
-  zeige(`Rückgängig: ${eintrag.text}`);
+  zeige(eintrag === 'veraltet' ? 'Nicht rückgängig gemacht: Seitdem wurde etwas anderes geändert.' : `Rückgängig: ${eintrag.text}`);
   return true;
 }
 

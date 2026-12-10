@@ -135,7 +135,6 @@ export function suchen(
       neben: `Notiz · ${sName} · ${datumKurz(n.datum)}`,
       href: `/schueler/${n.schuelerId}${k ? `?kurs=${k.id}` : ''}#notizen`,
       suchText: `${n.text} ${sName}`,
-      sensibel: true,
       katRang: 5
     });
   }
