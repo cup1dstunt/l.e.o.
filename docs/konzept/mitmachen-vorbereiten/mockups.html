@@ -1,0 +1,520 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Mitmach-Elemente vorbereiten – Konzeptbilder</title><link rel="stylesheet" href="../../../design/tokens.css"><style>
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,var(--leo-schrift);color:var(--leo-tinte);background:#ccc;font-size:14px;font-feature-settings:'cv11'}
+.screen{background:var(--leo-papier);margin:0 0 40px;position:relative;overflow:hidden}
+.pc{width:1440px;display:flex;min-height:900px}
+.ipad{width:820px;display:flex;min-height:1180px}
+.handy{width:390px;min-height:844px}
+nav.side{width:94px;flex:none;background:var(--leo-karte);border-right:1px solid var(--leo-linie);padding:18px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+nav.side .logo{width:24px;height:24px;border:4px solid var(--leo-marke-rot);border-radius:50%;border-top-color:transparent;transform:rotate(30deg);margin-bottom:22px}
+nav.side a{font-size:13px;color:var(--leo-leise);text-align:center;display:block;padding:8px 4px;border-radius:12px;width:80px}
+nav.side a i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 6px}
+nav.side a.on{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+main{flex:1;min-width:0}
+header.kopf{background:var(--leo-karte);border-bottom:1px solid var(--leo-linie);padding:0 32px;height:74px;display:flex;align-items:center;gap:16px}
+header.kopf .zur{color:var(--leo-akzent);font-weight:600;font-size:15px}
+header.kopf h1{font-size:22px;font-weight:700}
+header.kopf small{font-size:15px;color:var(--leo-leise)}
+header.kopf .rechts{margin-left:auto;display:flex;gap:10px}
+.inhalt{padding:22px 28px;display:flex;flex-direction:column;gap:16px}
+.karte{background:var(--leo-karte);border:1px solid var(--leo-linie);border-radius:12px;padding:18px 22px}
+h2{font-size:16px;font-weight:650}
+.leise{color:var(--leo-leise)}.klein{font-size:12px}
+.knopf{min-height:40px;padding:0 16px;border-radius:10px;border:1.5px solid var(--leo-akzent);background:#fff;color:var(--leo-akzent);font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.knopf.haupt{background:var(--leo-akzent);color:#fff}
+.knopf.leise{border-color:var(--leo-linie);color:var(--leo-tinte);font-weight:500}
+.knopf.klein{min-height:32px;padding:0 12px;font-size:13px}
+.pille{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--leo-linie);background:#fff;color:var(--leo-leise);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.pille.an{border-color:var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.zeile{display:flex;align-items:center;gap:12px}
+.zahlen{display:flex;gap:44px;align-items:flex-end}
+.zahlen b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.zahlen span{font-size:13px;color:var(--leo-leise)}
+.ampel{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.ampel.gelb{background:var(--leo-stern-hell);color:var(--leo-stern-text)}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+/* Klausurkopf mit Reitern */
+.kkopf{display:flex;align-items:center;gap:14px;margin:-18px -22px 16px;padding:14px 22px;border-bottom:1px solid var(--leo-linie-fein)}
+.kkopf .ka{background:var(--leo-akzent);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;text-align:center;line-height:1.15}
+.kkopf .ka small{display:block;font-weight:500;font-size:12px;opacity:.9}
+.reiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px;margin-left:auto}
+.reiter span{padding:8px 16px;border-radius:8px;color:var(--leo-leise);font-weight:500}
+.reiter span.an{background:#fff;color:var(--leo-tinte);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fort{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--leo-leise)}
+.fort .bar{width:120px;height:8px;border-radius:4px;background:var(--leo-linie-fein);overflow:hidden}
+.fort .bar i{display:block;height:100%;background:var(--leo-akzent)}
+/* Zeitstrahl */
+.strahl{display:grid;gap:0;border:1px solid var(--leo-linie-fein);border-radius:10px;overflow:visible;position:relative}
+.sk{font-size:12px;color:var(--leo-leise);padding:8px 2px;text-align:center;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise);line-height:1.3}
+.sk b{display:block;color:var(--leo-tinte);font-size:14px}
+.sk.heute{background:var(--leo-auswahl)}
+.sk.ferien{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.sk.kl{background:var(--leo-akzent);color:#fff}.sk.kl b{color:#fff}
+.bz{padding:6px 3px;border-left:1px solid var(--leo-linie-fein)}
+.balken{height:30px;border-radius:7px;background:var(--leo-akzent);color:#fff;font-size:13px;display:flex;align-items:center;padding:0 10px;font-weight:500;white-space:nowrap;overflow:hidden}
+.balken.b2{background:#5d8a8e}.balken.b3{background:#aec4c6;color:var(--leo-tinte)}
+.balken.puffer{background:repeating-linear-gradient(135deg,var(--leo-stern-hell) 0 6px,#fff 6px 12px);color:var(--leo-stern-text);border:1px dashed #d9b85a}
+.spurtitel{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--leo-leise);padding:10px 10px 4px;border-top:1px solid var(--leo-linie);text-transform:none}
+.zelle{min-height:118px;border-left:1px solid var(--leo-linie-fein);padding:6px 5px;display:flex;flex-direction:column;gap:5px}
+.zelle.ziel{background:var(--leo-akzent-hell);outline:2px dashed var(--leo-akzent);outline-offset:-4px;border-radius:8px}
+.zelle.gesperrt{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.st{font-size:12px;line-height:1.25;border-radius:7px;padding:5px 7px;background:#fff;border:1px solid var(--leo-linie);border-left:4px solid var(--leo-akzent)}
+.st .lv{font-weight:700;font-size:11px;color:var(--leo-akzent);margin-right:3px}
+.st.ueber{border-left-color:#8fb0b2}
+.st.ok{background:var(--leo-flaeche-leise);color:var(--leo-leise)}
+.st.zieht{box-shadow:var(--leo-schatten-pop);transform:rotate(-2deg);background:#fff;position:absolute;width:150px;z-index:5;border:1.5px solid var(--leo-akzent);border-left:4px solid var(--leo-akzent)}
+.vorrat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px dashed var(--leo-linie);border-radius:10px;background:var(--leo-flaeche-leise)}
+.vorrat .st{width:auto}
+.lv-tasten{display:inline-flex;border:1px solid var(--leo-linie);border-radius:999px;overflow:hidden;flex:none}
+.lv-tasten span{width:30px;height:30px;display:grid;place-items:center;font-size:12px;color:var(--leo-leise);font-weight:600}
+.lv-tasten span.an{background:var(--leo-akzent);color:#fff}
+/* Stoffliste */
+.stoff{display:grid;grid-template-columns:110px 1fr 170px 190px 40px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.stoff .text{border:1px solid var(--leo-linie);border-radius:10px;padding:9px 12px;min-height:42px}
+.her{font-size:12px;color:var(--leo-leise)}
+.stand{font-size:13px;display:flex;align-items:center;gap:6px}
+.stand.ok{color:var(--leo-akzent);font-weight:600}
+.stand.offen{color:var(--leo-stern-text);font-weight:600}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--leo-linie);display:grid;place-items:center;color:var(--leo-leise)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.kann li{list-style:none;padding:8px 0;border-top:1px solid var(--leo-linie-fein);display:flex;gap:10px;font-size:14px}
+.kann li .lv{font-weight:700;color:var(--leo-akzent);width:28px;flex:none}
+/* Checkliste */
+.gruppe{margin-top:6px}
+.gruppe h3{font-size:13px;font-weight:650;color:var(--leo-leise);margin:14px 0 4px;display:flex;gap:10px;align-items:baseline}
+.cl{display:grid;grid-template-columns:34px 1fr auto auto;gap:14px;align-items:center;padding:11px 4px;border-top:1px solid var(--leo-linie-fein)}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--leo-linie);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.box.an{background:var(--leo-akzent);border-color:var(--leo-akzent)}
+.box.halb{border-color:var(--leo-akzent);background:linear-gradient(90deg,var(--leo-akzent-hell) 60%,#fff 60%)}
+.cl .t{font-weight:600}
+.cl .t small{display:block;font-weight:400;color:var(--leo-leise);font-size:13px;margin-top:2px}
+.cl.erledigt .t{color:var(--leo-leise)}
+.auto{font-size:11px;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px;font-weight:600}
+.faellig{font-size:12px;color:var(--leo-leise);white-space:nowrap}
+.faellig.bald{color:var(--leo-stern-text);font-weight:650;background:var(--leo-stern-hell);padding:3px 9px;border-radius:999px}
+.pop{position:absolute;background:#fff;border:1px solid var(--leo-linie);border-radius:14px;box-shadow:var(--leo-schatten-dialog);padding:18px 20px;z-index:9}
+.feld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--leo-leise)}
+.feld div{border:1px solid var(--leo-linie);border-radius:10px;padding:10px 12px;color:var(--leo-tinte);font-size:14px;min-height:42px}
+.notiz{background:var(--leo-stern-hell);border:1px solid #ecd9a0;color:var(--leo-stern-text);border-radius:10px;padding:10px 14px;font-size:13px}
+/* Blockliste */
+.blk{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.blk .d{font-weight:650}.blk .d small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+/* Handy */
+.hkopf{background:#fff;border-bottom:1px solid var(--leo-linie);padding:14px 16px 12px}
+.hkopf .zur{color:var(--leo-akzent);font-weight:600;font-size:14px}
+.hkopf h1{font-size:20px;font-weight:700;margin-top:4px}
+.hinhalt{padding:14px 12px 90px;display:flex;flex-direction:column;gap:12px}
+.handy .karte{padding:14px 14px}
+.handy .reiter span{padding:7px 10px;font-size:13px}
+.handy .cl{grid-template-columns:30px 1fr auto;gap:10px;padding:10px 0}
+.handy .cl .t{font-size:14px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:68px;background:#fff;border-top:1px solid var(--leo-linie);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--leo-leise)}
+.tabbar span{text-align:center}.tabbar i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 4px}
+.tabbar .an{color:var(--leo-akzent);font-weight:650}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:10px 16px 24px;z-index:9}
+.sheet .griff{width:40px;height:5px;border-radius:3px;background:var(--leo-linie);margin:0 auto 12px}
+.dimm{position:absolute;inset:0;background:rgba(29,33,37,.35);z-index:8}
+/* Ergänzungen für dieses Konzept */
+nav.side .trenn{width:56px;height:1px;background:var(--leo-linie);margin:2px 0}
+nav.side a.neu{position:relative}
+nav.side a.neu::after{content:'neu';position:absolute;top:2px;right:2px;font-size:9px;background:var(--leo-stern-hell);color:var(--leo-stern-text);border-radius:999px;padding:1px 5px;font-weight:700}
+nav.side a.weg{text-decoration:line-through;opacity:.55}
+.kopfreiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px}
+.kopfreiter span{padding:8px 18px;border-radius:8px;color:var(--leo-leise);font-weight:500}
+.kopfreiter span.an{background:#fff;color:var(--leo-tinte);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Woche */
+.woche{display:grid;grid-template-columns:70px repeat(5,1fr);gap:8px}
+.woche .tag{font-weight:650;padding:4px 6px}.woche .tag small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+.woche .tag.heute{color:var(--leo-akzent)}
+.woche .zeit{font-size:12px;color:var(--leo-leise);padding-top:10px;text-align:right}
+.sk2{border:1px solid var(--leo-linie);border-left:5px solid var(--leo-akzent);border-radius:10px;padding:8px 10px;background:#fff;min-height:84px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.sk2 b{font-size:14px}
+.sk2 .th{color:var(--leo-tinte);line-height:1.3}
+.sk2.halb{border-left-color:var(--leo-stern)}
+.sk2.leer{border-left-color:var(--leo-linie);border-style:dashed;border-left-style:solid;background:var(--leo-flaeche-leise)}
+.sk2.leer .th{color:var(--leo-stern-text);font-weight:600}
+.sk2.aus{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px);border-left-color:var(--leo-linie);color:var(--leo-leise)}
+.sk2.ka{background:var(--leo-akzent);color:#fff;border-left-color:#1f4246}.sk2.ka .th{color:#fff}
+.sk2.vorbei{opacity:.6}
+.sk2.wahl{outline:2px solid var(--leo-akzent);outline-offset:1px}
+.punkte{display:flex;gap:4px;margin-top:auto}
+.punkte i{font-style:normal;font-size:11px;border-radius:999px;padding:1px 7px;background:var(--leo-taste);color:var(--leo-leise)}
+.punkte i.an{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.legende{display:flex;gap:18px;font-size:12px;color:var(--leo-leise);align-items:center}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.legende em{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--leo-linie);border-left:4px solid var(--leo-akzent)}
+/* Gantt */
+.gantt{display:grid;grid-template-columns:170px repeat(22,1fr);border:1px solid var(--leo-linie-fein);border-radius:10px;position:relative;overflow:hidden}
+.gantt .mo{font-size:12px;font-weight:650;color:var(--leo-leise);padding:6px 8px;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise)}
+.gantt .bl{font-size:11px;color:var(--leo-leise);text-align:center;padding:4px 0;border-left:1px solid var(--leo-linie-fein);border-top:1px solid var(--leo-linie-fein)}
+.gantt .bl.f{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.gantt .bl.k{background:var(--leo-akzent);color:#fff;font-weight:700}
+.gantt .bl.h{background:var(--leo-auswahl);color:var(--leo-tinte);font-weight:700}
+.gantt .rn{font-size:13px;padding:10px 10px;border-top:1px solid var(--leo-linie-fein);font-weight:600;display:flex;align-items:center;gap:8px}
+.gantt .rn small{font-weight:400;color:var(--leo-leise)}
+.gantt .gz{border-top:1px solid var(--leo-linie-fein);padding:7px 2px;position:relative}
+.gb{height:30px;border-radius:7px;background:var(--leo-akzent);color:#fff;font-size:12px;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;position:relative;font-weight:500}
+.gb.b2{background:#5d8a8e}.gb.b3{background:#aec4c6;color:var(--leo-tinte)}.gb.b4{background:#7d9a9c}
+.gb .griff2{position:absolute;right:0;top:0;bottom:0;width:10px;background:rgba(255,255,255,.35);cursor:ew-resize}
+.gb.fertig{opacity:.55}
+.heutelinie{position:absolute;top:0;bottom:0;width:2px;background:var(--leo-stern);z-index:3}
+.gb.ziehen{outline:2px dashed var(--leo-stern);outline-offset:2px}
+.tip{position:absolute;background:var(--leo-tinte);color:#fff;font-size:12px;border-radius:8px;padding:6px 10px;z-index:6;white-space:nowrap}
+/* Stundenblatt */
+.split{display:grid;grid-template-columns:1fr 560px;gap:0;min-height:820px}
+.liste{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border-left:1px solid var(--leo-linie);padding:20px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:-6px 0 20px rgba(0,0,0,.04)}
+.panel h3{font-size:13px;font-weight:650;color:var(--leo-leise);margin-bottom:6px;display:flex;justify-content:space-between}
+.zl{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--leo-linie);border-radius:10px;background:#fff}
+.zl.wahl{border:2px solid var(--leo-akzent);background:var(--leo-akzent-hell)}
+.zl .d{font-weight:650}.zl .d small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+.zl.leer .t{color:var(--leo-stern-text);font-weight:600}
+.phase{display:grid;grid-template-columns:22px 110px 1fr 58px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+.phase .min{text-align:right;font-weight:650}
+.phase .gr{color:var(--leo-linie);letter-spacing:-2px}
+.phasenbalken{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.phasenbalken i{display:block;height:100%}
+.anh{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--leo-linie);border-radius:10px;font-size:13px}
+.anh .ic{width:30px;height:30px;border-radius:8px;background:var(--leo-akzent-hell);color:var(--leo-akzent);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.anh .r{margin-left:auto}
+.bereit{font-size:11px;font-weight:700;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px}
+.eingabe2{border:1px solid var(--leo-linie);border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px}
+/* Nachrücken */
+.frage{border:1px solid #ecd9a0;background:var(--leo-stern-hell);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.frage h2{color:var(--leo-stern-text)}
+.mini-strahl{display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap}
+.mini-strahl span{border:1px solid var(--leo-linie);background:#fff;border-radius:8px;padding:6px 10px}
+.mini-strahl span.x{text-decoration:line-through;color:var(--leo-leise);background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.mini-strahl span.neu{border-color:var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+/* Varianten */
+.var{display:flex;gap:28px;padding:28px;background:var(--leo-papier)}
+.var .spalte{display:flex;flex-direction:column;gap:12px;align-items:center;width:250px}
+.var nav.side{border:1px solid var(--leo-linie);border-radius:14px;min-height:600px}
+.var h2{text-align:center}
+.var p{font-size:13px;color:var(--leo-leise);text-align:center;line-height:1.4}
+.var .empf{background:var(--leo-akzent);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+/* Sammlung */
+.kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.slz{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+.slz .r{margin-left:auto;color:var(--leo-leise);font-size:12px}
+.uebern{display:grid;grid-template-columns:28px 1fr 90px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein);font-size:14px}
+.fluss{display:flex;gap:14px;align-items:stretch;margin-top:28px}
+.schritt{flex:1;background:#fff;border:1px solid var(--leo-linie);border-radius:14px;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;position:relative}
+.schritt .nr{width:34px;height:34px;border-radius:50%;background:var(--leo-akzent);color:#fff;display:grid;place-items:center;font-weight:700}
+.schritt h2{font-size:19px}.schritt p{font-size:14px;line-height:1.45}
+.schritt .wo{margin-top:auto;font-size:12px;color:var(--leo-leise);border-top:1px solid var(--leo-linie-fein);padding-top:10px}
+.pfeil{align-self:center;font-size:34px;color:var(--leo-akzent);font-weight:300}
+.grenze{margin-top:22px;background:var(--leo-stern-hell);border:1px solid #ecd9a0;border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.5;color:var(--leo-stern-text)}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) 290px;min-height:826px}.split2>.inhalt{min-width:0}
+.neuraster{display:grid;grid-template-columns:1.25fr 1fr 1.35fr;gap:14px 22px;margin-top:14px}
+.ng{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.ng .gk{width:100%;font-size:11px;font-weight:650;color:var(--leo-leise);text-transform:uppercase;letter-spacing:.05em}
+.nk{border:1px dashed var(--leo-linie);background:var(--leo-flaeche-leise);border-radius:10px;padding:8px 12px;font-weight:600;color:var(--leo-akzent);font-size:14px}
+.nk small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px;margin-top:2px}
+.nk.haupt{border:1.5px solid var(--leo-akzent);background:var(--leo-akzent-hell)}
+.nk.folge{border-style:solid}
+.suche{border:1px solid var(--leo-linie);border-radius:10px;background:#fff;padding:9px 14px;color:var(--leo-leise);min-width:280px;font-size:14px}
+.kacheln3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.el{background:#fff;border:1px solid var(--leo-linie);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.el h3{font-size:16px;font-weight:650}
+.el.zieht-el{opacity:.45;border-style:dashed}
+.typ{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--leo-akzent-hell);color:var(--leo-akzent);margin-right:auto;flex:none}
+.typ.l,.typ.f{background:var(--leo-stern-hell);color:var(--leo-stern-text)}
+.typ.w{background:var(--leo-taste);color:var(--leo-tinte)}
+.geplant{font-size:12px;font-weight:600;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:8px;padding:4px 8px;align-self:flex-start}
+.lief{font-size:12px;color:var(--leo-leise)}.lief.leer{font-style:italic}
+.aktionen{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.mehrp{margin-left:auto;color:var(--leo-leise);font-size:18px}
+.ziehleiste{background:#fff;border-left:1px solid var(--leo-linie);padding:22px 18px;position:relative}
+.ziehleiste h3{font-size:15px}
+.zs{display:grid;grid-template-columns:74px 1fr;gap:8px;border:1px solid var(--leo-linie);border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px;position:relative}
+.zs small{color:var(--leo-leise)}
+.zs.ziel{border:2px dashed var(--leo-akzent);background:var(--leo-akzent-hell)}
+.zs em{grid-column:1/-1;font-style:normal;font-size:12px;font-weight:650;color:var(--leo-akzent)}
+.ziehkarte{position:absolute;left:-60px;top:262px;background:#fff;border:1.5px solid var(--leo-akzent);border-radius:10px;padding:8px 12px;box-shadow:var(--leo-schatten-pop);transform:rotate(-3deg);font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
+.ed3{display:grid;grid-template-columns:300px 1fr 360px;min-height:786px}
+.folien{background:#fff;border-right:1px solid var(--leo-linie);padding:20px 16px}
+.folien h3,.vorschau h3{font-size:13px;color:var(--leo-leise);font-weight:650;margin-bottom:10px}
+.fo{display:grid;grid-template-columns:16px 24px 1fr;gap:8px;align-items:center;border:1px solid var(--leo-linie);border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px}
+.fo small{color:var(--leo-leise)}
+.fo .gr{color:var(--leo-linie);letter-spacing:-2px}.fo .n{font-weight:700;color:var(--leo-akzent)}
+.fo.an{border:2px solid var(--leo-akzent);background:var(--leo-akzent-hell)}
+.plus{border:1px dashed var(--leo-linie);border-radius:10px;padding:10px;text-align:center;color:var(--leo-akzent);font-weight:600}
+.artwahl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.artwahl span{font-size:12px;border:1px solid var(--leo-linie);border-radius:999px;padding:4px 10px}
+.form{padding:22px 28px;display:flex;flex-direction:column;gap:12px}
+.aw{display:grid;grid-template-columns:34px 1fr 30px;gap:10px;align-items:center}
+.bu{width:32px;height:32px;border-radius:8px;background:var(--leo-taste);display:grid;place-items:center;font-weight:700}
+.aw .x{width:30px;height:30px}
+.link2{color:var(--leo-akzent);font-weight:600;font-size:13px}
+.einst{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--leo-linie-fein);padding-top:14px;margin-top:6px}
+.vorschau{background:var(--leo-flaeche-leise);border-left:1px solid var(--leo-linie);padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.minitafel{background:#fff;border:1px solid var(--leo-linie);border-radius:10px;padding:12px 14px;font-size:13px;position:relative}
+.mt-kopf{display:flex;justify-content:space-between;font-size:10px;color:var(--leo-leise);margin-bottom:6px}
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:10px;width:78%}
+.bars div{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:6px;font-size:11px}
+.bars i{display:block;height:12px;border-radius:4px;background:var(--leo-akzent)}
+.bars.big{width:100%;gap:14px;margin-top:24px}.bars.big div{grid-template-columns:170px 1fr 40px;font-size:18px}.bars.big i{height:30px;border-radius:8px}.bars.big em{font-style:normal;font-weight:700}
+.qr{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border:2px solid var(--leo-tinte);border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:700}
+.minihandy,.handyrahmen{width:200px;margin:0 auto;border:8px solid #2a2e31;border-radius:26px;background:#fff;overflow:hidden}
+.handyrahmen{width:300px;border-width:10px;border-radius:36px;min-height:520px}
+.mh-in{padding:16px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.mh-in span{border:1px solid var(--leo-linie);border-radius:10px;padding:10px;font-weight:600}
+.mh-in span.an{border:2px solid var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent)}
+.sende{margin-top:10px;background:var(--leo-akzent);color:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:650}
+.wl{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+.wl .typ{justify-self:start}
+.haken{font-size:12px;font-weight:650;color:var(--leo-akzent)}
+.mm{display:inline-block;margin-left:6px;font-size:11px;font-weight:650;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px}
+.anh .ic.q,.vb .ic.q{background:var(--leo-akzent);color:#fff}
+.anh .ic.f,.vb .ic.f{background:var(--leo-stern-hell);color:var(--leo-stern-text)}
+.mmz{border-color:var(--leo-akzent)}
+.phase-chip{font-size:12px;border:1px solid var(--leo-linie);border-radius:999px;padding:3px 10px;color:var(--leo-leise)}
+.sitz{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sitz span{border:1px solid var(--leo-linie);border-radius:10px;min-height:76px;padding:10px;font-weight:600;font-size:13px}
+.sitz span:empty{border-style:dashed}
+.wz{padding:16px}
+.gtitel{font-size:12px;color:var(--leo-leise);font-weight:650;margin-bottom:8px}
+.vb{display:grid;grid-template-columns:36px 1fr auto auto;gap:10px;align-items:center;border:1px solid var(--leo-linie);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.vb small{color:var(--leo-leise)}
+.vb .ic{width:34px;height:34px;border-radius:9px;background:var(--leo-akzent-hell);color:var(--leo-akzent);display:grid;place-items:center;font-weight:700;font-size:12px}
+.vb.jetzt{border:2px solid var(--leo-akzent);background:var(--leo-akzent-hell)}
+.pjetzt{font-size:11px;font-weight:700;color:#fff;background:var(--leo-akzent);border-radius:999px;padding:3px 8px}
+.pnach{font-size:11px;color:var(--leo-leise);border:1px solid var(--leo-linie);border-radius:999px;padding:3px 8px}
+.start{font-weight:650;color:#fff;background:var(--leo-akzent);border-radius:9px;padding:8px 12px;font-size:13px}
+.start.leise{background:#fff;color:var(--leo-akzent);border:1.5px solid var(--leo-akzent)}
+.wzg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wzg span{border:1px solid var(--leo-linie);border-radius:10px;padding:10px;background:var(--leo-flaeche-leise);font-size:13px}
+.wzg small{display:block;color:var(--leo-leise);font-size:12px}
+.tk{display:flex;gap:18px;align-items:center;padding:16px 30px;border-bottom:1px solid var(--leo-linie);font-size:16px;background:var(--leo-flaeche-leise)}
+.wolke{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justify-content:center;margin-top:50px;padding:20px;font-weight:700}
+.qrbig{width:220px;height:220px;border:6px solid var(--leo-tinte);border-radius:10px;margin:20px auto 0;display:grid;place-items:center;font-size:30px;font-weight:700}
+.dock{display:flex;gap:10px;align-items:center;padding:12px 24px;border-top:1px solid var(--leo-linie);background:var(--leo-papier)}
+.dk{border:1px solid var(--leo-linie);background:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600}
+.dk.an{background:var(--leo-akzent-hell);border-color:var(--leo-akzent);color:var(--leo-akzent)}
+.dk.nx{background:var(--leo-akzent);color:#fff;border-color:var(--leo-akzent)}
+.dk.leise{font-weight:500;color:var(--leo-leise)}
+.trennv{width:1px;height:28px;background:var(--leo-linie)}
+.probe-band{display:flex;align-items:center;gap:10px;background:var(--leo-stern-hell);border-bottom:2px solid var(--leo-stern);color:var(--leo-stern-text);padding:12px 32px;font-size:15px}
+.probetafel{background:#fff;border:1px solid var(--leo-linie);border-radius:12px}
+.qrklein{width:64px;height:64px;border:3px solid var(--leo-tinte);border-radius:6px;display:grid;place-items:center;font-weight:700;flex:none}
+</style></head><body>
+<!-- ============ 0 Überblick ============ -->
+<section class="screen" id="0-ueberblick" style="width:1440px;padding:36px 40px 40px">
+  <h1 style="font-size:26px;font-weight:700">Mitmach-Elemente: vorbereiten, anhängen, aufrufen, ausprobieren</h1>
+  <p class="leise" style="font-size:15px;margin-top:6px">Ein Weg für alles, was Schüler am Handy machen: Quiz, Leserennen, Umfrage, Wortwolke, Meinungslinie und die anderen Arten.</p>
+  <div class="fluss">
+    <div class="schritt"><span class="nr">1</span><h2>Vorbereiten</h2><p>Planung › <b>Mitmachen</b><br>Jede Art lässt sich vorab anlegen, auch Umfrage und Wortwolke. Mehrere Fragen nacheinander = <b>Fragenfolge</b>.</p><div class="wo">auch: Strg+K „neues Quiz“, Stundenblatt „+ Mitmachen › Neu“</div></div>
+    <div class="pfeil">›</div>
+    <div class="schritt"><span class="nr">2</span><h2>Anhängen</h2><p>Im <b>Stundenblatt</b> unter „Für die Stunde bereit“, wie eine Datei. Optional an eine Phase des Ablaufs (Einstieg, Abschluss).</p><div class="wo">auch: in der Sammlung „An Stunde hängen“ oder auf eine Stunde ziehen</div></div>
+    <div class="pfeil">›</div>
+    <div class="schritt"><span class="nr">3</span><h2>Aufrufen</h2><p>Live-Stunde: Kachel <b>„Vorbereitet“</b> ganz oben in den Werkzeugen, ein Tipp startet. An der Tafel: Leiste „Als Nächstes“.</p><div class="wo">auch: Heute zeigt an der Stundenkachel „2 Mitmachen bereit“</div></div>
+    <div class="pfeil">›</div>
+    <div class="schritt"><span class="nr">4</span><h2>Ausprobieren</h2><p>Knopf <b>„Ausprobieren“</b> an jedem Element: Tafel und Handy nebeneinander auf diesem Gerät, erfundene Antworten auf Knopfdruck.</p><div class="wo">auch: „mit eigenem Handy testen“ per QR, wird danach gelöscht</div></div>
+  </div>
+  <div class="grenze">
+    <b>Abgrenzung zum Quiz-Editor (andere KI, AUFTRAG_QUIZ_EDITOR.md):</b> Der Baukasten und das Quiz-Studio bleiben der Editor für Quiz-Fragen. Dieses Konzept baut den Rahmen darum: Ort, neue Arten vorab anlegen, Anhängen, Aufrufen, Ausprobieren. Die Felder je Art (Auswahl, Schätzen, Reihenfolge, Zuordnen) werden aus dem Baukasten wiederverwendet. Das Probespiel aus Stufe 2 des Studios wird Teil von „Ausprobieren“.
+  </div>
+</section>
+
+<!-- ============ 1 PC: Planung › Mitmachen ============ -->
+<section class="screen pc" id="1-sammlung" style="min-height:900px">
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <main>
+    <header class="kopf"><h1>Planung</h1><div class="rechts"><div class="kopfreiter"><span>Woche</span><span>Klassen</span><span class="an">Mitmachen</span></div></div></header>
+    <div class="split2">
+      <div class="inhalt">
+        <div class="karte">
+          <div class="zeile" style="justify-content:space-between"><h2>Neu vorbereiten</h2><span class="klein leise">Alles hier startest du später in der Live-Stunde mit einem Tipp</span></div>
+          <div class="neuraster">
+            <div class="ng gross"><span class="gk">Wettkampf</span><span class="nk haupt">Quiz<small>Punkte, Level, Rangliste</small></span><span class="nk">Leserennen<small>Text am Handy, Teams</small></span></div>
+            <div class="ng"><span class="gk">Abfragen</span><span class="nk">Umfrage</span><span class="nk">Ja / Nein</span><span class="nk">Skala 1–5</span></div>
+            <div class="ng"><span class="gk">Sammeln</span><span class="nk">Wortwolke</span><span class="nk">Freie Antwort</span><span class="nk">Fragenbox</span><span class="nk">Galerie</span></div>
+            <div class="ng"><span class="gk">Üben ohne Punkte</span><span class="nk">Quizfrage</span><span class="nk">Schätzen</span><span class="nk">Reihenfolge</span><span class="nk">Zuordnen</span></div>
+            <div class="ng"><span class="gk">Stimmung</span><span class="nk">Ampel</span><span class="nk">Meinungslinie</span><span class="nk">Feedback</span></div>
+            <div class="ng"><span class="gk">Mehrere Fragen</span><span class="nk folge">Fragenfolge<small>z. B. Einstieg: Wortwolke, dann Umfrage</small></span></div>
+          </div>
+        </div>
+        <div class="zeile" style="gap:8px;flex-wrap:wrap">
+          <div class="suche" style="min-width:240px">⌕ &nbsp;In der Sammlung suchen …</div>
+          <span class="pille an">Alle 14</span><span class="pille">Quiz 4</span><span class="pille">Leserennen 1</span><span class="pille">Fragen 9</span>
+          <span class="pille">Englisch ▾</span><span class="pille">Noch nicht geplant</span>
+        </div>
+        <div class="kacheln3">
+          <div class="el zieht-el"><div class="zeile"><span class="typ q">Quiz</span><span class="klein leise">Englisch</span></div><h3>Linking words</h3><p class="klein leise">12 Fragen · 3 Level · 20 s</p><div class="geplant">Do 17.12. · 2FOS 25-1 · Abschluss</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+          <div class="el"><div class="zeile"><span class="typ f">Fragenfolge</span><span class="klein leise">Englisch</span></div><h3>Einstieg Mediation</h3><p class="klein leise">Wortwolke · Umfrage · Meinungslinie</p><div class="geplant">Do 17.12. · 2FOS 25-1 · Einstieg</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+          <div class="el"><div class="zeile"><span class="typ l">Leserennen</span><span class="klein leise">Englisch</span></div><h3>Overtourism in Venice</h3><p class="klein leise">8 Aufgaben · Teams zu 3 · 6 min lesen</p><div class="lief">lief 03.12. in 1FOS 24-2 · 71 % richtig</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+          <div class="el"><div class="zeile"><span class="typ w">Wortwolke</span><span class="klein leise">Politik</span></div><h3>Was ist für dich gerecht?</h3><p class="klein leise">bis 3 Wörter · anonym</p><div class="lief leer">noch nicht geplant</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+          <div class="el"><div class="zeile"><span class="typ w">Meinungslinie</span><span class="klein leise">Politik</span></div><h3>„Mindestlohn schadet Azubis“</h3><p class="klein leise">vorher / nachher</p><div class="geplant">Mo 14.12. · BFS 24 · Arbeitsphase</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+          <div class="el"><div class="zeile"><span class="typ q">Quiz</span><span class="klein leise">Englisch</span></div><h3>Overtourism Quiz League</h3><p class="klein leise">50 Fragen · 5 Level · Risiko</p><div class="lief">lief 10.12. in 2FOS 25-1 · 64 % richtig</div><div class="aktionen"><span class="knopf klein haupt">▶ Ausprobieren</span><span class="knopf klein">An Stunde hängen</span><span class="mehrp">⋯</span></div></div>
+        </div>
+        <p class="klein leise">Weiter unten wie heute: „Arten in der Live-Stunde“ (an/aus), Rangliste an der Tafel, Verlauf. „Meine Reihen“ zieht in den Reiter Klassen.</p>
+      </div>
+      <aside class="ziehleiste">
+        <h3>Nächste Stunden</h3><p class="klein leise" style="margin-bottom:10px">Element auf eine Stunde ziehen hängt es an.</p>
+        <div class="zs"><b>Mo 14.12.</b><span>BFS 24 Politik<br><small>Tarifautonomie · 1 bereit</small></span></div>
+        <div class="zs"><b>Di 15.12.</b><span>2FOS 25-1 Englisch<br><small>Grafik beschreiben</small></span></div>
+        <div class="zs ziel"><b>Do 17.12.</b><span>2FOS 25-1 Englisch<br><small>Text sinngemäß mitteln · 2 bereit</small></span><em>loslassen: anhängen</em></div>
+        <div class="zs"><b>Do 17.12.</b><span>1FOS 24-2 Englisch<br><small>+ Thema</small></span></div>
+        <div class="zs"><b>Fr 18.12.</b><span>BFS 24 Politik<br><small>Streikrecht</small></span></div>
+        <div class="ziehkarte"><span class="typ q">Quiz</span> Linking words</div>
+      </aside>
+    </div>
+  </main>
+</section>
+
+<!-- ============ 2 PC: Fragenfolge bearbeiten ============ -->
+<section class="screen pc" id="2-fragen-vorbereiten" style="min-height:860px">
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <main>
+    <header class="kopf"><span class="zur">‹ Mitmachen</span><div class="eingabe2" style="width:360px;font-weight:650;font-size:17px">Einstieg Mediation</div><span class="pille">Englisch ▾</span>
+      <div class="rechts"><span class="knopf haupt">▶ Ausprobieren</span><span class="knopf">An Stunde hängen</span><span class="knopf leise">Fertig</span></div></header>
+    <div class="ed3">
+      <div class="folien">
+        <h3>Fragen nacheinander</h3>
+        <div class="fo"><span class="gr">⋮⋮</span><span class="n">1</span><span><b>Wortwolke</b><br><small>What does „mediation“ mean?</small></span></div>
+        <div class="fo an"><span class="gr">⋮⋮</span><span class="n">2</span><span><b>Umfrage</b><br><small>Hast du schon mal gedolmetscht?</small></span></div>
+        <div class="fo"><span class="gr">⋮⋮</span><span class="n">3</span><span><b>Meinungslinie</b><br><small>„Übersetzen kann heute die KI.“</small></span></div>
+        <div class="plus">+ Frage</div>
+        <div class="artwahl"><span>Umfrage</span><span>Ja/Nein</span><span>Skala</span><span>Wortwolke</span><span>Freie Antwort</span><span>Quizfrage</span><span>Schätzen</span><span>mehr …</span></div>
+        <p class="klein leise" style="margin-top:14px">Eine einzelne Frage ist eine Fragenfolge mit einer Frage. Ihr Name ist dann die Frage selbst.</p>
+      </div>
+      <div class="form">
+        <div class="zeile" style="justify-content:space-between"><h2>2 · Umfrage</h2><span class="klein leise">Doppeln · Löschen</span></div>
+        <label class="feld"><span>Frage</span><div>Hast du schon mal für jemanden gedolmetscht?</div></label>
+        <div class="feld"><span>Antworten (2 bis 6)</span></div>
+        <div class="aw"><span class="bu">A</span><div class="eingabe2">Ja, oft</div><span class="x">×</span></div>
+        <div class="aw"><span class="bu">B</span><div class="eingabe2">Ein-, zweimal</div><span class="x">×</span></div>
+        <div class="aw"><span class="bu">C</span><div class="eingabe2">Nie</div><span class="x">×</span></div>
+        <span class="link2">+ Antwort</span>
+        <div class="einst">
+          <div><span class="klein leise">Wer antwortet</span><div class="zeile" style="gap:6px;margin-top:6px"><span class="pille an">mit Namen</span><span class="pille">anonym</span></div></div>
+          <div><span class="klein leise">Zeit</span><div class="zeile" style="gap:6px;margin-top:6px"><span class="pille an">ohne</span><span class="pille">30 s</span><span class="pille">60 s</span><span class="pille">2 min</span></div></div>
+          <div><span class="klein leise">Ergebnis an der Tafel</span><div class="zeile" style="gap:6px;margin-top:6px"><span class="pille an">sofort</span><span class="pille">erst nach „Zeigen“</span></div></div>
+        </div>
+        <div class="notiz" style="margin-top:6px">Gleiche Felder wie im Quiz-Baukasten (Antwortzeilen A–F, Reihenfolge ziehen, Zuordnen mit Kategorie-Chips). Nichts doppelt bauen.</div>
+      </div>
+      <div class="vorschau">
+        <h3>So sieht es aus</h3>
+        <div class="minitafel"><div class="mt-kopf"><span>2FOS 25-1</span><span>Frage 2 von 3</span></div><b>Hast du schon mal für jemanden gedolmetscht?</b><div class="bars"><div><span>Ja, oft</span><i style="width:30%"></i></div><div><span>Ein-, zweimal</span><i style="width:55%"></i></div><div><span>Nie</span><i style="width:15%"></i></div></div><div class="qr">QR</div></div>
+        <div class="minihandy"><div class="mh-in"><small class="leise">Englisch · Frage 2</small><b>Hast du schon mal für jemanden gedolmetscht?</b><span>Ja, oft</span><span class="an">Ein-, zweimal</span><span>Nie</span></div></div>
+        <p class="klein leise" style="text-align:center">Tafel · Handy</p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ 3 PC: Stundenblatt › + Mitmachen ============ -->
+<section class="screen pc" id="3-stundenblatt-anhaengen" style="min-height:900px">
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <main>
+    <header class="kopf"><span class="zur">‹ Planung</span><h1>2FOS 25-1</h1><small>Englisch</small><div class="rechts"><div class="kopfreiter"><span>Halbjahr</span><span class="an">Stunden</span><span>Klausuren 2</span></div></div></header>
+    <div class="split" style="grid-template-columns:1fr 600px">
+      <div class="liste" style="position:relative">
+        <h2>Kommende Stunden</h2>
+        <div class="zl"><div class="d">Di 15.12.<small>heute · Block 20</small></div><div class="t">Grafik beschreiben<br><small class="leise">Unit 7 · Material 2</small></div><span class="bereit">fertig</span></div>
+        <div class="zl wahl"><div class="d">Do 17.12.<small>Block 21</small></div><div class="t">Text sinngemäß mitteln<br><small class="leise">Ablauf 90′ · Material 1 · Mitmachen 2</small></div><span class="bereit">fertig</span></div>
+        <div class="zl"><div class="d">Mo 04.01.<small>Block 22</small></div><div class="t">Mediation üben<br><small class="leise">nur Thema</small></div><span></span></div>
+        <!-- Auswahl-Blatt -->
+        <div class="pop" style="left:150px;top:250px;width:560px">
+          <div class="zeile" style="justify-content:space-between"><h2>Mitmachen anhängen</h2><span class="x">×</span></div>
+          <div class="suche" style="margin:12px 0">⌕ &nbsp;Suchen …</div>
+          <div class="klein leise" style="font-weight:650;margin:4px 0 6px">Passt zu Englisch · zuletzt bearbeitet</div>
+          <div class="wl"><span class="typ q">Quiz</span><span><b>Linking words</b><br><small class="leise">12 Fragen · 3 Level</small></span><span class="haken">angehängt ✓</span></div>
+          <div class="wl"><span class="typ f">Folge</span><span><b>Einstieg Mediation</b><br><small class="leise">Wortwolke · Umfrage · Meinungslinie</small></span><span class="haken">angehängt ✓</span></div>
+          <div class="wl"><span class="typ l">Lesen</span><span><b>Overtourism in Venice</b><br><small class="leise">lief 03.12. in 1FOS 24-2</small></span><span class="knopf klein">Anhängen</span></div>
+          <div class="wl"><span class="typ w">Ampel</span><span><b>Verständnis-Ampel</b><br><small class="leise">ohne Vorbereitung, immer da</small></span><span class="knopf klein">Anhängen</span></div>
+          <div class="klein leise" style="font-weight:650;margin:14px 0 6px">Neu für diese Stunde</div>
+          <div class="zeile" style="gap:6px;flex-wrap:wrap"><span class="pille">Quiz</span><span class="pille">Umfrage</span><span class="pille">Wortwolke</span><span class="pille">Meinungslinie</span><span class="pille">Fragenfolge</span><span class="pille">alle Arten …</span></div>
+          <p class="klein leise" style="margin-top:10px">Neu Angelegtes landet in der Sammlung und hängt sofort an dieser Stunde.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div><div class="klein leise">Stundenblatt · Do 17.12. · 08:00–09:30 · Raum 2002</div><h2 style="font-size:20px">Text sinngemäß mitteln</h2></div>
+        <div><h3><span>Ablauf</span><span>90 von 90 Minuten</span></h3>
+          <div class="phase"><span class="gr">⋮⋮</span><b>Einstieg</b><span>Was heißt „mediation“? <span class="mm">▶ Einstieg Mediation</span></span><span class="min">10′</span></div>
+          <div class="phase"><span class="gr">⋮⋮</span><b>Erarbeitung</b><span>Placemat: Kernaussagen markieren</span><span class="min">30′</span></div>
+          <div class="phase"><span class="gr">⋮⋮</span><b>Anwendung</b><span>Mediation schreiben, Partnerfeedback</span><span class="min">25′</span></div>
+          <div class="phase"><span class="gr">⋮⋮</span><b>Sicherung</b><span>2 Beispiele an der Tafel</span><span class="min">15′</span></div>
+          <div class="phase"><span class="gr">⋮⋮</span><b>Abschluss</b><span>Wiederholung <span class="mm">▶ Quiz Linking words</span></span><span class="min">10′</span></div>
+        </div>
+        <div><h3><span>Für die Stunde bereit</span><span>startet in der Live-Stunde mit einem Tipp</span></h3>
+          <div class="anh"><span class="ic">PDF</span>Zeitungsartikel „Carbon tax“<span class="r bereit">Tafel</span></div>
+          <div class="anh mmz"><span class="ic f">≡</span><span><b>Einstieg Mediation</b> · 3 Fragen</span><span class="r zeile" style="gap:8px"><span class="phase-chip">Einstieg ▾</span><span class="link2">Ausprobieren</span><span class="x">×</span></span></div>
+          <div class="anh mmz"><span class="ic q">Q</span><span><b>Quiz Linking words</b> · 12 Fragen</span><span class="r zeile" style="gap:8px"><span class="phase-chip">Abschluss ▾</span><span class="link2">Ausprobieren</span><span class="x">×</span></span></div>
+          <div class="zeile" style="gap:8px;margin-top:8px"><span class="knopf klein">+ Material</span><span class="knopf klein haupt">+ Mitmachen</span><span class="knopf klein">+ Methode</span></div>
+        </div>
+        <div class="notiz">Heute stehen hier zwei Auswahllisten „+ Quiz oder Leserennen …“ und „+ gemerkte Frage …“. Neu: ein Knopf, eine Liste mit Suche, „Neu“ direkt aus dem Stundenblatt und Zuordnung zur Phase.</div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ 4 PC: Live-Stunde, Vorbereitet ============ -->
+<section class="screen pc" id="4-live-stunde" style="min-height:860px">
+  <nav class="side"><div class="logo"></div><a class="on"><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <main>
+    <header class="kopf"><h1>2FOS 25-1 Englisch</h1><small>Live-Stunde · Raum 2002 · 14 von 14 da</small><div class="rechts"><span class="pille an">Sitzplan</span><span class="pille">Alphabet</span><span class="pille">Noch nicht bewertet 9 ▾</span></div></header>
+    <div class="inhalt">
+      <div class="karte zeile" style="padding:12px 18px;gap:16px"><span class="leise klein">Läuft</span><b style="font-size:22px">noch 84 min</b><span class="klein leise">08:00–09:30 · Phase <b style="color:var(--leo-akzent)">Einstieg</b></span><span style="margin-left:auto" class="knopf klein leise">Tafel-Ansicht</span><span class="knopf klein leise">Stunde beenden</span></div>
+      <div style="display:grid;grid-template-columns:1fr 460px;gap:16px;align-items:start">
+        <div class="karte" style="min-height:560px">
+          <div class="sitz">
+            <span></span><span></span><span>Deniz Yilmaz</span><span>Greta Wolf</span><span>Paul Schubert</span><span>Elif Şahin</span><span>Ida Petrović</span><span>Hamza Okafor</span><span>Lena Marx</span><span>Chiara Lange</span><span>Jonas Krüger</span><span>Ben Hoffmann</span><span>Nora Hessel</span><span>Aylin Demir</span><span>Felix Brandt</span><span>Mert Arslan</span>
+          </div>
+          <p class="klein leise" style="text-align:center;margin-top:14px">Lehrertisch · Tafel</p>
+        </div>
+        <div class="karte wz">
+          <div class="gtitel">Für diese Stunde vorbereitet <span class="leise">· im Stundenblatt geplant</span></div>
+          <div class="vb jetzt"><span class="ic f">≡</span><span><b>Einstieg Mediation</b><br><small>Wortwolke · Umfrage · Meinungslinie</small></span><span class="pjetzt">Einstieg · jetzt</span><span class="start">▶ Starten</span></div>
+          <div class="vb"><span class="ic q">Q</span><span><b>Quiz Linking words</b><br><small>12 Fragen · 3 Level · 20 s</small></span><span class="pnach">Abschluss</span><span class="start leise">▶</span></div>
+          <div class="vb"><span class="ic">PDF</span><span><b>Zeitungsartikel „Carbon tax“</b><br><small>Material · an die Tafel</small></span><span></span><span class="start leise">Öffnen</span></div>
+          <div class="gtitel" style="margin-top:14px">Jetzt im Unterricht</div>
+          <div class="wzg"><span><b>Zufall</b><small>0 von 14 dran</small></span><span><b>Gruppen</b><small>bilden</small></span><span><b>Timer</b><small>an der Tafel</small></span><span><b>Mitmachen</b><small>spontan, Sammlung</small></span><span><b>Methode</b><small>Placemat</small></span><span><b>Tafel</b><small>Ansicht</small></span></div>
+          <div class="gtitel" style="margin-top:14px">Zum Schluss</div>
+          <div class="wzg"><span><b>Exit-Ticket</b><small>per QR</small></span><span><b>Nächste Stunde</b><small>Stand, Merker</small></span></div>
+          <p class="klein leise" style="margin-top:12px">„Starten“ öffnet den Raum und zeigt den QR-Code an der Tafel, ohne Zwischenschritt. Die Karte „Mitmachen“ bleibt für Spontanes und die ganze Sammlung.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ 5 Tafel mit Leiste Als Nächstes ============ -->
+<section class="screen" id="5-tafel" style="width:1440px;height:810px;background:#fff;display:flex;flex-direction:column">
+  <div class="tk"><b>2FOS 25-1 · Englisch</b><span class="leise">Frage 1 von 3 · Wortwolke</span><span style="margin-left:auto" class="leise">08:07</span></div>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 280px;gap:30px;padding:30px 50px">
+    <div><h1 style="font-size:40px;font-weight:700">What does „mediation“ mean?</h1>
+      <div class="wolke"><span style="font-size:64px;color:var(--leo-akzent)">translate</span><span style="font-size:40px">explain</span><span style="font-size:30px;color:#5d8a8e">summary</span><span style="font-size:48px">conflict</span><span style="font-size:26px">bridge</span><span style="font-size:34px;color:#5d8a8e">German</span><span style="font-size:24px">help</span><span style="font-size:28px">meaning</span></div>
+    </div>
+    <div style="text-align:center"><div class="qrbig">QR</div><p style="font-size:22px;font-weight:700;margin-top:12px">leo.kolacloud.de/m</p><p class="leise" style="font-size:20px">Code 4821</p><p style="font-size:28px;font-weight:700;margin-top:20px">12 <span class="leise" style="font-size:18px;font-weight:500">Antworten</span></p></div>
+  </div>
+  <div class="dock"><span class="klein leise">Lehrkraft</span><span class="dk an">1 Wortwolke · läuft</span><span class="dk nx">2 Umfrage ▶ Weiter</span><span class="dk">3 Meinungslinie</span><span class="trennv"></span><span class="dk">Quiz Linking words ▶</span><span style="margin-left:auto" class="dk leise">Ergebnis ausblenden</span><span class="dk leise">Beenden</span></div>
+</section>
+
+<!-- ============ 6 Ausprobieren ============ -->
+<section class="screen pc" id="6-ausprobieren" style="min-height:860px;flex-direction:column">
+  <div class="probe-band"><b>Probelauf</b> · Einstieg Mediation · nichts wird gespeichert, kein Handy der Klasse, keine Klasse nötig<span style="margin-left:auto" class="knopf klein">Probelauf beenden</span></div>
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:28px;padding:26px 32px;flex:1">
+    <div>
+      <div class="klein leise" style="font-weight:650;margin-bottom:8px">Tafel (so sieht es die Klasse)</div>
+      <div class="probetafel"><div class="tk" style="border-radius:12px 12px 0 0"><b>Probeklasse</b><span class="leise">Frage 2 von 3 · Umfrage</span></div>
+        <div style="padding:26px 34px"><h1 style="font-size:28px">Hast du schon mal für jemanden gedolmetscht?</h1>
+          <div class="bars big"><div><span>Ja, oft</span><i style="width:36%"></i><em>4</em></div><div><span>Ein-, zweimal</span><i style="width:64%"></i><em>7</em></div><div><span>Nie</span><i style="width:18%"></i><em>2</em></div></div></div></div>
+      <div class="zeile" style="gap:8px;margin-top:14px"><span class="knopf klein">‹ Zurück</span><span class="knopf klein haupt">Weiter ›</span><span class="knopf klein">Ergebnis zeigen / verbergen</span><span class="knopf klein leise">Von vorn</span></div>
+      <div class="karte" style="margin-top:16px;padding:14px 18px">
+        <h2 style="font-size:14px">Antworten einspielen</h2>
+        <div class="zeile" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="pille">+1 zufällig</span><span class="pille">+5</span><span class="pille">Klasse füllen (25)</span><span class="pille">alle richtig</span><span class="pille">Zeit sofort ablaufen lassen</span></div>
+        <p class="klein leise" style="margin-top:8px">Erfundene Spitznamen wie „Probe 1“. So siehst du Rangliste, Wortwolke und Auflösung, ohne Klasse.</p>
+      </div>
+    </div>
+    <div>
+      <div class="klein leise" style="font-weight:650;margin-bottom:8px">Handy (selbst antippen)</div>
+      <div class="handyrahmen"><div class="mh-in" style="padding:22px 16px"><small class="leise">Probe · Frage 2 von 3</small><b style="font-size:18px">Hast du schon mal für jemanden gedolmetscht?</b><span>Ja, oft</span><span class="an">Ein-, zweimal</span><span>Nie</span><div class="sende">Abschicken</div></div></div>
+      <div class="karte" style="margin-top:16px;padding:14px 16px">
+        <div class="zeile" style="gap:12px"><div class="qrklein">QR</div><span class="klein"><b>Mit eigenem Handy testen</b><br><span class="leise">Echter Raum „PROBE“ über den Briefkasten, nur deine Geräte, wird beim Beenden gelöscht.</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</body></html>
