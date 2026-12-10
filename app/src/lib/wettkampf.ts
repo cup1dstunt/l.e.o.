@@ -409,6 +409,7 @@ export function rundeAusText(text: string, art: 'quiz' | 'lesen'): Eingelesen {
   let stufe: number | undefined; // seit dem letzten „##“
   zeilen.forEach((roh, i) => {
     const r = roh.trim();
+    if (/^```/.test(r)) return; // Codeblock-Zeilen aus der Antwort einer KI
     if (art === 'quiz' && /^##(?!#)/.test(r)) {
       const m = /^##\s*(?:level|stufe)\s*(\d+)\b\s*[:.\-–—]?\s*(.*)$/i.exec(r);
       const n = m ? Number(m[1]) : (stufe ?? 0) + 1;
@@ -561,75 +562,127 @@ export function stufenAus(namen: string[] | undefined, faktoren: number[] | unde
 }
 
 /** Bitte an eine KI zum Kopieren (L.E.O. hat keinen KI-Zugang, es gehen keine Schülerdaten hinaus). */
-export function kiVorlage(art: 'quiz' | 'lesen', thema: string): string {
-  const t = thema.trim() || '[Thema, Klasse und Niveau eintragen]';
-  if (art === 'quiz') return `Erstelle ein Quiz zum Thema: ${t}.
-Am besten 5 Level mit steigender Schwierigkeit und je etwa 10 Fragen. Mische die Fragearten.
-Bei Auswahlfragen 4 Antworten, genau eine richtig; die falschen sollen plausibel sein (typische Fehler).
-Antworte NUR in genau dieser Schreibweise, ohne Nummern, ohne Fettdruck, ohne weiteren Text:
+/** Einstellungen für die KI-Bitte (Quiz). */
+export interface KiWahl { level?: number; jeLevel?: number; sprache?: string }
 
-# Titel des Quiz
+/** Beispiel-Quiz in der Text-Schreibweise: alle Fragearten, zwei Level, eine Risiko-Frage, eigene Sekunden.
+ *  Wird in der KI-Bitte mitgeschickt; ein Test prüft, dass es fehlerfrei eingelesen wird. */
+export const KI_BEISPIEL = `# Wasser im Alltag
 
-## Level 1: Name des Levels
+## Level 1: Aufwärmen
 
-? Auswahlfrage
-+ richtige Antwort
-- falsche Antwort
-- falsche Antwort
-- falsche Antwort
+? Wie viel Prozent der Erdoberfläche sind ungefähr von Wasser bedeckt?
++ etwa 70 %
+- etwa 30 %
+- etwa 50 %
+- etwa 90 %
 
-? Wahr-oder-falsch-Aussage
+? Leitungswasser in Deutschland ist eines der am strengsten kontrollierten Lebensmittel.
 = wahr
-(oder „= falsch“)
 
-? Schätzfrage mit einer Zahl als Antwort
-= 200000 ± 50000
-(Zahl ohne Einheit; nach ± die Abweichung, ab der es 0 Punkte gibt)
+? Wie viele Liter Wasser verbraucht eine Person in Deutschland im Durchschnitt pro Tag im Haushalt?
+= 125 ± 60
 
-? Reihenfolge-Aufgabe
-> erster Schritt
-> zweiter Schritt
-> dritter Schritt
-(3 bis 8 Zeilen mit >, in der richtigen Reihenfolge)
+## Level 2: Jetzt wird es kniffliger
 
-? Zuordnen-Aufgabe
-~ Begriff = Kategorie
-~ Begriff = Kategorie
-(2 bis 10 Zeilen, 2 bis 5 verschiedene Kategorien)
+? Bringe den Weg des Trinkwassers in die richtige Reihenfolge.
+> Grundwasser wird gefördert
+> Wasser wird im Wasserwerk aufbereitet
+> Wasser wird im Hochbehälter gespeichert
+> Wasser kommt aus dem Wasserhahn
 
-? Freitext-Aufgabe (kurze Antwort, höchstens 120 Zeichen)
-* Musterlösung
-* andere richtige Musterlösung
+? Ordne die Wörter dem richtigen Aggregatzustand zu.
+~ Eis = fest
+~ Hagel = fest
+~ Regen = flüssig
+~ Wasserdampf = gasförmig
+@ 40
 
-?! Risiko-Frage (wie ? , aber mit Einsatz; höchstens 1–2 pro Quiz)
-+ richtige Antwort
-- falsche Antwort
+? Nenne ein Wort für Wasser, das aus dem Boden an die Oberfläche tritt.
+* Quelle
+* Quellwasser
 
-@ 30
-(optionale Zeile unter einer Frage: eigene Sekunden für diese Frage)
+?! Bei wie viel Grad Celsius siedet Wasser auf Meereshöhe?
++ 100 °C
+- 90 °C
+- 80 °C
+- 120 °C`;
 
-Zwischen zwei Fragen eine Leerzeile. Ein neues Level beginnt mit „## Level 2: Name“.`;
+export function kiVorlage(art: 'quiz' | 'lesen', thema: string, wahl: KiWahl = {}): string {
+  const t = thema.trim() || '[Thema, Klasse und Niveau eintragen]';
+  if (art === 'quiz') {
+    const lv = Math.min(5, Math.max(1, Math.round(wahl.level ?? 5)));
+    const je = Math.min(Math.floor(MAX_FOLIEN / lv), Math.max(1, Math.round(wahl.jeLevel ?? 10)));
+    const sprache = wahl.sprache?.trim() || 'Deutsch';
+    return `Du erstellst ein Quiz für einen Quiz-Wettkampf im Unterricht (Berufsschule/Fachoberschule, Schülerinnen und Schüler ab 16).
+
+THEMA: ${t}
+SPRACHE der Fragen und Antworten: ${sprache}
+UMFANG: ${lv === 1 ? 'ein Level' : `${lv} Level mit steigender Schwierigkeit`}, je ${je} Fragen (zusammen ${lv * je}).
+
+INHALT
+- Mische die Fragearten: vor allem Auswahlfragen, dazu Wahr/Falsch, Schätzfragen, Reihenfolge, Zuordnen und kurze Freitext-Fragen.
+- Auswahlfragen: 4 Antworten, genau eine richtig. Die falschen Antworten sind plausibel (typische Fehler) und ungefähr so lang wie die richtige.
+- Die Reihenfolge der Antworten ist egal, L.E.O. mischt sie selbst.
+- Höchstens 2 Risiko-Fragen (Zeile beginnt mit ?!), am besten in den letzten Leveln. Risiko-Fragen sind Auswahlfragen oder Wahr/Falsch.
+- Fragen kurz und eindeutig, höchstens 300 Zeichen. Antworten höchstens 120 Zeichen.
+- Nur gesichertes Wissen. Keine Namen von echten Schülerinnen oder Schülern.
+
+SCHREIBWEISE (genau einhalten, jede Angabe in einer eigenen Zeile)
+- Erste Zeile: # Titel des Quiz
+- Jedes Level beginnt mit: ## Level 1: Name des Levels  (dann ## Level 2: …, höchstens 5 Level)
+- Jede Frage beginnt mit ? und dem Fragetext. Zwischen zwei Fragen steht eine Leerzeile.
+- Auswahlfrage: darunter 2 bis 6 Zeilen, die richtige mit +, die falschen mit -.
+- Wahr/Falsch: darunter genau eine Zeile = wahr oder = falsch.
+- Schätzfrage: darunter = Zahl ± Abweichung (Zahl ohne Einheit, ohne Tausenderpunkte; ab dieser Abweichung gibt es 0 Punkte).
+- Reihenfolge: darunter 3 bis 8 Zeilen mit >, in der richtigen Reihenfolge.
+- Zuordnen: darunter 2 bis 10 Zeilen ~ Begriff = Kategorie, mit 2 bis 5 verschiedenen Kategorien, jeder Begriff nur einmal.
+- Freitext: darunter 1 bis 5 Zeilen mit * und einer richtigen Musterlösung (kurz, 1 bis 5 Wörter).
+- Risiko-Frage: ?! statt ?.
+- Eigene Zeit (nur wenn nötig): unter der Frage eine Zeile @ Sekunden, z. B. @ 40 bei langen Fragen.
+- Jede Frage hat genau eine dieser Antwortarten.
+- Keine Nummern, kein Fettdruck, keine Aufzählungszeichen, keine Erklärungen, keine Lösungsliste am Ende.
+
+BEISPIEL (nur das Format übernehmen, nicht den Inhalt):
+
+${KI_BEISPIEL}
+
+AUSGABE
+Gib NUR das fertige Quiz in dieser Schreibweise aus, als einen einzigen Codeblock, ohne Text davor oder danach.
+Prüfe vor der Ausgabe: genau ein + je Auswahlfrage, keine doppelten Antworten, jede Zeile beginnt mit dem richtigen Zeichen.`;
+  }
   return `Write an English reading text for a reading race: ${t}.
 Length about 350 words, clear paragraphs, suitable for vocational school students (age 16+).
 Then write 8 tasks about the text: 3 multiple choice (4 options, exactly one correct), 3 "true / false / not given", 2 "find a word in the text that means …".
-Answer ONLY in exactly this format, no numbering, no bold, no extra text:
 
-The reading text, with paragraphs.
+FORMAT (follow exactly)
+- First the reading text with its paragraphs, nothing before it.
+- Each task starts with ? and the task text. Put an empty line between tasks.
+- Multiple choice: below it 4 lines, the correct option with +, the wrong ones with -.
+- True / false / not given: below it exactly one line = true, = false or = not given.
+- Find a word: below it = word, more accepted words separated by | (e.g. = rise | increase).
+- No numbering, no bold, no bullet points, no explanations, no answer key at the end.
 
-? Multiple choice question
-+ correct option
-- wrong option
-- wrong option
-- wrong option
+EXAMPLE (copy the format, not the content):
 
-? Statement about the text.
+Tom runs a small bakery in Leeds. Every morning he starts at four o'clock.
+
+Last year his sales went up by 20 percent.
+
+? Why does Tom start work so early?
++ to bake fresh bread before the shop opens
+- because he likes the quiet streets
+- because his staff arrive late
+- to save money on electricity
+
+? Tom's sales increased last year.
 = true
-(or "= false" or "= not given")
 
-? Find a word in paragraph 2 that means "to go up".
-= rise | increase
+? Find a word in paragraph 1 that means "small shop that makes bread".
+= bakery
 
-Put an empty line between tasks.`;
+OUTPUT
+Give ONLY the text and the tasks in this format, as one single code block, nothing before or after it.`;
 }
 
 /** Neue, leere Runde. */
