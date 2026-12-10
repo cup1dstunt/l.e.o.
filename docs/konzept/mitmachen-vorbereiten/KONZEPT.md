@@ -37,7 +37,7 @@ Fragenfolgen mit je einer Frage. Im Stundenblatt bleibt `lernstoff.runden` (Ids)
 ## 3. Die vier Schritte
 
 ### M1 Finden und Vorbereiten (Bild `1-sammlung.png`, `2-fragen-vorbereiten.png`)
-- Reiter **Sammlung heißt „Mitmachen“** (ist nur Interaktiv an, heißt der Leistenpunkt wie heute „Interaktiv“). „Meine
+- Reiter **Sammlung heißt „Interaktiver Unterricht“** (Konstantin 10.12.; ist nur Interaktiv an, heißt der Leistenpunkt wie heute „Interaktiv“). „Meine
   Reihen“ zieht in den Reiter Klassen, dort gehört es zur Reihenplanung.
 - Oben **„Neu vorbereiten“**: alle Arten nach den bekannten Gruppen (Wettkampf, Abfragen, Sammeln, Üben ohne Punkte, Stimmung,
   Mehrere Fragen). Ein Tipp öffnet den passenden Editor.
@@ -86,7 +86,7 @@ Fragenfolgen mit je einer Frage. Im Stundenblatt bleibt `lernstoff.runden` (Ids)
 
 | Stufe | Inhalt | hängt ab von |
 |---|---|---|
-| M1 | Reiter „Mitmachen“, Kacheln, Suche/Filter, Strg+K, Fragenfolge (`art: 'folge'`), Umzug gemerkter Fragen | Quiz-Baukasten Stufe 1 gemergt (Felder je Art) |
+| M1 | Reiter „Interaktiver Unterricht“, Kacheln, Suche/Filter, Strg+K, Fragenfolge (`art: 'folge'`), Umzug gemerkter Fragen | Quiz-Baukasten Stufe 1 gemergt (Felder je Art) |
 | M2 | „+ Mitmachen“ im Stundenblatt, Neu aus der Stunde, Phase, Ziehen auf Stunden | M1 |
 | M3 | „Für diese Stunde vorbereitet“ in der Live-Stunde, „Als Nächstes“ an der Tafel, Hinweis auf Heute | M2 |
 | M4 | Probelauf auf dem Gerät für alle Arten, danach „mit eigenem Handy testen“ | Probespiel-Baustein aus Quiz-Studio (Stufe 2) oder M4 baut ihn selbst |
@@ -104,7 +104,6 @@ starten, Probelauf mit „Klasse füllen“. Handy nicht optimieren (wie P28), d
 
 ## 6. Offene Fragen an Konstantin
 
-1. **Wo soll das Vorbereiten wohnen?** Empfehlung: Planung › Reiter „Mitmachen“ (statt „Sammlung“). Alternativen: eigener
-   Leistenpunkt „Mitmachen“ (war am 03.12. bewusst raus, E182) oder Name „Sammlung“ lassen und nur die vier Schritte bauen.
+1. ~~Wo soll das Vorbereiten wohnen?~~ **Entschieden 10.12.: Planung › Reiter „Interaktiver Unterricht“** (statt „Sammlung“).
 2. Gemerkte Fragen beim Umzug automatisch zu Fragenfolgen machen (Empfehlung) oder als eigene Liste lassen?
 3. „Mit eigenem Handy testen“ gleich mitbauen oder erst nach dem Probelauf auf dem Gerät?
