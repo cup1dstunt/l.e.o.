@@ -211,10 +211,10 @@
   async function kopieren(t: NachTermin, e: Eintrag) {
     const m = mail(t, e);
     try {
-      await navigator.clipboard.writeText(`An: ${m.an.adresse}\nBetreff: ${m.betreff}\n\n${m.text}`);
+      await navigator.clipboard.writeText(m.text); // nur der Text, Adresse und Betreff stehen daneben (E224)
       t.mails[e.key] = heute;
       speichern();
-      zeige('Mail kopiert, zum Einfügen in IServ');
+      zeige('Text kopiert, zum Einfügen in IServ');
     } catch { zeige('Kopieren geht in diesem Browser nicht'); }
   }
   function mailZurueck(t: NachTermin, key: string) { delete t.mails[key]; speichern(); }
@@ -409,7 +409,7 @@
                       {:else}
                         <button class="knopf leise" aria-expanded={offenerEntwurf === e.key} onclick={() => (offenerEntwurf = offenerEntwurf === e.key ? null : e.key)}>{offenerEntwurf === e.key ? 'Entwurf zu' : 'Entwurf ansehen'}</button>
                         <a class="knopf" href={mailLink(m.an.adresse, m.betreff, m.text)} onclick={() => mailOeffnen(t, e.key)}>Mail öffnen</a>
-                        <button class="knopf leise" onclick={() => kopieren(t, e)}>kopieren</button>
+                        <button class="knopf leise" onclick={() => kopieren(t, e)}>Text kopieren</button>
                       {/if}
                     {/if}
                     <button class="pille" onclick={() => entfernen(t, e.key)} aria-label="{name(e.schueler)} aus dem Termin nehmen">×</button>
@@ -427,7 +427,7 @@
                       <div class="zeile">
                         {#if m.angepasst}<button class="knopf leise" onclick={() => entwurfZurueck(t, e)}>Text aus der Vorlage nehmen</button>{/if}
                         <span class="raum"></span>
-                        <button class="knopf leise" onclick={() => kopieren(t, e)}>kopieren</button>
+                        <button class="knopf leise" onclick={() => kopieren(t, e)}>Text kopieren</button>
                         <a class="knopf haupt" href={mailLink(m.an.adresse, m.betreff, m.text)} onclick={() => { mailOeffnen(t, e.key); offenerEntwurf = null; }}>Mail öffnen</a>
                       </div>
                     </div>
