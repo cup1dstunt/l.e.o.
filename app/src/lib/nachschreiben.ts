@@ -49,6 +49,7 @@ export function nachschreibLage(d: Daten) {
   for (const t of termine) for (const k of t.faelle) terminVon.set(k, t);
   const faelle: Fall[] = [];
   const hinweise: Hinweis[] = [];
+  const anwesend: Omit<Fall, 'status' | 'quelle' | 'termin'>[] = []; // „doch anwesend“ markiert, Note fehlt noch (E223)
   const schuelerVon = new Map(d.schueler.map((s) => [s.id, s]));
   for (const kurs of d.kurse.filter((k) => !k.archiviert)) { // beendete Klassen (E143) nicht mehr
     for (const leistung of kurs.leistungen.filter((l) => l.gruppe === 'klausuren')) {
@@ -63,6 +64,8 @@ export function nachschreibLage(d: Daten) {
           faelle.push({ ...basis, status: z.status, quelle: 'notenbuch', termin: terminVon.get(key) });
           if (fz && fz !== z.status && fz !== 'offen')
             hinweise.push({ ...basis, text: `Im Notenbuch ${z.status}, laut Fehlzeiten jetzt ${fz}`, setzen: fz });
+        } else if (z?.wert === undefined && z?.anwesend) {
+          if (fz && fz !== 'UE') anwesend.push(basis); // UE am Tag ohne Note: Hinweis entfällt, die Lehrkraft hat entschieden
         } else if (z?.wert !== undefined) {
           if (fz === 'UE') hinweise.push({ ...basis, text: `Note ${z.wert} eingetragen, laut Fehlzeiten inzwischen UE. Bitte selbst entscheiden, L.E.O. ändert nichts` });
         } else if (z?.status !== 'UE') {
@@ -72,7 +75,30 @@ export function nachschreibLage(d: Daten) {
       }
     }
   }
-  return { faelle, ohneTermin: faelle.filter((f) => !f.termin), hinweise };
+  return { faelle, ohneTermin: faelle.filter((f) => !f.termin), hinweise, anwesend };
+}
+
+/**
+ * „Doch anwesend“ (E223): Wer bei der Klausur war, aber später am Tag fehlte (z. B. zentrale Prüfung, danach Unterricht),
+ * kommt aus dem Nachschreiben. Ein Status E/offen in der Zelle fällt weg, die Fehlzeit selbst bleibt unberührt.
+ * Gibt die alte Zelle zurück, damit die Seite es rückgängig machen kann.
+ */
+export function dochAnwesend(kurs: Kurs, leistungId: string, sid: string): Kurs['zellen'][string] | undefined {
+  const key = `${leistungId}:${sid}`;
+  const alt = kurs.zellen[key] ? { ...kurs.zellen[key] } : undefined;
+  const z = { ...(alt ?? {}), anwesend: true };
+  if (z.status === 'E' || z.status === 'offen') delete z.status;
+  kurs.zellen[key] = z;
+  return alt;
+}
+
+/** Nimmt „doch anwesend“ zurück: Der Fall kommt wieder aus den Fehlzeiten. */
+export function dochNichtAnwesend(kurs: Kurs, leistungId: string, sid: string) {
+  const key = `${leistungId}:${sid}`;
+  const z = kurs.zellen[key];
+  if (!z) return;
+  delete z.anwesend;
+  if (!Object.keys(z).length) delete kurs.zellen[key];
 }
 
 /** Löst die Fälle eines Termins auf. */
@@ -118,7 +144,7 @@ export const VORLAGEN_STANDARD: MailVorlage[] = [
       'Hallo {vorname},\n\n' +
       'du hast die {klausur} im Fach {fach} ({klasse}) am {klausurdatum} verpasst. ' +
       'Dein Nachschreibetermin ist am {datum} um {uhrzeit} Uhr in Raum {raum}.\n\n' +
-      '{nta}\n\n{hinweis}\n\n' +
+      '{nta}\n\n{zusatz}\n\n' +
       'Bitte sei pünktlich und bring alles mit, was du für die Klausur brauchst. ' +
       'Wenn du an dem Termin nicht kannst, melde dich bitte sofort bei mir.\n\n' +
       'Viele Grüße'
@@ -132,12 +158,16 @@ export const VORLAGEN_STANDARD: MailVorlage[] = [
       'du hast die {klausur} im Fach {fach} ({klasse}) am {klausurdatum} verpasst. ' +
       'Dein Nachschreibetermin ist am {datum} um {uhrzeit} Uhr in Raum {raum}.\n\n' +
       'Deine Entschuldigung liegt noch nicht vor. Bitte reiche sie bis {frist} bei deiner Klassenleitung ein. ' +
-      'Ohne Entschuldigung wird die Klausur als unentschuldigt gewertet, dann entfällt das Nachschreiben.\n\n' +
-      '{nta}\n\n{hinweis}\n\n' +
+      'Ohne Entschuldigung wird die Klausur mit „ungenügend“ bewertet und das Nachschreiben entfällt.\n\n' +
+      '{nta}\n\n{zusatz}\n\n' +
       'Bitte sei pünktlich und bring alles mit, was du für die Klausur brauchst.\n\n' +
       'Viele Grüße'
   }
 ];
+/** Voreinstellung für neue Nachschreibetermine (E223), im Formular änderbar. */
+export const NACHSCHREIB_BEGINN = '15:30';
+export const NACHSCHREIB_RAUM = '2002';
+
 /** Für ältere Aufrufer und Tests: die E-Vorlage. */
 export const MAIL_STANDARD = VORLAGEN_STANDARD[0];
 
@@ -155,7 +185,7 @@ export const PLATZHALTER_INFO: { name: string; info: string }[] = [
   { name: 'status', info: '„entschuldigt“ oder „noch nicht entschuldigt“' },
   { name: 'frist', info: 'Ende der Entschuldigungsfrist (FOS 3, Berufsschule 14 Tage)' },
   { name: 'nta', info: 'Satz zum Nachteilsausgleich, leer wenn keiner' },
-  { name: 'hinweis', info: 'Hinweis des Termins, leer wenn keiner' }
+  { name: 'zusatz', info: 'Zusatz zum Termin, den du beim Termin einträgst (z. B. „Taschenrechner mitbringen“), leer wenn keiner' }
 ];
 export const PLATZHALTER = PLATZHALTER_INFO.map((p) => p.name);
 
@@ -191,7 +221,8 @@ export function mailWerte(t: NachTermin, kurs: Kurs, leistung: Leistung, s: Schu
     status: status === 'E' ? 'entschuldigt' : 'noch nicht entschuldigt',
     frist: frist ? datumLang(frist) : 'zum Ende der Frist',
     nta: s.nta ? `Dein Nachteilsausgleich (${s.nta}) gilt auch beim Nachschreiben.` : '',
-    hinweis: t.hinweis?.trim() ?? ''
+    zusatz: t.hinweis?.trim() ?? '',
+    hinweis: t.hinweis?.trim() ?? '' // alter Name von {zusatz} (E117), damit eigene Vorlagen weiter gehen
   };
 }
 

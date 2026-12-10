@@ -23,6 +23,7 @@ const k: any = {
 };
 gleich('angefangene Spalte: c (nur Vorbehalt) und d fehlen', fehlendInSpalte(k, k.leistungen[0], k.schueler), ['c', 'd']);
 gleich('wer am Tag fehlte, zählt nicht', fehlendInSpalte(k, k.leistungen[0], k.schueler, [{ kursId: 'k', schuelerId: 'd', datum: '2026-11-25' } as any]), ['c']);
+gleich('doch anwesend (E223): fehlt trotz Fehlzeit', fehlendInSpalte({ ...k, zellen: { ...k.zellen, [`${k.leistungen[0].id}:d`]: { anwesend: true } } }, k.leistungen[0], k.schueler, [{ kursId: 'k', schuelerId: 'd', datum: '2026-11-25' } as any]), ['c', 'd']);
 gleich('leere Spalte meldet nichts', fehlendInSpalte(k, k.leistungen[1], k.schueler), []);
 gleich('Texte', [fehltText(0), fehltText(1), fehltText(3)], ['', '1 fehlt', '3 fehlen']);
 

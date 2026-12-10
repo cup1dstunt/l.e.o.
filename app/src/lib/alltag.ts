@@ -25,7 +25,7 @@ const drin = (kurs: Pick<Kurs, 'zellen'>, lid: string, sid: string) => {
 export function fehlendInSpalte(kurs: Pick<Kurs, 'id' | 'zellen'>, l: Pick<Leistung, 'id' | 'datum' | 'sammel'>, ids: string[], fehlzeiten: Daten['fehlzeiten'] = []): string[] {
   if (l.sammel) return []; // Einzelleistungen (E175): leer heißt „kein Eintrag“, nicht „vergessen“
   if (!ids.some((sid) => drin(kurs, l.id, sid))) return [];
-  return ids.filter((sid) => !drin(kurs, l.id, sid) && !(l.datum && jeSchueler(fehlzeiten, kurs.id, sid).some((f) => f.datum === l.datum)));
+  return ids.filter((sid) => !drin(kurs, l.id, sid) && (kurs.zellen[`${l.id}:${sid}`]?.anwesend || !(l.datum && jeSchueler(fehlzeiten, kurs.id, sid).some((f) => f.datum === l.datum))));
 }
 
 /** „1 fehlt“, „3 fehlen“ oder leer. */

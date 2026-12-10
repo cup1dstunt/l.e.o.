@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { name, datumWt, heuteISO, isoDatum } from '$lib/hilfen';
-  import { nachschreibLage, terminSicht, schulAdresse, mailWerte, fuellen, mailLink, mailFuer, terminStand, vorlagenVon, vorlageFuerStatus, PLATZHALTER_INFO, type Fall, type MailVorlage, type TerminSicht } from '$lib/nachschreiben';
+  import { nachschreibLage, terminSicht, schulAdresse, mailWerte, fuellen, mailLink, mailFuer, terminStand, vorlagenVon, vorlageFuerStatus, dochAnwesend, dochNichtAnwesend, NACHSCHREIB_BEGINN, NACHSCHREIB_RAUM, PLATZHALTER_INFO, type Fall, type MailVorlage, type TerminSicht } from '$lib/nachschreiben';
   import type { NachTermin, MailEntwurf } from '$lib/typen';
 
   const d = app.d!;
@@ -35,7 +35,7 @@
 
   // ---------- Termin festlegen ----------
   const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return isoDatum(t); };
-  let neu = $state({ datum: naechsterWerktag(), beginn: '14:00', raum: '', zu: '' });
+  let neu = $state({ datum: naechsterWerktag(), beginn: NACHSCHREIB_BEGINN, raum: NACHSCHREIB_RAUM, zu: '' });
   const offeneTermine = $derived((d.nachschreiben ?? []).map((t) => terminSicht(d, t)).filter((t) => !t.erledigt || t.eintraege.length === 0).sort((a, b) => (a.termin.datum + a.termin.beginn).localeCompare(b.termin.datum + b.termin.beginn)));
   const erledigteTermine = $derived((d.nachschreiben ?? []).map((t) => terminSicht(d, t)).filter((t) => t.erledigt).sort((a, b) => b.termin.datum.localeCompare(a.termin.datum)));
   let offenerTermin = $state<string | null>(null);
@@ -74,6 +74,21 @@
     speichern();
     zeige('Termin gelöscht, die Fälle sind wieder offen', () => { d.nachschreiben.splice(i, 0, kopie); speichern(); });
   }
+  /** „Doch anwesend“ (E223): war bei der Klausur, fehlte nur später am Tag. Kommt aus dem Nachschreiben, Note bleibt einzutragen. */
+  function anwesendMarkieren(f: Fall) {
+    const alt = dochAnwesend(f.kurs, f.leistung.id, f.schueler.id);
+    auswahl = auswahl.filter((k) => k !== f.key);
+    speichern();
+    const key = `${f.leistung.id}:${f.schueler.id}`;
+    zeige(`${name(f.schueler)} war doch bei der ${f.leistung.name}, nicht mehr beim Nachschreiben`, () => { if (alt) f.kurs.zellen[key] = alt; else delete f.kurs.zellen[key]; speichern(); });
+  }
+  function anwesendZuruecknehmen(a: (typeof lage.anwesend)[number]) {
+    dochNichtAnwesend(a.kurs, a.leistung.id, a.schueler.id);
+    speichern();
+    zeige(`${name(a.schueler)} ist wieder bei den offenen Fällen`, () => { dochAnwesend(a.kurs, a.leistung.id, a.schueler.id); speichern(); });
+  }
+  const anwesendListe = $derived(lage.anwesend.filter((a) => imKurs(a.kurs.id)));
+
   function statusSetzen(kursId: string, leistungId: string, sid: string, status: 'E' | 'UE') {
     const kurs = d.kurse.find((k) => k.id === kursId)!;
     const key = `${leistungId}:${sid}`;
@@ -132,14 +147,25 @@
     vorlageAendern(letztesFeld, neuWert);
     requestAnimationFrame(() => { el.focus(); const p = s + name.length + 2; el.setSelectionRange(p, p); });
   }
-  // Vorschau mit einem echten Fall, sonst mit einem erfundenen Beispiel
+  // Vorschau als echte Mail (E223): echter Schüler, echte Klausur, echter Termin. Ohne Termin gilt, was im Formular steht.
+  type VorschauFall = { key: string; kurs: Fall['kurs']; leistung: Fall['leistung']; schueler: Fall['schueler']; status: 'E' | 'offen'; termin: NachTermin; geplant: boolean };
+  const vorschauFaelle = $derived.by((): VorschauFall[] => {
+    const ziel = neu.zu ? d.nachschreiben.find((x) => x.id === neu.zu) : undefined;
+    const entwurfTermin: NachTermin = ziel ?? { id: '', datum: neu.datum, beginn: neu.beginn || NACHSCHREIB_BEGINN, raum: neu.raum.trim() || NACHSCHREIB_RAUM, faelle: [], vorbereitet: false, gedruckt: false, mails: {} };
+    const imTermin = offeneTermine.flatMap((ts) => ts.eintraege.filter((e) => e.stand === 'offen').map((e) => ({ key: e.key, kurs: e.kurs, leistung: e.leistung, schueler: e.schueler, status: e.status, termin: ts.termin, geplant: true })));
+    const ohne = lage.ohneTermin.map((f) => ({ key: f.key, kurs: f.kurs, leistung: f.leistung, schueler: f.schueler, status: f.status, termin: entwurfTermin, geplant: false }));
+    // ausgewählte zuerst, dann geplante, dann die übrigen
+    return [...ohne.filter((f) => auswahl.includes(f.key)), ...imTermin, ...ohne.filter((f) => !auswahl.includes(f.key))];
+  });
+  let vorschauKey = $state('');
   const vorschau = $derived.by(() => {
-    const ts = offeneTermine.find((x) => x.eintraege.length);
-    const e = ts?.eintraege[0];
-    const w = ts && e
-      ? mailWerte(ts.termin, e.kurs, e.leistung, e.schueler, aktivId === 'std-offen' ? 'offen' : e.status)
-      : { vorname: 'Alex', nachname: 'Beispiel', klausur: 'Klausur 1', fach: 'Englisch', klasse: '2FOS', klausurdatum: 'Donnerstag, 8. Oktober', datum: 'Dienstag, 24. November', uhrzeit: '14:00', raum: '2.14', status: 'entschuldigt', frist: 'Sonntag, 11. Oktober', nta: '', hinweis: '' };
-    return { fuer: e ? name(e.schueler) : 'Beispiel', betreff: fuellen(aktiv.betreff, w), text: fuellen(aktiv.text, w) };
+    const liste = vorschauFaelle;
+    // Passend zur Vorlage: Offen-Vorlage zeigt einen offenen Fall, E-Vorlage einen entschuldigten, wenn es einen gibt
+    const passend = aktiv.id === 'std-offen' ? liste.filter((f) => f.status === 'offen') : aktiv.id === 'std-e' ? liste.filter((f) => f.status === 'E') : liste;
+    const f = liste.find((x) => x.key === vorschauKey) ?? passend[0] ?? liste[0];
+    if (!f) return null;
+    const w = mailWerte(f.termin, f.kurs, f.leistung, f.schueler, f.status);
+    return { f, an: schulAdresse(f.schueler, d.schueler), betreff: fuellen(aktiv.betreff, w), text: fuellen(aktiv.text, w) };
   });
 
   // ---------- Mail je Schüler (E105, E117) ----------
@@ -228,7 +254,17 @@
 
       {#if gewaehlt.length}
         <div class="festlegen">
-          <p><b>{gewaehlt.length} ausgewählt:</b> {gewaehlt.map((f) => name(f.schueler)).join(', ')}</p>
+          <b>{gewaehlt.length} ausgewählt</b>
+          <ul class="gewaehlt">
+            {#each gewaehlt as f (f.key)}
+              <li>
+                <span class="raum">{name(f.schueler)} <span class="klein leise">· {f.kurs.klasse} · {f.leistung.name}</span></span>
+                <button class="knopf leise klein" onclick={() => anwesendMarkieren(f)} title="War bei der Klausur, fehlte nur später am Tag">doch anwesend</button>
+                <button class="pille" onclick={() => umschalten(f.key)} aria-label="{name(f.schueler)} abwählen">×</button>
+              </li>
+            {/each}
+          </ul>
+          <p class="klein leise">„doch anwesend“: war bei der Klausur und fehlte nur später am Tag. Fällt aus dem Nachschreiben, die Note trägst du normal ein.</p>
           {#if offeneTermine.length}
             <label class="feld"><span>Termin</span>
               <select bind:value={neu.zu}>
@@ -241,7 +277,7 @@
             <div class="felder">
               <label class="feld"><span>Datum</span><input type="date" bind:value={neu.datum} min={heute} /></label>
               <label class="feld"><span>Uhrzeit</span><input type="time" bind:value={neu.beginn} /></label>
-              <label class="feld"><span>Raum</span><input bind:value={neu.raum} placeholder={gewaehlt[0].kurs.raum} /></label>
+              <label class="feld"><span>Raum</span><input bind:value={neu.raum} placeholder={NACHSCHREIB_RAUM} /></label>
             </div>
           {/if}
           <button class="knopf haupt" onclick={festlegen}>{neu.zu ? 'Zum Termin hinzufügen' : 'Termin festlegen'}</button>
@@ -249,6 +285,20 @@
         </div>
       {:else if gruppen.length}
         <p class="klein leise">Schüler antippen, dann Termin festlegen. Ein Termin kann Schüler aus mehreren Klassen haben.</p>
+      {/if}
+      {#if anwesendListe.length}
+        <details class="anwesend">
+          <summary class="klein">Doch anwesend ({anwesendListe.length}), Note noch offen</summary>
+          <ul class="liste">
+            {#each anwesendListe as a (a.key)}
+              <li>
+                <span class="raum">{name(a.schueler)} <span class="klein leise">· {a.kurs.name} · {a.leistung.name}</span></span>
+                <a class="knopf leise klein" href="/kurs/{a.kurs.id}">Note eintragen</a>
+                <button class="pille" onclick={() => anwesendZuruecknehmen(a)}>zurücknehmen</button>
+              </li>
+            {/each}
+          </ul>
+        </details>
       {/if}
     </section>
 
@@ -287,12 +337,24 @@
           {/each}
         </div>
         <div class="vorschau">
-          <span class="klein leise">Vorschau für {vorschau.fuer}</span>
-          <b>{vorschau.betreff}</b>
-          <pre>{vorschau.text}</pre>
+          {#if vorschau}
+            <div class="zeile">
+              <span class="klein leise raum">So sieht die Mail aus{vorschau.f.geplant ? '' : gewaehlt.length ? ', mit dem Termin aus dem Formular oben' : `, noch ohne Termin: ${datumWt(vorschau.f.termin.datum)}, ${vorschau.f.termin.beginn} Uhr, Raum ${vorschau.f.termin.raum}`}</span>
+              {#if vorschauFaelle.length > 1}
+                <select class="klein" value={vorschau.f.key} onchange={(e) => (vorschauKey = e.currentTarget.value)} aria-label="Vorschau für">
+                  {#each vorschauFaelle as f (f.key)}<option value={f.key}>{name(f.schueler)} · {f.kurs.klasse} · {f.leistung.name}{f.status === 'offen' ? ' (offen)' : ''}</option>{/each}
+                </select>
+              {/if}
+            </div>
+            <span class="klein"><span class="leise">An:</span> {vorschau.an.adresse}</span>
+            <span class="klein"><span class="leise">Betreff:</span> <b>{vorschau.betreff}</b></span>
+            <pre>{vorschau.text}</pre>
+          {:else}
+            <p class="klein leise">Die Vorschau zeigt die echte Mail, sobald jemand eine Klausur verpasst hat.</p>
+          {/if}
         </div>
         <div class="zeile">
-          <span class="klein leise raum">Die Mail geht nur an die schulische Adresse (E105). Leere Platzhalter wie {'{nta}'} verschwinden mit ihrer Zeile.</span>
+          <span class="klein leise raum">Die Mail geht nur an die schulische Adresse (E105). Leere Platzhalter wie {'{nta}'} oder {'{zusatz}'} verschwinden mit ihrer Zeile. {'{zusatz}'} ist der Text, den du optional beim Termin einträgst.</span>
           {#if aktiv.geaendert}<button class="knopf leise" onclick={vorlageZurueck}>Standardtext wiederherstellen</button>{/if}
           {#if !aktiv.eingebaut}<button class="knopf leise" onclick={vorlageZurueck}>Vorlage löschen</button>{/if}
         </div>
@@ -321,7 +383,7 @@
               <span class:fertig={ts.mailsFertig === aktiv && aktiv > 0}>{ts.mailsFertig === aktiv && aktiv > 0 ? '✓' : '○'} Mails verschickt ({ts.mailsFertig}/{aktiv})</span>
               <span class:fertig={ts.notenFertig === aktiv && aktiv > 0}>{ts.notenFertig === aktiv && aktiv > 0 ? '✓' : '○'} Noten eingetragen ({ts.notenFertig}/{aktiv})</span>
             </div>
-            <label class="feld hinweis"><span>Hinweis für alle in diesem Termin <span class="leise">(optional, steht in der Mail bei {'{hinweis}'})</span></span>
+            <label class="feld hinweis"><span>Zusatz für alle Mails dieses Termins <span class="leise">(optional, steht in der Mail an der Stelle {'{zusatz}'})</span></span>
               <textarea rows="2" value={t.hinweis ?? ''} placeholder="z. B. Bitte Taschenrechner und Wörterbuch mitbringen." onchange={(ev) => hinweisSetzen(t, ev.currentTarget.value)}></textarea>
             </label>
             <ul class="liste">
@@ -441,6 +503,11 @@
   .vorschau { display: grid; gap: 4px; background: var(--leo-flaeche-leise); border-radius: var(--leo-r-m); padding: 10px 12px; margin-bottom: 10px; }
   .vorschau pre { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.5; }
   .hinweis { margin: 8px 0 2px; }
+  .gewaehlt { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .gewaehlt li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .anwesend { margin-top: 10px; }
+  .anwesend summary { cursor: pointer; color: var(--leo-leise); min-height: 32px; }
+  .vorschau select { max-width: 60%; }
   .entwurf { flex-basis: 100%; display: grid; gap: 8px; border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 10px 12px; background: var(--leo-auswahl); }
   .entwurf .chips { margin-top: 0; }
   @media (max-width: 900px) {
