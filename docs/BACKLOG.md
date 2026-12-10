@@ -8,6 +8,13 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 
 ---
 
+## Mitmachen in der Live-Stunde
+
+| Vorschlag | Herkunft | Aufwand | Entwurf |
+|---|---|---|---|
+| Zuordnen mit bearbeitbaren Kategorien und Lösungswahl je Begriff | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#1-blitzfrage-zuordnen) |
+| Themenvergabe mit Themenzeilen und sofort sichtbarer Gesamtplatzzahl | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#2-themenvergabe-mit-platzübersicht) |
+
 ## Grundgerüst (schulweit, ~100 Lehrkräfte)
 
 | # | Punkt | Herkunft | Prio | Aufwand |

@@ -29,7 +29,7 @@ L.E.O. schickt nichts an eine KI. Du nutzt die KI deiner Wahl (z. B. die der Sch
 3. **„Bitte kopieren“** drücken und den Text in die KI einfügen.
 4. Die Antwort der KI **komplett kopieren** (bei ChatGPT, Copilot und Co. über „Code kopieren“ am Codeblock) und in
    das Feld **Antwort der KI** einfügen. Wähle **In den Baukasten übernehmen**.
-5. Die übernommenen Fragekarten prüfen. Meldet L.E.O. einen Fehler, steht die Zeile dabei. Entweder dort selbst ändern oder der KI
+5. Die übernommenen Fragekarten prüfen. Im **Studio** kannst du die fertige KI-Runde als **Probespiel** durchgehen. Meldet L.E.O. einen Fehler, steht die Zeile dabei. Entweder dort selbst ändern oder der KI
    schreiben: „Zeile 25: jeden Begriff nur einmal. Bitte korrigieren und das ganze Quiz noch einmal ausgeben.“
 6. Inhalt fachlich kontrollieren. Die KI kann sich irren, besonders bei Zahlen für Schätzfragen.
 

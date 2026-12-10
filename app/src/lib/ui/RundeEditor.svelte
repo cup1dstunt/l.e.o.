@@ -4,6 +4,7 @@
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
   import { untrack } from 'svelte';
   import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN } from '$lib/wettkampf';
+  import QuizProbe from './QuizProbe.svelte';
   import QuizBaukasten from './QuizBaukasten.svelte';
   import { fehlerZuordnen, type Level } from '$lib/quizbau';
   import type { MitRunde, MitVorlage } from '$lib/typen';
@@ -11,8 +12,12 @@
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
   let titel = $state(untrack(() => runde.titel));
-  type Ansicht = 'Baukasten' | 'Text' | 'Mit KI';
-  let ansicht = $state<Ansicht>(quiz ? 'Baukasten' : 'Text');
+  type Ansicht = 'Baukasten' | 'Studio' | 'Text' | 'Mit KI';
+  function gemerkt(): Ansicht {
+    try { return localStorage.getItem('leo.quiz.ansicht') === 'Studio' ? 'Studio' : 'Baukasten'; } catch { return 'Baukasten'; }
+  }
+  let probe = $state(false);
+  let ansicht = $state<Ansicht>(quiz ? gemerkt() : 'Text');
   let folien = $state<MitVorlage[]>(untrack(() => structuredClone($state.snapshot(runde.folien))));
   // Ältere Runden enthalten fünf vorbelegte Faktorplätze, auch bei nur zwei gespielten Leveln.
   let level = $state<Level[]>(untrack(() => {
@@ -57,6 +62,7 @@
       if (neu === 'Text') text = bautext;
     }
     ansicht = neu;
+    if (neu === 'Baukasten' || neu === 'Studio') { try { localStorage.setItem('leo.quiz.ansicht',neu); } catch { /* privates Fenster */ } }
   }
   function antwortEinsetzen() {
     if (importiert.fehler.length) return;
@@ -124,7 +130,7 @@
 </script>
 
 <section class="karte editor">
-  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if quiz}<button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
+  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if quiz}<button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
   <label class="feld"><span class="klein leise">Titel</span><input class="eingabe" bind:value={titel} maxlength="120" /></label>
 
   {#snippet einstellungen()}
@@ -155,10 +161,12 @@
   </div>
   {/snippet}
   {#if quiz}
-    <nav class="zeile wrap" aria-label="Quiz-Editor">{#each ['Baukasten', 'Text', 'Mit KI'] as name}<button class="chip" aria-pressed={ansicht === name} disabled={ansicht === 'Text' && name !== 'Text' && !!e.fehler.length} onclick={() => wechseln(name as Ansicht)}>{name}</button>{/each}</nav>
+    <nav class="zeile wrap" aria-label="Quiz-Editor">{#each ['Baukasten', 'Studio', 'Text', 'Mit KI'] as name}<button class="chip" aria-pressed={ansicht === name} disabled={probe || ansicht === 'Text' && name !== 'Text' && !!e.fehler.length} onclick={() => wechseln(name as Ansicht)}>{name}</button>{/each}</nav>
   {/if}
-  {#if quiz && ansicht === 'Baukasten'}
-    <QuizBaukasten bind:folien bind:stufen={level} fehler={fehlerZuordnen(bautext,e.fehler)} {einstellungen} />
+  {#if quiz && probe}
+    <QuizProbe {folien} stufen={level} {sek} {tempo} schliessen={() => probe = false} />
+  {:else if quiz && (ansicht === 'Baukasten' || ansicht === 'Studio')}
+    <QuizBaukasten studio={ansicht === 'Studio'} {sek} bind:folien bind:stufen={level} fehler={fehlerZuordnen(bautext,e.fehler)} {einstellungen} />
   {:else if quiz && ansicht === 'Mit KI'}
     {@render kiBereich()}
     <label class="feld">Antwort der KI<textarea class="eingabe text" rows="10" bind:value={kiAntwort}></textarea></label>
