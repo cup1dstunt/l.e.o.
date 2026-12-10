@@ -6,6 +6,8 @@ COPY app/package.json app/package-lock.json ./
 RUN npm ci
 COPY design /repo/design
 COPY docs/testfaelle /repo/docs/testfaelle
+# Ein Test prüft, dass die Anleitung dieselbe KI-Bitte enthält wie die App (E222)
+COPY docs/QUIZ_MIT_KI.md /repo/docs/QUIZ_MIT_KI.md
 COPY app ./
 # Versionsnummer (E135): Build-Nummer und Commit kommen aus dem GitHub-Workflow
 ARG LEO_BUILD=
