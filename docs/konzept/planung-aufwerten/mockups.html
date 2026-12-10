@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Planung aufwerten und Leiste ordnen – Konzeptbilder</title>
+<link rel="stylesheet" href="../../../design/tokens.css">
+<style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,var(--leo-schrift);color:var(--leo-tinte);background:#ccc;font-size:14px;font-feature-settings:'cv11'}
+.screen{background:var(--leo-papier);margin:0 0 40px;position:relative;overflow:hidden}
+.pc{width:1440px;display:flex;min-height:900px}
+.ipad{width:820px;display:flex;min-height:1180px}
+.handy{width:390px;min-height:844px}
+nav.side{width:94px;flex:none;background:var(--leo-karte);border-right:1px solid var(--leo-linie);padding:18px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+nav.side .logo{width:24px;height:24px;border:4px solid var(--leo-marke-rot);border-radius:50%;border-top-color:transparent;transform:rotate(30deg);margin-bottom:22px}
+nav.side a{font-size:13px;color:var(--leo-leise);text-align:center;display:block;padding:8px 4px;border-radius:12px;width:80px}
+nav.side a i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 6px}
+nav.side a.on{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+main{flex:1;min-width:0}
+header.kopf{background:var(--leo-karte);border-bottom:1px solid var(--leo-linie);padding:0 32px;height:74px;display:flex;align-items:center;gap:16px}
+header.kopf .zur{color:var(--leo-akzent);font-weight:600;font-size:15px}
+header.kopf h1{font-size:22px;font-weight:700}
+header.kopf small{font-size:15px;color:var(--leo-leise)}
+header.kopf .rechts{margin-left:auto;display:flex;gap:10px}
+.inhalt{padding:22px 28px;display:flex;flex-direction:column;gap:16px}
+.karte{background:var(--leo-karte);border:1px solid var(--leo-linie);border-radius:12px;padding:18px 22px}
+h2{font-size:16px;font-weight:650}
+.leise{color:var(--leo-leise)}.klein{font-size:12px}
+.knopf{min-height:40px;padding:0 16px;border-radius:10px;border:1.5px solid var(--leo-akzent);background:#fff;color:var(--leo-akzent);font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.knopf.haupt{background:var(--leo-akzent);color:#fff}
+.knopf.leise{border-color:var(--leo-linie);color:var(--leo-tinte);font-weight:500}
+.knopf.klein{min-height:32px;padding:0 12px;font-size:13px}
+.pille{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--leo-linie);background:#fff;color:var(--leo-leise);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.pille.an{border-color:var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.zeile{display:flex;align-items:center;gap:12px}
+.zahlen{display:flex;gap:44px;align-items:flex-end}
+.zahlen b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.zahlen span{font-size:13px;color:var(--leo-leise)}
+.ampel{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.ampel.gelb{background:var(--leo-stern-hell);color:var(--leo-stern-text)}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+/* Klausurkopf mit Reitern */
+.kkopf{display:flex;align-items:center;gap:14px;margin:-18px -22px 16px;padding:14px 22px;border-bottom:1px solid var(--leo-linie-fein)}
+.kkopf .ka{background:var(--leo-akzent);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;text-align:center;line-height:1.15}
+.kkopf .ka small{display:block;font-weight:500;font-size:12px;opacity:.9}
+.reiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px;margin-left:auto}
+.reiter span{padding:8px 16px;border-radius:8px;color:var(--leo-leise);font-weight:500}
+.reiter span.an{background:#fff;color:var(--leo-tinte);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fort{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--leo-leise)}
+.fort .bar{width:120px;height:8px;border-radius:4px;background:var(--leo-linie-fein);overflow:hidden}
+.fort .bar i{display:block;height:100%;background:var(--leo-akzent)}
+/* Zeitstrahl */
+.strahl{display:grid;gap:0;border:1px solid var(--leo-linie-fein);border-radius:10px;overflow:visible;position:relative}
+.sk{font-size:12px;color:var(--leo-leise);padding:8px 2px;text-align:center;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise);line-height:1.3}
+.sk b{display:block;color:var(--leo-tinte);font-size:14px}
+.sk.heute{background:var(--leo-auswahl)}
+.sk.ferien{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.sk.kl{background:var(--leo-akzent);color:#fff}.sk.kl b{color:#fff}
+.bz{padding:6px 3px;border-left:1px solid var(--leo-linie-fein)}
+.balken{height:30px;border-radius:7px;background:var(--leo-akzent);color:#fff;font-size:13px;display:flex;align-items:center;padding:0 10px;font-weight:500;white-space:nowrap;overflow:hidden}
+.balken.b2{background:#5d8a8e}.balken.b3{background:#aec4c6;color:var(--leo-tinte)}
+.balken.puffer{background:repeating-linear-gradient(135deg,var(--leo-stern-hell) 0 6px,#fff 6px 12px);color:var(--leo-stern-text);border:1px dashed #d9b85a}
+.spurtitel{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--leo-leise);padding:10px 10px 4px;border-top:1px solid var(--leo-linie);text-transform:none}
+.zelle{min-height:118px;border-left:1px solid var(--leo-linie-fein);padding:6px 5px;display:flex;flex-direction:column;gap:5px}
+.zelle.ziel{background:var(--leo-akzent-hell);outline:2px dashed var(--leo-akzent);outline-offset:-4px;border-radius:8px}
+.zelle.gesperrt{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.st{font-size:12px;line-height:1.25;border-radius:7px;padding:5px 7px;background:#fff;border:1px solid var(--leo-linie);border-left:4px solid var(--leo-akzent)}
+.st .lv{font-weight:700;font-size:11px;color:var(--leo-akzent);margin-right:3px}
+.st.ueber{border-left-color:#8fb0b2}
+.st.ok{background:var(--leo-flaeche-leise);color:var(--leo-leise)}
+.st.zieht{box-shadow:var(--leo-schatten-pop);transform:rotate(-2deg);background:#fff;position:absolute;width:150px;z-index:5;border:1.5px solid var(--leo-akzent);border-left:4px solid var(--leo-akzent)}
+.vorrat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px dashed var(--leo-linie);border-radius:10px;background:var(--leo-flaeche-leise)}
+.vorrat .st{width:auto}
+.lv-tasten{display:inline-flex;border:1px solid var(--leo-linie);border-radius:999px;overflow:hidden;flex:none}
+.lv-tasten span{width:30px;height:30px;display:grid;place-items:center;font-size:12px;color:var(--leo-leise);font-weight:600}
+.lv-tasten span.an{background:var(--leo-akzent);color:#fff}
+/* Stoffliste */
+.stoff{display:grid;grid-template-columns:110px 1fr 170px 190px 40px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.stoff .text{border:1px solid var(--leo-linie);border-radius:10px;padding:9px 12px;min-height:42px}
+.her{font-size:12px;color:var(--leo-leise)}
+.stand{font-size:13px;display:flex;align-items:center;gap:6px}
+.stand.ok{color:var(--leo-akzent);font-weight:600}
+.stand.offen{color:var(--leo-stern-text);font-weight:600}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--leo-linie);display:grid;place-items:center;color:var(--leo-leise)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.kann li{list-style:none;padding:8px 0;border-top:1px solid var(--leo-linie-fein);display:flex;gap:10px;font-size:14px}
+.kann li .lv{font-weight:700;color:var(--leo-akzent);width:28px;flex:none}
+/* Checkliste */
+.gruppe{margin-top:6px}
+.gruppe h3{font-size:13px;font-weight:650;color:var(--leo-leise);margin:14px 0 4px;display:flex;gap:10px;align-items:baseline}
+.cl{display:grid;grid-template-columns:34px 1fr auto auto;gap:14px;align-items:center;padding:11px 4px;border-top:1px solid var(--leo-linie-fein)}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--leo-linie);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.box.an{background:var(--leo-akzent);border-color:var(--leo-akzent)}
+.box.halb{border-color:var(--leo-akzent);background:linear-gradient(90deg,var(--leo-akzent-hell) 60%,#fff 60%)}
+.cl .t{font-weight:600}
+.cl .t small{display:block;font-weight:400;color:var(--leo-leise);font-size:13px;margin-top:2px}
+.cl.erledigt .t{color:var(--leo-leise)}
+.auto{font-size:11px;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px;font-weight:600}
+.faellig{font-size:12px;color:var(--leo-leise);white-space:nowrap}
+.faellig.bald{color:var(--leo-stern-text);font-weight:650;background:var(--leo-stern-hell);padding:3px 9px;border-radius:999px}
+.pop{position:absolute;background:#fff;border:1px solid var(--leo-linie);border-radius:14px;box-shadow:var(--leo-schatten-dialog);padding:18px 20px;z-index:9}
+.feld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--leo-leise)}
+.feld div{border:1px solid var(--leo-linie);border-radius:10px;padding:10px 12px;color:var(--leo-tinte);font-size:14px;min-height:42px}
+.notiz{background:var(--leo-stern-hell);border:1px solid #ecd9a0;color:var(--leo-stern-text);border-radius:10px;padding:10px 14px;font-size:13px}
+/* Blockliste */
+.blk{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein)}
+.blk .d{font-weight:650}.blk .d small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+/* Handy */
+.hkopf{background:#fff;border-bottom:1px solid var(--leo-linie);padding:14px 16px 12px}
+.hkopf .zur{color:var(--leo-akzent);font-weight:600;font-size:14px}
+.hkopf h1{font-size:20px;font-weight:700;margin-top:4px}
+.hinhalt{padding:14px 12px 90px;display:flex;flex-direction:column;gap:12px}
+.handy .karte{padding:14px 14px}
+.handy .reiter span{padding:7px 10px;font-size:13px}
+.handy .cl{grid-template-columns:30px 1fr auto;gap:10px;padding:10px 0}
+.handy .cl .t{font-size:14px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:68px;background:#fff;border-top:1px solid var(--leo-linie);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--leo-leise)}
+.tabbar span{text-align:center}.tabbar i{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:5px;margin:0 auto 4px}
+.tabbar .an{color:var(--leo-akzent);font-weight:650}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:10px 16px 24px;z-index:9}
+.sheet .griff{width:40px;height:5px;border-radius:3px;background:var(--leo-linie);margin:0 auto 12px}
+.dimm{position:absolute;inset:0;background:rgba(29,33,37,.35);z-index:8}
+/* Ergänzungen für dieses Konzept */
+nav.side .trenn{width:56px;height:1px;background:var(--leo-linie);margin:2px 0}
+nav.side a.neu{position:relative}
+nav.side a.neu::after{content:'neu';position:absolute;top:2px;right:2px;font-size:9px;background:var(--leo-stern-hell);color:var(--leo-stern-text);border-radius:999px;padding:1px 5px;font-weight:700}
+nav.side a.weg{text-decoration:line-through;opacity:.55}
+.kopfreiter{display:flex;gap:4px;background:var(--leo-taste);border-radius:10px;padding:4px}
+.kopfreiter span{padding:8px 18px;border-radius:8px;color:var(--leo-leise);font-weight:500}
+.kopfreiter span.an{background:#fff;color:var(--leo-tinte);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Woche */
+.woche{display:grid;grid-template-columns:70px repeat(5,1fr);gap:8px}
+.woche .tag{font-weight:650;padding:4px 6px}.woche .tag small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+.woche .tag.heute{color:var(--leo-akzent)}
+.woche .zeit{font-size:12px;color:var(--leo-leise);padding-top:10px;text-align:right}
+.sk2{border:1px solid var(--leo-linie);border-left:5px solid var(--leo-akzent);border-radius:10px;padding:8px 10px;background:#fff;min-height:84px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.sk2 b{font-size:14px}
+.sk2 .th{color:var(--leo-tinte);line-height:1.3}
+.sk2.halb{border-left-color:var(--leo-stern)}
+.sk2.leer{border-left-color:var(--leo-linie);border-style:dashed;border-left-style:solid;background:var(--leo-flaeche-leise)}
+.sk2.leer .th{color:var(--leo-stern-text);font-weight:600}
+.sk2.aus{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px);border-left-color:var(--leo-linie);color:var(--leo-leise)}
+.sk2.ka{background:var(--leo-akzent);color:#fff;border-left-color:#1f4246}.sk2.ka .th{color:#fff}
+.sk2.vorbei{opacity:.6}
+.sk2.wahl{outline:2px solid var(--leo-akzent);outline-offset:1px}
+.punkte{display:flex;gap:4px;margin-top:auto}
+.punkte i{font-style:normal;font-size:11px;border-radius:999px;padding:1px 7px;background:var(--leo-taste);color:var(--leo-leise)}
+.punkte i.an{background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+.legende{display:flex;gap:18px;font-size:12px;color:var(--leo-leise);align-items:center}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.legende em{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--leo-linie);border-left:4px solid var(--leo-akzent)}
+/* Gantt */
+.gantt{display:grid;grid-template-columns:170px repeat(22,1fr);border:1px solid var(--leo-linie-fein);border-radius:10px;position:relative;overflow:hidden}
+.gantt .mo{font-size:12px;font-weight:650;color:var(--leo-leise);padding:6px 8px;border-left:1px solid var(--leo-linie-fein);background:var(--leo-flaeche-leise)}
+.gantt .bl{font-size:11px;color:var(--leo-leise);text-align:center;padding:4px 0;border-left:1px solid var(--leo-linie-fein);border-top:1px solid var(--leo-linie-fein)}
+.gantt .bl.f{background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.gantt .bl.k{background:var(--leo-akzent);color:#fff;font-weight:700}
+.gantt .bl.h{background:var(--leo-auswahl);color:var(--leo-tinte);font-weight:700}
+.gantt .rn{font-size:13px;padding:10px 10px;border-top:1px solid var(--leo-linie-fein);font-weight:600;display:flex;align-items:center;gap:8px}
+.gantt .rn small{font-weight:400;color:var(--leo-leise)}
+.gantt .gz{border-top:1px solid var(--leo-linie-fein);padding:7px 2px;position:relative}
+.gb{height:30px;border-radius:7px;background:var(--leo-akzent);color:#fff;font-size:12px;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;position:relative;font-weight:500}
+.gb.b2{background:#5d8a8e}.gb.b3{background:#aec4c6;color:var(--leo-tinte)}.gb.b4{background:#7d9a9c}
+.gb .griff2{position:absolute;right:0;top:0;bottom:0;width:10px;background:rgba(255,255,255,.35);cursor:ew-resize}
+.gb.fertig{opacity:.55}
+.heutelinie{position:absolute;top:0;bottom:0;width:2px;background:var(--leo-stern);z-index:3}
+.gb.ziehen{outline:2px dashed var(--leo-stern);outline-offset:2px}
+.tip{position:absolute;background:var(--leo-tinte);color:#fff;font-size:12px;border-radius:8px;padding:6px 10px;z-index:6;white-space:nowrap}
+/* Stundenblatt */
+.split{display:grid;grid-template-columns:1fr 560px;gap:0;min-height:820px}
+.liste{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border-left:1px solid var(--leo-linie);padding:20px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:-6px 0 20px rgba(0,0,0,.04)}
+.panel h3{font-size:13px;font-weight:650;color:var(--leo-leise);margin-bottom:6px;display:flex;justify-content:space-between}
+.zl{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--leo-linie);border-radius:10px;background:#fff}
+.zl.wahl{border:2px solid var(--leo-akzent);background:var(--leo-akzent-hell)}
+.zl .d{font-weight:650}.zl .d small{display:block;font-weight:400;color:var(--leo-leise);font-size:12px}
+.zl.leer .t{color:var(--leo-stern-text);font-weight:600}
+.phase{display:grid;grid-template-columns:22px 110px 1fr 58px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+.phase .min{text-align:right;font-weight:650}
+.phase .gr{color:var(--leo-linie);letter-spacing:-2px}
+.phasenbalken{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.phasenbalken i{display:block;height:100%}
+.anh{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--leo-linie);border-radius:10px;font-size:13px}
+.anh .ic{width:30px;height:30px;border-radius:8px;background:var(--leo-akzent-hell);color:var(--leo-akzent);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.anh .r{margin-left:auto}
+.bereit{font-size:11px;font-weight:700;color:var(--leo-akzent);background:var(--leo-akzent-hell);border-radius:999px;padding:2px 8px}
+.eingabe2{border:1px solid var(--leo-linie);border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px}
+/* Nachrücken */
+.frage{border:1px solid #ecd9a0;background:var(--leo-stern-hell);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.frage h2{color:var(--leo-stern-text)}
+.mini-strahl{display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap}
+.mini-strahl span{border:1px solid var(--leo-linie);background:#fff;border-radius:8px;padding:6px 10px}
+.mini-strahl span.x{text-decoration:line-through;color:var(--leo-leise);background:repeating-linear-gradient(135deg,#efece5 0 6px,#f7f5f0 6px 12px)}
+.mini-strahl span.neu{border-color:var(--leo-akzent);background:var(--leo-akzent-hell);color:var(--leo-akzent);font-weight:600}
+/* Varianten */
+.var{display:flex;gap:28px;padding:28px;background:var(--leo-papier)}
+.var .spalte{display:flex;flex-direction:column;gap:12px;align-items:center;width:250px}
+.var nav.side{border:1px solid var(--leo-linie);border-radius:14px;min-height:600px}
+.var h2{text-align:center}
+.var p{font-size:13px;color:var(--leo-leise);text-align:center;line-height:1.4}
+.var .empf{background:var(--leo-akzent);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+/* Sammlung */
+.kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.slz{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--leo-linie-fein);font-size:13px}
+.slz .r{margin-left:auto;color:var(--leo-leise);font-size:12px}
+.uebern{display:grid;grid-template-columns:28px 1fr 90px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--leo-linie-fein);font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1 PC: Planung › Woche (alle Klassen) ============ -->
+<section class="screen pc" id="pc-1-woche" style="min-height:860px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>Planung</h1><small>KW 51 · 14.–18.12.</small><div class="rechts"><div class="kopfreiter"><span class="an">Woche</span><span>Klassen</span><span>Sammlung</span></div></div></header>
+<div class="inhalt">
+ <div class="karte">
+  <div class="zeile" style="justify-content:space-between">
+   <div class="zahlen"><div><b>14</b><span>Stunden diese Woche</span></div><div><b>9</b><span>fertig vorbereitet</span></div><div><b>2</b><span>nur Thema</span></div><div><b>2</b><span>noch leer</span></div><div><b>1</b><span>fällt aus</span></div></div>
+   <div class="zeile"><span class="ampel gelb"><span class="dot"></span>Bis morgen noch offen: 2 Stunden</span><span class="pille">‹</span><span class="pille an">diese Woche</span><span class="pille">›</span></div>
+  </div>
+ </div>
+ <div class="karte">
+  <div class="woche">
+   <div></div><div class="tag">Montag<small>14.12.</small></div><div class="tag heute">Dienstag<small>heute, 15.12.</small></div><div class="tag">Mittwoch<small>16.12.</small></div><div class="tag">Donnerstag<small>17.12.</small></div><div class="tag">Freitag<small>18.12.</small></div>
+   <div class="zeit">08:00</div>
+   <div class="sk2 vorbei"><b>2FOS 25-1 · EN</b><span class="th">Grafik beschreiben</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Material 2</i></div></div>
+   <div class="sk2"><b>MK 24-1 · EN</b><span class="th">Unit 4 · Werbesprache</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Quiz</i><i class="an">HA</i></div></div>
+   <div class="sk2 aus"><b>2FOS 25-2 · EN</b><span class="th">fällt aus · Prüfung (WebUntis)</span></div>
+   <div class="sk2 wahl"><b>2FOS 25-1 · EN</b><span class="th">Text sinngemäß mitteln</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Material 1</i><i class="an">Quiz</i></div></div>
+   <div class="sk2"><b>IT 25-3 · EN</b><span class="th">Job interview role play</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Methode</i></div></div>
+   <div class="zeit">09:45</div>
+   <div class="sk2 vorbei"><b>11KA 24-3 · EN</b><span class="th">Comment: Struktur</span><div class="punkte"><i class="an">Ablauf</i></div></div>
+   <div class="sk2 leer"><b>2FOS 25-2 · EN</b><span class="th">+ noch nichts geplant</span><div class="punkte"><i>Reihe: Mediation</i></div></div>
+   <div class="sk2"><b>MK 24-1 · EN</b><span class="th">Werbeanzeige analysieren</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Material 1</i><i class="an">Umfrage</i></div></div>
+   <div class="sk2 ka"><b>11KA 24-3 · EN</b><span class="th">Klausur 2 · 90 Min.</span><div class="punkte"><i class="an" style="background:#fff">Checkliste 9/14</i></div></div>
+   <div></div>
+   <div class="zeit">11:30</div>
+   <div></div>
+   <div class="sk2 leer"><b>IT 25-3 · EN</b><span class="th">+ noch nichts geplant</span><div class="punkte"><i>Reihe: Job applications</i></div></div>
+   <div class="sk2 halb"><b>2FOS 25-2 · EN</b><span class="th">Mediation einführen</span><div class="punkte"><i class="an">Thema</i><i>Ablauf</i></div></div>
+   <div class="sk2"><b>MK 24-1 · EN</b><span class="th">Wiederholung Unit 4</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Quiz</i></div></div>
+   <div class="sk2 halb"><b>11KA 24-3 · EN</b><span class="th">Klausur besprechen</span><div class="punkte"><i class="an">Thema</i></div></div>
+  </div>
+  <div class="zeile" style="justify-content:space-between;margin-top:16px">
+   <div class="legende"><span><em></em>fertig: Thema und Ablauf</span><span><em style="border-left-color:var(--leo-stern)"></em>nur Thema</span><span><em style="border-left-color:var(--leo-linie);background:var(--leo-flaeche-leise)"></em>noch leer</span><span><em style="background:var(--leo-akzent);border-left-color:#1f4246"></em>Klausur</span></div>
+   <span class="klein leise">Klick auf eine Stunde öffnet ihr Stundenblatt. Thema kommt aus der Reihe, wenn du nichts einträgst.</span>
+  </div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 2 PC: Planung › Klassen › Halbjahr als Zeitstrahl ============ -->
+<section class="screen pc" id="pc-2-halbjahr" style="min-height:860px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Planung</span><h1>2FOS 25-1</h1><small>Englisch · 1. Halbjahr</small><div class="rechts"><div class="kopfreiter"><span class="an">Halbjahr</span><span>Stunden</span><span>Klausuren 2</span></div><span class="pille">Übernehmen …</span></div></header>
+<div class="inhalt">
+ <div class="karte">
+  <div class="zeile" style="justify-content:space-between;margin-bottom:14px">
+   <div class="zahlen"><div><b>38</b><span>Blöcke im Halbjahr</span></div><div><b>17</b><span>gehalten</span></div><div><b>19</b><span>noch übrig</span></div><div><b>2</b><span>fallen aus</span></div><div><b>1</b><span>Block Puffer</span></div></div>
+   <span class="ampel"><span class="dot"></span>Alle Reihen passen bis zum 31.01.</span>
+  </div>
+  <div class="gantt" style="grid-template-rows:auto auto repeat(6,auto)">
+   <div class="mo" style="grid-column:1"> </div><div class="mo" style="grid-column:2/8">Dezember</div><div class="mo" style="grid-column:8/10">Ferien</div><div class="mo" style="grid-column:10/20">Januar</div><div class="mo" style="grid-column:20/24">Februar</div>
+   <div class="bl" style="text-align:left;padding-left:10px">Block</div>
+   <div class="bl">18</div><div class="bl">19</div><div class="bl h">20</div><div class="bl">21</div><div class="bl">22</div><div class="bl">23</div><div class="bl f"></div><div class="bl f"></div><div class="bl">24</div><div class="bl">25</div><div class="bl">26</div><div class="bl">27</div><div class="bl">28</div><div class="bl">29</div><div class="bl">30</div><div class="bl">31</div><div class="bl k">KA</div><div class="bl">33</div><div class="bl">34</div><div class="bl">35</div><div class="bl">36</div><div class="bl">37</div>
+   <div class="rn"><span class="farbe" style="width:10px;height:10px;border-radius:3px;background:var(--leo-akzent)"></span>Unit 7 Global challenges<small>6</small></div><div class="gz" style="grid-column:2/4"><div class="gb fertig">gehalten</div></div><div class="gz" style="grid-column:4/24"></div>
+   <div class="rn"><span style="width:10px;height:10px;border-radius:3px;background:#5d8a8e"></span>Mediation<small>4</small></div><div class="gz" style="grid-column:2/4"></div><div class="gz" style="grid-column:4/11"><div class="gb b2">Mediation · 4 Blöcke<span class="griff2"></span></div></div><div class="gz" style="grid-column:11/24"></div>
+   <div class="rn"><span style="width:10px;height:10px;border-radius:3px;background:#7d9a9c"></span>Comment<small>3</small></div><div class="gz" style="grid-column:2/11"></div><div class="gz" style="grid-column:11/14"><div class="gb b4 ziehen">Comment · 3<span class="griff2"></span></div></div><div class="gz" style="grid-column:14/24"></div>
+   <div class="rn"><span style="width:10px;height:10px;border-radius:3px;background:#aec4c6"></span>Wiederholung<small>2</small></div><div class="gz" style="grid-column:2/14"></div><div class="gz" style="grid-column:14/16"><div class="gb b3">Wdh.</div></div><div class="gz" style="grid-column:16/24"></div>
+   <div class="rn"><span style="width:10px;height:10px;border-radius:3px;background:var(--leo-akzent)"></span>Unit 8 Work and life<small>5</small></div><div class="gz" style="grid-column:2/18"></div><div class="gz" style="grid-column:18/23"><div class="gb">Unit 8 · 5 Blöcke<span class="griff2"></span></div></div><div class="gz" style="grid-column:23/24"></div>
+   <div class="rn leise" style="font-weight:500">Formate</div><div class="gz" style="grid-column:2/24;font-size:12px;color:var(--leo-leise);display:flex;gap:40px;align-items:center;padding-left:12px"><span>Chart eingeführt 08.12.</span><span>Mediation eingeführt 15.12. · geübt 17.12., 07.01.</span><span>Comment geübt 12.01.</span><span>alle in KA 2 geprüft</span></div>
+   <div class="heutelinie" style="left:calc(170px + (100% - 170px) / 22 * 2.5)"></div>
+  </div>
+  <div class="tip" style="left:930px;top:338px">Comment: 3 → 4 Blöcke · Wiederholung rückt auf 14.01. · Puffer 0</div>
+  <p class="klein leise" style="margin-top:12px">Ziehen am rechten Rand ändert die Zahl der Blöcke, Ziehen des Balkens die Reihenfolge. Am iPad: Balken antippen → − / + und ↑ ↓. Klick auf einen Block öffnet das Stundenblatt.</p>
+ </div>
+ <div class="karte">
+  <div class="zeile" style="justify-content:space-between"><h2>Vorrat und Reihen</h2><span class="klein leise">Reihe antippen: Titel, Material, Curriculum, Mischung der Tätigkeiten</span></div>
+  <div class="zeile" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="pille">+ Reihe</span><span class="pille">Lernfeld aus IServ</span><span class="pille">Aus „Meine Reihen“</span><span class="klein leise" style="margin-left:12px">Vorrat:</span><span class="pille">+ Song lyrics · 2</span><span class="pille">+ Climate debate · 3</span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 3 PC: Stunden mit offenem Stundenblatt ============ -->
+<section class="screen pc" id="pc-3-stundenblatt" style="min-height:900px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Planung</span><h1>2FOS 25-1</h1><small>Englisch</small><div class="rechts"><div class="kopfreiter"><span>Halbjahr</span><span class="an">Stunden</span><span>Klausuren 2</span></div></div></header>
+<div class="split">
+ <div class="liste">
+  <div class="zeile" style="justify-content:space-between"><h2>Kommende Stunden</h2><span class="klein leise">8 bis Klausur 2</span></div>
+  <div class="zl"><span class="d">Di 15.12.<small>heute · Block 20</small></span><span class="t">Grafik beschreiben<br><span class="klein leise">Unit 7 · Ablauf · Material 2</span></span><span class="bereit">fertig</span></div>
+  <div class="zl wahl"><span class="d">Do 17.12.<small>Block 21</small></span><span class="t">Text sinngemäß mitteln<br><span class="klein leise">Mediation · Ablauf 90′ · Quiz</span></span><span class="bereit">fertig</span></div>
+  <div class="zl"><span class="d">Mo 04.01.<small>Block 22</small></span><span class="t">Mediation üben<br><span class="klein leise">Mediation · nur Thema</span></span><span class="faellig bald">Ablauf fehlt</span></div>
+  <div class="zl leer"><span class="d">Do 07.01.<small>Block 23</small></span><span class="t">+ Thema<br><span class="klein leise" style="font-weight:400">Mediation · Vorschlag aus „Meine Reihen“: Mediation am Beispiel Klimapolitik</span></span><span class="knopf klein">Übernehmen</span></div>
+  <div class="zl leer"><span class="d">Mo 11.01.<small>Block 24</small></span><span class="t">+ Thema<br><span class="klein leise" style="font-weight:400">Comment</span></span><span></span></div>
+  <div class="zl"><span class="d">Do 14.01.<small>Block 25</small></span><span class="t leise">Puffer</span><span></span></div>
+  <div class="zl" style="background:var(--leo-akzent);color:#fff;border-color:var(--leo-akzent)"><span class="d">Do 21.01.<small style="color:#fff;opacity:.85">Klausur 2</small></span><span>90 Minuten · Checkliste 6/14</span><span></span></div>
+ </div>
+ <aside class="panel">
+  <div class="zeile" style="justify-content:space-between"><div><div class="klein leise">Stundenblatt · Do 17.12. · 08:00–09:30 · Raum 2002</div><h2 style="font-size:20px;margin-top:2px">Text sinngemäß mitteln</h2></div><span class="x">×</span></div>
+  <div><h3>Ziel der Stunde</h3><div class="eingabe2">Die Schüler geben die Kernaussagen eines englischen Zeitungstexts adressatengerecht auf Deutsch wieder.</div>
+   <div class="zeile" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span class="st"><span class="lv">II</span>Text sinngemäß mitteln</span><span class="chip" style="font-size:12px;color:var(--leo-leise)">Klausurstoff KA 2</span><span class="pille" style="min-height:28px;font-size:12px">Erkunden</span><span class="pille" style="min-height:28px;font-size:12px">Ordnen</span></div></div>
+  <div><h3>Ablauf <span>90 von 90 Minuten</span></h3>
+   <div class="phasenbalken"><i style="width:11%;background:#aec4c6"></i><i style="width:33%;background:var(--leo-akzent)"></i><i style="width:28%;background:#5d8a8e"></i><i style="width:17%;background:#7d9a9c"></i><i style="width:11%;background:#aec4c6"></i></div>
+   <div class="phase"><span class="gr">⋮⋮</span><b>Einstieg</b><span>Wortwolke: Was heißt „mediation“?</span><span class="min">10′</span></div>
+   <div class="phase"><span class="gr">⋮⋮</span><b>Erarbeitung</b><span>Placemat: Kernaussagen markieren</span><span class="min">30′</span></div>
+   <div class="phase"><span class="gr">⋮⋮</span><b>Anwendung</b><span>Mediation schreiben, Partnerfeedback</span><span class="min">25′</span></div>
+   <div class="phase"><span class="gr">⋮⋮</span><b>Sicherung</b><span>2 Beispiele an der Tafel besprechen</span><span class="min">15′</span></div>
+   <div class="phase"><span class="gr">⋮⋮</span><b>Abschluss</b><span>Quiz Linking words · Exit-Ticket</span><span class="min">10′</span></div>
+   <div class="zeile" style="margin-top:8px;gap:8px"><span class="knopf leise klein">+ Phase</span><span class="knopf leise klein">Aus Vorlage: Einstieg · Erarbeitung · Sicherung</span></div></div>
+  <div><h3>Für die Stunde bereit <span>startet in der Live-Stunde mit einem Tipp</span></h3>
+   <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="anh"><span class="ic">PDF</span><span>Zeitungsartikel „Carbon tax“ · an die Tafel</span><span class="r bereit">Tafel</span></div>
+    <div class="anh"><span class="ic">M</span><span>Placemat · MEDIAN-Methodenkarte</span><span class="r klein leise">Methodenhelfer</span></div>
+    <div class="anh"><span class="ic">?</span><span>Wortwolke „mediation“ · Einstieg</span><span class="r bereit">Mitmachen</span></div>
+    <div class="anh"><span class="ic">Q</span><span>Quiz „Linking words“ · 12 Fragen, 3 Level</span><span class="r bereit">aus Sammlung</span></div>
+    <div class="zeile" style="gap:8px"><span class="knopf leise klein">+ Material</span><span class="knopf leise klein">+ aus Sammlung</span><span class="knopf leise klein">+ Methode</span></div>
+   </div></div>
+  <div><h3>Hausaufgabe</h3><div class="eingabe2">Mediation zu Text 2 fertig schreiben (Workbook S. 64)</div></div>
+  <div class="zeile" style="gap:8px;margin-top:auto"><span class="knopf">Als Vorlage in „Meine Reihen“</span><span class="knopf leise">Drucken</span><span class="klein leise" style="margin-left:auto">Gespeichert</span></div>
+ </aside>
+</div>
+</main>
+</section>
+
+<!-- ============ 4 PC: Nachrücken nach Ausfall + Soll/Ist ============ -->
+<section class="screen pc" id="pc-4-nachruecken" style="min-height:640px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Planung</span><h1>2FOS 25-1</h1><small>Englisch</small><div class="rechts"><div class="kopfreiter"><span>Halbjahr</span><span class="an">Stunden</span><span>Klausuren 2</span></div></div></header>
+<div class="inhalt" style="max-width:1000px">
+ <div class="frage">
+  <h2>Do 17.12. fällt aus · laut WebUntis Prüfung</h2>
+  <p style="font-size:14px">Für diese Stunde ist „Text sinngemäß mitteln“ mit Ablauf, Quiz und Material geplant. Soll alles eine Stunde nachrücken?</p>
+  <div class="mini-strahl"><span class="x">Do 17.12. · Text mitteln</span><span>→</span><span class="neu">Mo 04.01. · Text mitteln</span><span class="neu">Do 07.01. · Mediation üben</span><span class="neu">Mo 11.01. · Comment</span><span>… Puffer wird kleiner (1 → 0)</span></div>
+  <div class="zeile" style="gap:10px"><span class="knopf haupt">Alles nachrücken</span><span class="knopf leise">Nur diese Stunde auf Mo 04.01.</span><span class="knopf leise">Nichts verschieben</span><span class="klein leise" style="margin-left:auto">Rückgängig bis zum Schließen</span></div>
+ </div>
+ <div class="karte">
+  <div class="zeile" style="justify-content:space-between"><h2>Wo wir stehengeblieben sind · Di 15.12.</h2><span class="klein leise">am Ende der Live-Stunde</span></div>
+  <p class="klein leise" style="margin:6px 0 10px">Geplant war: <b style="color:var(--leo-tinte)">Grafik beschreiben</b> · Ablauf 5 Phasen</p>
+  <div class="zeile" style="gap:10px;flex-wrap:wrap"><span class="pille">Alles geschafft</span><span class="pille an">Teilweise: bis Phase 3</span><span class="pille">Nicht geschafft</span></div>
+  <div class="notiz" style="margin-top:12px;background:var(--leo-akzent-hell);border-color:transparent;color:var(--leo-akzent)"><b>Phase 4 „Sicherung“ und 5 „Quiz“</b> kommen an den Anfang von Do 17.12. Der Satz für die nächste Stunde steht schon da: „Weiter mit der Sicherung der Grafikbeschreibung.“ <span style="text-decoration:underline">Ändern</span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 5 PC: Planung übernehmen (Vorjahr/Parallelklasse) ============ -->
+<section class="screen pc" id="pc-5-uebernehmen" style="min-height:760px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><span class="zur">‹ Planung</span><h1>2FOS 25-2</h1><small>Englisch · 1. Halbjahr · noch leer</small></header>
+<div class="inhalt">
+ <div class="karte" style="max-width:1000px">
+  <h2>Planung übernehmen</h2>
+  <p class="klein leise" style="margin:6px 0 14px">L.E.O. legt die Reihen mit allen Stundenblättern auf die freien Blöcke dieser Klasse. Daten werden neu verteilt, Ferien und Ausfälle übersprungen. Noten und Schüler kommen nie mit.</p>
+  <div class="zeile" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><span class="klein leise">Aus</span><span class="pille an">2FOS 25-1 · parallel, gleiches Fach</span><span class="pille">2FOS 24-1 · Vorjahr (Archiv)</span><span class="pille">Meine Reihen</span></div>
+  <div class="uebern" style="font-size:12px;color:var(--leo-leise);border:none"><span></span><span>Reihe</span><span>Blöcke</span><span>mit dabei</span></div>
+  <div class="uebern"><span class="box an">✓</span><span><b>Unit 7 Global challenges</b></span><span>6</span><span class="klein leise">6 Stundenblätter · 5 Materialien · 1 Quiz</span></div>
+  <div class="uebern"><span class="box an">✓</span><span><b>Mediation</b></span><span>4</span><span class="klein leise">3 Stundenblätter · 2 Materialien</span></div>
+  <div class="uebern"><span class="box an">✓</span><span><b>Comment</b></span><span>3</span><span class="klein leise">nur Themen</span></div>
+  <div class="uebern"><span class="box"></span><span class="leise">Wiederholung</span><span class="leise">2</span><span class="klein leise">—</span></div>
+  <div class="uebern"><span class="box an">✓</span><span><b>Klausurtermine als Vorschlag</b></span><span>2</span><span class="klein leise">Stoff und Checkliste, Datum wählst du selbst</span></div>
+  <div class="notiz" style="margin-top:14px">Passt: 15 von 36 Blöcken belegt, 21 bleiben frei. Unit 7 endet hier am 11.01., in 2FOS 25-1 am 15.12. (andere Stundenzahl).</div>
+  <div class="zeile" style="margin-top:14px;gap:10px"><label class="zeile" style="gap:8px;font-size:14px"><span class="box an" style="width:22px;height:22px;font-size:12px">✓</span>Parallel halten: Änderungen in 2FOS 25-1 hier nachfragen</label><span class="knopf haupt" style="margin-left:auto">15 Blöcke übernehmen</span></div>
+ </div>
+</div>
+</main>
+</section>
+
+<!-- ============ 6 PC: Planung › Sammlung (Interaktiv) ============ -->
+<section class="screen pc" id="pc-6-sammlung" style="min-height:700px">
+<nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+<main>
+<header class="kopf"><h1>Planung</h1><small>Sammlung</small><div class="rechts"><div class="kopfreiter"><span>Woche</span><span>Klassen</span><span class="an">Sammlung</span></div></div></header>
+<div class="inhalt">
+ <div class="zeile" style="gap:8px"><span class="pille an">Alles</span><span class="pille">Quiz-Wettkampf 7</span><span class="pille">Leserennen 2</span><span class="pille">Mitmachen-Vorlagen 11</span><span class="pille">Methoden 51</span><span class="pille">Meine Reihen 6</span><span class="pille" style="margin-left:auto">Suchen …</span></div>
+ <div class="kacheln">
+  <div class="karte"><div class="zeile" style="justify-content:space-between"><h2>Quiz-Wettkampf</h2><span class="knopf klein">+ Quiz</span></div>
+   <div class="slz" style="margin-top:8px"><b>Linking words</b><span class="r">12 Fragen · an Do 17.12.</span></div><div class="slz"><b>Unit 7 Vocabulary</b><span class="r">20 Fragen · lief 08.12.</span></div><div class="slz"><b>Werbesprache</b><span class="r">15 Fragen · an Mo 14.12.</span></div><div class="slz leise">+ 4 weitere</div></div>
+  <div class="karte"><div class="zeile" style="justify-content:space-between"><h2>Mitmachen-Vorlagen</h2><span class="knopf klein">+ Vorlage</span></div>
+   <div class="slz" style="margin-top:8px"><b>Wortwolke „mediation“</b><span class="r">an Do 17.12.</span></div><div class="slz"><b>Verständnis-Ampel</b><span class="r">oft genutzt</span></div><div class="slz"><b>Exit: Was nehme ich mit?</b><span class="r">Exit-Ticket</span></div><div class="slz leise">+ 8 weitere</div></div>
+  <div class="karte"><div class="zeile" style="justify-content:space-between"><h2>Meine Reihen</h2><span class="klein leise">aus allen Klassen</span></div>
+   <div class="slz" style="margin-top:8px"><b>Mediation</b><span class="r">4 Blöcke · 2FOS</span></div><div class="slz"><b>Job applications</b><span class="r">5 Blöcke · IT</span></div><div class="slz"><b>Comment writing</b><span class="r">3 Blöcke · FOS/KA</span></div><div class="slz leise">+ 3 weitere</div></div>
+ </div>
+ <p class="klein leise">Hier wird vorbereitet und gesammelt. Gestartet wird wie bisher an der Tafel und in der Live-Stunde, dort zuerst das, was am Stundenblatt hängt. Die Sammlung zeigt keine Lösungen an der Tafel, weil sie nie gespiegelt wird.</p>
+</div>
+</main>
+</section>
+
+<!-- ============ 7 Leiste: Varianten ============ -->
+<section class="screen" id="leiste-varianten" style="width:1120px">
+<div class="var">
+ <div class="spalte"><h2>Heute</h2>
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><a><i></i>Klassen</a><a><i></i>Klassen&shy;leitung</a><a class="weg"><i></i>Schüler</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <p>Schüler doppelt sich mit der Suche (Strg+K). Planung liegt versteckt im Reiter jeder Klasse, Interaktiv unter Mehr.</p></div>
+ <div class="spalte"><h2>A · Planung statt Schüler</h2><span class="empf">Empfehlung</span>
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><div class="trenn"></div><a><i></i>Klassen</a><a class="on neu"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><div class="trenn"></div><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <p>Planung mit Woche, Klassen und Sammlung. Interaktiv wird in der Sammlung vorbereitet und an Tafel und Live-Stunde gestartet.</p></div>
+ <div class="spalte"><h2>B · Interaktiv unter Tafel</h2>
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel<br><span style="font-size:10px">+ Interaktiv</span></a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><a><i></i>Klassen</a><a class="on neu"><i></i>Planung</a><a><i></i>Klassen&shy;leitung</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <p>Tafel bekommt einen Reiter Sammlung. Nachteil: Quiz mit Lösungen liegt neben dem gespiegelten Bild.</p></div>
+ <div class="spalte"><h2>C · Interaktiv eigener Punkt</h2>
+  <nav class="side"><div class="logo"></div><a><i></i>Heute</a><a><i></i>Tafel</a><a><i></i>Stunden&shy;plan</a><a><i></i>Kalender</a><a><i></i>Klassen</a><a class="on neu"><i></i>Inter&shy;aktiv</a><a><i></i>Klassen&shy;leitung</a><a><i></i>Mehr</a><a><i></i>Suche</a></nav>
+  <p>Für wen die Semesterplanung ausgeschaltet hat: der Punkt heißt dann automatisch Interaktiv.</p></div>
+</div>
+</section>
+
+<!-- ============ 8 Handy: Planung › Woche, neue untere Leiste ============ -->
+<section class="screen handy" id="handy-woche">
+ <div class="hkopf"><h1>Planung</h1><div class="kopfreiter" style="margin-top:10px"><span class="an" style="flex:1;text-align:center">Woche</span><span style="flex:1;text-align:center">Klassen</span><span style="flex:1;text-align:center">Sammlung</span></div></div>
+ <div class="hinhalt">
+  <span class="ampel gelb" style="font-size:14px"><span class="dot"></span>Bis morgen noch offen: 2 Stunden</span>
+  <h2 style="margin-top:4px">Mittwoch, 16.12.</h2>
+  <div class="sk2 leer" style="min-height:0"><b>2FOS 25-2 · 09:45</b><span class="th">+ noch nichts geplant</span><div class="punkte"><i>Reihe: Mediation</i></div></div>
+  <div class="sk2" style="min-height:0"><b>MK 24-1 · 09:45</b><span class="th">Werbeanzeige analysieren</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Material 1</i><i class="an">Umfrage</i></div></div>
+  <div class="sk2 leer" style="min-height:0"><b>IT 25-3 · 11:30</b><span class="th">+ noch nichts geplant</span><div class="punkte"><i>Reihe: Job applications</i></div></div>
+  <h2 style="margin-top:4px">Donnerstag, 17.12.</h2>
+  <div class="sk2" style="min-height:0"><b>2FOS 25-1 · 08:00</b><span class="th">Text sinngemäß mitteln</span><div class="punkte"><i class="an">Ablauf</i><i class="an">Material 1</i><i class="an">Quiz</i></div></div>
+  <div class="sk2 ka" style="min-height:0"><b>11KA 24-3 · 09:45</b><span class="th">Klausur 2 · 90 Min.</span></div>
+ </div>
+ <div class="tabbar"><span><i></i>Heute</span><span><i></i>Klassen</span><span class="an"><i></i>Planung</span><span><i></i>Mehr</span><span><i></i>Suche</span></div>
+</section>
+
+</body>
+</html>
