@@ -4,6 +4,7 @@
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
 import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
+import { avatarSaat } from './avatare';
 import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
 import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage, MitWettkampf } from './typen';
 
@@ -88,7 +89,7 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
   const offen = offeneFrage(r);
   if (offen) await frageSchliessen(r, offen);
-  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}) };
+  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}), ...(runde.art === 'quiz' ? { av: avatarSaat() } : {}) };
   if (runde.art === 'lesen') {
     const teams = runde.team && !r.anonym && r.namen.length >= 4 ? teamsBilden(r.namen.length, runde.team) : undefined;
     await frageStellen(r, { art: 'lesen', text: runde.titel.slice(0, 300), lesetext: runde.lesetext ?? '', aufgaben: structuredClone($state.snapshot(runde.aufgaben ?? [])), ...(runde.lesezeit ? { lesezeit: runde.lesezeit } : {}), ...(teams ? { teams } : {}) });

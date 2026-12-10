@@ -6,6 +6,7 @@
   import { mitLauf, naechsteFolie, folieSchliessen, wettkampfEnde, freiBewerten, freiAufloesen } from '$lib/mitlauf.svelte';
   import { rangliste, aufsteiger, irrtum, wkLetzte, leseStand, stufeVon, faktorVon, faktorText, levelTitel, hatLevel, freiListe, ergebnisCsv, LEVEL_S, RISIKO_EINSATZ } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
+  import { avatarUrl } from '$lib/avatare';
   import type { MitRaum } from '$lib/typen';
 
   let { raum, tafel = false }: { raum: MitRaum; tafel?: boolean } = $props();
@@ -68,6 +69,9 @@
   const ende = () => tun(() => wettkampfEnde(raum, d.einstellungen.mitRunden));
 </script>
 
+<!-- E221: zufälliger Avatar je Teilnehmer (nur Quiz, Saat je Start) -->
+{#snippet av(wer: number, gross = false)}{#if wk.av}<img class="av" class:avg={gross} src={avatarUrl(wk.av, wer)} alt="" width={gross ? 96 : 32} height={gross ? 96 : 32} />{/if}{/snippet}
+
 {#if wk.art === 'quiz'}
   {#if wk.pos === -1 && !wk.level}
     <div class="lobby" class:gross={tafel}>
@@ -85,7 +89,7 @@
       <p class="faktor">Punkte {faktorText(faktorVon(wk.stufen, wk.level.stufe))}</p>
       {#if rl.length}
         <p class="art">Zwischenstand</p>
-        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
+        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
       {/if}
       <button class="knopf haupt los" disabled={arbeitet} onclick={weiter}>Weiter{levelRest ? ` (${levelRest})` : ''}</button>
     </div>
@@ -150,12 +154,12 @@
       <p class="art">{wk.titel} · Endstand</p>
       {#if tafel}
         <div class="podest">
-          {#each [1, 0, 2] as i}{#if rl[i]}<div class="stufe s{rl[i].platz}"><span class="pn">{rl[i].name}</span><span class="pp">{tausend(rl[i].punkte)}</span><div class="sockel">{rl[i].platz}</div></div>{/if}{/each}
+          {#each [1, 0, 2] as i}{#if rl[i]}<div class="stufe s{rl[i].platz}">{@render av(rl[i].wer, true)}<span class="pn">{rl[i].name}</span><span class="pp">{tausend(rl[i].punkte)}</span><div class="sockel">{rl[i].platz}</div></div>{/if}{/each}
         </div>
-        {#if rl.length > 3}<ol class="liste" start="4">{#each rl.slice(3, wk.top) as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>{/if}
+        {#if rl.length > 3}<ol class="liste" start="4">{#each rl.slice(3, wk.top) as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>{/if}
         <p class="leise">Alle anderen sehen ihren Platz am Handy. Keine Note.</p>
       {:else}
-        <ol class="liste">{#each rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><span class="leise klein">{p.richtig} richtig</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
+        <ol class="liste">{#each rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><span class="leise klein">{p.richtig} richtig</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
       {/if}
       {#if rl.length}<button class="knopf csv" onclick={csvLaden}>Ergebnis herunterladen (CSV)</button>
         <p class="leise klein">Nur auf dieses Gerät: Name, Punkte je Level, Gesamt, Anzahl richtig, Platz. Nichts geht an den Server, nichts bleibt in der Runde.</p>{/if}
@@ -185,7 +189,7 @@
       </div>
       <div class="rechts">
         <p class="art">Zwischenstand</p>
-        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span>{#if p.zuletzt > 0}<span class="plus">{vorzeichen(p.zuletzt)}</span>{:else if p.zuletzt < 0}<span class="minus">{vorzeichen(p.zuletzt)}</span>{/if}<b>{tausend(p.punkte)}</b></li>{/each}</ol>
+        <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span>{#if p.zuletzt > 0}<span class="plus">{vorzeichen(p.zuletzt)}</span>{:else if p.zuletzt < 0}<span class="minus">{vorzeichen(p.zuletzt)}</span>{/if}<b>{tausend(p.punkte)}</b></li>{/each}</ol>
         {#if hoch}<p class="hoch">Aufsteiger: <b>{hoch.name}</b>, {hoch.um} Plätze nach oben</p>{/if}
         <button class="knopf haupt los" disabled={arbeitet} onclick={letzte ? ende : weiter}>{letzte ? 'Endstand zeigen' : 'Nächste Frage'}</button>
       </div>
@@ -200,7 +204,7 @@
       {#if ls.teams.length}
         <ol class="liste">{#each ls.teams as t, i}<li><span class="pl">{i + 1}.</span><span class="raum">{t.name}</span><b>{Math.round(t.anteil * 100)} %</b></li>{/each}</ol>
       {:else}
-        <ol class="liste">{#each tafel ? ls.personen.slice(0, wk.top) : ls.personen as p}<li><span class="pl">{p.platz}.</span><span class="raum">{p.name}</span><b>{p.richtig}/{ls.aufgaben.length}</b></li>{/each}</ol>
+        <ol class="liste">{#each tafel ? ls.personen.slice(0, wk.top) : ls.personen as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><b>{p.richtig}/{ls.aufgaben.length}</b></li>{/each}</ol>
       {/if}
     {:else if ls.teams.length}
       <div class="teams">
@@ -283,6 +287,8 @@
   .podest { display: flex; align-items: flex-end; justify-content: center; gap: 16px; margin: 20px 0; }
   .stufe { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 30%; max-width: 280px; }
   .pn { font-weight: 750; text-align: center; }
+  .av { width: 1.6em; height: 1.6em; flex: none; align-self: center; border-radius: 22%; }
+  .avg { width: clamp(64px, 7vw, 120px); height: clamp(64px, 7vw, 120px); }
   .pp { color: var(--leo-leise); font-variant-numeric: tabular-nums; }
   .sockel { width: 100%; display: grid; place-items: center; font-size: 30px; font-weight: 800; border-radius: var(--leo-r-l) var(--leo-r-l) 0 0; background: var(--leo-akzent-hell); color: var(--leo-akzent); height: 70px; }
   .s1 .sockel { height: 120px; background: var(--leo-akzent); color: var(--leo-auf-akzent); }

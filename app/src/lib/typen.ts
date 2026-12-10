@@ -247,6 +247,7 @@ export interface MitWettkampf {
   top: number; // so viele Plätze zeigt die Tafel
   klasse: string; // für „lief am … in …“ in der Sammlung
   datum: string;
+  av?: number; // E221: Saat für die zufälligen Avatare (Quiz), je Start neu
   ende?: boolean; // Endstand gezeigt
   stufen?: { name: string; faktor: number }[]; // Level-Namen und Faktoren (E219), Kopie beim Start
   level?: { stufe: number; seit: string }; // Level-Bildschirm an der Tafel vor der nächsten Folie (E219)
