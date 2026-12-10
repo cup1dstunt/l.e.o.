@@ -42,7 +42,7 @@
       <input class="eingabe" bind:this={feld} bind:value={q} oninput={() => (aktiv = 0)} onkeydown={taste} placeholder="Schüler, Klasse, Stoff, Notiz oder „notiz …“ / „sichtschutz“ …" />
       <ul>
         {#each treffer as t, i}
-          <li><button class:aktiv={i === aktiv} onmouseenter={() => (aktiv = i)} onclick={() => ausfuehren(t)}><b class:sensibel={t.sensibel}>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
+          <li><button class:aktiv={i === aktiv} onmouseenter={() => (aktiv = i)} onclick={() => ausfuehren(t)}><b class:sensibel={t.sensibel} class:sensibel-mehr={t.sensibelMehr}>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
         {/each}
         {#if treffer.length === 0}<li class="leise klein leer">Nichts gefunden.</li>{/if}
       </ul>

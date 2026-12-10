@@ -12,6 +12,7 @@
   import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys, monatsId } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import SchnittKachel from '$lib/ui/SchnittKachel.svelte';
+  import KlasseGewichte from '$lib/ui/KlasseGewichte.svelte';
   import WasWaereWenn from '$lib/ui/WasWaereWenn.svelte';
   import Rechenweg from '$lib/ui/Rechenweg.svelte';
   import type { Gruppe, Leistung, Schueler, Zelle } from '$lib/typen';
@@ -660,27 +661,7 @@
           </div>
           <div class="zeile ende"><button class="knopf leise" onclick={() => (dlg = null)}>Abbrechen</button><button class="knopf haupt" onclick={neueAnlegen}>Anlegen</button></div>
         {:else if dlg === 'gewichte'}
-          <h2>Profil und Gewichte</h2>
-          <p class="leise klein"><b>Klausuren : AT = 50 : 50</b> ist Schulvorgabe und nicht änderbar (E83). Frei ist die Gewichtung innerhalb der AT. Gewichte sind relativ (E41): 1 : 1 und 50 : 50 rechnen gleich. Voreinstellung nach UPZ 0,6 : 0,4.</p>
-          <div class="formular zwei">
-            <label class="feld"><span>Mündliche Leistungen</span><input type="number" min="0" step="0.05" bind:value={kurs.gewichte.mitarbeit} oninput={speichern} /></label>
-            <label class="feld"><span>Tests und Sonstiges</span><input type="number" min="0" step="0.05" bind:value={kurs.gewichte.sl} oninput={speichern} /></label>
-          </div>
-          {@const sa = (g.mitarbeit + g.sl) || 1}
-          <p class="klein anteile">Anteil an der Gesamtnote: <b>Klausuren 50 %</b> · <b>mündlich {Math.round((g.mitarbeit / sa) * 500) / 10} %</b> · <b>Tests und Sonstiges {Math.round((g.sl / sa) * 500) / 10} %</b></p>
-          <div class="zeile vorlagen">
-            {#each [[0.6, 0.4, 'UPZ 60 : 40'], [0.5, 0.5, '50 : 50'], [0.4, 0.6, '40 : 60']] as [m, t, txt]}
-              <button class="pille" aria-pressed={Math.abs(g.mitarbeit / sa - (m as number)) < 1e-9} onclick={() => { kurs.gewichte.mitarbeit = m as number; kurs.gewichte.sl = t as number; speichern(); }}>{txt}</button>
-            {/each}
-          </div>
-          <label class="feld"><span>Rechenprofil</span>
-            <select bind:value={kurs.profil} onchange={() => { kurs.profilFest = true; speichern(); }}>
-              {#each ['FOS', 'OSZ', 'FHR'] as const as p}<option value={p}>{PROFIL_NAME[p]}</option>{/each}
-            </select>
-          </label>
-          {#if istKA(kurs.klasse)}<p class="klein">Doppelqualifikation (KA): Die Halbjahresnote ist immer eine Note 1–6. Einzelleistungen in Punkten (FOS-Rechnung, am Ende Note mit Tendenz) oder in Noten (Lernfelder OSZ, Deutsch/Englisch/Mathe/WLSK als Notenschnitt).</p>{/if}
-          <p class="klein leise">Achtung: Beim Wechsel des Profils bleiben die eingetragenen Zahlen stehen und werden nicht umgerechnet.</p>
-          <div class="zeile ende"><button class="knopf haupt" onclick={() => (dlg = null)}>Fertig</button></div>
+          <KlasseGewichte {kurs} onfertig={() => (dlg = null)} />
         {:else if dlg === 'monat'}
           <h2>Monatsnote vorschlagen</h2>
           <p class="klein leise">Monatsnote der mündlichen Leistungen aus den Smileys des Monats: Smiley 1 bis 5 = Note 1 bis 5{fos ? ', umgerechnet in Notenpunkte (Note 1 = 14, 2 = 11, 3 = 8, 4 = 5, 5 = 2)' : ''}. Gibt es für den Monat eine Raster-Einschätzung, gilt deren Ergebnis. Du kannst jeden Vorschlag ändern.</p>
@@ -915,8 +896,6 @@
   .formular { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
   .formular.zwei { display: grid; grid-template-columns: 1fr 1fr; }
   .ende { justify-content: flex-end; margin-top: 16px; }
-  .anteile { margin: 8px 0 4px; }
-  .vorlagen { gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .stern-i { color: var(--leo-stern); }
   .w-unter { color: var(--leo-warnung); font-weight: 600; }
   .kauswertung { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 10px 14px; border: 1px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); text-decoration: none; }

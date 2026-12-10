@@ -163,6 +163,8 @@
   $effect(() => {
     if (sichtschutz.an) document.documentElement.dataset.sichtschutz = '1';
     else delete document.documentElement.dataset.sichtschutz;
+    if (app.d?.einstellungen.sichtschutzMehr) document.documentElement.dataset.sichtschutzMehr = '1';
+    else delete document.documentElement.dataset.sichtschutzMehr;
   });
 
   const alleNav: { href: string; text: string; icon: string; modul?: ModulId }[] = [
