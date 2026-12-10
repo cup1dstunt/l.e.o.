@@ -167,23 +167,29 @@
     else delete document.documentElement.dataset.sichtschutzMehr;
   });
 
-  const alleNav: { href: string; text: string; icon: string; modul?: ModulId }[] = [
-    { href: '/', text: 'Heute', icon: 'M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18' },
+  // Leiste neu (P28, E224): „Schüler“ ist raus (die Suche findet jeden Schüler, /schueler bleibt erreichbar),
+  // dafür „Planung“ mit Woche, Klassen und Sammlung. Ist nur Interaktiv an (Semesterplanung aus), heißt der Punkt „Interaktiv“.
+  // Feine Linien trennen die Gruppen: jetzt · Zeit · Arbeit · Mehr.
+  const alleNav: { href: string; text: string; icon: string; modul?: ModulId; gruppe: number }[] = [
+    { href: '/', text: 'Heute', icon: 'M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', gruppe: 1 },
     // Tafel-Ansicht prominent (E171): öffnet die laufende Stunde mit Tafel, sonst eine Tafel ohne Klasse. Nicht in der Leiste unten am Handy.
-    { href: '/tafel', text: 'Tafel', icon: 'M3 4h18v12H3z M12 16v4 M8 20h8 M7 8h6 M7 11h9' },
-    // Interaktiv steht nicht mehr in der Leiste (E182): gestartet wird in der Live-Stunde, Arten und Sammlung liegen unter Mehr.
-    { href: '/stundenplan', text: 'Stundenplan', icon: 'M4 5h16v15H4z M4 10h16 M4 15h16 M10 5v15', modul: 'stundenplan' },
-    { href: '/kalender', text: 'Kalender', icon: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2 M8 17h2', modul: 'kalender' },
-    { href: '/klassen', text: 'Klassen', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z' },
+    { href: '/tafel', text: 'Tafel', icon: 'M3 4h18v12H3z M12 16v4 M8 20h8 M7 8h6 M7 11h9', gruppe: 1 },
+    { href: '/stundenplan', text: 'Stundenplan', icon: 'M4 5h16v15H4z M4 10h16 M4 15h16 M10 5v15', modul: 'stundenplan', gruppe: 2 },
+    { href: '/kalender', text: 'Kalender', icon: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2 M8 17h2', modul: 'kalender', gruppe: 2 },
+    { href: '/klassen', text: 'Klassen', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', gruppe: 3 },
+    { href: '/planung', text: 'Planung', icon: 'M5 4h14v17H5z M9 2v4 M15 2v4 M8 10h8 M8 14h5 M8 18h7', gruppe: 3 },
     // Klassenleitung (E179): nur, wenn man laut WebUntis oder von Hand Klassenleitung ist
-    { href: '/klassenleitung', text: 'Klassen­leitung', icon: 'M12 3l8 4-8 4-8-4z M6 9v5c0 2 3 3.5 6 3.5s6-1.5 6-3.5V9 M20 7v6', modul: 'klassenleitung' },
-    { href: '/schueler', text: 'Schüler', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8 M4 21c0-4 4-6 8-6s8 2 8 6' },
-    { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01' }
+    { href: '/klassenleitung', text: 'Klassen\u00adleitung', icon: 'M12 3l8 4-8 4-8-4z M6 9v5c0 2 3 3.5 6 3.5s6-1.5 6-3.5V9 M20 7v6', modul: 'klassenleitung', gruppe: 3 },
+    { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01', gruppe: 4 }
   ];
-  // Am Handy (untere Leiste) nur Heute, Klassen, Schüler, Mehr und Suche (UI-Runde 01.12.). Stundenplan und Kalender stehen dort unter Mehr.
-  const UNTEN = ['/', '/klassen', '/schueler', '/mehr'];
+  // Am Handy (untere Leiste) nur Heute, Klassen, Planung, Mehr und Suche. Stundenplan und Kalender stehen dort unter Mehr.
+  const UNTEN = ['/', '/klassen', '/planung', '/mehr'];
   const binLeitung = $derived(leitungKlassen(app.d?.einstellungen ?? {}).length > 0);
-  const nav = $derived(alleNav.filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (n.href !== '/klassenleitung' || binLeitung) && (lage !== 'unten' || UNTEN.includes(n.href))));
+  const planungAn = $derived(istAn(app.d?.einstellungen, 'planung'));
+  const sammlungAn = $derived(istAn(app.d?.einstellungen, 'interaktiv'));
+  const nav = $derived(alleNav
+    .filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (n.href !== '/klassenleitung' || binLeitung) && (n.href !== '/planung' || planungAn || sammlungAn) && (lage !== 'unten' || UNTEN.includes(n.href)))
+    .map((n) => (n.href === '/planung' && !planungAn ? { ...n, text: 'Interaktiv', href: '/planung?reiter=sammlung' } : n)));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
   const gesperrt = $derived.by(() => {
     const m = modulFuerPfad(page.url.pathname);
@@ -197,8 +203,9 @@
   const aktiv = (href: string) =>
     href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
     // „klassen“ nur als ganzes Wort: /klassenleitung hat einen eigenen Leistenpunkt (E186)
-    : href === '/klassen' ? /^\/(klassen|kurs|planung|sitzplan|auswertung|ewh|import|halbjahr)(\/|$)/.test(page.url.pathname)
-    : href === '/mehr' ? /^\/(mehr|interaktiv)/.test(page.url.pathname)
+    : href === '/klassen' ? /^\/(klassen|kurs|sitzplan|auswertung|ewh|import|halbjahr|schueler)(\/|$)/.test(page.url.pathname)
+    : href.startsWith('/planung') ? /^\/(planung|interaktiv)(\/|$)/.test(page.url.pathname)
+    : href === '/mehr' ? /^\/mehr/.test(page.url.pathname)
     : page.url.pathname.startsWith(href);
   const lage = $derived(breite < 720 ? 'unten' : (app.d?.einstellungen.navigation ?? 'links'));
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
@@ -217,7 +224,8 @@
   <div class="rahmen {lage}" style:--unten={lage === 'unten' ? '64px' : '0px'}>
     <nav aria-label="Hauptnavigation">
       {#if lage !== 'unten'}<a class="logo" href="/" aria-label="L.E.O. Startseite"><img src="/icon.svg" alt="" width="36" height="36" /></a>{/if}
-      {#each nav as n}
+      {#each nav as n, i}
+        {#if lage !== 'unten' && i > 0 && nav[i - 1].gruppe !== n.gruppe}<span class="trenn" aria-hidden="true"></span>{/if}
         <a href={n.href} class:aktiv={aktiv(n.href)} aria-current={aktiv(n.href) ? 'page' : undefined}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width={n.text === 'Mehr' ? 3 : 1.8} stroke-linecap="round" stroke-linejoin="round"><path d={n.icon} /></svg>
           <span>{n.text}</span>
@@ -311,6 +319,7 @@
   nav a:not(.logo):not(.status) { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); text-decoration: none; font-size: 13px; }
   /* Zweizeilige Beschriftung (Klassen-/leitung) mittig wie die einzeiligen, nicht linksbündig (E186) */
   nav a span, .navknopf span { text-align: center; line-height: 1.2; }
+  .trenn { width: 52px; height: 1px; background: var(--leo-linie); margin: 2px 0; flex: none; }
   nav a.aktiv, .navknopf.aktiv { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
   .navknopf { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); background: none; border: 0; font-size: 13px; }
   .sichtschutz-knopf { margin-top: auto; }

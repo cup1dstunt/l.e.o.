@@ -110,6 +110,7 @@ export interface Kurs {
   lernstoff: Record<string, Lernstoff>; // je Stunde (E208): erster Block des Tages = Datum, weitere `datum#2` …
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
+  parallel?: string; // Parallelklasse (gleiches Fach): Stundenblätter lassen sich dorthin übertragen (E224)
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
   sitzplan: Sitzplan; // Hauptplan (ohne Raum oder im häufigsten Raum)
   sitzplaene?: Sitzplan[]; // weitere Sitzordnungen derselben Klasse in anderen Räumen (E146)
@@ -172,6 +173,22 @@ export interface Lernstoff {
   mitmachen?: MitRaum; // Blitzfragen der Stunde (Interaktiv Stufe 1, E174)
   formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
   klausurStoff?: string[]; // Klausurinhalte, die in dieser Stunde drankommen (P27, E212), ids aus Leistung.klausur.inhalte
+  ziel?: string; // Ziel der Stunde (Stundenblatt, P28/E224)
+  runden?: string[]; // vorbereitete Quiz-Wettkämpfe/Leserennen aus der Sammlung (ids aus einstellungen.mitRunden, E224)
+  fragen?: MitVorlage[]; // vorbereitete Mitmachen-Fragen (Kopien aus der Sammlung, E224)
+  ausfallOk?: boolean; // Stunde fällt aus, Planung soll trotzdem am Tag bleiben (Nachrücken nicht mehr fragen, E224)
+  geschafft?: 'ja' | 'teil' | 'nein'; // Soll/Ist am Stundenende (E224)
+}
+
+/** Gespeicherte Unterrichtsreihe zum Wiederverwenden („Meine Reihen“, P28/E224): Stundenblätter der Reihe der Reihe nach. */
+export interface GespeicherteReihe {
+  id: string;
+  titel: string;
+  fach: string;
+  bloecke: number;
+  stunden: Partial<Lernstoff>[]; // Block 1 … n der Reihe, nur Planungsfelder
+  herkunft: string; // Klasse, aus der sie gespeichert wurde
+  gespeichert: string; // ISO-Zeit
 }
 
 /** Exit-Ticket per QR (P15, E167): ein Link für die Klasse, Antworten anonym und verschlüsselt (lib/interaktiv.ts). */
@@ -643,6 +660,7 @@ export interface Stunde {
 export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
+  meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)

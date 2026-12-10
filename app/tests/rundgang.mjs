@@ -13,7 +13,7 @@ const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-si
 const AXE = path.join(hier, '..', 'node_modules', 'axe-core', 'axe.min.js');
 const PW = 'rundgang-1234';
 const BREITEN = [{ name: 'Handy', b: 390, h: 844, hart: true }, { name: 'iPad', b: 1024, h: 768, hart: true }, { name: 'PC', b: 1440, h: 900, hart: true, axe: true }];
-const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr#darstellung', '/mehr#module', '/mehr#schutz', '/mehr#daten', '/mehr#untis', '/mehr#hilfe', '/mehr#erweitert', '/mehr/muendlich', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/interaktiv', '/auswertung', '/tafel'];
+const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr#darstellung', '/mehr#module', '/mehr#schutz', '/mehr#daten', '/mehr#untis', '/mehr#hilfe', '/mehr#erweitert', '/mehr/muendlich', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/planung', '/planung?reiter=klassen', '/planung?reiter=sammlung', '/auswertung', '/tafel'];
 const JE_KLASSE = ['kurs', 'stunde', 'sitzplan', 'muendlich', 'anwesenheit', 'notenstand', 'planung', 'auswertung', 'kannliste', 'gruppenarbeit', 'klausur', 'halbjahr', 'gespraech', 'vertretung', 'ewh'];
 
 if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst bauen: npm run build'); process.exit(1); }

@@ -23,6 +23,7 @@
   const wk = $derived(laeuft && wkAktiv(raum));
   const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
   let gewaehlt = $state<MitRunde | null>(null);
+  const vorbereiteteRunden = $derived((lernstoff.runden ?? []).map((id) => runden.find((r) => r.id === id)).filter((r): r is MitRunde => !!r));
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
   const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
 
@@ -216,11 +217,21 @@
       </div>
     </div>
   {:else if eingabe || !laeuft}
+    {#if vorbereiteteRunden.length || lernstoff.fragen?.length}
+      <!-- Im Stundenblatt vorbereitet (P28, E224): ein Tipp wählt das Quiz oder lädt die Frage -->
+      <div class="sammlung vorbereitet">
+        <span class="gname">Für diese Stunde vorbereitet</span>
+        <div class="chips">
+          {#each vorbereiteteRunden as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>{r.titel.slice(0, 40)}</button>{/each}
+          {#each lernstoff.fragen ?? [] as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{artName(v.art)} · {v.text.slice(0, 40)}</button>{/each}
+        </div>
+      </div>
+    {/if}
     {#if runden.length}
       <div class="sammlung">
         <span class="gname">Sammlung</span>
         <div class="chips">{#each runden.slice(0, 6) as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>{r.titel.slice(0, 40)}</button>{/each}
-          {#if runden.length > 6}<a class="klein mehr" href="/interaktiv#sammlung">alle {runden.length}</a>{/if}</div>
+          {#if runden.length > 6}<a class="klein mehr" href="/planung?reiter=sammlung#sammlung">alle {runden.length}</a>{/if}</div>
       </div>
     {/if}
     <div class="eingabe-block">
@@ -238,7 +249,7 @@
           <div class="chips">{#each weitere as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
         </details>
       {/if}
-      <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/interaktiv#arten">Arten wählen</a></p>
+      <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=sammlung#arten">Arten wählen</a></p>
       <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={PLATZ[art]?.[0] ?? 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
       {#if PLATZ[art]?.[1]}
         <textarea class="eingabe" rows={art === 'themen' ? 6 : 4} bind:value={optionenText} placeholder={PLATZ[art]?.[1]} aria-label="Antworten"></textarea>

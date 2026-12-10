@@ -22,7 +22,8 @@
   import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
   import { artName, artenAn } from '$lib/mitmachen';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
-  import { blockAm, schluesselAm, reiheText } from '$lib/semester';
+  import { blockAm, schluesselAm, reiheText, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
+  import { hatPlan, naechsterNach, nachruecken, restAufNaechste } from '$lib/planung';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import StundeStand from '$lib/ui/StundeStand.svelte';
   import { materialListe, zuletztGezeigt, alsGezeigt } from '$lib/material';
@@ -378,6 +379,32 @@
     await tick();
     abschlussEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // Soll/Ist am Stundenende (P28, E224): Was war geplant, was wurde geschafft? Der Rest rückt in die nächste Stunde.
+  const sollZeigen = $derived(planAn && !!lernstoff && (hatPlan(lernstoff) || !!block?.reihe));
+  const sollThema = $derived(lernstoff?.text?.trim() || block?.reihe?.titel || 'die geplante Stunde');
+  const planBloecke = () => semesterPlan(d, kurs, aktuellesHalbjahr(d, heute), heute).bloecke;
+  function geschafft() {
+    if (!lernstoff) return;
+    lernstoff.geschafft = lernstoff.geschafft === 'ja' ? undefined : 'ja';
+    speichern();
+  }
+  function teilweise(ab: number) {
+    const bl = planBloecke();
+    const n = naechsterNach(bl, sk);
+    if (!n) { zeige('Kein weiterer Unterrichtsblock im Halbjahr'); return; }
+    const alt = standText;
+    const r = restAufNaechste(kurs, sk, n.schluessel, ab);
+    if (!r) return;
+    if (standAn && !standText.trim()) { standText = r.stand; standTippen(); }
+    speichern();
+    zeige(`Rest kommt an den Anfang von ${datumWt(n.datum)}`, () => { r.zurueck(); standText = alt; standTippen(); speichern(); });
+  }
+  function nichtGeschafft() {
+    const r = nachruecken(kurs, planBloecke(), sk, d.material, true);
+    if (!r.ok) { zeige(r.grund); return; }
+    speichern();
+    zeige(`„${sollThema}“ kommt nächstes Mal dran, ${r.anzahl} Stunde${r.anzahl === 1 ? '' : 'n'} nachgerückt`, () => { r.zurueck(); speichern(); });
+  }
   function haSetzen(t: string) { if (lernstoff) { lernstoff.hausaufgabe = t; speichern(); } }
   function abschlussFertig() {
     abschluss = false;
@@ -479,6 +506,8 @@
     const f = mitRaumLaeuft?.fragen.at(-1);
     if (f) return `${artName(f.art)} · ${f.antworten.length} Antwort${f.antworten.length === 1 ? '' : 'en'}`;
     if (mitRaumLaeuft) return 'läuft';
+    const vb = (lernstoff?.runden?.length ?? 0) + (lernstoff?.fragen?.length ?? 0);
+    if (vb) return `${vb} vorbereitet`;
     const a = artenAn(app.d?.einstellungen.mitArten);
     return a.length <= 2 ? a.map((x) => x.name).join(', ') : `${a.slice(0, 2).map((x) => x.name).join(', ')} …`;
   });
@@ -667,6 +696,17 @@
             </div>
           {/if}
         </div>
+        {#if sollZeigen && lernstoff}
+          <div class="feld soll">
+            <span>Geplant war: {sollThema}{phasen.length ? ` · ${phasen.length} Phasen` : ''}. Geschafft?</span>
+            <div class="vorschlag" role="group" aria-label="Geplantes geschafft?">
+              <button class="chip" aria-pressed={lernstoff.geschafft === 'ja'} onclick={geschafft}>Alles geschafft</button>
+              {#each phasen.slice(1) as p, i}<button class="chip" aria-pressed={false} onclick={() => teilweise(i + 1)}>Teilweise, ab „{p.titel}“ nächstes Mal</button>{/each}
+              <button class="chip" aria-pressed={lernstoff.geschafft === 'nein'} disabled={lernstoff.geschafft === 'nein'} onclick={nichtGeschafft}>Nicht geschafft, nächstes Mal</button>
+            </div>
+            {#if lernstoff.geschafft === 'teil'}<span class="klein leise">Der Rest steht am Anfang der nächsten Stunde.</span>{/if}
+          </div>
+        {/if}
         {#if naechsteGeplant}<p class="klein leise naechst">Nächstes Mal geplant ({datumWt(naechsteGeplant.datum)}): {naechsteGeplant.text}</p>{/if}
         <div class="zeile wrap abende">
           {#if ablageAn}<TafelbildKnopf {kurs} datum={sk} />{/if}
@@ -830,7 +870,7 @@
             </div>
           {/each}
           <span class="wmehr" class:an={werkMehr} aria-hidden="true">›</span>
-          {#if interaktivAn}<a class="wset" href="/interaktiv" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
+          {#if interaktivAn}<a class="wset" href="/planung?reiter=sammlung" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
         </div>
       {/if}
     </div>
