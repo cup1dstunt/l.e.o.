@@ -32,7 +32,7 @@ await new Promise((r) => server.once('listening', r));
 const BASIS = `http://127.0.0.1:${server.address().port}`;
 
 // ---------- Spielstände ----------
-const e = rundeAusText(readFileSync(path.join(hier, 'daten', 'LEO_Quiz_Overtourism_voll.txt'), 'utf8'), 'quiz');
+const e = rundeAusText(readFileSync(path.join(hier, 'LEO_Quiz_Overtourism_voll.txt'), 'utf8'), 'quiz');
 const jetzt = () => new Date().toISOString();
 const NAMEN = ['Anna M.', 'Ben K.', 'Cem O.', 'Dana P.', 'Eva L.'];
 const wkBasis = { rundeId: 'r', art: 'quiz', titel: e.titel, folien: e.folien, ab: 1, sek: 20, tempo: false, knapp: true, top: 5, klasse: 'FOS 11', datum: '2026-12-10', stufen: stufenAus(e.stufen, undefined) };

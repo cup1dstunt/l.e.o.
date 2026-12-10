@@ -1,4 +1,4 @@
-// E219: Konstantins Runde „Overtourism Quiz League“ (tests/daten/LEO_Quiz_Overtourism_voll.txt) komplett mit zwei echten
+// E219: Konstantins Runde „Overtourism Quiz League“ (tests/LEO_Quiz_Overtourism_voll.txt) komplett mit zwei echten
 // Handy-Seiten (/m/, Chromium, 390×844) gegen den echten Abgleich-Dienst spielen. Das Gerät der Lehrkraft wird hier im
 // Skript nachgestellt (gleiche Funktionen wie in lib/mitlauf: naechsterSchritt, folieFuerSpiel, einsatzFrage, frageOeffentlich,
 // rangliste), die Handys bedienen die Seite wie Schüler: Namen antippen, Einsatz wählen, Antworten tippen.
@@ -51,7 +51,7 @@ try {
   const t = await einrichten('pw', 1000);
   const token = (await rufen('konto', { basis: BASIS, body: { benutzer: 'quiz', nachweis: await nachweis('pw', 'quiz', 1000), tresor: t.tresor, einladung: 'quiz-spiel-test-2026', geraet: 'Test' } })).token;
   const lehrer = (p, body) => rufen(`mit/${p}`, { basis: BASIS, token, body });
-  const e = rundeAusText(readFileSync(path.join(hier, 'daten', 'LEO_Quiz_Overtourism_voll.txt'), 'utf8'), 'quiz');
+  const e = rundeAusText(readFileSync(path.join(hier, 'LEO_Quiz_Overtourism_voll.txt'), 'utf8'), 'quiz');
   pruefe('Runde ohne Fehler', !e.fehler.length && e.folien.length === 50, JSON.stringify(e.fehler));
   const id = neueRundenId(), tk = neuerToken(id), paar = await schluesselpaar(), p = paar.oeffentlich;
   await lehrer('start', { id, link: await linkHash(tk), titel: 'Englisch · 12FOS1', schluessel: { kty: p.kty, crv: p.crv, x: p.x, y: p.y }, namen: ['Anna M.', 'Ben K.'] });

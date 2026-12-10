@@ -1,0 +1,273 @@
+# Overtourism Quiz League
+
+## Level 1: Warm-up – words for pictures and charts
+
+? What does "to peak" mean in a line graph?
++ to reach the highest point
+- to reach the lowest point
+- to stay the same
+- to fall slowly
+
+? Which word is the opposite of "increase"?
++ decrease
+- rise
+- grow
+- peak
+
+? Where are things that are closest to the viewer in a photo?
++ in the foreground
+- in the background
+- in the middle
+- on the horizon
+
+? Which verb is typical for a picture analysis?
++ to depict
+- to outline
+- to summarize
+- to calculate
+
+? "The figure remained stable" means that the figure did not change much.
+= wahr
+
+? Which chart type shows parts of 100 %?
++ pie chart
+- bar chart
+- line graph
+- table
+
+? Which chart type is best to show a development over time?
++ line graph
+- pie chart
+- bar chart
+- photo
+
+? "Data" can be used with a singular or a plural verb.
+= wahr
+
+? Match the words to their job.
+~ rise = describing data
+~ decline = describing data
+~ foreground = describing a picture
+~ gondola = describing a picture
+~ furthermore = linking ideas
+~ however = linking ideas
+
+? Complete: "Gen Z reached the ___ figure with 75 %."
+* highest
+@ 30
+
+## Level 2: Read the data – the Booking.com chart
+
+? What does the bar chart show?
++ the intention to travel more sustainably in the next 12 months
+- how often people travelled in 2025
+- how much money people spent on holidays
+- how many people visited Venice
+
+? Which group had the highest figure?
++ Gen Z
+- Millennials
+- Gen X
+- Boomers
+
+? Estimate: How many people took part in the Booking.com survey (Travel & Sustainability Report 2026)?
+= 32500 ± 15000
+
+? Less than half of the Boomers planned to travel more sustainably.
+= wahr
+
+? Which sentence describes the difference between Gen Z and Millennials best?
++ The figure for Millennials was only slightly lower than that of Gen Z.
+- The figure for Millennials was significantly lower than that of Gen Z.
+- The figure for Millennials was twice as high as that of Gen Z.
+- Both groups reached exactly the same figure.
+
+? Put the groups in order: highest figure first.
+> Gen Z (75 %)
+> Millennials (71 %)
+> Gen X (60 %)
+> Boomers (47 %)
+
+? Which tense do you use for the survey results ("75 % ___ that ...")?
++ simple past: said
+- present progressive: are saying
+- simple present: say
+- future: will say
+
+? Estimate: How many percentage points lie between Gen Z and the Boomers?
+= 28 ± 10
+
+? The chart proves that young people really travel more sustainably.
+= falsch
+
+? What is the most important limitation of the chart?
++ It shows intentions, not actual behaviour.
+- It shows too many age groups.
+- It does not show any numbers.
+- It only shows one country.
+
+## Level 3: Describe or interpret? – the Venice photo
+
+? "A gondola with two passengers is gliding along the narrow canal." – This sentence ...
++ describes.
+- interprets.
+
+? "The photo suggests that the city is too small for so many visitors." – This sentence ...
++ interprets.
+- describes.
+
+? "The narrow canal makes the crowd look even bigger." – This sentence ...
++ interprets.
+- describes.
+
+? Which tense do you use for actions you can see in a photo?
++ present progressive
+- simple past
+- present perfect
+- future
+
+? Which word in a sentence is a typical signal for an interpretation?
++ suggests
+- is standing
+- in the background
+- can be seen
+
+? What can be seen in the background of the Venice photo?
++ a church with a bell tower on an island
+- a big cruise ship in the canal
+- a crowded beach
+- a modern hotel
+
+? Put the parts of a picture analysis in the right order.
+> introductory sentence
+> description
+> interpretation
+> relating the picture to the text
+> your own opinion
+
+?! RISK QUESTION: Which part does a picture analysis NOT have?
++ a conclusion
+- a description
+- an interpretation
+- your own opinion
+
+? Sort the sentences: description or interpretation?
+~ Many people are standing on the bridge. = description
+~ The gondolier is standing at the back of the boat. = description
+~ The buildings are made of stone and brick. = description
+~ The crowd shows that Venice is too popular. = interpretation
+~ The contrast between beauty and crowd is a warning. = interpretation
+
+? Write ONE sentence that interprets the crowd on the bridge. Start with "This shows that ..."
+* This shows that too many tourists are in the same place at the same time.
+* This shows that Venice suffers from overtourism.
+@ 60
+
+## Level 4: Overtourism – facts from the texts
+
+? Why did Fujiyoshida (Japan) cancel its cherry blossom festival?
++ Residents complained about littering, trespassing and tourists in private homes.
+- There were no cherry blossoms that year.
+- The festival was too expensive for the city.
+- Tourists did not want to come anymore.
+
+? Estimate: How many visitors did the Fujiyoshida festival usually draw?
+= 200000 ± 100000
+
+? How much extra do international visitors pay at 11 popular US national parks since 2026?
++ 100 dollars per person
+- 10 dollars per person
+- 250 dollars per car
+- nothing, it is free
+
+? What does Kyoto's "Smart Navi" app do?
++ It gives real-time updates on crowd levels.
+- It books cheap hotel rooms.
+- It translates Japanese into English.
+- It sells tickets for geisha photos.
+
+? Kyoto has banned taking photos of geisha.
+= wahr
+
+? How does Jamaica try to bring tourists in the off-season?
++ with rain coverage on holiday packages
+- with a tourist tax of 100 dollars
+- with physical barriers at beaches
+- by cancelling festivals
+
+? "Pricing is not a visitor management plan." – What does Dulani Porter mean?
++ Higher fees alone do not solve overcrowding.
+- Parks should be free for everybody.
+- Prices should be even higher.
+- Visitors should plan their trips earlier.
+
+? Estimate: How many international tourist arrivals are expected worldwide by 2030 (in billions)?
+= 1.8 ± 0.8
+
+? Match the measure to the country.
+~ physical barrier at a Mount Fuji photo spot = Japan
+~ app with real-time crowd levels = Japan
+~ surcharge for international visitors in national parks = USA
+~ rain coverage for holiday packages = Jamaica
+
+? In Text A ("Sustainable Travel"), Vincie Ho says that "the say-do gap is still huge". Explain in a few words what she means.
+* People say they want to travel sustainably, but they do not do it.
+* There is a big difference between what travellers say and what they do.
+@ 60
+
+## Level 5: Exam boss – formats and typical mistakes
+
+? Which ending is NOT allowed in an outline?
++ a conclusion with your own opinion
+- no conclusion at all
+- the last aspect the task asks for
+- a paragraph about the consequences
+
+? How do you start an email to the editor?
++ Dear Sir or Madam,
+- Dear Editor,
+- Hi everybody,
+- To whom it may concern,
+
+? Where do you make your own position clear in a COMMENT?
++ at the end of the introduction
+- only in the conclusion
+- nowhere, a comment is neutral
+- in the first sentence of each paragraph
+
+? Where do you give your own opinion in a DISCUSSION?
++ in the conclusion
+- at the end of the introduction
+- in every paragraph
+- nowhere
+
+? What must every speech have?
++ a direct address to the audience
+- a headline
+- a byline with your name
+- bullet points
+
+? An article needs a headline, but no byline.
+= wahr
+
+? Bullet points are okay in a comment if you are short of time.
+= falsch
+
+? Put the parts of a comment in the right order.
+> catch the reader's interest
+> introduce the topic and lead to the task
+> state your position
+> arguments for your position (PEE)
+> counter-argument and why it is weak
+> conclusion with an outlook
+
+? Correct the mistake: "This is a good example for overtourism."
+* This is a good example of overtourism.
+@ 45
+
+?! FINAL RISK QUESTION: Which sentence about a chart analysis is correct?
++ Use the simple past for results from the past and the simple present for conclusions.
+- Use the present progressive to describe the bars.
+- Describe every single number in the chart.
+- A chart analysis ends with a conclusion.
+@ 30

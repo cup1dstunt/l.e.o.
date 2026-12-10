@@ -1,6 +1,6 @@
 // Prüft den ausgebauten Quiz-Wettkampf (E219) ohne Browser: Punkte für Reihenfolge, Zuordnen, Schätzen und Freitext,
 // Level-Faktoren, Risiko-Frage (Einsatz, nie unter 0), Text-Schreibweise hin und zurück (auch Konstantins Runde
-// tests/daten/LEO_Quiz_Overtourism_voll.txt), CSV-Endstand und ein ganzes Spiel dieser Runde mit zwei Handys über den
+// tests/LEO_Quiz_Overtourism_voll.txt), CSV-Endstand und ein ganzes Spiel dieser Runde mit zwei Handys über den
 // Abgleich-Dienst (verschlüsselt, Lösung nie auf dem Handy, Ergebnis je Handy).
 // Aufruf: npm test
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
@@ -111,7 +111,7 @@ gleich('Reihenfolge wird je Spiel gemischt', folieFuerSpiel({ folien: [{ art: 'r
 gleich('Einsatz-Frage', einsatzFrage(wk, 2), { art: 'einsatz', text: 'Risiko-Frage: Wie viel setzt du?', wk: 2, sek: 15, stufe: 4 });
 
 // ---------- Text-Schreibweise ----------
-const voll = readFileSync(new URL('./daten/LEO_Quiz_Overtourism_voll.txt', import.meta.url), 'utf8');
+const voll = readFileSync(new URL('./LEO_Quiz_Overtourism_voll.txt', import.meta.url), 'utf8');
 const ev = rundeAusText(voll, 'quiz');
 const zaehle = (p: (f: MitVorlage) => boolean) => ev.folien.filter(p).length;
 gleich('Overtourism: ohne Fehler eingelesen', [ev.fehler, ev.titel, ev.folien.length], [[], 'Overtourism Quiz League', 50]);
