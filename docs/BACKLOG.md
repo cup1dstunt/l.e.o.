@@ -521,7 +521,7 @@ Liste mit Begründung: Claude Doc https://claude.ai/artifact/2SVsvjH3zmDWx5o2jn3
 | EF8 | (umgesetzt als Entwurf, E202) Kontraste: aktiver Leisten-Eintrag 4,2:1, Mündlich-Marke „wenig“ 2,8:1, gehäuft Mehr/Mündlich/Interaktiv/Stundenplan; Live-Stunde Knopf im Knopf, Ablaufbalken ohne Namen | C | sollte | S |
 | EF9 | (umgesetzt als Entwurf, E202) Gemeinsamer Helfer „heute“ statt toISOString (UTC) an ca. 12 Stellen, sonst gilt 0–1 Uhr noch gestern | C | sollte | S |
 | EF10 | (umgesetzt als Entwurf, E202) Abgleich: Serverzeit mitschicken, Warnung bei Gerätezeit-Abweichung > 2 Min. | C | sollte | S |
-| EF11 | Große Dateien (Live-Stunde, speicher, untisimport, Klassenseite) aufteilen, wenn ohnehin angefasst | C | kann | M |
+| EF11 | Große Dateien aufteilen: **erster Schritt gebaut (E218, 10.12.)**: untisimport in lib/untisimport/ (Bausteine, Abruf, Gegencheck, Zusammenführen), speicher in lib/speicher/ (db, migration, dateien) + lib/hinweis.svelte.ts, Live-Stunde › StundeStand.svelte, Notenbuch › KlasseGewichte.svelte. Weiter, wenn ohnehin angefasst | C | kann | M |
 | EF12 | (umgesetzt als Entwurf, E210) Leistung mit Ganzjahresdaten (ca. 10× Fantasie) auf älterem iPad messen | C | kann | S |
 | EF13 | (umgesetzt als Entwurf, E211) Lösch- und Aufbewahrungskonzept (G13) vor schulweiter Einführung klären | C | kann | – |
 

@@ -113,6 +113,8 @@ Für die parallel entstehenden Module (Dateiablage, Statistik, Import) gilt:
 4. **Daten** liegen wie bisher als eigene Datenart oder am Kurs; das Modul selbst speichert nichts über seine Sichtbarkeit hinaus. Ausschalten löscht nie.
 5. **Startwege:** In `STARTWEGE` entscheiden, für welche Herkunft das Modul vorgeschlagen wird (z. B. Import für UPZ, Excel und iDoceo).
 6. **Test:** `tests/module.test.ts` prüft Register, Abhängigkeiten und Startwege; ein neues Modul braucht dort meist nur eine Zeile für seine Pfade.
+7. **Neue Methoden** sind kein neues Modul: In der Planung genügt ein Eintrag in `METHODEN` (`app/src/lib/planungshilfe.ts`). Ein Methodenhelfer mit Ablauf an der Tafel kommt in `METHODEN_HELFER` (`app/src/lib/interaktiv.ts`) und braucht je nach Art zusätzlich eine eigene Tafel-Ansicht.
+8. **Bausteine statt großer Dateien (EF11, E218):** Neue Teile als eigene Datei anlegen, nicht an große Seiten anhängen. Rechenlogik nach `lib/<modul>.ts` (mit Test), Oberfläche als Komponente in `lib/ui/` (Beispiele: `StundeStand.svelte`, `KlasseGewichte.svelte`). Speicher-Kern: IndexedDB in `lib/speicher/db.ts`, alte Daten anpassen in `lib/speicher/migration.ts` (neue Felder mit `??=`), Hinweisleiste/Rückgängig in `lib/hinweis.svelte.ts`. Seiten importieren weiter aus `$lib/speicher.svelte`.
 
 ## 7 Offen (für Konstantin)
 

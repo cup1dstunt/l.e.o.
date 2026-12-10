@@ -641,6 +641,7 @@ export interface Einstellungen {
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
+  sichtschutzMehr?: boolean; // Sichtschutz verdeckt auch Fehlzeiten, Verspätungen und Notizen (E218), Standard aus
   kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)
   liveAnsicht: 'liste' | 'sitzplan';
   liveAnsichtHandy?: 'liste' | 'sitzplan'; // am Handy eigene Wahl, Standard Liste (E175)

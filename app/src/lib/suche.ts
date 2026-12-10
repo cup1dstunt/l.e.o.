@@ -12,6 +12,7 @@ export interface SuchTreffer {
   href?: string;
   aktion?: SuchAktion;
   sensibel?: boolean;
+  sensibelMehr?: boolean; // nur mit „Auch Fehlzeiten und Notizen“ verdeckt (E218)
 }
 
 function kuerzen(text: string, max = 56): string {
@@ -135,6 +136,7 @@ export function suchen(
       neben: `Notiz · ${sName} · ${datumKurz(n.datum)}`,
       href: `/schueler/${n.schuelerId}${k ? `?kurs=${k.id}` : ''}#notizen`,
       suchText: `${n.text} ${sName}`,
+      sensibelMehr: true,
       katRang: 5
     });
   }
@@ -159,7 +161,7 @@ export function suchen(
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .sort((a, b) => a.matchRang - b.matchRang || a.eintrag.katRang - b.eintrag.katRang || a.idx - b.idx)
-    .map(({ eintrag }): SuchTreffer => ({ text: eintrag.text, neben: eintrag.neben, href: eintrag.href, aktion: eintrag.aktion, sensibel: eintrag.sensibel }));
+    .map(({ eintrag }): SuchTreffer => ({ text: eintrag.text, neben: eintrag.neben, href: eintrag.href, aktion: eintrag.aktion, sensibel: eintrag.sensibel, sensibelMehr: eintrag.sensibelMehr }));
 
   return [...aktionen, ...treffer].slice(0, max);
 }

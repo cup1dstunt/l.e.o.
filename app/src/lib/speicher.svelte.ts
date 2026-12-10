@@ -10,99 +10,17 @@ import * as passkeyFn from './passkey.ts';
 import type { PasskeyEintrag } from './passkey.ts';
 import type { Tresor, Datenschluessel, GeheimSatz, GeheimText } from './tresor.ts';
 import type { Daten, Kurs, Material } from './typen.ts';
-import { MAX_DATEI, dateienInBenutzung, zeigbar } from './material.ts';
 import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
-import { ausVorlage, alleUmstellen } from './sitzplan.ts';
-import { rasterTexteUmstellen } from './raster.ts';
-import { bausteineUmstellen } from './bausteine.ts';
-import { kaSchluesselAngleichen } from './bildungsgang.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
-import { undoMerken, undoAusfuehren, undoPerHinweis, undoAenderung, undoLeeren, type UndoStand } from './undo.ts';
-
-/** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
-function migrieren(d: Daten): Daten {
-  d.verspaetungen ??= [];
-  d.nachschreiben ??= [];
-  d.termine ??= [];
-  d.material ??= [];
-  d.eingang ??= [];
-  d.klassenbuch ??= [];
-  d.zugaenge ??= [];
-  d.einstellungen.liveAnsicht ??= 'sitzplan';
-  // Live-Stunde (E175): Sitzplan ist jetzt Standard, einmalig umstellen; danach gilt wieder die eigene Wahl
-  if (!d.einstellungen.liveSitzplanStandard) { d.einstellungen.liveAnsicht = 'sitzplan'; d.einstellungen.liveSitzplanStandard = true; }
-  d.einstellungen.sperreMinuten ??= 15;
-  d.einstellungen.eingerichtet ??= true; // vorhandene Daten aus der Zeit vor dem Einrichtungsassistenten
-  rasterTexteUmstellen(d.einstellungen.raster); // Kopien alter Vorlagen: Lehrkrafttext ohne Ich-Form (E127)
-  bausteineUmstellen(d.einstellungen.bausteine); // „macht in der Gruppe kaum mit“ → „lenkt andere ab“ (E152)
-  for (const k of d.kurse) kursMigrieren(k);
-  alleUmstellen(d); // Sitzpläne: jedes Feld ein freier Platz, Leerspalten werden Gänge (E162)
-  return d;
-}
-function kursMigrieren(k: Kurs) {
-  k.gewichte.klausuren = 0.5;
-  k.gewichte.sonstige = 0.5;
-  if (!k.sitzplan) k.sitzplan = ausVorlage('reihen');
-  kaSchluesselAngleichen(k); // KA-Klassen ohne Noten: Englisch, Deutsch, Mathe, WLSK nach FOS (E213)
-}
-
-// ---------- IndexedDB ----------
-// Der alte Gesamtblock („leo-prototyp“/„alles“) wird beim ersten Start übernommen (F1).
-const DB_ALT = 'leo-prototyp';
-const DB = 'leo';
-// Speicher außer den Objektarten: tresor (verpackter Schlüssel, Abgleich-Verbindung; Zugangsdaten bis E214),
-// staende (F3, automatische Stände), ausgang (F4, noch nicht gesendete Änderungen)
-type Speicher = Art | 'tresor' | 'staende' | 'ausgang' | 'dateien'; // dateien: Inhalte der Dateiablage (V14)
-
-function oeffnenAlt(): Promise<IDBDatabase> {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_ALT, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('daten');
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-}
-let dbOffen: Promise<IDBDatabase> | undefined;
-function oeffnen(): Promise<IDBDatabase> {
-  dbOffen ??= new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 8); // 2: tresor (F2), 3: staende + ausgang (F3, F4), 4: nachschreiben (F8), 5: termine (E115), 6: material + dateien (V14), 7: eingang + klassenbuch, 8: zugaenge (E214)
-    r.onupgradeneeded = () => {
-      for (const s of [...ARTEN, 'tresor', 'staende', 'dateien']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' });
-      if (!r.result.objectStoreNames.contains('ausgang')) r.result.createObjectStore('ausgang', { keyPath: 'key' });
-    };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-  return dbOffen;
-}
-const anfrage = <T>(r: IDBRequest<T>) => new Promise<T>((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function holen<T>(s: Speicher, id: string): Promise<T | undefined> {
-  const db = await oeffnen();
-  return anfrage(db.transaction(s).objectStore(s).get(id));
-}
-async function alle<T>(s: Speicher): Promise<T[]> {
-  const db = await oeffnen();
-  return anfrage(db.transaction(s).objectStore(s).getAll());
-}
-/** Ein Schreibvorgang über mehrere Speicher. f darf nicht auf anderes warten (IndexedDB schließt den Vorgang sonst). */
-async function vorgang(speicher: Speicher[], f: (t: IDBTransaction) => void): Promise<void> {
-  const db = await oeffnen();
-  await new Promise<void>((res, rej) => {
-    const t = db.transaction(speicher, 'readwrite');
-    f(t);
-    t.oncomplete = () => res();
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error ?? new Error('Speichern abgebrochen'));
-  });
-}
-async function lesenAlt(): Promise<Daten | undefined> {
-  const db = await oeffnenAlt();
-  const r = await anfrage(db.transaction('daten').objectStore('daten').get('alles'));
-  db.close();
-  return r;
-}
+import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
+import { DB, DB_ALT, oeffnen, holen, alle, vorgang, lesenAlt, schliessen, type Speicher } from './speicher/db.ts';
+import { migrieren, kursMigrieren } from './speicher/migration.ts';
+import { dateienSenden, dateienUmschluesseln, dateienAufraeumen } from './speicher/dateien.ts';
+// Ausgelagerte Bausteine (EF11): Seiten importieren weiter alles aus $lib/speicher.svelte.
+export { hinweis, zeige, undoVerlauf, hinweisRueckgaengig, rueckgaengig } from './hinweis.svelte.ts';
+export { dateiAblegen, dateiStand, dateiHolen, dateienAufraeumen, materialOeffnen } from './speicher/dateien.ts';
 
 async function lesen(): Promise<Daten | undefined> {
   const saetze = new Map<Art, Datensatz[]>();
@@ -121,10 +39,12 @@ let rohAktiv: Uint8Array<ArrayBuffer> | undefined; // derselbe Schlüssel als By
 let tresor: Tresor | undefined;
 let zuletzt = new Map<Art, Map<string, string>>(); // Stand der letzten erfolgreichen Speicherung
 
-interface Verbindung { id: 'abgleich'; benutzer: string; token: string; stand: number; tresorRev: number }
+export interface Verbindung { id: 'abgleich'; benutzer: string; token: string; stand: number; tresorRev: number }
 // basis: zuletzt abgeglichener Stand einer Klasse (verschlüsselt), damit beim Konflikt je Note entschieden werden kann
 interface Ausgang { key: string; art: Art; id: string; geaendert: string; geloescht?: true; basis?: GeheimSatz }
 let verbindung: Verbindung | undefined;
+/** Für ausgelagerte Bausteine (Dateiablage): Schlüssel und Verbindung, solange entsperrt bzw. verbunden. */
+export const geoeffnet = () => ({ schluessel, verbindung });
 
 export const app = $state<{ d: Daten | null; gespeichert: boolean; fehler: string; bereit: boolean; verschluesselt: boolean }>({
   d: null, gespeichert: true, fehler: '', bereit: false, verschluesselt: false
@@ -209,8 +129,7 @@ let offenesSpeichern: Promise<void> = Promise.resolve();
 let angehalten = false; // während das Gerät den Schlüssel eines Kontos übernimmt, wird nichts geschrieben
 export function speichern() {
   if (angehalten) return;
-  undoAenderung(undo); // jede Änderung zählt, damit Strg+Z nichts Neueres überschreibt
-  undoZeigen();
+  undoAenderungMelden(); // jede Änderung zählt, damit Strg+Z nichts Neueres überschreibt
   app.gespeichert = false;
   clearTimeout(zeitgeber);
   zeitgeber = setTimeout(() => (offenesSpeichern = jetztSpeichern()), 300);
@@ -431,7 +350,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 
 /** Sperren: offene Änderungen schreiben, dann Schlüssel und Daten aus dem Arbeitsspeicher nehmen. */
 export async function sperren() {
-  undoLeeren(undo); undoZeigen();
+  undoVergessen();
   try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();
@@ -578,7 +497,7 @@ export async function einspielen(d: Daten) {
   await fertigSpeichern();
   if (app.d) await standAnlegen('vorher');
   const pw = app.d?.einstellungen.passwort;
-  undoLeeren(undo); undoZeigen();
+  undoVergessen();
   app.d = migrieren(JSON.parse(JSON.stringify(d))); // d kann ein $state-Proxy sein (structuredClone geht damit nicht)
   if (pw) app.d.einstellungen.passwort = pw; // eigenes Passwort behalten
   if (tresor) delete app.d.einstellungen.passwort; // verschlüsselt prüft der Tresor das Passwort
@@ -863,8 +782,7 @@ function ungesichert(art: Art, id: string): boolean {
 
 /** Einen Datensatz in app.d ersetzen, ohne das Objekt auszutauschen (Seiten halten Verweise darauf). */
 function imSpeicherEinspielen(art: Art, id: string, satz: Datensatz | null) {
-  undoAenderung(undo); // Änderung vom anderen Gerät: ältere Rückgängig-Schritte nicht mehr darüber ausführen
-  undoZeigen();
+  undoAenderungMelden(); // Änderung vom anderen Gerät: ältere Rückgängig-Schritte nicht mehr darüber ausführen
   const d = app.d!;
   const merke = (json: string | null) => {
     const m = zuletzt.get(art) ?? new Map<string, string>();
@@ -1097,9 +1015,7 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
   rohAktiv = undefined;
   tresor = undefined;
   zuletzt = new Map();
-  const db = await dbOffen?.catch(() => undefined);
-  db?.close();
-  dbOffen = undefined;
+  await schliessen();
   const weg = (name: string) => new Promise<void>((res) => {
     const r = indexedDB.deleteDatabase(name);
     r.onsuccess = r.onerror = () => res();
@@ -1136,178 +1052,7 @@ export async function dienstStatus(): Promise<{ ok: boolean; kontoAnlegen: boole
   try { return await rufen('status'); } catch { return { ok: false, kontoAnlegen: false }; }
 }
 
-// ---------- Dateiablage (V14): Inhalte im Speicher „dateien“, verschlüsselt mit dem Datenschlüssel ----------
-// Angaben zum Material sind die Datenart `material`, hier liegt nur der Inhalt. verschluesselt = mit Datenschlüssel,
-// oben = liegt (so) auf dem Server, weg = gelöscht, beim nächsten Abgleich auch auf dem Server entfernen.
-interface DateiSatz { id: string; typ: string; groesse: number; verschluesselt: boolean; inhalt?: ArrayBuffer; oben?: boolean; weg?: true }
-
-const dateiFehler = (t: string) => new Error(t);
-async function dateiRoh(id: string, inhalt: ArrayBuffer): Promise<{ verschluesselt: boolean; inhalt: ArrayBuffer }> {
-  if (!schluessel) return { verschluesselt: false, inhalt };
-  return { verschluesselt: true, inhalt: (await tresorFn.dateiVerschluesseln(schluessel, id, inhalt)).buffer };
-}
-
-/** Datei ablegen. Gibt die Datei-id zurück; die Angaben (Material) legt die Oberfläche an. */
-export async function dateiAblegen(f: File): Promise<{ id: string; name: string; typ: string; groesse: number }> {
-  if (f.size > MAX_DATEI) throw dateiFehler(`${f.name} ist größer als 15 MB.`);
-  const id = 'd' + Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(2)).join('').slice(0, 10);
-  const typ = f.type || 'application/octet-stream';
-  const r = await dateiRoh(id, await f.arrayBuffer());
-  await vorgang(['dateien'], (t) => t.objectStore('dateien').put({ id, typ, groesse: f.size, ...r } satisfies DateiSatz));
-  if (verbindung) abgleichPlanen(500);
-  return { id, name: f.name, typ, groesse: f.size };
-}
-
-/** Wo liegt der Inhalt? hier = auf diesem Gerät; oben = auch auf dem Server; fehlt = nicht auf diesem Gerät. */
-export async function dateiStand(ids: string[]): Promise<Record<string, 'hier' | 'oben' | 'fehlt'>> {
-  const out: Record<string, 'hier' | 'oben' | 'fehlt'> = {};
-  for (const id of ids) {
-    const x = await holen<DateiSatz>('dateien', id);
-    out[id] = !x?.inhalt || x.weg ? 'fehlt' : x.oben ? 'oben' : 'hier';
-  }
-  return out;
-}
-
-/** Inhalt holen: aus diesem Gerät, sonst vom Server (dann hier behalten). */
-export async function dateiHolen(id: string, typ: string): Promise<Blob> {
-  let x = await holen<DateiSatz>('dateien', id);
-  if (!x?.inhalt || x.weg) {
-    if (!verbindung || !schluessel) throw dateiFehler('Die Datei liegt auf einem anderen Gerät. Mit Abgleich (Mehr › Daten und Geräte) kommt sie hierher.');
-    let r: Response;
-    try { r = await fetch('/abgleich/datei?id=' + encodeURIComponent(id), { headers: { authorization: 'Bearer ' + verbindung.token }, cache: 'no-store' }); }
-    catch { throw dateiFehler('Server nicht erreichbar, die Datei liegt nicht auf diesem Gerät.'); }
-    if (!r.ok) throw dateiFehler(r.status === 404 ? 'Die Datei ist noch nicht auf dem Server. Das Gerät, auf dem sie liegt, lädt sie beim nächsten Abgleich hoch.' : `Datei konnte nicht geladen werden (Fehler ${r.status}).`);
-    const inhalt = await r.arrayBuffer();
-    x = { id, typ, groesse: Math.max(0, inhalt.byteLength - 28), verschluesselt: true, inhalt, oben: true };
-    await tresorFn.dateiEntschluesseln(schluessel, id, inhalt); // passt der Schlüssel? Sonst nicht speichern
-    await vorgang(['dateien'], (t) => t.objectStore('dateien').put(x!));
-  }
-  let roh = x.inhalt!;
-  if (x.verschluesselt) {
-    if (!schluessel) throw dateiFehler('L.E.O. ist gesperrt.');
-    roh = await tresorFn.dateiEntschluesseln(schluessel, id, roh);
-  }
-  return new Blob([roh], { type: x.typ || typ });
-}
-
-/** Nicht mehr gebrauchte Inhalte entfernen (beim Entsperren, damit „Rückgängig“ in der Sitzung noch geht). */
-export async function dateienAufraeumen() {
-  if (!app.d) return;
-  const gebraucht = dateienInBenutzung(app.d.material ?? []);
-  const alleD = await alle<DateiSatz>('dateien');
-  const weg = alleD.filter((x) => !x.weg && !gebraucht.has(x.id));
-  if (!weg.length) return;
-  await vorgang(['dateien'], (t) => {
-    for (const x of weg) x.oben ? t.objectStore('dateien').put({ id: x.id, typ: x.typ, groesse: 0, verschluesselt: x.verschluesselt, weg: true } satisfies DateiSatz) : t.objectStore('dateien').delete(x.id);
-  });
-}
-
-/** Neu abgelegte Inhalte hochladen, gelöschte auf dem Server entfernen. Nur verschlüsselte verlassen das Gerät. */
-async function dateienSenden(v: Verbindung, k: Datenschluessel) {
-  const gebraucht = app.d ? dateienInBenutzung(app.d.material ?? []) : new Set<string>();
-  for (const x of await alle<DateiSatz>('dateien')) {
-    if (verbindung !== v || schluessel !== k) return;
-    const url = '/abgleich/datei?id=' + encodeURIComponent(x.id);
-    const kopf = { authorization: 'Bearer ' + v.token };
-    if (x.weg) {
-      if (gebraucht.has(x.id)) continue; // inzwischen wieder benutzt (z. B. vom anderen Gerät kopiert)
-      const r = await fetch(url, { method: 'DELETE', headers: kopf }).catch(() => null);
-      if (r?.ok) await vorgang(['dateien'], (t) => t.objectStore('dateien').delete(x.id));
-      continue;
-    }
-    if (x.oben || !x.verschluesselt || !x.inhalt || !gebraucht.has(x.id)) continue;
-    const r = await fetch(url, { method: 'PUT', headers: { ...kopf, 'content-type': 'application/octet-stream' }, body: x.inhalt }).catch(() => null);
-    if (!r) return; // offline: beim nächsten Abgleich
-    if (r.ok) await vorgang(['dateien'], (t) => t.objectStore('dateien').put({ ...x, oben: true }));
-    else if (r.status === 507) { abgleich.fehler = 'Speicherplatz für Dateien auf dem Server ist voll.'; return; }
-  }
-}
-
-/** Neuer Schlüssel (Verschlüsselung eingerichtet oder Konto übernommen): Inhalte neu verschlüsseln, neu hochladen. */
-async function dateienUmschluesseln(alt: Datenschluessel | undefined, neu: Datenschluessel) {
-  const neue: DateiSatz[] = [];
-  for (const x of await alle<DateiSatz>('dateien')) {
-    if (x.weg || !x.inhalt) continue; // Löschauftrag galt dem alten Konto
-    try {
-      const klar = x.verschluesselt ? (alt ? await tresorFn.dateiEntschluesseln(alt, x.id, x.inhalt) : null) : x.inhalt;
-      if (!klar) continue;
-      neue.push({ ...x, verschluesselt: true, oben: false, inhalt: (await tresorFn.dateiVerschluesseln(neu, x.id, klar)).buffer });
-    } catch { /* nicht lesbar: fällt weg */ }
-  }
-  await vorgang(['dateien'], (t) => { t.objectStore('dateien').clear(); for (const x of neue) t.objectStore('dateien').put(x); });
-}
-
-/** Material öffnen. Das Fenster geht sofort auf (sonst blockt Safari), der Inhalt kommt nach. */
-export async function materialOeffnen(m: Material, herunterladen = false): Promise<boolean> {
-  if (m.art === 'link') {
-    if (m.url) window.open(m.url, '_blank', 'noopener');
-    return !!m.url;
-  }
-  if (!m.datei) return false;
-  const zeigen = !herunterladen && zeigbar(m.datei.typ);
-  const w = zeigen ? window.open('', '_blank') : null;
-  try {
-    const blob = await dateiHolen(m.datei.id, m.datei.typ);
-    const url = URL.createObjectURL(blob);
-    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
-    if (w) w.location.href = url;
-    else {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = m.datei.name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-    }
-    return true;
-  } catch (e) {
-    w?.close();
-    zeige((e as Error).message);
-    return false;
-  }
-}
-
 export const neueId = () => Math.random().toString(36).slice(2, 10);
-
-// Hinweisleiste unten mit „Rückgängig“ (DESIGN 1.5: nichts unterbricht) und mehrstufigem Verlauf (Strg+Z)
-export const hinweis = $state<{ text: string; rueck?: () => void; n: number }>({ text: '', n: 0 });
-// Kein $state: der Verlauf wird nirgends angezeigt, und die Rückgängig-Funktionen sollen keine Proxys werden.
-const undo: UndoStand = { verlauf: [], z: 0 };
-/** Für den Rückgängig-Knopf: wie viele Schritte gehen gerade sicher zurück, und welcher ist der nächste. */
-export const undoVerlauf = $state<{ n: number; text: string }>({ n: 0, text: '' });
-function undoZeigen() {
-  const oben = undo.verlauf[undo.verlauf.length - 1];
-  const n = oben && oben.z === undo.z ? undo.verlauf.length : 0;
-  if (undoVerlauf.n !== n) undoVerlauf.n = n;
-  const text = n ? oben.text : '';
-  if (undoVerlauf.text !== text) undoVerlauf.text = text;
-}
-let hz: ReturnType<typeof setTimeout> | undefined;
-export function zeige(text: string, rueck?: () => void) {
-  // Erst nach dem laufenden Klick merken: manche Stellen speichern nach zeige(), der Zähler soll den Schritt enthalten.
-  if (rueck) queueMicrotask(() => { undoMerken(undo, text, rueck); undoZeigen(); });
-  hinweis.text = text;
-  hinweis.rueck = rueck;
-  hinweis.n++;
-  clearTimeout(hz);
-  hz = setTimeout(() => (hinweis.text = ''), 5000);
-}
-export function hinweisRueckgaengig() {
-  const fn = hinweis.rueck;
-  if (!fn) return;
-  hinweis.text = '';
-  hinweis.rueck = undefined;
-  undoPerHinweis(undo, fn);
-  undoZeigen();
-}
-export function rueckgaengig(): boolean {
-  const eintrag = undoAusfuehren(undo);
-  undoZeigen();
-  if (!eintrag) return false;
-  hinweis.rueck = undefined;
-  zeige(eintrag === 'veraltet' ? 'Nicht rückgängig gemacht: Seitdem wurde etwas anderes geändert.' : `Rückgängig: ${eintrag.text}`);
-  return true;
-}
 
 /** Aufruf an den eigenen Server mit der Anmeldung des Abgleichs, z. B. für die Selbsteinschätzung (E116). */
 export async function dienstRufen<T>(pfad: string, body: unknown): Promise<T> {

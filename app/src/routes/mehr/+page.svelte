@@ -227,6 +227,12 @@
         <button class="pille" aria-pressed={groesse === w} onclick={() => { groesse = groesseSetzen(w as Groesse); }}>{t}</button>
       {/each}
     </div>
+    <p class="klein leise">Sichtschutz (Auge in der Seitenleiste oder Alt+S) verdeckt immer die Noten</p>
+    <div class="zeile">
+      {#each [[false, 'Nur Noten'], [true, 'Auch Fehlzeiten und Notizen']] as [w, t]}
+        <button class="pille" aria-pressed={!!d.einstellungen.sichtschutzMehr === w} onclick={() => { d.einstellungen.sichtschutzMehr = w as boolean; speichern(); }}>{t}</button>
+      {/each}
+    </div>
     <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>
     <div class="zeile">
       {#each [['vorname', 'Vorname zuerst: Anna M.'], ['nachname', 'Nachname zuerst: Muster A.']] as [w, t]}

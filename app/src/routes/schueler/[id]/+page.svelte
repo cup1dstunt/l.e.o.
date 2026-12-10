@@ -149,7 +149,7 @@
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
       <div class="ueberblick">
         <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl sensibel {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
-        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
+        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl sensibel-mehr" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
         {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl sensibel" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
       </div>
       <div class="zeile wrap aktionen">
@@ -170,7 +170,7 @@
 
     <section class="karte noten" id="noten">
       <div class="zeile"><h2 class="raum">Noten</h2><span class="klein leise">{kurs.profil} · {fos ? 'Notenpunkte' : 'Noten'} · Kachel antippen für Details</span></div>
-      <div class="kacheln">
+      <div class="kacheln sensibel-mehr">
         {#each klausuren as l}
           <button class="kz" aria-expanded={notenOffen === l.id} onclick={() => umschalten(l.id)}><span class="klein leise">{l.name}</span><b class="zahl {wert(l.id) === 'UE' ? 'warn' : ost(zellWert(kurs.profil, zelle(l.id)))}">{wert(l.id)}</b></button>
         {/each}
@@ -314,7 +314,7 @@
         <textarea class="eingabe raum" rows="2" bind:this={notizFeld} bind:value={neueNotiz} placeholder="Neue Notiz (Stift und Diktat gehen auch)"></textarea>
         <button class="knopf" onclick={notizSpeichern} disabled={!neueNotiz.trim()}>+ Notiz</button>
       </div>
-      <div class="nraster">
+      <div class="nraster sensibel-mehr">
         {#each notizen as n}
           <div class="notiz"><div class="zeile"><span class="klein leise raum">{datumKurz(n.datum)}</span><button class="x" onclick={() => notizLoeschen(n.id)} aria-label="Notiz löschen">×</button></div><p>{n.text}</p></div>
         {/each}

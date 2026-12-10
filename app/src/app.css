@@ -151,7 +151,8 @@ kbd.taste {
 body:has(.notenleiste) .schnellknopf { display: none; }
 
 /* Ein-Tipp-Sichtschutz (G15): nur Noten verschleiern (Konstantin 10.12.: „nur für Noten wichtig“) */
-:root[data-sichtschutz='1'] .sensibel {
+:root[data-sichtschutz='1'] .sensibel,
+:root[data-sichtschutz='1'][data-sichtschutz-mehr='1'] .sensibel-mehr {
   filter: blur(6px);
   user-select: none;
   -webkit-user-select: none;
