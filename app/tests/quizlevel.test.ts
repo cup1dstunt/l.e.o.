@@ -12,6 +12,8 @@ import {
   wettkampfAnteil, rundeKurz, neueRunde, STUFEN_FAKTOR, MAX_FOLIEN, WK_PUNKTE
 } from '../src/lib/wettkampf.ts';
 import { frageOeffentlich, wertSaeubern, antwortEinsortieren, mischen } from '../src/lib/mitmachen.ts';
+import { avatarNr, avatarUrl, avatarSaat, AVATAR_ZAHL } from '../src/lib/avatare.ts';
+import { existsSync } from 'node:fs';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
 import { einrichten, nachweis } from '../src/lib/tresor.ts';
@@ -119,6 +121,21 @@ gleich('Zeit je Folie, sonst Runde, 0 = ohne', [folieFuerSpiel({ folien: [{ art:
   const zwei = folieFuerSpiel({ folien: [{ art: 'quiz', text: 'q', optionen: ['Rom', 'Paris'], richtig: 0 }], sek: 0 }, 0, mischen, () => 0);
   gleich('Zwei andere Optionen werden gemischt', [zwei.optionen, zwei.richtig], [['Paris', 'Rom'], 1]);
 }
+{ // E221: Avatare
+  const saat = avatarSaat(() => 0.123);
+  const nrn = Array.from({ length: 50 }, (_, i) => avatarNr(saat, i + 1));
+  gleich('Avatare: die ersten 50 Teilnehmer bekommen 50 verschiedene', new Set(nrn).size, 50);
+  gleich('Avatare: Nummern 1 bis 50', nrn.every((n) => n >= 1 && n <= AVATAR_ZAHL), true);
+  gleich('Avatare: gleiche Saat, gleiches Bild; ab 51 geht es von vorn los', [avatarNr(saat, 7) === nrn[6], avatarNr(saat, 51) === nrn[0]], [true, true]);
+  gleich('Avatare: andere Saat, andere Verteilung', avatarNr(saat, 1) !== avatarNr(saat + 1, 1) || avatarNr(saat, 2) !== avatarNr(saat + 1, 2), true);
+  gleich('Avatare: alle 50 Bilder liegen bei', Array.from({ length: 50 }, (_, i) => existsSync(new URL(`../static/avatare/${String(i + 1).padStart(2, '0')}.svg`, import.meta.url))).every(Boolean), true);
+  gleich('Avatare: Adresse', /^\/avatare\/\d\d\.svg$/.test(avatarUrl(saat, 3)), true);
+  // Das Handy rechnet mit derselben Formel (static/m/index.html)
+  const html = readFileSync(new URL('../static/m/index.html', import.meta.url), 'utf8');
+  const quelle = html.match(/function avatarNr\(saat, wer\) \{[\s\S]*?\n  \}/)![0];
+  const handyNr = new Function(`${quelle}; return avatarNr;`)() as (s: number, w: number) => number;
+  gleich('Avatare: Handy und Lehrkraft rechnen gleich', [1, 2, 17, 50, 51, 99].every((w) => [saat, 1, 2147483647].every((sa) => handyNr(sa, w) === avatarNr(sa, w))), true);
+}
 gleich('Reihenfolge wird je Spiel gemischt', folieFuerSpiel({ folien: [{ art: 'reihenfolge', text: 'a', optionen: ['1', '2', '3'] }], sek: 0 }, 0, () => [2, 0, 1]).misch, [2, 0, 1]);
 gleich('Einsatz-Frage', einsatzFrage(wk, 2), { art: 'einsatz', text: 'Risiko-Frage: Wie viel setzt du?', wk: 2, sek: 15, stufe: 4 });
 
@@ -182,7 +199,7 @@ try {
   const p = paar.oeffentlich;
   await lehrer('start', { id, link: await linkHash(tk), titel: 'Englisch · 12FOS1', schluessel: { kty: p.kty, crv: p.crv, x: p.x, y: p.y }, namen: ['Anna M.', 'Ben K.'] });
   const spiel: MitRaum = { id, token: tk, code: '', basis: b, anonym: false, erstellt: t0, namen: [{ sid: 's1', name: 'Anna M.' }, { sid: 's2', name: 'Ben K.' }], fragen: [],
-    wettkampf: { rundeId: 'r', art: 'quiz', titel: ev.titel!, folien: ev.folien, pos: -1, ab: 1, sek: 20, tempo: false, knapp: true, top: 5, klasse: '12FOS1', datum: '2026-12-10', stufen: st } };
+    wettkampf: { rundeId: 'r', art: 'quiz', titel: ev.titel!, folien: ev.folien, pos: -1, ab: 1, sek: 20, tempo: false, knapp: true, top: 5, klasse: '12FOS1', datum: '2026-12-10', stufen: st, av: 424242 } };
   const w = spiel.wettkampf!;
   const o = await handy('oeffnen', { t: tk });
   const h = await linkHash(o.r);
@@ -227,6 +244,7 @@ try {
       const e = await stellen(einsatzFrage(w, schritt.pos));
       w.pos = schritt.pos;
       const lage = await handy('lage', { r: o.r, sitz: anna });
+      gleich(`Avatar-Saat kommt beim Handy an (${schritt.pos})`, lage.frage.av, 424242);
       gleich(`Einsatz-Phase zeigt Annas Punkte (${schritt.pos})`, lage.frage.stand.find((x: number[]) => x[0] === lage.wer)[1], sollAnna);
       await antworten(anna, e, 2); // Anna setzt 50 %, Ben wählt nichts
       einsaetze++;

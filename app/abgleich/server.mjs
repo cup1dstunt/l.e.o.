@@ -610,6 +610,7 @@ function mitFrageOk(f) {
   // E219: Level 1–5, Risiko-Frage, Einsatz-Phase mit den eigenen Punkten je Teilnehmer-Nummer [wer, Punkte]
   if (f.stufe !== undefined && !ganz(f.stufe, 1, 5)) return false;
   if (f.risiko !== undefined && f.risiko !== true) return false;
+  if (f.av !== undefined && !ganz(f.av, 1, 2147483647)) return false; // E221: Avatar-Saat
   if (f.stand !== undefined && (!Array.isArray(f.stand) || f.stand.length > 120 || !f.stand.every((x) => Array.isArray(x) && x.length === 2 && ganz(x[0], 0, 1e6) && ganz(x[1], 0, 1e7)))) return false;
   if (f.sek !== undefined && !ganz(f.sek, 1, 300)) return false;
   if (f.knapp !== undefined && f.knapp !== true) return false;
@@ -626,7 +627,7 @@ function mitFrageOk(f) {
   } else if (f.lesetext !== undefined || f.aufgaben !== undefined || f.fort !== undefined) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);

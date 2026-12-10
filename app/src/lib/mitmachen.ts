@@ -159,6 +159,7 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
     o.wk = [f.wk + 1, wk.folien.length];
     if (f.sek) o.sek = f.sek;
     if (wk.knapp) o.knapp = true;
+    if (wk.av) o.av = wk.av; // E221: Avatar-Saat, das Handy rechnet daraus sein Bild aus
     if (hatLevel(wk)) o.stufe = stufeVon(wk.folien[f.wk] ?? f);
     if (f.risiko || f.art === 'einsatz') o.risiko = true;
     // Einsatz-Phase (E219): Handy braucht die eigenen Punkte; Ergebnis erst nach der Auflösung (Freitext: nach der Prüfung)

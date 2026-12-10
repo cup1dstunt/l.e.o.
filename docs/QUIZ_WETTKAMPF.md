@@ -57,6 +57,10 @@ ihren Namen an (aus der Anwesenheit).
   offen hat: „Vorschlag übernehmen und auflösen“.
 - **Punkte:** 1000 je ganz richtige Antwort (Reihenfolge, Zuordnen, Schätzen anteilig), mal Level-Faktor, mit Tempo-Bonus
   500 bis 1000.
+- **Avatare (E221):** Jede Person bekommt im Quiz-Wettkampf ein zufälliges, verspieltes Bild (50 Stück: Knuddel-Monster,
+  Sticker-Tiere, Snacks mit Gesicht). Bei jedem Start werden sie neu verteilt, die ersten 50 bekommen garantiert verschiedene.
+  Das Handy zeigt das eigene Bild oben und groß beim Ergebnis, die Tafel neben den Namen in Zwischenstand, Level-Bildschirm
+  und auf dem Podest. Nichts davon wird gespeichert.
 - **Gemischte Antworten (E220):** Bei jedem Start mischt L.E.O. die Antwortmöglichkeiten jeder Quizfrage neu (Tafel und Handy
   zeigen dieselbe Reihenfolge), die Lösung wandert mit. So steht die richtige Antwort nicht immer oben, auch nicht bei Fragen
   aus einer KI. Wahr/Falsch, Richtig/Falsch und Ja/Nein bleiben in ihrer Reihenfolge. Die gespeicherte Runde ändert sich nicht.

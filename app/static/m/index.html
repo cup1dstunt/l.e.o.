@@ -89,6 +89,8 @@
   .uhr { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--leo-akzent); font-size: 15px; }
   .uhr.knapp { color: var(--leo-warnung); }
   .risiko { color: var(--leo-warnung); }
+  .av { width: 28px; height: 28px; vertical-align: middle; margin-right: 8px; border-radius: 22%; }
+  .avg { display: block; width: 120px; height: 120px; margin: 0 auto 10px; }
   .tasten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .tasten button { font: inherit; font-size: 40px; font-weight: 800; color: var(--leo-akzent); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 14px; min-height: 120px; cursor: pointer; }
   .tasten button:disabled { opacity: .5; cursor: default; }
@@ -493,8 +495,16 @@
 
   // ---------- Quiz-Wettkampf (E181): ein Tipp zählt, Punkte und Platz kommen nach dem Schließen vom Gerät der Lehrkraft ----------
   const tausend = (n) => Number(n).toLocaleString('de-DE');
+  // E221: eigener Avatar aus der Saat des Wettkampfs, gleiche Formel wie avatarNr in src/lib/avatare.ts
+  function avatarNr(saat, wer) {
+    const a = Array.from({ length: 50 }, (_, i) => i + 1);
+    let s = saat >>> 0 || 1;
+    for (let i = 49; i > 0; i--) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a[((Math.round(wer) - 1) % 50 + 50) % 50];
+  }
+  const avatarBild = (f, gross) => f.av && Number.isInteger(z.wer) ? `<img class="av${gross ? ' avg' : ''}" src="/avatare/${String(avatarNr(f.av, z.wer)).padStart(2, '0')}.svg" alt="">` : '';
   function wkKopf(f) {
-    const k = $(`<div class="oben"><span>Frage ${f.wk[0]} von ${f.wk[1]}${f.stufe ? ` · Level ${f.stufe}` : ''}${f.risiko ? ' · <b class="risiko">Risiko</b>' : ''}</span><span class="uhr"></span></div>`);
+    const k = $(`<div class="oben"><span>${avatarBild(f)}Frage ${f.wk[0]} von ${f.wk[1]}${f.stufe ? ` · Level ${f.stufe}` : ''}${f.risiko ? ' · <b class="risiko">Risiko</b>' : ''}</span><span class="uhr"></span></div>`);
     if (f.sek) {
       z.gesehen = z.gesehen || {};
       const ab = (z.gesehen[f.nr] ??= Date.now());
@@ -563,7 +573,7 @@
     const zahl = f.fertig ? `Platz ${platz}` : p > 0 ? `+${tausend(p)}` : p < 0 ? `−${tausend(-p)}` : '0';
     const farbe = f.fertig || p > 0 ? 'ok-farbe' : 'nein-farbe';
     const unter = f.fertig ? `von ${von} · ${tausend(gesamt)} Punkte. Danke fürs Mitmachen!` : `Platz ${platz} von ${von} · ${tausend(gesamt)} Punkte`;
-    zeigen($(`<div class="mitte"><p class="leise klein">${f.fertig ? `${f.wk[1]} Fragen` : `Frage ${f.wk[0]} von ${f.wk[1]}`}</p><h1>${titel}</h1><p class="gross ${farbe}">${zahl}</p><p>${esc(unter)}</p><p class="leise klein">${f.fertig ? 'Keine Note.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.'}</p></div>`));
+    zeigen($(`<div class="mitte">${avatarBild(f, true)}<p class="leise klein">${f.fertig ? `${f.wk[1]} Fragen` : `Frage ${f.wk[0]} von ${f.wk[1]}`}</p><h1>${titel}</h1><p class="gross ${farbe}">${zahl}</p><p>${esc(unter)}</p><p class="leise klein">${f.fertig ? 'Keine Note.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.'}</p></div>`));
   }
 
   // ---------- Leserennen (E181): Text lesen, Aufgaben im eigenen Tempo. Geprüft wird auf dem Gerät der Lehrkraft (ein paar

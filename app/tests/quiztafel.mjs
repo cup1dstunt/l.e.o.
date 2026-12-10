@@ -35,7 +35,7 @@ const BASIS = `http://127.0.0.1:${server.address().port}`;
 const e = rundeAusText(readFileSync(path.join(hier, 'LEO_Quiz_Overtourism_voll.txt'), 'utf8'), 'quiz');
 const jetzt = () => new Date().toISOString();
 const NAMEN = ['Anna M.', 'Ben K.', 'Cem O.', 'Dana P.', 'Eva L.'];
-const wkBasis = { rundeId: 'r', art: 'quiz', titel: e.titel, folien: e.folien, ab: 1, sek: 20, tempo: false, knapp: true, top: 5, klasse: 'FOS 11', datum: '2026-12-10', stufen: stufenAus(e.stufen, undefined) };
+const wkBasis = { rundeId: 'r', art: 'quiz', titel: e.titel, folien: e.folien, ab: 1, sek: 20, tempo: false, knapp: true, top: 5, klasse: 'FOS 11', datum: '2026-12-10', stufen: stufenAus(e.stufen, undefined), av: 31337 };
 // Bisherige Folien 0–(bis-1): Anna immer richtig, die anderen abwechselnd
 function gespielt(bis) {
   const fragen = [];
@@ -142,6 +142,10 @@ try {
     const tafel = await p.locator('body').innerText();
     for (const t of z.erwartet.filter((x) => !x.includes('CSV') && x !== 'Antworten prüfen')) pruefe(`${z.name} Tafel zeigt „${t}“`, tafel.toLowerCase().includes(t.toLowerCase()));
     for (const t of z.tafelOhne ?? []) pruefe(`${z.name} Tafel zeigt NICHT „${t}“`, !tafel.includes(t));
+    if (z.name === 'endstand') { // E221: Avatare auf dem Podest geladen
+      const n = await p.locator('img.av').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length);
+      pruefe('Tafel zeigt Avatare im Endstand', n >= 3, String(n));
+    }
     if (BILDER) await p.screenshot({ path: path.join(BILDER, `tafel-${z.name}.png`) });
   }
 } finally {

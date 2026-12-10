@@ -28,7 +28,7 @@ process.env.LEO_EINLADUNG = 'quiz-spiel-test-2026';
 const { dienst } = await import('../abgleich/server.mjs');
 const ab = dienst().listen(0, '127.0.0.1');
 await new Promise((r) => ab.once('listening', r));
-const TYP = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
+const TYP = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const web = http.createServer((q, r) => {
   const p = decodeURIComponent((q.url ?? '/').split('?')[0]);
   if (p.startsWith('/abgleich/')) {
@@ -56,7 +56,7 @@ try {
   const id = neueRundenId(), tk = neuerToken(id), paar = await schluesselpaar(), p = paar.oeffentlich;
   await lehrer('start', { id, link: await linkHash(tk), titel: 'Englisch · 12FOS1', schluessel: { kty: p.kty, crv: p.crv, x: p.x, y: p.y }, namen: ['Anna M.', 'Ben K.'] });
   const raum = { id, token: tk, code: '', basis: BASIS, anonym: false, erstellt: new Date().toISOString(), namen: [{ sid: 'a', name: 'Anna M.' }, { sid: 'b', name: 'Ben K.' }], fragen: [],
-    wettkampf: { rundeId: 'r', art: 'quiz', titel: e.titel, folien: e.folien, pos: -1, ab: 1, sek: 20, tempo: false, knapp: false, top: 5, klasse: '12FOS1', datum: '2026-12-10', stufen: stufenAus(e.stufen, undefined) } };
+    wettkampf: { rundeId: 'r', art: 'quiz', titel: e.titel, folien: e.folien, pos: -1, ab: 1, sek: 20, tempo: false, knapp: false, top: 5, klasse: '12FOS1', datum: '2026-12-10', stufen: stufenAus(e.stufen, undefined), av: 777 } };
   const wk = raum.wettkampf;
   const h = await linkHash(id);
   let geholt = 0;
@@ -161,6 +161,15 @@ try {
   const letzte = raum.fragen.at(-1);
   await lehrer('frage', { id, frage: frageOeffentlich(letzte, raum) });
   for (const hd of handys) pruefe(`Endstand am Handy ${hd.name}`, await warteAuf(async () => (await hd.s.locator('main').innerText()).includes('Endstand')));
+  // E221: jedes Handy zeigt seinen Avatar (geladen, verschieden)
+  const avs = [];
+  for (const hd of handys) {
+    const src = await hd.s.locator('img.avg').getAttribute('src').catch(() => null);
+    const geladen = await hd.s.locator('img.avg').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false);
+    pruefe(`Avatar am Handy ${hd.name}`, !!src && /^\/avatare\/\d\d\.svg$/.test(src) && geladen, String(src));
+    avs.push(src);
+  }
+  pruefe('Avatare verschieden', avs[0] !== avs[1], avs.join(' '));
   await bild(handys[1].s, '5-handy-endstand');
   const rl = rangliste(raum);
   console.log('Endstand:', rl.map((x) => `${x.platz}. ${x.name} ${x.punkte} (${x.richtig} richtig)`).join(', '));
