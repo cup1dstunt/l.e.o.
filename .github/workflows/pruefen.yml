@@ -53,6 +53,11 @@ jobs:
       - name: Rundgang (npm run rundgang)
         run: npm run rundgang
 
+      - name: Quiz-Editor im Browser
+        run: node tests/quizbaukasten.mjs
+      - name: Quizspiel mit Handys
+        run: npm run quizspiel
+
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:
     runs-on: ubuntu-latest

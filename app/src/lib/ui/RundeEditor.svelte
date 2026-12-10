@@ -4,11 +4,24 @@
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
   import { untrack } from 'svelte';
   import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN } from '$lib/wettkampf';
-  import type { MitRunde } from '$lib/typen';
+  import QuizBaukasten from './QuizBaukasten.svelte';
+  import { fehlerZuordnen, type Level } from '$lib/quizbau';
+  import type { MitRunde, MitVorlage } from '$lib/typen';
 
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
   let titel = $state(untrack(() => runde.titel));
+  type Ansicht = 'Baukasten' | 'Text' | 'Mit KI';
+  let ansicht = $state<Ansicht>(quiz ? 'Baukasten' : 'Text');
+  let folien = $state<MitVorlage[]>(untrack(() => structuredClone($state.snapshot(runde.folien))));
+  // Ältere Runden enthalten fünf vorbelegte Faktorplätze, auch bei nur zwei gespielten Leveln.
+  let level = $state<Level[]>(untrack(() => {
+    const n = Math.max((runde.stufen?.length ?? 0) < 5 ? (runde.stufen?.length ?? 0) : 0, ...runde.folien.map(f => f.stufe ?? 0), ...(runde.stufen ?? []).map((s,i) => s.name || s.faktor !== STUFEN_FAKTOR[i] ? i+1 : 0));
+    return Array.from({length:n}, (_,i) => ({ ...(runde.stufen?.[i] ?? { name:'', faktor:STUFEN_FAKTOR[i] }) }));
+  }));
+  const bautext = $derived(rundeAlsText({art:'quiz', folien, stufen:level}));
+  let kiAntwort = $state('');
+  const importiert = $derived(rundeAusText(kiAntwort,'quiz'));
   let text = $state(untrack(() => rundeAlsText(runde)));
   // Level-Faktoren (E219): Standard ×1, ×1, ×1,5, ×2, ×2,5; Namen kommen aus „## Level n: Name“ im Text
   let faktoren = $state<number[]>(untrack(() => STUFEN_FAKTOR.map((x, i) => runde.stufen?.[i]?.faktor ?? x)));
@@ -18,9 +31,9 @@
   let knapp = $state(untrack(() => runde.knapp ?? true));
   let lesezeit = $state(untrack(() => runde.lesezeit ?? 0));
   let team = $state(untrack(() => runde.team ?? 0));
-  const e = $derived(rundeAusText(text, quiz ? 'quiz' : 'lesen'));
+  const e = $derived(rundeAusText(quiz && ansicht !== 'Text' ? bautext : text, quiz ? 'quiz' : 'lesen'));
   const anzahl = $derived(quiz ? e.folien.length : e.aufgaben.length);
-  const stufen = $derived(quiz ? stufenAus(e.stufen, e.stufen ? faktoren : undefined) : undefined);
+  const stufen = $derived(quiz && e.stufen ? stufenAus(e.stufen, faktoren)?.slice(0, e.stufen.length) : undefined);
   const benutzt = $derived([...new Set(e.folien.map((f) => stufeVon(f)))].sort((a, b) => a - b));
   const ARTNAME: Record<string, string> = { quiz: 'Auswahl', schaetzen: 'Schätzen', reihenfolge: 'Reihenfolge', zuordnen: 'Zuordnen', frei: 'Freitext' };
   const artVon = (f: { art: string; optionen?: string[] }) => (f.art === 'quiz' && f.optionen?.length === 2 && f.optionen[0] === 'wahr' ? 'Wahr/falsch' : ARTNAME[f.art] ?? f.art);
@@ -29,13 +42,38 @@
   // Titel aus „# …“ übernehmen, wenn noch der Standardtitel drinsteht
   $effect(() => { if (e.titel && /^Neues (Quiz|Leserennen)$/.test(untrack(() => titel))) titel = e.titel; });
 
+  function uebernehmen(daten: ReturnType<typeof rundeAusText>) {
+    folien = daten.folien;
+    level = (daten.stufen ?? []).map((name,i) => ({ name, faktor:faktoren[i] ?? STUFEN_FAKTOR[i] }));
+  }
+  function wechseln(neu: Ansicht) {
+    if (neu === ansicht) return;
+    if (ansicht === 'Text') {
+      if (e.fehler.length) return;
+      if (text !== bautext) uebernehmen(e);
+      else level.forEach((l,i) => l.faktor = faktoren[i]);
+    } else {
+      for (const [i, l] of level.entries()) faktoren[i] = l.faktor;
+      if (neu === 'Text') text = bautext;
+    }
+    ansicht = neu;
+  }
+  function antwortEinsetzen() {
+    if (importiert.fehler.length) return;
+    uebernehmen(importiert);
+    if (importiert.titel && /^Neues Quiz$/.test(titel)) titel = importiert.titel;
+    kiAntwort = '';
+    ansicht = 'Baukasten';
+  }
   function richtigSetzen(i: number, j: number) {
+    if (e.fehler.length) return;
     const r = { art: runde.art, folien: structuredClone($state.snapshot(e.folien)), lesetext: e.lesetext, aufgaben: structuredClone($state.snapshot(e.aufgaben)), stufen: $state.snapshot(stufen) };
     if (quiz) r.folien[i].richtig = j; else r.aufgaben[i].richtig = j;
     text = rundeAlsText(r);
   }
   // Kleine Änderungen an einer Folie über den Text, damit Text und Vorschau eins bleiben (E219)
   function folieAendern(i: number, x: (f: (typeof e.folien)[number]) => void) {
+    if (e.fehler.length) return;
     const folien = structuredClone($state.snapshot(e.folien));
     x(folien[i]);
     text = rundeAlsText({ art: 'quiz', folien, stufen: $state.snapshot(stufen) });
@@ -61,7 +99,7 @@
   function speichern() {
     fertig({
       ...runde, titel: titel.trim().slice(0, 120) || (quiz ? 'Quiz' : 'Leserennen'), geaendert: new Date().toISOString(),
-      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, stufen } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
+      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, stufen:ansicht === 'Text' ? stufen : level.length ? $state.snapshot(level) : undefined } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
     });
   }
   const PLATZ_QUIZ = `? What does "to decline" mean?
@@ -86,9 +124,10 @@
 </script>
 
 <section class="karte editor">
-  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2><button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
+  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if quiz}<button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
   <label class="feld"><span class="klein leise">Titel</span><input class="eingabe" bind:value={titel} maxlength="120" /></label>
 
+  {#snippet einstellungen()}
   <div class="einst">
     {#if quiz}
       <div class="zeile klein wrap"><span class="name">Zeit je Frage</span>{#each WK_SEK as s}<button class="chip" aria-pressed={sek === s} onclick={() => (sek = s)}>{s ? `${s} s` : 'ohne'}</button>{/each}</div>
@@ -100,7 +139,7 @@
         <button class="chip" aria-pressed={knapp} onclick={() => (knapp = true)}>nur A–D</button>
         <button class="chip" aria-pressed={!knapp} onclick={() => (knapp = false)}>mit Antworttexten</button>
       </div>
-      {#if e.stufen}
+      {#if e.stufen && ansicht === 'Text'}
         <div class="zeile klein wrap"><span class="name">Level-Faktor</span>
           {#each benutzt as st}
             <label class="faktor">L{st}<select class="eingabe klein" bind:value={faktoren[st - 1]}>{#each FAKTOR_WAHL as x}<option value={x}>{faktorText(x)}</option>{/each}</select></label>
@@ -114,7 +153,20 @@
       <p class="klein leise">Der Text bleibt am Handy jederzeit über „Text“ erreichbar. Falsche Antworten kosten {LESE_SPERRE_S} Sekunden Pause statt Punkten, damit Raten sich nicht lohnt. {team ? 'L.E.O. lost die Teams aus den Anwesenden (nur mit Namen).' : ''}</p>
     {/if}
   </div>
-
+  {/snippet}
+  {#if quiz}
+    <nav class="zeile wrap" aria-label="Quiz-Editor">{#each ['Baukasten', 'Text', 'Mit KI'] as name}<button class="chip" aria-pressed={ansicht === name} disabled={ansicht === 'Text' && name !== 'Text' && !!e.fehler.length} onclick={() => wechseln(name as Ansicht)}>{name}</button>{/each}</nav>
+  {/if}
+  {#if quiz && ansicht === 'Baukasten'}
+    <QuizBaukasten bind:folien bind:stufen={level} fehler={fehlerZuordnen(bautext,e.fehler)} {einstellungen} />
+  {:else if quiz && ansicht === 'Mit KI'}
+    {@render kiBereich()}
+    <label class="feld">Antwort der KI<textarea class="eingabe text" rows="10" bind:value={kiAntwort}></textarea></label>
+    {#if kiAntwort && importiert.fehler.length}<ul class="fehler">{#each importiert.fehler as f}<li>{f}</li>{/each}</ul>{/if}
+    <button class="knopf" disabled={!!importiert.fehler.length} onclick={antwortEinsetzen}>In den Baukasten übernehmen</button>
+  {:else}
+  {@render einstellungen()}
+  {#if quiz && e.fehler.length}<strong class="warn">Erst die Fehler im Text beheben</strong>{/if}
   <div class="spalten">
     <div class="links">
       <p class="klein leise hilfe">{#if quiz}Jede Frage beginnt mit <code>?</code> (Risiko-Frage: <code>?!</code>). Darunter <code>+</code> richtig / <code>-</code> falsch (2 bis 6), <code>= wahr</code> / <code>= falsch</code>, <code>= Zahl</code> zum Schätzen (<code>± Toleranz</code>), <code>&gt;</code> Schritte in Reihenfolge, <code>~ Begriff = Kategorie</code>, <code>*</code> Musterlösung (Freitext), <code>@ 30</code> eigene Sekunden. Level: <code>## Level 2: Name</code>.{:else}Oben der <b>Lesetext</b>. Darunter die Aufgaben, jede beginnt mit <code>?</code>: Auswahl mit <code>+</code>/<code>-</code>, <code>= true</code> / <code>= false</code> / <code>= not given</code>, oder <code>= Lösungswort</code> (mehrere mit <code>|</code>, kleine Tippfehler zählen).{/if}</p>
@@ -132,20 +184,7 @@
           <button class="chip" onclick={() => anfuegen('level')}>Neues Level</button>
         {/if}
       </div>
-      <details class="ki">
-        <summary class="klein">Fragen von einer KI erstellen lassen</summary>
-        <p class="klein leise">L.E.O. schickt nichts an eine KI. Du kopierst die Bitte in eine KI deiner Wahl (z. B. die der Schule) und fügst die Antwort oben ein. {quiz ? '' : 'Die Bitte ist auf Englisch, damit der Text gleich auf Englisch kommt.'} Keine Schülernamen hineinschreiben.</p>
-        <div class="zeile wrap"><input class="eingabe raum" bind:value={thema} placeholder={quiz ? 'Thema, z. B. „Unit 4: Trends beschreiben, B1“' : 'Thema und Niveau, z. B. „a small startup from Leeds, B1“'} /><button class="knopf" onclick={kiKopieren}>{kopiert ? 'Kopiert' : 'Bitte kopieren'}</button></div>
-        {#if quiz}
-          <div class="zeile wrap klein">
-            <label>Level <select class="eingabe" bind:value={kiLevel}>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select></label>
-            <label>Fragen je Level <select class="eingabe" bind:value={kiJe}>{#each [4, 5, 6, 8, 10, 12].filter((n) => n * kiLevel <= MAX_FOLIEN) as n}<option value={n}>{n}</option>{/each}</select></label>
-            <label>Sprache <select class="eingabe" bind:value={kiSprache}>{#each ['Deutsch', 'Englisch', 'Französisch', 'Spanisch'] as x}<option value={x}>{x}</option>{/each}</select></label>
-          </div>
-          <p class="klein leise">Die Antwort der KI einfach komplett oben einfügen. Ein Codeblock, Nummern oder Fettdruck stören nicht. Fehler zeigt L.E.O. mit Zeilennummer. Ausführliche Anleitung: Handbuch „Quiz mit KI erstellen“.</p>
-        {/if}
-        <pre class="vorlage">{kiVorlage(runde.art, thema, kiWahl)}</pre>
-      </details>
+      {#if !quiz}{@render kiBereich()}{/if}
     </div>
 
     <div class="rechts">
@@ -172,7 +211,7 @@
                 <p class="klein">Musterlösung: {(f.muster ?? []).join(' · ')}</p>
               {/if}
               <div class="zeile wrap klein folie-einst">
-                <button class="chip" aria-pressed={!!f.risiko} onclick={() => folieAendern(i, (x) => { if (x.risiko) delete x.risiko; else x.risiko = true; })}>Risiko</button>
+                <button class="chip" disabled={!!e.fehler.length || (f.art !== 'quiz' && !f.risiko)} aria-pressed={!!f.risiko} onclick={() => folieAendern(i, (x) => { if (x.risiko) delete x.risiko; else x.risiko = true; })}>Risiko</button>
                 <label class="leise">Zeit <select class="eingabe klein" value={f.sek === undefined ? '' : String(f.sek)} onchange={(ev) => { const v = (ev.currentTarget as HTMLSelectElement).value; folieAendern(i, (x) => { if (v === '') delete x.sek; else x.sek = Number(v); }); }}>
                   {#each SEK_FOLIE as s}<option value={s === undefined ? '' : String(s)}>{s === undefined ? `wie Runde (${sek ? `${sek} s` : 'ohne'})` : s ? `${s} s` : 'ohne Zeit'}</option>{/each}
                 </select></label>
@@ -195,6 +234,23 @@
     </div>
   </div>
 
+  {/if}
+  {#snippet kiBereich()}
+      <details class="ki" open={quiz}>
+        <summary class="klein">Fragen von einer KI erstellen lassen</summary>
+        <p class="klein leise">L.E.O. schickt nichts an eine KI. Du kopierst die Bitte in eine KI deiner Wahl (z. B. die der Schule) und fügst die Antwort in L.E.O. ein. {quiz ? '' : 'Die Bitte ist auf Englisch, damit der Text gleich auf Englisch kommt.'} Keine Schülernamen hineinschreiben.</p>
+        <div class="zeile wrap"><input class="eingabe raum" bind:value={thema} placeholder={quiz ? 'Thema, z. B. „Unit 4: Trends beschreiben, B1“' : 'Thema und Niveau, z. B. „a small startup from Leeds, B1“'} /><button class="knopf" onclick={kiKopieren}>{kopiert ? 'Kopiert' : 'Bitte kopieren'}</button></div>
+        {#if quiz}
+          <div class="zeile wrap klein">
+            <label>Level <select class="eingabe" bind:value={kiLevel}>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select></label>
+            <label>Fragen je Level <select class="eingabe" bind:value={kiJe}>{#each [4, 5, 6, 8, 10, 12].filter((n) => n * kiLevel <= MAX_FOLIEN) as n}<option value={n}>{n}</option>{/each}</select></label>
+            <label>Sprache <select class="eingabe" bind:value={kiSprache}>{#each ['Deutsch', 'Englisch', 'Französisch', 'Spanisch'] as x}<option value={x}>{x}</option>{/each}</select></label>
+          </div>
+          <p class="klein leise">Die Antwort der KI einfach komplett in das Antwortfeld einfügen. Ein Codeblock, Nummern oder Fettdruck stören nicht. Fehler zeigt L.E.O. mit Zeilennummer. Ausführliche Anleitung: Handbuch „Quiz mit KI erstellen“.</p>
+        {/if}
+        <pre class="vorlage">{kiVorlage(runde.art, thema, kiWahl)}</pre>
+      </details>
+  {/snippet}
   <div class="zeile wrap fuss">
     <button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>
     <button class="knopf leise" onclick={abbrechen}>Abbrechen</button>
@@ -203,6 +259,9 @@
 </section>
 
 <style>
+  .editor :global(aside .name) {width:100%;font-weight:600}
+  .editor :global(aside .einst) {gap:12px}
+  .editor :global(:is(button,input,select)) {min-height:44px}
   .editor { display: flex; flex-direction: column; gap: 12px; border-color: var(--leo-akzent); }
   .kopf h2 { margin: 0; font-size: 17px; }
   .feld { display: flex; flex-direction: column; gap: 4px; }

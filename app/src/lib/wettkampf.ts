@@ -451,11 +451,17 @@ export function rundeAusText(text: string, art: 'quiz' | 'lesen'): Eingelesen {
   for (const b of bloecke) {
     const wo = `Frage in Zeile ${b.zeile}`;
     if (!b.frage) { fehler.push(`${wo}: Fragetext fehlt.`); continue; }
+    if (art === 'quiz' && b.opt.some(o => !o.t)) { fehler.push(`${wo}: Antwort fehlt.`); continue; }
+    if (b.folge.some(x => !x)) { fehler.push(`${wo}: Schritt fehlt.`); continue; }
+    if (b.muster.some(x => !x)) { fehler.push(`${wo}: Musterlösung fehlt (Zeile mit * und Text).`); continue; }
     const opt = b.opt.filter((o) => o.t);
     const wfn = b.gleich.length === 1 ? WFN_WOERTER[b.gleich[0].toLowerCase()] : undefined;
     const arten = [opt.length && '+/-', b.gleich.length && '=', b.folge.length && '>', b.paare.length && '~', b.muster.length && '*'].filter(Boolean);
     const extra = { ...(mitLevel ? { stufe: b.stufe ?? 1 } : {}), ...(b.risiko ? { risiko: true } : {}), ...(b.sek !== undefined ? { sek: b.sek } : {}) };
-    const dazu = (v: MitVorlage) => folien.push({ ...v, ...extra });
+    const dazu = (v: MitVorlage) => {
+      if (b.risiko && v.art !== 'quiz') fehler.push(`${wo}: Risiko ist bei Auswahl und Wahr/falsch möglich.`);
+      folien.push({ ...v, ...extra });
+    };
     if (art === 'quiz' && arten.length > 1) {
       fehler.push(opt.length && b.gleich.length && arten.length === 2 ? `${wo}: entweder Antworten mit + und - oder eine Lösung mit =, nicht beides.` : `${wo}: nur eine Antwortart je Frage (jetzt ${arten.join(' und ')}).`);
       continue;
@@ -525,9 +531,20 @@ export function rundeAusText(text: string, art: 'quiz' | 'lesen'): Eingelesen {
 function folieAlsText(f: MitVorlage): string {
   const optionen = (o: string[], richtig?: number) => o.map((x, i) => `${i === richtig ? '+' : '-'} ${x}`);
   const z = [`${f.risiko ? '?!' : '?'} ${f.text}`];
-  if (f.art === 'schaetzen') z.push(`= ${zahlSchreiben(f.richtig ?? 0)}${f.toleranz !== undefined ? ` ± ${zahlSchreiben(f.toleranz)}` : ''}`);
+  if (f.art === 'schaetzen') z.push(`= ${f.richtig === undefined ? '' : zahlSchreiben(f.richtig)}${f.toleranz !== undefined ? ` ± ${zahlSchreiben(f.toleranz)}` : ''}`);
   else if (f.art === 'reihenfolge') z.push(...(f.optionen ?? []).map((o) => `> ${o}`));
-  else if (f.art === 'zuordnen') z.push(...(f.optionen ?? []).map((o, i) => `~ ${o} = ${f.kategorien?.[f.loesung?.[i] ?? 0] ?? ''}`));
+  else if (f.art === 'zuordnen') {
+    const kat = f.kategorien ?? [];
+    const paare = (f.optionen ?? []).map((o,i) => {
+      const k = f.loesung?.[i] ?? 0;
+      // Zwei gleich benannte Kategorie-Chips müssen vor dem Speichern aufgelöst werden.
+      const name = kat[k] ?? '';
+      return `~ ${o} = ${kat.indexOf(name) === k ? name : ''}`;
+    });
+    // Ohne zugeordneten Begriff wäre die Kategorie im Austauschtext unsichtbar.
+    kat.forEach((name,k) => { if (!f.loesung?.includes(k)) paare.push(`~  = ${name}`); });
+    z.push(...paare);
+  }
   else if (f.art === 'frei') z.push(...(f.muster ?? []).map((m) => `* ${m}`));
   else if (f.optionen?.length === 2 && f.optionen[0] === 'wahr' && f.optionen[1] === 'falsch') z.push(`= ${f.optionen[f.richtig ?? 0]}`);
   else z.push(...optionen(f.optionen ?? [], f.richtig));
@@ -549,6 +566,10 @@ export function rundeAlsText(r: Pick<MitRunde, 'art' | 'folien' | 'lesetext' | '
       }
       teile.push(folieAlsText(f));
     }
+    // Auch ein neu angelegtes Level ohne Folien bleibt beim Ansichtswechsel erhalten.
+    r.stufen?.forEach((l,i) => {
+      if (!r.folien.some(f => f.stufe === i+1)) teile.push(`## Level ${i+1}${l.name ? ': '+l.name : ''}`);
+    });
     return teile.join('\n\n');
   }
   const auf = (r.aufgaben ?? []).map((a) => `? ${a.text}\n${a.art === 'auswahl' ? optionen(a.optionen ?? [], a.richtig) : a.art === 'wfn' ? `= ${WFN[a.richtig ?? 0]}` : `= ${(a.woerter ?? []).join(' | ')}`}`);
