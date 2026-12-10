@@ -107,6 +107,18 @@ gleich('nach dem Einsatz die Frage', naechsterSchritt({ ...ab, pos: 2, gezeigt: 
 gleich('Ende', naechsterSchritt({ ...ab, pos: 3, gezeigt: 4 }, { art: 'frei', wk: 3 }), { art: 'ende' });
 gleich('ohne Level kein Level-Bildschirm', naechsterSchritt({ folien: [{ art: 'quiz', text: 'a' }], pos: -1 }), { art: 'folie', pos: 0 });
 gleich('Zeit je Folie, sonst Runde, 0 = ohne', [folieFuerSpiel({ folien: [{ art: 'quiz', text: 'a', sek: 45 }], sek: 20 }, 0, mischen).sek, folieFuerSpiel({ folien: [{ art: 'quiz', text: 'a' }], sek: 20 }, 0, mischen).sek, 'sek' in folieFuerSpiel({ folien: [{ art: 'quiz', text: 'a', sek: 0 }], sek: 20 }, 0, mischen)], [45, 20, false]);
+{ // E220: Quiz-Antworten bei jedem Start gemischt, Lösung wandert mit
+  const wkq = { folien: [{ art: 'quiz' as const, text: 'q', optionen: ['A', 'B', 'C', 'D'], richtig: 0 }], sek: 20 };
+  const stellen = new Set<number>(); let treu = true;
+  for (let i = 0; i < 200; i++) { const f = folieFuerSpiel(wkq, 0, mischen); stellen.add(f.richtig!); if (f.optionen![f.richtig!] !== 'A' || [...f.optionen!].sort().join() !== 'A,B,C,D') treu = false; }
+  gleich('Quiz gemischt: Lösung zeigt immer auf die richtige Antwort', treu, true);
+  gleich('Quiz gemischt: Lösung landet auf allen vier Plätzen', stellen.size, 4);
+  gleich('Gespeicherte Runde bleibt unverändert', [wkq.folien[0].optionen.join(), wkq.folien[0].richtig], ['A,B,C,D', 0]);
+  const wf = folieFuerSpiel({ folien: [{ art: 'quiz', text: 'q', optionen: ['Wahr', 'Falsch'], richtig: 1 }], sek: 0 }, 0, mischen, () => 0);
+  gleich('Wahr/Falsch bleibt stehen', [wf.optionen, wf.richtig], [['Wahr', 'Falsch'], 1]);
+  const zwei = folieFuerSpiel({ folien: [{ art: 'quiz', text: 'q', optionen: ['Rom', 'Paris'], richtig: 0 }], sek: 0 }, 0, mischen, () => 0);
+  gleich('Zwei andere Optionen werden gemischt', [zwei.optionen, zwei.richtig], [['Paris', 'Rom'], 1]);
+}
 gleich('Reihenfolge wird je Spiel gemischt', folieFuerSpiel({ folien: [{ art: 'reihenfolge', text: 'a', optionen: ['1', '2', '3'] }], sek: 0 }, 0, () => [2, 0, 1]).misch, [2, 0, 1]);
 gleich('Einsatz-Frage', einsatzFrage(wk, 2), { art: 'einsatz', text: 'Risiko-Frage: Wie viel setzt du?', wk: 2, sek: 15, stufe: 4 });
 

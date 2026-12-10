@@ -61,10 +61,31 @@ export function naechsterSchritt(wk: Pick<MitWettkampf, 'folien' | 'pos' | 'stuf
   if (!wk.level && hatLevel(wk) && wk.gezeigt !== st) return { art: 'level', stufe: st };
   return wk.folien[pos].risiko ? { art: 'einsatz', pos } : { art: 'folie', pos };
 }
-/** Folie so, wie sie gestellt wird: eigene Zeit oder die der Runde, Reihenfolge/Zuordnen für dieses Spiel gemischt. */
-export function folieFuerSpiel(wk: Pick<MitWettkampf, 'folien' | 'sek'>, pos: number, mischer: (n: number) => number[]): MitVorlage {
+/** Echtes Mischen (jede Reihenfolge gleich wahrscheinlich, auch die alte), damit die Stelle der Lösung nichts verrät. */
+export function gleichMischen(n: number, zufall: () => number = Math.random): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const FEST = [['wahr', 'falsch'], ['richtig', 'falsch'], ['ja', 'nein'], ['true', 'false'], ['yes', 'no'], ['stimmt', 'stimmt nicht']];
+/** Wahr/Falsch, Ja/Nein usw. bleiben in ihrer gewohnten Reihenfolge stehen. */
+export function festeOptionen(o: string[]): boolean {
+  if (o.length !== 2) return false;
+  const k = o.map((x) => x.trim().toLowerCase().replace(/[.!]$/, ''));
+  return FEST.some(([a, b]) => (k[0] === a && k[1] === b) || (k[0] === b && k[1] === a));
+}
+/** Folie so, wie sie gestellt wird: eigene Zeit oder die der Runde, Reihenfolge/Zuordnen für dieses Spiel gemischt.
+ *  Quizfragen (auch die Risiko-Frage): Antwortoptionen bei jedem Start neu gemischt, `richtig` zeigt auf die neue Stelle (E220),
+ *  damit die richtige Antwort nicht immer oben steht (KI-Fragen). Die gespeicherte Runde bleibt unverändert. */
+export function folieFuerSpiel(wk: Pick<MitWettkampf, 'folien' | 'sek'>, pos: number, mischer: (n: number) => number[], zufall: () => number = Math.random): MitVorlage {
   const { sek, ...v } = structuredClone(wk.folien[pos]);
   const zeit = sek !== undefined ? sek : wk.sek;
+  if (v.art === 'quiz' && v.optionen && v.optionen.length > 1 && !festeOptionen(v.optionen)) {
+    const m = gleichMischen(v.optionen.length, zufall);
+    const alt = v.optionen;
+    v.optionen = m.map((j) => alt[j]);
+    if (v.richtig !== undefined) v.richtig = m.indexOf(v.richtig);
+  }
   const misch = (v.art === 'reihenfolge' || v.art === 'zuordnen') && !v.misch && v.optionen ? { misch: mischer(v.optionen.length) } : {};
   return { ...v, ...misch, wk: pos, ...(zeit ? { sek: zeit } : {}) };
 }

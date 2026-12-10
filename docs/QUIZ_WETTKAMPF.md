@@ -57,6 +57,9 @@ ihren Namen an (aus der Anwesenheit).
   offen hat: „Vorschlag übernehmen und auflösen“.
 - **Punkte:** 1000 je ganz richtige Antwort (Reihenfolge, Zuordnen, Schätzen anteilig), mal Level-Faktor, mit Tempo-Bonus
   500 bis 1000.
+- **Gemischte Antworten (E220):** Bei jedem Start mischt L.E.O. die Antwortmöglichkeiten jeder Quizfrage neu (Tafel und Handy
+  zeigen dieselbe Reihenfolge), die Lösung wandert mit. So steht die richtige Antwort nicht immer oben, auch nicht bei Fragen
+  aus einer KI. Wahr/Falsch, Richtig/Falsch und Ja/Nein bleiben in ihrer Reihenfolge. Die gespeicherte Runde ändert sich nicht.
 - **Handy:** sieht nie die Lösung vorher, nach jeder Frage „Richtig! +1.500 · Platz 2 von 24 · 6.250 Punkte“.
 
 ## 3. Endstand und CSV
