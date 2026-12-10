@@ -564,9 +564,9 @@ async function exitVomLink(t) {
 // und welcher Platz geantwortet hat, nicht was.
 const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
-const MIT_MAX_ANTWORTEN = 1500; // je Raum über alle Fragen
+const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen']);
+const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 const raeume = new Map(); // id → Raum
@@ -606,11 +606,16 @@ function mitFrageOk(f) {
   if (f.belegt !== undefined && (!Array.isArray(f.belegt) || f.belegt.length > 20 || !f.belegt.every((x) => Array.isArray(x) && x.length <= 5 && x.every(Number.isInteger)))) return false;
   // Quiz-Wettkampf (E181): Folie x von n, Sekunden, nur A–D, Ergebnis je Teilnehmer-Nummer [wer, Punkte, gesamt, Platz]
   const ganz = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
-  if (f.wk !== undefined && !(Array.isArray(f.wk) && f.wk.length === 2 && ganz(f.wk[0], 1, 40) && ganz(f.wk[1], 1, 40))) return false;
+  if (f.wk !== undefined && !(Array.isArray(f.wk) && f.wk.length === 2 && ganz(f.wk[0], 1, 60) && ganz(f.wk[1], 1, 60))) return false;
+  // E219: Level 1–5, Risiko-Frage, Einsatz-Phase mit den eigenen Punkten je Teilnehmer-Nummer [wer, Punkte]
+  if (f.stufe !== undefined && !ganz(f.stufe, 1, 5)) return false;
+  if (f.risiko !== undefined && f.risiko !== true) return false;
+  if (f.stand !== undefined && (!Array.isArray(f.stand) || f.stand.length > 120 || !f.stand.every((x) => Array.isArray(x) && x.length === 2 && ganz(x[0], 0, 1e6) && ganz(x[1], 0, 1e7)))) return false;
   if (f.sek !== undefined && !ganz(f.sek, 1, 300)) return false;
   if (f.knapp !== undefined && f.knapp !== true) return false;
   if (f.fertig !== undefined && f.fertig !== true) return false;
-  if (f.erg !== undefined && (!Array.isArray(f.erg) || f.erg.length > 120 || !f.erg.every((x) => Array.isArray(x) && x.length === 4 && x.every((y) => ganz(y, -1, 1e6))))) return false;
+  // Ergebnis je Teilnehmer-Nummer [wer, Punkte dieser Frage (Risiko: auch negativ), gesamt, Platz, Prozent richtig oder -1]
+  if (f.erg !== undefined && (!Array.isArray(f.erg) || f.erg.length > 120 || !f.erg.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], -1e7, 1e7) && ganz(x[2], 0, 1e7) && ganz(x[3], 1, 200) && ganz(x[4], -1, 100)))) return false;
   // Leserennen (E181): Text, Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer [wer, Fassung, r/f/-, Team, Platz]
   if (f.art === 'lesen') {
     if (!istText(f.lesetext, 12000) || !Array.isArray(f.aufgaben) || !f.aufgaben.length || f.aufgaben.length > 30) return false;
@@ -621,7 +626,7 @@ function mitFrageOk(f) {
   } else if (f.lesetext !== undefined || f.aufgaben !== undefined || f.fort !== undefined) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);

@@ -3,9 +3,9 @@
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
-import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, MIT_ABFRAGE_MS } from './mitmachen';
-import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken } from './wettkampf';
-import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage } from './typen';
+import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
+import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
+import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage, MitWettkampf } from './typen';
 
 export const mitLauf = $state({ belegt: [] as number[], dabei: 0, fehler: '', weg: false });
 const ab = new Map<string, number>(); // Raum → schon geholte Antworten (nur im Arbeitsspeicher)
@@ -88,7 +88,7 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
   const offen = offeneFrage(r);
   if (offen) await frageSchliessen(r, offen);
-  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE') };
+  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}) };
   if (runde.art === 'lesen') {
     const teams = runde.team && !r.anonym && r.namen.length >= 4 ? teamsBilden(r.namen.length, runde.team) : undefined;
     await frageStellen(r, { art: 'lesen', text: runde.titel.slice(0, 300), lesetext: runde.lesetext ?? '', aufgaben: structuredClone($state.snapshot(runde.aufgaben ?? [])), ...(runde.lesezeit ? { lesezeit: runde.lesezeit } : {}), ...(teams ? { teams } : {}) });
@@ -98,34 +98,68 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   return r;
 }
 
-/** Nächste Frage im Quiz-Wettkampf. Gibt false zurück, wenn keine mehr da ist. */
+/** Nächster Schritt im Quiz-Wettkampf (E181, E219): erst ein Level-Bildschirm, wenn ein neues Level beginnt; bei einer
+ *  Risiko-Frage erst die Einsatz-Phase (15 s, eigene Antwort-Phase im Briefkasten), dann die Frage. Gibt false zurück,
+ *  wenn keine Folie mehr da ist. */
 export async function naechsteFolie(raum: MitRaum) {
   const wk = raum.wettkampf;
-  if (!wk || wk.art !== 'quiz' || wk.pos + 1 >= wk.folien.length) return false;
-  const pos = wk.pos + 1;
-  await frageStellen(raum, { ...wk.folien[pos], wk: pos, ...(wk.sek ? { sek: wk.sek } : {}) });
-  wk.pos = pos;
+  if (!wk || wk.art !== 'quiz') return false;
+  const s = naechsterSchritt(wk, wkLetzte(raum));
+  if (s.art === 'ende') return false;
+  if (s.art === 'level') {
+    const offen = offeneFrage(raum);
+    if (offen) await frageSchliessen(raum, offen);
+    wk.level = { stufe: s.stufe, seit: new Date().toISOString() };
+    wk.gezeigt = s.stufe;
+    speichern();
+    return true;
+  }
+  delete wk.level;
+  const w = $state.snapshot(wk) as MitWettkampf;
+  await frageStellen(raum, s.art === 'einsatz' ? einsatzFrage(w, s.pos) : folieFuerSpiel(w, s.pos, mischen));
+  wk.pos = s.pos;
   speichern();
   return true;
 }
 
 let schliesst = false;
-/** Wettkampf-Frage schließen und gleich auflösen: Handys bekommen Punkte und Platz, die Tafel den Zwischenstand. */
+/** Wettkampf-Frage schließen und gleich auflösen: Handys bekommen Punkte und Platz, die Tafel den Zwischenstand.
+ *  Freitext (E219): nur schließen; aufgelöst wird erst, wenn die Lehrkraft die Antworten geprüft hat (freiAufloesen). */
 export async function folieSchliessen(raum: MitRaum, f: MitFrage) {
   if (schliesst || f.ende) return;
   schliesst = true;
   try {
-    f.aufgeloest = true;
+    if (f.art !== 'frei') f.aufgeloest = true;
     await frageSchliessen(raum, f);
   } finally { schliesst = false; }
+}
+
+/** Freitext im Wettkampf: Urteil der Lehrkraft (1 richtig, 0,5 halb, 0 falsch). undefined = wieder der Vorschlag. */
+export function freiBewerten(f: MitFrage, wer: number, wert: 0 | 0.5 | 1 | undefined) {
+  const a = f.antworten.find((x) => x.wer === wer);
+  if (!a || f.aufgeloest) return;
+  if (wert === undefined) delete a.bewertet; else a.bewertet = wert;
+  speichern();
+}
+/** Freitext geprüft: jetzt Auflösung an der Tafel und Punkte für die Handys. */
+export async function freiAufloesen(raum: MitRaum, f: MitFrage) {
+  if (!f.ende) await folieSchliessen(raum, f);
+  if (f.aufgeloest) return;
+  f.aufgeloest = true;
+  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
+  speichern();
 }
 
 /** Endstand zeigen (Quiz) bzw. Leserennen beenden. Merkt in der Sammlung, dass die Runde gelaufen ist (ohne Namen). */
 export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefined) {
   const wk = raum.wettkampf;
   if (!wk) return;
-  const f = raum.fragen.findLast((x) => x.wk !== undefined || x.art === 'lesen');
+  const f = raum.fragen.findLast((x) => (x.wk !== undefined && x.art !== 'einsatz') || x.art === 'lesen');
+  const offen = offeneFrage(raum);
+  if (offen && offen !== f) await frageSchliessen(raum, offen); // Einsatz-Phase ohne Frage
   if (f && !f.ende) { f.aufgeloest = true; await frageSchliessen(raum, f); }
+  if (f) f.aufgeloest = true; // ungeprüfter Freitext: der Vorschlag gilt
+  delete wk.level;
   wk.ende = true;
   if (f) await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
   const runde = runden?.find((x) => x.id === wk.rundeId);
@@ -138,13 +172,21 @@ export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefine
   speichern();
 }
 
-/** Takt des Quiz-Wettkampfs: Zeit abgelaufen oder alle haben geantwortet → schließen und auflösen. */
+let taktet = false;
+/** Takt des Quiz-Wettkampfs: Zeit abgelaufen oder alle haben geantwortet → schließen und auflösen.
+ *  Level-Bildschirm nach LEVEL_S Sekunden weiter, Einsatz-Phase nach Ablauf gleich zur Frage (E219). */
 export function wettkampfTakt(raum: MitRaum | undefined) {
+  const wk = raum?.wettkampf;
+  if (!raum || !wk || wk.art !== 'quiz' || schliesst || taktet || wk.ende) return;
+  const weiter = () => { taktet = true; naechsteFolie(raum).catch((e) => { mitLauf.fehler = (e as Error).message; }).finally(() => { taktet = false; }); };
+  if (wk.level) { if (Date.now() - Date.parse(wk.level.seit) > LEVEL_S * 1000) weiter(); return; }
   const f = offeneFrage(raum);
-  if (!raum || !f || f.wk === undefined || schliesst) return;
+  if (!f || f.wk === undefined) return;
   const vorbei = f.sek ? Date.now() - Date.parse(f.start) > (f.sek + 1) * 1000 : false;
   const alle = mitLauf.dabei > 0 && f.antworten.length >= mitLauf.dabei;
-  if (vorbei || alle) folieSchliessen(raum, f).catch((e) => { mitLauf.fehler = (e as Error).message; });
+  if (!vorbei && !alle) return;
+  if (f.art === 'einsatz') weiter();
+  else folieSchliessen(raum, f).catch((e) => { mitLauf.fehler = (e as Error).message; });
 }
 
 /** Frage schließen (keine Antworten mehr). Vorher noch einmal holen. */
@@ -234,7 +276,7 @@ export function mitBeobachten(raum: () => MitRaum | undefined) {
     const r = raum();
     if (!r || r.beendet) return;
     wettkampfTakt(r);
-    if (offeneFrage(r) || r.wettkampf?.pos === -1) mitHolen(r); // Startseite des Wettkampfs: „dabei“ zügig zählen
+    if (offeneFrage(r) || r.wettkampf?.pos === -1 || r.wettkampf?.level) mitHolen(r); // Startseite des Wettkampfs: „dabei“ zügig zählen
     else if (++warten % 5 === 0) mitHolen(r); // ohne offene Frage alle 10 Sekunden (Namen)
   }, MIT_ABFRAGE_MS);
   mitHolen(raum());

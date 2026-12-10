@@ -5,7 +5,7 @@
 // Antworten werden im Browser verschlüsselt (wie Exit-Ticket, E167), nur das Gerät der Lehrkraft kann sie lesen.
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
-import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern } from './wettkampf.ts';
+import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
 export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
@@ -34,7 +34,7 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 ];
 /** Ohne eigene Auswahl bietet die Live-Stunde diese an, der Rest steht unter „Weitere“ (übersichtlich bleiben, E178). */
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
-export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : MIT_ARTEN.find((x) => x.art === a)?.name ?? a);
+export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : a === 'einsatz' ? 'Risiko-Einsatz' : MIT_ARTEN.find((x) => x.art === a)?.name ?? a);
 /** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: MIT_STANDARD. */
 export function artenAn(gewaehlt: MitArt[] | undefined) {
   const w = gewaehlt ?? MIT_STANDARD;
@@ -71,6 +71,7 @@ export function optionen(f: Pick<MitFrage, 'art' | 'optionen'>): string[] {
   if (f.art === 'janein') return JANEIN;
   if (f.art === 'skala') return SKALA;
   if (f.art === 'ampel') return AMPEL;
+  if (f.art === 'einsatz') return RISIKO_EINSATZ.map((x) => `${x * 100} %`);
   return f.optionen ?? [];
 }
 
@@ -158,8 +159,12 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
     o.wk = [f.wk + 1, wk.folien.length];
     if (f.sek) o.sek = f.sek;
     if (wk.knapp) o.knapp = true;
-    if (f.ende && raum?.fragen) o.erg = ergebnisFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f);
-    if (f.ende && wk.ende && f.wk === wk.folien.length - 1) o.fertig = true;
+    if (hatLevel(wk)) o.stufe = stufeVon(wk.folien[f.wk] ?? f);
+    if (f.risiko || f.art === 'einsatz') o.risiko = true;
+    // Einsatz-Phase (E219): Handy braucht die eigenen Punkte; Ergebnis erst nach der Auflösung (Freitext: nach der Prüfung)
+    if (f.art === 'einsatz' && raum?.fragen) o.stand = standFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f.nr);
+    if (f.ende && f.aufgeloest && f.art !== 'einsatz' && raum?.fragen) o.erg = ergebnisFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f);
+    if (f.ende && f.aufgeloest && wk.ende && f.wk === wk.folien.length - 1) o.fertig = true;
   }
   // Leserennen (E181): Text und Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer (geprüft auf dem Gerät der Lehrkraft)
   if (f.art === 'lesen') {
@@ -198,8 +203,9 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben'>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'einsatz': return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < RISIKO_EINSATZ.length ? (roh as number) : null;
     case 'themen': case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
       const n = optionen(f).length;
       return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < n ? (roh as number) : null;
@@ -246,7 +252,7 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       return z >= 0 && z <= 100 ? z : null;
     }
     case 'frei': {
-      const t = typeof roh === 'string' ? roh.trim().slice(0, 280) : '';
+      const t = typeof roh === 'string' ? (f.wk !== undefined ? roh.trim().replace(/\s+/g, ' ').slice(0, FREI_MAX) : roh.trim().slice(0, 280)) : '';
       return t || null;
     }
   }

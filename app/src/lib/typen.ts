@@ -191,7 +191,8 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
 export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
-  | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen';
+  | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
+  | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
 export interface MitVorlage {
   art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number;
   vorher?: number; // Meinungslinie: Nr. der Vorher-Frage
@@ -201,7 +202,11 @@ export interface MitVorlage {
   plaetze?: number; // Themenvergabe: Plätze je Thema
   // Quiz-Wettkampf (Stufe 2, E181): Folie einer Runde aus der Sammlung
   wk?: number; // Nummer der Folie in raum.wettkampf (ab 0)
-  sek?: number; // Zeit für die Antwort in Sekunden (0/fehlt = ohne Zeit)
+  sek?: number; // Zeit für die Antwort in Sekunden (0/fehlt = ohne Zeit); in einer Runde: eigene Zeit dieser Folie (E219)
+  stufe?: number; // Quiz-Wettkampf (E219): Level 1–5, fehlt = 1
+  risiko?: boolean; // Quiz-Wettkampf (E219): Risiko-Frage mit Einsatz-Phase vorher
+  toleranz?: number; // Schätzen im Wettkampf (E219): ab dieser Abweichung 0 Punkte, fehlt = 50 % des Zielwerts
+  muster?: string[]; // Freitext im Wettkampf (E219): Musterlösungen (nie aufs Handy)
   // Leserennen (Stufe 3, E181)
   lesetext?: string;
   aufgaben?: LeseAufgabe[];
@@ -223,6 +228,7 @@ export interface MitRunde {
   knapp?: boolean; // Quiz: Handy zeigt nur A–D, die Antworten stehen an der Tafel
   lesezeit?: number; // Leserennen: Minuten nur lesen
   team?: number; // Leserennen: Personen je Team, fehlt = einzeln
+  stufen?: { name: string; faktor: number }[]; // Quiz (E219): Level 1–5 (Index 0–4), Name aus „## Level n: Name“, Punktfaktor
   erstellt: string;
   geaendert: string;
   gelaufen?: { datum: string; klasse: string; anteil?: number }[]; // neueste zuerst, ohne Namen
@@ -242,6 +248,9 @@ export interface MitWettkampf {
   klasse: string; // für „lief am … in …“ in der Sammlung
   datum: string;
   ende?: boolean; // Endstand gezeigt
+  stufen?: { name: string; faktor: number }[]; // Level-Namen und Faktoren (E219), Kopie beim Start
+  level?: { stufe: number; seit: string }; // Level-Bildschirm an der Tafel vor der nächsten Folie (E219)
+  gezeigt?: number; // zuletzt angekündigtes Level
 }
 export interface MitRaum {
   id: string; // 16 Hex-Zeichen
@@ -279,6 +288,7 @@ export interface MitAntwort {
   zeit: string;
   aus?: boolean; // von der Lehrkraft an der Tafel ausgeblendet
   ok?: boolean; // grobes Wort trotzdem zeigen / anonym einzeln freigegeben
+  bewertet?: 0 | 0.5 | 1; // Freitext im Wettkampf: Urteil der Lehrkraft (richtig/halb/falsch), fehlt = Vorschlag (E219)
 }
 
 /** Stand eines Methodenhelfers in der Stunde (P15, I3, E167). */
