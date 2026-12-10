@@ -1,11 +1,11 @@
 # Quiz schnell erstellen, mit und ohne KI
 
-Stand 10.12.2026 (E222). Gilt für den Quiz-Wettkampf unter **Interaktiv › Meine Sammlung › Neues Quiz**.
+Stand 10.12.2026 (E222). Gilt für den Quiz-Wettkampf unter **Planung › Sammlung › Meine Sammlung › Neues Quiz**.
 Siehe auch [QUIZ_WETTKAMPF.md](QUIZ_WETTKAMPF.md) für das Spiel selbst.
 
 ## 1. Ohne KI
 
-Ein Quiz ist in L.E.O. einfach Text. Am schnellsten geht es so:
+Im **Baukasten** wählst du die Frageart, füllst die Felder aus und tippst die richtige Antwort an. Im Reiter **Text** kannst du dieselbe Runde in Kurzschrift bearbeiten oder weitergeben.
 
 1. **Tippen in der Kurzschrift.** Eine Frage beginnt mit `?`, darunter die richtige Antwort mit `+` und die falschen mit `-`.
    Mehr braucht eine Auswahlfrage nicht. Rechts erscheint sofort die Vorschau, Fehler stehen mit Zeilennummer darunter.
@@ -23,13 +23,13 @@ Ein Quiz ist in L.E.O. einfach Text. Am schnellsten geht es so:
 L.E.O. schickt nichts an eine KI. Du nutzt die KI deiner Wahl (z. B. die der Schule) und kopierst nur Text hin und her.
 **Keine Schülernamen in die KI schreiben.**
 
-1. Im Quiz-Editor **„Fragen von einer KI erstellen lassen“** aufklappen.
+1. Im Quiz-Editor den Reiter **Mit KI** öffnen.
 2. Thema mit Klasse und Niveau eintragen (z. B. „Unit 4: Trends beschreiben, B1, FOS 11“), Anzahl Level, Fragen je Level
    und Sprache wählen.
 3. **„Bitte kopieren“** drücken und den Text in die KI einfügen.
 4. Die Antwort der KI **komplett kopieren** (bei ChatGPT, Copilot und Co. über „Code kopieren“ am Codeblock) und in
-   das Textfeld des Quiz-Editors einfügen.
-5. Rechts die Vorschau prüfen. Meldet L.E.O. einen Fehler, steht die Zeile dabei. Entweder dort selbst ändern oder der KI
+   das Feld **Antwort der KI** einfügen. Wähle **In den Baukasten übernehmen**.
+5. Die übernommenen Fragekarten prüfen. Meldet L.E.O. einen Fehler, steht die Zeile dabei. Entweder dort selbst ändern oder der KI
    schreiben: „Zeile 25: jeden Begriff nur einmal. Bitte korrigieren und das ganze Quiz noch einmal ausgeben.“
 6. Inhalt fachlich kontrollieren. Die KI kann sich irren, besonders bei Zahlen für Schätzfragen.
 

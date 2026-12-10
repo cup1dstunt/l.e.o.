@@ -5,9 +5,9 @@ Eigenes Design (Richtung A), keine Note.
 
 ## 1. Runde anlegen
 
-**Interaktiv › Meine Sammlung › Neues Quiz.** Fragen in die linke Spalte tippen oder einfügen (auch die Antwort einer KI,
-die Bitte dafür steht unter „Fragen von einer KI erstellen lassen“, ausführlich in [QUIZ_MIT_KI.md](QUIZ_MIT_KI.md)). Rechts erscheint die Vorschau, nach Level gegliedert.
-Fehler stehen rot darüber, mit Zeilennummer.
+**Planung › Sammlung › Meine Sammlung › Neues Quiz** öffnet den Baukasten. Wähle eine Frageart am Levelende, trage Frage und Antworten ein und markiere bei Auswahl den richtigen Buchstaben. Mit **+ Level** gliederst du die Runde. Der Griff verschiebt Fragen, auch zwischen Leveln. Alternativ nutze die Pfeile oder das Level-Feld. **Rückgängig** holt eine gelöschte Frage zurück.
+  
+Im Reiter **Text** kannst du die Runde in der folgenden Schreibweise kopieren oder bearbeiten. Der Reiter **Mit KI** enthält die Bitte zum Kopieren und ein eigenes Antwortfeld. Nach dem Einfügen wählst du **In den Baukasten übernehmen**. Fehler erscheinen an der Frage und in der Übersicht.
 
 ```
 # Titel der Runde
@@ -28,14 +28,14 @@ Fehler stehen rot darüber, mit Zeilennummer.
 ~ Begriff = Kategorie          (2 bis 10 Zeilen, 2 bis 5 Kategorien)
 ? Freitext
 * Musterlösung                 (eine oder mehrere)
-?! Frage                       (?! statt ? = Risiko-Frage, mit jeder Art)
+?! Frage                       (?! statt ? = Risiko-Frage bei Auswahl oder Wahr/falsch)
 @ 30                           (eigene Sekunden für diese Frage, @ 0 = ohne Zeit)
 ```
 
 Zahlen: `200000`, `200.000` und `200 000` sind zweihunderttausend, `1,8` und `1.8` sind eins Komma acht.
 Höchstens 60 Fragen je Runde.
 
-**Einstellungen oben:** Zeit je Frage (gilt, wenn eine Frage kein `@` hat), Tempo-Bonus, Handy nur A–D oder mit Antworttexten,
+**Rundeneinstellungen:** Zeit je Frage (gilt, wenn eine Frage kein `@` hat), Tempo-Bonus, Handy nur A–D oder mit Antworttexten,
 **Level-Faktor** je Level (Standard ×1, ×1, ×1,5, ×2, ×2,5).
 **In der Vorschau** je Frage: Risiko an/aus, Zeit, Level. Bei Auswahlfragen macht Antippen einer Antwort sie zur richtigen.
 

@@ -58,6 +58,9 @@
   }
 </script>
 
+{#if bearbeitet?.art === 'quiz'}
+  <div class="arbeitsplatz">{#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
+{:else}
 <div class="seite">
   {#if istAn(d.einstellungen, 'planung')}<MeineReihen />{/if}
   {#if istAn(d.einstellungen, 'interaktiv')}
@@ -93,7 +96,7 @@
         <button class="link klein" onclick={() => rundeLoeschen(r)}>Entfernen</button>
       </div>
     {:else}
-      {#if !bearbeitet}<p class="klein leise">Noch leer. Fragen tippst du in einer einfachen Schreibweise oder lässt sie von einer KI erstellen und fügst sie ein.</p>{/if}
+      {#if !bearbeitet}<p class="klein leise">Noch leer. Lege ein Quiz im Baukasten oder ein Leserennen mit Text und Aufgaben an.</p>{/if}
     {/each}
     <div class="zeile klein wrap topwahl"><span class="leise">Rangliste an der Tafel</span>{#each [3, 5, 10] as n}<button class="chip" aria-pressed={(d.einstellungen.mitTop ?? 5) === n} onclick={() => top(n)}>erste {n}</button>{/each}<span class="leise">· alle anderen sehen ihren Platz nur am eigenen Handy</span></div>
   </section>
@@ -147,8 +150,10 @@
   </section>
   {/if}
 </div>
+{/if}
 
 <style>
+  .arbeitsplatz {min-width:0}
   .seite { display: flex; flex-direction: column; gap: 16px; max-width: 1040px; }
   h2 { margin: 0 0 8px; font-size: 17px; }
   p { margin: 0 0 8px; }
