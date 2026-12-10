@@ -145,7 +145,7 @@ gleich('Leserennen aus Text', [le.lesetext, le.aufgaben.map((a) => [a.art, a.ric
 gleich('Leserennen ohne Text', rundeAusText('? A\n= x', 'lesen').fehler, ['Lesetext fehlt: Er steht oben, vor der ersten Frage.']);
 gleich('Rundweg Quiz', rundeAusText(rundeAlsText({ art: 'quiz', folien: qe.folien }), 'quiz').folien, qe.folien);
 gleich('Rundweg Leserennen', rundeAusText(rundeAlsText({ art: 'lesen', folien: [], lesetext: le.lesetext, aufgaben: le.aufgaben }), 'lesen').aufgaben, le.aufgaben);
-gleich('KI-Vorlage nennt Schreibweise', [kiVorlage('quiz', 'Trends beschreiben').includes('?! Risiko-Frage') && kiVorlage('quiz', '').includes('## Level 1'), kiVorlage('lesen', '').includes('= not given')], [true, true]);
+gleich('KI-Vorlage nennt Schreibweise', [kiVorlage('quiz', 'Trends beschreiben').includes('Risiko-Frage: ?! statt ?') && kiVorlage('quiz', '').includes('## Level 1'), kiVorlage('lesen', '').includes('= not given')], [true, true]);
 const nr = neueRunde('quiz', 'x', t0);
 gleich('neue Runde', [nr.sek, nr.tempo, nr.knapp, rundeFehlt(nr)], [20, false, true, 'Das Quiz hat noch keine Fragen.']);
 nr.folien = qe.folien;

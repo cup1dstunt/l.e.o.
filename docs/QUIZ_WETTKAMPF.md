@@ -6,7 +6,7 @@ Eigenes Design (Richtung A), keine Note.
 ## 1. Runde anlegen
 
 **Interaktiv › Meine Sammlung › Neues Quiz.** Fragen in die linke Spalte tippen oder einfügen (auch die Antwort einer KI,
-die Bitte dafür steht unter „Fragen von einer KI erstellen lassen“). Rechts erscheint die Vorschau, nach Level gegliedert.
+die Bitte dafür steht unter „Fragen von einer KI erstellen lassen“, ausführlich in [QUIZ_MIT_KI.md](QUIZ_MIT_KI.md)). Rechts erscheint die Vorschau, nach Level gegliedert.
 Fehler stehen rot darüber, mit Zeilennummer.
 
 ```

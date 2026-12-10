@@ -50,9 +50,13 @@
     text = `${text.trimEnd()}${text.trim() ? '\n\n' : ''}${muster}`;
   }
   let thema = $state('');
+  let kiLevel = $state(5);
+  let kiJe = $state(10);
+  let kiSprache = $state('Deutsch');
+  const kiWahl = $derived({ level: kiLevel, jeLevel: kiJe, sprache: kiSprache });
   let kopiert = $state(false);
   async function kiKopieren() {
-    try { await navigator.clipboard.writeText(kiVorlage(runde.art, thema)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
+    try { await navigator.clipboard.writeText(kiVorlage(runde.art, thema, kiWahl)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
   }
   function speichern() {
     fertig({
@@ -132,7 +136,15 @@
         <summary class="klein">Fragen von einer KI erstellen lassen</summary>
         <p class="klein leise">L.E.O. schickt nichts an eine KI. Du kopierst die Bitte in eine KI deiner Wahl (z. B. die der Schule) und fügst die Antwort oben ein. {quiz ? '' : 'Die Bitte ist auf Englisch, damit der Text gleich auf Englisch kommt.'} Keine Schülernamen hineinschreiben.</p>
         <div class="zeile wrap"><input class="eingabe raum" bind:value={thema} placeholder={quiz ? 'Thema, z. B. „Unit 4: Trends beschreiben, B1“' : 'Thema und Niveau, z. B. „a small startup from Leeds, B1“'} /><button class="knopf" onclick={kiKopieren}>{kopiert ? 'Kopiert' : 'Bitte kopieren'}</button></div>
-        <pre class="vorlage">{kiVorlage(runde.art, thema)}</pre>
+        {#if quiz}
+          <div class="zeile wrap klein">
+            <label>Level <select class="eingabe" bind:value={kiLevel}>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select></label>
+            <label>Fragen je Level <select class="eingabe" bind:value={kiJe}>{#each [4, 5, 6, 8, 10, 12].filter((n) => n * kiLevel <= MAX_FOLIEN) as n}<option value={n}>{n}</option>{/each}</select></label>
+            <label>Sprache <select class="eingabe" bind:value={kiSprache}>{#each ['Deutsch', 'Englisch', 'Französisch', 'Spanisch'] as x}<option value={x}>{x}</option>{/each}</select></label>
+          </div>
+          <p class="klein leise">Die Antwort der KI einfach komplett oben einfügen. Ein Codeblock, Nummern oder Fettdruck stören nicht. Fehler zeigt L.E.O. mit Zeilennummer. Ausführliche Anleitung: Handbuch „Quiz mit KI erstellen“.</p>
+        {/if}
+        <pre class="vorlage">{kiVorlage(runde.art, thema, kiWahl)}</pre>
       </details>
     </div>
 

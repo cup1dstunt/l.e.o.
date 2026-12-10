@@ -9,7 +9,7 @@ import path from 'node:path';
 import {
   anteilRichtig, antwortPunkte, rangliste, ergebnisFuerHandy, ergebnisCsv, schaetzAnteil, textRichtig, rundeAusText, rundeAlsText,
   stufenAus, zahlLesen, zahlSchreiben, naechsterSchritt, folieFuerSpiel, einsatzFrage, hatLevel, stufeVon, faktorVon, freiListe,
-  wettkampfAnteil, rundeKurz, neueRunde, STUFEN_FAKTOR, MAX_FOLIEN, WK_PUNKTE
+  wettkampfAnteil, rundeKurz, neueRunde, STUFEN_FAKTOR, MAX_FOLIEN, WK_PUNKTE, kiVorlage, KI_BEISPIEL
 } from '../src/lib/wettkampf.ts';
 import { frageOeffentlich, wertSaeubern, antwortEinsortieren, mischen } from '../src/lib/mitmachen.ts';
 import { avatarNr, avatarUrl, avatarSaat, AVATAR_ZAHL } from '../src/lib/avatare.ts';
@@ -135,6 +135,21 @@ gleich('Zeit je Folie, sonst Runde, 0 = ohne', [folieFuerSpiel({ folien: [{ art:
   const quelle = html.match(/function avatarNr\(saat, wer\) \{[\s\S]*?\n  \}/)![0];
   const handyNr = new Function(`${quelle}; return avatarNr;`)() as (s: number, w: number) => number;
   gleich('Avatare: Handy und Lehrkraft rechnen gleich', [1, 2, 17, 50, 51, 99].every((w) => [saat, 1, 2147483647].every((sa) => handyNr(sa, w) === avatarNr(sa, w))), true);
+}
+{ // E222: KI-Bitte
+  const b = rundeAusText(KI_BEISPIEL, 'quiz');
+  gleich('KI-Beispiel wird fehlerfrei eingelesen', b.fehler, []);
+  gleich('KI-Beispiel zeigt alle Fragearten, Level, Risiko und Sekunden', [new Set(b.folien.map((f) => f.art)).size, b.stufen?.length, b.folien.some((f) => f.risiko), b.folien.some((f) => f.sek === 40), b.folien.some((f) => f.art === 'quiz' && f.optionen?.length === 2)], [5, 2, true, true, true]);
+  const k = kiVorlage('quiz', 'Trends', { level: 3, jeLevel: 30, sprache: 'Englisch' });
+  gleich('KI-Bitte enthält Thema, Sprache, Beispiel und begrenzt auf 60 Fragen', [k.includes('THEMA: Trends'), k.includes('Englisch'), k.includes(KI_BEISPIEL), k.includes('je 20 Fragen (zusammen 60)')], [true, true, true, true]);
+  gleich('KI-Bitte ohne Hinweise in Klammern im Format', /^\(/m.test(k), false);
+  const zaun = rundeAusText('```text\n# T\n\n## Level 1: A\n\n1. ? Frage **fett**\n+ ja\n- nein\n```', 'quiz');
+  gleich('Antwort einer KI im Codeblock mit Nummern und Fettdruck', [zaun.fehler, zaun.folien[0].text], [[], 'Frage fett']);
+  const l = kiVorlage('lesen', 'x');
+  const le = rundeAusText(l.slice(l.indexOf('Tom runs'), l.indexOf('OUTPUT')), 'lesen');
+  gleich('Leserennen-Beispiel der KI-Bitte wird fehlerfrei eingelesen', [le.fehler, le.aufgaben.map((a) => a.art)], [[], ['auswahl', 'wfn', 'wort']]);
+  const doku = readFileSync(new URL('../../docs/QUIZ_MIT_KI.md', import.meta.url), 'utf8');
+  gleich('Anleitung QUIZ_MIT_KI.md enthält genau die Bitte aus der App', doku.includes(kiVorlage('quiz', '')), true);
 }
 gleich('Reihenfolge wird je Spiel gemischt', folieFuerSpiel({ folien: [{ art: 'reihenfolge', text: 'a', optionen: ['1', '2', '3'] }], sek: 0 }, 0, () => [2, 0, 1]).misch, [2, 0, 1]);
 gleich('Einsatz-Frage', einsatzFrage(wk, 2), { art: 'einsatz', text: 'Risiko-Frage: Wie viel setzt du?', wk: 2, sek: 15, stufe: 4 });
