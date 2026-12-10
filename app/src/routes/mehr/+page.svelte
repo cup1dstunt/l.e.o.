@@ -252,7 +252,7 @@
       </div>
     </div>
     <ModulAuswahl knapp module={d.einstellungen.module} aendern={moduleAendern}
-      einstellen={{ muendlich: '/mehr/muendlich', interaktiv: '/interaktiv' }}
+      einstellen={{ muendlich: '/mehr/muendlich', interaktiv: '/planung?reiter=sammlung' }}
       extra={{ klassenleitung: leitung }} />
 
   {:else if offen === 'schutz'}

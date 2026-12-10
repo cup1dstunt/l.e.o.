@@ -1,6 +1,6 @@
 # Planung aufwerten und Leiste ordnen (Konzept, 10.12.2026)
 
-Stand: **Vorschlag, nicht gebaut.** Konstantin entscheidet über PL1–PL8 und N1–N4, erst dann wird gebaut.
+Stand: **Gebaut als Entwurf (E225).** Konstantin hat am 10.12.2026 alles freigegeben (PL1–PL8, N1–N4); Woche auch je Klasse mit genauer Klausurmarkierung, Handy nicht optimiert. PL4 ohne Datenumbau: Nachrücken verschiebt den Lernstoff je Stunde.
 Bilder: `docs/konzept/planung-aufwerten/*.png` (Quelle `mockups.html`, Fantasiedaten), Projektdateien `leo/planung-aufwerten/`.
 
 Wunsch Konstantin (10.12.): Das Planungstool in Oberfläche und Fähigkeiten aufwerten. Den Leistenpunkt „Schüler“ braucht

@@ -52,7 +52,7 @@ export function suchen(
   const seiten: [string, string, ModulId?][] = [
     ['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Halbjahresende', '/halbjahr'],
     ['Stundenplan', '/stundenplan', 'stundenplan'], ['Kalender', '/kalender', 'kalender'],
-    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiv', '/interaktiv', 'interaktiv'],
+    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiv und Sammlung', '/planung?reiter=sammlung', 'interaktiv'], ['Planung · Woche', '/planung', 'planung'],
     ['Auswertung', '/auswertung', 'statistik'], ['Klassen und Noten übernehmen', '/import', 'import'],
     ['Tafel', '/tafel'], ['Einstellungen und Sicherung', '/mehr']
   ];

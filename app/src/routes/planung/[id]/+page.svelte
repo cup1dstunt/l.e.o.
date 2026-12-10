@@ -2,7 +2,16 @@
   // Semesterplanung (PB16, E114) und Stundenplanung (PB15): Blöcke im Halbjahr zählen, Unterrichtsreihen darauf legen,
   // je Block Thema und Hausaufgabe planen. Quelle: echte Termine aus WebUntis, sonst Wochenmuster; Ferien aus WebUntis.
   import { page } from '$app/state';
-  import { app, speichern, zeige } from '$lib/speicher.svelte';
+  import { goto } from '$app/navigation';
+  import { untrack } from 'svelte';
+  import ZeitStrahl from '$lib/ui/ZeitStrahl.svelte';
+  import WochenRaster from '$lib/ui/WochenRaster.svelte';
+  import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
+  import BlattRahmen from '$lib/ui/BlattRahmen.svelte';
+  import NachrueckFrage from '$lib/ui/NachrueckFrage.svelte';
+  import Uebernehmen from '$lib/ui/Uebernehmen.svelte';
+  import { wocheStunden, montag, plusTage, kursplanHtml, reiheSichern, vorbereitung, pruefungAm } from '$lib/planung';
+  import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { heuteISO, datumWt, datumKurz } from '$lib/hilfen';
   import { semesterPlan, halbjahre, aktuellesHalbjahr, freieZeiten, reiheText, type PlanBlock } from '$lib/semester';
   import type { Reihe } from '$lib/typen';
@@ -40,9 +49,6 @@
   const reihenIndex = $derived(new Map((kurs.reihen ?? []).map((r, i) => [r.id, i])));
   const ton = (b: PlanBlock) => (b.reihe ? (reihenIndex.get(b.reihe.id) ?? 0) % 4 : -1);
 
-  // Lernstoff-Einträge für sichtbare Blöcke anlegen, damit die Felder gebunden werden können
-  // Jeder Block hat seinen eigenen Eintrag, auch die zweite Stunde am selben Tag (E208)
-  $effect.pre(() => { for (const b of kommend.slice(0, alleZeigen ? undefined : 12)) kurs.lernstoff[b.schluessel] ??= { text: '', hausaufgabe: '' }; });
   const geplant = $derived(kommend.filter((b) => b.zustand === 'unterricht' && kurs.lernstoff[b.schluessel]?.text.trim()).length);
 
   function reiheNeu() {
@@ -69,43 +75,12 @@
   // Dateiablage (V14): Material je Reihe, je Block und für die ganze Klasse
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
   let offenReihe = $state<string | null>(null);
-  let offenBlock = $state<string | null>(null);
   let alleMaterial = $state(false);
   let suche = $state('');
   const eigenesMaterial = $derived(d.material.filter((m) => m.kursId === kurs.id));
   const gefunden = $derived(eigenesMaterial.filter((m) => !suche.trim() || [m.titel, m.datei?.name, m.url].join(' ').toLowerCase().includes(suche.trim().toLowerCase())));
-  /** Fällt ein Block mit eigenem Material aus: auf den nächsten Unterrichtsblock legen. */
-  function materialWeiter(b: PlanBlock) {
-    const naechster = kommend.find((x) => x.schluessel > b.schluessel && x.zustand === 'unterricht');
-    if (!naechster) { zeige('Kein weiterer Block im Halbjahr'); return; }
-    const n = verschieben(d.material, kurs.id, b.schluessel, naechster.schluessel);
-    speichern();
-    zeige(`${n} Material${n === 1 ? '' : 'ien'} auf ${datumWt(naechster.datum)} ${naechster.beginn}`, () => { verschieben(d.material, kurs.id, naechster.schluessel, b.schluessel); speichern(); });
-  }
-
-  /** Eigener Ausfall als Kalendertermin (E115), ein Tipp setzt und nimmt zurück. */
-  function ausfallUmschalten(b: PlanBlock) {
-    if (b.terminId) d.termine = d.termine.filter((t) => t.id !== b.terminId);
-    else if (b.zustand === 'unterricht')
-      d.termine.push({ id: 'a' + Date.now().toString(36), datum: b.datum, beginn: b.beginn, ende: b.ende, titel: `Ausfall ${kurs.klasse}`, art: 'ausfall', kursIds: [kurs.id], unterrichtFrei: true });
-    speichern();
-  }
   // Planungshilfen (P20, P21, E160): Tätigkeitsbereich und Methode je Block, Mischung je Reihe
-  let offenHilfe = $state<string | null>(null);
-  let offenKlausur = $state<string | null>(null); // Klausur an diesem Block festlegen (P27, E212)
-  let eigeneMethode = $state('');
   const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.schluessel), kurs.lernstoff);
-  function hilfe(datum: string, feld: 'taetigkeiten' | 'methoden', id: string) {
-    kurs.lernstoff[datum] ??= { text: '', hausaufgabe: '' };
-    umschalten(kurs.lernstoff[datum], feld, id);
-    speichern();
-  }
-  function methodeEigen(datum: string) {
-    const t = eigeneMethode.trim();
-    if (!t) return;
-    hilfe(datum, 'methoden', t);
-    eigeneMethode = '';
-  }
   // Planen auf die Klausur hin, Curriculum, Formate (E169)
   let assistentFuer = $state<string | null>(null);
   let lernfeld = $state<Lernfeld | null>(null);
@@ -119,12 +94,6 @@
     if (!f) return;
     try { lernfeld = await lernfeldLesen(new Uint8Array(await f.arrayBuffer())); }
     catch (x) { zeige((x as Error).message); }
-  }
-  function formatUmschalten(datum: string, id: string) {
-    const e = (kurs.lernstoff[datum] ??= { text: '', hausaufgabe: '' });
-    e.formate = e.formate?.includes(id) ? e.formate.filter((x) => x !== id) : [...(e.formate ?? []), id];
-    if (!e.formate.length) delete e.formate;
-    speichern();
   }
   function ausVorrat(id: string) {
     const r = kurs.vorrat?.find((x) => x.id === id);
@@ -141,6 +110,39 @@
     zeige(`„${r.titel || 'Reihe'}“ liegt im Vorrat`, () => { kurs.vorrat = kurs.vorrat!.filter((x) => x !== r); kurs.reihen = [...(kurs.reihen ?? []), r]; speichern(); });
   }
   const quelle = $derived(kurs.untisStunden?.length ? 'echte Termine aus WebUntis' : 'Wochenmuster des Stundenplans');
+  // Planung aufgewertet (P28, E224): Ansichten Halbjahr (Zeitstrahl), Woche, Stunden (mit Stundenblatt), Klausuren.
+  type Ansicht = 'halbjahr' | 'woche' | 'stunden' | 'klausuren';
+  const ansichtUrl = $derived(page.url.searchParams.get('ansicht'));
+  const ansicht = $derived<Ansicht>(ansichtUrl === 'woche' || ansichtUrl === 'stunden' || ansichtUrl === 'klausuren' || ansichtUrl === 'halbjahr' ? ansichtUrl : page.url.searchParams.has('klausur') ? 'klausuren' : 'halbjahr');
+  function ansichtWechseln(a: Ansicht) {
+    const u = new URL(page.url);
+    u.searchParams.set('ansicht', a);
+    if (a !== 'klausuren') { u.searchParams.delete('klausur'); u.searchParams.delete('reiter'); }
+    goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
+  }
+  let offen = $state<string | null>(untrack(() => page.url.searchParams.get('stunde')));
+  const offenBlock = $derived(offen ? plan.bloecke.find((b) => b.schluessel === offen) : undefined);
+  function oeffnen(s: string) { offen = s; }
+  let nachfragen = $state<string[]>([]);
+  let uebernehmenOffen = $state(false);
+  let versatz = $state(0);
+  const mo = $derived(plusTage(montag(heute), 7 * (versatz + ([0, 6].includes(new Date(heute + 'T12:00').getDay()) ? 1 : 0))));
+  const woche = $derived(wocheStunden(d, [kurs], mo, heute));
+  const kommendAlle = $derived(plan.bloecke.filter((b) => b.datum >= heute && b.zustand !== 'frei'));
+  function kursplan() {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    f.srcdoc = kursplanHtml(kurs, plan.bloecke, `${kurs.klasse} · ${kurs.fach} · ${hj.name}`, montag(heute));
+    f.onload = () => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 60_000); };
+    document.body.append(f);
+  }
+  function alleSichern() {
+    const neu = (kurs.reihen ?? []).map((r) => reiheSichern(d, kurs, r.id, heute, neueId())).filter((g) => !!g);
+    d.einstellungen.meineReihen = [...neu, ...(d.einstellungen.meineReihen ?? [])];
+    speichern();
+    zeige(`${neu.length} Reihe${neu.length === 1 ? '' : 'n'} in Meine Reihen`, () => { d.einstellungen.meineReihen = d.einstellungen.meineReihen!.filter((x) => !neu.includes(x)); speichern(); });
+  }
+
 </script>
 
 <svelte:head><title>{kurs?.name} · Planung</title></svelte:head>
@@ -148,13 +150,23 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="planung">
     {#snippet rechts()}
-      <div class="umschalter" role="group" aria-label="Halbjahr">
-        {#each hjs as h}<button aria-pressed={hjNr === h.nr} onclick={() => (hjNr = h.nr)}>{h.name}</button>{/each}
+      <div class="umschalter" role="group" aria-label="Ansicht">
+        <button aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')}>Halbjahr</button>
+        <button aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')}>Woche</button>
+        <button aria-pressed={ansicht === 'stunden'} onclick={() => ansichtWechseln('stunden')}>Stunden</button>
+        <button aria-pressed={ansicht === 'klausuren'} onclick={() => ansichtWechseln('klausuren')}>Klausuren</button>
       </div>
     {/snippet}
   </KursKopf>
   <div class="seite">
+    <NachrueckFrage {d} {kurs} bloecke={plan.bloecke} {heute} extra={nachfragen} />
+    {#if ansicht === 'halbjahr'}
     <section class="karte">
+      <div class="zeile wrap hjwahl"><span class="klein leise raum">{datumKurz(hj.von)} bis {datumKurz(hj.bis)}</span>
+        <div class="umschalter" role="group" aria-label="Halbjahr">
+          {#each hjs as h}<button aria-pressed={hjNr === h.nr} onclick={() => (hjNr = h.nr)}>{h.name}</button>{/each}
+        </div>
+      </div>
       <div class="kennzahlen">
         <div><b class="zahl">{plan.unterricht}</b><span class="klein leise">Blöcke im {hj.name}</span></div>
         <div><b class="zahl">{plan.gehalten}</b><span class="klein leise">gehalten</span></div>
@@ -165,11 +177,11 @@
           <span class="klein" class:leise={plan.puffer >= 0}>{plan.puffer >= 0 ? 'Blöcke Puffer' : 'Blöcke zu wenig'}</span>
         </div>
       </div>
-      <div class="strahl" aria-label="Blöcke im Halbjahr">
-        {#each plan.bloecke as b (b.datum + b.beginn)}
-          <span class="kaestchen t{ton(b)}" class:klausur={b.klausur} class:ausfall={b.zustand === 'ausfall'} class:frei={b.zustand === 'frei'} class:vorbei={b.datum < heute}
-            class:heute={b === plan.naechster} title="{datumWt(b.datum)} {b.beginn}: {b.zustand === 'unterricht' ? reiheText(b) || 'ohne Reihe' : b.grund}"></span>
-        {/each}
+      <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} /></div>
+      <div class="zeile wrap knoepfe">
+        <button class="pille" aria-expanded={uebernehmenOffen} onclick={() => (uebernehmenOffen = !uebernehmenOffen)}>Übernehmen …</button>
+        <button class="pille" onclick={kursplan} title="Halbjahr für die Klasse: Wochen, Themen, Klausuren. Ohne Noten.">Kursplan drucken</button>
+        {#if kurs.reihen?.length}<button class="pille" onclick={alleSichern} title="Alle Reihen mit ihren Stundenblättern in Meine Reihen, z. B. fürs nächste Jahr">Alle Reihen in Meine Reihen</button>{/if}
       </div>
       <p class="klein leise info">
         {datumKurz(hj.von)} bis {datumKurz(hj.bis)} · {plan.einheiten} Unterrichtsstunden in {plan.unterricht} Blöcken, davon {plan.klausuren} mit Klausur.
@@ -183,11 +195,7 @@
           <input type="date" value={grenzeJetzt} onchange={(e) => { d.einstellungen.halbjahrGrenze = e.currentTarget.value || undefined; speichern(); }} /></label>
       </details>
     </section>
-
-    {#if hjNr === aktuellesHalbjahr(d, heute).nr}
-      <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
-    {/if}
-
+    {#if uebernehmenOffen}<Uebernehmen {d} {kurs} {heute} onfertig={() => (uebernehmenOffen = false)} />{/if}
     <section class="karte">
       <div class="zeile"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Reihenfolge und Blöcke je Reihe. Klausur- und Ausfallblöcke werden übersprungen.</span></div>
       <ul class="reihen">
@@ -254,97 +262,7 @@
         </div>
       {/if}
     </section>
-
     <FormateKarte {d} {kurs} {heute} />
-
-    <section class="karte">
-      <div class="zeile"><h2 class="raum">Kommende Blöcke</h2><span class="klein leise">{geplant} mit Thema · steht in der Live-Stunde unter „Lernstoff“</span></div>
-      <ul class="plan">
-        {#each kommend.slice(0, alleZeigen ? undefined : 12) as b, i (b.datum + b.beginn)}
-          {@const e = kurs.lernstoff[b.schluessel]}
-          <li class:heute={b.datum === heute} class:aus={b.zustand === 'ausfall'}>
-            <div class="wann">
-              <b>{datumWt(b.datum)}</b><span class="klein leise zahl">{b.beginn}–{b.ende}</span>
-              {#each b.leistungen as l}<span class="kennz">{l.name}</span>{/each}
-              {#if b.zustand === 'unterricht' && reiheText(b)}<span class="klein reihe t{ton(b)}">{reiheText(b)}</span>{/if}
-              {#if e}
-                {#each e?.taetigkeiten ?? [] as t}<span class="chip tk">{taetigkeitName(t)}</span>{/each}
-                {#each e?.methoden ?? [] as m}<span class="chip">{methodeName(m)}</span>{/each}
-                {#each formate.filter((f) => e?.formate?.includes(f.id)) as f}<span class="chip tk">{f.name}</span>{/each}
-                {#if ablaufLesen(e?.ablauf).length}<span class="chip">Ablauf {summe(ablaufLesen(e?.ablauf))}′</span>{/if}
-                {#each stoffDerStunde(kurs, e) as x (x.id)}<span class="chip ka" title="Klausurstoff">{x.bereich === 'ueber' ? 'Ü' : LEVEL[x.level]} · {x.text}</span>{/each}
-              {/if}
-              {#if b.zustand === 'unterricht' && e}
-                <button class="pille mat" aria-expanded={offenHilfe === b.datum + b.beginn} onclick={() => (offenHilfe = offenHilfe === b.datum + b.beginn ? null : b.datum + b.beginn)} title="Tätigkeit und Methode für diesen Block">Wie?</button>
-              {/if}
-              {#if b.zustand === 'unterricht' && !b.klausur && b.datum > heute && !b.leistungen.length}
-                <button class="pille mat" aria-expanded={offenKlausur === b.schluessel} onclick={() => (offenKlausur = offenKlausur === b.schluessel ? null : b.schluessel)} title="An diesem Tag eine Klausur oder einen Test schreiben">+ Klausur</button>
-              {/if}
-              {#if ablageAn && b.zustand !== 'frei'}
-                {@const n = anzahlFuer(d.material, kurs.id, b.schluessel, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
-                <button class="pille mat" aria-expanded={offenBlock === b.datum + b.beginn} onclick={() => (offenBlock = offenBlock === b.datum + b.beginn ? null : b.datum + b.beginn)}>Material{n ? ` ${n}` : ''}</button>
-              {/if}
-            </div>
-            {#if b.zustand === 'ausfall'}
-              <span class="leise">{b.grund}</span><span></span>
-            {:else if e}
-              <input class="eingabe" placeholder="Thema / Stoff" bind:value={e.text} oninput={speichern} />
-              <input class="eingabe" placeholder="Hausaufgabe" bind:value={e.hausaufgabe} oninput={speichern} />
-            {/if}
-            {#if b.zustand === 'unterricht' || (b.terminId && d.termine.find((t) => t.id === b.terminId)?.art === 'ausfall')}
-              <button class="pille" aria-pressed={!!b.terminId} onclick={() => ausfallUmschalten(b)} title={b.terminId ? 'Ausfall zurücknehmen' : 'Block fällt aus (z. B. Prüfung, Fortbildung)'}>{b.terminId ? 'fällt aus ✓' : 'fällt aus'}</button>
-            {:else if b.terminId && istAn(d.einstellungen, 'kalender')}<a class="klein" href="/kalender">im Kalender</a>{:else}<span></span>{/if}
-            {#if offenKlausur === b.schluessel}
-              <div class="material"><KlausurTermin {d} {kurs} bloecke={plan.bloecke} {heute} datum={b.datum} onfertig={() => (offenKlausur = null)} /></div>
-            {/if}
-            {#if offenHilfe === b.datum + b.beginn && e}
-              <div class="material hilfe">
-                <div class="klein leise">Was tun die Schüler vor allem? <span class="leise">(Kognitive Landkarte)</span></div>
-                <div class="zeile wrap">
-                  {#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe(b.schluessel, 'taetigkeiten', t.id)} title={t.beispiele}>{t.name}</button>{/each}
-                </div>
-                {#each TAETIGKEITEN.filter((t) => e.taetigkeiten?.includes(t.id)) as t}<p class="klein"><b>{t.name}:</b> {t.frage} <span class="leise">Zum Beispiel {t.beispiele}.</span></p>{:else}<p class="klein leise">Tipp: Über eine Reihe hinweg alle fünf Bereiche einmal vorkommen lassen.</p>{/each}
-                {#if formate.length}
-                  <div class="klein leise">Format (eingeführt oder geübt)</div>
-                  <div class="zeile wrap">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(b.schluessel, f.id)}>{f.name}</button>{/each}</div>
-                {/if}
-                <div class="klein leise">Methode</div>
-                <div class="zeile wrap">
-                  {#each METHODEN.filter((m) => m.art === 'methode') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.schluessel, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
-                </div>
-                <div class="klein leise">Arbeitstechnik</div>
-                <div class="zeile wrap">
-                  {#each METHODEN.filter((m) => m.art === 'technik') as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe(b.schluessel, 'methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
-                  {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe(b.schluessel, 'methoden', m)}>{m}</button>{/each}
-                  <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen(b.schluessel)} onblur={() => methodeEigen(b.schluessel)} />
-                </div>
-                {#if e.methoden?.length}
-                  {@const erkl = e.methoden.map((m) => METHODEN.find((x) => x.id === m)).filter((m) => !!m)}
-                  {#each erkl as m}<p class="klein"><b>{m!.name}:</b> {m!.kurz}</p>{/each}
-                {/if}
-                <label class="feld ablauf"><span>Ablauf (nur wenn du magst) · eine Zeile je Schritt mit Minuten{ablaufLesen(e.ablauf).length ? ` · ${ablaufLesen(e.ablauf).length} Schritte, ${summe(ablaufLesen(e.ablauf))} min` : ''}</span>
-                  <textarea class="eingabe" rows="3" bind:value={e.ablauf} oninput={speichern} placeholder={'10 Einstieg\n25 Gruppenarbeit\n10 Sicherung'}></textarea>
-                </label>
-                <p class="klein leise">Steht hier etwas, läuft der Ablauf in der Live-Stunde als schmale Leiste mit, jede Phase auch mit Timer an der Tafel.</p>
-              </div>
-            {/if}
-            {#if ablageAn && offenBlock === b.datum + b.beginn}
-              {@const f = materialFuer(d.material, kurs.id, b.schluessel, b.zustand === 'unterricht' ? b.reihe?.id : undefined)}
-              <div class="material">
-                {#if b.zustand === 'ausfall' && f.stunde.length}
-                  <div class="zeile wrap"><span class="klein warn">Der Block fällt aus, {f.stunde.length} Material{f.stunde.length === 1 ? '' : 'ien'} hängen an ihm.</span><button class="pille" onclick={() => materialWeiter(b)}>auf den nächsten Block</button></div>
-                {/if}
-                <MaterialListe {kurs} eintraege={[...f.stunde, ...f.reihe]} ziel={{ ort: 'stunde', datum: b.schluessel }} leer="Noch kein Material für diese Stunde. Neues hängt an diesem Tag." />
-              </div>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      {#if kommend.length > 12}
-        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommend.length} bis zum Halbjahresende`}</button>
-      {/if}
-    </section>
-
     {#if ablageAn}
       <section class="karte">
         <div class="zeile wrap"><h2 class="raum">Material der Klasse</h2><span class="klein leise">immer da, z. B. Kursplan, Bewertungsraster · {eigenesMaterial.length} insgesamt</span></div>
@@ -360,7 +278,42 @@
         {/if}
       </section>
     {/if}
-
+    {:else if ansicht === 'woche'}
+    <section class="karte">
+      <div class="zeile wrap"><h2 class="raum">Woche ab {datumKurz(mo)}</h2>
+        <button class="pille" onclick={() => versatz--} aria-label="Woche davor">‹</button>
+        <button class="pille" aria-pressed={versatz === 0} onclick={() => (versatz = 0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : datumKurz(mo)}</button>
+        <button class="pille" onclick={() => versatz++} aria-label="Woche danach">›</button>
+      </div>
+      <div class="wochenraster"><WochenRaster {d} liste={woche} {mo} {heute} einKurs gewaehlt={offen ? kurs.id + offen : ''} onwahl={(_, b) => oeffnen(b.schluessel)} /></div>
+    </section>
+    {:else if ansicht === 'stunden'}
+    <section class="karte">
+      <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
+      <ul class="stunden">
+        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
+          {@const e = kurs.lernstoff[b.schluessel]}
+          {@const v = vorbereitung(e)}
+          {@const p = pruefungAm(b)}
+          <li>
+            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
+              <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
+              <span class="t">
+                {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
+                {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
+                {:else if v === 'leer'}<span class="plus">+ Thema</span>
+                {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
+                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if kommendAlle.length > 16}
+        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
+      {/if}
+    </section>
     <section class="karte">
       <div class="zeile"><h2 class="raum">Rückblick</h2><button class="pille" aria-pressed={alteZeigen} onclick={() => (alteZeigen = !alteZeigen)}>{alteZeigen ? 'ausblenden' : `${vergangen.length} gehaltene zeigen`}</button></div>
       {#if alteZeigen}
@@ -377,7 +330,21 @@
         </ul>
       {/if}
     </section>
+    {:else}
+      {#if hjNr === aktuellesHalbjahr(d, heute).nr}
+        <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
+      {:else}
+        <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
+      {/if}
+    {/if}
   </div>
+  {#if offenBlock}
+    <BlattRahmen onzu={() => (offen = null)}>
+      {#key offenBlock.schluessel}
+        <StundenBlatt {d} {kurs} block={offenBlock} bloecke={plan.bloecke} {heute} onzu={() => (offen = null)} nachruecken={(b) => { offen = null; nachfragen = [...nachfragen, b.schluessel]; }} />
+      {/key}
+    </BlattRahmen>
+  {/if}
   {#if assistentFuer}
     <KlausurAssistent {d} {kurs} bloecke={plan.bloecke} stand={plan.stand} {heute} klausurDatum={assistentFuer} onschliessen={() => (assistentFuer = null)} />
   {/if}
@@ -390,6 +357,25 @@
 {/if}
 
 <style>
+  .strahlrahmen { margin-top: 14px; }
+  .hjwahl { margin-bottom: 10px; gap: 8px; }
+  .knoepfe { margin-top: 10px; gap: 8px; }
+  .stunden { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .zl { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--leo-linie); border-left: 5px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-karte); }
+  .zl:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  .zl .d small { display: block; color: var(--leo-leise); font-size: 12px; }
+  .zl.thema { border-left-color: var(--leo-stern); }
+  .zl.leer { border-left-color: var(--leo-linie); background: var(--leo-flaeche-leise); }
+  .zl.aus { border-left-color: var(--leo-linie); color: var(--leo-leise); background: var(--leo-taste); }
+  .zl.ka { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
+  .zl.ka .leise { color: inherit; opacity: .85; }
+  .zl.heute { box-shadow: inset 0 0 0 2px var(--leo-auswahl); }
+  .zl.wahl { outline: 2px solid var(--leo-akzent); outline-offset: 1px; }
+  .plus { color: var(--leo-stern-text); font-weight: 600; }
+  .status { font-size: 12px; font-weight: 700; color: var(--leo-akzent); }
+  .zl.thema .status { color: var(--leo-stern-text); }
+  .zl.ka .status { color: inherit; }
+  .wochenraster { margin-top: 12px; }
   .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
   .seite > :global(*) { min-width: 0; max-width: 100%; }
   .kennzahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
@@ -423,8 +409,6 @@
   .aktionen { display: inline-flex; gap: 4px; justify-content: flex-end; min-width: 220px; }
   .plan { list-style: none; padding: 0; margin: 12px 0; }
   .plan li { display: grid; grid-template-columns: 290px 1fr 240px auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px dashed var(--leo-linie); }
-  .plan li.heute { background: var(--leo-auswahl); }
-  .plan li.aus .wann b { text-decoration: line-through; color: var(--leo-leise); }
   .plan.alt li { grid-template-columns: 290px 1fr 1fr; }
   .wann { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .material { grid-column: 1 / -1; padding: 6px 0 10px 20px; display: flex; flex-direction: column; gap: 6px; }
@@ -436,8 +420,6 @@
   .chip { font-size: 12px; border-radius: var(--leo-r-pill); padding: 1px 8px; background: var(--leo-taste); }
   .chip.tk { background: var(--leo-akzent-hell); border-color: transparent; }
   .chip.ka { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-left: 3px solid var(--leo-akzent); border-radius: 6px; }
-  .hilfe .pille { min-height: 32px; }
-  .hilfe .zeile { flex-wrap: wrap; gap: 6px; }
   .hilfe { min-width: 0; }
   .eigen { max-width: 200px; min-height: 32px; }
 
@@ -463,7 +445,6 @@
   .herkunft { display: flex; flex-direction: column; gap: 6px; }
   .hfeld p { margin: 2px 0 0; white-space: pre-line; font-size: var(--leo-text-m); }
   .herkunft > p { margin: 0; }
-  .ablauf textarea { width: 100%; font-variant-numeric: tabular-nums; }
   .grenze { margin-top: var(--leo-a2); }
   .grenze summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
   .grenze .feld { max-width: 340px; margin-top: var(--leo-a2); }

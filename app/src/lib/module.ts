@@ -81,7 +81,7 @@ export const MODULE: Modul[] = [
     pfade: ['/stundenplan'] },
   { id: 'kalender', name: 'Kalender', text: 'Eigener Reiter mit Monatsansicht: Klausuren, Nachschreibetermine, Ferien und eigene Termine, abgeglichen mit WebUntis (Prüfungen, Ausfälle) und deinem IServ-Kalender.', bereich: 'organisation', standard: true,
     braucht: ['stundenplan'], pfade: ['/kalender'] },
-  { id: 'planung', name: 'Semesterplanung', text: 'Unterrichtsreihen auf die freien Blöcke legen, Thema und Hausaufgabe je Block.', bereich: 'organisation', standard: true,
+  { id: 'planung', name: 'Semesterplanung', text: 'Planung in der Leiste: Woche aller Klassen mit Stand der Vorbereitung, Stundenblatt je Stunde (Ziel, Ablauf, Material, Quiz), Halbjahr als Zeitstrahl zum Ziehen, Nachrücken bei Ausfall, Übernehmen aus der Parallelklasse und Meine Reihen.', bereich: 'organisation', standard: true,
     pfade: ['/planung/'], reiter: { text: 'Planung', pfad: '/planung/', aktiv: 'planung' } },
 
   { id: 'ablage', name: 'Dateiablage', text: 'Material je Stunde oder Reihe.', bereich: 'organisation', standard: true },

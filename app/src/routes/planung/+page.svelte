@@ -1,0 +1,144 @@
+<script lang="ts">
+  // Planung in der Leiste (P28, E224): Woche über alle Klassen (oder eine) mit dem Stand der Vorbereitung,
+  // Klassen mit ihrem Halbjahr, Sammlung (Interaktiv und Meine Reihen). Klick auf eine Stunde öffnet das Stundenblatt.
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import WochenRaster from '$lib/ui/WochenRaster.svelte';
+  import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
+  import BlattRahmen from '$lib/ui/BlattRahmen.svelte';
+  import Sammlung from '$lib/ui/Sammlung.svelte';
+  import { app } from '$lib/speicher.svelte';
+  import { istAn } from '$lib/module';
+  import { heuteISO, datumKurz } from '$lib/hilfen';
+  import { istTestKurs } from '$lib/stundenzeit';
+  import { semesterPlan, aktuellesHalbjahr, type PlanBlock } from '$lib/semester';
+  import { wocheStunden, wochenZahlen, montag, plusTage, vorbereitung, pruefungAm } from '$lib/planung';
+  import type { Kurs } from '$lib/typen';
+
+  const d = app.d!;
+  const heute = heuteISO();
+  const planungAn = $derived(istAn(d.einstellungen, 'planung'));
+  const sammlungAn = $derived(istAn(d.einstellungen, 'interaktiv') || planungAn);
+  type Reiter = 'woche' | 'klassen' | 'sammlung';
+  const reiter = $derived<Reiter>(((r) => (r === 'klassen' || r === 'sammlung' ? r : 'woche'))(page.url.searchParams.get('reiter')) as Reiter);
+  const aktiv = $derived<Reiter>(!planungAn ? 'sammlung' : reiter);
+  function wechseln(r: Reiter) {
+    const u = new URL(page.url);
+    if (r === 'woche') u.searchParams.delete('reiter'); else u.searchParams.set('reiter', r);
+    u.hash = '';
+    goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
+  }
+
+  // Woche: echte Klassen (Testklassen nur, wenn es keine echten gibt), wahlweise nur eine
+  const kurse = $derived.by(() => { const a = d.kurse.filter((k) => !k.archiviert); const e = a.filter((k) => !istTestKurs(k)); return e.length ? e : a; });
+  let versatz = $state(0);
+  // Samstag/Sonntag: gleich die nächste Woche
+  const mo = $derived(plusTage(montag(heute), 7 * (versatz + ([0, 6].includes(new Date(heute + 'T12:00').getDay()) ? 1 : 0))));
+  const nurKurs = $derived(page.url.searchParams.get('klasse') ?? '');
+  function klasseWaehlen(id: string) {
+    const u = new URL(page.url);
+    if (id) u.searchParams.set('klasse', id); else u.searchParams.delete('klasse');
+    goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
+  }
+  const liste = $derived(planungAn ? wocheStunden(d, nurKurs ? kurse.filter((k) => k.id === nurKurs) : kurse, mo, heute) : []);
+  const z = $derived(wochenZahlen(liste, heute));
+  let wahl = $state<{ kurs: Kurs; schluessel: string } | null>(null);
+  const wahlBlock = $derived(wahl ? liste.find((x) => x.kurs === wahl!.kurs && x.block.schluessel === wahl!.schluessel)?.block : undefined);
+  const wahlBloecke = $derived(wahl ? semesterPlan(d, wahl.kurs, aktuellesHalbjahr(d, wahl.schluessel.slice(0, 10)), heute).bloecke : []);
+
+  // Klassen: Stand je Klasse im laufenden Halbjahr
+  const hj = $derived(aktuellesHalbjahr(d, heute));
+  const klassen = $derived(kurse.map((k) => {
+    const p = semesterPlan(d, k, hj, heute);
+    const kommend = p.bloecke.filter((b) => b.zustand === 'unterricht' && b.datum >= heute);
+    const bis2 = kommend.filter((b) => b.datum < plusTage(heute, 14) && !b.klausur);
+    const ka = kommend.find((b) => pruefungAm(b));
+    return { k, p, offen: bis2.filter((b) => vorbereitung(k.lernstoff[b.schluessel]) !== 'fertig').length, bis2: bis2.length, ka, kaName: ka ? pruefungAm(ka)!.name : '' };
+  }));
+</script>
+
+<svelte:head><title>Planung</title></svelte:head>
+
+<Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Sammlung'}>
+  {#snippet rechts()}
+    {#if planungAn}
+      <div class="umschalter" role="group" aria-label="Ansicht">
+        <button aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}>Woche</button>
+        <button aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}>Klassen</button>
+        {#if sammlungAn}<button aria-pressed={aktiv === 'sammlung'} onclick={() => wechseln('sammlung')}>Sammlung</button>{/if}
+      </div>
+    {/if}
+  {/snippet}
+</Seitenkopf>
+
+<div class="seite">
+  {#if aktiv === 'woche'}
+    <section class="karte">
+      <div class="kennzahlen">
+        <div><b class="zahl">{z.stunden}</b><span class="klein leise">Stunden</span></div>
+        <div><b class="zahl">{z.fertig}</b><span class="klein leise">fertig vorbereitet</span></div>
+        <div><b class="zahl">{z.thema}</b><span class="klein leise">angefangen</span></div>
+        <div><b class="zahl">{z.leer}</b><span class="klein leise">noch leer</span></div>
+        <div><b class="zahl">{z.klausur}</b><span class="klein leise">Klausuren, Tests</span></div>
+        {#if z.ausfall}<div><b class="zahl">{z.ausfall}</b><span class="klein leise">fallen aus</span></div>{/if}
+        <span class="raum"></span>
+        {#if versatz === 0 && z.offenBisMorgen}<span class="ampel"><span class="punkt"></span>Bis morgen noch offen: {z.offenBisMorgen} {z.offenBisMorgen === 1 ? 'Stunde' : 'Stunden'}</span>{/if}
+        <span class="blaettern">
+          <button class="pille" onclick={() => versatz--} aria-label="Woche davor">‹</button>
+          <button class="pille" aria-pressed={versatz === 0} onclick={() => (versatz = 0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : `KW ab ${datumKurz(mo)}`}</button>
+          <button class="pille" onclick={() => versatz++} aria-label="Woche danach">›</button>
+        </span>
+      </div>
+      <div class="filter" role="group" aria-label="Klassen">
+        <button class="pille" aria-pressed={!nurKurs} onclick={() => klasseWaehlen('')}>Alle Klassen</button>
+        {#each kurse as k (k.id)}<button class="pille" aria-pressed={nurKurs === k.id} onclick={() => klasseWaehlen(k.id)}>{k.klasse} · {k.fach}</button>{/each}
+      </div>
+    </section>
+    <section class="karte">
+      <WochenRaster {d} {liste} {mo} {heute} einKurs={!!nurKurs} gewaehlt={wahl ? wahl.kurs.id + wahl.schluessel : ''} onwahl={(k, b) => (wahl = { kurs: k, schluessel: b.schluessel })} />
+    </section>
+  {:else if aktiv === 'klassen'}
+    <div class="kacheln">
+      {#each klassen as x (x.k.id)}
+        <a class="karte kachel" href="/planung/{x.k.id}">
+          <span class="zeile"><b class="raum">{x.k.name}</b><span class="klein leise">{x.k.reihen?.length ?? 0} Reihen</span></span>
+          <span class="fort" aria-hidden="true"><i style:width="{x.p.unterricht ? Math.round((x.p.gehalten / x.p.unterricht) * 100) : 0}%"></i></span>
+          <span class="klein leise">{x.p.gehalten} von {x.p.unterricht} Blöcken gehalten · {x.p.puffer >= 0 ? `${x.p.puffer} Puffer` : `${-x.p.puffer} zu wenig`}</span>
+          <span class="klein" class:offen={x.offen}>{x.bis2 ? (x.offen ? `${x.offen} von ${x.bis2} Stunden der nächsten zwei Wochen noch offen` : `Nächste zwei Wochen fertig vorbereitet`) : 'In den nächsten zwei Wochen kein Unterricht'}</span>
+          {#if x.ka}<span class="klein ka">{x.kaName} · {datumKurz(x.ka.datum)}, {x.ka.beginn} Uhr</span>{/if}
+        </a>
+      {:else}<p class="klein leise">Noch keine Klassen.</p>{/each}
+    </div>
+  {:else}
+    <Sammlung />
+  {/if}
+</div>
+
+{#if wahl && wahlBlock}
+  <BlattRahmen onzu={() => (wahl = null)}>
+    {#key wahl.kurs.id + wahl.schluessel}
+      <StundenBlatt {d} kurs={wahl.kurs} block={wahlBlock} bloecke={wahlBloecke} {heute} onzu={() => (wahl = null)} nachruecken={() => goto(`/planung/${wahl!.kurs.id}?ansicht=stunden`)} />
+      <a class="klein ganz" href="/planung/{wahl.kurs.id}?ansicht=stunden&stunde={encodeURIComponent(wahl.schluessel)}">Planung von {wahl.kurs.name} ›</a>
+    {/key}
+  </BlattRahmen>
+{/if}
+
+<style>
+  .seite { display: flex; flex-direction: column; gap: 16px; }
+  .kennzahlen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
+  .kennzahlen > div { display: flex; flex-direction: column; }
+  .kennzahlen b { font-size: 28px; line-height: 1.1; }
+  .ampel { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--leo-r-m); background: var(--leo-stern-hell); color: var(--leo-stern-text); font-weight: 600; }
+  .punkt { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .blaettern { display: inline-flex; gap: 6px; }
+  .filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .kachel { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+  .kachel:hover { border-color: var(--leo-akzent); }
+  .fort { height: 8px; border-radius: 4px; background: var(--leo-linie-fein); overflow: hidden; }
+  .fort i { display: block; height: 100%; background: var(--leo-akzent); }
+  .offen { color: var(--leo-stern-text); font-weight: 600; }
+  .ka { color: var(--leo-akzent); font-weight: 600; }
+  .ganz { display: block; margin-top: 12px; }
+</style>
