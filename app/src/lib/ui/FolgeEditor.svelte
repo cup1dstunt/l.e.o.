@@ -1,0 +1,136 @@
+<script lang="ts">
+  // Fragenfolge bearbeiten (P29, E229): links die Fragen zum Sortieren, Mitte die Felder der Art, rechts die Vorschau.
+  // Eine Umfrage ist eine Fragenfolge mit einer Frage. Ohne Punkte. Gespeichert wird nur, wenn jede Frage gültig ist.
+  import { untrack } from 'svelte';
+  import { app } from '$lib/speicher.svelte';
+  import { MIT_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
+  import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
+  import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
+  import FrageFelder from './FrageFelder.svelte';
+
+  let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
+  const d = app.d!;
+  let titel = $state(untrack(() => runde.titel));
+  let fach = $state(untrack(() => runde.fach ?? ''));
+  let folien = $state<MitVorlage[]>(untrack(() => structuredClone($state.snapshot(runde.folien))));
+  let wahl = $state(0);
+  let versucht = $state(false);
+  let weg = $state<{ f: MitVorlage; i: number } | null>(null);
+  const faecher = $derived([...new Set(d.kurse.filter((k) => !k.archiviert).map((k) => k.fach).filter(Boolean))].sort());
+  const pruefung = $derived(folgePruefen({ folien }));
+  const fehlerZahl = $derived(Object.keys(pruefung.fehler).length);
+  const f = $derived(folien[wahl]);
+  const BLITZ = MIT_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
+
+  function dazu(art: MitArt) { folien.push(leereFrage(art)); wahl = folien.length - 1; }
+  function schieben(i: number, um: number) {
+    const j = i + um;
+    if (j < 0 || j >= folien.length) return;
+    [folien[i], folien[j]] = [folien[j], folien[i]];
+    wahl = j;
+  }
+  function doppeln(i: number) { folien.splice(i + 1, 0, structuredClone($state.snapshot(folien[i]))); wahl = i + 1; }
+  function loeschen(i: number) { weg = { f: folien[i], i }; folien.splice(i, 1); wahl = Math.max(0, Math.min(wahl, folien.length - 1)); }
+  function zurueck() { if (!weg) return; folien.splice(weg.i, 0, weg.f); wahl = weg.i; weg = null; }
+  // Ziehen zum Sortieren (Maus und Finger): Griff halten, über einer anderen Zeile loslassen
+  function ablegen(e: PointerEvent, i: number) {
+    const ziel = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-frage]');
+    const j = ziel ? Number(ziel.dataset.frage) : i;
+    if (j === i) return;
+    const [x] = folien.splice(i, 1);
+    folien.splice(j, 0, x);
+    wahl = j;
+  }
+  function speichern() {
+    versucht = true;
+    if (fehlerZahl) { const i = Number(Object.keys(pruefung.fehler)[0]); if (i >= 0) wahl = i; return; }
+    const t = titel.trim() || (pruefung.fragen[0]?.text ?? '').slice(0, 80) || 'Fragenfolge';
+    fertig({ ...runde, titel: t.slice(0, 120), folien: pruefung.fragen.map(({ misch: _m, ...x }) => x), ...(fach ? { fach } : { fach: undefined }), geaendert: new Date().toISOString() });
+  }
+  function taste(e: KeyboardEvent) {
+    if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (e.key === 'ArrowDown') { wahl = Math.min(folien.length - 1, wahl + 1); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { wahl = Math.max(0, wahl - 1); e.preventDefault(); }
+  }
+  const vorschau = $derived(f ? (f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
+</script>
+
+<svelte:window onkeydown={taste} />
+<section class="karte editor" aria-label="Fragenfolge bearbeiten">
+  <div class="kopf">
+    <input class="eingabe titel" placeholder="Titel, z. B. „Einstieg Overtourism“ (leer = erste Frage)" bind:value={titel} aria-label="Titel" />
+    <select class="eingabe" bind:value={fach} aria-label="Fach"><option value="">ohne Fach</option>{#each faecher as x}<option value={x}>{x}</option>{/each}</select>
+    <button class="knopf" onclick={abbrechen}>Abbrechen</button>
+    <button class="knopf haupt" onclick={speichern} data-test="folge-speichern">Speichern</button>
+  </div>
+  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">Noch {fehlerZahl} Frage{fehlerZahl === 1 ? '' : 'n'} unvollständig. Die erste ist gewählt.</p>{/if}
+
+  <div class="spalten">
+    <ol class="liste" aria-label="Fragen der Folge">
+      {#each folien as x, i (x)}
+        <li data-frage={i} class:an={i === wahl} class:fehler={versucht && pruefung.fehler[i]}>
+          <button class="chip griff" aria-label="Frage {i + 1} ziehen" onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onpointerup={(e) => ablegen(e, i)}>⠿</button>
+          <button class="zeile-k" onclick={() => (wahl = i)}><span class="klein leise">{i + 1} · {artName(x.art)}</span><b>{x.text || 'Text fehlt'}</b></button>
+          <span class="mini">
+            <button class="chip" aria-label="Frage {i + 1} nach oben" disabled={!i} onclick={() => schieben(i, -1)}>↑</button>
+            <button class="chip" aria-label="Frage {i + 1} nach unten" disabled={i === folien.length - 1} onclick={() => schieben(i, 1)}>↓</button>
+            <button class="chip" aria-label="Frage {i + 1} doppeln" onclick={() => doppeln(i)}>⧉</button>
+            <button class="chip" aria-label="Frage {i + 1} löschen" onclick={() => loeschen(i)}>×</button>
+          </span>
+        </li>
+      {/each}
+      {#if weg}<li class="klein">Frage gelöscht · <button class="link" onclick={zurueck}>Rückgängig</button></li>{/if}
+      <li class="neu">
+        <span class="klein leise">+ Frage</span>
+        {#each MIT_GRUPPEN as g (g.gruppe)}
+          <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button>{/each}</div>
+        {/each}
+      </li>
+    </ol>
+
+    <div class="mitte">
+      {#if f}
+        {#key wahl}<h3 class="klein leise">Frage {wahl + 1} · {artName(f.art)}</h3><FrageFelder bind:f={folien[wahl]} />{/key}
+        {#if versucht && pruefung.fehler[wahl]}<p class="klein warn-text">{pruefung.fehler[wahl]}</p>{/if}
+      {:else}<p class="klein leise">Noch keine Frage. Unten links eine Art antippen.</p>{/if}
+    </div>
+
+    <aside class="vorschau" aria-label="Vorschau">
+      <span class="klein leise">Tafel</span>
+      <div class="tafel"><b>{f?.text || '…'}</b></div>
+      <span class="klein leise">Handy</span>
+      <div class="handy">
+        <p class="klein"><b>{f?.text || '…'}</b></p>
+        {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
+        {#if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
+      </div>
+      <p class="klein leise">Die richtige Lösung sieht nur die Tafel nach „Auflösen“. Reihenfolge und Zuordnen mischt das Handy.</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .editor { display: flex; flex-direction: column; gap: 12px; }
+  .kopf { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .titel { flex: 1; min-width: 220px; font-weight: 650; }
+  .spalten { display: grid; grid-template-columns: minmax(240px, 300px) 1fr minmax(200px, 240px); gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .spalten { grid-template-columns: 1fr; } }
+  .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .liste li { display: flex; gap: 6px; align-items: center; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px; background: var(--leo-karte); flex-wrap: wrap; }
+  .liste li.an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
+  .liste li.fehler { border-color: var(--leo-warnung); }
+  .liste li.neu { flex-direction: column; align-items: stretch; border-style: dashed; background: var(--leo-flaeche-leise); }
+  .zeile-k { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+  .zeile-k b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .griff { touch-action: none; cursor: grab; }
+  .mini { display: inline-flex; gap: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mitte { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .mitte h3 { margin: 0; }
+  .vorschau { display: flex; flex-direction: column; gap: 6px; }
+  .tafel { background: var(--leo-tinte); color: var(--leo-karte); border-radius: var(--leo-r-m); padding: 14px; min-height: 70px; font-size: var(--leo-text-l); }
+  .handy { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--leo-karte); }
+  .opt { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px 8px; font-size: var(--leo-text-s); }
+  .link { background: none; border: 0; color: var(--leo-akzent); font-weight: 600; cursor: pointer; }
+  .warn-text { color: var(--leo-warnung); }
+</style>

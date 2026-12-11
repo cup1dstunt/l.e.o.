@@ -2,7 +2,7 @@
   // Stundenblatt (P28, E224): alles für eine Stunde an einer Stelle statt der Pillen „Wie?“, „Material“, „+ Klausur“.
   // Thema, Ziel, Tätigkeiten/Formate/Methoden, Ablauf mit Minuten (zählt gegen die Stundenlänge), was in der Live-Stunde
   // bereitliegt (Material, Tafel-Aufgabe, Quiz und Fragen aus der Sammlung), Hausaufgabe. Alles wird beim Tippen gespeichert.
-  import type { Daten, Kurs, Lernstoff, MitVorlage } from '$lib/typen';
+  import type { Daten, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from '$lib/typen';
   import { semesterPlan, aktuellesHalbjahr, reiheText, type PlanBlock } from '$lib/semester';
   import { speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
@@ -13,7 +13,12 @@
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { LEVEL } from '$lib/kannliste';
   import { materialFuer } from '$lib/material';
-  import { artName } from '$lib/mitmachen';
+  import { MIT_ARTEN } from '$lib/mitmachen';
+  import { neueRunde, rundeKurz, rundeFehlt } from '$lib/wettkampf';
+  import { angehaengt, anhaengen, abhaengen, phaseSetzen, phasenNamen, vorschlagen, elementArt, neueFolge } from '$lib/mitvorbereiten';
+  import RundeEditor from './RundeEditor.svelte';
+  import FolgeEditor from './FolgeEditor.svelte';
+  import QuizProbe from './QuizProbe.svelte';
   import { planFelder, planSetzen, inParallel, reiheSichern, pruefungAm, hatPlan } from '$lib/planung';
   import MaterialListe from './MaterialListe.svelte';
   import KlausurTermin from './KlausurTermin.svelte';
@@ -35,7 +40,6 @@
   const interaktivAn = $derived(istAn(d.einstellungen, 'interaktiv'));
   const mat = $derived(ablageAn ? materialFuer(d.material, kurs.id, s, block.reihe?.id) : { stunde: [], reihe: [] });
   const runden = $derived(d.einstellungen.mitRunden ?? []);
-  const vorlagen = $derived(d.einstellungen.mitVorlagen ?? []);
   const parallele = $derived(d.kurse.filter((k) => k.id !== kurs.id && !k.archiviert && k.fach === kurs.fach));
   const FARBEN = ['var(--leo-akzent)', '#aec4c6', '#1f4246', '#d3e1e1'];
 
@@ -76,11 +80,40 @@
   let eigeneMethode = $state('');
   function methodeEigen() { const t = eigeneMethode.trim(); if (t) { hilfe('methoden', t); eigeneMethode = ''; } }
 
-  // Sammlung anhängen: Quiz-Wettkämpfe/Leserennen per id, Fragen als Kopie
-  function rundeDazu(id: string) { if (!e || !id) return; e.runden = [...new Set([...(e.runden ?? []), id])]; speichern(); }
-  function rundeWeg(id: string) { if (!e) return; e.runden = e.runden?.filter((x) => x !== id); if (!e.runden?.length) delete e.runden; speichern(); }
-  function frageDazu(i: string) { const v = vorlagen[Number(i)]; if (!e || !v) return; e.fragen = [...(e.fragen ?? []), JSON.parse(JSON.stringify(v)) as MitVorlage]; speichern(); }
-  function frageWeg(i: number) { if (!e) return; e.fragen = e.fragen?.filter((_, j) => j !== i); if (!e.fragen?.length) delete e.fragen; speichern(); }
+  // „+ Mitmachen“ (P29, E229): Elemente aus „Interaktiver Unterricht“ per Id mit Phase; alte Kopien (lernstoff.fragen) bleiben sichtbar
+  const dran = $derived(angehaengt(d.einstellungen, e, s));
+  const phasenWahl = $derived(phasenNamen(e));
+  let mitOffen = $state(false);
+  let mitSuche = $state('');
+  const vorschlag = $derived(vorschlagen(runden, kurs.fach, mitSuche).slice(0, 12));
+  let neuEditor = $state<MitRunde | null>(null);
+  let probe = $state<MitRunde | null>(null);
+  function dazu(id: string) {
+    if (!e) return;
+    if (e.runden?.includes(id)) abhaengen(e, id); else anhaengen(e, id, phasenWahl[0]);
+    speichern();
+  }
+  function weg(id: string) {
+    if (!e) return;
+    if (id.startsWith('alt:')) { const alt = e.fragen; delete e.fragen; speichern(); zeige('Fragen abgehängt', () => { if (e) { e.fragen = alt; speichern(); } }); return; }
+    const ph = e.rundenPhase?.[id];
+    abhaengen(e, id); speichern();
+    zeige('Abgehängt', () => { if (e) { anhaengen(e, id, ph); speichern(); } });
+  }
+  function phase(id: string, p: string) { if (e) { phaseSetzen(e, id, p); speichern(); } }
+  function neuFuerStunde(art: MitArt | 'quiz-wk') {
+    mitOffen = false;
+    neuEditor = art === 'quiz-wk' ? { ...neueRunde('quiz', neueId()), fach: kurs.fach } : neueFolge(art, neueId(), undefined, kurs.fach);
+  }
+  function neuFertig(r: MitRunde) {
+    d.einstellungen.mitRunden = [r, ...(d.einstellungen.mitRunden ?? []).filter((x) => x.id !== r.id)];
+    if (e) anhaengen(e, r.id, phasenWahl[0]);
+    speichern();
+    neuEditor = null;
+    zeige(`„${r.titel}“ liegt in Interaktiver Unterricht und hängt an dieser Stunde.`);
+  }
+  const NEU: [MitArt | 'quiz-wk', string][] = [['quiz-wk', 'Quiz'], ['umfrage', 'Umfrage'], ['wortwolke', 'Wortwolke'], ['linie', 'Meinungslinie'], ['umfrage', 'Fragenfolge']];
+  let weitereArt = $state('');
 
   // Eigener Ausfall (E115) wie bisher: ein Tipp setzt und nimmt zurück
   function ausfallUmschalten() {
@@ -138,6 +171,13 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   }
 </script>
 
+{#if neuEditor}
+  <div class="neuhuelle" role="dialog" aria-modal="true" aria-label="Neu für diese Stunde">
+    {#if neuEditor.art === 'quiz'}<RundeEditor runde={neuEditor} fertig={neuFertig} abbrechen={() => (neuEditor = null)} />
+    {:else}<FolgeEditor runde={neuEditor} fertig={neuFertig} abbrechen={() => (neuEditor = null)} />{/if}
+  </div>
+{/if}
+{#if probe}<QuizProbe folien={probe.folien} stufen={probe.stufen} sek={probe.sek ?? 0} tempo={!!probe.tempo} schliessen={() => (probe = null)} />{/if}
 <div class="blatt" aria-label="Stundenblatt">
   <div class="kopf">
     <div class="raum">
@@ -219,30 +259,45 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
       {#if ablageAn}<MaterialListe {kurs} eintraege={[...mat.stunde, ...mat.reihe]} ziel={{ ort: 'stunde', datum: s }} leer="Noch kein Material. Neues hängt an dieser Stunde." />{/if}
       <label class="feld"><span>An der Tafel (Aufgabe groß zeigen)</span><input class="eingabe" bind:value={e.tafel} oninput={speichern} placeholder="z. B. Lest Text 2 und markiert die Kernaussagen." /></label>
       {#if interaktivAn}
-        <div class="anh">
-          {#each e.runden ?? [] as id (id)}
-            {@const r = runden.find((x) => x.id === id)}
-            <span class="chip bereit">{r ? `${r.art === 'quiz' ? 'Quiz' : 'Leserennen'} · ${r.titel}` : 'entfernt'}<button class="los" onclick={() => rundeWeg(id)} aria-label="abhängen">×</button></span>
-          {/each}
-          {#each e.fragen ?? [] as f, i}
-            <span class="chip bereit">{artName(f.art)} · {f.text.slice(0, 40)}<button class="los" onclick={() => frageWeg(i)} aria-label="abhängen">×</button></span>
-          {/each}
+        {#if dran.length}
+          <ul class="mitliste" aria-label="Mitmachen in dieser Stunde">
+            {#each dran as x (x.r.id)}
+              <li>
+                <span class="typ">{elementArt(x.r)}</span>
+                <span class="raum"><b>{x.r.titel}</b><span class="klein leise"> · {rundeKurz(x.r)}</span></span>
+                {#if !x.alt && phasenWahl.length}
+                  <select class="eingabe wahl ph" value={x.phase ?? ''} onchange={(ev) => phase(x.r.id, ev.currentTarget.value)} aria-label="Phase für {x.r.titel}">
+                    <option value="">ohne Phase</option>{#each phasenWahl as p}<option value={p}>{p}</option>{/each}
+                  </select>
+                {:else if x.phase}<span class="klein leise">{x.phase}</span>{/if}
+                {#if x.r.art === 'quiz' && !rundeFehlt(x.r)}<button class="chip" onclick={() => (probe = x.r)}>Ausprobieren</button>{/if}
+                <button class="los" onclick={() => weg(x.r.id)} aria-label="{x.r.titel} abhängen">×</button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        <div class="chips mitknopf">
+          <button class="knopf leise klein" aria-expanded={mitOffen} onclick={() => (mitOffen = !mitOffen)}>+ Mitmachen</button>
+          <a class="klein" href="/planung?reiter=interaktiv">Interaktiver Unterricht ›</a>
         </div>
-        <div class="chips">
-          {#if runden.length}
-            <select class="eingabe wahl" value="" onchange={(ev) => { rundeDazu(ev.currentTarget.value); ev.currentTarget.value = ''; }} aria-label="Quiz oder Leserennen anhängen">
-              <option value="">+ Quiz oder Leserennen …</option>
-              {#each runden as r (r.id)}<option value={r.id}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'} · {r.titel}</option>{/each}
-            </select>
-          {/if}
-          {#if vorlagen.length}
-            <select class="eingabe wahl" value="" onchange={(ev) => { frageDazu(ev.currentTarget.value); ev.currentTarget.value = ''; }} aria-label="Gemerkte Frage anhängen">
-              <option value="">+ gemerkte Frage …</option>
-              {#each vorlagen as v, i}<option value={String(i)}>{artName(v.art)} · {v.text.slice(0, 60)}</option>{/each}
-            </select>
-          {/if}
-          <a class="klein" href="/planung?reiter=sammlung">Sammlung ›</a>
-        </div>
+        {#if mitOffen}
+          <div class="mitwahl karte" role="dialog" aria-label="Mitmachen anhängen">
+            <input class="eingabe" type="search" placeholder="Suchen" bind:value={mitSuche} aria-label="Mitmach-Element suchen" />
+            <div class="wliste">
+              {#each vorschlag as r (r.id)}
+                {@const ist = !!e.runden?.includes(r.id)}
+                <button class="wzeile" aria-pressed={ist} onclick={() => dazu(r.id)}><span class="typ">{elementArt(r)}</span><span class="raum">{r.titel}</span><span class="klein leise">{ist ? 'angehängt ✓' : r.fach === kurs.fach ? kurs.fach : ''}</span></button>
+              {:else}<p class="klein leise">{runden.length ? 'Nichts gefunden.' : 'Noch nichts vorbereitet.'}</p>{/each}
+            </div>
+            <span class="klein leise">Neu für diese Stunde</span>
+            <div class="chips">
+              {#each NEU as [a, t] (t)}<button class="chip" onclick={() => neuFuerStunde(a)}>{t}</button>{/each}
+              <select class="eingabe wahl" bind:value={weitereArt} onchange={() => { if (weitereArt) neuFuerStunde(weitereArt as MitArt); weitereArt = ''; }} aria-label="Weitere Art">
+                <option value="">weitere Arten …</option>{#each MIT_ARTEN.filter((x) => x.art !== 'lesen' && x.art !== 'einsatz') as x (x.art)}<option value={x.art}>{x.name}</option>{/each}
+              </select>
+            </div>
+          </div>
+        {/if}
       {/if}
     </section>
 
@@ -294,10 +349,19 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   .mini { display: inline-flex; gap: 2px; }
   .methoden summary { color: var(--leo-akzent); font-weight: 600; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
   .eigen { max-width: 200px; }
-  .anh { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip.bereit { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
   .los { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0 2px; min-height: 28px; }
   .wahl { max-width: 260px; min-height: 36px; }
+  .mitliste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .mitliste li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); }
+  .mitliste .raum { flex: 1; min-width: 140px; }
+  .ph { max-width: 150px; }
+  .typ { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: var(--leo-r-pill); background: var(--leo-karte); color: var(--leo-akzent); border: 1px solid var(--leo-linie); }
+  .mitwahl { display: flex; flex-direction: column; gap: 8px; padding: 12px; box-shadow: var(--leo-schatten-pop); }
+  .wliste { display: flex; flex-direction: column; max-height: 260px; overflow: auto; }
+  .wzeile { display: flex; gap: 8px; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--leo-linie-fein); padding: 8px 4px; min-height: 44px; cursor: pointer; }
+  .wzeile[aria-pressed='true'] { background: var(--leo-akzent-hell); }
+  .wzeile .raum { flex: 1; min-width: 0; }
+  .neuhuelle { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); overflow: auto; padding: 16px; }
   .aktionen { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--leo-linie-fein); padding-top: 12px; }
   .parallel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>

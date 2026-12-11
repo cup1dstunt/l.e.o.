@@ -5,6 +5,7 @@ import { ausVorlage, alleUmstellen } from '../sitzplan.ts';
 import { rasterTexteUmstellen } from '../raster.ts';
 import { bausteineUmstellen } from '../bausteine.ts';
 import { kaSchluesselAngleichen } from '../bildungsgang.ts';
+import { vorlagenUmziehen } from '../mitvorbereiten.ts';
 
 /** Ältere Sicherungen (0.4) auf den aktuellen Stand bringen. */
 export function migrieren(d: Daten): Daten {
@@ -19,6 +20,7 @@ export function migrieren(d: Daten): Daten {
   // Live-Stunde (E175): Sitzplan ist jetzt Standard, einmalig umstellen; danach gilt wieder die eigene Wahl
   if (!d.einstellungen.liveSitzplanStandard) { d.einstellungen.liveAnsicht = 'sitzplan'; d.einstellungen.liveSitzplanStandard = true; }
   d.einstellungen.sperreMinuten ??= 15;
+  vorlagenUmziehen(d.einstellungen); // gemerkte Fragen werden Fragenfolgen (E229), feste Ids: auf zwei Geräten nicht doppelt
   d.einstellungen.eingerichtet ??= true; // vorhandene Daten aus der Zeit vor dem Einrichtungsassistenten
   rasterTexteUmstellen(d.einstellungen.raster); // Kopien alter Vorlagen: Lehrkrafttext ohne Ich-Form (E127)
   bausteineUmstellen(d.einstellungen.bausteine); // „macht in der Gruppe kaum mit“ → „lenkt andere ab“ (E152)

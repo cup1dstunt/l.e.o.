@@ -20,6 +20,7 @@
   import MethodeKarte from '$lib/ui/MethodeKarte.svelte';
   import ExitKarte from '$lib/ui/ExitKarte.svelte';
   import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
+  import { angehaengt, elementArt } from '$lib/mitvorbereiten';
   import { artName, artenAn } from '$lib/mitmachen';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
   import { blockAm, schluesselAm, reiheText, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
@@ -511,6 +512,11 @@
     const a = artenAn(app.d?.einstellungen.mitArten);
     return a.length <= 2 ? a.map((x) => x.name).join(', ') : `${a.slice(0, 2).map((x) => x.name).join(', ')} …`;
   });
+  // „Für diese Stunde vorbereitet“ (P29, E229): ein Tipp startet das Element und zeigt den QR-Code an der Tafel
+  const vorbereitet = $derived(interaktivAn && lernstoff ? angehaengt(app.d!.einstellungen, lernstoff, sk) : []);
+  const phaseName = $derived(phaseNun && !phaseNun.vorbei ? phasen[phaseNun.i]?.titel : undefined);
+  let mitStart = $state<string | null>(null);
+  function vorbereitetStarten(id: string) { mitStart = id; werkzeug = 'mitmachen'; }
   const werkzeugGruppen = $derived.by(() => {
     const k = (id: WerkzeugId, name: string, status: string, laeuft = false) => ({ id, name, status, laeuft });
     const jetzt = [
@@ -854,6 +860,21 @@
 
       {#if !nurMitarbeit && erfassbar(slot)}
         <div class="werkzeuge" class:ende={kurzVor} role="group" aria-label="Werkzeuge" bind:this={werkLeiste}>
+          {#if vorbereitet.length}
+            <div class="wgruppe vbgruppe" style:--n={vorbereitet.length}>
+              <span class="wgtitel">Für diese Stunde vorbereitet</span>
+              <div class="wkacheln vb">
+                {#each vorbereitet as x (x.r.id)}
+                  {@const jetzt = !!x.phase && x.phase === phaseName}
+                  <button class="wk vbk" class:an={jetzt} onclick={() => vorbereitetStarten(x.r.id)} data-test="vorbereitet-start">
+                    <span class="wks">{elementArt(x.r)}{x.phase ? ` · ${x.phase}${jetzt ? ' · jetzt' : ''}` : ''}</span>
+                    <span class="wkn">{x.r.titel}</span>
+                    <span class="wks los">▶ Starten</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/if}
           {#each werkzeugGruppen as g (g.titel)}
             <div class="wgruppe" style:--n={g.liste.length}>
               <span class="wgtitel">{g.titel}</span>
@@ -870,7 +891,7 @@
             </div>
           {/each}
           <span class="wmehr" class:an={werkMehr} aria-hidden="true">›</span>
-          {#if interaktivAn}<a class="wset" href="/planung?reiter=sammlung" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
+          {#if interaktivAn}<a class="wset" href="/planung?reiter=interaktiv" title="Mitmachen-Arten, Sammlung und Verlauf ändern"><svg class="wki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Interaktiv einstellen</span></a>{/if}
         </div>
       {/if}
     </div>
@@ -987,7 +1008,7 @@
         {#if zufallAn}<Werkzeuge {kurs} {anwesend} stille={stille.map((x) => x.sid)} bind:gewaehlt={gewaehltId} bind:tafel {lernstoff} {phasen} {material} datum={sk} zeige={werkzeug === 'zufall' ? 'zufall' : werkzeug === 'gruppen' ? 'gruppen' : 'keins'} />{/if}
         {#if interaktivAn && lernstoff}
           <div hidden={werkzeug !== 'methode'}><MethodeKarte {kurs} {anwesend} {lernstoff} datum={heute} anTafel={() => { werkzeug = null; tafel = 'methode'; }} /></div>
-          <div hidden={werkzeug !== 'mitmachen'}><MitmachenKarte {kurs} {lernstoff} {anwesend} anTafel={() => { werkzeug = null; tafel = 'mitmachen'; }} /></div>
+          <div hidden={werkzeug !== 'mitmachen'}><MitmachenKarte {kurs} {lernstoff} {anwesend} bind:start={mitStart} anTafel={() => { werkzeug = null; tafel = 'mitmachen'; }} /></div>
           <div hidden={werkzeug !== 'exit'}><ExitKarte {kurs} {lernstoff} datum={heute} anTafel={() => { werkzeug = null; tafel = 'exit'; }} /></div>
         {/if}
         {#if werkzeug === 'lernstoff' && lernstoff}
@@ -1095,6 +1116,10 @@
   .umgesetzt { border: 1px dashed var(--leo-akzent); color: var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 600; }
   .umsetzleiste { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; background: var(--leo-akzent-hell); border-radius: var(--leo-r-m); padding: 6px 6px 6px 12px; margin: 8px 0; }
   .werkzeuge { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 10px 12px 12px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); }
+  .vbgruppe { flex-basis: 100%; }
+  .wkacheln.vb { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .vbk .wkn { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  .vbk .los { color: var(--leo-akzent); font-weight: 650; }
   .wgruppe { flex: var(--n) 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .wgtitel { font-size: 12px; color: var(--leo-leise); padding-left: 2px; }
   .wkacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }

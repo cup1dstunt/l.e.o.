@@ -28,7 +28,7 @@ export const TOUR: TourSchritt[] = [
   { id: 'klassen', pfad: '/', ziel: 'nav a[href="/klassen"]', titel: 'Klassen und Notenbuch',
     text: 'Je Klasse: Stunde, Noten, Sitzplan und Planung. Das Notenbuch rechnet nach der Schulvorgabe und zeigt zu jeder Note den Rechenweg.' },
   { id: 'planung', pfad: '/', ziel: 'nav a[href^="/planung"]', nurMitZiel: true, titel: 'Planung',
-    text: 'Die Woche aller Klassen mit dem Stand der Vorbereitung, je Stunde ein Stundenblatt, das Halbjahr als Zeitstrahl und die Sammlung mit Quiz, Umfragen und deinen Reihen.' },
+    text: 'Die Woche aller Klassen mit dem Stand der Vorbereitung, je Stunde ein Stundenblatt, das Halbjahr als Zeitstrahl, deine Reihen und unter „Interaktiver Unterricht“ alles zum Mitmachen: vorbereiten, an eine Stunde hängen, in der Live-Stunde mit einem Tipp starten.' },
   { id: 'tafel', pfad: '/', ziel: 'nav a[href="/tafel"]', nurMitZiel: true, titel: 'Tafel',
     text: 'Für den Beamer: Timer, Zufall, Klausur-Uhr und PDF mit Stift. Beim Beenden wählst du, wo es weitergeht. Notenbuch und Mündlich nur öffnen, wenn die Tafel nicht gespiegelt wird.' },
   { id: 'suche', pfad: '/', ziel: 'nav button[aria-label^="Suchen"]', titel: 'Suche',

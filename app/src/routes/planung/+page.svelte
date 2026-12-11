@@ -8,6 +8,7 @@
   import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
   import BlattRahmen from '$lib/ui/BlattRahmen.svelte';
   import Sammlung from '$lib/ui/Sammlung.svelte';
+  import MeineReihen from '$lib/ui/MeineReihen.svelte';
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { heuteISO, datumKurz } from '$lib/hilfen';
@@ -19,10 +20,10 @@
   const d = app.d!;
   const heute = heuteISO();
   const planungAn = $derived(istAn(d.einstellungen, 'planung'));
-  const sammlungAn = $derived(istAn(d.einstellungen, 'interaktiv') || planungAn);
-  type Reiter = 'woche' | 'klassen' | 'sammlung';
-  const reiter = $derived<Reiter>(((r) => (r === 'klassen' || r === 'sammlung' ? r : 'woche'))(page.url.searchParams.get('reiter')) as Reiter);
-  const aktiv = $derived<Reiter>(!planungAn ? 'sammlung' : reiter);
+  // Reiter „Interaktiver Unterricht“ (P29, E229); alte Links ?reiter=sammlung landen dort
+  type Reiter = 'woche' | 'klassen' | 'interaktiv';
+  const reiter = $derived<Reiter>(((r) => (r === 'klassen' ? r : r === 'interaktiv' || r === 'sammlung' ? 'interaktiv' : 'woche'))(page.url.searchParams.get('reiter')) as Reiter);
+  const aktiv = $derived<Reiter>(!planungAn ? 'interaktiv' : reiter);
   function wechseln(r: Reiter) {
     const u = new URL(page.url);
     if (r === 'woche') u.searchParams.delete('reiter'); else u.searchParams.set('reiter', r);
@@ -60,13 +61,13 @@
 
 <svelte:head><title>Planung</title></svelte:head>
 
-<Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Sammlung'}>
+<Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Interaktiver Unterricht'}>
   {#snippet rechts()}
     {#if planungAn}
       <div class="umschalter" role="group" aria-label="Ansicht">
         <button aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}>Woche</button>
         <button aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}>Klassen</button>
-        {#if sammlungAn}<button aria-pressed={aktiv === 'sammlung'} onclick={() => wechseln('sammlung')}>Sammlung</button>{/if}
+        {#if istAn(d.einstellungen, 'interaktiv')}<button aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')}><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></button>{/if}
       </div>
     {/if}
   {/snippet}
@@ -110,6 +111,7 @@
         </a>
       {:else}<p class="klein leise">Noch keine Klassen.</p>{/each}
     </div>
+    <MeineReihen />
   {:else}
     <Sammlung />
   {/if}
@@ -141,4 +143,8 @@
   .offen { color: var(--leo-stern-text); font-weight: 600; }
   .ka { color: var(--leo-akzent); font-weight: 600; }
   .ganz { display: block; margin-top: 12px; }
+  @media (max-width: 719px) { .nur-gross { display: none; } }
+  .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
+  .umschalter button { border: 0; background: var(--leo-karte); padding: 0 12px; min-height: 32px; color: var(--leo-leise); font-size: 12px; cursor: pointer; }
+  .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
 </style>

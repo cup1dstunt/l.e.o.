@@ -1,0 +1,112 @@
+// Browserabnahme P29 Stufe 1 (E229): Umfrage unter „Interaktiver Unterricht“ vorbereiten, an eine Stunde hängen (Phase),
+// aus dem Stundenblatt neu anlegen, in der Live-Stunde oben unter „Für diese Stunde vorbereitet“ sehen und starten.
+// Ohne Abgleich-Dienst: Der Start endet mit dem Hinweis auf die fehlende Verbindung (echter Start: npm run quizspiel-Muster).
+import assert from 'node:assert/strict';
+
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.join(hier, '..', 'build');
+const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-sicherung.json');
+const PW = 'rundgang-1234';
+const BILDER = process.env.LEO_BILDER;
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst npm run build ausführen'); process.exit(1); }
+if (BILDER) mkdirSync(BILDER, { recursive: true });
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const BASIS = 'https://leo.test';
+// Der Browser liest den geprüften Build lokal. Die Probe braucht weder Netz noch Abgleich-Dienst.
+
+
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? {executablePath:process.env.LEO_CHROMIUM} : {});
+try {
+  const p = await browser.newPage({viewport:{width:1440,height:960},serviceWorkers:'block'});
+  await p.clock.install({ time: new Date('2026-12-14T08:05:00') }); // Montag früh: erste Stunden der Woche
+  await p.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== BASIS || url.pathname.startsWith('/abgleich/')) return route.fulfill({status:503,body:'{}'});
+    const name = decodeURIComponent(url.pathname).slice(1);
+    const file = path.resolve(BUILD, name);
+    if (!file.startsWith(BUILD+path.sep) && file !== BUILD) return route.abort();
+    const quelle = existsSync(file) && statSync(file).isFile() ? file : path.join(BUILD,'index.html');
+    return route.fulfill({contentType:TYP[path.extname(quelle)] ?? 'application/octet-stream',body:readFileSync(quelle)});
+  });
+  const fehler = [];
+  p.on('pageerror', e => fehler.push(e.message));
+  const knopf = (el, name) => el.getByRole('button',{name,exact:true});
+  const klick = (el, name) => knopf(el,name).click();
+  await p.goto(BASIS);
+  await p.getByText('Ich habe eine L.E.O.-Datei').click();
+  await p.locator('input[type=file]').setInputFiles(SICHERUNG);
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.getByRole('button',{name:/Einspielen und starten/}).click();
+  await p.locator('input[type=password]').nth(1).fill(PW);
+  await p.getByRole('button',{name:/Einspielen und starten/}).click();
+  await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
+  await p.goto(BASIS+'/planung?reiter=interaktiv');
+  await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
+  await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
+  const ed = p.locator('.editor');
+  await ed.getByLabel('Titel').fill('Einstieg Overtourism');
+  await ed.locator('[data-test=fragetext]').fill('Wart ihr schon einmal in Venedig?');
+  await ed.getByLabel('Antwort 1',{exact:true}).fill('ja');
+  await ed.getByLabel('Antwort 2',{exact:true}).fill('nein');
+  // zweite Frage: Wortwolke
+  await ed.getByRole('button',{name:'Wortwolke',exact:true}).click();
+  await ed.locator('[data-test=fragetext]').fill('Ein Wort zu Overtourism');
+  // Fehlerfall: dritte Frage leer lassen, Speichern gesperrt mit Hinweis
+  await ed.getByRole('button',{name:'Meinungslinie',exact:true}).click();
+  await ed.locator('[data-test=folge-speichern]').click();
+  await ed.getByRole('alert').waitFor();
+  await ed.locator('[data-test=fragetext]').fill('Tourismus nützt allen.');
+  await ed.getByRole('button',{name:'Frage 3 nach oben'}).click();
+  await ed.locator('[data-test=folge-speichern]').click();
+  const kachel = p.locator('article.kachel', { hasText: 'Einstieg Overtourism' });
+  await kachel.waitFor();
+  assert.match(await kachel.innerText(), /Fragenfolge · 3 Fragen/);
+  if (BILDER) await p.screenshot({path:path.join(BILDER,'1-interaktiv.png'),fullPage:true});
+  // An Stunde hängen: erste der nächsten Stunden
+  await kachel.getByRole('button',{name:'An Stunde hängen'}).click();
+  const stunde = kachel.locator('.stunden .pille').first();
+  const stundeText = await stunde.innerText();
+  await stunde.click();
+  await kachel.getByText(/geplant /).waitFor();
+  console.log('angehängt an', stundeText);
+  // Woche: Stunde zeigt ▶ 1, Stundenblatt listet das Element
+  await p.getByRole('group',{name:'Ansicht'}).getByRole('button',{name:'Woche'}).click();
+  await p.locator('button.st').first().waitFor();
+  const st = p.locator('button.st', { hasText: '▶ 1' }).first();
+  await st.click();
+  const blatt = p.locator('.blatt');
+  await blatt.locator('.mitliste').getByText('Einstieg Overtourism').waitFor();
+  // Neu aus dem Stundenblatt: Wortwolke
+  await blatt.getByRole('button',{name:'+ Mitmachen'}).click();
+  await p.locator('.mitwahl').getByRole('button',{name:'Wortwolke',exact:true}).click();
+  const ed2 = p.locator('.neuhuelle .editor');
+  await ed2.locator('[data-test=fragetext]').fill('Was fällt euch zu Massentourismus ein?');
+  await ed2.locator('[data-test=folge-speichern]').click();
+  await blatt.locator('.mitliste').getByText('Was fällt euch zu Massentourismus ein?').waitFor();
+  if (BILDER) await p.screenshot({path:path.join(BILDER,'2-stundenblatt.png')});
+  // Phase setzen, wenn die Stunde einen Ablauf hat
+  const ph = blatt.locator('select.ph').first();
+  if (await ph.count()) { const o = await ph.locator('option').nth(1).getAttribute('value'); if (o) await ph.selectOption(o); }
+  // Live-Stunde der Klasse: oben „Für diese Stunde vorbereitet“
+  const link = await p.locator('a.ganz').getAttribute('href');
+  const kursId = link.split('/planung/')[1].split('?')[0];
+  await p.waitForTimeout(1500); // Speichern abwarten
+  // Innerhalb der App navigieren (ein Neuladen würde den Stand vor dem verzögerten Speichern verwerfen)
+  await p.evaluate((u) => { const a = document.createElement('a'); a.href = u; document.body.append(a); a.click(); }, '/stunde/'+kursId);
+  const vb = p.locator('.vbgruppe');
+  await vb.waitFor({timeout:8000});
+  assert.equal(await vb.locator('[data-test=vorbereitet-start]').count(), 2);
+  if (BILDER) await p.screenshot({path:path.join(BILDER,'3-live-stunde.png')});
+  await vb.locator('[data-test=vorbereitet-start]').first().click();
+  // ohne Abgleich-Dienst: Karte Mitmachen offen, Fehlermeldung statt Start
+  await p.locator('section.mit').waitFor();
+  assert.deepEqual(fehler, []);
+  console.log('mitvorbereiten: Vorbereiten, Prüfen, Sortieren, Anhängen, Neu aus dem Stundenblatt, Live-Stunde mit 2 vorbereiteten Elementen geprüft.');
+} finally {
+  await browser.close();
+}

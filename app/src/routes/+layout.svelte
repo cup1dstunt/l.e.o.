@@ -189,7 +189,7 @@
   const sammlungAn = $derived(istAn(app.d?.einstellungen, 'interaktiv'));
   const nav = $derived(alleNav
     .filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (n.href !== '/klassenleitung' || binLeitung) && (n.href !== '/planung' || planungAn || sammlungAn) && (lage !== 'unten' || UNTEN.includes(n.href)))
-    .map((n) => (n.href === '/planung' && !planungAn ? { ...n, text: 'Interaktiv', href: '/planung?reiter=sammlung' } : n)));
+    .map((n) => (n.href === '/planung' && !planungAn ? { ...n, text: 'Interaktiv', href: '/planung?reiter=interaktiv' } : n)));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
   const gesperrt = $derived.by(() => {
     const m = modulFuerPfad(page.url.pathname);

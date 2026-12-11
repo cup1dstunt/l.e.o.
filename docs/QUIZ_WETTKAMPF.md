@@ -5,7 +5,7 @@ Eigenes Design (Richtung A), keine Note.
 
 ## 1. Runde anlegen
 
-**Planung › Sammlung › Meine Sammlung › Neues Quiz** öffnet den Baukasten. Wähle eine Frageart am Levelende, trage Frage und Antworten ein und markiere bei Auswahl den richtigen Buchstaben. Mit **+ Level** gliederst du die Runde. Der Griff verschiebt Fragen, auch zwischen Leveln. Alternativ nutze die Pfeile oder das Level-Feld. **Rückgängig** holt eine gelöschte Frage zurück.
+**Planung › Interaktiver Unterricht › Neu vorbereiten › Neues Quiz** (E229; im Stundenblatt auch „+ Mitmachen › Quiz“) öffnet den Baukasten. Wähle eine Frageart am Levelende, trage Frage und Antworten ein und markiere bei Auswahl den richtigen Buchstaben. Mit **+ Level** gliederst du die Runde. Der Griff verschiebt Fragen, auch zwischen Leveln. Alternativ nutze die Pfeile oder das Level-Feld. **Rückgängig** holt eine gelöschte Frage zurück.
   
 Der Reiter **Studio** zeigt dieselben Fragen als Folienliste und große Tafel. Texte und Antworten bearbeitest du direkt auf der Bühne. Außerhalb von Eingabefeldern wechseln die Pfeiltasten die Folie. Strg+D doppelt sie, Entf löscht sie. Unter **Probespiel** kannst du dich selbst durch die Runde spielen. Einsatz, Antworten und Punkte der Probe bleiben nur bis zum Schließen sichtbar.
 

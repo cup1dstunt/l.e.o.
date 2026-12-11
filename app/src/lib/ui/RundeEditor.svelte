@@ -100,7 +100,7 @@
   const kiWahl = $derived({ level: kiLevel, jeLevel: kiJe, sprache: kiSprache });
   let kopiert = $state(false);
   async function kiKopieren() {
-    try { await navigator.clipboard.writeText(kiVorlage(runde.art, thema, kiWahl)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
+    try { await navigator.clipboard.writeText(kiVorlage(runde.art === 'lesen' ? 'lesen' : 'quiz', thema, kiWahl)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
   }
   function speichern() {
     fertig({
@@ -256,7 +256,7 @@
           </div>
           <p class="klein leise">Die Antwort der KI einfach komplett in das Antwortfeld einfügen. Ein Codeblock, Nummern oder Fettdruck stören nicht. Fehler zeigt L.E.O. mit Zeilennummer. Ausführliche Anleitung: Handbuch „Quiz mit KI erstellen“.</p>
         {/if}
-        <pre class="vorlage">{kiVorlage(runde.art, thema, kiWahl)}</pre>
+        <pre class="vorlage">{kiVorlage(runde.art === 'lesen' ? 'lesen' : 'quiz', thema, kiWahl)}</pre>
       </details>
   {/snippet}
   <div class="zeile wrap fuss">

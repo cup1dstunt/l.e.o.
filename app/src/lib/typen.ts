@@ -174,7 +174,8 @@ export interface Lernstoff {
   formate?: string[]; // geübte Formate in diesem Block (E169), ids aus einstellungen.formate
   klausurStoff?: string[]; // Klausurinhalte, die in dieser Stunde drankommen (P27, E212), ids aus Leistung.klausur.inhalte
   ziel?: string; // Ziel der Stunde (Stundenblatt, P28/E224)
-  runden?: string[]; // vorbereitete Quiz-Wettkämpfe/Leserennen aus der Sammlung (ids aus einstellungen.mitRunden, E224)
+  runden?: string[]; // vorbereitete Mitmach-Elemente (Quiz, Leserennen, Fragenfolge) aus einstellungen.mitRunden (E224, E229)
+  rundenPhase?: Record<string, string>; // Element-Id → Phase des Ablaufs, in der es drankommt (E229)
   fragen?: MitVorlage[]; // vorbereitete Mitmachen-Fragen (Kopien aus der Sammlung, E224)
   ausfallOk?: boolean; // Stunde fällt aus, Planung soll trotzdem am Tag bleiben (Nachrücken nicht mehr fragen, E224)
   geschafft?: 'ja' | 'teil' | 'nein'; // Soll/Ist am Stundenende (E224)
@@ -236,9 +237,10 @@ export interface LeseAufgabe { art: 'auswahl' | 'wort' | 'wfn'; text: string; op
 /** Gespeicherte Runde in „Meine Sammlung“ unter Interaktiv (E181): Quiz-Wettkampf oder Leserennen. Nie Ergebnisse je Person. */
 export interface MitRunde {
   id: string;
-  art: 'quiz' | 'lesen';
+  art: 'quiz' | 'lesen' | 'folge'; // folge (E229): Blitzfragen beliebiger Art nacheinander, ohne Punkte
   titel: string;
-  folien: MitVorlage[]; // Quiz: Quizfragen (auch wahr/falsch), Reihenfolge, Zuordnen
+  folien: MitVorlage[]; // Quiz: Quizfragen (auch wahr/falsch), Reihenfolge, Zuordnen; Folge: Blitzfragen jeder Art
+  fach?: string; // für Filter und Vorschlag im Stundenblatt (E229)
   lesetext?: string; // Leserennen
   aufgaben?: LeseAufgabe[]; // Leserennen
   sek?: number; // Quiz: Sekunden je Frage, 0 = ohne Zeit
@@ -283,6 +285,7 @@ export interface MitRaum {
   beendet?: string;
   fragen: MitFrage[];
   wettkampf?: MitWettkampf; // Quiz-Wettkampf oder Leserennen (E181)
+  folge?: { rundeId: string; titel: string; fragen: MitVorlage[]; pos: number }; // laufende Fragenfolge (E229), pos = zuletzt gestellt
 }
 export interface MitFrage extends MitVorlage {
   nr: number;
@@ -661,7 +664,7 @@ export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
-  mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174)
+  mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
