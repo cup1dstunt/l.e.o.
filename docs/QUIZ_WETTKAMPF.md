@@ -52,13 +52,15 @@ ihren Namen an (aus der Anwesenheit).
 - **Risiko-Frage:** Erst kündigt die Tafel groß „Risiko-Frage!“ an. 15 Sekunden lang wählt jedes Handy 0, 25 oder 50 % der
   eigenen Punkte (ohne Wahl = 0). Dann kommt die Frage. Ganz richtig: normale Punkte plus Einsatz. Falsch oder keine Antwort:
   Einsatz weg. Teilweise richtig (Reihenfolge, Zuordnen, Schätzen, halb richtiger Freitext) liegt dazwischen, halb richtig = ±0.
-  Niemand fällt unter 0.
+  Niemand fällt unter 0. Rechenbeispiel: 400 Punkte, Einsatz 50 % = 200. Richtig: +200 und die normalen 1000. Falsch: −200.
+  Der Editor zeigt die Regel neben dem Schalter „Risiko“ (E233).
 - **Freitext:** Nach dem Schließen zeigt die Tafel nur „wird geprüft“. In der Karte Mitmachen (Live-Stunde) stehen alle Antworten
   mit Namen, L.E.O. hat vorab markiert (gestrichelt = Vorschlag). Ein Tipp auf richtig / halb / falsch ändert das Urteil, dann
   „Fertig geprüft: auflösen“. Die Tafel zeigt danach die Musterlösung und wie viele richtig waren, keine Namen. Wer nur die Tafel
   offen hat: „Vorschlag übernehmen und auflösen“.
 - **Punkte:** 1000 je ganz richtige Antwort (Reihenfolge, Zuordnen, Schätzen anteilig), mal Level-Faktor, mit Tempo-Bonus
-  500 bis 1000.
+  500 bis 1000: In den ersten 2 Sekunden zählt jede richtige Antwort voll (Schonfrist, weil die Handys nur alle 2 s
+  nachfragen, E233), danach sinkt der Wert gleichmäßig bis 500 bei Ablauf der Zeit. Beispiel 20 s: nach 11 s 750 Punkte.
 - **Avatare (E221):** Jede Person bekommt im Quiz-Wettkampf ein zufälliges, verspieltes Bild (50 Stück: Knuddel-Monster,
   Sticker-Tiere, Snacks mit Gesicht). Bei jedem Start werden sie neu verteilt, die ersten 50 bekommen garantiert verschiedene.
   Das Handy zeigt das eigene Bild oben und groß beim Ergebnis, die Tafel neben den Namen in Zwischenstand, Level-Bildschirm
