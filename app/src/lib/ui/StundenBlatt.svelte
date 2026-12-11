@@ -8,7 +8,7 @@
   import { istAn } from '$lib/module';
   import { datumWt, minuten } from '$lib/hilfen';
   import { ablaufLesen, summe, type Phase } from '$lib/ablauf';
-  import { TAETIGKEITEN, METHODEN, taetigkeitName, methodeName, umschalten } from '$lib/planungshilfe';
+  import { METHODEN, methodeName, umschalten } from '$lib/planungshilfe';
   import { formateFuer } from '$lib/klausurplan';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { LEVEL } from '$lib/kannliste';
@@ -220,14 +220,6 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     {/if}
 
     <section>
-      <h3>Was tun die Schüler vor allem?</h3>
-      <div class="chips">{#each TAETIGKEITEN as t}<button class="pille" aria-pressed={!!e.taetigkeiten?.includes(t.id)} onclick={() => hilfe('taetigkeiten', t.id)} title="{t.frage} {t.beispiele}">{t.name}</button>{/each}</div>
-      {#if formate.length}
-        <div class="chips">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(f.id)}>{f.name}</button>{/each}</div>
-      {/if}
-    </section>
-
-    <section>
       <h3><span>Ablauf</span><span class:warn={gesamt > laenge} class="leise">{gesamt ? `${gesamt} von ${laenge} Minuten` : `${laenge} Minuten`}</span></h3>
       {#if phasen.length}
         <div class="balken" aria-hidden="true">{#each phasen as p, i}<i style:flex={p.min} style:background={FARBEN[i % 4]}></i>{/each}{#if gesamt < laenge}<i style:flex={laenge - gesamt} class="rest"></i>{/if}</div>
@@ -238,15 +230,15 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
               <input class="eingabe" value={p.titel} onchange={(ev) => phaseAendern(i, { titel: ev.currentTarget.value })} aria-label="Phase {i + 1}" />
               <input class="eingabe min zahl" type="number" min="1" max="240" value={p.min} onchange={(ev) => phaseAendern(i, { min: Number(ev.currentTarget.value) || p.min })} aria-label="Minuten Phase {i + 1}" />
               <span class="mini">
-                <button class="knopf leise mini" onclick={() => phaseSchieben(i, -1)} disabled={i === 0} aria-label="Phase nach oben">↑</button>
-                <button class="knopf leise mini" onclick={() => phaseSchieben(i, 1)} disabled={i === phasen.length - 1} aria-label="Phase nach unten">↓</button>
-                <button class="knopf leise mini" onclick={() => phaseWeg(i)} aria-label="Phase entfernen">×</button>
+                <button class="ico mini" onclick={() => phaseSchieben(i, -1)} disabled={i === 0} aria-label="Phase nach oben">↑</button>
+                <button class="ico mini" onclick={() => phaseSchieben(i, 1)} disabled={i === phasen.length - 1} aria-label="Phase nach unten">↓</button>
+                <button class="ico mini" onclick={() => phaseWeg(i)} aria-label="Phase entfernen">×</button>
               </span>
             </li>
           {/each}
         </ol>
       {:else}
-        <p class="klein leise">Noch kein Ablauf. Steht hier etwas, läuft er in der Live-Stunde als Leiste mit, jede Phase auch mit Timer an der Tafel.</p>
+        <p class="klein leise">Noch kein Ablauf. Er läuft später in der Live-Stunde mit.</p>
       {/if}
       <div class="chips">
         <button class="knopf leise klein" onclick={phaseNeu}>+ Phase</button>
@@ -254,22 +246,37 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
       </div>
     </section>
 
-    <section>
-      <h3><span>Methode</span>{#if e.methoden?.length}<span class="leise">{e.methoden.map(methodeName).join(', ')}</span>{/if}</h3>
-      <details class="methoden">
-        <summary class="klein">{e.methoden?.length ? 'ändern' : 'Methode oder Arbeitstechnik wählen'}</summary>
+    {#if formate.length}
+      <details class="abschnitt">
+        <summary><span>Format</span><span class="wert">{formate.filter((f) => e.formate?.includes(f.id)).map((f) => f.name).join(', ') || 'keins'}</span></summary>
+        <div class="inhalt chips">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(f.id)}>{f.name}</button>{/each}</div>
+      </details>
+    {/if}
+    <details class="abschnitt">
+      <summary><span>Methode</span><span class="wert">{e.methoden?.length ? e.methoden.map(methodeName).join(', ') : 'keine'}</span></summary>
+      <div class="inhalt">
         <div class="chips">{#each METHODEN as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe('methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
           {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe('methoden', m)}>{m}</button>{/each}
           <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen()} onblur={methodeEigen} /></div>
-      </details>
-      {#if e.methoden?.length}<p class="klein leise">Gruppenpuzzle, Placemat, Lerntempoduett und Stationen sind in der Live-Stunde unter „Methode“ gleich gewählt.</p>{/if}
-    </section>
+        {#if e.methoden?.length}<p class="klein leise">Gruppenpuzzle, Placemat, Lerntempoduett und Stationen sind in der Live-Stunde unter „Methode“ gleich gewählt.</p>{/if}
+      </div>
+    </details>
 
-    <section>
-      <h3><span>Für die Stunde bereit</span><span class="leise">startet in der Live-Stunde</span></h3>
-      {#if ablageAn}<MaterialListe {kurs} eintraege={[...mat.stunde, ...mat.reihe]} ziel={{ ort: 'stunde', datum: s }} leer="Noch kein Material. Neues hängt an dieser Stunde." />{/if}
-      <label class="feld"><span>An der Tafel (Aufgabe groß zeigen)</span><input class="eingabe" bind:value={e.tafel} oninput={speichern} placeholder="z. B. Lest Text 2 und markiert die Kernaussagen." /></label>
-      {#if interaktivAn}
+    {#if ablageAn}
+      <details class="abschnitt">
+        <summary><span>Material</span><span class="wert">{mat.stunde.length + mat.reihe.length ? `${mat.stunde.length + mat.reihe.length} Dateien oder Links` : 'nichts'}</span></summary>
+        <div class="inhalt"><MaterialListe {kurs} eintraege={[...mat.stunde, ...mat.reihe]} ziel={{ ort: 'stunde', datum: s }} leer="Noch kein Material. Neues hängt an dieser Stunde." /></div>
+      </details>
+    {/if}
+    <details class="abschnitt">
+      <summary><span>An der Tafel</span><span class="wert">{e.tafel || 'keine Aufgabe'}</span></summary>
+      <div class="inhalt"><input class="eingabe" bind:value={e.tafel} oninput={speichern} placeholder="z. B. Lest Text 2 und markiert die Kernaussagen." aria-label="Aufgabe an der Tafel" />
+        <p class="klein leise">Erscheint in der Live-Stunde groß an der Tafel.</p></div>
+    </details>
+    {#if interaktivAn}
+      <details class="abschnitt" open={mitOffen || undefined}>
+        <summary><span>Mitmachen</span><span class="wert">{dran.length ? dran.map((x) => x.r.titel).join(', ') : 'nichts angehängt'}</span></summary>
+        <div class="inhalt">
         {#if dran.length}
           <ul class="mitliste" aria-label="Mitmachen in dieser Stunde">
             {#each dran as x (x.r.id)}
@@ -309,10 +316,14 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
             </div>
           </div>
         {/if}
-      {/if}
-    </section>
+        </div>
+      </details>
+    {/if}
 
-    <label class="feld"><span>Hausaufgabe</span><input class="eingabe" bind:value={e.hausaufgabe} oninput={speichern} placeholder="z. B. Workbook S. 64" /></label>
+    <details class="abschnitt">
+      <summary><span>Hausaufgabe</span><span class="wert">{e.hausaufgabe || 'keine'}</span></summary>
+      <div class="inhalt"><input class="eingabe" bind:value={e.hausaufgabe} oninput={speichern} placeholder="z. B. Workbook S. 64" aria-label="Hausaufgabe" /></div>
+    </details>
 
     {#if klausurOffen}
       <KlausurTermin {d} {kurs} {bloecke} {heute} datum={block.datum} onfertig={() => (klausurOffen = false)} />
@@ -353,14 +364,25 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   .balken i { display: block; min-width: 4px; }
   .balken .rest { background: repeating-linear-gradient(135deg, var(--leo-linie-fein) 0 5px, transparent 5px 10px); }
   .phasen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .phasen li { display: grid; grid-template-columns: 18px 1fr 72px auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--leo-linie-fein); }
+  .phasen li { display: grid; grid-template-columns: 18px 1fr 64px auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--leo-linie-fein); }
   .phasen li.ziel { background: var(--leo-flaeche-leise); }
   .griff { color: var(--leo-leise); cursor: grab; letter-spacing: -2px; user-select: none; touch-action: none; min-width: 18px; min-height: 32px; display: flex; align-items: center; justify-content: center; }
   .phasen li.gezogen { opacity: .6; }
   @media (pointer: coarse) { .phasen li { grid-template-columns: 32px 1fr 72px auto; } .griff { min-height: var(--leo-ziel-touch); } }
   .min { text-align: right; }
-  .mini { display: inline-flex; gap: 2px; }
-  .methoden summary { color: var(--leo-akzent); font-weight: 600; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .mini { display: inline-flex; gap: 0; align-items: center; }
+  .ico { width: 30px; height: 36px; border: 0; background: none; color: var(--leo-leise); font-size: 16px; cursor: pointer; border-radius: var(--leo-r-m); }
+  .ico:hover:not(:disabled) { background: var(--leo-flaeche-leise); color: var(--leo-text); }
+  .ico:disabled { opacity: .3; cursor: default; }
+  .abschnitt { border-top: 1px solid var(--leo-linie-fein); }
+  .abschnitt:last-of-type { border-bottom: 1px solid var(--leo-linie-fein); }
+  .abschnitt summary { list-style: none; display: flex !important; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .abschnitt summary::-webkit-details-marker { display: none; }
+  .abschnitt summary::after { content: '›'; margin-left: auto; flex: none; color: var(--leo-leise); transition: transform .15s; }
+  .abschnitt[open] summary::after { transform: rotate(90deg); }
+  .abschnitt summary > span:first-child { flex: none; width: 110px; }
+  .abschnitt .wert { flex: 1; color: var(--leo-leise); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .abschnitt .inhalt { display: flex; flex-direction: column; gap: 8px; padding: 0 0 14px; }
   .eigen { max-width: 200px; }
   .los { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0 2px; min-height: 28px; }
   .wahl { max-width: 260px; min-height: 36px; }
