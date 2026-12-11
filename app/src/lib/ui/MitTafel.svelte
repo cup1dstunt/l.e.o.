@@ -8,8 +8,9 @@
   import QrCode from './QrCode.svelte';
   import type { MitRaum } from '$lib/typen';
 
-  let { raum }: { raum: MitRaum } = $props();
-  $effect(() => mitBeobachten(() => raum));
+  // probe (E230): Probelauf holt nichts selbst; ohne eigenes Handy (kein Schlüssel) auch kein QR-Code
+  let { raum, probe = false }: { raum: MitRaum; probe?: boolean } = $props();
+  $effect(() => (probe ? undefined : mitBeobachten(() => raum)));
   const f = $derived(letzteFrage(raum));
   const offen = $derived(!!offeneFrage(raum));
   const wk = $derived(wkAktiv(raum)); // Quiz-Wettkampf oder Leserennen (E181)
@@ -27,15 +28,17 @@
       <p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>
     {:else}
       <h1>Gleich geht es los</h1>
-      <p class="zahl"><b>{mitLauf.dabei}</b> dabei</p>
+      {#if !probe}<p class="zahl"><b>{mitLauf.dabei}</b> dabei</p>{/if}
     {/if}
   </section>
+  {#if !probe || raum.privat}
   <aside class="rechts">
     <div class="qr"><QrCode text={mitLink(raum.basis, raum.token)} groesse={300} titel="QR-Code zum Mitmachen" /></div>
     <p class="adr">{mitAdresse(raum.basis)}</p>
     <p class="code">{codeZeigen(raum.code)}</p>
     <p class="hinweis">Keine Note · ohne Konto<br />{raum.anonym ? 'Anonym' : 'Deine Lehrkraft sieht deinen Namen'}</p>
   </aside>
+  {/if}
 </main>
 
 <style>
