@@ -89,5 +89,18 @@ gleich('Sichtschutz ausschalten', [aktionSichtAn[0]?.text, aktionSichtAn[0]?.akt
 const rank = suchen(daten, 'Lena');
 gleich('Schüler Lena steht ganz oben', rank[0]?.text, 'Lena Marx');
 
+// Aufgabensuche (E232): Aufgaben stehen vor Namen, Namen bleiben vollständig
+const mitNote = { ...daten, schueler: [...schueler, { id: 's3', vorname: 'Mia', nachname: 'Notenberg', geschlecht: 'w' as const, geburt: '2008-01-01', mailDienst: '' }], kurse: [{ ...kurs, schueler: ['s1', 's2', 's3'] }] };
+const sitz = suchen(daten, 'sitzplan ändern');
+gleich('Aufgabe Sitzplan zuerst, mit Klassenwahl', [sitz[0]?.gruppe, sitz[0]?.text, sitz[0]?.aufgabe], ['Aufgaben', 'Sitzplan ändern', { id: 'sitzplan', kontext: 'klasse' }]);
+const quizA = suchen(mitDaten, 'quiz erstellen');
+gleich('Quiz erstellen: Aufgabe zuerst, Neues Quiz nicht doppelt', [quizA[0]?.gruppe, quizA.filter((x) => x.href === '/planung?reiter=interaktiv&neu=quiz').length], ['Aufgaben', 1]);
+const note = suchen(mitNote, 'note');
+gleich('„note“ findet Schülerin Notenberg, keine Aufgabe', [note.some((x) => x.text === 'Mia Notenberg'), note.some((x) => x.gruppe)], [true, false]);
+gleich('„note eintragen“ liefert Aufgabe, Name bleibt in der Liste', ((r) => [r[0]?.text, r.some((x) => x.text === 'Mia Notenberg')])(suchen(mitNote, 'note eintragen')), ['Note eintragen', false]);
+const viele = suchen(daten, 'eintragen', { max: 4 });
+gleich('Aufgaben verdrängen keine Treffer (max zählt ohne Aufgaben)', viele.filter((x) => !x.gruppe).length <= 4 && viele.filter((x) => x.gruppe).length <= 3, true);
+gleich('Lena weiterhin ganz oben, ohne Aufgabe', [suchen(mitNote, 'Lena')[0]?.text, suchen(mitNote, 'Lena').some((x) => x.gruppe)], ['Lena Marx', false]);
+
 console.log(`suche: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

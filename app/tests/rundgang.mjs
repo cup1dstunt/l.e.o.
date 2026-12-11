@@ -76,6 +76,32 @@ for (const g of BREITEN) {
       if (v.length) fehler.push(`PC ${z}: Barrierefreiheit ${v.join(', ')}`);
     }
   }
+  // Aufgabensuche (E232): Strg+K mit „quiz erstellen“ und die Klassenwahl einmal öffnen (Überlauf, axe)
+  jetzt = 'Strg+K Aufgaben';
+  await p.goto(BASIS + '/'); await p.waitForTimeout(500);
+  const sucheZustand = async (name) => {
+    seitenZahl++;
+    const breit = await p.evaluate(() => document.documentElement.scrollWidth);
+    if (breit > g.b + 2) fehler.push(`${g.name} ${name}: ${breit - g.b} px zu breit`);
+    if (g.axe) {
+      await p.addScriptTag({ path: AXE });
+      const v = await p.evaluate(async () => (await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} ×${x.nodes.length}`));
+      if (v.length) fehler.push(`PC ${name}: Barrierefreiheit ${v.join(', ')}`);
+    }
+  };
+  await p.keyboard.press('Control+k');
+  const sucheFeld = p.locator('[aria-label="Suche"] input');
+  await sucheFeld.fill('quiz erstellen').catch(() => fehler.push(`${g.name}: Strg+K öffnet keine Suche`));
+  await p.waitForTimeout(200);
+  if ((await p.locator('[data-test=aufgabe]').first().innerText().catch(() => '')).includes('Quiz erstellen') === false) fehler.push(`${g.name}: „quiz erstellen“ ohne Aufgabe`);
+  await sucheZustand('Strg+K quiz erstellen');
+  await sucheFeld.fill('sitzplan ändern'); await p.waitForTimeout(200);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  if (!(await p.locator('[data-test=wahl]').count())) fehler.push(`${g.name}: Klassenwahl fehlt`);
+  await sucheZustand('Strg+K Klassenwahl');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  if ((await sucheFeld.inputValue().catch(() => '')) !== 'sitzplan ändern') fehler.push(`${g.name}: Escape führt nicht zur Eingabe zurück`);
+  await p.keyboard.press('Escape');
   await ctx.close();
 }
 await browser.close();
