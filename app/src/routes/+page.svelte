@@ -15,7 +15,7 @@
   import { wegZurKlausur } from '$lib/klausurplan';
   import { checkliste, faelligBald, klausurLeistung, plusTage } from '$lib/klausurstoff';
   import { materialListe } from '$lib/material';
-  import { anzahlAngehaengt } from '$lib/mitvorbereiten';
+  import { anzahlAngehaengt, angehaengt } from '$lib/mitvorbereiten';
   import { eintraege, artName } from '$lib/kalender';
   import { isoDatum, tagesplan } from '$lib/hilfen';
   import { schnellOeffnen } from '$lib/schnellnotiz.svelte';
@@ -126,6 +126,8 @@
   };
   // P29 (E229): vorbereitete Mitmach-Elemente der Stunde
   const mitFuerStunde = (kursId: string, datum: string, beginn?: string) => anzahlAngehaengt(kurs(kursId)?.lernstoff[stundeVon(kursId, datum, beginn)]);
+  // Titel der angehängten Mitmach-Elemente für die Stundenkachel (P30)
+  const mitTitel = (kursId: string, datum: string, beginn?: string) => { const sl = stundeVon(kursId, datum, beginn); return angehaengt(d.einstellungen, kurs(kursId)?.lernstoff[sl], sl).map((x) => x.r.titel); };
   const geplantFuer = (kursId: string, datum: string, beginn?: string) => {
     const k = kurs(kursId);
     const b = blockAm(d, k, datum, hISO, beginn);
@@ -437,8 +439,12 @@
         {#if planAn && geplantFuer(k.id, hauptDatum, haupt.beginn)}
           <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum, haupt.beginn)} · <a href="/planung/{k.id}">Planung</a></p>
         {/if}
-        {#if istAn(d.einstellungen, 'interaktiv') && mitFuerStunde(k.id, hauptDatum, haupt.beginn)}
-          <p class="klein geplant"><span class="leise">Mitmachen:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{mitFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>
+        {#if istAn(d.einstellungen, 'interaktiv')}
+          {#if mitFuerStunde(k.id, hauptDatum, haupt.beginn)}
+            <p class="klein geplant mitbereit" data-test="heute-interaktiv"><span class="leise">Interaktiv bereit:</span> {#each mitTitel(k.id, hauptDatum, haupt.beginn) as t}<a class="mitchip" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{t.slice(0, 36)}</a>{/each}</p>
+          {:else if an('stunde')}
+            <p class="klein geplant"><a class="mitchip leer" href="/planung?reiter=interaktiv" data-test="heute-interaktiv-leer">+ Interaktiv vorbereiten</a></p>
+          {/if}
         {/if}
         {#if ablageAn && materialFuerStunde(k.id, hauptDatum, haupt.beginn)}
           <p class="klein geplant"><span class="leise">Material:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{materialFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>
@@ -610,6 +616,9 @@
   .aufklapp h2::after { content: ' ›'; color: var(--leo-leise); }
   .aufklapp[aria-expanded='true'] h2::after { content: ' ⌄'; }
   .laeuft.tippbar { cursor: pointer; }
+  .mitbereit { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  .mitchip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: var(--leo-r-m); background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 650; text-decoration: none; }
+  .mitchip.leer { background: var(--leo-karte); color: var(--leo-akzent); border: 1.5px dashed var(--leo-akzent); }
   @media (max-width: 720px) { .einstieg { flex-basis: 100%; justify-content: center; } }
   .standfehlt { align-self: flex-start; margin-top: 4px; font-size: var(--leo-text-xs); font-weight: 600; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: var(--leo-tinte); }
   .schritte { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }

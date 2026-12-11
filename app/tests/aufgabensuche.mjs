@@ -54,6 +54,7 @@ try {
   };
   // Stand vorher: Elemente unter „Interaktiver Unterricht“
   await geh('/planung?reiter=interaktiv');
+  await p.locator('[data-test=neu-knopf]').click(); // P30: Galerie klappt unter dem Führungsband auf
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   const vorher = await p.locator('article.kachel').count();
 

@@ -47,6 +47,7 @@ try {
 
   const geh = (u) => p.evaluate((x) => { const a = document.createElement('a'); a.href = x; document.body.append(a); a.click(); }, u);
   await geh('/planung?reiter=interaktiv');
+  await p.locator('[data-test=neu-knopf]').click(); // P30: Galerie klappt unter dem Führungsband auf
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   const vorher = await p.locator('article.kachel').count();
   // Fragenfolge im Editor: Umfrage, Wortwolke, Meinungslinie; Ausprobieren ohne Speichern

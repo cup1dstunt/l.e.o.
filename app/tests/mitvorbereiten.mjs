@@ -62,6 +62,7 @@ try {
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
   await p.goto(BASIS+'/planung?reiter=interaktiv');
+  await p.locator('[data-test=neu-knopf]').click(); // P30: Galerie klappt unter dem Führungsband auf
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
   const ed = p.locator('.editor');
@@ -91,7 +92,7 @@ try {
   await kachel.getByText(/geplant /).waitFor();
   console.log('angehängt an', stundeText);
   // Woche: Stunde zeigt ▶ 1, Stundenblatt listet das Element
-  await p.getByRole('group',{name:'Ansicht'}).getByRole('button',{name:'Woche'}).click();
+  await p.getByRole('navigation',{name:'Ansicht'}).getByRole('button',{name:/^Woche/}).click();
   await p.locator('button.st').first().waitFor();
   const st = p.locator('button.st', { hasText: '▶ 1' }).first();
   await st.click();
@@ -122,7 +123,8 @@ try {
   // ohne Abgleich-Dienst: Karte Mitmachen offen, Fehlermeldung statt Start
   await p.locator('section.mit').waitFor();
   await p.goto(BASIS+'/planung?reiter=interaktiv');
-  const verlauf = p.locator('details').filter({ hasText: 'Simple Past' }).first();
+  await p.locator('details.zu', { hasText: 'Was schon gelaufen ist' }).locator('> summary').click(); // P30: Verlauf ist eingeklappt
+  const verlauf = p.locator('details:not(.zu)').filter({ hasText: 'Simple Past' }).first();
   await verlauf.locator('summary').click();
   await klick(verlauf, 'Wiederholungsquiz · Tenses');
   const auswahl = verlauf.getByRole('region', {name:'Wiederholungsquiz'});
