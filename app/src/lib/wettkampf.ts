@@ -726,6 +726,7 @@ export function neueRunde(art: 'quiz' | 'lesen', id: string, jetzt = new Date().
 
 /** Kurzbeschreibung für Karten und Chips. */
 export function rundeKurz(r: MitRunde): string {
+  if (r.art === 'folge') return r.folien.length === 1 ? 'eine Frage, ohne Punkte' : `Fragenfolge · ${r.folien.length} Fragen, ohne Punkte`;
   if (r.art === 'quiz') {
     const lv = new Set(r.folien.map((f) => stufeVon(f))).size;
     const ri = r.folien.filter((f) => f.risiko).length;
@@ -738,6 +739,7 @@ export function rundeKurz(r: MitRunde): string {
 /** Ist die Runde spielbar? Gibt einen Grund zurück oder ''. */
 export function rundeFehlt(r: MitRunde): string {
   if (r.art === 'quiz') return r.folien.length ? '' : 'Das Quiz hat noch keine Fragen.';
+  if (r.art === 'folge') return r.folien.length ? '' : 'Die Fragenfolge hat noch keine Fragen.';
   if (!(r.lesetext ?? '').trim()) return 'Der Lesetext fehlt.';
   return r.aufgaben?.length ? '' : 'Das Leserennen hat noch keine Aufgaben.';
 }

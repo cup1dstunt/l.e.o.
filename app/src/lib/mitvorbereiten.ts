@@ -1,0 +1,172 @@
+// Mitmach-Elemente vorbereiten, an Stunden hängen, mit einem Tipp starten (P29, E229).
+// Ein Element ist eine MitRunde: Quiz, Leserennen oder Fragenfolge (art 'folge': Blitzfragen jeder Art, ohne Punkte).
+// Reine Funktionen, ohne Browser testbar (tests/mitvorbereiten.test.ts).
+import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from './typen.ts';
+import { artName, frageAus } from './mitmachen.ts';
+import { ablaufLesen } from './ablauf.ts';
+
+/** Name der Art eines Elements für Kennzeichen und Listen. Eine Folge mit einer Frage heißt wie ihre Frage („Umfrage“). */
+export function elementArt(r: Pick<MitRunde, 'art' | 'folien'>): string {
+  if (r.art === 'quiz') return 'Quiz';
+  if (r.art === 'lesen') return 'Leserennen';
+  return r.folien.length === 1 ? artName(r.folien[0].art) : 'Fragenfolge';
+}
+
+/** Feste Id aus dem Inhalt (FNV-1a), damit der Umzug auf zwei Geräten dieselbe Id ergibt und nichts doppelt wird. */
+export function inhaltsId(v: MitVorlage): string {
+  const t = JSON.stringify([v.art, v.text, v.optionen ?? [], v.kategorien ?? [], v.loesung ?? [], v.richtig ?? null, v.max ?? null, v.plaetze ?? null]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return 'fv' + h.toString(36);
+}
+
+const kurz = (t: string, n = 80) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…'; };
+
+/** Eine Blitzfrage als eigenes Element (Fragenfolge mit genau dieser Frage). */
+export function alsFolge(v: MitVorlage, jetzt: string, id = inhaltsId(v)): MitRunde {
+  const { misch: _m, ...f } = structuredClone(v);
+  return { id, art: 'folge', titel: kurz(v.text) || artName(v.art), folien: [f], erstellt: jetzt, geaendert: jetzt };
+}
+
+/** Umzug der gemerkten Fragen (E229): jede Frage aus mitVorlagen wird einmalig eine Fragenfolge mit einer Frage.
+ *  Idempotent: Ist die Id schon da, kommt nichts dazu. Danach ist mitVorlagen leer. Gibt die Zahl der neuen Elemente zurück. */
+export function vorlagenUmziehen(e: Pick<Einstellungen, 'mitVorlagen' | 'mitRunden'>, jetzt = new Date().toISOString()): number {
+  const alt = e.mitVorlagen ?? [];
+  if (!alt.length) { delete e.mitVorlagen; return 0; }
+  const runden = e.mitRunden ?? [];
+  const da = new Set(runden.map((r) => r.id));
+  const neu: MitRunde[] = [];
+  for (const v of alt) {
+    const r = alsFolge(v, jetzt);
+    if (da.has(r.id)) continue;
+    da.add(r.id);
+    neu.push(r);
+  }
+  e.mitRunden = [...neu, ...runden];
+  delete e.mitVorlagen;
+  return neu.length;
+}
+
+/** „Für später merken“ in der Live-Stunde (seit E229): legt direkt eine Fragenfolge an, gleiche Frage nicht doppelt. */
+export function frageMerken(e: Pick<Einstellungen, 'mitRunden'>, v: MitVorlage, jetzt = new Date().toISOString()): MitRunde {
+  const r = alsFolge(v, jetzt);
+  const alt = (e.mitRunden ?? []).find((x) => x.id === r.id);
+  if (alt) return alt;
+  e.mitRunden = [r, ...(e.mitRunden ?? [])];
+  return r;
+}
+
+/** Alte Kopien im Stundenblatt (lernstoff.fragen, E224) als eine Fragenfolge zum Anzeigen und Starten. Nichts wird umgeschrieben. */
+export function altFragenAlsFolge(l: Pick<Lernstoff, 'fragen'>, schluessel: string): MitRunde | undefined {
+  if (!l.fragen?.length) return undefined;
+  const jetzt = '1970-01-01T00:00:00.000Z';
+  return { id: 'alt:' + schluessel, art: 'folge', titel: l.fragen.length === 1 ? kurz(l.fragen[0].text) : `${l.fragen.length} Fragen aus der Planung`, folien: structuredClone(l.fragen), erstellt: jetzt, geaendert: jetzt };
+}
+
+/** Alles, was an einer Stunde hängt, in Reihenfolge: Elemente aus der Sammlung (per Id), danach alte Kopien. */
+export function angehaengt(e: Pick<Einstellungen, 'mitRunden'>, l: Pick<Lernstoff, 'runden' | 'rundenPhase' | 'fragen'> | undefined, schluessel = ''): { r: MitRunde; phase?: string; alt?: boolean }[] {
+  if (!l) return [];
+  const alle = e.mitRunden ?? [];
+  const liste: { r: MitRunde; phase?: string; alt?: boolean }[] = [];
+  for (const id of l.runden ?? []) {
+    const r = alle.find((x) => x.id === id);
+    if (r) liste.push({ r, phase: l.rundenPhase?.[id] });
+  }
+  const alt = altFragenAlsFolge(l, schluessel);
+  if (alt) liste.push({ r: alt, alt: true });
+  return liste;
+}
+
+export function anhaengen(l: Lernstoff, id: string, phase?: string) {
+  l.runden = [...new Set([...(l.runden ?? []), id])];
+  if (phase) l.rundenPhase = { ...(l.rundenPhase ?? {}), [id]: phase };
+}
+export function abhaengen(l: Lernstoff, id: string) {
+  l.runden = l.runden?.filter((x) => x !== id);
+  if (!l.runden?.length) delete l.runden;
+  if (l.rundenPhase) { delete l.rundenPhase[id]; if (!Object.keys(l.rundenPhase).length) delete l.rundenPhase; }
+}
+export function phaseSetzen(l: Lernstoff, id: string, phase: string) {
+  if (phase) l.rundenPhase = { ...(l.rundenPhase ?? {}), [id]: phase };
+  else if (l.rundenPhase) { delete l.rundenPhase[id]; if (!Object.keys(l.rundenPhase).length) delete l.rundenPhase; }
+}
+
+/** Phasennamen aus dem Ablauf der Stunde (doppelte einmal). */
+export const phasenNamen = (l: Pick<Lernstoff, 'ablauf'> | undefined) => [...new Set(ablaufLesen(l?.ablauf).map((p) => p.titel))];
+
+/** Wo ist ein Element geplant? Alle Stunden mit Datum ab `ab`, nach Datum. Schlüssel kann „datum#2“ sein (E208). */
+export function geplant(d: Pick<Daten, 'kurse'>, id: string, ab = ''): { kurs: Kurs; schluessel: string; datum: string; phase?: string }[] {
+  const t: { kurs: Kurs; schluessel: string; datum: string; phase?: string }[] = [];
+  for (const k of d.kurse) {
+    if (k.archiviert) continue;
+    for (const [s, l] of Object.entries(k.lernstoff ?? {})) {
+      const datum = s.slice(0, 10);
+      if (datum >= ab && l.runden?.includes(id)) t.push({ kurs: k, schluessel: s, datum, phase: l.rundenPhase?.[id] });
+    }
+  }
+  return t.sort((a, b) => a.schluessel.localeCompare(b.schluessel));
+}
+
+export type ElementFilter = { suche?: string; art?: 'quiz' | 'lesen' | 'folge' | ''; fach?: string; ungeplant?: boolean };
+
+/** Elemente filtern: Suche in Titel und Fragetexten, Art, Fach, „noch nicht geplant“ (ab heute nirgends angehängt). Neueste zuerst. */
+export function elementeFiltern(d: Pick<Daten, 'kurse'>, runden: MitRunde[], f: ElementFilter, heute = ''): MitRunde[] {
+  const q = (f.suche ?? '').trim().toLowerCase();
+  return [...runden]
+    .filter((r) => !f.art || r.art === f.art)
+    .filter((r) => !f.fach || r.fach === f.fach)
+    .filter((r) => !q || r.titel.toLowerCase().includes(q) || r.folien.some((x) => x.text.toLowerCase().includes(q)))
+    .filter((r) => !f.ungeplant || !geplant(d, r.id, heute).length)
+    .sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+}
+
+/** Vorschlag im Stundenblatt: zuerst passendes Fach, dann zuletzt bearbeitet. */
+export function vorschlagen(runden: MitRunde[], fach: string, suche = ''): MitRunde[] {
+  const q = suche.trim().toLowerCase();
+  return [...runden]
+    .filter((r) => !q || r.titel.toLowerCase().includes(q) || r.folien.some((x) => x.text.toLowerCase().includes(q)))
+    .sort((a, b) => Number(b.fach === fach) - Number(a.fach === fach) || b.geaendert.localeCompare(a.geaendert));
+}
+
+/** Neue Fragenfolge mit einer leeren Frage der gewählten Art. */
+export function neueFolge(art: MitArt, id: string, jetzt = new Date().toISOString(), fach?: string): MitRunde {
+  return { id, art: 'folge', titel: '', folien: [leereFrage(art)], erstellt: jetzt, geaendert: jetzt, ...(fach ? { fach } : {}) };
+}
+
+export function leereFrage(art: MitArt): MitVorlage {
+  switch (art) {
+    case 'umfrage': return { art, text: '', optionen: ['', ''] };
+    case 'quiz': return { art, text: '', optionen: ['', ''], richtig: 0 };
+    case 'reihenfolge': return { art, text: '', optionen: ['', '', ''] };
+    case 'zuordnen': return { art, text: '', optionen: ['', ''], kategorien: ['Kategorie A', 'Kategorie B'], loesung: [0, 1] };
+    case 'themen': return { art, text: '', optionen: ['', ''], plaetze: 1 };
+    case 'feedback': return { art, text: '', optionen: [] };
+    case 'wortwolke': return { art, text: '', max: 3 };
+    default: return { art, text: '' };
+  }
+}
+
+/** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
+export function frageGueltig(v: MitVorlage): MitVorlage | string {
+  const o = v.optionen ?? [];
+  if (v.art === 'zuordnen') return frageAus('zuordnen', v.text, '', undefined, undefined, { begriffe: o, kategorien: v.kategorien ?? [], loesung: v.loesung ?? [] });
+  return frageAus(v.art, v.text, o.join('\n'), v.art === 'schaetzen' ? v.richtig : v.richtig, v.art === 'themen' ? v.plaetze : v.max);
+}
+
+/** Alle Fragen einer Folge prüfen: Fehler je Frage (Index → Meldung) und die bereinigten Fragen. */
+export function folgePruefen(r: Pick<MitRunde, 'folien'>): { fehler: Record<number, string>; fragen: MitVorlage[] } {
+  const fehler: Record<number, string> = {};
+  const fragen: MitVorlage[] = [];
+  r.folien.forEach((v, i) => {
+    const g = frageGueltig(v);
+    if (typeof g === 'string') fehler[i] = g; else fragen.push(g);
+  });
+  if (!r.folien.length) fehler[-1] = 'Noch keine Frage.';
+  return { fehler, fragen };
+}
+
+/** Kennzeichen für Wochenansicht und Heute: wie viele Mitmach-Elemente hängen an der Stunde? */
+export const anzahlAngehaengt = (l: Pick<Lernstoff, 'runden' | 'fragen'> | undefined) => (l?.runden?.length ?? 0) + (l?.fragen?.length ? 1 : 0);
+
+/** Läuft gerade die Phase eines Elements? (Phasenname gleich der aktuellen Phase der Stunde.) */
+export const phaseJetztPasst = (phase: string | undefined, aktuell: string | undefined) => !!phase && !!aktuell && phase === aktuell;

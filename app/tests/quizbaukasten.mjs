@@ -42,7 +42,7 @@ try {
   await p.locator('input[type=password]').nth(1).fill(PW);
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
-  await p.goto(BASIS+'/planung?reiter=sammlung');
+  await p.goto(BASIS+'/planung?reiter=interaktiv');
   await p.getByRole('button',{name:/Neues Quiz/}).click();
   const editor = p.locator('.editor');
   const neu = n => editor.locator('[data-levelziel="'+n+'"]').last();
@@ -99,7 +99,7 @@ try {
   assert.equal(await speichern.isDisabled(),true);
   await karte(0).getByLabel('Antwort 2',{exact:true}).fill('increase');
   await speichern.click();
-  await klick(p.locator('.runde').filter({hasText:'Unterrichtsquiz'}),'Bearbeiten');
+  await klick(p.locator('article.kachel').filter({hasText:'Unterrichtsquiz'}),'Bearbeiten');
   await klick(editor,'Text');
   const quelle=editor.getByRole('textbox',{name:'Fragen',exact:true});
   const text=await quelle.inputValue();

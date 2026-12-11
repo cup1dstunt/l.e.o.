@@ -55,6 +55,8 @@ jobs:
 
       - name: Quiz-Editor im Browser
         run: node tests/quizbaukasten.mjs
+      - name: Mitmachen vorbereiten, anhängen, starten (E229)
+        run: node tests/mitvorbereiten.mjs
       - name: Planung per Finger ziehen (E231)
         run: node tests/planungziehen.mjs
       - name: Mitmachfelder für Zuordnen und Themenvergabe

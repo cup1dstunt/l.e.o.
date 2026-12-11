@@ -4,15 +4,17 @@
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
-  import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste, vorlageMerken } from '$lib/mitmachen';
-  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten } from '$lib/mitlauf.svelte';
+  import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste } from '$lib/mitmachen';
+  import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten, folgeStarten, folgeWeiter } from '$lib/mitlauf.svelte';
   import { wkAktiv, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
   import Wettkampf from './Wettkampf.svelte';
   import QrCode from './QrCode.svelte';
+  import { angehaengt, elementArt, frageMerken } from '$lib/mitvorbereiten';
   import type { Kurs, Lernstoff, MitArt, MitRunde, MitVorlage, Schueler } from '$lib/typen';
 
-  let { kurs, lernstoff, anwesend, anTafel }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void } = $props();
+  // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
+  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null) }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null } = $props();
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   const raum = $derived(lernstoff.mitmachen);
@@ -23,7 +25,10 @@
   const wk = $derived(laeuft && wkAktiv(raum));
   const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
   let gewaehlt = $state<MitRunde | null>(null);
-  const vorbereiteteRunden = $derived((lernstoff.runden ?? []).map((id) => runden.find((r) => r.id === id)).filter((r): r is MitRunde => !!r));
+  const vorbereiteteRunden = $derived(angehaengt(d.einstellungen, lernstoff, 'stunde').map((x) => x.r));
+  const gemerkt = $derived(runden.filter((r) => r.art === 'folge' && r.folien.length === 1).map((r) => r.folien[0]));
+  const fl = $derived(laeuft ? raum!.folge : undefined);
+  const flNaechste = $derived(fl && fl.pos + 1 < fl.fragen.length ? fl.fragen[fl.pos + 1] : undefined);
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
   const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
 
@@ -103,6 +108,20 @@
     eingabe = true;
   }
   function leeren() { zuordnung=leerZuordnen(); themen=['','']; liste=''; listenfeld=false; entfernt=null; text = ''; optionenText = ''; richtig = undefined; schaetzZiel = ''; }
+  // Ein Tipp in der Werkzeugleiste startet ein vorbereitetes Element ohne Zwischenschritt (mit Namen, oder anonym, wenn niemand eingetragen ist)
+  $effect(() => {
+    const id = start;
+    if (!id) return;
+    untrack(() => {
+      start = null;
+      const r = vorbereiteteRunden.find((x) => x.id === id);
+      if (!r) return;
+      gewaehlt = r;
+      if (!laeuft && !namen.length) anonym = true;
+      rundeLos();
+    });
+  });
+  const weiterFolge = () => mitFehler(async () => { await folgeWeiter(raum!); anTafel(); });
   function rundeLos() {
     return mitFehler(async () => {
       const r = gewaehlt!;
@@ -110,7 +129,8 @@
       if (fehlt) throw new Error(fehlt);
       const anon = laeuft ? raum!.anonym : anonym;
       if (!anon && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
-      await rundeStarten(kurs, lernstoff, basis, namen, anon, r, d.einstellungen.mitTop ?? 5);
+      if (r.art === 'folge') await folgeStarten(kurs, lernstoff, basis, namen, anon, r);
+      else await rundeStarten(kurs, lernstoff, basis, namen, anon, r, d.einstellungen.mitTop ?? 5);
       gewaehlt = null;
       eingabe = false;
       anTafel();
@@ -132,10 +152,10 @@
   }
   function merken() {
     try {
-      d.einstellungen.mitVorlagen = vorlageMerken(d.einstellungen.mitVorlagen, vorlage());
+      frageMerken(d.einstellungen, vorlage());
       fehler = '';
       speichern();
-      zeige('Frage gemerkt. Du findest sie hier und unter Interaktiv.');
+      zeige('Frage gemerkt. Sie liegt unter Planung › Interaktiver Unterricht und lässt sich an Stunden hängen.');
     } catch (e) { fehler = (e as Error).message; }
   }
   const schliessen = () => mitFehler(async () => { if (offen) await frageSchliessen(raum!, offen); });
@@ -214,6 +234,13 @@
         {#if zuletzt.art === 'linie' && !offen && zuletzt.vorher === undefined && !raum!.fragen.some((x) => x.vorher === zuletzt.nr)}<button class="pille haupt" disabled={arbeitet} onclick={nachher} title="Gleiche These, die Tafel zeigt vorher und nachher">Nach der Diskussion nochmal</button>{/if}
         {#if !eingabe}<button class="pille" onclick={() => (eingabe = true)}>Neue Frage</button>{/if}
       </div>
+      {#if fl}
+        <div class="als-naechstes">
+          <span class="klein leise">{fl.titel} · Frage {fl.pos + 1} von {fl.fragen.length}</span>
+          {#if flNaechste}<button class="knopf haupt" disabled={arbeitet} onclick={weiterFolge} data-test="folge-weiter">Als Nächstes: {artName(flNaechste.art)} · {flNaechste.text.slice(0, 50)}</button>
+          {:else}<span class="klein">Letzte Frage der Folge.</span>{/if}
+        </div>
+      {/if}
     </div>
   {:else if !laeuft}
     <p class="klein leise">Eine Frage, alle antworten am eigenen Handy. Keine Note. In zehn Sekunden gestartet.</p>
@@ -221,7 +248,7 @@
 
   {#if (eingabe || !laeuft) && gewaehlt}
     <div class="eingabe-block gewaehlt">
-      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : 'Leserennen'} aus der Sammlung</p>
+      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus „Interaktiver Unterricht“</p>
       <p class="ftext">{gewaehlt.titel}</p>
       <p class="klein">{rundeKurz(gewaehlt)}</p>
       {#if !laeuft}
@@ -231,7 +258,7 @@
           <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
         </div>
       {/if}
-      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
+      <p class="klein leise">{gewaehlt.art === 'folge' ? 'Die erste Frage erscheint gleich mit QR-Code an der Tafel, danach führt „Als Nächstes“ weiter.' : gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
       {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>{/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
@@ -244,16 +271,15 @@
       <div class="sammlung vorbereitet">
         <span class="gname">Für diese Stunde vorbereitet</span>
         <div class="chips">
-          {#each vorbereiteteRunden as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>{r.titel.slice(0, 40)}</button>{/each}
-          {#each lernstoff.fragen ?? [] as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{artName(v.art)} · {v.text.slice(0, 40)}</button>{/each}
+          {#each vorbereiteteRunden as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{elementArt(r)}</span>{r.titel.slice(0, 40)}</button>{/each}
         </div>
       </div>
     {/if}
     {#if runden.length}
       <div class="sammlung">
         <span class="gname">Sammlung</span>
-        <div class="chips">{#each runden.slice(0, 6) as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>{r.titel.slice(0, 40)}</button>{/each}
-          {#if runden.length > 6}<a class="klein mehr" href="/planung?reiter=sammlung#sammlung">alle {runden.length}</a>{/if}</div>
+        <div class="chips">{#each runden.slice(0, 6) as r (r.id)}<button class="chip runde" onclick={() => (gewaehlt = r)} title={rundeKurz(r)}><span class="rt" class:lesen={r.art === 'lesen'}>{elementArt(r)}</span>{r.titel.slice(0, 40)}</button>{/each}
+          {#if runden.length > 6}<a class="klein mehr" href="/planung?reiter=interaktiv#sammlung">alle {runden.length}</a>{/if}</div>
       </div>
     {/if}
     <div class="eingabe-block">
@@ -271,7 +297,7 @@
           <div class="chips">{#each weitere as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
         </details>
       {/if}
-      <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=sammlung#arten">Arten wählen</a></p>
+      <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=interaktiv#arten">Arten wählen</a></p>
       <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={PLATZ[art]?.[0] ?? 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
       {#if art === 'zuordnen' || art === 'themen'}
         <div class="entwurf"><div>
@@ -335,9 +361,10 @@
         <button class="knopf leise" disabled={!text.trim()} onclick={merken}>Für später merken</button>
         {#if laeuft}<button class="link klein" onclick={() => (eingabe = false)}>Abbrechen</button>{/if}
       </div>
-      {#if d.einstellungen.mitVorlagen?.length}
-        <details class="gemerkt"><summary class="klein">Gemerkte Fragen ({d.einstellungen.mitVorlagen.length})</summary>
-          <div class="chips">{#each d.einstellungen.mitVorlagen.slice(0, 20) as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{v.text.slice(0, 50)}</button>{/each}</div>
+      {#if gemerkt.length}
+        <!-- Einzelne Fragen aus „Interaktiver Unterricht“ (E229: Fragenfolgen mit einer Frage) zum Bearbeiten in die Eingabe laden -->
+        <details class="gemerkt"><summary class="klein">Gemerkte Fragen ({gemerkt.length})</summary>
+          <div class="chips">{#each gemerkt.slice(0, 20) as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{v.text.slice(0, 50)}</button>{/each}</div>
         </details>
       {/if}
     </div>
@@ -409,6 +436,7 @@
   .wrap { flex-wrap: wrap; gap: 8px; align-items: center; }
   .pille.haupt { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .gemerkt, .vorher { margin-top: 10px; }
+  .als-naechstes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--leo-linie-fein); }
   summary { cursor: pointer; min-height: 28px; }
   .vz { gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--leo-linie-fein); align-items: baseline; }
   .unten { margin-top: 12px; }

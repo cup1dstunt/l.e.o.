@@ -51,6 +51,12 @@ const daten: Pick<Daten, 'schueler' | 'kurse' | 'notizen' | 'einstellungen'> = {
 };
 
 // Leere Eingabe: nur Hauptseiten & Klassen-Notenbuch
+// Interaktiver Unterricht (E229): Neu-Aktionen und Elemente nach Titel und Fragetext
+const mitDaten = { ...daten, einstellungen: { ...daten.einstellungen, mitRunden: [{ id: 'r1', art: 'folge' as const, titel: 'Einstieg Overtourism', folien: [{ art: 'wortwolke' as const, text: 'Ein Wort zu Venedig' }], erstellt: '', geaendert: '' }] } };
+gleich('quiz erstellen findet Neues Quiz', suchen(mitDaten, 'quiz erstellen')[0]?.href, '/planung?reiter=interaktiv&neu=quiz');
+gleich('Element nach Fragetext', suchen(mitDaten, 'venedig').some((x) => x.href === '/planung?reiter=interaktiv&id=r1'), true);
+gleich('Interaktiv aus: keine Aktion', suchen({ ...mitDaten, einstellungen: { ...mitDaten.einstellungen, module: { interaktiv: false } } } as typeof mitDaten, 'quiz erstellen').some((x) => x.href?.includes('neu=quiz')), false);
+
 const leer = suchen(daten, '');
 gleich('leere Suche enthält Heute', leer.some((x) => x.text === 'Heute'), true);
 gleich('leere Suche enthält Klasse · Notenbuch', leer.some((x) => x.neben === 'Klasse · Notenbuch'), true);

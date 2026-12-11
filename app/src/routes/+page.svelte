@@ -15,6 +15,7 @@
   import { wegZurKlausur } from '$lib/klausurplan';
   import { checkliste, faelligBald, klausurLeistung, plusTage } from '$lib/klausurstoff';
   import { materialListe } from '$lib/material';
+  import { anzahlAngehaengt } from '$lib/mitvorbereiten';
   import { eintraege, artName } from '$lib/kalender';
   import { isoDatum, tagesplan } from '$lib/hilfen';
   import { schnellOeffnen } from '$lib/schnellnotiz.svelte';
@@ -123,6 +124,8 @@
     const b = planAn ? blockAm(d, kurs(kursId), datum, hISO, beginn) : undefined;
     return materialListe(d.material, kursId, stundeVon(kursId, datum, beginn), b?.reihe?.id).filter((m) => !m.loesung).length;
   };
+  // P29 (E229): vorbereitete Mitmach-Elemente der Stunde
+  const mitFuerStunde = (kursId: string, datum: string, beginn?: string) => anzahlAngehaengt(kurs(kursId)?.lernstoff[stundeVon(kursId, datum, beginn)]);
   const geplantFuer = (kursId: string, datum: string, beginn?: string) => {
     const k = kurs(kursId);
     const b = blockAm(d, k, datum, hISO, beginn);
@@ -433,6 +436,9 @@
         {/if}
         {#if planAn && geplantFuer(k.id, hauptDatum, haupt.beginn)}
           <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum, haupt.beginn)} · <a href="/planung/{k.id}">Planung</a></p>
+        {/if}
+        {#if istAn(d.einstellungen, 'interaktiv') && mitFuerStunde(k.id, hauptDatum, haupt.beginn)}
+          <p class="klein geplant"><span class="leise">Mitmachen:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{mitFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>
         {/if}
         {#if ablageAn && materialFuerStunde(k.id, hauptDatum, haupt.beginn)}
           <p class="klein geplant"><span class="leise">Material:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{materialFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>

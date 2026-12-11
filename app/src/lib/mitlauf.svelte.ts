@@ -5,6 +5,7 @@ import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
 import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
 import { avatarSaat } from './avatare';
+import { frageGueltig } from './mitvorbereiten';
 import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
 import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage, MitWettkampf } from './typen';
 
@@ -89,6 +90,8 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
   const offen = offeneFrage(r);
   if (offen) await frageSchliessen(r, offen);
+  if (runde.art === 'folge') throw new Error('Fragenfolgen starten mit folgeStarten.');
+  delete r.folge;
   r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}), ...(runde.art === 'quiz' ? { av: avatarSaat() } : {}) };
   if (runde.art === 'lesen') {
     const teams = runde.team && !r.anonym && r.namen.length >= 4 ? teamsBilden(r.namen.length, runde.team) : undefined;
@@ -97,6 +100,30 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   }
   speichern();
   return r;
+}
+
+/** Fragenfolge starten (P29, E229): Raum öffnen (oder den laufenden nehmen) und die erste Frage stellen. Ohne Punkte. */
+export async function folgeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: string, namen: { sid: string; name: string }[], anonym: boolean, runde: MitRunde) {
+  let r = lernstoff.mitmachen;
+  if (!r || r.beendet) r = await mitOeffnen(kurs, lernstoff, basis, namen, anonym);
+  else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
+  r.wettkampf = undefined;
+  r.folge = { rundeId: runde.id, titel: runde.titel, fragen: structuredClone($state.snapshot(runde.folien)) as MitVorlage[], pos: -1 };
+  await folgeWeiter(r);
+  return r;
+}
+/** Nächste Frage der Fragenfolge stellen (offene vorher schließen). Gibt false zurück, wenn keine mehr da ist. */
+export async function folgeWeiter(raum: MitRaum) {
+  const fl = raum.folge;
+  if (!fl || fl.pos + 1 >= fl.fragen.length) return false;
+  const offen = offeneFrage(raum);
+  if (offen) await frageSchliessen(raum, offen);
+  const v = frageGueltig(fl.fragen[fl.pos + 1]);
+  if (typeof v === 'string') throw new Error(`Frage ${fl.pos + 2}: ${v}`);
+  fl.pos++;
+  await frageStellen(raum, v);
+  speichern();
+  return true;
 }
 
 /** Nächster Schritt im Quiz-Wettkampf (E181, E219): erst ein Level-Bildschirm, wenn ein neues Level beginnt; bei einer
