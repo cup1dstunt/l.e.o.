@@ -32,7 +32,7 @@ export const TOUR: TourSchritt[] = [
   { id: 'tafel', pfad: '/', ziel: 'nav a[href="/tafel"]', nurMitZiel: true, titel: 'Tafel',
     text: 'Für den Beamer: Timer, Zufall, Klausur-Uhr und PDF mit Stift. Beim Beenden wählst du, wo es weitergeht. Notenbuch und Mündlich nur öffnen, wenn die Tafel nicht gespiegelt wird.' },
   { id: 'suche', pfad: '/', ziel: 'nav button[aria-label^="Suchen"]', titel: 'Suche',
-    text: 'Schüler, Klassen und Seiten finden, auch die Schülerkarte mit Gesamtnote, Fehlzeiten und Notizen. Am PC geht es auch mit Strg+K.' },
+    text: 'Schüler, Klassen und Seiten finden, auch die Schülerkarte mit Gesamtnote, Fehlzeiten und Notizen. Du kannst auch eine Tätigkeit eintippen, zum Beispiel „quiz erstellen“ oder „sitzplan ändern“. Am PC geht es auch mit Strg+K.' },
   { id: 'mehr', pfad: '/', ziel: 'nav a[href="/mehr"]', titel: 'Mehr',
     text: 'Module ein- und ausschalten, WebUntis, Sicherung und dein Passwort. Hier findest du auch diesen Rundgang wieder.' },
   { id: 'daneben', pfad: '/', titel: 'Ein Tipp zum Schluss',
