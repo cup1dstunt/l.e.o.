@@ -5,6 +5,8 @@
 import type { LeseAufgabe, LeseWert, MitAntwort, MitFrage, MitRaum, MitRunde, MitVorlage, MitWettkampf } from './typen.ts';
 
 export const WK_PUNKTE = 1000; // je richtiger Antwort; mit Tempo-Bonus 500 bis 1000
+/** Tempo-Bonus (E233): Die Handys fragen nur alle 2 s nach der neuen Frage. In den ersten Sekunden zählt jede Antwort voll. */
+export const TEMPO_SCHONFRIST_SEK = 2;
 export const WK_SEK = [0, 10, 20, 30, 60]; // Zeit je Frage zur Auswahl, 0 = ohne Zeit
 export const WK_TOP = [3, 5, 10]; // Plätze an der Tafel
 export const LESE_SPERRE_S = 20; // falsche Antwort im Leserennen: so lange Pause statt Punktabzug
@@ -89,6 +91,13 @@ export function folieFuerSpiel(wk: Pick<MitWettkampf, 'folien' | 'sek'>, pos: nu
   const misch = (v.art === 'reihenfolge' || v.art === 'zuordnen') && !v.misch && v.optionen ? { misch: mischer(v.optionen.length) } : {};
   return { ...v, ...misch, wk: pos, ...(zeit ? { sek: zeit } : {}) };
 }
+/** Risiko-Frage (E219, sichtbar seit E233): Gewinn oder Verlust aus dem Einsatz. Ganz richtig + Einsatz, halb richtig ±0,
+ *  falsch − Einsatz. Ohne Level-Faktor; die normalen Punkte der Antwort kommen dazu. */
+export const risikoGewinn = (einsatz: number, anteil: number) => Math.round(einsatz * (2 * anteil - 1));
+/** Kurze Regel für Editor und Tafel; Teilpunkte gibt es bei Reihenfolge, Zuordnen, Schätzen und Freitext. */
+export const risikoRegel = (teilpunkte: boolean) =>
+  teilpunkte ? 'Richtig: + Einsatz · halb richtig: ±0 · falsch: − Einsatz' : 'Richtig: + Einsatz · falsch: − Einsatz';
+
 /** Einsatz-Phase einer Risiko-Frage als eigene Frage im Briefkasten. */
 export const einsatzFrage = (wk: Pick<MitWettkampf, 'folien' | 'stufen'>, pos: number): MitVorlage => ({ art: 'einsatz', text: 'Risiko-Frage: Wie viel setzt du?', wk: pos, sek: RISIKO_SEK, ...(hatLevel(wk) ? { stufe: stufeVon(wk.folien[pos]) } : {}) });
 
@@ -141,14 +150,16 @@ export function anteilRichtig(f: Pick<MitFrage, 'art' | 'richtig'> & Partial<Pic
   return 0;
 }
 
-/** Punkte einer Antwort (ohne Level-Faktor). Mit Tempo-Bonus: sofort 1000, bei Ablauf der Zeit 500. Zeiten beide vom Server (sstart, zeit). */
+/** Punkte einer Antwort (ohne Level-Faktor). Mit Tempo-Bonus: in der Schonfrist (E233) 1000, danach linear bis 500 bei Ablauf
+ *  der Zeit. Zeiten beide vom Server (sstart, zeit). */
 export function antwortPunkte(f: Parameters<typeof anteilRichtig>[0] & Pick<MitFrage, 'sek' | 'sstart' | 'start'>, a: Parameters<typeof anteilRichtig>[1] & Pick<MitAntwort, 'zeit'>, tempo: boolean): number {
   const r = anteilRichtig(f, a);
   if (!r) return 0;
   let faktor = 1;
   if (tempo && f.sek) {
-    const dt = (Date.parse(a.zeit) - Date.parse(f.sstart ?? f.start)) / 1000;
-    faktor = 0.5 + 0.5 * Math.min(1, Math.max(0, 1 - dt / f.sek));
+    const frist = f.sek > TEMPO_SCHONFRIST_SEK ? TEMPO_SCHONFRIST_SEK : 0;
+    const dt = Math.max(0, (Date.parse(a.zeit) - Date.parse(f.sstart ?? f.start)) / 1000 - frist);
+    faktor = 0.5 + 0.5 * Math.min(1, Math.max(0, 1 - dt / (f.sek - frist)));
   }
   return Math.round(WK_PUNKTE * r * faktor);
 }
@@ -191,7 +202,7 @@ export function rangliste(raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>,
       da.add(a.wer);
       const r = anteilRichtig(f, a);
       const b = einsatz.get(a.wer) ?? 0;
-      buchen(p, Math.round(antwortPunkte(f, a, tempo) * fk) + Math.round(b * (2 * r - 1)), st, f === letzte);
+      buchen(p, Math.round(antwortPunkte(f, a, tempo) * fk) + risikoGewinn(b, r), st, f === letzte);
       if (r >= 1) p.richtig++;
       if (f === letzte) p.anteil = r;
     }
