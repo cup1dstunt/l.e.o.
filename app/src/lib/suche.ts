@@ -2,6 +2,7 @@
 import { datumKurz, name } from './hilfen.ts';
 import { leitungKlassen } from './klassenleitung.ts';
 import { istAn, MODULE, type ModulId } from './module.ts';
+import { aufgabenFinden, aufgabeZiel, normal, type AufgabenKontext } from './aufgaben.ts';
 import type { Daten } from './typen.ts';
 
 export type SuchAktion = { art: 'sichtschutz' } | { art: 'notiz'; text: string };
@@ -13,6 +14,8 @@ export interface SuchTreffer {
   aktion?: SuchAktion;
   sensibel?: boolean;
   sensibelMehr?: boolean; // nur mit „Auch Fehlzeiten und Notizen“ verdeckt (E218)
+  gruppe?: 'Aufgaben'; // Aufgabensuche (E232): eigene Überschrift über den übrigen Treffern
+  aufgabe?: { id: string; kontext: AufgabenKontext }; // braucht noch Klasse oder Fall (Wahl in Suche.svelte)
 }
 
 function kuerzen(text: string, max = 56): string {
@@ -171,5 +174,17 @@ export function suchen(
     .sort((a, b) => a.matchRang - b.matchRang || a.eintrag.katRang - b.eintrag.katRang || a.idx - b.idx)
     .map(({ eintrag }): SuchTreffer => ({ text: eintrag.text, neben: eintrag.neben, href: eintrag.href, aktion: eintrag.aktion, sensibel: eintrag.sensibel, sensibelMehr: eintrag.sensibelMehr }));
 
-  return [...aktionen, ...treffer].slice(0, max);
+  // Aufgaben (E232): Tätigkeiten zuerst, höchstens 3. Namen aus Schülern und Klassen schützen die Namenssuche.
+  const namenWoerter = new Set<string>();
+  for (const s of d.schueler) for (const w of normal(`${s.vorname} ${s.nachname}`).split(' ')) if (w) namenWoerter.add(w);
+  for (const k of d.kurse) for (const w of normal(k.name).split(' ')) if (w) namenWoerter.add(w);
+  const aufgaben: SuchTreffer[] = aufgabenFinden(d.einstellungen, roh, { namen: namenWoerter }).map(({ aufgabe: a }) => ({
+    text: a.text,
+    neben: `Aufgabe · ${a.ziel}`,
+    gruppe: 'Aufgaben',
+    ...(a.kontext === 'keiner' ? { href: aufgabeZiel(a) } : { aufgabe: { id: a.id, kontext: a.kontext } })
+  }));
+  const schonDa = new Set(aufgaben.map((x) => x.href).filter(Boolean));
+  const rest = treffer.filter((x) => !x.href || !schonDa.has(x.href));
+  return [...aufgaben, ...aktionen, ...rest].slice(0, max + aufgaben.length);
 }
