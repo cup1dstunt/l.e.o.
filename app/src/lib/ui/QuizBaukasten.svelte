@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
   import { ARTEN, arten, quizArt, artWechseln, neueFrage, verschieben, doppeln, levelAnlegen, levelLoeschen, zeiten, type QuizArt, type Level } from '$lib/quizbau';
-  import { faktorText, stufeVon, MAX_FOLIEN } from '$lib/wettkampf';
+  import { faktorText, stufeVon, MAX_FOLIEN, risikoRegel } from '$lib/wettkampf';
   import type { MitVorlage } from '$lib/typen';
   import QuizFelder from './QuizFelder.svelte';
 
@@ -105,7 +105,7 @@
 {/snippet}
 {#snippet eigenschaften(f: MitVorlage, i: number)}
   <div class="leiste fuss"><span>Zeit</span>{#each f.sek !== undefined && !zeiten.includes(f.sek) ? [...zeiten,f.sek] : zeiten as s}<button class="chip" aria-pressed={s === f.sek} onclick={() => f.sek = s}>{s === undefined ? 'wie Runde' : s === 0 ? 'ohne' : s+' s'}</button>{/each}
-    {#if f.art === 'quiz' || f.risiko}<button class="chip" aria-pressed={!!f.risiko} onclick={() => { if (f.risiko) delete f.risiko; else f.risiko = true; }}>Risiko</button>{/if}
+    {#if f.art === 'quiz' || f.risiko}<button class="chip" aria-pressed={!!f.risiko} onclick={() => { if (f.risiko) delete f.risiko; else f.risiko = true; }}>Risiko</button>{#if f.risiko}<span class="klein leise" data-test="risiko-regel">Einsatz 0/25/50 %. {risikoRegel(f.art !== 'quiz')}</span>{/if}{/if}
     {#if stufen.length}<label>Level <select aria-label="Level der Frage" class="eingabe" value={stufeVon(f)} onchange={e => bewegen(i,Number(e.currentTarget.value))}>{#each level as l}<option value={l}>{l}</option>{/each}</select></label>{/if}
   </div>
 {/snippet}

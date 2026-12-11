@@ -6,6 +6,7 @@ Neue Entscheidungen oben anfügen, mit Datum. **Vorschläge** (V…) gelten erst
 
 | # | Datum | Entscheidung | Warum |
 |---|---|---|---|
+| E233 | 11.12.2026 | **Quiz-Feinschliff (Entwurf):** Tempo-Bonus mit 2 s Schonfrist (`TEMPO_SCHONFRIST_SEK`, nur bei Fragezeit über 2 s), danach linear 1000 → 500. Risiko-Regel als `risikoGewinn` (ganz richtig + Einsatz, halb ±0, falsch − Einsatz) mit Hilfetext im Baukasten; Tafel nennt die Regel weiter in der Ansage. Editor-Hinweis zum Tempo. Auftrag docs/auftraege/05. | Handys fragen nur alle 2 s nach; wer die Frage später sieht, war nicht langsamer. **Beide Regeln sind Vorschläge, Bestätigung durch Konstantin offen.** Echte Handys ungetestet. |
 | E228 | 11.12.2026 | Mitmachen: Zuordnungsfelder und Themenliste mit Handyvorschau, Listenübernahme und Platzsumme. [Plan für die Aufgabensuche](konzept/aufgabensuche/PLAN.md). | Weniger Schreibarbeit bei Blitzfragen. Abnahme auf echtem iPad offen. |
 | E227 | 11.12.2026 | Quiz-Studio (0.13) mit Folienliste, direkt bearbeitbarer Bühne, Tastatursteuerung und Probespiel mit lokaler Punktewertung. Die letzte grafische Ansicht wird auf dem Gerät gemerkt. | Dieselbe Sammlung lässt sich vor der Stunde aus Tafelsicht prüfen. Echtes iPad, Schulmonitor und Ziehen per Finger offen. |
 | E226 | 11.12.2026 | Quiz-Baukasten (0.12) mit sechs Fragearten, Leveln, Tafelvorschau und lokalem KI-Import. Der Textparser prüft Karten und Text. | Fragen in der Sammlung per Antippen vorbereiten. Echtes iPad, Schulmonitor und Fingerbedienung offen. |
