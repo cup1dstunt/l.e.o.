@@ -1,6 +1,6 @@
 # Interaktiven Unterricht zentraler und geführter machen
 
-Stand 11.12.2026 · Konzept, **nichts gebaut** · Folgt auf P29 (`docs/konzept/mitmachen-vorbereiten/`, M1–M4 als E229/E230 gebaut)
+Stand 12.12.2026 · Variante A und Teile 2 und 3 gebaut als E235 (Entwurfs-PR, 0.21); B und C nicht gebaut · Folgt auf P29 (`docs/konzept/mitmachen-vorbereiten/`, M1–M4 als E229/E230 gebaut)
 
 Konstantin (11.12.): „Wir müssen die Planung des interaktiven Unterrichts irgendwie präsenter machen, oben rechts die 3 Reiter sieht man nicht so gut. Die Nutzer müssen da zentraler geführt werden.“
 
