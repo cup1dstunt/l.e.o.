@@ -61,13 +61,24 @@
     const rest = Math.max(10, laenge - 20);
     ablaufSchreiben([{ titel: 'Einstieg', min: 10 }, { titel: 'Erarbeitung', min: rest - Math.round(rest / 3) }, { titel: 'Sicherung', min: Math.round(rest / 3) }, ...(laenge > 60 ? [{ titel: 'Abschluss', min: 10 }] : [])].map((p, i, a) => (i === 1 ? { ...p, min: p.min - (summe(a) - laenge) } : p)));
   }
-  // Ziehen der Phasen (PC): Zeile greifen und auf eine andere legen
+  // Ziehen der Phasen am Griff (Maus und Finger, E231): Pointer-Events statt HTML-Drag, das am iPad nicht zuverlässig geht.
+  // Loslassen über einer anderen Zeile legt die Phase dorthin; Rückgängig über die Hinweisleiste.
   let zieht = $state<number | null>(null);
-  function ablegen(i: number) {
-    if (zieht === null || zieht === i) { zieht = null; return; }
-    const l = [...phasen]; const [x] = l.splice(zieht, 1); l.splice(i, 0, x);
-    zieht = null;
+  let ueber = $state<number | null>(null);
+  function zielUnter(ev: PointerEvent) {
+    const li = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-phase]');
+    return li ? Number(li.dataset.phase) : null;
+  }
+  function griffRunter(ev: PointerEvent, i: number) { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); zieht = i; ueber = i; }
+  function griffBewegen(ev: PointerEvent) { if (zieht !== null) ueber = zielUnter(ev); }
+  function griffHoch(ev: PointerEvent) {
+    const von = zieht, nach = zielUnter(ev);
+    zieht = null; ueber = null;
+    if (von === null || nach === null || nach === von || !e) return;
+    const alt = e.ablauf;
+    const l = [...phasen]; const [x] = l.splice(von, 1); l.splice(nach, 0, x);
     ablaufSchreiben(l);
+    zeige(`„${x.titel}“ an Stelle ${nach + 1}`, () => { if (e) { e.ablauf = alt; speichern(); } });
   }
 
   function hilfe(feld: 'taetigkeiten' | 'methoden', id: string) { if (e) { umschalten(e, feld, id); speichern(); } }
@@ -222,8 +233,8 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
         <div class="balken" aria-hidden="true">{#each phasen as p, i}<i style:flex={p.min} style:background={FARBEN[i % 4]}></i>{/each}{#if gesamt < laenge}<i style:flex={laenge - gesamt} class="rest"></i>{/if}</div>
         <ol class="phasen">
           {#each phasen as p, i (i)}
-            <li draggable="true" ondragstart={() => (zieht = i)} ondragover={(ev) => ev.preventDefault()} ondrop={() => ablegen(i)} class:ziel={zieht !== null && zieht !== i}>
-              <span class="griff" aria-hidden="true">⋮⋮</span>
+            <li data-phase={i} class:ziel={zieht !== null && ueber === i && zieht !== i} class:gezogen={zieht === i}>
+              <span class="griff" role="presentation" title="Ziehen ordnet um" onpointerdown={(ev) => griffRunter(ev, i)} onpointermove={griffBewegen} onpointerup={griffHoch} onpointercancel={() => { zieht = null; ueber = null; }}>⋮⋮</span>
               <input class="eingabe" value={p.titel} onchange={(ev) => phaseAendern(i, { titel: ev.currentTarget.value })} aria-label="Phase {i + 1}" />
               <input class="eingabe min zahl" type="number" min="1" max="240" value={p.min} onchange={(ev) => phaseAendern(i, { min: Number(ev.currentTarget.value) || p.min })} aria-label="Minuten Phase {i + 1}" />
               <span class="mini">
@@ -344,7 +355,9 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   .phasen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .phasen li { display: grid; grid-template-columns: 18px 1fr 72px auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--leo-linie-fein); }
   .phasen li.ziel { background: var(--leo-flaeche-leise); }
-  .griff { color: var(--leo-leise); cursor: grab; letter-spacing: -2px; user-select: none; }
+  .griff { color: var(--leo-leise); cursor: grab; letter-spacing: -2px; user-select: none; touch-action: none; min-width: 18px; min-height: 32px; display: flex; align-items: center; justify-content: center; }
+  .phasen li.gezogen { opacity: .6; }
+  @media (pointer: coarse) { .phasen li { grid-template-columns: 32px 1fr 72px auto; } .griff { min-height: var(--leo-ziel-touch); } }
   .min { text-align: right; }
   .mini { display: inline-flex; gap: 2px; }
   .methoden summary { color: var(--leo-akzent); font-weight: 600; cursor: pointer; min-height: 32px; display: flex; align-items: center; }

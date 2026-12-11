@@ -18,6 +18,7 @@
     "quizbaukasten": "npm run build && node tests/quizbaukasten.mjs",
     "mitvorbereiten": "npm run build && node tests/mitvorbereiten.mjs",
     "aufgabensuche": "npm run build && node tests/aufgabensuche.mjs",
+    "planungziehen": "npm run build && node tests/planungziehen.mjs",
     "probelauf": "npm run build && node tests/probelauf.mjs && node tests/probehandy.mjs",
     "probehandy": "npm run build && node tests/probehandy.mjs"
   },

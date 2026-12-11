@@ -95,9 +95,11 @@
     const l = kurs.reihen!;
     const j = Math.max(0, Math.min(l.length - 1, i + um));
     if (j === i) return;
+    const vorher = [...l];
     const [x] = l.splice(i, 1);
     l.splice(j, 0, x);
     speichern();
+    zeige(`${x.titel || 'Reihe'} an Stelle ${j + 1}`, () => { kurs.reihen = vorher; speichern(); });
   }
   function bloecke(r: (typeof reihen)[number], um: number) { r.bloecke = Math.max(1, r.bloecke + um); speichern(); }
   const titel = (s: Spalte) => s.art === 'frei' ? s.name ?? 'Ferien' : `${datumWt(s.b.datum)} ${s.b.beginn}${s.art === 'aus' ? ` · fällt aus${s.b.grund ? ` (${s.b.grund})` : ''}` : s.art === 'ka' ? ` · ${pruefungAm(s.b)?.name ?? 'Klausur'}` : s.b.reihe ? ` · ${s.b.reihe.titel} ${s.b.nr}/${s.b.reihe.bloecke}` : ' · ohne Reihe'}`;
@@ -183,6 +185,7 @@
   .btext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .btext.dunkel { color: var(--leo-tinte); }
   .rand { position: absolute; right: 0; top: 0; bottom: 0; width: 14px; background: rgba(255, 255, 255, .35); cursor: ew-resize; touch-action: none; }
+  @media (pointer: coarse) { .rand { width: 28px; } }
   .gezogen { background: var(--leo-flaeche-leise); }
   .heutelinie { grid-row: 1; align-self: stretch; justify-self: start; width: 2px; background: var(--leo-stern); margin-left: -1px; z-index: 0; height: 44px; }
   .werkzeug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--leo-auswahl); border-top: 1px solid var(--leo-linie-fein); position: sticky; left: 0; }
