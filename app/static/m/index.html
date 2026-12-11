@@ -134,13 +134,27 @@
   const z = { r: null, titel: '', schluessel: null, hash: '', namen: null, sitz: null, name: null, nr: 0, beantwortet: false, aendern: false, uhr: null };
   let start = decodeURIComponent(location.hash.slice(1));
   history.replaceState(null, '', location.pathname);
-  const speicher = {
+  // Probelauf (E230): eingebettet in L.E.O. (gleiche Herkunft) spricht die Seite statt mit dem Briefkasten mit dem
+  // Probe-Raum im Gerät der Lehrkraft. Gleiche Darstellung wie im Unterricht, nichts geht übers Netz, nichts wird gemerkt.
+  const probe = start === 'probe' && window.parent !== window && (() => { try { return window.parent.location.origin === location.origin; } catch { return false; } })();
+  const probeWarten = new Map();
+  let probeNr = 0;
+  if (probe) window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== location.origin || !e.data || !e.data.leoProbe) return;
+    const w = probeWarten.get(e.data.leoProbe);
+    if (!w) return;
+    probeWarten.delete(e.data.leoProbe);
+    if (e.data.fehler) { const f = new Error(e.data.fehler); f.status = e.data.status || 400; w.nein(f); } else w.ja(e.data.antwort);
+  });
+  const geheim = probe ? async (_k, _h, x) => x : verschluesseln;
+  const speicher = probe ? { holen: () => null, setzen: () => {}, weg: () => {} } : {
     holen: (r) => { try { return localStorage.getItem('leo-mit-' + r); } catch { return null; } },
     setzen: (r, s) => { try { localStorage.setItem('leo-mit-' + r, s); } catch {} },
     weg: (r) => { try { localStorage.removeItem('leo-mit-' + r); } catch {} }
   };
 
   async function rufen(pfad, body) {
+    if (probe) return new Promise((ja, nein) => { const id = ++probeNr; probeWarten.set(id, { ja, nein }); window.parent.postMessage({ leoProbe: id, pfad, body }, location.origin); });
     let r;
     try { r = await fetch('/abgleich/mit/' + pfad, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); }
     catch { const e = new Error('Keine Verbindung. Bitte prüfe dein Internet.'); e.status = 0; throw e; }
@@ -288,7 +302,7 @@
   }
   // Verständnis-Ampel: Antippen schickt sofort, umstellen geht jederzeit, solange die Ampel läuft
   async function senden(f, wert) {
-    const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
+    const antwort = await geheim(z.schluessel, z.hash, { nr: f.nr, wert });
     await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
   }
   function ampelZeigen(f) {
@@ -479,7 +493,7 @@
     los.onclick = async () => {
       los.disabled = true; los.textContent = 'Wird gesendet …';
       try {
-        const antwort = await verschluesseln(z.schluessel, z.hash, { nr: f.nr, wert });
+        const antwort = await geheim(z.schluessel, z.hash, { nr: f.nr, wert });
         await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
         z.aendern = false;
         z.key = `${f.nr}:true:true${f.wk ? ':' : ''}`;
@@ -707,7 +721,8 @@
   }
 
   // ---------- Start ----------
-  if (/^[0-9a-f]{16}\.[\w-]{20,}$/.test(start)) { z.zugang = { t: start }; oeffnen(z.zugang); }
+  if (probe) { z.zugang = { probe: true }; oeffnen(z.zugang); }
+  else if (/^[0-9a-f]{16}\.[\w-]{20,}$/.test(start)) { z.zugang = { t: start }; oeffnen(z.zugang); }
   else if (/^\d{6}$/.test(start)) { z.zugang = { c: start }; oeffnen(z.zugang); }
   else codeEingabe();
 </script>

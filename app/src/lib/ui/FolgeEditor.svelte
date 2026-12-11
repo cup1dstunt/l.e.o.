@@ -7,6 +7,7 @@
   import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
   import FrageFelder from './FrageFelder.svelte';
+  import Probelauf from './Probelauf.svelte';
 
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const d = app.d!;
@@ -16,6 +17,7 @@
   let wahl = $state(0);
   let versucht = $state(false);
   let weg = $state<{ f: MitVorlage; i: number } | null>(null);
+  let probe = $state<MitRunde | null>(null); // Probelauf mit dem aktuellen Entwurf (E230), speichert nichts
   const faecher = $derived([...new Set(d.kurse.filter((k) => !k.archiviert).map((k) => k.fach).filter(Boolean))].sort());
   const pruefung = $derived(folgePruefen({ folien }));
   const fehlerZahl = $derived(Object.keys(pruefung.fehler).length);
@@ -48,7 +50,7 @@
     fertig({ ...runde, titel: t.slice(0, 120), folien: pruefung.fragen.map(({ misch: _m, ...x }) => x), ...(fach ? { fach } : { fach: undefined }), geaendert: new Date().toISOString() });
   }
   function taste(e: KeyboardEvent) {
-    if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (probe || (e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === 'ArrowDown') { wahl = Math.min(folien.length - 1, wahl + 1); e.preventDefault(); }
     if (e.key === 'ArrowUp') { wahl = Math.max(0, wahl - 1); e.preventDefault(); }
   }
@@ -61,8 +63,10 @@
     <input class="eingabe titel" placeholder="Titel, z. B. „Einstieg Overtourism“ (leer = erste Frage)" bind:value={titel} aria-label="Titel" />
     <select class="eingabe" bind:value={fach} aria-label="Fach"><option value="">ohne Fach</option>{#each faecher as x}<option value={x}>{x}</option>{/each}</select>
     <button class="knopf" onclick={abbrechen}>Abbrechen</button>
+    <button class="knopf" disabled={!pruefung.fragen.length} onclick={() => (probe = { ...$state.snapshot(runde), titel: titel.trim() || folien[0]?.text || 'Fragenfolge', folien: $state.snapshot(pruefung.fragen) as MitVorlage[] })} data-test="folge-probe">Ausprobieren</button>
     <button class="knopf haupt" onclick={speichern} data-test="folge-speichern">Speichern</button>
   </div>
+  {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
   {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">Noch {fehlerZahl} Frage{fehlerZahl === 1 ? '' : 'n'} unvollständig. Die erste ist gewählt.</p>{/if}
 
   <div class="spalten">

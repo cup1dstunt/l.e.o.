@@ -1,0 +1,111 @@
+// Probelauf (E230): Probe-Raum anlegen, einspielen je Art, feste Saat, Zeit ablaufen, Fragenfolge bis Ende, Daten unberührt
+// Aufruf: npm test
+import { probeAnlegen, probeWeiter, probeZeitAb, probeEinspielen, probeKlasseFuellen, probeAlleRichtig, probeAntwort, probeLage, aktuelleFrage, amEnde, gibtRichtig, zufallsWert, zufallMit, ICH, PROBE_KLASSE } from '../src/lib/probelauf.ts';
+import { auswerten } from '../src/lib/mitmachen.ts';
+import { anteilRichtig } from '../src/lib/wettkampf.ts';
+import type { MitRunde, MitVorlage } from '../src/lib/typen.ts';
+
+let ok = 0;
+let fehler = 0;
+function gleich(name: string, ist: unknown, soll: unknown) {
+  if (JSON.stringify(ist) === JSON.stringify(soll)) ok++;
+  else { fehler++; console.log(`FEHLER ${name}: ist ${JSON.stringify(ist)}, soll ${JSON.stringify(soll)}`); }
+}
+
+const fragen: MitVorlage[] = [
+  { art: 'umfrage', text: 'Wart ihr schon in Venedig?', optionen: ['ja', 'nein'] },
+  { art: 'wortwolke', text: 'Ein Wort zu Overtourism', max: 3 },
+  { art: 'zuordnen', text: 'Ordne zu', optionen: ['Venedig', 'Barcelona', 'Hallstatt'], kategorien: ['Italien', 'Spanien', 'Österreich'], loesung: [0, 1, 2] },
+  { art: 'linie', text: 'Tourismus nützt allen.' },
+  { art: 'quiz', text: 'Hauptstadt Italiens?', optionen: ['Rom', 'Mailand', 'Neapel'], richtig: 0 },
+  { art: 'reihenfolge', text: 'Reihenfolge', optionen: ['planen', 'buchen', 'reisen', 'erzählen'] },
+  { art: 'schaetzen', text: 'Wie viele Millionen?', richtig: 30 },
+  { art: 'janein', text: 'Gut so?' },
+  { art: 'skala', text: 'Wie sicher?' },
+  { art: 'frei', text: 'Deine Meinung' },
+  { art: 'feedback', text: 'Feedback' },
+  { art: 'themen', text: 'Themen', optionen: ['A', 'B', 'C'], plaetze: 2 },
+  { art: 'fragen', text: 'Fragenbox' },
+  { art: 'ampel', text: 'Ampel' }
+];
+const runde: MitRunde = { id: 'r1', art: 'folge', titel: 'Overtourism', folien: fragen, erstellt: '', geaendert: '' };
+const daten = { einstellungen: { mitRunden: [runde] } };
+const vorher = JSON.stringify(daten);
+const t0 = new Date('2026-12-14T08:05:00Z');
+
+const p = probeAnlegen(runde, 7, t0);
+gleich('alle Fragen gültig übernommen', p.vorlagen.length, fragen.length);
+gleich('noch keine Frage', [p.pos, aktuelleFrage(p)], [-1, undefined]);
+gleich('Raum anonym, ohne Schlüssel', [p.raum.anonym, p.raum.privat], [true, undefined]);
+
+// Umfrage: +1, +5, Klasse füllen (höchstens 25), Handy-Antwort zusätzlich
+probeWeiter(p, t0);
+gleich('erste Frage gestellt', [aktuelleFrage(p)?.nr, aktuelleFrage(p)?.art], [1, 'umfrage']);
+gleich('+1', probeEinspielen(p, 1, undefined, t0), 1);
+gleich('+5', probeEinspielen(p, 5, undefined, t0), 5);
+gleich('Klasse füllen ergänzt bis 25', probeKlasseFuellen(p, t0), PROBE_KLASSE - 6);
+gleich('nicht mehr als 25', probeEinspielen(p, 5, undefined, t0), 0);
+gleich('eigenes Handy antwortet', probeAntwort(p, ICH, 1, t0), true);
+gleich('ungültige Handy-Antwort abgelehnt', probeAntwort(p, ICH, 7, t0), false);
+gleich('26 Antworten', aktuelleFrage(p)?.antworten.length, 26);
+const e1 = auswerten(p.raum, aktuelleFrage(p)!) as { art: string; balken: { zahl: number }[] };
+gleich('Auswertung wie im Unterricht (Balken, Summe 26)', [e1.art, e1.balken.reduce((s, b) => s + b.zahl, 0)], ['balken', 26]);
+gleich('Lage fürs Handy: beantwortet, offen', [probeLage(p).beantwortet, (probeLage(p).frage as { offen: boolean }).offen], [true, true]);
+
+// Wortwolke: Klasse füllen -> 25 Einsendungen, eigenes Wort erscheint
+probeWeiter(p, t0);
+gleich('vorige Frage geschlossen', !!p.raum.fragen[0].ende, true);
+probeKlasseFuellen(p, t0);
+probeAntwort(p, ICH, ['Massentourismus'], t0);
+const e2 = auswerten(p.raum, aktuelleFrage(p)!) as { art: string; woerter: { wort: string }[] };
+gleich('Wortwolke mit 26 Einsendungen', aktuelleFrage(p)?.antworten.length, 26);
+gleich('eigenes Wort in der Wolke', e2.woerter.some((w) => w.wort.toLowerCase() === 'massentourismus'), true);
+
+// Zuordnen: alle richtig -> Anteil 1 bei allen, Zeit ab -> Auflösung
+probeWeiter(p, t0);
+gleich('Zuordnen hat Richtig', gibtRichtig(aktuelleFrage(p)!), true);
+probeEinspielen(p, 3, undefined, t0);
+probeAlleRichtig(p, t0);
+gleich('alle richtig (25)', aktuelleFrage(p)!.antworten.every((a) => anteilRichtig(aktuelleFrage(p)!, a) === 1) && aktuelleFrage(p)!.antworten.length === 25, true);
+probeZeitAb(p, t0);
+gleich('Zeit ab: geschlossen und aufgelöst', [!!aktuelleFrage(p)!.ende, aktuelleFrage(p)!.aufgeloest], [true, true]);
+gleich('nach Zeit ab kein Einspielen', probeEinspielen(p, 1, undefined, t0), 0);
+
+// Meinungslinie: kein Richtig, Zeit ab ohne Auflösung
+probeWeiter(p, t0);
+probeKlasseFuellen(p, t0);
+gleich('Linie ohne Richtig', [gibtRichtig(aktuelleFrage(p)!), probeAlleRichtig(p, t0)], [false, 0]);
+probeZeitAb(p, t0);
+gleich('Linie: geschlossen, keine Auflösung', aktuelleFrage(p)!.aufgeloest, undefined);
+
+// Quiz, Reihenfolge, Schätzen: alle richtig
+for (const art of ['quiz', 'reihenfolge', 'schaetzen']) {
+  probeWeiter(p, t0);
+  probeAlleRichtig(p, t0);
+  gleich(`${art}: alle richtig`, [aktuelleFrage(p)!.art, aktuelleFrage(p)!.antworten.every((a) => anteilRichtig(aktuelleFrage(p)!, a) === 1)], [art, true]);
+}
+// übrige Arten: Klasse füllen liefert gültige Antworten
+while (!amEnde(p)) {
+  probeWeiter(p, t0);
+  const n = probeKlasseFuellen(p, t0);
+  gleich(`${aktuelleFrage(p)!.art}: Klasse füllen`, n, PROBE_KLASSE);
+}
+gleich('Folge bis zum Ende', [p.pos + 1, amEnde(p)], [fragen.length, true]);
+gleich('nach dem Ende keine weitere Frage', probeWeiter(p, t0), false);
+gleich('letzte Frage geschlossen', p.raum.fragen.every((f) => !!f.ende), true);
+
+// Feste Saat: gleiche Ergebnisse
+const lauf = (saat: number) => { const q = probeAnlegen(runde, saat, t0); probeWeiter(q, t0); probeKlasseFuellen(q, t0); probeWeiter(q, t0); probeKlasseFuellen(q, t0); return q.raum.fragen.map((f) => f.antworten.map((a) => a.wert)); };
+gleich('gleiche Saat, gleiche Antworten', JSON.stringify(lauf(3)) === JSON.stringify(lauf(3)), true);
+gleich('andere Saat, andere Antworten', JSON.stringify(lauf(3)) === JSON.stringify(lauf(4)), false);
+gleich('Zufall deterministisch', [zufallMit(1)(), zufallMit(1)()], [zufallMit(1)(), zufallMit(1)()]);
+gleich('Lesen hat keinen Zufallswert', zufallsWert({ art: 'lesen', text: '', nr: 1, start: '', antworten: [] }, zufallMit(1)), undefined);
+
+// Ungültige Fragen werden übersprungen
+gleich('leere Frage übersprungen', probeAnlegen({ titel: 'x', folien: [{ art: 'umfrage', text: '', optionen: [] }, fragen[0]] }).vorlagen.length, 1);
+
+// Daten bleiben unberührt (tiefer Vergleich)
+gleich('Runde und Daten unverändert', JSON.stringify(daten), vorher);
+
+console.log(`probelauf: ${ok} ok, ${fehler} Fehler`);
+if (fehler) process.exit(1);
