@@ -9,7 +9,7 @@
   import { neueRunde, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import RundeEditor from '$lib/ui/RundeEditor.svelte';
   import FolgeEditor from '$lib/ui/FolgeEditor.svelte';
-  import QuizProbe from '$lib/ui/QuizProbe.svelte';
+  import Probelauf from '$lib/ui/Probelauf.svelte';
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
   import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
@@ -156,7 +156,7 @@
           <span class="klein leise">{rundeKurz(r)}{fehlt ? ` · ${fehlt}` : ''}</span>
           {#if planText(r)}<span class="klein plan">{planText(r)}</span>{/if}
           <div class="kz">
-            {#if r.art === 'quiz' && !fehlt}<button class="chip" onclick={() => (probe = r)}>Ausprobieren</button>{/if}
+            {#if r.art !== 'lesen' && !fehlt}<button class="chip" onclick={() => (probe = r)} data-test="ausprobieren">Ausprobieren</button>{/if}
             {#if naechste.length}<button class="chip" aria-expanded={anhangFuer === r.id} onclick={() => (anhangFuer = anhangFuer === r.id ? null : r.id)}>An Stunde hängen</button>{/if}
             <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
             <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
@@ -214,7 +214,7 @@
   {/if}
 </div>
 {/if}
-{#if probe}<QuizProbe folien={probe.folien} stufen={probe.stufen} sek={probe.sek ?? 0} tempo={!!probe.tempo} schliessen={() => (probe = null)} />{/if}
+{#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
 
 <style>
   .arbeitsplatz {min-width:0}

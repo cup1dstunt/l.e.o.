@@ -18,7 +18,7 @@
   import { angehaengt, anhaengen, abhaengen, phaseSetzen, phasenNamen, vorschlagen, elementArt, neueFolge } from '$lib/mitvorbereiten';
   import RundeEditor from './RundeEditor.svelte';
   import FolgeEditor from './FolgeEditor.svelte';
-  import QuizProbe from './QuizProbe.svelte';
+  import Probelauf from './Probelauf.svelte';
   import { planFelder, planSetzen, inParallel, reiheSichern, pruefungAm, hatPlan } from '$lib/planung';
   import MaterialListe from './MaterialListe.svelte';
   import KlausurTermin from './KlausurTermin.svelte';
@@ -188,7 +188,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     {:else}<FolgeEditor runde={neuEditor} fertig={neuFertig} abbrechen={() => (neuEditor = null)} />{/if}
   </div>
 {/if}
-{#if probe}<QuizProbe folien={probe.folien} stufen={probe.stufen} sek={probe.sek ?? 0} tempo={!!probe.tempo} schliessen={() => (probe = null)} />{/if}
+{#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
 <div class="blatt" aria-label="Stundenblatt">
   <div class="kopf">
     <div class="raum">
@@ -281,7 +281,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
                     <option value="">ohne Phase</option>{#each phasenWahl as p}<option value={p}>{p}</option>{/each}
                   </select>
                 {:else if x.phase}<span class="klein leise">{x.phase}</span>{/if}
-                {#if x.r.art === 'quiz' && !rundeFehlt(x.r)}<button class="chip" onclick={() => (probe = x.r)}>Ausprobieren</button>{/if}
+                {#if x.r.art !== 'lesen' && !rundeFehlt(x.r)}<button class="chip" onclick={() => (probe = x.r)} data-test="ausprobieren">Ausprobieren</button>{/if}
                 <button class="los" onclick={() => weg(x.r.id)} aria-label="{x.r.titel} abhängen">×</button>
               </li>
             {/each}

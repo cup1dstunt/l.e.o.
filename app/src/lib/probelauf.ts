@@ -1,0 +1,157 @@
+// Probelauf (P29 M4, E230): Ein Mitmach-Element auf diesem Gerät ausprobieren, bevor die Klasse es sieht. Ein Probe-Raum
+// im Arbeitsspeicher im selben Format wie MitRaum, fortgeschrieben von reinen Funktionen. Kein Netz, kein speichern(),
+// keine Änderung an den Daten. Ausgewertet wird ausschließlich mit den Funktionen aus mitmachen.ts (Tafel wie im Unterricht).
+import { antwortEinsortieren, frageOeffentlich, mischen, optionen, wertSaeubern, FEEDBACK_KRITERIEN } from './mitmachen.ts';
+import { frageGueltig } from './mitvorbereiten.ts';
+import type { MitFrage, MitRaum, MitRunde, MitVorlage, MitWert } from './typen.ts';
+
+export const PROBE_KLASSE = 25; // „Klasse füllen“
+export const ICH = 1000; // Teilnehmer-Nummer des eigenen Handy-Rahmens
+
+/** Fester Wortvorrat für Wortwolke, Freitext, Fragenbox und Galerie (deutsch, neutral). */
+export const WORTVORRAT = ['Reisen', 'Stadt', 'Natur', 'Strand', 'Kultur', 'Essen', 'Geld', 'Arbeit', 'Freizeit', 'Umwelt', 'Zukunft', 'Familie', 'Sport', 'Musik', 'Schule'];
+export const SAETZE = ['Ich finde das wichtig.', 'Das sehe ich anders.', 'Kommt darauf an.', 'Gute Frage, ich bin unsicher.', 'Mehr Beispiele wären hilfreich.', 'Das hat mir geholfen.'];
+
+/** Kleiner Zufall mit fester Saat (mulberry32), damit Tests gleiche Ergebnisse liefern. */
+export function zufallMit(saat: number): () => number {
+  let a = saat >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface Probe {
+  raum: MitRaum;
+  vorlagen: MitVorlage[];
+  pos: number; // Index der zuletzt gestellten Vorlage, -1 = noch keine
+  wer: number; // nächste Probe-Teilnehmer-Nummer
+  zufall: () => number;
+  titel: string;
+}
+
+/** Kann dieses Element im Probelauf mit Tafel und Handy laufen? Quiz und Leserennen haben ihr eigenes Probespiel. */
+export const probeFaehig = (r: Pick<MitRunde, 'art'>) => r.art === 'folge';
+
+/** Probe-Raum anlegen. Ungültige Fragen werden übersprungen (wie in der Stunde: dort würde der Start abbrechen). */
+export function probeAnlegen(r: Pick<MitRunde, 'titel' | 'folien'>, saat = 1, jetzt = new Date()): Probe {
+  const vorlagen = r.folien.map((v) => frageGueltig(structuredClone(v))).filter((v): v is MitVorlage => typeof v !== 'string');
+  const raum: MitRaum = { id: 'probe', token: 'probe', code: '000000', basis: '', anonym: true, namen: [], erstellt: jetzt.toISOString(), fragen: [] };
+  return { raum, vorlagen, pos: -1, wer: 1, zufall: zufallMit(saat), titel: r.titel };
+}
+
+export const aktuelleFrage = (p: Probe): MitFrage | undefined => p.raum.fragen.at(-1);
+export const offen = (p: Probe) => { const f = aktuelleFrage(p); return !!f && !f.ende; };
+export const amEnde = (p: Probe) => p.pos + 1 >= p.vorlagen.length;
+
+/** Nächste Frage stellen (die offene wird geschlossen). false, wenn keine mehr da ist. */
+export function probeWeiter(p: Probe, jetzt = new Date()): boolean {
+  if (amEnde(p)) { probeZeitAb(p, jetzt); return false; }
+  probeZeitAb(p, jetzt);
+  p.pos++;
+  const f: MitFrage = { ...structuredClone(p.vorlagen[p.pos]), nr: p.pos + 1, start: jetzt.toISOString(), antworten: [] };
+  p.raum.fragen.push(f);
+  return true;
+}
+
+/** „Zeit abgelaufen“: Frage schließen; wo es richtig gibt, die Auflösung zeigen. */
+export function probeZeitAb(p: Probe, jetzt = new Date()) {
+  const f = aktuelleFrage(p);
+  if (!f || f.ende) return;
+  f.ende = jetzt.toISOString();
+  if (gibtRichtig(f)) f.aufgeloest = true;
+}
+
+/** Gibt es bei dieser Frage ein Richtig? (für „alle richtig“) */
+export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'optionen'>): boolean {
+  if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig !== undefined;
+  if (f.art === 'reihenfolge') return (f.optionen?.length ?? 0) > 1;
+  if (f.art === 'zuordnen') return !!f.loesung?.length;
+  return false;
+}
+
+/** Richtige Antwort so, wie ein Handy sie schicken würde (Reihenfolge und Zuordnen in Handy-Reihenfolge `misch`). */
+export function richtigerWert(f: MitFrage): MitWert | undefined {
+  const n = f.optionen?.length ?? 0;
+  const m = f.misch ?? Array.from({ length: n }, (_, i) => i);
+  if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig;
+  if (f.art === 'reihenfolge') return Array.from({ length: n }, (_, pos) => m.indexOf(pos));
+  if (f.art === 'zuordnen') return m.map((j) => f.loesung?.[j] ?? 0);
+  return undefined;
+}
+
+/** Zufällige, gültige Antwort je Art. */
+export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
+  const zahl = (n: number) => Math.floor(z() * n);
+  const n = f.optionen?.length ?? 0;
+  switch (f.art) {
+    case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': case 'themen': {
+      const k = optionen(f).length;
+      return k ? zahl(k) : undefined;
+    }
+    case 'schaetzen': {
+      const ziel = f.richtig ?? 50;
+      return Math.round(ziel * (0.6 + z() * 0.8));
+    }
+    case 'wortwolke': return Array.from({ length: 1 + zahl(f.max ?? 3) }, () => WORTVORRAT[zahl(WORTVORRAT.length)]);
+    case 'frei': return SAETZE[zahl(SAETZE.length)];
+    case 'linie': return zahl(101);
+    case 'feedback': return { k: (f.optionen ?? FEEDBACK_KRITERIEN).map(() => zahl(4)) };
+    case 'reihenfolge': return mischen(n, z);
+    case 'zuordnen': return Array.from({ length: n }, () => zahl(f.kategorien?.length ?? 1));
+    case 'fragen': return z() < 0.6 ? { f: `Wie hängt das mit ${WORTVORRAT[zahl(WORTVORRAT.length)]} zusammen?`, s: [] } : { s: [zahl(3)] };
+    case 'galerie': return { g: `Gruppe ${1 + zahl(6)}`, t: SAETZE[zahl(SAETZE.length)] };
+  }
+  return undefined;
+}
+
+/** Eine Antwort einwerfen (vom eigenen Handy-Rahmen oder eingespielt). Geprüft wie am Server-Eingang. */
+export function probeAntwort(p: Probe, wer: number, roh: unknown, jetzt = new Date()): boolean {
+  const f = aktuelleFrage(p);
+  if (!f || f.ende) return false;
+  const w = wertSaeubern(f, roh);
+  if (w === null) return false;
+  return antwortEinsortieren(f, { wer, platz: -1, wert: w, zeit: jetzt.toISOString() });
+}
+
+/** Probe-Antworten einspielen: `anzahl` neue Teilnehmer („+1“, „+5“), höchstens bis zur Klassengröße. */
+export function probeEinspielen(p: Probe, anzahl: number, opt?: { richtig?: boolean }, jetzt = new Date()): number {
+  const f = aktuelleFrage(p);
+  if (!f || f.ende) return 0;
+  const schon = f.antworten.filter((a) => a.wer < ICH).length;
+  let n = 0;
+  for (let i = 0; i < anzahl && schon + n < PROBE_KLASSE; i++) {
+    const w = opt?.richtig && gibtRichtig(f) ? richtigerWert(f) : zufallsWert(f, p.zufall);
+    const wer = schon + n + 1;
+    if (w !== undefined && probeAntwort(p, wer, w, new Date(jetzt.getTime() + n))) n++;
+    else break;
+  }
+  return n;
+}
+
+/** „Klasse füllen“: bis 25 Einsendungen. */
+export const probeKlasseFuellen = (p: Probe, jetzt = new Date()) => probeEinspielen(p, PROBE_KLASSE, undefined, jetzt);
+
+/** „Alle richtig“: alle bisherigen Probe-Antworten richtig und auffüllen bis zur Klasse. */
+export function probeAlleRichtig(p: Probe, jetzt = new Date()): number {
+  const f = aktuelleFrage(p);
+  if (!f || f.ende || !gibtRichtig(f)) return 0;
+  const w = richtigerWert(f)!;
+  for (const a of f.antworten) if (a.wer < ICH) a.wert = structuredClone(w) as MitWert;
+  return probeEinspielen(p, PROBE_KLASSE, { richtig: true }, jetzt);
+}
+
+/** Was der Briefkasten dem Handy auf „lage“ antworten würde (gleiches Format wie app/abgleich/server.mjs). */
+export function probeLage(p: Probe, wer = ICH) {
+  const f = aktuelleFrage(p);
+  return {
+    titel: p.titel,
+    name: null,
+    wer,
+    frage: f ? frageOeffentlich(f, p.raum) : null,
+    beantwortet: !!f && f.antworten.some((a) => a.wer === wer)
+  };
+}
