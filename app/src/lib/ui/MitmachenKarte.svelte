@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuizWiederholung from './QuizWiederholung.svelte';
   // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
   // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
   import { untrack } from 'svelte';
@@ -213,6 +214,9 @@
     {#if laeuft}<span class="klein leise">Code <b>{codeZeigen(raum!.code)}</b> · {mitLauf.dabei} dabei</span>{/if}
   </div>
 
+  {#if raum?.wettkampf?.art === 'quiz' && (raum.wettkampf.ende || raum.beendet)}
+    {#key raum.wettkampf}<QuizWiederholung {kurs} {raum} />{/key}
+  {/if}
   {#if wk}
     <div class="frage"><Wettkampf raum={raum!} />
       <div class="zeile wrap"><button class="pille" onclick={anTafel}>An die Tafel</button>

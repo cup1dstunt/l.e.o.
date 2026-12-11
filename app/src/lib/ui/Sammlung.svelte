@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuizWiederholung from './QuizWiederholung.svelte';
   // Interaktiver Unterricht (P29, E229; früher Reiter „Sammlung“, E224/E174): hier wird alles vorbereitet, was Schülerinnen
   // und Schüler am eigenen Handy machen. Ein Ding, ein Weg: Quiz, Leserennen oder Fragenfolge (eine Umfrage ist eine Folge mit
   // einer Frage). Jedes Element: Ausprobieren, An Stunde hängen, Bearbeiten, Kopie. Gestartet wird in der Live-Stunde.
@@ -201,6 +202,9 @@
     {#each verlauf as { k, datum, l }}
       <details>
         <summary><b>{datumKurz(datum)}</b> · {k.klasse} {k.fach} <span class="klein leise">· {(l.mitmachen?.fragen.length ?? 0)} Frage{l.mitmachen?.fragen.length === 1 ? '' : 'n'}{l.exit?.antworten.length ? ` · Exit-Ticket ${l.exit.antworten.length}` : ''}</span></summary>
+        {#if l.mitmachen?.wettkampf?.art === 'quiz' && (l.mitmachen.wettkampf.ende || l.mitmachen.beendet)}
+          {#key l.mitmachen.wettkampf}<QuizWiederholung kurs={k} raum={l.mitmachen} />{/key}
+        {/if}
         {#each l.mitmachen?.fragen ?? [] as f}
           <div class="zeile z"><span class="art klein">{artName(f.art)}</span><span class="raum">{f.text}</span><span class="klein leise">{kurzErgebnis(l.mitmachen!, f)}</span></div>
         {/each}

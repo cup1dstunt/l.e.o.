@@ -39,7 +39,23 @@ try {
   const klick = (el, name) => knopf(el,name).click();
   await p.goto(BASIS);
   await p.getByText('Ich habe eine L.E.O.-Datei').click();
-  await p.locator('input[type=file]').setInputFiles(SICHERUNG);
+  // Einen anonymisierten Endstand aus einer früheren Stunde mit einspielen.
+  const daten = JSON.parse(readFileSync(SICHERUNG, 'utf8'));
+  const klasse = daten.kurse.find(k => k.id === 'f-fos11w');
+  const folien = ['Simple Past', 'Present Perfect'].map(text =>
+    ({ art: 'quiz', text, optionen: ['went', 'has gone'], richtig: 0 }));
+  const zeit = '2026-12-10T09:00:00Z';
+  klasse.lernstoff['2026-12-10'] = { text: 'Tenses', hausaufgabe: '', mitmachen: {
+    id: '0123456789abcdef', namen: [], anonym: true, erstellt: zeit, beendet: zeit,
+    code: '', token: '', basis: '',
+    wettkampf: { art: 'quiz', titel: 'Tenses', folien, ende: true, ab: 1, pos: 1, sek: 20,
+      rundeId: 'original', klasse: klasse.klasse, datum: '2026-12-10', top: 5, tempo: false, knapp: false },
+    fragen: folien.map((f, i) => ({ ...f, wk: i, nr: i + 1, start: zeit, ende: zeit,
+      antworten: [{ wer: 1, platz: -1, wert: i, zeit }] }))
+  }};
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'fantasie.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(daten))
+  });
   await p.locator('input[type=password]').first().fill(PW);
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.locator('input[type=password]').nth(1).fill(PW);
@@ -105,6 +121,20 @@ try {
   await vb.locator('[data-test=vorbereitet-start]').first().click();
   // ohne Abgleich-Dienst: Karte Mitmachen offen, Fehlermeldung statt Start
   await p.locator('section.mit').waitFor();
+  await p.goto(BASIS+'/planung?reiter=interaktiv');
+  const verlauf = p.locator('details').filter({ hasText: 'Simple Past' }).first();
+  await verlauf.locator('summary').click();
+  await klick(verlauf, 'Wiederholungsquiz · Tenses');
+  const auswahl = verlauf.getByRole('region', {name:'Wiederholungsquiz'});
+  assert.equal(await auswahl.getByLabel(/Present Perfect/).isChecked(), true);
+  assert.equal(await auswahl.getByLabel(/Simple Past/).isChecked(), false);
+  await auswahl.getByLabel(/An nächste Stunde hängen/).check();
+  await klick(auswahl, 'Wiederholungsquiz erstellen (1)');
+  const kopie = p.locator('article.kachel', {hasText:'Wiederholung · Tenses'});
+  await kopie.getByText(/geplant /).waitFor();
+  await auswahl.getByRole('link').click();
+  await p.locator('.editor').getByLabel('Titel',{exact:true}).waitFor();
+  assert.equal(await p.locator('.editor').getByLabel('Titel',{exact:true}).inputValue(),'Wiederholung · Tenses');
   assert.deepEqual(fehler, []);
   console.log('mitvorbereiten: Vorbereiten, Prüfen, Sortieren, Anhängen, Neu aus dem Stundenblatt, Live-Stunde mit 2 vorbereiteten Elementen geprüft.');
 } finally {

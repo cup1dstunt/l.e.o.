@@ -82,3 +82,11 @@ gespeichert. Keine Note.
 - Getestet mit zwei simulierten Handys in Chromium (`npm run quizspiel`, ganze Runde „Overtourism Quiz League“) und im Node-Test.
   Nicht getestet: echte Handys, eine ganze Klasse, Schulmonitor, iPad als Lehrergerät, Tafel und Karte auf zwei verschiedenen
   Lehrergeräten gleichzeitig (dann könnten beide weiterschalten wollen; besser ein Gerät steuern lassen).
+
+## Schwierige Fragen wiederholen
+
+Öffne nach dem Endstand in der Live-Stunde **Mitmachen › Wiederholungsquiz** oder später **Planung › Interaktiver Unterricht › Verlauf**. Öffne dort die Stunde. Die Auswertung nutzt das zuletzt im Raum hinterlegte Quiz. Erstelle die Wiederholung vor dem Start eines weiteren Wettkampfs im selben Raum.
+
+Die schwierigsten Fragen stehen oben. Der Anteil zählt abgegebene Antworten einschließlich Teilpunkten und manueller Freitextbewertungen. Tempo und Einsatz spielen für diese Auswahl keine Rolle. Fragen unter 60 % sind vorausgewählt. Du kannst die Grenze ändern und einzelne Fragen an- oder abwählen. Auch Fragen ohne Antworten kannst du aufnehmen.
+
+Mit **An nächste Stunde hängen** wählst du den angezeigten Termin der Klasse. Bei vorhandenem Ablauf hängt das Quiz an der ersten Phase. **Wiederholungsquiz erstellen** speichert eine eigene Kopie in der Sammlung. **Quiz bearbeiten oder ergänzen** öffnet den gewohnten Editor.
