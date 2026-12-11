@@ -1,6 +1,7 @@
 // EF6 Teil 2: Abgleich mit zwei Geräten im echten Browser (PC und iPad) gegen den echten Abgleich-Dienst.
 // Prüft, dass beim gleichzeitigen und abwechselnden Arbeiten nichts verloren geht und nichts doppelt erscheint:
-// Noten, Anwesenheit, Verspätungen, mündliche Leistungen, Monatsnoten, Schnellnotizen, offline/online, Neuladen.
+// Noten, Anwesenheit, Verspätungen, mündliche Leistungen, Monatsnoten, Schnellnotizen, offline/online, Neuladen,
+// Planung (Stundenblatt-Felder, Nachrücken, Meine Reihen, E231).
 // Aufruf: npm run zweigeraete (baut eine Test-Version mit Testhaken nach build-test/ und startet dann dieses Skript)
 // Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright. Ausführlich: LEO_LAUT=1
 import http from 'node:http';
@@ -301,6 +302,36 @@ try {
   await angleichen(pc, ipad);
   gleich('13 Schlüssel auf dem PC entfernt: auch auf dem iPad weg', await geheim(ipad, 'untis'), '');
   gleich('13 Neuladen: IServ-Passwort bleibt', (await neuLaden(ipad), await geheim(ipad, 'iserv-passwort')), 'IServPasswort0815');
+
+  // ===== 14. Planung (P28/E225, Auftrag 03 E231): Stundenblatt-Felder, Nachrücken, Meine Reihen, gleichzeitig verschiedene Stunden =====
+  const T1 = '2027-01-11', T2 = '2027-01-12', T3 = '2027-01-13', T4 = '2027-01-14';
+  await tun(pc, (d, a) => {
+    const k = d.kurse.find((x) => x.id === a.k);
+    k.lernstoff[a.t1] = { text: 'Overtourism', hausaufgabe: 'WB S. 3', ziel: 'Ursachen nennen', ablauf: '10 Einstieg\n50 Erarbeitung\n30 Sicherung', geschafft: 'teil', taetigkeiten: ['analysieren'] };
+    k.lernstoff[a.t2] = { text: 'Folgen', hausaufgabe: '', ziel: 'Folgen bewerten' };
+    d.einstellungen.meineReihen = [...(d.einstellungen.meineReihen ?? []), { id: 'zwei-reihe', titel: 'Tourismus', fach: k.fach, bloecke: 2, stunden: [], herkunft: k.klasse, gespeichert: new Date().toISOString() }];
+  }, { k: K.id, t1: T1, t2: T2 });
+  await angleichen(pc, ipad);
+  gleich('14 iPad sieht Stundenblatt-Felder', await lies(ipad, (d, a) => { const l = d.kurse.find((x) => x.id === a.k).lernstoff[a.t1]; return [l.ziel, l.ablauf.split('\n').length, l.geschafft, l.taetigkeiten]; }, { k: K.id, t1: T1 }), ['Ursachen nennen', 3, 'teil', ['analysieren']]);
+  gleich('14 iPad sieht Meine Reihen', await lies(ipad, (d) => (d.einstellungen.meineReihen ?? []).filter((r) => r.id === 'zwei-reihe').length), 1);
+  // Ablauf per Umsortieren auf dem iPad, Nachrücken (Stunde fällt aus: T2 → T3) auf dem PC
+  await tun(ipad, (d, a) => { const l = d.kurse.find((x) => x.id === a.k).lernstoff[a.t1]; l.ablauf = '50 Erarbeitung\n10 Einstieg\n30 Sicherung'; }, { k: K.id, t1: T1 });
+  await tun(pc, (d, a) => { const k = d.kurse.find((x) => x.id === a.k); k.lernstoff[a.t3] = k.lernstoff[a.t2]; delete k.lernstoff[a.t2]; }, { k: K.id, t2: T2, t3: T3 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`14 Umsortieren + Nachrücken ${g.name}`, await lies(g, (d, a) => { const k = d.kurse.find((x) => x.id === a.k); return [k.lernstoff[a.t1].ablauf.split('\n')[0], k.lernstoff[a.t2]?.text ?? null, k.lernstoff[a.t3]?.ziel ?? null]; }, { k: K.id, t1: T1, t2: T2, t3: T3 }), ['50 Erarbeitung', null, 'Folgen bewerten']);
+  // gleichzeitig verschiedene Stunden derselben Klasse
+  await tun(pc, (d, a) => { d.kurse.find((x) => x.id === a.k).lernstoff[a.t4] = { text: 'Vom PC', hausaufgabe: '' }; }, { k: K.id, t4: T4 });
+  await tun(ipad, (d, a) => { d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].hausaufgabe = 'Vom iPad'; }, { k: K.id, t1: T1 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`14 verschiedene Stunden gleichzeitig ${g.name}`, await lies(g, (d, a) => { const k = d.kurse.find((x) => x.id === a.k); return [k.lernstoff[a.t4]?.text, k.lernstoff[a.t1].hausaufgabe]; }, { k: K.id, t1: T1, t4: T4 }), ['Vom PC', 'Vom iPad']);
+  // dieselbe Stunde auf beiden Geräten: die spätere Änderung gilt, beide Geräte gleich, kein Absturz
+  await tun(pc, (d, a) => { d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel = 'Ziel vom PC'; }, { k: K.id, t1: T1 });
+  await warte(50);
+  await tun(ipad, (d, a) => { d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel = 'Ziel vom iPad'; }, { k: K.id, t1: T1 });
+  await angleichen(pc, ipad);
+  const zielPc = await lies(pc, (d, a) => d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel, { k: K.id, t1: T1 });
+  gleich('14 dieselbe Stunde: beide Geräte gleich', await lies(ipad, (d, a) => d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel, { k: K.id, t1: T1 }), zielPc);
+  console.log(`14 dieselbe Stunde auf beiden Geräten: es gilt „${zielPc}“`);
 
   // ===== Zum Schluss: beide Geräte gleich, auch nach Neuladen, und keine doppelten Kennungen =====
   await neuLaden(pc); await neuLaden(ipad);
