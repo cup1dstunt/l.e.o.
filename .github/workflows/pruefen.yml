@@ -57,6 +57,8 @@ jobs:
         run: node tests/quizbaukasten.mjs
       - name: Mitmachen vorbereiten, anhängen, starten (E229)
         run: node tests/mitvorbereiten.mjs
+      - name: Aufgabensuche in Strg+K (E232)
+        run: node tests/aufgabensuche.mjs
       - name: Probelauf mit Tafel und Handy-Rahmen (E230)
         run: node tests/probelauf.mjs
       - name: Probelauf mit eigenem Handy gegen den Abgleich-Dienst (E230)

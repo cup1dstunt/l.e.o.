@@ -1,5 +1,7 @@
 # Aufgabensuche in L.E.O.
 
+**Stand 11.12.2026: Schritte 1 und 2 gebaut (Entwurf, E232, Version 0.17).** Katalog in `app/src/lib/aufgaben.ts`. Schritt 3 (mit Kolleginnen und Kollegen erproben) steht aus.
+
 ## Ziel
 Eine Lehrkraft kann eine Tätigkeit in Strg+K beschreiben und direkt am richtigen Arbeitsschritt beginnen. Die bestehende Suche nach Personen, Kursen und Inhalten bleibt erreichbar.
 
