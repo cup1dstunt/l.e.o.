@@ -15,6 +15,7 @@
   import QrCode from './QrCode.svelte';
   import MethodeTafel from './MethodeTafel.svelte';
   import MitTafel from './MitTafel.svelte';
+  import { folgeWeiter } from '$lib/mitlauf.svelte';
   import PdfTafel from './PdfTafel.svelte';
   import TafelEnde from './TafelEnde.svelte';
   import TafelKlausur from './TafelKlausur.svelte';
@@ -319,7 +320,16 @@
   {:else if reiter === 'methode' && methodeDa && lernstoff}
     <MethodeTafel {lernstoff} {anwesend} {kn} />
   {:else if reiter === 'mitmachen'}
-    {#if mit}<MitTafel raum={mit} />{:else}<main class="exit"><p class="leer">Keine laufende Runde.</p></main>{/if}
+    {#if mit}<MitTafel raum={mit} />
+      {#if mit.folge}
+        {@const nx = mit.folge.fragen[mit.folge.pos + 1]}
+        <!-- Fragenfolge (P29, E229): Als Nächstes, nur Bedienung, klein am unteren Rand -->
+        <div class="folgeleiste" aria-label="Als Nächstes">
+          <span>Frage {mit.folge.pos + 1} von {mit.folge.fragen.length}{nx ? ` · als Nächstes: ${nx.text.slice(0, 60)}` : ' · letzte Frage'}</span>
+          {#if nx}<button class="knopf" onclick={async () => { try { await folgeWeiter(mit); } catch { /* Fehler zeigt die Karte */ } }}>Weiter</button>{/if}
+        </div>
+      {/if}
+    {:else}<main class="exit"><p class="leer">Keine laufende Runde.</p></main>{/if}
   {:else if reiter === 'exit' || reiter === 'methode'}
     <main class="exit">
       {#if exit}
@@ -527,4 +537,5 @@
   .eigen input { width: 3.4em; min-height: 26px; border: 0; background: transparent; font: inherit; color: var(--leo-tinte); text-align: right; padding: 0; }
   .eigen input:focus { outline: none; }
   .eigen input::placeholder { color: var(--leo-leise); }
+  .folgeleiste { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); padding: 6px 8px 6px 16px; box-shadow: var(--leo-schatten-pop); font-size: var(--leo-text-s); color: var(--leo-leise); max-width: calc(100vw - 24px); z-index: 5; }
 </style>

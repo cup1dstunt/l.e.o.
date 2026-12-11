@@ -52,7 +52,7 @@ export function suchen(
   const seiten: [string, string, ModulId?][] = [
     ['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Halbjahresende', '/halbjahr'],
     ['Stundenplan', '/stundenplan', 'stundenplan'], ['Kalender', '/kalender', 'kalender'],
-    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiv und Sammlung', '/planung?reiter=sammlung', 'interaktiv'], ['Planung · Woche', '/planung', 'planung'],
+    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiver Unterricht (Quiz, Umfragen vorbereiten)', '/planung?reiter=interaktiv', 'interaktiv'], ['Planung · Woche', '/planung', 'planung'],
     ['Auswertung', '/auswertung', 'statistik'], ['Klassen und Noten übernehmen', '/import', 'import'],
     ['Tafel', '/tafel'], ['Einstellungen und Sicherung', '/mehr']
   ];
@@ -69,6 +69,14 @@ export function suchen(
     for (const [m, text, pfad] of kursZiele) {
       if (an(m)) liste.push({ text: k.name, neben: `Klasse · ${text}`, href: `${pfad}${k.id}`, katRang: 2 });
     }
+  }
+
+  // Interaktiver Unterricht (P29, E229): Neu-Aktionen und vorbereitete Elemente nach Titel
+  if (an('interaktiv')) {
+    for (const [text, neu, such] of [['Neues Quiz', 'quiz', 'quiz erstellen anlegen kahoot'], ['Neue Umfrage', 'umfrage', 'umfrage abstimmung erstellen'], ['Neue Fragenfolge', 'folge', 'fragenfolge mehrere fragen erstellen']] as const)
+      liste.push({ text, neben: 'Aktion · Interaktiver Unterricht', href: `/planung?reiter=interaktiv&neu=${neu}`, suchText: `${text} ${such}`, katRang: 1 });
+    for (const r of d.einstellungen.mitRunden ?? [])
+      liste.push({ text: r.titel, neben: `Mitmachen · ${r.art === 'quiz' ? 'Quiz' : r.art === 'lesen' ? 'Leserennen' : 'Fragen'}`, href: `/planung?reiter=interaktiv&id=${encodeURIComponent(r.id)}`, suchText: `${r.titel} ${r.folien.map((f) => f.text).join(' ')}`, katRang: 3 });
   }
 
   if (!t) {

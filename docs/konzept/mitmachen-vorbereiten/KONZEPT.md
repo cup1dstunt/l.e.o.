@@ -105,5 +105,5 @@ starten, Probelauf mit „Klasse füllen“. Handy nicht optimieren (wie P28), d
 ## 6. Offene Fragen an Konstantin
 
 1. ~~Wo soll das Vorbereiten wohnen?~~ **Entschieden 10.12.: Planung › Reiter „Interaktiver Unterricht“** (statt „Sammlung“).
-2. Gemerkte Fragen beim Umzug automatisch zu Fragenfolgen machen (Empfehlung) oder als eigene Liste lassen?
-3. „Mit eigenem Handy testen“ gleich mitbauen oder erst nach dem Probelauf auf dem Gerät?
+2. ~~Gemerkte Fragen?~~ **Festgelegt 11.12. (E229): automatisch zu Fragenfolgen.**
+3. ~~Mit eigenem Handy testen?~~ **Festgelegt 11.12.: kommt mit M4 (Auftrag 02).**

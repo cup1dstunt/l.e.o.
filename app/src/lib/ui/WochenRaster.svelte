@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anzahlAngehaengt } from '$lib/mitvorbereiten';
   // Woche als Raster (P28, E224): Tage nebeneinander, Stunden nach Uhrzeit. Jede Stunde zeigt ihren Vorbereitungsstand
   // (fertig, nur Thema, leer), Ausfall und Klausuren genau (Name, Dauer, Zeit). Klick öffnet das Stundenblatt.
   import type { Daten, Kurs } from '$lib/typen';
@@ -33,7 +34,6 @@
     p.push({ text: 'Ablauf', an: ablaufLesen(e.ablauf).length > 0 });
     const m = ablageAn ? materialFuer(d.material, k.id, b.schluessel, b.reihe?.id) : { stunde: [], reihe: [] };
     if (m.stunde.length + m.reihe.length) p.push({ text: `Material ${m.stunde.length + m.reihe.length}`, an: true });
-    if (e.runden?.length || e.fragen?.length) p.push({ text: e.runden?.length ? 'Quiz' : 'Fragen', an: true });
     if (e.methoden?.length) p.push({ text: 'Methode', an: true });
     if (e.hausaufgabe?.trim()) p.push({ text: 'HA', an: true });
     if (stoffDerStunde(k, e).length) p.push({ text: 'KA-Stoff', an: true });
@@ -69,6 +69,7 @@
               <span class="th">{e?.text?.trim() || b.reihe?.titel || 'geplant'}</span>
               <span class="pk">{#each punkte(k, b) as x}<i class:an={x.an}>{x.text}</i>{/each}</span>
             {/if}
+            {#if b.zustand !== 'ausfall' && anzahlAngehaengt(e)}<span class="pk"><i class="an" title="Mitmachen angehängt">▶ {anzahlAngehaengt(e)}</i></span>{/if}
           </button>
         {/each}
       </div>

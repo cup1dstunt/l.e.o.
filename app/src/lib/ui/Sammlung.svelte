@@ -1,19 +1,24 @@
 <script lang="ts">
-  // Sammlung der Planung (P28, E224, früher Seite Interaktiv E174): Heimat für alles, was Schüler am eigenen Handy machen,
-  // dazu „Meine Reihen“. Gestartet wird in der Live-Stunde und an der Tafel; hier wird vorbereitet (nie an der gespiegelten Tafel).
-  // Sammlung (Quiz-Wettkämpfe und Leserennen, E181), gemerkte Fragen, Verlauf aller Runden (ohne Namen).
-  import MeineReihen from '$lib/ui/MeineReihen.svelte';
+  // Interaktiver Unterricht (P29, E229; früher Reiter „Sammlung“, E224/E174): hier wird alles vorbereitet, was Schülerinnen
+  // und Schüler am eigenen Handy machen. Ein Ding, ein Weg: Quiz, Leserennen oder Fragenfolge (eine Umfrage ist eine Folge mit
+  // einer Frage). Jedes Element: Ausprobieren, An Stunde hängen, Bearbeiten, Kopie. Gestartet wird in der Live-Stunde.
+  import { untrack } from 'svelte';
+  import { page } from '$app/state';
   import { istAn } from '$lib/module';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { neueRunde, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import RundeEditor from '$lib/ui/RundeEditor.svelte';
-  import { datumKurz } from '$lib/hilfen';
-  import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis, optionen } from '$lib/mitmachen';
+  import FolgeEditor from '$lib/ui/FolgeEditor.svelte';
+  import QuizProbe from '$lib/ui/QuizProbe.svelte';
+  import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
+  import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
-  import type { MitRunde, MitVorlage } from '$lib/typen';
+  import { elementArt, elementeFiltern, geplant, neueFolge, anhaengen, phasenNamen } from '$lib/mitvorbereiten';
+  import { wocheStunden, montag, plusTage } from '$lib/planung';
+  import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
-  const vorlagen = $derived(d.einstellungen.mitVorlagen ?? []);
+  const heute = heuteISO();
   // Verlauf: alle Stunden mit Mitmachen oder Exit-Ticket, neueste zuerst
   const verlauf = $derived(
     d.kurse.flatMap((k) => Object.entries(k.lernstoff ?? {}).filter(([, l]) => l.mitmachen?.fragen.length || l.exit?.antworten.length)
@@ -25,16 +30,34 @@
     d.einstellungen.mitArten = artUmschalten(d.einstellungen.mitArten, art);
     speichern();
   }
-  // Meine Sammlung (E181): neueste zuerst
-  const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
+  const alle = $derived(d.einstellungen.mitRunden ?? []);
+  let suche = $state('');
+  let artFilter = $state<'' | 'quiz' | 'lesen' | 'folge'>('');
+  let fachFilter = $state('');
+  let ungeplant = $state(false);
+  const runden = $derived(elementeFiltern(d, alle, { suche, art: artFilter, fach: fachFilter, ungeplant }, heute));
+  const faecher = $derived([...new Set(alle.map((r) => r.fach).filter(Boolean) as string[])].sort());
   let bearbeitet = $state<MitRunde | null>(null);
+  let probe = $state<MitRunde | null>(null);
   function neu(art: 'quiz' | 'lesen') { bearbeitet = neueRunde(art, neueId()); }
+  function neuFolge(art: MitArt) { bearbeitet = neueFolge(art, neueId()); }
+  // Aus Strg+K oder einem Link: ?neu=quiz|lesen|folge|<Art> öffnet den Editor, ?id= ein Element
+  $effect(() => {
+    const n = page.url.searchParams.get('neu');
+    const id = page.url.searchParams.get('id');
+    untrack(() => {
+      if (n === 'quiz' || n === 'lesen') neu(n);
+      else if (n === 'folge') neuFolge('umfrage');
+      else if (n && MIT_ARTEN.some((a) => a.art === n)) neuFolge(n as MitArt);
+      else if (id) bearbeitet = alle.find((r) => r.id === id) ?? null;
+    });
+  });
   function fertig(r: MitRunde) {
-    const alle = d.einstellungen.mitRunden ?? [];
-    d.einstellungen.mitRunden = alle.some((x) => x.id === r.id) ? alle.map((x) => (x.id === r.id ? r : x)) : [r, ...alle];
+    const liste = d.einstellungen.mitRunden ?? [];
+    d.einstellungen.mitRunden = liste.some((x) => x.id === r.id) ? liste.map((x) => (x.id === r.id ? r : x)) : [r, ...liste];
     speichern();
     bearbeitet = null;
-    zeige(`„${r.titel}“ gespeichert. Starten in der Live-Stunde unter Mitmachen.`);
+    zeige(`„${r.titel}“ gespeichert. Hänge es an eine Stunde oder starte es in der Live-Stunde.`);
   }
   function kopie(r: MitRunde) {
     const jetzt = new Date().toISOString();
@@ -50,54 +73,108 @@
     zeige(`„${r.titel}“ entfernt`, () => { d.einstellungen.mitRunden = alt; speichern(); });
   }
   function top(n: number) { d.einstellungen.mitTop = n; speichern(); }
-  function loeschen(v: MitVorlage) {
-    const alt = [...vorlagen];
-    d.einstellungen.mitVorlagen = vorlagen.filter((x) => x !== v);
+  // Nächste Stunden (diese und nächste Woche) zum Anhängen
+  const naechste = $derived.by(() => {
+    if (!istAn(d.einstellungen, 'planung') && !istAn(d.einstellungen, 'interaktiv')) return [];
+    const kurse = d.kurse.filter((k) => !k.archiviert);
+    const mo = montag(heute);
+    return [...wocheStunden(d, kurse, mo, heute), ...wocheStunden(d, kurse, plusTage(mo, 7), heute)]
+      .filter((x) => x.block.zustand === 'unterricht' && x.block.datum >= heute).slice(0, 12);
+  });
+  let anhangFuer = $state<string | null>(null);
+  function anStunde(r: MitRunde, x: (typeof naechste)[number]) {
+    const s = x.block.schluessel;
+    x.kurs.lernstoff[s] ??= { text: '', hausaufgabe: '' };
+    const l = x.kurs.lernstoff[s];
+    anhaengen(l, r.id, phasenNamen(l)[0]);
     speichern();
-    zeige('Frage entfernt', () => { d.einstellungen.mitVorlagen = alt; speichern(); });
+    anhangFuer = null;
+    zeige(`An ${x.kurs.klasse} · ${datumWt(x.block.datum)} gehängt`);
   }
+  function planText(r: MitRunde) {
+    const g = geplant(d, r.id, heute)[0];
+    if (g) return `geplant ${datumWt(g.datum)} · ${g.kurs.klasse}${g.phase ? ` · ${g.phase}` : ''}`;
+    const l = r.gelaufen?.[0];
+    return l ? `lief ${datumKurz(l.datum)} in ${l.klasse}${l.anteil !== undefined ? `, ${Math.round(l.anteil * 100)} % richtig` : ''}` : '';
+  }
+  const ERKLAER = ['Vorbereiten', 'An Stunde hängen', 'In der Live-Stunde starten', 'Ausprobieren'];
 </script>
 
 {#if bearbeitet?.art === 'quiz'}
   <div class="arbeitsplatz">{#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
+{:else if bearbeitet?.art === 'folge'}
+  <div class="arbeitsplatz">{#key bearbeitet.id}<FolgeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
 {:else}
 <div class="seite">
-  {#if istAn(d.einstellungen, 'planung')}<MeineReihen />{/if}
   {#if istAn(d.einstellungen, 'interaktiv')}
   <section class="karte">
-    <h2>Mitmachen: so geht es</h2>
-    <p>Starte in der <b>Live-Stunde</b> einer Klasse mit der Karte <b>Mitmachen</b> eine Runde. Alle scannen den QR-Code an der Tafel, ohne Konto und ohne Note.</p>
+    <h2>Interaktiver Unterricht</h2>
+    <ol class="schritte">{#each ERKLAER as t, i}<li><b class="zahl">{i + 1}</b> {t}</li>{/each}</ol>
     <details class="mehr-text">
-      <summary class="klein">Was es alles gibt und wie das mit Namen ist</summary>
-      <p class="klein">Abfragen (Umfrage, Ja/Nein, Skala), üben (Quizfrage, Schätzen, Reihenfolge, Zuordnen), sammeln (Wortwolke, freie Antwort, Fragenbox, Galerie), Stimmung einholen (Verständnis-Ampel, Meinungslinie, Feedback) oder Themen vergeben. Statt des QR-Codes geht auch der Code zum Abtippen.</p>
-      <p class="klein">Standard ist „mit Namen“: Die Schülerinnen und Schüler tippen ihren Namen an, du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen gedacht. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
-      <p class="klein leise">Alles ist voreingestellt, hier änderst du nur, was du anders haben willst. Hierher kommst du über Planung › Sammlung oder in der Live-Stunde über „Interaktiv einstellen“. An eine geplante Stunde hängst du Quiz und Fragen im Stundenblatt.</p>
+      <summary class="klein">Wie das mit Namen ist</summary>
+      <p class="klein">Alle scannen den QR-Code an der Tafel, ohne Konto und ohne Note. Standard ist „mit Namen“: Du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
     </details>
   </section>
 
-  <section class="karte" id="sammlung">
-    <h2>Meine Sammlung <span class="leise klein">· {runden.length}</span></h2>
-    <p class="klein leise">Vorbereitete Runden mit Punkten und Rangliste. Gestartet wird in der Live-Stunde unter <b>Mitmachen</b>. Keine Note, Ergebnisse bleiben ohne Namen.</p>
-    <div class="neu">
-      <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Alle im Takt der Tafel, Frage für Frage mit Zeit. Danach Auflösung und Zwischenstand.</span></button>
-      <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Englischer Text am Handy, Aufgaben im eigenen Tempo, einzeln oder in Teams. Die Tafel zeigt den Fortschritt.</span></button>
-    </div>
+  <section class="karte" id="neu">
+    <h2>Neu vorbereiten</h2>
+    <div class="gruppe"><span class="gname">Wettkampf</span>
+      <div class="neu">
+        <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Alle im Takt der Tafel, mit Punkten, Leveln und Rangliste.</span></button>
+        <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Text am Handy, Aufgaben im eigenen Tempo, einzeln oder in Teams.</span></button>
+      </div></div>
+    {#each MIT_GRUPPEN as g (g.gruppe)}
+      {@const liste = MIT_ARTEN.filter((a) => a.gruppe === g.gruppe && an.has(a.art))}
+      {#if liste.length}
+        <div class="gruppe"><span class="gname">{g.name}</span>
+          <div class="neu">{#each liste as a (a.art)}<button class="neu-k" onclick={() => neuFolge(a.art)}><b>{a.name}</b><span class="klein leise">{a.hilfe}</span></button>{/each}</div></div>
+      {/if}
+    {/each}
+    <div class="gruppe"><span class="gname">Mehrere Fragen</span>
+      <div class="neu"><button class="neu-k" onclick={() => neuFolge('umfrage')}><b>Fragenfolge</b><span class="klein leise">Mehrere Fragen beliebiger Art nacheinander, ohne Punkte. „Als Nächstes“ führt an der Tafel durch.</span></button></div></div>
     {#if bearbeitet}
       {#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => (bearbeitet = null)} />{/key}
     {/if}
-    {#each runden as r (r.id)}
-      {@const fehlt = rundeFehlt(r)}
-      {@const g = r.gelaufen?.[0]}
-      <div class="runde">
-        <span class="typ" class:lesen={r.art === 'lesen'}>{r.art === 'quiz' ? 'Quiz' : 'Lesen'}</span>
-        <span class="raum"><b>{r.titel}</b><br /><span class="klein leise">{rundeKurz(r)}{#if g} · lief {datumKurz(g.datum)} in {g.klasse}{#if g.anteil !== undefined}, {Math.round(g.anteil * 100)} % richtig{/if}{:else if fehlt} · {fehlt}{/if}</span></span>
-        <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
-        <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
-        <button class="link klein" onclick={() => rundeLoeschen(r)}>Entfernen</button>
+  </section>
+
+  <section class="karte" id="sammlung">
+    <h2>Vorbereitet <span class="leise klein">· {alle.length}</span></h2>
+    <div class="filter">
+      <input class="eingabe suche" type="search" placeholder="Suchen in Titeln und Fragen" bind:value={suche} aria-label="Elemente suchen" />
+      <div class="umschalter" role="group" aria-label="Art">
+        {#each [['', 'Alle'], ['quiz', 'Quiz'], ['folge', 'Fragen'], ['lesen', 'Lesen']] as [w, t]}<button aria-pressed={artFilter === w} onclick={() => (artFilter = w as typeof artFilter)}>{t}</button>{/each}
       </div>
-    {:else}
-      {#if !bearbeitet}<p class="klein leise">Noch leer. Lege ein Quiz im Baukasten oder ein Leserennen mit Text und Aufgaben an.</p>{/if}
-    {/each}
+      {#if faecher.length}<select class="eingabe" bind:value={fachFilter} aria-label="Fach"><option value="">alle Fächer</option>{#each faecher as f}<option value={f}>{f}</option>{/each}</select>{/if}
+      <button class="chip" aria-pressed={ungeplant} onclick={() => (ungeplant = !ungeplant)}>noch nicht geplant</button>
+    </div>
+    <div class="kacheln">
+      {#each runden as r (r.id)}
+        {@const fehlt = rundeFehlt(r)}
+        <article class="kachel" data-element={r.id}>
+          <div class="kk"><span class="typ" class:lesen={r.art === 'lesen'} class:folge={r.art === 'folge'}>{elementArt(r)}</span>{#if r.fach}<span class="klein leise">{r.fach}</span>{/if}</div>
+          <b class="kt">{r.titel}</b>
+          <span class="klein leise">{rundeKurz(r)}{fehlt ? ` · ${fehlt}` : ''}</span>
+          {#if planText(r)}<span class="klein plan">{planText(r)}</span>{/if}
+          <div class="kz">
+            {#if r.art === 'quiz' && !fehlt}<button class="chip" onclick={() => (probe = r)}>Ausprobieren</button>{/if}
+            {#if naechste.length}<button class="chip" aria-expanded={anhangFuer === r.id} onclick={() => (anhangFuer = anhangFuer === r.id ? null : r.id)}>An Stunde hängen</button>{/if}
+            <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
+            <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
+            <button class="link klein" onclick={() => rundeLoeschen(r)}>Löschen</button>
+          </div>
+          {#if anhangFuer === r.id}
+            <div class="stunden" role="group" aria-label="Nächste Stunden">
+              {#each naechste as x (x.kurs.id + x.block.schluessel)}
+                {@const dran = x.kurs.lernstoff[x.block.schluessel]?.runden?.includes(r.id)}
+                <button class="pille" disabled={dran} onclick={() => anStunde(r, x)}>{datumWt(x.block.datum)} {x.block.beginn} · {x.kurs.klasse}{dran ? ' ✓' : ''}</button>
+              {/each}
+            </div>
+          {/if}
+        </article>
+      {:else}
+        <p class="klein leise">{alle.length ? 'Nichts passt zur Suche.' : 'Noch leer. Oben eine Art antippen und vorbereiten.'}</p>
+      {/each}
+    </div>
     <div class="zeile klein wrap topwahl"><span class="leise">Rangliste an der Tafel</span>{#each [3, 5, 10] as n}<button class="chip" aria-pressed={(d.einstellungen.mitTop ?? 5) === n} onclick={() => top(n)}>erste {n}</button>{/each}<span class="leise">· alle anderen sehen ihren Platz nur am eigenen Handy</span></div>
   </section>
 
@@ -120,20 +197,6 @@
   </section>
 
   <section class="karte">
-    <h2>Gemerkte Fragen <span class="leise klein">· {vorlagen.length}</span></h2>
-    {#if vorlagen.length}
-      {#each vorlagen as v}
-        <div class="zeile z">
-          <span class="art klein">{artName(v.art)}</span>
-          <span class="raum">{v.text}{#if v.optionen}<span class="klein leise"> · {optionen(v).join(' / ')}</span>{/if}</span>
-          <button class="link klein" onclick={() => loeschen(v)}>Entfernen</button>
-        </div>
-      {/each}
-      <p class="klein leise">Laden kannst du sie in der Live-Stunde unter „Gemerkte Fragen“.</p>
-    {:else}<p class="klein leise">Noch keine. In der Live-Stunde „Für später merken“ antippen.</p>{/if}
-  </section>
-
-  <section class="karte">
     <h2>Verlauf</h2>
     {#each verlauf as { k, datum, l }}
       <details>
@@ -151,6 +214,7 @@
   {/if}
 </div>
 {/if}
+{#if probe}<QuizProbe folien={probe.folien} stufen={probe.stufen} sek={probe.sek ?? 0} tempo={!!probe.tempo} schliessen={() => (probe = null)} />{/if}
 
 <style>
   .arbeitsplatz {min-width:0}
@@ -176,12 +240,25 @@
   .neu { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0 12px; }
   .neu-k { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--leo-flaeche-leise); border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; min-height: 76px; cursor: pointer; }
   .neu-k b { color: var(--leo-akzent); }
-  .runde { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--leo-linie-fein); flex-wrap: wrap; }
-  .runde .raum { min-width: 200px; }
   .typ { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .typ.folge { background: var(--leo-flaeche-leise); color: var(--leo-tinte); border: 1px solid var(--leo-linie); }
+  .schritte { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 0 0 4px; }
+  .schritte b { color: var(--leo-akzent); }
+  .filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .suche { flex: 1; min-width: 200px; }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .kachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--leo-karte); min-width: 0; }
+  .kk { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .kt { overflow-wrap: anywhere; }
+  .plan { color: var(--leo-akzent); font-weight: 600; }
+  .kz { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 6px; }
+  .stunden { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .typ.lesen { background: var(--leo-stern-hell); color: var(--leo-stern); }
   .topwahl { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .wrap { flex-wrap: wrap; }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
+  .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
+  .umschalter button { border: 0; background: var(--leo-karte); padding: 0 12px; min-height: 32px; color: var(--leo-leise); font-size: 12px; cursor: pointer; }
+  .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
 </style>
