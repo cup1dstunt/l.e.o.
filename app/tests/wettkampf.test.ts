@@ -29,7 +29,14 @@ const q = { art: 'quiz' as const, richtig: 1, sek: 20, sstart: t0, start: t0 };
 gleich('richtig ohne Tempo', antwortPunkte(q, { wert: 1, zeit: nach(15) }, false), WK_PUNKTE);
 gleich('falsch', antwortPunkte(q, { wert: 0, zeit: nach(1) }, true), 0);
 gleich('Tempo sofort', antwortPunkte(q, { wert: 1, zeit: nach(0) }, true), 1000);
-gleich('Tempo halbe Zeit', antwortPunkte(q, { wert: 1, zeit: nach(10) }, true), 750);
+gleich('Tempo halbe Zeit nach Schonfrist (11 s von 20)', antwortPunkte(q, { wert: 1, zeit: nach(11) }, true), 750);
+gleich('Tempo-Schonfrist 1,5 s = voll', antwortPunkte(q, { wert: 1, zeit: nach(1.5) }, true), 1000);
+gleich('Tempo-Schonfrist 2 s = voll', antwortPunkte(q, { wert: 1, zeit: nach(2) }, true), 1000);
+gleich('Tempo Ablauf 20 s = 500', antwortPunkte(q, { wert: 1, zeit: nach(20) }, true), 500);
+gleich('Tempo Antwort vor Fragebeginn (Uhr) = voll', antwortPunkte(q, { wert: 1, zeit: nach(-1) }, true), 1000);
+gleich('Tempo sek 2: keine Schonfrist, Ablauf = 500', antwortPunkte({ ...q, sek: 2 }, { wert: 1, zeit: nach(2) }, true), 500);
+gleich('Tempo sek 3: 1 s Rest nach Schonfrist', antwortPunkte({ ...q, sek: 3 }, { wert: 1, zeit: nach(2.5) }, true), 750);
+gleich('Tempo sek 0 = ohne Zeit voll', antwortPunkte({ ...q, sek: 0 }, { wert: 1, zeit: nach(40) }, true), 1000);
 gleich('Tempo zu spät = 500', antwortPunkte(q, { wert: 1, zeit: nach(40) }, true), 500);
 gleich('Tempo ohne Zeitlimit = voll', antwortPunkte({ ...q, sek: undefined }, { wert: 1, zeit: nach(40) }, true), 1000);
 

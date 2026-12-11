@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  anteilRichtig, antwortPunkte, rangliste, ergebnisFuerHandy, ergebnisCsv, schaetzAnteil, textRichtig, rundeAusText, rundeAlsText,
+  anteilRichtig, antwortPunkte, risikoGewinn, risikoRegel, rangliste, ergebnisFuerHandy, ergebnisCsv, schaetzAnteil, textRichtig, rundeAusText, rundeAlsText,
   stufenAus, zahlLesen, zahlSchreiben, naechsterSchritt, folieFuerSpiel, einsatzFrage, hatLevel, stufeVon, faktorVon, freiListe,
   wettkampfAnteil, rundeKurz, neueRunde, STUFEN_FAKTOR, MAX_FOLIEN, WK_PUNKTE, kiVorlage, KI_BEISPIEL
 } from '../src/lib/wettkampf.ts';
@@ -49,7 +49,14 @@ gleich('Freitext Satz mit Tippfehler', textRichtig('this shows that venice suffe
 gleich('Freitext Satz falsch', textRichtig('This shows that the bridge is old.', mu), false);
 gleich('Freitext: kurzes Wort muss stimmen', [textRichtig('This is a good example for overtourism.', ['This is a good example of overtourism.']), textRichtig('this is a good example of overtourism', ['This is a good example of overtourism.'])], [false, true]);
 gleich('Freitext Urteil schlägt Vorschlag', [anteilRichtig({ art: 'frei', muster: ['highest'] }, { wert: 'highest', bewertet: 0 }), anteilRichtig({ art: 'frei', muster: ['highest'] }, { wert: 'peak', bewertet: 0.5 })], [0, 0.5]);
-gleich('Tempo-Bonus gilt für alle Arten', antwortPunkte({ ...folge, richtig: undefined, sek: 20, start: t0, sstart: t0 }, { wert: [1, 3, 0, 2], zeit: new Date(Date.parse(t0) + 10000).toISOString() }, true), 750);
+gleich('Tempo-Bonus gilt für alle Arten', antwortPunkte({ ...folge, richtig: undefined, sek: 20, start: t0, sstart: t0 }, { wert: [1, 3, 0, 2], zeit: new Date(Date.parse(t0) + 11000).toISOString() }, true), 750);
+
+// ---------- Risiko-Regel (E233): Einsatz 50 % von 400 = 200 ----------
+gleich('Risiko ganz richtig', risikoGewinn(200, 1), 200);
+gleich('Risiko halb richtig = ±0', risikoGewinn(200, 0.5), 0);
+gleich('Risiko falsch', risikoGewinn(200, 0), -200);
+gleich('Risiko-Regel mit Teilpunkten', risikoRegel(true).includes('halb richtig: ±0'), true);
+gleich('Risiko-Regel ohne Teilpunkte', risikoRegel(false).includes('halb'), false);
 
 // ---------- Rangliste mit Faktoren und Risiko ----------
 const nach = (s: number) => new Date(Date.parse(t0) + s * 1000).toISOString();

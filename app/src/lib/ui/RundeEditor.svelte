@@ -3,7 +3,7 @@
   // daneben die fertigen Fragen zur Kontrolle. Antippen einer Antwort in der Vorschau macht sie zur richtigen (antippen statt tippen).
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
   import { untrack } from 'svelte';
-  import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN } from '$lib/wettkampf';
+  import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN, TEMPO_SCHONFRIST_SEK } from '$lib/wettkampf';
   import QuizProbe from './QuizProbe.svelte';
   import QuizBaukasten from './QuizBaukasten.svelte';
   import { fehlerZuordnen, type Level } from '$lib/quizbau';
@@ -152,7 +152,7 @@
           {/each}
         </div>
       {/if}
-      <p class="klein leise">{tempo && sek ? 'Richtig sofort: 1000 Punkte, richtig kurz vor Schluss: 500.' : 'Jede richtige Antwort 1000 Punkte, egal wie schnell. So kommen langsame Leser und schwaches WLAN mit.'} {knapp ? 'Die Frage steht groß an der Tafel, am Handy nur die Buchstaben.' : 'Für hintere Reihen: Antworten auch am Handy.'}</p>
+      <p class="klein leise">{tempo && sek ? `Schnelle Antworten bis 1000, langsame mindestens 500 Punkte; die ersten ${TEMPO_SCHONFRIST_SEK} Sekunden zählen voll.` : 'Jede richtige Antwort 1000 Punkte, egal wie schnell. So kommen langsame Leser und schwaches WLAN mit.'} {knapp ? 'Die Frage steht groß an der Tafel, am Handy nur die Buchstaben.' : 'Für hintere Reihen: Antworten auch am Handy.'}</p>
     {:else}
       <div class="zeile klein wrap"><span class="name">Erst lesen</span>{#each [0, 1, 2, 3, 5] as m}<button class="chip" aria-pressed={lesezeit === m} onclick={() => (lesezeit = m)}>{m ? `${m} min` : 'Aufgaben sofort'}</button>{/each}</div>
       <div class="zeile klein wrap"><span class="name">Spielweise</span>{#each [0, 2, 3, 4] as t}<button class="chip" aria-pressed={team === t} onclick={() => (team = t)}>{t ? `Teams zu ${t}` : 'einzeln'}</button>{/each}</div>
