@@ -28,7 +28,7 @@
   import KlausurAssistent from '$lib/ui/KlausurAssistent.svelte';
   import LernfeldImport from '$lib/ui/LernfeldImport.svelte';
   import LernfeldExport from '$lib/ui/LernfeldExport.svelte';
-  import FormateKarte from '$lib/ui/FormateKarte.svelte';
+  import Faehigkeiten from '$lib/ui/Faehigkeiten.svelte';
   import { lernfeldLesen, type Lernfeld } from '$lib/curriculum';
   import { formateFuer } from '$lib/klausurplan';
 
@@ -75,10 +75,7 @@
   // Dateiablage (V14): Material je Reihe, je Block und für die ganze Klasse
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
   let offenReihe = $state<string | null>(null);
-  let alleMaterial = $state(false);
-  let suche = $state('');
   const eigenesMaterial = $derived(d.material.filter((m) => m.kursId === kurs.id));
-  const gefunden = $derived(eigenesMaterial.filter((m) => !suche.trim() || [m.titel, m.datei?.name, m.url].join(' ').toLowerCase().includes(suche.trim().toLowerCase())));
   // Planungshilfen (P20, P21, E160): Tätigkeitsbereich und Methode je Block, Mischung je Reihe
   const mischung = (r: Reihe) => reiheMischung(plan.bloecke.filter((b) => b.reihe?.id === r.id && b.zustand === 'unterricht').map((b) => b.schluessel), kurs.lernstoff);
   // Planen auf die Klausur hin, Curriculum, Formate (E169)
@@ -111,13 +108,13 @@
   }
   const quelle = $derived(kurs.untisStunden?.length ? 'echte Termine aus WebUntis' : 'Wochenmuster des Stundenplans');
   // Planung aufgewertet (P28, E224): Ansichten Halbjahr (Zeitstrahl), Woche, Stunden (mit Stundenblatt), Klausuren.
-  type Ansicht = 'halbjahr' | 'woche' | 'stunden' | 'klausuren';
-  const ansichtUrl = $derived(page.url.searchParams.get('ansicht'));
-  const ansicht = $derived<Ansicht>(ansichtUrl === 'woche' || ansichtUrl === 'stunden' || ansichtUrl === 'klausuren' || ansichtUrl === 'halbjahr' ? ansichtUrl : page.url.searchParams.has('klausur') ? 'klausuren' : 'halbjahr');
+  // E237: Halbjahr, Stunden und Klausuren stehen auf einer Seite; alte Adressen (?ansicht=stunden|klausuren) landen dort.
+  type Ansicht = 'halbjahr' | 'woche';
+  const ansicht = $derived<Ansicht>(page.url.searchParams.get('ansicht') === 'woche' ? 'woche' : 'halbjahr');
   function ansichtWechseln(a: Ansicht) {
     const u = new URL(page.url);
     u.searchParams.set('ansicht', a);
-    if (a !== 'klausuren') { u.searchParams.delete('klausur'); u.searchParams.delete('reiter'); }
+    u.searchParams.delete('klausur'); u.searchParams.delete('reiter');
     goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
   }
   let offen = $state<string | null>(untrack(() => page.url.searchParams.get('stunde')));
@@ -150,14 +147,15 @@
 {#if kurs}
   <KursKopf {kurs} aktiv="planung">
     {#snippet rechts()}
-      <div class="umschalter" role="group" aria-label="Ansicht">
-        <button aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')}>Halbjahr</button>
-        <button aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')}>Woche</button>
-        <button aria-pressed={ansicht === 'stunden'} onclick={() => ansichtWechseln('stunden')}>Stunden</button>
-        <button aria-pressed={ansicht === 'klausuren'} onclick={() => ansichtWechseln('klausuren')}>Klausuren</button>
-      </div>
+      <a class="fragez" href="/planung/hilfe" data-test="planung-hilfe" title="Anleitung zur Planung"><span aria-hidden="true">?</span> <span class="nur-gross">Hilfe zur Planung</span><span class="nur-handy">Hilfe</span></a>
     {/snippet}
   </KursKopf>
+  <div class="seite kopfband">
+    <nav class="reiterband" aria-label="Ansicht">
+      <button class="rb" aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')} data-test="reiter-halbjahr"><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Halbjahr und Stunden</b><small>Das ganze Halbjahr mit Reihen, Klausuren und Fähigkeiten, darunter die kommenden Stunden</small></span></button>
+      <button class="rb" aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')} data-test="reiter-woche"><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Woche</b><small>Diese Woche dieser Klasse: was ist vorbereitet, was fehlt</small></span></button>
+    </nav>
+  </div>
   <div class="seite">
     <NachrueckFrage {d} {kurs} bloecke={plan.bloecke} {heute} extra={nachfragen} />
     {#if ansicht === 'halbjahr'}
@@ -177,7 +175,8 @@
           <span class="klein" class:leise={plan.puffer >= 0}>{plan.puffer >= 0 ? 'Blöcke Puffer' : 'Blöcke zu wenig'}</span>
         </div>
       </div>
-      <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} /></div>
+      <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} formate={formate} /></div>
+      <Faehigkeiten {d} {kurs} {heute} />
       <div class="zeile wrap knoepfe">
         <button class="pille" aria-expanded={uebernehmenOffen} onclick={() => (uebernehmenOffen = !uebernehmenOffen)}>Übernehmen …</button>
         <button class="pille" onclick={kursplan} title="Halbjahr für die Klasse: Wochen, Themen, Klausuren. Ohne Noten.">Kursplan drucken</button>
@@ -196,6 +195,37 @@
       </details>
     </section>
     {#if uebernehmenOffen}<Uebernehmen {d} {kurs} {heute} onfertig={() => (uebernehmenOffen = false)} />{/if}
+      {#if hjNr === aktuellesHalbjahr(d, heute).nr}
+        <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
+      {:else}
+        <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
+      {/if}
+    <section class="karte">
+      <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
+      <ul class="stunden">
+        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
+          {@const e = kurs.lernstoff[b.schluessel]}
+          {@const v = vorbereitung(e)}
+          {@const p = pruefungAm(b)}
+          <li>
+            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
+              <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
+              <span class="t">
+                {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
+                {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
+                {:else if v === 'leer'}<span class="plus">+ Thema</span>
+                {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
+                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if kommendAlle.length > 16}
+        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
+      {/if}
+    </section>
     <section class="karte">
       <div class="zeile"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Reihenfolge und Blöcke je Reihe. Klausur- und Ausfallblöcke werden übersprungen.</span></div>
       <ul class="reihen">
@@ -262,58 +292,6 @@
         </div>
       {/if}
     </section>
-    <FormateKarte {d} {kurs} {heute} />
-    {#if ablageAn}
-      <section class="karte">
-        <div class="zeile wrap"><h2 class="raum">Material der Klasse</h2><span class="klein leise">immer da, z. B. Kursplan, Bewertungsraster · {eigenesMaterial.length} insgesamt</span></div>
-        <MaterialListe {kurs} eintraege={eigenesMaterial.filter((m) => m.ort === 'klasse')} ziel={{ ort: 'klasse' }} ortZeigen={false} leer="Noch nichts für die ganze Klasse." />
-        {#if eigenesMaterial.length}
-          <div class="zeile wrap alles">
-            <button class="pille" aria-pressed={alleMaterial} onclick={() => (alleMaterial = !alleMaterial)}>{alleMaterial ? 'ausblenden' : `alles Material (${eigenesMaterial.length})`}</button>
-            {#if alleMaterial}<input class="eingabe" type="search" placeholder="Suchen" bind:value={suche} aria-label="Material suchen" />{/if}
-          </div>
-          {#if alleMaterial}
-            <MaterialListe {kurs} eintraege={gefunden} ziel={{ ort: 'klasse' }} ohneNeu leer="Nichts gefunden." />
-          {/if}
-        {/if}
-      </section>
-    {/if}
-    {:else if ansicht === 'woche'}
-    <section class="karte">
-      <div class="zeile wrap"><h2 class="raum">Woche ab {datumKurz(mo)}</h2>
-        <button class="pille" onclick={() => versatz--} aria-label="Woche davor">‹</button>
-        <button class="pille" aria-pressed={versatz === 0} onclick={() => (versatz = 0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : datumKurz(mo)}</button>
-        <button class="pille" onclick={() => versatz++} aria-label="Woche danach">›</button>
-      </div>
-      <div class="wochenraster"><WochenRaster {d} liste={woche} {mo} {heute} einKurs gewaehlt={offen ? kurs.id + offen : ''} onwahl={(_, b) => oeffnen(b.schluessel)} /></div>
-    </section>
-    {:else if ansicht === 'stunden'}
-    <section class="karte">
-      <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
-      <ul class="stunden">
-        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
-          {@const e = kurs.lernstoff[b.schluessel]}
-          {@const v = vorbereitung(e)}
-          {@const p = pruefungAm(b)}
-          <li>
-            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
-              <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
-              <span class="t">
-                {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
-                {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
-                {:else if v === 'leer'}<span class="plus">+ Thema</span>
-                {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
-                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-      {#if kommendAlle.length > 16}
-        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
-      {/if}
-    </section>
     <section class="karte">
       <div class="zeile"><h2 class="raum">Rückblick</h2><button class="pille" aria-pressed={alteZeigen} onclick={() => (alteZeigen = !alteZeigen)}>{alteZeigen ? 'ausblenden' : `${vergangen.length} gehaltene zeigen`}</button></div>
       {#if alteZeigen}
@@ -331,11 +309,14 @@
       {/if}
     </section>
     {:else}
-      {#if hjNr === aktuellesHalbjahr(d, heute).nr}
-        <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
-      {:else}
-        <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
-      {/if}
+    <section class="karte">
+      <div class="zeile wrap"><h2 class="raum">Woche ab {datumKurz(mo)}</h2>
+        <button class="pille" onclick={() => versatz--} aria-label="Woche davor">‹</button>
+        <button class="pille" aria-pressed={versatz === 0} onclick={() => (versatz = 0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : datumKurz(mo)}</button>
+        <button class="pille" onclick={() => versatz++} aria-label="Woche danach">›</button>
+      </div>
+      <div class="wochenraster"><WochenRaster {d} liste={woche} {mo} {heute} einKurs gewaehlt={offen ? kurs.id + offen : ''} onwahl={(_, b) => oeffnen(b.schluessel)} /></div>
+    </section>
     {/if}
   </div>
   {#if offenBlock}
@@ -357,6 +338,21 @@
 {/if}
 
 <style>
+  .kopfband { padding-bottom: 0; }
+  .kopfband + :global(.seite) { padding-top: 14px; }
+  .reiterband { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+  .rb { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 12px 16px; min-height: 64px; cursor: pointer; min-width: 0; }
+  .rb:hover { border-color: var(--leo-akzent); }
+  .rico { width: 40px; height: 40px; border-radius: var(--leo-r-l); background: var(--leo-taste); color: var(--leo-leise); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .rtext { display: flex; flex-direction: column; min-width: 0; }
+  .rtext b { font-size: 16px; }
+  .rtext small { color: var(--leo-leise); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+  .rb[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .rb[aria-pressed='true'] .rico { background: rgba(255, 255, 255, .2); color: var(--leo-auf-akzent); }
+  .rb[aria-pressed='true'] small { color: var(--leo-auf-akzent); opacity: .85; }
+  .fragez { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1.5px solid var(--leo-akzent); border-radius: var(--leo-r-pill); color: var(--leo-akzent); background: var(--leo-karte); font-weight: 600; text-decoration: none; font-size: 14px; }
+  .nur-handy { display: none; }
+  @media (max-width: 719px) { .nur-handy { display: inline; } .nur-gross { display: none; } .rtext small, .rico { display: none; } .rb { min-height: 48px; padding: 8px 10px; justify-content: center; text-align: center; } .rtext b { font-size: 14px; } .reiterband { gap: 6px; } }
   .strahlrahmen { margin-top: 14px; }
   .hjwahl { margin-bottom: 10px; gap: 8px; }
   .knoepfe { margin-top: 10px; gap: 8px; }

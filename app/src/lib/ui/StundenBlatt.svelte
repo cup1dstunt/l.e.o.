@@ -248,7 +248,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 
     {#if formate.length}
       <details class="abschnitt">
-        <summary><span>Format</span><span class="wert">{formate.filter((f) => e.formate?.includes(f.id)).map((f) => f.name).join(', ') || 'keins'}</span></summary>
+        <summary><span>Fähigkeit</span><span class="wert">{formate.filter((f) => e.formate?.includes(f.id)).map((f) => f.name).join(', ') || 'keins'}</span></summary>
         <div class="inhalt chips">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(f.id)}>{f.name}</button>{/each}</div>
       </details>
     {/if}

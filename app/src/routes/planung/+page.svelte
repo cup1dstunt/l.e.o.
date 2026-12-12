@@ -62,6 +62,9 @@
 <svelte:head><title>Planung</title></svelte:head>
 
 <Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Interaktiver Unterricht'}>
+  {#snippet rechts()}
+    <a class="fragez" href="/planung/hilfe" data-test="planung-hilfe" title="Anleitung zur Planung"><span aria-hidden="true">?</span> Hilfe zur Planung</a>
+  {/snippet}
 </Seitenkopf>
 
 <div class="seite">
@@ -128,6 +131,7 @@
 {/if}
 
 <style>
+  .fragez { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1.5px solid var(--leo-akzent); border-radius: var(--leo-r-pill); color: var(--leo-akzent); background: var(--leo-karte); font-weight: 600; text-decoration: none; font-size: 14px; white-space: nowrap; }
   .seite { display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; max-width: 1640px; }
   @media (max-width: 720px) { .seite { padding: 16px; } }
   .kennzahlen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
