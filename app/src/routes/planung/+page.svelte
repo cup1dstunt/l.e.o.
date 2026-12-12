@@ -8,6 +8,7 @@
   import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
   import BlattRahmen from '$lib/ui/BlattRahmen.svelte';
   import Sammlung from '$lib/ui/Sammlung.svelte';
+  import { kommendeMit, fuehrung, stundenZweiWochen } from '$lib/interaktivfuehrung';
   import MeineReihen from '$lib/ui/MeineReihen.svelte';
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
@@ -48,6 +49,13 @@
   const wahlBlock = $derived(wahl ? liste.find((x) => x.kurs === wahl!.kurs && x.block.schluessel === wahl!.schluessel)?.block : undefined);
   const wahlBloecke = $derived(wahl ? semesterPlan(d, wahl.kurs, aktuellesHalbjahr(d, wahl.schluessel.slice(0, 10)), heute).bloecke : []);
 
+  // Hinweis am Reiter „Interaktiver Unterricht“ (P30): wie viele kommende Stunden noch nichts haben
+  const interOhne = $derived.by(() => {
+    if (!istAn(d.einstellungen, 'interaktiv') || !(d.einstellungen.mitRunden ?? []).length) return 0;
+    const uhr = new Date().toTimeString().slice(0, 5);
+    return fuehrung(d.einstellungen, kommendeMit(d.einstellungen, stundenZweiWochen(d, kurse, heute), heute, uhr, 6), heute).ohne;
+  });
+
   // Klassen: Stand je Klasse im laufenden Halbjahr
   const hj = $derived(aktuellesHalbjahr(d, heute));
   const klassen = $derived(kurse.map((k) => {
@@ -62,18 +70,19 @@
 <svelte:head><title>Planung</title></svelte:head>
 
 <Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Interaktiver Unterricht'}>
-  {#snippet rechts()}
-    {#if planungAn}
-      <div class="umschalter" role="group" aria-label="Ansicht">
-        <button aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}>Woche</button>
-        <button aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}>Klassen</button>
-        {#if istAn(d.einstellungen, 'interaktiv')}<button aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')}><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></button>{/if}
-      </div>
-    {/if}
-  {/snippet}
 </Seitenkopf>
 
 <div class="seite">
+  {#if planungAn}
+    <!-- Große Reiter (P30): immer an derselben Stelle, mit Erklärzeile; am Handy nur der Name -->
+    <nav class="reiterband" aria-label="Ansicht">
+      <button class="rb" aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Woche</b><small>Alle Klassen, was noch fehlt</small></span></button>
+      <button class="rb" aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Klassen</b><small>Halbjahr, Reihen, Klausuren</small></span></button>
+      {#if istAn(d.einstellungen, 'interaktiv')}
+        <button class="rb" aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')} data-test="reiter-interaktiv"><span class="rico" aria-hidden="true">▶</span><span class="rtext"><b><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></b><small>Quiz, Umfragen, Wortwolken</small></span>{#if interOhne}<span class="rhinweis">{interOhne} ohne</span>{/if}</button>
+      {/if}
+    </nav>
+  {/if}
   {#if aktiv === 'woche'}
     <section class="karte">
       <div class="kennzahlen">
@@ -127,7 +136,8 @@
 {/if}
 
 <style>
-  .seite { display: flex; flex-direction: column; gap: 16px; }
+  .seite { display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; max-width: 1640px; }
+  @media (max-width: 720px) { .seite { padding: 16px; } }
   .kennzahlen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
   .kennzahlen > div { display: flex; flex-direction: column; }
   .kennzahlen b { font-size: 28px; line-height: 1.1; }
@@ -144,7 +154,18 @@
   .ka { color: var(--leo-akzent); font-weight: 600; }
   .ganz { display: block; margin-top: 12px; }
   @media (max-width: 719px) { .nur-gross { display: none; } }
-  .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
-  .umschalter button { border: 0; background: var(--leo-karte); padding: 0 12px; min-height: 32px; color: var(--leo-leise); font-size: 12px; cursor: pointer; }
-  .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
+  .reiterband { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+  .rb { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 12px 16px; min-height: 64px; cursor: pointer; min-width: 0; }
+  .rb:hover { border-color: var(--leo-akzent); }
+  .rico { width: 40px; height: 40px; border-radius: var(--leo-r-l); background: var(--leo-taste); color: var(--leo-leise); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .rtext { display: flex; flex-direction: column; min-width: 0; }
+  .rtext b { font-size: 16px; }
+  .rtext small { color: var(--leo-leise); font-size: var(--leo-text-s); line-height: 1.3; }
+  .rb[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .rb[aria-pressed='true'] .rico { background: rgba(255, 255, 255, .2); color: var(--leo-auf-akzent); }
+  .rb[aria-pressed='true'] small { color: var(--leo-auf-akzent); opacity: .85; }
+  .rhinweis { margin-left: auto; flex: none; font-size: 12px; font-weight: 700; background: var(--leo-stern-hell); color: var(--leo-stern-text); border-radius: var(--leo-r-pill); padding: 4px 10px; white-space: nowrap; }
+  .rb[aria-pressed='true'] .rhinweis { background: var(--leo-karte); color: var(--leo-akzent); }
+  .nur-handy { display: none; }
+  @media (max-width: 719px) { .nur-handy { display: inline; } .rtext small, .rico { display: none; } .rb { min-height: 48px; padding: 8px 10px; justify-content: center; text-align: center; } .rtext b { font-size: 14px; } .reiterband { gap: 6px; } .rhinweis { margin-left: 6px; padding: 2px 6px; } }
 </style>
