@@ -97,6 +97,7 @@ try {
   const st = p.locator('button.st', { hasText: '▶ 1' }).first();
   await st.click();
   const blatt = p.locator('.blatt');
+  await blatt.locator('details.abschnitt', { hasText: 'Mitmachen' }).locator('> summary').click(); // E235: Abschnitte des Stundenblatts sind eingeklappt
   await blatt.locator('.mitliste').getByText('Einstieg Overtourism').waitFor();
   // Neu aus dem Stundenblatt: Wortwolke
   await blatt.getByRole('button',{name:'+ Mitmachen'}).click();
@@ -104,6 +105,8 @@ try {
   const ed2 = p.locator('.neuhuelle .editor');
   await ed2.locator('[data-test=fragetext]').fill('Was fällt euch zu Massentourismus ein?');
   await ed2.locator('[data-test=folge-speichern]').click();
+  const mitAbschnitt = blatt.locator('details.abschnitt', { hasText: 'Mitmachen' });
+  if (!(await mitAbschnitt.evaluate((e) => e.open))) await mitAbschnitt.locator('> summary').click(); // klappt nach dem Anlegen wieder zu (E235)
   await blatt.locator('.mitliste').getByText('Was fällt euch zu Massentourismus ein?').waitFor();
   if (BILDER) await p.screenshot({path:path.join(BILDER,'2-stundenblatt.png')});
   // Phase setzen, wenn die Stunde einen Ablauf hat
