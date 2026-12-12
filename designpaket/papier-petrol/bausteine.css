@@ -2,7 +2,9 @@
    Jeder Baustein nutzt nur Tokens (var(--pp-…)), nie feste Farben oder Größen.
    Inhaltsverzeichnis: 1 Grundlage · 2 Schrift · 3 Symbole · 4 Knöpfe · 5 Kacheln · 6 Listen · 7 Pillen und Kennzeichen
    8 Reiter · 9 Felder · 10 Seitenkopf · 11 Arbeitsplatz (Leiste) · 12 Balken und Säulen · 13 Tabelle
-   14 Hinweisleiste · 15 Dialog · 16 Leerzustand · 17 Bühne · 18 Hilfsklassen */
+   14 Hinweisleiste · 15 Dialog · 16 Leerzustand · 17 Bühne · 18 Hilfsklassen
+   Neu in 1.1: 19 Kompakt-Dichte · 20 Lesetext · 21 Auswahlraster · 22 Tabelle erweitert · 23 Speicherstand
+   24 Ladezustände · 25 Druck */
 
 /* ---------- 1 Grundlage ---------- */
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
@@ -24,6 +26,8 @@ button { cursor: pointer; }
 a { color: var(--pp-akzent); text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--pp-akzent); outline-offset: 2px; border-radius: var(--pp-r-s); }
 [hidden] { display: none !important; }
+/* Fokus nie unter festen Leisten verstecken */
+html { scroll-padding-top: calc(var(--pp-kopf-hoehe) + var(--pp-a4)); scroll-padding-bottom: var(--pp-a4); }
 
 /* ---------- 2 Schrift (6 Stufen, 3 Stärken) ---------- */
 h1, .h1 { font-size: var(--pp-text-xl); font-weight: var(--pp-gewicht-fett); line-height: var(--pp-zeilenhoehe-eng); letter-spacing: -.01em; margin: 0; }
@@ -90,15 +94,28 @@ a.kachel, button.kachel, details.kachel {
 a.kachel:hover, button.kachel:hover, details.kachel:not([open]):hover { box-shadow: var(--pp-ebene-2); border-color: var(--pp-akzent-rand); transform: translateY(-1px); }
 a.kachel:active, button.kachel:active, details.kachel > summary:active { background: var(--pp-akzent-flaeche); transform: none; }
 details.kachel[open] { border-color: var(--pp-akzent); box-shadow: inset 3px 0 0 var(--pp-akzent), var(--pp-ebene-1); }
-.kachel .winkel { position: absolute; top: var(--pp-a4); right: var(--pp-a4); color: var(--pp-akzent-leise); transition: transform var(--pp-dauer) var(--pp-kurve); }
+.kachel .winkel { position: absolute; top: var(--pp-a4); right: var(--pp-a4); color: var(--pp-akzent-symbol); transition: transform var(--pp-dauer) var(--pp-kurve); }
+/* Winkel zeigt, was passiert: winkel-rechts = führt weiter (a.kachel), winkel-unten = klappt auf (details.kachel, dreht sich beim Öffnen) */
 details.kachel > summary { list-style: none; display: block; }
 details.kachel > summary::-webkit-details-marker { display: none; }
 details.kachel > summary:focus-visible { outline: none; }
 details.kachel:has(> summary:focus-visible) { outline: 2px solid var(--pp-akzent); outline-offset: 2px; }
-details.kachel[open] .winkel { transform: rotate(90deg); }
+details.kachel[open] .winkel { transform: rotate(180deg); }
+.kachel > .ober, details.kachel > summary > .ober { padding-right: 28px; }
 details.kachel > .aufgeklappt { margin-top: var(--pp-a4); padding-top: var(--pp-a4); border-top: 1px solid var(--pp-linie-fein); animation: pp-auf var(--pp-dauer) var(--pp-kurve); }
 @keyframes pp-auf { from { opacity: 0; transform: translateY(-4px); } }
-.kacheln { display: grid; gap: var(--pp-a4); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+.kacheln { display: grid; gap: var(--pp-a4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); align-items: start; }
+/* Gleichrangige Kennzahlen (1.1): Karten teilen sich die ganze Breite, gleiche Ober- und Unterkanten.
+   Kleine Überschrift oben, Zahl darunter, Erklärung bzw. Diagramm unten an gemeinsamer Unterkante. Keine feste Höhe. */
+.kacheln.kennzahlen { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: stretch; }
+.kacheln.kennzahlen > .kachel, .kacheln.kennzahlen > details.kachel > summary { display: flex; flex-direction: column; }
+.kacheln.kennzahlen > details.kachel > summary { height: 100%; }
+.kacheln.kennzahlen > .kachel > * + *, .kacheln.kennzahlen > details.kachel > summary > * + * { margin-top: var(--pp-a1); }
+.kacheln.kennzahlen .fuss { margin-top: auto !important; padding-top: var(--pp-a2); }
+/* Ist eine Detailkarte offen, wachsen die Nachbarn nicht mit (keine großen Leerflächen) */
+.kacheln.kennzahlen:has(> details[open]) { align-items: start; }
+/* Bewusst begrenzte Breite bei wenigen Karten in anderen Zusammenhängen */
+.kacheln.kennzahlen.begrenzt { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 300px)); }
 
 /* ---------- 6 Listen ---------- */
 .liste { list-style: none; margin: 0; padding: 0; }
@@ -106,8 +123,8 @@ details.kachel > .aufgeklappt { margin-top: var(--pp-a4); padding-top: var(--pp-
 .listenzeile { display: flex; align-items: center; gap: var(--pp-a3); min-height: var(--pp-zeile); padding: var(--pp-a2) 0; color: inherit; text-decoration: none; }
 a.listenzeile, button.listenzeile { width: 100%; background: none; border: 0; text-align: left; border-radius: var(--pp-r-s); transition: background var(--pp-dauer-kurz) var(--pp-kurve); }
 a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-leise); }
-.listenzeile > .sym:first-child { color: var(--pp-akzent-leise); }
-.listenzeile > .rechts { margin-left: auto; display: inline-flex; align-items: center; gap: var(--pp-a2); color: var(--pp-akzent-leise); }
+.listenzeile > .sym:first-child { color: var(--pp-akzent-symbol); }
+.listenzeile > .rechts { margin-left: auto; display: inline-flex; align-items: center; gap: var(--pp-a2); color: var(--pp-akzent-symbol); }
 
 /* ---------- 7 Pillen (Filter) und Kennzeichen ---------- */
 .pille {
@@ -132,19 +149,28 @@ a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-lei
 .reiterband > a, .reiterband > button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--pp-r-pill); background: none; color: var(--pp-leise); text-decoration: none; white-space: nowrap; transition: background var(--pp-dauer-kurz) var(--pp-kurve), color var(--pp-dauer-kurz) var(--pp-kurve); }
 .reiterband > a:hover, .reiterband > button:hover { color: var(--pp-tinte); background: var(--pp-taste); }
 .reiterband > [aria-current='page'], .reiterband > [aria-selected='true'], .reiterband > [aria-pressed='true'] { background: var(--pp-akzent); color: var(--pp-auf-akzent); font-weight: var(--pp-gewicht-mittel); }
+/* Passt das Band nicht, wird es zum Wischband: verhalten.js setzt data-links/data-rechts, die Kante blendet aus und zeigt „da ist mehr“.
+   Der aktive Reiter wird automatisch ins Bild gerollt. */
+.reiterband[data-rechts] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.reiterband[data-links] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.reiterband[data-links][data-rechts] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 
 /* ---------- 9 Felder ---------- */
 .feld { display: flex; flex-direction: column; gap: var(--pp-a1); }
 .feld > span, .feld > label { font-size: var(--pp-text-s); color: var(--pp-leise); font-weight: var(--pp-gewicht-mittel); }
 .feld input, .feld textarea, .feld select, .eingabe {
-  min-height: 42px; padding: 9px 12px; border: 1px solid var(--pp-linie); border-radius: var(--pp-r-m); background: var(--pp-karte);
+  min-height: 42px; padding: 9px 12px; border: 1px solid var(--pp-feld-rand); border-radius: var(--pp-r-m); background: var(--pp-karte); min-width: 0;
   transition: border-color var(--pp-dauer-kurz) var(--pp-kurve), box-shadow var(--pp-dauer-kurz) var(--pp-kurve);
 }
-.feld input:hover, .feld textarea:hover, .feld select:hover, .eingabe:hover { border-color: var(--pp-akzent-rand); }
+.feld input:hover, .feld textarea:hover, .feld select:hover, .eingabe:hover { border-color: var(--pp-akzent); }
 .feld input:focus, .feld textarea:focus, .feld select:focus, .eingabe:focus { outline: none; border-color: var(--pp-akzent); box-shadow: 0 0 0 3px var(--pp-akzent-hell); }
 .feld .hilfe { font-size: var(--pp-text-xs); color: var(--pp-leise); }
-.feld.fehler input, .feld.fehler textarea { border-color: var(--pp-warnung); }
-.feld.fehler .hilfe { color: var(--pp-warnung); }
+.feld.fehler input, .feld.fehler textarea, .feld.fehler select, [aria-invalid='true'] { border-color: var(--pp-warnung) !important; box-shadow: inset 0 0 0 1px var(--pp-warnung); }
+.feld.fehler .hilfe { color: var(--pp-warnung); font-weight: var(--pp-gewicht-mittel); font-size: var(--pp-text-s); display: flex; gap: 6px; align-items: flex-start; }
+/* Schreibgeschützt: lesbar, aber erkennbar nicht änderbar (Fläche statt Rahmen) */
+.feld input[readonly], .feld textarea[readonly], .eingabe[readonly] { background: var(--pp-gesperrt); border-style: dashed; color: var(--pp-tinte); }
+/* Deaktiviert: blasser, kein Rahmen mit Bedeutung */
+.feld input:disabled, .feld textarea:disabled, .feld select:disabled, .eingabe:disabled { background: var(--pp-gesperrt); border-color: var(--pp-linie); color: var(--pp-leise); cursor: not-allowed; }
 .wahl { display: flex; align-items: center; gap: var(--pp-a2); min-height: var(--pp-zeile); cursor: pointer; }
 .wahl input { width: 18px; height: 18px; accent-color: var(--pp-akzent); }
 
@@ -155,11 +181,13 @@ a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-lei
 .seitenkopf .zurueck:hover { background: var(--pp-taste); color: var(--pp-tinte); }
 .seitenkopf h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .seitenkopf .info { color: var(--pp-leise); font-size: var(--pp-text-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-.seitenkopf .aktionen { display: flex; gap: var(--pp-a2); align-items: center; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.seitenkopf .aktionen { display: flex; gap: var(--pp-a2); align-items: center; flex-shrink: 1; min-width: 0; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.seitenkopf .aktionen > * { flex-shrink: 0; }
 .seitenkopf .reiter { margin-bottom: -1px; }
 
 /* ---------- 11 Arbeitsplatz: Leiste links (PC, Tablet), unten (Handy) ---------- */
 .app { display: grid; grid-template-columns: var(--pp-nav-breite) minmax(0, 1fr); min-height: 100dvh; }
+main { min-width: 0; }
 .leiste { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: var(--pp-a1); padding: var(--pp-a4) 0; background: var(--pp-karte); border-right: 1px solid var(--pp-linie); }
 .leiste .marke { font-weight: var(--pp-gewicht-fett); font-size: var(--pp-text-s); letter-spacing: .04em; color: var(--pp-akzent); margin-bottom: var(--pp-a4); }
 .leiste .trenn { width: 40px; height: 1px; background: var(--pp-linie); margin: var(--pp-a2) 0; }
@@ -168,18 +196,24 @@ a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-lei
 .navpunkt .sym { width: 22px; height: 22px; }
 .navpunkt:hover { background: var(--pp-taste); color: var(--pp-tinte); }
 .navpunkt[aria-current='page'] { background: var(--pp-akzent-hell); color: var(--pp-akzent); }
-.inhalt { width: 100%; max-width: var(--pp-inhalt-max); padding: var(--pp-a5) var(--pp-a6) var(--pp-a7); display: grid; gap: var(--pp-a4); }
+.inhalt { width: 100%; max-width: var(--pp-inhalt-max); padding: var(--pp-a5) var(--pp-a6) var(--pp-a7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pp-a4); }
 .abschnitt { display: grid; gap: var(--pp-a3); }
-.abschnitt > header { display: flex; align-items: baseline; gap: var(--pp-a3); }
+.abschnitt > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--pp-a1) var(--pp-a3); }
+.abschnitt > header > * { min-width: 0; }
 .abschnitt > header .rechts { margin-left: auto; }
 @media (max-width: 720px) {
-  .app { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--pp-nav-hoehe-handy); }
-  .leiste { position: fixed; inset: auto 0 0 0; top: auto; height: var(--pp-nav-hoehe-handy); flex-direction: row; justify-content: space-around; padding: 0 var(--pp-a2); border-right: 0; border-top: 1px solid var(--pp-linie); z-index: 30; }
+  .app { grid-template-columns: minmax(0, 1fr); padding-bottom: calc(var(--pp-nav-hoehe-handy) + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(var(--pp-nav-hoehe-handy) + env(safe-area-inset-bottom, 0px) + var(--pp-a4)); scroll-padding-top: 120px; }
+  .leiste { position: fixed; inset: auto 0 0 0; top: auto; height: calc(var(--pp-nav-hoehe-handy) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px) !important; flex-direction: row; justify-content: space-around; padding: 0 var(--pp-a2); border-right: 0; border-top: 1px solid var(--pp-linie); z-index: 30; }
   .leiste .marke, .leiste .trenn, .leiste .nur-gross { display: none; }
   .leiste .unten { margin-top: 0; }
   .navpunkt { width: auto; flex: 1; padding: 6px 2px; }
   .seitenkopf { padding: 0 var(--pp-a4); }
-  .seitenkopf .info { display: none; }
+  /* Handy: Titel und Knöpfe oben, Nebeninfo als kompakte zweite Zeile; Knöpfe dürfen in eine eigene Zeile rutschen */
+  .seitenkopf .titelzeile { flex-wrap: wrap; row-gap: 2px; padding: var(--pp-a2) 0; min-height: 0; }
+  .seitenkopf h1 { flex: 1 1 auto; font-size: var(--pp-text-l); }
+  .seitenkopf .aktionen { flex-wrap: wrap; overflow: visible; justify-content: flex-end; }
+  .seitenkopf .info { order: 5; flex: 1 0 100%; }
   .inhalt { padding: var(--pp-a4) var(--pp-a4) var(--pp-a6); }
 }
 @media (pointer: coarse) {
@@ -197,6 +231,9 @@ a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-lei
 .saeulen > i.leise { background: var(--pp-petrol-200); }
 .saeulen-achse { display: flex; gap: 6px; font-size: var(--pp-text-xs); color: var(--pp-leise); }
 .saeulen-achse > span { flex: 1; text-align: center; }
+.saeulen-achse > span.hoch { color: var(--pp-tinte); font-weight: var(--pp-gewicht-fett); }
+/* Unterschrift: Zeitraum, Einheit und was hervorgehoben ist. Die Werte selbst stehen zusätzlich als Text (.sr-Liste oder Tabelle). */
+.diagramm-text { font-size: var(--pp-text-s); color: var(--pp-leise); }
 /* Reihenfolge für Diagramme mit mehreren Reihen: 600, 300, 800, 200, 500 – danach Muster statt neuer Farben */
 :root { --pp-reihe-1: var(--pp-petrol-600); --pp-reihe-2: var(--pp-petrol-300); --pp-reihe-3: var(--pp-petrol-800); --pp-reihe-4: var(--pp-petrol-200); --pp-reihe-5: var(--pp-petrol-500); }
 
@@ -213,11 +250,17 @@ a.listenzeile:hover, button.listenzeile:hover { background: var(--pp-flaeche-lei
 .tabelle .ergebnis { font-weight: var(--pp-gewicht-fett); border-left: 2px solid var(--pp-akzent); }
 
 /* ---------- 14 Hinweisleiste (unten, mit Rückgängig; unterbricht nie) ---------- */
+.hinweisstapel { position: fixed; left: 50%; bottom: calc(var(--pp-a5) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: var(--pp-a2); align-items: center; width: max-content; max-width: calc(100vw - 32px); }
+.hinweisstapel .hinweisleiste { position: static; transform: none; animation-name: pp-auf; }
+.hinweisleiste.fehler { background: var(--pp-warnung-hell); color: var(--pp-tinte); border: 1px solid var(--pp-warnung); }
+.hinweisleiste.fehler .knopf.still { color: var(--pp-warnung); }
+.hinweisleiste.fehler .knopf.still:hover { background: var(--pp-karte); }
+.hinweisleiste .zu { margin-left: var(--pp-a1); }
 .hinweisleiste { position: fixed; left: 50%; bottom: var(--pp-a5); transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: var(--pp-a3); max-width: calc(100vw - 32px); padding: 10px 10px 10px 18px; border-radius: var(--pp-r-l); background: var(--pp-tinte); color: var(--pp-papier); box-shadow: var(--pp-ebene-3); animation: pp-hoch var(--pp-dauer) var(--pp-kurve); }
 .hinweisleiste .knopf.still { color: var(--pp-papier); font-weight: var(--pp-gewicht-fett); }
 .hinweisleiste .knopf.still:hover { background: rgba(255,255,255,.12); }
 @keyframes pp-hoch { from { opacity: 0; transform: translate(-50%, 8px); } }
-@media (max-width: 720px) { .hinweisleiste { bottom: calc(var(--pp-nav-hoehe-handy) + var(--pp-a3)); } }
+@media (max-width: 720px) { .hinweisleiste, .hinweisstapel { bottom: calc(var(--pp-nav-hoehe-handy) + env(safe-area-inset-bottom, 0px) + var(--pp-a3)); } }
 /* Hinweis im Inhalt (statt Pop-up) */
 .hinweis { display: flex; gap: var(--pp-a3); align-items: flex-start; padding: var(--pp-a3) var(--pp-a4); border-radius: var(--pp-r-m); background: var(--pp-stern-hell); color: var(--pp-tinte); font-size: var(--pp-text-s); }
 .hinweis > .sym { color: var(--pp-stern-text); }
@@ -244,7 +287,20 @@ dialog.dialog::backdrop { background: rgba(0,0,0,.18); }
 .buehne-zahl { font-size: var(--pp-text-buehne); font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .buehne-mitte .balken { width: min(900px, 80vw); height: 10px; }
 .buehne-mitte .pille { font-size: var(--pp-text-m); }
-@media (max-width: 720px) { .buehne-kopf { grid-template-columns: 1fr auto; } .buehne-kopf .reiterband { grid-column: 1 / -1; grid-row: 2; justify-self: center; } }
+/* Präsentierter Text (Arbeitsauftrag, Frage): 20–32 px, begrenzte Zeilenlänge */
+.buehne-text { font-size: var(--pp-text-buehne-text); line-height: 1.4; max-width: 40ch; text-wrap: balance; }
+@media (max-width: 720px) {
+  .buehne-kopf { grid-template-columns: minmax(0, 1fr) auto; padding: var(--pp-a3) var(--pp-a4); }
+  .buehne-kopf .reiterband { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .buehne-mitte { padding: var(--pp-a4); gap: var(--pp-a4); }
+}
+/* Kleines Querformat (Handy quer): Zahl nach Höhe, Bedienung bleibt sichtbar */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --pp-text-buehne: clamp(56px, 30vh, 200px); }
+  .buehne-kopf { padding: var(--pp-a2) var(--pp-a4); }
+  .buehne-mitte { gap: var(--pp-a3); padding: var(--pp-a2) var(--pp-a4) var(--pp-a4); }
+  .buehne-mitte .balken { height: 6px; }
+}
 
 /* ---------- 18 Hilfsklassen ---------- */
 .zeile { display: flex; align-items: center; gap: var(--pp-a3); }
@@ -256,4 +312,129 @@ dialog.dialog::backdrop { background: rgba(0,0,0,.18); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 kbd { font-family: var(--pp-schrift-mono); font-size: 11px; font-weight: 600; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--pp-linie); background: var(--pp-flaeche-leise); color: var(--pp-leise); }
 @media (pointer: coarse) { kbd { display: none; } }
-@media print { .leiste, .seitenkopf .aktionen, .hinweisleiste { display: none !important; } .app { display: block; } .kachel { box-shadow: none; break-inside: avoid; } }
+
+/* ---------- 19 Kompakt-Dichte (1.1): data-dichte="kompakt" an einem Bereich, z. B. Notenbuch oder Korrektur ----------
+   Wirkt nur innerhalb des Bereichs. Farbschema und Dichte sind unabhängig. Touch behält 44-px-Ziele. */
+[data-dichte='kompakt'] {
+  --pp-text-m: var(--pp-text-tabelle); --pp-zeile: 34px; --pp-knopf-hoehe: 32px;
+  --pp-kachel-innen-y: var(--pp-a3); --pp-kachel-innen-x: var(--pp-a4);
+}
+[data-dichte='kompakt'] .kachel { padding: var(--pp-kachel-innen-y) var(--pp-kachel-innen-x); }
+[data-dichte='kompakt'] .tabelle td { padding: 0 10px; font-size: var(--pp-text-tabelle); }
+[data-dichte='kompakt'] .tabelle th { padding: 7px 10px; }
+[data-dichte='kompakt'] .knopf { padding: 0 var(--pp-a3); font-size: var(--pp-text-tabelle); }
+[data-dichte='kompakt'] .zelle-eingabe { height: 26px; }
+@media (pointer: coarse) { [data-dichte='kompakt'] { --pp-zeile: var(--pp-ziel-touch); --pp-knopf-hoehe: var(--pp-ziel-touch); } }
+
+/* ---------- 20 Lesetext (1.1): längere Texte, z. B. Schülertext, Erklärung, Feedback ---------- */
+.lesetext { font-size: var(--pp-text-lese); line-height: var(--pp-zeilenhoehe-lese); max-width: var(--pp-lese-breite); overflow-wrap: anywhere; hyphens: auto; }
+.lesetext p + p { margin-top: .8em; }
+/* Lange Inhalte: Titel kürzen mit „…“ und vollständigem Text im title-Attribut, Fließtext immer umbrechen */
+.kuerzen { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.umbrechen { overflow-wrap: anywhere; hyphens: auto; }
+
+/* ---------- 21 Auswahlraster (1.1): gleich breite Optionen mit gemeinsamer Einheit, z. B. Minuten ---------- */
+.auswahlraster { display: grid; grid-template-columns: repeat(var(--spalten, 5), minmax(0, 1fr)); gap: var(--pp-a2); width: min(100%, 520px); }
+.auswahlraster > button { min-height: var(--pp-ziel-touch); border-radius: var(--pp-r-m); border: 1px solid var(--pp-linie); background: var(--pp-karte); color: var(--pp-tinte); font-variant-numeric: tabular-nums; font-size: var(--pp-text-l); font-weight: var(--pp-gewicht-mittel); transition: background var(--pp-dauer-kurz) var(--pp-kurve), border-color var(--pp-dauer-kurz) var(--pp-kurve); }
+.auswahlraster > button:hover { border-color: var(--pp-akzent); }
+.auswahlraster > [aria-pressed='true'] { background: var(--pp-akzent-hell); border-color: var(--pp-akzent); color: var(--pp-akzent); font-weight: var(--pp-gewicht-fett); }
+.auswahlraster-einheit { font-size: var(--pp-text-s); color: var(--pp-leise); text-align: center; }
+
+/* ---------- 22 Tabelle erweitert (1.1) ---------- */
+/* Fester Kopf: .tabrahmen.hoch begrenzt die Höhe, der Kopf bleibt stehen; die Ecke oben links liegt über allem */
+.tabrahmen.hoch { max-height: var(--tab-hoehe, 70vh); }
+.tabelle.kopf-fest thead th { position: sticky; top: 0; z-index: 2; }
+.tabelle.kopf-fest thead th.fest { z-index: 3; }
+.tabelle thead th.fest { background: var(--pp-flaeche-leise); }
+/* Markierung, Hover und Fokus auch in fixierten Zellen */
+.tabelle tbody tr:hover td.fest { background: var(--pp-flaeche-leise); }
+.tabelle tr.markiert td, .tabelle tr.markiert td.fest, .tabelle tr[aria-selected='true'] td { background: var(--pp-auswahl); }
+.tabelle tbody tr:focus-within td { background: var(--pp-akzent-flaeche); }
+.tabelle tbody tr:focus-within td.fest { box-shadow: inset 3px 0 0 var(--pp-akzent); }
+.tabelle td.fest, .tabelle th.fest { max-width: 16rem; }
+.tabelle td.fest { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sortierbare Spalte: Knopf im Kopf, Richtung über aria-sort am th */
+.tabelle th .sortieren { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--pp-r-s); }
+.tabelle th .sortieren:focus-visible { outline: 2px solid var(--pp-akzent); outline-offset: 2px; }
+.tabelle th .sortieren .sym { width: 14px; height: 14px; opacity: .5; }
+.tabelle th[aria-sort] { color: var(--pp-akzent); }
+.tabelle th[aria-sort] .sortieren .sym { opacity: 1; }
+.tabelle th.r .sortieren { flex-direction: row-reverse; }
+/* Wertzustände in Zellen: eingetragen (Tinte) · berechnet (.berechnet) · leer (–) · null (0 ist ein Wert!) · fehlerhaft · gesperrt */
+.zelle-eingabe { width: 4.5em; height: 30px; padding: 0 8px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; border: 1px solid var(--pp-feld-rand); border-radius: var(--pp-r-s); background: var(--pp-karte); }
+.zelle-eingabe:focus { outline: none; border-color: var(--pp-akzent); box-shadow: 0 0 0 3px var(--pp-akzent-hell); }
+.zelle-eingabe:placeholder-shown { border-style: dashed; }
+.zelle-eingabe[aria-invalid='true'] { border-color: var(--pp-warnung); background: var(--pp-warnung-hell); }
+.zelle-eingabe[readonly] { background: var(--pp-gesperrt); border-color: transparent; color: var(--pp-leise); }
+.wert-leer { color: var(--pp-leise); }
+.zelle-fehler { display: block; font-size: var(--pp-text-xs); color: var(--pp-warnung); font-weight: var(--pp-gewicht-mittel); text-align: right; line-height: 1.2; }
+.tabelle td.auswahl, .tabelle th.auswahl { width: 40px; padding-right: 0; }
+.tabelle input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--pp-akzent); vertical-align: middle; }
+/* Aktionsleiste für Mehrfachauswahl: erscheint über der Tabelle, sagt was gewählt ist */
+.auswahlleiste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pp-a2) var(--pp-a3); padding: var(--pp-a2) var(--pp-a3); border-radius: var(--pp-r-m); background: var(--pp-akzent-flaeche); border: 1px solid var(--pp-akzent-rand); }
+.auswahlleiste .anzahl { font-weight: var(--pp-gewicht-fett); color: var(--pp-akzent-stark); }
+.werkzeugleiste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pp-a2) var(--pp-a3); }
+
+/* ---------- 23 Speicherstand (1.1): klein im Seitenkopf, sagt immer, ob die Arbeit sicher ist ---------- */
+.speicherstand { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 8px; border-radius: var(--pp-r-pill); font-size: var(--pp-text-s); font-weight: var(--pp-gewicht-mittel); color: var(--pp-leise); background: var(--pp-taste); white-space: nowrap; max-width: 100%; }
+@media (max-width: 480px) {
+  .speicherstand { white-space: normal; }
+  /* Im Handy-Kopf nur das Symbol (Text bleibt für Screenreader); Fehler und Konflikt behalten Text und Knopf */
+  .seitenkopf .speicherstand:not([data-stand='fehler']):not([data-stand='konflikt']) { font-size: 0; gap: 0; padding: 0 6px; min-width: 28px; justify-content: center; }
+}
+.speicherstand .sym { width: 16px; height: 16px; }
+.speicherstand[data-stand='gespeichert'], .speicherstand[data-stand='lokal'] { color: var(--pp-gut); background: var(--pp-gut-hell); }
+.speicherstand[data-stand='speichert'] .sym { animation: pp-drehen 1s linear infinite; }
+.speicherstand[data-stand='ungespeichert'], .speicherstand[data-stand='ausstehend'], .speicherstand[data-stand='offline'] { color: var(--pp-stern-text); background: var(--pp-stern-hell); }
+.speicherstand[data-stand='fehler'], .speicherstand[data-stand='konflikt'] { color: var(--pp-warnung); background: var(--pp-warnung-hell); }
+.speicherstand button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+.speicherstand button:focus-visible { outline: 2px solid var(--pp-akzent); outline-offset: 2px; border-radius: 3px; }
+@keyframes pp-drehen { to { transform: rotate(360deg); } }
+
+/* ---------- 24 Ladezustände (1.1): Platzhalter mit festen Maßen, Fehler mit „Erneut versuchen“ ---------- */
+.platzhalter { display: block; height: 1em; border-radius: var(--pp-r-s); background: var(--pp-taste); animation: pp-pulsieren 1.6s ease-in-out infinite; }
+.platzhalter.zahl { height: var(--pp-text-zahl); width: 4ch; }
+.platzhalter.reihe { height: var(--pp-zeile); }
+.platzhalter + .platzhalter { margin-top: var(--pp-a2); }
+@keyframes pp-pulsieren { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .platzhalter, .speicherstand .sym { animation: none !important; } }
+.leer.fehler .sym { color: var(--pp-warnung); }
+
+/* ---------- 25 Druck (1.1): immer hell, ohne Bedienung, Tabellen vollständig ---------- */
+@page { size: A4 portrait; margin: 15mm 14mm; }
+@page quer { size: A4 landscape; margin: 12mm 12mm; }
+.querformat { page: quer; }
+.nur-druck { display: none !important; }
+@media print {
+  /* :not(#…) hebt die Spezifität über die Dunkel-Regeln aus tokens.css: Druck ist immer hell */
+  :root:not(#pp-druck) {
+    color-scheme: light;
+    --pp-papier: #ffffff; --pp-karte: #ffffff; --pp-flaeche-leise: #ffffff; --pp-taste: #ffffff; --pp-gesperrt: #ffffff;
+    --pp-tinte: #000000; --pp-leise: #333333; --pp-berechnet: #333333; --pp-linie: #999999; --pp-linie-fein: #bbbbbb; --pp-feld-rand: #666666;
+    --pp-akzent: #000000; --pp-akzent-stark: #000000; --pp-akzent-hell: #ffffff; --pp-akzent-flaeche: #ffffff;
+    --pp-warnung: #000000; --pp-warnung-hell: #ffffff; --pp-stern-text: #000000; --pp-stern-hell: #ffffff; --pp-gut: #000000; --pp-gut-hell: #ffffff; --pp-auswahl: #ffffff;
+    --pp-ebene-1: none; --pp-ebene-2: none;
+  }
+  html, body { background: #fff !important; color: #000; font-size: 10.5pt; }
+  .nur-druck { display: revert !important; }
+  .leiste, .seitenkopf .aktionen, .seitenkopf .reiter, .hinweisleiste, .hinweisstapel, .auswahlleiste, .werkzeugleiste, .knopf, .pille, .reiterband, .speicherstand, .nicht-drucken, dialog, .winkel { display: none !important; }
+  .app { display: block; padding: 0; }
+  .seitenkopf { position: static; border-bottom: 1.5px solid #000; padding: 0 0 6pt; }
+  .inhalt { padding: 8pt 0 0; max-width: none; }
+  .kachel { box-shadow: none; break-inside: avoid; border-color: #999; }
+  details.kachel > .aufgeklappt { display: block; }
+  .tabrahmen, .tabrahmen.hoch { overflow: visible !important; max-height: none !important; border: 0; }
+  .tabelle { width: 100%; }
+  .tabelle thead { display: table-header-group; }
+  .tabelle tr { break-inside: avoid; }
+  .tabelle th, .tabelle td, .tabelle .fest, .tabelle.kopf-fest thead th { position: static !important; box-shadow: none !important; background: #fff !important; }
+  .tabelle th { border-bottom: 1.5px solid #000; color: #000; }
+  .tabelle td.fest { white-space: normal; max-width: none; }
+  .tabelle tbody td:first-child { min-width: 11em; }
+  .zelle-eingabe { border: 0; padding: 0; width: auto; background: none !important; }
+  .warn, .zelle-fehler { font-weight: 700; }
+  .berechnet { text-decoration: underline dotted; }
+  h1, h2, h3 { break-after: avoid; }
+  .lesetext { max-width: none; }
+  a { color: #000; text-decoration: none; }
+}

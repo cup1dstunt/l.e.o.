@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Papier und Petrol – Musterseite</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="../bausteine.css">
@@ -17,7 +17,7 @@
   .symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: var(--pp-a2); }
   .symbole > div { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: var(--pp-r-m); background: var(--pp-karte); border: 1px solid var(--pp-linie-fein); font-size: var(--pp-text-xs); color: var(--pp-leise); }
   .symbole .sym { width: 24px; height: 24px; color: var(--pp-tinte); }
-  .stufen > div { display: flex; align-items: baseline; gap: var(--pp-a4); padding: 6px 0; border-bottom: 1px solid var(--pp-linie-fein); }
+  .stufen > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--pp-a4); padding: 6px 0; border-bottom: 1px solid var(--pp-linie-fein); }
   .stufen code { width: 160px; flex: none; font-size: var(--pp-text-xs); color: var(--pp-leise); }
   .zust { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--pp-a3); }
   .zust .kachel { pointer-events: none; }
@@ -31,7 +31,7 @@
 <header class="seitenkopf">
   <div class="titelzeile">
     <h1>Papier und Petrol</h1>
-    <span class="info">Musterseite aller Bausteine · Version 1.0</span>
+    <span class="info">Musterseite aller Bausteine · Version 1.1 · weitere Vorlagen: <a href="arbeitsplatz.html">Arbeitsplatz</a>, <a href="tabelle.html">Tabelle</a>, <a href="buehne.html">Bühne</a>, <a href="druck.html">Druck</a></span>
     <div class="aktionen">
       <div class="reiterband" role="group" aria-label="Darstellung">
         <button type="button" data-wahl="hell">Hell</button><button type="button" data-wahl="dunkel">Dunkel</button><button type="button" data-wahl="" aria-pressed="true">Gerät</button>
@@ -48,12 +48,14 @@
   </section>
 
   <section class="abschnitt">
-    <header><h2>2 Schrift</h2><span class="klein leise">Inter, 6 Stufen, Stärken 400 · 600 · 700, Ziffern gleich breit</span></header>
+    <header><h2>2 Schrift</h2><span class="klein leise">Inter, 6 Grundstufen + 2 Zweckstufen (14 Tabelle, 16 Lesetext), Stärken 400 · 600 · 700, Ziffern gleich breit</span></header>
     <div class="kachel stufen">
       <div><code>--pp-text-zahl 34/700</code><span class="kennzahl">2,4</span></div>
       <div><code>--pp-text-xl 24/700</code><span class="h1">Seitentitel</span></div>
       <div><code>--pp-text-l 18/600</code><span class="h2">Abschnitt</span></div>
+      <div><code>--pp-text-lese 16/400</code><span style="font-size:var(--pp-text-lese)">Lesetext (längere Texte, Zeilenhöhe 1,55)</span></div>
       <div><code>--pp-text-m 15/400</code><span>Fließtext und Bedienung</span></div>
+      <div><code>--pp-text-tabelle 14/400</code><span style="font-size:var(--pp-text-tabelle)">Kompakte Tabellen und Bedienung</span></div>
       <div><code>--pp-text-s 13/400</code><span class="klein leise">Nebeninfo, Erklärung</span></div>
       <div><code>--pp-text-xs 12/600</code><span class="ober" style="margin:0">Kleine Überschrift</span></div>
     </div>
@@ -74,7 +76,7 @@
   </section>
 
   <section class="abschnitt">
-    <header><h2>4 Kacheln und ihre Zustände</h2><span class="klein leise">Klickbar = Winkel oben rechts</span></header>
+    <header><h2>4 Kacheln und ihre Zustände</h2><span class="klein leise">Winkel rechts = führt weiter · Winkel unten = klappt auf · kein Winkel = nur Information</span></header>
     <div class="zust">
       <div class="kachel"><p class="ober">Ruhend</p><p>Linie + Hauch Schatten</p></div>
       <div class="kachel vorhover"><p class="ober">Hover</p><p>hebt sich leicht</p></div>
@@ -83,9 +85,16 @@
       <div class="kachel vorfokus"><p class="ober">Tastatur</p><p>Fokusring</p></div>
     </div>
     <div class="kacheln">
-      <details class="kachel"><summary><svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg><p class="ober">Zum Ausprobieren</p><p class="kennzahl">2,4</p><p class="klein leise">Antippen klappt auf</p></summary><div class="aufgeklappt klein">Details mit Rechenweg. Klick daneben oder Esc schließt.</div></details>
+      <details class="kachel"><summary><svg class="sym winkel" aria-hidden="true"><use href="#winkel-unten"/></svg><p class="ober">Klappt auf</p><p class="kennzahl">2,4</p><p class="klein leise">Antippen klappt auf</p></summary><div class="aufgeklappt klein">Details mit Rechenweg. Klick daneben oder Esc schließt.</div></details>
       <a class="kachel" href="#"><svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg><p class="ober">Führt weiter</p><p class="kennzahl">11,2 %</p><p class="klein leise">Link-Kachel</p></a>
       <div class="kachel betont"><p class="ober">Betont</p><p class="h2">Läuft gerade</p><div class="balken" style="--wert:62%"><i></i></div></div>
+    </div>
+    <p class="klein leise">Gleichrangige Kennzahlen: <code>.kacheln.kennzahlen</code> – volle Breite, gleiche Unterkanten, Erklärung unten (<code>.fuss</code>), auch mit langen Titeln.</p>
+    <div class="kacheln kennzahlen">
+      <div class="kachel"><p class="ober">Unentschuldigte Fehlstunden im laufenden Halbjahr</p><p class="kennzahl">14</p><p class="klein leise fuss">davon 6 nach Klausuren</p></div>
+      <div class="kachel"><p class="ober">Ø Klausur</p><p class="kennzahl">2,9</p><p class="klein leise fuss">zwei Klausuren, eine noch nicht zurückgegeben und deshalb nicht eingerechnet</p></div>
+      <div class="kachel"><p class="ober">Nachschreiben</p><p class="kennzahl">3</p><p class="klein leise fuss">bis Freitag</p></div>
+      <div class="kachel"><p class="ober">Abgaben offen</p><p class="kennzahl">0</p><p class="klein leise fuss">alles da</p></div>
     </div>
   </section>
 
@@ -106,10 +115,14 @@
   <section class="abschnitt">
     <header><h2>6 Felder und Hinweise</h2></header>
     <div class="kachel stapel">
-      <div class="zeile wrap" style="align-items:flex-start">
-        <label class="feld raum"><span>Titel</span><input value="Klausur 2"><span class="hilfe">Wird oben in der Liste gezeigt.</span></label>
-        <label class="feld raum fehler"><span>Datum</span><input value="31.02."><span class="hilfe">Dieses Datum gibt es nicht.</span></label>
-        <label class="feld raum"><span>Art</span><select><option>Klausur</option><option>Test</option></select></label>
+      <div class="kacheln" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">
+        <label class="feld"><span>Standard</span><input value="Klausur 2"><span class="hilfe">Wird oben in der Liste gezeigt.</span></label>
+        <label class="feld"><span>Leer</span><input placeholder="z. B. 7,5"></label>
+        <label class="feld"><span>Fokus (klicken)</span><input value="Klausur 3"></label>
+        <div class="feld fehler"><label for="m-datum">Datum</label><input id="m-datum" value="31.02." aria-invalid="true" aria-describedby="m-datum-f"><span class="hilfe" id="m-datum-f"><svg class="sym klein" aria-hidden="true"><use href="#warnung"/></svg>Den 31. Februar gibt es nicht. Bitte ein Datum wie 28.02. eingeben.</span></div>
+        <label class="feld"><span>Schreibgeschützt</span><input value="12b Englisch" readonly><span class="hilfe">Kommt aus dem Stundenplan.</span></label>
+        <label class="feld"><span>Deaktiviert</span><input value="nicht verfügbar" disabled></label>
+        <label class="feld"><span>Art</span><select><option>Klausur</option><option>Test</option></select></label>
       </div>
       <label class="wahl"><input type="checkbox" checked> An alle schicken</label>
       <div class="hinweis info"><svg class="sym" aria-hidden="true"><use href="#info"/></svg><span>Info im Inhalt statt Pop-up.</span></div>
@@ -119,7 +132,7 @@
   </section>
 
   <section class="abschnitt">
-    <header><h2>7 Tabelle und Diagramm</h2></header>
+    <header><h2>7 Tabelle und Diagramm</h2><span class="klein leise">Große, bearbeitbare Tabelle: <a href="tabelle.html">Vorlage Tabelle</a></span></header>
     <div class="tabrahmen">
       <table class="tabelle">
         <thead><tr><th class="fest">Name</th><th class="r">Klausur 1</th><th class="r">Klausur 2</th><th class="r">Ø mündlich</th><th class="r">Gesamt</th></tr></thead>
@@ -144,7 +157,44 @@
   </section>
 
   <section class="abschnitt">
-    <header><h2>9 Symbole</h2><span class="klein leise">&lt;svg class="sym"&gt;&lt;use href="#name"/&gt;&lt;/svg&gt;</span></header>
+    <header><h2>9 Speicherstand</h2><span class="klein leise">Simuliert, nur Darstellung. Steht klein im Seitenkopf.</span></header>
+    <div class="kachel zeile wrap">
+      <span class="speicherstand" data-stand="ungespeichert"><svg class="sym" aria-hidden="true"><use href="#stift"/></svg>Ungespeichert</span>
+      <span class="speicherstand" data-stand="speichert"><svg class="sym" aria-hidden="true"><use href="#zuruecksetzen"/></svg>Speichert …</span>
+      <span class="speicherstand" data-stand="gespeichert"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg>Gespeichert</span>
+      <span class="speicherstand" data-stand="lokal"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg>Auf diesem Gerät gespeichert</span>
+      <span class="speicherstand" data-stand="ausstehend"><svg class="sym" aria-hidden="true"><use href="#wolke"/></svg>Abgleich ausstehend</span>
+      <span class="speicherstand" data-stand="offline"><svg class="sym" aria-hidden="true"><use href="#wolke-aus"/></svg>Offline, wird lokal gespeichert</span>
+      <span class="speicherstand" data-stand="fehler"><svg class="sym" aria-hidden="true"><use href="#warnung"/></svg>Speichern fehlgeschlagen<button type="button">Erneut versuchen</button></span>
+      <span class="speicherstand" data-stand="konflikt"><svg class="sym" aria-hidden="true"><use href="#warnung"/></svg>Konflikt mit anderem Gerät<button type="button">Ansehen</button></span>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>10 Laden, keine Treffer, Fehler</h2></header>
+    <div class="kacheln kennzahlen">
+      <div class="kachel" aria-busy="true" aria-label="Wird geladen"><span class="platzhalter" style="width:50%"></span><span class="platzhalter zahl"></span><span class="platzhalter" style="width:80%"></span></div>
+      <div class="kachel"><p class="ober">Import läuft</p><div class="balken" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" style="--wert:40%"><i></i></div><p class="klein leise fuss">12 von 30 Personen</p></div>
+      <div class="kachel leer"><svg class="sym" aria-hidden="true"><use href="#suche"/></svg><h3>Keine Treffer für „Mülller“</h3><p class="klein">Schreibweise prüfen oder Filter zurücksetzen.</p><button class="knopf" type="button">Filter zurücksetzen</button></div>
+      <div class="kachel leer fehler" role="alert"><svg class="sym" aria-hidden="true"><use href="#warnung"/></svg><h3>Laden fehlgeschlagen</h3><p class="klein">Der Server antwortet nicht. Deine Eingaben sind nicht betroffen.</p><button class="knopf" type="button"><svg class="sym" aria-hidden="true"><use href="#zuruecksetzen"/></svg>Erneut versuchen</button></div>
+    </div>
+    <div class="kachel knopfreihe">
+      <button class="knopf" type="button" onclick="PP.hinweis('Eintrag gelöscht', { rueckgaengig: function () {} })">Hinweis mit Rückgängig</button>
+      <button class="knopf" type="button" onclick="PP.hinweis('Gespeichert')">Kurzer Hinweis</button>
+      <button class="knopf" type="button" onclick="PP.hinweis('Speichern fehlgeschlagen. Keine Verbindung.', { art: 'fehler', aktion: { text: 'Erneut versuchen', los: function () {} } })">Fehler (bleibt stehen)</button>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>11 Lesetext</h2><span class="klein leise">.lesetext: 16 px, Zeilenhöhe 1,55, höchstens 68 Zeichen breit</span></header>
+    <div class="kachel lesetext">
+      <p>In the story, the narrator returns to the small coastal town where she grew up. The description of the empty harbour reflects her feeling of loss, while the repeated image of the lighthouse suggests hope.</p>
+      <p>Lange deutsche Wörter wie Unterrichtsvorbereitungsunterlagen oder Leistungsfeststellungszeitraum brechen sauber um, statt die Spalte zu sprengen.</p>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>12 Symbole</h2><span class="klein leise">&lt;svg class="sym"&gt;&lt;use href="#name"/&gt;&lt;/svg&gt;</span></header>
     <div class="symbole" id="symbole"></div>
   </section>
 </div>

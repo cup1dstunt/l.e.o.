@@ -1,17 +1,17 @@
 # Papier und Petrol – Designpaket
 
-Die Designsprache von L.E.O. als eigenständiges Paket für weitere Apps (z. B. EWH-Tool, Webdesign-Projekte). Ruhig, klar, übersichtlich und mit deutlicher Hierarchie. Version 1.0 vom 12.12.2026.
+Die Designsprache von L.E.O. als eigenständiges Paket für weitere Apps (z. B. EWH-Tool, Webdesign-Projekte). Ruhig, klar, übersichtlich und mit deutlicher Hierarchie. Version 1.1 vom 12.12.2026 (Änderungen: `AENDERUNGEN.md`).
 
 ## So gibst du es einer KI
 1. Den ganzen Ordner `papier-petrol/` (oder die ZIP-Datei) der KI geben bzw. ins Projekt kopieren.
 2. Dazu schreiben:
 
-> Gestalte die Oberfläche mit dem Designpaket im Ordner `papier-petrol`. Lies zuerst `papier-petrol/ANLEITUNG_KI.md` vollständig und halte dich an die zehn Regeln und die Prüfliste. Nutze nur die Tokens und Bausteine aus dem Paket. Schau dir `vorlagen/musterseite.html` als Vorbild an.
+> Gestalte die Oberfläche mit dem Designpaket im Ordner `papier-petrol`. Lies zuerst `papier-petrol/ANLEITUNG_KI.md` vollständig und halte dich an die Leitlinie, die zehn Regeln und die Prüfliste. Verwende die Tokens und bevorzuge vorhandene Bausteine; fehlt einer, baue ihn im selben Stil und dokumentiere ihn. Keine eigenen Farben, Schriften, Rundungen oder Schatten. Wähle Arbeitsplatz, Kompakt oder Bühne nach der Entscheidungshilfe und plane lange Inhalte, leere Werte, Fehler und Tastaturbedienung von Anfang an ein. Vorbilder: `vorlagen/musterseite.html`, `arbeitsplatz.html`, `tabelle.html`, `buehne.html`.
 
 Für KIs, die keine Dateien lesen können (reiner Chat): den Inhalt von `ANLEITUNG_KI.md` einfügen und `tokens.css` + `bausteine.css` mitschicken.
 
 ## Zum Anschauen
-`vorlagen/musterseite.html` im Browser öffnen (Doppelklick genügt, kein Server nötig). Oben rechts Hell/Dunkel umschalten. `vorlagen/arbeitsplatz.html` und `vorlagen/buehne.html` zeigen die zwei Seitenarten.
+`vorlagen/musterseite.html` im Browser öffnen (Doppelklick genügt, kein Server, kein Internet nötig). Oben rechts Hell/Dunkel umschalten. Weitere Vorlagen: `arbeitsplatz.html` (Alltag), `tabelle.html` (Kompakt, Eintragen), `buehne.html` (Beamer), `druck.html` (Drucken/PDF).
 
 ## Was gegenüber L.E.O. neu ist
 Feinschliff, der Richtung A treu bleibt (freigegeben am 12.12.2026):
@@ -23,6 +23,8 @@ Feinschliff, der Richtung A treu bleibt (freigegeben am 12.12.2026):
 6. Zwei Seitenvorlagen: Arbeitsplatz und Bühne (nach der Tafeluhr).
 7. Einheitliche, ruhige Bewegung (150/250 ms, eine Kurve), „weniger Bewegung“ wird beachtet.
 8. Neutraler Präfix `--pp-`, Tokens als CSS und JSON, Bausteine als reines HTML/CSS, Dunkelmodus gemessen (`pruefung/kontraste.md`).
+
+Version 1.1 (externes Feedback, nachgeprüft): siehe `AENDERUNGEN.md` und `pruefung/bericht-1.1.md`.
 
 L.E.O. selbst nutzt das Paket noch nicht. Ob und wie L.E.O. umgestellt wird, ist eine eigene Entscheidung.
 

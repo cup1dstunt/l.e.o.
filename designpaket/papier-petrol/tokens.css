@@ -29,12 +29,15 @@
   --pp-auswahl: #fff6d6;
   --pp-gut: #2f7a4a;
   --pp-gut-hell: #e4f1e8;
+  --pp-feld-rand: #8a857b;
+  --pp-gesperrt: #f3f1ec;
   --pp-akzent: var(--pp-petrol-600);
   --pp-akzent-stark: var(--pp-petrol-700);
   --pp-akzent-hell: var(--pp-petrol-100);
   --pp-akzent-flaeche: var(--pp-petrol-50);
   --pp-akzent-rand: var(--pp-petrol-200);
   --pp-akzent-leise: var(--pp-petrol-400);
+  --pp-akzent-symbol: var(--pp-petrol-500);
   --pp-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --pp-schrift-mono: ui-monospace, Menlo, Consolas, monospace;
   --pp-text-xs: 12px;
@@ -43,11 +46,16 @@
   --pp-text-l: 18px;
   --pp-text-xl: 24px;
   --pp-text-zahl: 34px;
+  --pp-text-tabelle: 14px;
+  --pp-text-lese: 16px;
+  --pp-text-buehne-text: clamp(20px, 2.4vw, 32px);
+  --pp-lese-breite: 68ch;
   --pp-text-buehne: clamp(96px, 20vw, 300px);
   --pp-gewicht-normal: 400;
   --pp-gewicht-mittel: 600;
   --pp-gewicht-fett: 700;
   --pp-zeilenhoehe: 1.45;
+  --pp-zeilenhoehe-lese: 1.55;
   --pp-zeilenhoehe-eng: 1.15;
   --pp-a1: 4px;
   --pp-a2: 8px;
@@ -77,7 +85,7 @@
 }
 /* Größere Schrift, z. B. für Beamer oder schlechte Augen: <html data-groesse="gross"> */
 :root[data-groesse='gross'] {
-  --pp-text-xs: 13px; --pp-text-s: 14px; --pp-text-m: 17px; --pp-text-l: 20px; --pp-text-xl: 28px; --pp-text-zahl: 40px; --pp-zeile: 48px;
+  --pp-text-xs: 13px; --pp-text-s: 14px; --pp-text-tabelle: 15px; --pp-text-m: 17px; --pp-text-lese: 18px; --pp-text-l: 20px; --pp-text-xl: 28px; --pp-text-zahl: 40px; --pp-zeile: 48px;
 }
 /* Dunkelmodus: folgt dem Gerät, außer <html data-theme="hell"> oder "dunkel" ist gesetzt */
 @media (prefers-color-scheme: dark) {
@@ -110,6 +118,8 @@
   --pp-auswahl: #3a3524;
   --pp-gut: #7cc794;
   --pp-gut-hell: #1f3326;
+  --pp-feld-rand: #7f878d;
+  --pp-gesperrt: #22272b;
   --pp-ebene-1: 0 1px 2px rgba(0,0,0,.4);
   --pp-ebene-2: 0 4px 14px rgba(0,0,0,.45);
   --pp-ebene-3: 0 12px 32px rgba(0,0,0,.5);
@@ -145,6 +155,8 @@
   --pp-auswahl: #3a3524;
   --pp-gut: #7cc794;
   --pp-gut-hell: #1f3326;
+  --pp-feld-rand: #7f878d;
+  --pp-gesperrt: #22272b;
   --pp-ebene-1: 0 1px 2px rgba(0,0,0,.4);
   --pp-ebene-2: 0 4px 14px rgba(0,0,0,.45);
   --pp-ebene-3: 0 12px 32px rgba(0,0,0,.5);

@@ -45,4 +45,9 @@ mail
 link
 filter
 ordner
+sortieren
+sort-auf
+sort-ab
+wolke
+wolke-aus
 vollbild

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Übersicht – Vorlage Arbeitsplatz</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="../bausteine.css">
@@ -30,6 +30,7 @@
         <h1>Heute</h1>
         <span class="info">Freitag, 11. Dezember · 4 Stunden</span>
         <div class="aktionen">
+          <span class="speicherstand" data-stand="gespeichert" role="status"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg>Gespeichert</span>
           <button class="knopf" type="button"><svg class="sym" aria-hidden="true"><use href="#kalender"/></svg>Woche</button>
           <button class="knopf haupt" type="button"><svg class="sym" aria-hidden="true"><use href="#plus"/></svg>Neu</button>
         </div>
@@ -53,13 +54,13 @@
         </div>
       </section>
 
-      <div class="kacheln">
+      <div class="kacheln kennzahlen">
         <details class="kachel">
           <summary>
-            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
+            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-unten"/></svg>
             <p class="ober">Ø mündlich</p>
             <p class="kennzahl">2,4</p>
-            <p class="klein positiv zeile" style="gap:4px"><svg class="sym klein" aria-hidden="true"><use href="#trend-hoch"/></svg>besser als im Oktober</p>
+            <p class="klein positiv zeile fuss" style="gap:4px"><svg class="sym klein" aria-hidden="true"><use href="#trend-hoch"/></svg>besser als im Oktober (2,7)</p>
           </summary>
           <div class="aufgeklappt klein">
             <p><b>Rechenweg:</b> 12 Einträge, Mittelwert 2,43, gerundet 2,4.</p>
@@ -67,19 +68,22 @@
         </details>
         <details class="kachel">
           <summary>
-            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
-            <p class="ober">Fehlzeiten</p>
+            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-unten"/></svg>
+            <p class="ober">Fehlzeiten seit August</p>
             <p class="kennzahl">11,2 %</p>
-            <div class="saeulen" aria-hidden="true"><i class="leise" style="--wert:40%"></i><i style="--wert:65%"></i><i class="hoch" style="--wert:90%"></i><i class="leise" style="--wert:30%"></i><i style="--wert:55%"></i></div>
-            <div class="saeulen-achse" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span></div>
+            <div class="fuss">
+              <div class="saeulen" role="img" aria-label="Fehlstunden nach Wochentag: Montag 4, Dienstag 6, Mittwoch 9, Donnerstag 3, Freitag 5"><i class="leise" style="--wert:44%"></i><i style="--wert:67%"></i><i class="hoch" style="--wert:100%"></i><i class="leise" style="--wert:33%"></i><i style="--wert:56%"></i></div>
+              <div class="saeulen-achse" aria-hidden="true"><span>Mo</span><span>Di</span><span class="hoch">Mi</span><span>Do</span><span>Fr</span></div>
+              <p class="diagramm-text">Fehlstunden je Wochentag (27 von 241). Mittwoch am höchsten: 9.</p>
+            </div>
           </summary>
-          <div class="aufgeklappt klein"><p>Mittwochs fehlen am meisten (9 von 21 Stunden).</p></div>
+          <div class="aufgeklappt klein"><p>11,2 % = 27 Fehlstunden von 241 Unterrichtsstunden seit 1. August. Die Säulen zeigen, auf welche Wochentage diese 27 Stunden fallen.</p></div>
         </details>
         <a class="kachel" href="#">
           <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
           <p class="ober">Nachschreiben</p>
           <p class="kennzahl">3</p>
-          <p class="klein leise">offen bis Freitag</p>
+          <p class="klein leise fuss">Termin offen, Frist bis Freitag, 18. Dezember</p>
         </a>
       </div>
 
