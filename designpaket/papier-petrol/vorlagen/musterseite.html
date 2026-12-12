@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papier und Petrol – Musterseite</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<script src="../verhalten.js" defer></script>
+<style>
+  /* nur für diese Musterseite */
+  .farben { display: grid; grid-template-columns: repeat(9, 1fr); border-radius: var(--pp-r-m); overflow: hidden; border: 1px solid var(--pp-linie); }
+  .farben > div { height: 56px; display: flex; align-items: flex-end; padding: 6px; font-size: 11px; font-weight: 600; }
+  .flaechen { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--pp-a2); }
+  .flaechen > div { border: 1px solid var(--pp-linie); border-radius: var(--pp-r-m); padding: 10px; font-size: var(--pp-text-xs); min-height: 64px; display: flex; align-items: flex-end; }
+  .symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: var(--pp-a2); }
+  .symbole > div { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: var(--pp-r-m); background: var(--pp-karte); border: 1px solid var(--pp-linie-fein); font-size: var(--pp-text-xs); color: var(--pp-leise); }
+  .symbole .sym { width: 24px; height: 24px; color: var(--pp-tinte); }
+  .stufen > div { display: flex; align-items: baseline; gap: var(--pp-a4); padding: 6px 0; border-bottom: 1px solid var(--pp-linie-fein); }
+  .stufen code { width: 160px; flex: none; font-size: var(--pp-text-xs); color: var(--pp-leise); }
+  .zust { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--pp-a3); }
+  .zust .kachel { pointer-events: none; }
+  .vorhover { box-shadow: var(--pp-ebene-2) !important; border-color: var(--pp-akzent-rand) !important; transform: translateY(-1px); }
+  .vorgedr { background: var(--pp-akzent-flaeche) !important; }
+  .voroffen { border-color: var(--pp-akzent) !important; box-shadow: inset 3px 0 0 var(--pp-akzent), var(--pp-ebene-1) !important; }
+  .vorfokus { outline: 2px solid var(--pp-akzent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header class="seitenkopf">
+  <div class="titelzeile">
+    <h1>Papier und Petrol</h1>
+    <span class="info">Musterseite aller Bausteine · Version 1.0</span>
+    <div class="aktionen">
+      <div class="reiterband" role="group" aria-label="Darstellung">
+        <button type="button" data-wahl="hell">Hell</button><button type="button" data-wahl="dunkel">Dunkel</button><button type="button" data-wahl="" aria-pressed="true">Gerät</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="inhalt" style="margin:0 auto">
+  <section class="abschnitt">
+    <header><h2>1 Farben</h2><span class="klein leise">Eine Bedienfarbe: Petrol. 600 = Akzent. Rot nur Warnung, Gold nur Hinweis.</span></header>
+    <div class="farben" id="petrol"></div>
+    <div class="flaechen" id="flaechen"></div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>2 Schrift</h2><span class="klein leise">Inter, 6 Stufen, Stärken 400 · 600 · 700, Ziffern gleich breit</span></header>
+    <div class="kachel stufen">
+      <div><code>--pp-text-zahl 34/700</code><span class="kennzahl">2,4</span></div>
+      <div><code>--pp-text-xl 24/700</code><span class="h1">Seitentitel</span></div>
+      <div><code>--pp-text-l 18/600</code><span class="h2">Abschnitt</span></div>
+      <div><code>--pp-text-m 15/400</code><span>Fließtext und Bedienung</span></div>
+      <div><code>--pp-text-s 13/400</code><span class="klein leise">Nebeninfo, Erklärung</span></div>
+      <div><code>--pp-text-xs 12/600</code><span class="ober" style="margin:0">Kleine Überschrift</span></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>3 Knöpfe</h2><span class="klein leise">Hauptknopf höchstens einmal je Bereich</span></header>
+    <div class="kachel knopfreihe">
+      <button class="knopf haupt" type="button"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg>Speichern</button>
+      <button class="knopf zweit" type="button"><svg class="sym" aria-hidden="true"><use href="#sprechblase"/></svg>Zweitknopf</button>
+      <button class="knopf" type="button">Normal</button>
+      <button class="knopf still" type="button">Still</button>
+      <button class="knopf gefahr" type="button"><svg class="sym" aria-hidden="true"><use href="#papierkorb"/></svg>Löschen</button>
+      <button class="knopf nur-symbol" type="button" aria-label="Mehr"><svg class="sym" aria-hidden="true"><use href="#mehr"/></svg></button>
+      <button class="knopf" type="button" disabled>Gesperrt</button>
+      <button class="knopf" type="button" onclick="PP.hinweis('Eintrag gelöscht', { rueckgaengig: function () {} })">Hinweisleiste zeigen</button>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>4 Kacheln und ihre Zustände</h2><span class="klein leise">Klickbar = Winkel oben rechts</span></header>
+    <div class="zust">
+      <div class="kachel"><p class="ober">Ruhend</p><p>Linie + Hauch Schatten</p></div>
+      <div class="kachel vorhover"><p class="ober">Hover</p><p>hebt sich leicht</p></div>
+      <div class="kachel vorgedr"><p class="ober">Gedrückt</p><p>Petrol 50</p></div>
+      <div class="kachel voroffen"><p class="ober">Offen</p><p>Petrol-Kante</p></div>
+      <div class="kachel vorfokus"><p class="ober">Tastatur</p><p>Fokusring</p></div>
+    </div>
+    <div class="kacheln">
+      <details class="kachel"><summary><svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg><p class="ober">Zum Ausprobieren</p><p class="kennzahl">2,4</p><p class="klein leise">Antippen klappt auf</p></summary><div class="aufgeklappt klein">Details mit Rechenweg. Klick daneben oder Esc schließt.</div></details>
+      <a class="kachel" href="#"><svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg><p class="ober">Führt weiter</p><p class="kennzahl">11,2 %</p><p class="klein leise">Link-Kachel</p></a>
+      <div class="kachel betont"><p class="ober">Betont</p><p class="h2">Läuft gerade</p><div class="balken" style="--wert:62%"><i></i></div></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>5 Listen, Pillen, Kennzeichen, Reiter</h2></header>
+    <div class="kachel stapel">
+      <ul class="liste">
+        <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#datei"/></svg>Listenzeile mit Symbol<span class="rechts"><span class="kennz">3</span><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+        <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#person"/></svg>Zweite Zeile<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+      </ul>
+      <div class="zeile wrap"><button class="pille" aria-pressed="true" type="button">Alle</button><button class="pille" type="button">Offen</button><button class="pille" type="button">Erledigt <b>12</b></button></div>
+      <div class="zeile wrap"><span class="kennz">neutral</span><span class="kennz akzent">neu</span><span class="kennz gut">bestanden</span><span class="kennz stern">Vorbehalt</span><span class="kennz warn">UE</span></div>
+      <nav class="reiter"><a href="#" aria-current="page">Überblick</a><a href="#">Noten</a><a href="#">Verlauf</a></nav>
+      <div><div class="reiterband"><button type="button" aria-pressed="true">Woche</button><button type="button">Tag</button><button type="button">Liste</button></div></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>6 Felder und Hinweise</h2></header>
+    <div class="kachel stapel">
+      <div class="zeile wrap" style="align-items:flex-start">
+        <label class="feld raum"><span>Titel</span><input value="Klausur 2"><span class="hilfe">Wird oben in der Liste gezeigt.</span></label>
+        <label class="feld raum fehler"><span>Datum</span><input value="31.02."><span class="hilfe">Dieses Datum gibt es nicht.</span></label>
+        <label class="feld raum"><span>Art</span><select><option>Klausur</option><option>Test</option></select></label>
+      </div>
+      <label class="wahl"><input type="checkbox" checked> An alle schicken</label>
+      <div class="hinweis info"><svg class="sym" aria-hidden="true"><use href="#info"/></svg><span>Info im Inhalt statt Pop-up.</span></div>
+      <div class="hinweis"><svg class="sym" aria-hidden="true"><use href="#stern"/></svg><span>Vorbehalt: Note noch nicht festgelegt.</span></div>
+      <div class="hinweis warn"><svg class="sym" aria-hidden="true"><use href="#warnung"/></svg><span>Unter der Bestehensgrenze.</span></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>7 Tabelle und Diagramm</h2></header>
+    <div class="tabrahmen">
+      <table class="tabelle">
+        <thead><tr><th class="fest">Name</th><th class="r">Klausur 1</th><th class="r">Klausur 2</th><th class="r">Ø mündlich</th><th class="r">Gesamt</th></tr></thead>
+        <tbody>
+          <tr><td class="fest">Beispiel, Anna</td><td class="r">2</td><td class="r">3</td><td class="r berechnet">2,4</td><td class="r ergebnis">2,5</td></tr>
+          <tr class="markiert"><td class="fest">Beispiel, Ben</td><td class="r">4</td><td class="r warn">5</td><td class="r berechnet">3,1</td><td class="r ergebnis warn">4,3</td></tr>
+          <tr><td class="fest">Beispiel, Cem</td><td class="r">1</td><td class="r">2</td><td class="r berechnet">1,8</td><td class="r ergebnis">1,7</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="kachel" style="max-width:360px">
+      <p class="ober">Säulen nur in Petrol-Stufen</p>
+      <div class="saeulen"><i class="leise" style="--wert:40%"></i><i style="--wert:65%"></i><i class="hoch" style="--wert:90%"></i><i class="leise" style="--wert:30%"></i><i style="--wert:55%"></i></div>
+      <div class="saeulen-achse"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>8 Leerzustand und Dialog</h2></header>
+    <div class="kachel leer"><svg class="sym" aria-hidden="true"><use href="#ordner"/></svg><h3>Noch nichts hier</h3><p class="klein">Lege die erste Klasse an, dann erscheint sie hier.</p><button class="knopf haupt" type="button" onclick="document.getElementById('dlg').showModal()">Dialog öffnen</button></div>
+    <dialog class="dialog" id="dlg"><h2>Wirklich löschen?</h2><p class="leise" style="margin-top:8px">Nur für Schritte, die sich nicht rückgängig machen lassen. Alles andere: Hinweisleiste mit Rückgängig.</p><div class="fuss"><button class="knopf still" type="button" onclick="this.closest('dialog').close()">Abbrechen</button><button class="knopf haupt" type="button" onclick="this.closest('dialog').close()">Löschen</button></div></dialog>
+  </section>
+
+  <section class="abschnitt">
+    <header><h2>9 Symbole</h2><span class="klein leise">&lt;svg class="sym"&gt;&lt;use href="#name"/&gt;&lt;/svg&gt;</span></header>
+    <div class="symbole" id="symbole"></div>
+  </section>
+</div>
+
+<script>
+  addEventListener('DOMContentLoaded', function () {
+    var st = getComputedStyle(document.documentElement);
+    var p = document.getElementById('petrol');
+    [50,100,200,300,400,500,600,700,800].forEach(function (n) {
+      var d = document.createElement('div'); d.style.background = 'var(--pp-petrol-' + n + ')'; d.textContent = n;
+      d.style.color = n >= 500 ? 'var(--pp-auf-akzent)' : 'var(--pp-tinte)'; p.appendChild(d);
+    });
+    var f = document.getElementById('flaechen');
+    ['papier','karte','flaeche-leise','taste','linie','auswahl','warnung-hell','stern-hell','gut-hell','warnung','stern','gut'].forEach(function (n) {
+      var d = document.createElement('div'); d.style.background = 'var(--pp-' + n + ')'; d.textContent = '--pp-' + n;
+      if (['warnung','stern','gut'].indexOf(n) >= 0) d.style.color = 'var(--pp-karte)'; f.appendChild(d);
+    });
+    var s = document.getElementById('symbole');
+    document.querySelectorAll('#pp-symbole symbol').forEach(function (sy) {
+      var d = document.createElement('div');
+      d.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#' + sy.id + '"/></svg>' + sy.id; s.appendChild(d);
+    });
+    document.querySelectorAll('[data-wahl]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.wahl) document.documentElement.dataset.theme = b.dataset.wahl; else delete document.documentElement.dataset.theme;
+        document.querySelectorAll('[data-wahl]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      };
+    });
+  });
+</script>
+</body>
+</html>
