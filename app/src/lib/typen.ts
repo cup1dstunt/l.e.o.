@@ -352,7 +352,7 @@ export interface LernfeldVorlage { id?: number; titel: string; uuid?: string; se
 export interface VorlagenFeld { id: number; ord: number; label: string; hidden?: boolean; uuid?: string }
 
 /** Wiederkehrendes Format eines Fachs (E169), z. B. Mediation in Englisch: eingeführt, geübt, geprüft je Klasse. */
-export interface Format { id: string; name: string; fach: string }
+export interface Format { id: string; name: string; fach: string; beschreibung?: string } // in der Oberfläche „Fähigkeit“ (E237)
 
 /** Material je Stunde (Modul Dateiablage, V14): Datei oder Link an Reihe, Stunde oder Klasse. */
 export interface Material {

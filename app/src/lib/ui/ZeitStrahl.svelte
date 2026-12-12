@@ -7,8 +7,22 @@
   import { speichern, zeige } from '$lib/speicher.svelte';
   import { datumWt } from '$lib/hilfen';
   import { pruefungAm } from '$lib/planung';
+  import { fz, farbeVon } from '$lib/faehigkeitenzug.svelte';
+  import type { Format } from '$lib/typen';
 
-  let { kurs, plan, heute, onblock }: { kurs: Kurs; plan: ReturnType<typeof semesterPlan>; heute: string; onblock: (b: PlanBlock) => void } = $props();
+  let { kurs, plan, heute, onblock, formate = [] }: { kurs: Kurs; plan: ReturnType<typeof semesterPlan>; heute: string; onblock: (b: PlanBlock) => void; formate?: Format[] } = $props();
+
+  // Fähigkeiten-Spur (E237): je Block farbige Streifen, Ziel für Ziehen und Antippen
+  const ids = (schluessel: string) => (kurs.lernstoff[schluessel]?.formate ?? []).filter((id) => formate.some((f) => f.id === id));
+  function fkWeg(schluessel: string, id: string) {
+    const e = kurs.lernstoff[schluessel];
+    if (!e?.formate) return;
+    e.formate = e.formate.filter((x) => x !== id);
+    if (!e.formate.length) delete e.formate;
+    speichern();
+    zeige(`${formate.find((f) => f.id === id)?.name ?? 'Fähigkeit'} entfernt`, () => { e.formate = [...(e.formate ?? []), id]; speichern(); });
+  }
+  const fkTipp = (schluessel: string) => { if (fz.gewaehlt) window.dispatchEvent(new CustomEvent('leo-fk-block', { detail: schluessel })); };
 
   type Spalte = { art: 'u' | 'ka' | 'aus' | 'frei'; b: PlanBlock; name?: string; nr?: number };
   const spalten = $derived.by(() => {
@@ -156,6 +170,22 @@
   {:else}
     <p class="klein leise leer">Noch keine Reihe. Lege unten eine an oder übernimm eine aus einer anderen Klasse.</p>
   {/each}
+  {#if formate.length}
+    <div class="zeile fkspur">
+      <div class="name"><span class="t">Fähigkeiten</span></div>
+      <div class="flaeche">
+        {#each spalten as s, i (s.b.schluessel + i)}
+          {#if s.art === 'u' || s.art === 'ka'}
+            <div class="fkz" class:ziel={!!fz.gewaehlt || !!fz.zieht?.bewegt} data-fkblock={s.b.schluessel} role="button" tabindex="-1" aria-label="Fähigkeiten im Block {titel(s)}" onclick={() => fkTipp(s.b.schluessel)} onkeydown={() => {}}>
+              {#each ids(s.b.schluessel) as id (id)}
+                <button class="fkb" style:background={farbeVon(formate, id)} title="{formate.find((f) => f.id === id)?.name} · zum Entfernen antippen" aria-label="{formate.find((f) => f.id === id)?.name} entfernen" onclick={(ev) => { ev.stopPropagation(); fkWeg(s.b.schluessel, id); }}></button>
+              {/each}
+            </div>
+          {:else}<span></span>{/if}
+        {/each}
+      </div>
+    </div>
+  {/if}
   {#if vorschau && zug && (Math.abs(zug.dx) > 3 || Math.abs(zug.dy) > 3)}<div class="tip" role="status">{vorschau.text}</div>{/if}
 </div>
 
@@ -190,6 +220,11 @@
   .heutelinie { grid-row: 1; align-self: stretch; justify-self: start; width: 2px; background: var(--leo-stern); margin-left: -1px; z-index: 0; height: 44px; }
   .werkzeug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--leo-auswahl); border-top: 1px solid var(--leo-linie-fein); position: sticky; left: 0; }
   .tip { position: sticky; left: 10px; bottom: 6px; display: inline-block; margin: 6px 10px; background: var(--leo-tinte); color: var(--leo-papier); font-size: 12px; border-radius: 8px; padding: 6px 10px; }
+  .fkspur .flaeche { align-items: stretch; }
+  .fkz { border-left: 1px solid var(--leo-linie-fein); min-height: 36px; padding: 4px 2px; display: flex; flex-direction: column; gap: 3px; justify-content: center; }
+  .fkz.ziel { background: var(--leo-akzent-hell); outline: 1px dashed var(--leo-akzent); outline-offset: -2px; cursor: copy; }
+  .fkb { all: unset; box-sizing: border-box; height: 9px; border-radius: 3px; cursor: pointer; min-width: 8px; }
+  .fkb:focus-visible { outline: 2px solid var(--leo-tinte); }
   .leer { padding: 12px; }
   .warn { color: var(--leo-warnung); }
   .passtnicht { padding: 0 8px; }
