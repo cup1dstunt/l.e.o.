@@ -87,9 +87,8 @@ try {
   assert.ok(anzahlOhne >= 1, 'mindestens eine Stunde ohne Element');
   assert.match(await ohne.first().innerText(), /noch kein Mitmach-Element/);
   assert.match(await p.locator('.band .gs').nth(1).innerText(), /noch nicht/);
-  // Reiter zeigt „n ohne“
-  const hinweis = (await band.locator('.rhinweis').innerText().catch(() => '')) || '';
-  assert.match(hinweis, new RegExp(`^${anzahlOhne} ohne$`));
+  // Reiter zeigt keinen „n ohne“-Hinweis mehr
+  assert.equal(await band.locator('.rhinweis').count(), 0);
   // 4) „+ anhängen“ in der Zeile
   const zeile = ohne.first();
   const zeileText = await zeile.innerText();
