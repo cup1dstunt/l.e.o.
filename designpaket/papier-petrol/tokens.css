@@ -1,0 +1,156 @@
+/* Papier und Petrol – Design-Tokens. Erzeugt, nicht von Hand ändern ohne tokens.json mitzuziehen.
+   Ebene 1: Grundwerte (Farben, Stufen). Ebene 2: Rollen (akzent …). Bausteine benutzen möglichst Rollen. */
+:root {
+  color-scheme: light;
+  --pp-papier: #f5f3ee;
+  --pp-karte: #ffffff;
+  --pp-flaeche-leise: #fbfaf7;
+  --pp-taste: #f1efe9;
+  --pp-tinte: #1d2125;
+  --pp-leise: #5f6468;
+  --pp-berechnet: #4a5258;
+  --pp-linie: #e3dfd6;
+  --pp-linie-fein: #ece9e2;
+  --pp-petrol-50: #f0f6f6;
+  --pp-petrol-100: #e3eeee;
+  --pp-petrol-200: #c9dcdd;
+  --pp-petrol-300: #a3c2c4;
+  --pp-petrol-400: #64969a;
+  --pp-petrol-500: #4a7d82;
+  --pp-petrol-600: #2f5d62;
+  --pp-petrol-700: #244a4e;
+  --pp-petrol-800: #1a3739;
+  --pp-auf-akzent: #ffffff;
+  --pp-warnung: #b23a2a;
+  --pp-warnung-hell: #fbeae6;
+  --pp-stern: #c58b00;
+  --pp-stern-text: #8a6000;
+  --pp-stern-hell: #fff8e3;
+  --pp-auswahl: #fff6d6;
+  --pp-gut: #2f7a4a;
+  --pp-gut-hell: #e4f1e8;
+  --pp-akzent: var(--pp-petrol-600);
+  --pp-akzent-stark: var(--pp-petrol-700);
+  --pp-akzent-hell: var(--pp-petrol-100);
+  --pp-akzent-flaeche: var(--pp-petrol-50);
+  --pp-akzent-rand: var(--pp-petrol-200);
+  --pp-akzent-leise: var(--pp-petrol-400);
+  --pp-schrift: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --pp-schrift-mono: ui-monospace, Menlo, Consolas, monospace;
+  --pp-text-xs: 12px;
+  --pp-text-s: 13px;
+  --pp-text-m: 15px;
+  --pp-text-l: 18px;
+  --pp-text-xl: 24px;
+  --pp-text-zahl: 34px;
+  --pp-text-buehne: clamp(96px, 20vw, 300px);
+  --pp-gewicht-normal: 400;
+  --pp-gewicht-mittel: 600;
+  --pp-gewicht-fett: 700;
+  --pp-zeilenhoehe: 1.45;
+  --pp-zeilenhoehe-eng: 1.15;
+  --pp-a1: 4px;
+  --pp-a2: 8px;
+  --pp-a3: 12px;
+  --pp-a4: 16px;
+  --pp-a5: 24px;
+  --pp-a6: 32px;
+  --pp-a7: 48px;
+  --pp-r-s: 6px;
+  --pp-r-m: 10px;
+  --pp-r-l: 14px;
+  --pp-r-pill: 999px;
+  --pp-ebene-1: 0 1px 2px rgba(29,33,37,.05);
+  --pp-ebene-2: 0 4px 14px rgba(29,33,37,.08);
+  --pp-ebene-3: 0 12px 32px rgba(0,0,0,.14);
+  --pp-ebene-4: 0 18px 44px rgba(0,0,0,.18);
+  --pp-dauer-kurz: 150ms;
+  --pp-dauer: 250ms;
+  --pp-kurve: cubic-bezier(.2, 0, 0, 1);
+  --pp-ziel-touch: 44px;
+  --pp-knopf-hoehe: 40px;
+  --pp-zeile: 44px;
+  --pp-kopf-hoehe: 56px;
+  --pp-nav-breite: 92px;
+  --pp-nav-hoehe-handy: 64px;
+  --pp-inhalt-max: 1200px;
+}
+/* Größere Schrift, z. B. für Beamer oder schlechte Augen: <html data-groesse="gross"> */
+:root[data-groesse='gross'] {
+  --pp-text-xs: 13px; --pp-text-s: 14px; --pp-text-m: 17px; --pp-text-l: 20px; --pp-text-xl: 28px; --pp-text-zahl: 40px; --pp-zeile: 48px;
+}
+/* Dunkelmodus: folgt dem Gerät, außer <html data-theme="hell"> oder "dunkel" ist gesetzt */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='hell']) {
+  color-scheme: dark;
+  --pp-papier: #15181b;
+  --pp-karte: #1d2125;
+  --pp-flaeche-leise: #22272b;
+  --pp-taste: #2a3035;
+  --pp-tinte: #eceae4;
+  --pp-leise: #a3a9ad;
+  --pp-berechnet: #b9bfc3;
+  --pp-linie: #343a3f;
+  --pp-linie-fein: #2b3035;
+  --pp-petrol-50: #1b2729;
+  --pp-petrol-100: #213335;
+  --pp-petrol-200: #2a4446;
+  --pp-petrol-300: #36595c;
+  --pp-petrol-400: #48767a;
+  --pp-petrol-500: #5d9297;
+  --pp-petrol-600: #6fa8ad;
+  --pp-petrol-700: #9cc5c8;
+  --pp-petrol-800: #c9e0e1;
+  --pp-auf-akzent: #15181b;
+  --pp-warnung: #ef7d6b;
+  --pp-warnung-hell: #3a2420;
+  --pp-stern: #e2b23c;
+  --pp-stern-text: #e2b23c;
+  --pp-stern-hell: #3a3220;
+  --pp-auswahl: #3a3524;
+  --pp-gut: #7cc794;
+  --pp-gut-hell: #1f3326;
+  --pp-ebene-1: 0 1px 2px rgba(0,0,0,.4);
+  --pp-ebene-2: 0 4px 14px rgba(0,0,0,.45);
+  --pp-ebene-3: 0 12px 32px rgba(0,0,0,.5);
+  --pp-ebene-4: 0 18px 44px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme='dunkel'] {
+  color-scheme: dark;
+  --pp-papier: #15181b;
+  --pp-karte: #1d2125;
+  --pp-flaeche-leise: #22272b;
+  --pp-taste: #2a3035;
+  --pp-tinte: #eceae4;
+  --pp-leise: #a3a9ad;
+  --pp-berechnet: #b9bfc3;
+  --pp-linie: #343a3f;
+  --pp-linie-fein: #2b3035;
+  --pp-petrol-50: #1b2729;
+  --pp-petrol-100: #213335;
+  --pp-petrol-200: #2a4446;
+  --pp-petrol-300: #36595c;
+  --pp-petrol-400: #48767a;
+  --pp-petrol-500: #5d9297;
+  --pp-petrol-600: #6fa8ad;
+  --pp-petrol-700: #9cc5c8;
+  --pp-petrol-800: #c9e0e1;
+  --pp-auf-akzent: #15181b;
+  --pp-warnung: #ef7d6b;
+  --pp-warnung-hell: #3a2420;
+  --pp-stern: #e2b23c;
+  --pp-stern-text: #e2b23c;
+  --pp-stern-hell: #3a3220;
+  --pp-auswahl: #3a3524;
+  --pp-gut: #7cc794;
+  --pp-gut-hell: #1f3326;
+  --pp-ebene-1: 0 1px 2px rgba(0,0,0,.4);
+  --pp-ebene-2: 0 4px 14px rgba(0,0,0,.45);
+  --pp-ebene-3: 0 12px 32px rgba(0,0,0,.5);
+  --pp-ebene-4: 0 18px 44px rgba(0,0,0,.55);
+}
+/* Weniger Bewegung, wenn das Gerät es wünscht */
+@media (prefers-reduced-motion: reduce) {
+  :root { --pp-dauer-kurz: 1ms; --pp-dauer: 1ms; }
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übersicht – Vorlage Arbeitsplatz</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<script src="../verhalten.js" defer></script>
+</head>
+<body>
+<!-- Vorlage „Arbeitsplatz“: Leiste links (Handy: unten), Seitenkopf, Inhalt aus Kacheln.
+     Texte und Zahlen sind Beispiele. Aufbau, Klassen und Reihenfolge beibehalten. -->
+<div class="app">
+  <nav class="leiste" aria-label="Hauptnavigation">
+    <span class="marke">APP</span>
+    <a class="navpunkt" href="#" aria-current="page"><svg class="sym" aria-hidden="true"><use href="#heute"/></svg>Heute</a>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kalender"/></svg>Kalender</a>
+    <span class="trenn" aria-hidden="true"></span>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kacheln"/></svg>Klassen</a>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#diagramm"/></svg>Auswertung</a>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#mehr"/></svg>Mehr</a>
+    <button class="navpunkt unten nur-gross" type="button"><svg class="sym" aria-hidden="true"><use href="#suche"/></svg>Suche</button>
+  </nav>
+
+  <main>
+    <header class="seitenkopf">
+      <div class="titelzeile">
+        <h1>Heute</h1>
+        <span class="info">Freitag, 11. Dezember · 4 Stunden</span>
+        <div class="aktionen">
+          <button class="knopf" type="button"><svg class="sym" aria-hidden="true"><use href="#kalender"/></svg>Woche</button>
+          <button class="knopf haupt" type="button"><svg class="sym" aria-hidden="true"><use href="#plus"/></svg>Neu</button>
+        </div>
+      </div>
+      <nav class="reiter" aria-label="Ansicht">
+        <a href="#" aria-current="page">Überblick</a><a href="#">Aufgaben</a><a href="#">Verlauf</a>
+      </nav>
+    </header>
+
+    <div class="inhalt">
+      <section class="kachel betont" aria-label="Läuft gerade">
+        <p class="ober">Läuft gerade</p>
+        <h2 class="h1">FOS 12b · Englisch</h2>
+        <p class="leise">10:05–11:35 · Raum 2002</p>
+        <div class="balken" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="--wert:62%"><i></i></div>
+        <p class="klein leise zahl">noch 34 Min.</p>
+        <div class="knopfreihe">
+          <a class="knopf haupt" href="#">Stunde öffnen<svg class="sym" aria-hidden="true"><use href="#pfeil-rechts"/></svg></a>
+          <button class="knopf zweit" type="button"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg>Anwesenheit</button>
+          <button class="knopf zweit" type="button"><svg class="sym" aria-hidden="true"><use href="#sprechblase"/></svg>Mündlich</button>
+        </div>
+      </section>
+
+      <div class="kacheln">
+        <details class="kachel">
+          <summary>
+            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
+            <p class="ober">Ø mündlich</p>
+            <p class="kennzahl">2,4</p>
+            <p class="klein positiv zeile" style="gap:4px"><svg class="sym klein" aria-hidden="true"><use href="#trend-hoch"/></svg>besser als im Oktober</p>
+          </summary>
+          <div class="aufgeklappt klein">
+            <p><b>Rechenweg:</b> 12 Einträge, Mittelwert 2,43, gerundet 2,4.</p>
+          </div>
+        </details>
+        <details class="kachel">
+          <summary>
+            <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
+            <p class="ober">Fehlzeiten</p>
+            <p class="kennzahl">11,2 %</p>
+            <div class="saeulen" aria-hidden="true"><i class="leise" style="--wert:40%"></i><i style="--wert:65%"></i><i class="hoch" style="--wert:90%"></i><i class="leise" style="--wert:30%"></i><i style="--wert:55%"></i></div>
+            <div class="saeulen-achse" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span></div>
+          </summary>
+          <div class="aufgeklappt klein"><p>Mittwochs fehlen am meisten (9 von 21 Stunden).</p></div>
+        </details>
+        <a class="kachel" href="#">
+          <svg class="sym winkel" aria-hidden="true"><use href="#winkel-rechts"/></svg>
+          <p class="ober">Nachschreiben</p>
+          <p class="kennzahl">3</p>
+          <p class="klein leise">offen bis Freitag</p>
+        </a>
+      </div>
+
+      <section class="kachel">
+        <h2>Als Nächstes</h2>
+        <ul class="liste">
+          <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#datei"/></svg>Nachschreiber Klausur 2 eintragen<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+          <li><a class="listenzeile" href="#"><svg class="sym warn" aria-hidden="true" style="color:var(--pp-warnung)"><use href="#warnung"/></svg>3 ohne Entschuldigung <span class="kennz warn">UE</span><span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+          <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#klammer"/></svg>Material für morgen anhängen<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

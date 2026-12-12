@@ -1,0 +1,162 @@
+# Anleitung für KI-Assistenten: Designsprache „Papier und Petrol“
+
+Du baust eine Oberfläche in der Designsprache „Papier und Petrol“. Diese Datei ist vollständig: Du brauchst keinen weiteren Kontext. Lies sie ganz, bevor du Code schreibst. Halte dich an die Regeln auch dann, wenn dir etwas anderes „moderner“ vorkommt. Ruhe, Klarheit und Hierarchie haben Vorrang vor Effekten.
+
+## 0 Was im Paket liegt
+
+| Datei | Zweck |
+|---|---|
+| `tokens.css` | Alle Werte als CSS-Variablen mit Präfix `--pp-` (Farben, Schrift, Abstände, Rundungen, Schatten, Bewegung), hell und dunkel |
+| `tokens.json` | Dieselben Werte maschinenlesbar, z. B. für Tailwind, Diagramm-Bibliotheken oder native Apps |
+| `bausteine.css` | Fertige Bausteine als CSS-Klassen (Knöpfe, Kacheln, Seitenkopf, Leiste, Reiter, Felder, Tabelle …) |
+| `symbole.js` / `symbole.svg` | Strich-Symbole. `symbole.js` fügt sie in die Seite ein (klappt auch ohne Server), `symbole.svg` für Build-Werkzeuge |
+| `symbol-namen.txt` | Alle Symbolnamen |
+| `verhalten.js` | Kleines Verhalten: Kacheln schließen bei Klick daneben, Hinweisleiste mit „Rückgängig“ |
+| `schrift/` | Schrift Inter (lokal, kein Google-Aufruf), Lizenz OFL |
+| `vorlagen/arbeitsplatz.html` | Seitenvorlage für Arbeitsseiten (Leiste, Seitenkopf, Kacheln) |
+| `vorlagen/buehne.html` | Seitenvorlage für Beamer/Tafel/Präsentation (eine Sache groß) |
+| `vorlagen/musterseite.html` | Alle Bausteine auf einer Seite, mit Hell/Dunkel-Schalter |
+| `pruefung/kontraste.md` | Gemessene Kontraste hell und dunkel |
+
+**Einbinden (reines HTML):**
+```html
+<link rel="stylesheet" href="papier-petrol/tokens.css">
+<link rel="stylesheet" href="papier-petrol/bausteine.css">
+<script src="papier-petrol/symbole.js" defer></script>
+<script src="papier-petrol/verhalten.js" defer></script>
+```
+**Mit Framework (React, Svelte, Vue …):** Die beiden CSS-Dateien global importieren, `schrift/` daneben lassen (Pfade in `bausteine.css` sind relativ). Bausteine als Komponenten nachbauen, aber **mit genau diesen Klassen und Tokens**. Nicht in Tailwind-Standardfarben übersetzen. Wenn Tailwind Pflicht ist: Farben, Abstände und Rundungen in der Tailwind-Konfiguration aus `tokens.json` befüllen.
+
+## 1 Die zehn Regeln
+
+1. **Ruhig.** Warmes Papier (`--pp-papier`) als Grund, weiße Karten mit feiner Linie (`--pp-linie`), kaum Schatten. Keine Verläufe, keine Glas-Effekte, keine Bilder als Dekoration, keine Emojis in der Bedienung.
+2. **Eine Bedienfarbe: Petrol.** `--pp-akzent` für Hauptknopf, Auswahl, aktive Navigation, Fokus, Links. Für Flächen und Diagramme nur die Petrol-Stufen `--pp-petrol-50` bis `-800`. **Keine weiteren Farben erfinden.**
+3. **Farbe nur mit Bedeutung.** Rot (`--pp-warnung`) = Fehler, unter einer Grenze, kritisch. Gold (`--pp-stern`, Schrift `--pp-stern-text`) = Vorbehalt, Hinweis. Grün (`--pp-gut`) = sparsam für „bestanden/besser“. Nie zur Zierde. Bedeutung nie nur über Farbe: immer Text oder Symbol dazu.
+4. **Hierarchie über Schrift, nicht über Farbe.** Nur die sechs Stufen (Abschnitt 2) und drei Stärken (400, 600, 700). Eine Kachel liest sich immer so: kleine Überschrift `.ober` → große Zahl `.kennzahl` → Erklärung `.klein .leise`.
+5. **Zahlen zuerst.** Ziffern gleich breit (`.zahl`), deutsches Komma, Einheit klein dahinter. Berechnete/vorläufige Werte mit `.berechnet` (grau, gepunktet unterstrichen), endgültige in Tinte.
+6. **Kacheln sind die Grundform.** Was man anklicken kann, sieht anklickbar aus: Winkel-Symbol oben rechts und die fünf Zustände (Abschnitt 3.2). Details klappen in der Kachel auf, statt ein Fenster zu öffnen.
+7. **Ein Hauptknopf je Bereich.** `.knopf.haupt` höchstens einmal pro Seitenkopf oder Kachel. Daneben `.zweit` (häufige Nebenaktion), normal oder `.still`.
+8. **Nichts unterbricht.** Keine Bestätigungsdialoge für Umkehrbares: Aktion sofort ausführen und Hinweisleiste mit „Rückgängig“ zeigen (`PP.hinweis(...)`). Dialoge nur für endgültige Schritte. Hinweise stehen im Inhalt (`.hinweis`), nicht als Pop-up.
+9. **Zwei Seitenarten.** „Arbeitsplatz“ für Arbeit am Schreibtisch, „Bühne“ für alles, was projiziert oder aus der Distanz gelesen wird (Abschnitt 4). Nicht mischen.
+10. **Für alle Geräte und alle Menschen.** Tippziele auf Touch mindestens 44 px, Kontrast Schrift mindestens 4,5:1, Tastatur bedienbar mit sichtbarem Fokus, Dunkelmodus über Tokens (nie feste Farben), „weniger Bewegung“ wird respektiert.
+
+## 2 Tokens (nur diese benutzen)
+
+**Flächen und Text:** `--pp-papier` Seitengrund · `--pp-karte` Karten · `--pp-flaeche-leise` Tabellenkopf, Hover in Listen · `--pp-taste` ruhige Flächen · `--pp-tinte` Text · `--pp-leise` Nebentext · `--pp-berechnet` vorläufige Werte · `--pp-linie` / `--pp-linie-fein` Linien · `--pp-auswahl` markierte Zeile.
+
+**Petrol-Rollen** (bevorzugt vor Stufen): `--pp-akzent` (600) · `--pp-akzent-stark` (700, Hover Hauptknopf, Schrift auf heller Petrolfläche) · `--pp-akzent-hell` (100, gewählte Pille, aktive Navigation) · `--pp-akzent-flaeche` (50, Zweitknopf, gedrückt) · `--pp-akzent-rand` (200, Hover-Rahmen) · `--pp-akzent-leise` (400, Winkel und Listensymbole) · `--pp-auf-akzent` Schrift auf Petrol.
+
+**Stufen** `--pp-petrol-50 … -800`: 50 liegt nah am Hintergrund, 800 hat den meisten Kontrast. Das gilt hell **und** dunkel (im Dunkelmodus sind die Werte vertauscht, die Bedeutung bleibt). Diagramme mit mehreren Reihen: `--pp-reihe-1` bis `-5`. Brauchst du mehr als fünf Reihen, nimm Muster oder Beschriftung statt neuer Farben.
+
+**Bedeutung:** `--pp-warnung` / `-hell`, `--pp-stern` / `--pp-stern-text` / `--pp-stern-hell`, `--pp-gut` / `-hell`.
+
+**Schrift:**
+
+| Token | Größe | Stärke | Wofür |
+|---|---|---|---|
+| `--pp-text-zahl` | 34 px | 700 | Kennzahl in Kachel (`.kennzahl`) |
+| `--pp-text-xl` | 24 px | 700 | Seitentitel (`h1`) |
+| `--pp-text-l` | 18 px | 600 | Abschnitt, Kacheltitel (`h2`) |
+| `--pp-text-m` | 15 px | 400/600 | Fließtext, Bedienung (Standard) |
+| `--pp-text-s` | 13 px | 400 | Nebeninfo, Erklärung (`.klein`) |
+| `--pp-text-xs` | 12 px | 600 | Kleine Überschrift in Großbuchstaben (`.ober`), Kennzeichen |
+| `--pp-text-buehne` | 96–300 px | 800 | Nur auf der Bühne (`.buehne-zahl`) |
+
+Keine anderen Größen. `data-groesse="gross"` am `<html>` vergrößert alles einheitlich.
+
+**Abstände** (4er-Raster): `--pp-a1` 4 · `a2` 8 · `a3` 12 · `a4` 16 · `a5` 24 · `a6` 32 · `a7` 48 px. **Rundungen:** `--pp-r-s` 6 (Kennzeichen, kleine Teile) · `r-m` 10 (Knöpfe, Felder) · `r-l` 14 (Kacheln, Tabellen, Dialoge) · `r-pill` (Pillen, Reiterband). **Ebenen (Schatten):** `ebene-1` ruhende Kachel · `ebene-2` Hover · `ebene-3` Hinweisleiste, Aufklappmenü · `ebene-4` Dialog. **Bewegung:** `--pp-dauer-kurz` 150 ms (Hover, Farbe) · `--pp-dauer` 250 ms (Aufklappen, Einblenden) · immer `--pp-kurve`. Nichts federt, nichts blinkt, nichts dauert länger.
+
+## 3 Bausteine
+
+### 3.1 Knöpfe
+```html
+<button class="knopf haupt"><svg class="sym"><use href="#haken"/></svg>Speichern</button>
+<button class="knopf zweit">Anwesenheit</button>
+<button class="knopf">Normal</button>
+<button class="knopf still">Abbrechen</button>
+<button class="knopf gefahr">Löschen</button>
+<button class="knopf nur-symbol" aria-label="Mehr"><svg class="sym"><use href="#mehr"/></svg></button>
+```
+Symbol links vom Text, nur `pfeil-rechts` steht rechts („weiter“). `.gross` nur auf der Bühne.
+
+### 3.2 Kacheln
+```html
+<!-- ruhende Kachel -->
+<section class="kachel"><p class="ober">Fehlzeiten</p><p class="kennzahl">11,2 %</p><p class="klein leise">seit August</p></section>
+<!-- führt weiter -->
+<a class="kachel" href="…"><svg class="sym winkel"><use href="#winkel-rechts"/></svg><p class="ober">Nachschreiben</p><p class="kennzahl">3</p></a>
+<!-- klappt auf (bevorzugt für Details wie Rechenweg) -->
+<details class="kachel"><summary><svg class="sym winkel"><use href="#winkel-rechts"/></svg><p class="ober">Ø mündlich</p><p class="kennzahl">2,4</p></summary>
+  <div class="aufgeklappt">Rechenweg …</div></details>
+<!-- hervorgehoben, z. B. „läuft gerade“ (höchstens eine je Seite) -->
+<section class="kachel betont">…</section>
+```
+Fünf Zustände kommen automatisch: ruhend (Linie + Hauch Schatten), Hover (hebt sich 1 px, Rahmen Petrol 200), gedrückt (Petrol 50), offen (Petrol-Kante links), Tastatur (Fokusring). Mehrere Kacheln in `.kacheln` (Raster, passt sich an). Aufgeklappte Kacheln schließen per Klick daneben oder Esc (`verhalten.js`).
+
+### 3.3 Listen
+```html
+<ul class="liste"><li><a class="listenzeile" href="…"><svg class="sym"><use href="#datei"/></svg>Text
+  <span class="rechts"><span class="kennz">3</span><svg class="sym"><use href="#winkel-rechts"/></svg></span></a></li></ul>
+```
+
+### 3.4 Pillen, Kennzeichen, Reiter
+- Filter: `<button class="pille" aria-pressed="true">Alle</button>`.
+- Kennzeichen (kurz, 1–2 Wörter): `.kennz` neutral, `.kennz.akzent`, `.kennz.gut`, `.kennz.stern`, `.kennz.warn`.
+- Reiter unter dem Seitenkopf: `<nav class="reiter"><a aria-current="page">…</a></nav>`.
+- Umschalter und Werkzeugwahl: `<div class="reiterband"><button aria-pressed="true">Woche</button>…</div>`.
+
+### 3.5 Felder
+```html
+<label class="feld"><span>Titel</span><input><span class="hilfe">Hilfetext</span></label>
+<label class="feld fehler">…<span class="hilfe">Was falsch ist und wie es richtig geht.</span></label>
+<label class="wahl"><input type="checkbox"> Text</label>
+```
+Beschriftung immer über dem Feld, nie nur als Platzhalter.
+
+### 3.6 Seitenkopf
+```html
+<header class="seitenkopf">
+  <div class="titelzeile">
+    <a class="zurueck" href="…" aria-label="Zurück"><svg class="sym"><use href="#winkel-links"/></svg></a>
+    <h1>Titel</h1><span class="info">Nebeninfo in einer Zeile</span>
+    <div class="aktionen"><button class="knopf">…</button><button class="knopf haupt">…</button></div>
+  </div>
+  <nav class="reiter">…</nav> <!-- optional -->
+</header>
+```
+Feste Höhe (56 px), Titel kürzt mit „…“, Knöpfe brechen nie um. Hauptknopf steht ganz rechts. Am Handy entfällt die Nebeninfo.
+
+### 3.7 Weitere
+- Fortschritt/Zeit: `<div class="balken" style="--wert:62%"><i></i></div>`.
+- Kleines Säulendiagramm: `<div class="saeulen"><i style="--wert:40%"></i><i class="hoch" style="--wert:90%"></i></div>` + `.saeulen-achse`.
+- Tabelle: `<div class="tabrahmen"><table class="tabelle">…` · rechtsbündige Zahlen `.r` · feste erste Spalte `.fest` · Ergebnis-Spalte `.ergebnis` · markierte Zeile `tr.markiert`.
+- Hinweis im Inhalt: `<div class="hinweis info|warn"><svg class="sym"><use href="#info"/></svg><span>Text</span></div>`.
+- Hinweisleiste: `PP.hinweis('Gelöscht', { rueckgaengig: () => wiederherstellen() })`.
+- Dialog (nur endgültige Schritte): `<dialog class="dialog">…<div class="fuss">Abbrechen (still) · Hauptaktion (haupt)</div></dialog>`.
+- Leerzustand: `<div class="kachel leer"><svg class="sym"><use href="#ordner"/></svg><h3>Noch nichts hier</h3><p class="klein">Was als Nächstes zu tun ist</p><button class="knopf haupt">…</button></div>`.
+
+### 3.8 Symbole
+`<svg class="sym" aria-hidden="true"><use href="#name"/></svg>`. Größen `.sym.klein` (16), Standard (20), `.sym.gross` (28). Namen in `symbol-namen.txt`. Fehlt ein Symbol: im selben Stil ergänzen (24er Raster, nur Striche, runde Enden, keine Füllung) und in `symbole.js` und `symbole.svg` eintragen. **Keine Unicode-Zeichen (›, ×, ✓, ▾, ★) und keine Emojis als Symbole**, sie sehen auf jedem Gerät anders aus.
+
+## 4 Seitenvorlagen
+
+**Arbeitsplatz** (`vorlagen/arbeitsplatz.html`): `.app` mit `.leiste` (links 92 px, am Handy unten) und `<main>` mit `.seitenkopf` und `.inhalt`. Leiste: 4 bis 7 Punkte mit Symbol und Wort, aktiver Punkt `aria-current="page"`, Gruppen mit `.trenn`. Inhalt: wichtigste Kachel oben (ggf. `.betont`), darunter `.kacheln`, darunter Listen/Tabellen.
+
+**Bühne** (`vorlagen/buehne.html`): `.buehne` mit `.buehne-kopf` (Titel links, `.reiterband` in der Mitte, „Beenden“ rechts) und `.buehne-mitte` mit **einer** großen Sache (`.buehne-zahl`, ein Bild, eine Frage). Darunter wenige große Bedienelemente. Keine Leiste, keine Kacheln, viel Luft. Für Beamer, Tafel, Präsentation, Kiosk.
+
+## 5 Texte in der Oberfläche
+- Deutsch, du-Form oder neutral, kurze Sätze. Knöpfe mit Verb („Speichern“, „Stunde öffnen“), nicht „OK“.
+- Fehlermeldungen sagen, was passiert ist und was man tun kann.
+- Leerzustände sagen, was als Nächstes zu tun ist.
+
+## 6 Prüfliste vor dem Abgeben
+- [ ] Keine Farbwerte (`#…`, `rgb(…)`) und keine px-Schriftgrößen außerhalb der Tokens im eigenen Code.
+- [ ] Nur Petrol als Bedienfarbe, Rot/Gold/Grün nur mit Bedeutung und immer mit Text oder Symbol.
+- [ ] Höchstens ein `.knopf.haupt` je Bereich.
+- [ ] Klickbare Kacheln haben den Winkel und sind `a`, `button` oder `details`.
+- [ ] Symbole aus dem Satz, keine Unicode-Zeichen oder Emojis.
+- [ ] Hell und dunkel angesehen (Musterseite hat einen Schalter), Handybreite 390 px angesehen.
+- [ ] Alles mit Tastatur erreichbar, Fokus sichtbar, Tippziele ≥ 44 px auf Touch.
+
+## 7 Erweitern
+Neue Bausteine nur aus vorhandenen Tokens zusammensetzen. Wenn ein neuer Wert wirklich nötig ist: in `tokens.css` **und** `tokens.json` ergänzen, hell und dunkel, und den Kontrast prüfen. App-eigene Farben (z. B. für Bewertungsstufen) in der App definieren, nicht im Paket.
