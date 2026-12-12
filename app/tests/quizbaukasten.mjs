@@ -43,6 +43,7 @@ try {
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
   await p.goto(BASIS+'/planung?reiter=interaktiv');
+  await p.locator('[data-test=neu-knopf]').click(); // seit E236 liegt die Auswahl hinter „Neu vorbereiten“
   await p.getByRole('button',{name:/Neues Quiz/}).click();
   const editor = p.locator('.editor');
   const neu = n => editor.locator('[data-levelziel="'+n+'"]').last();
