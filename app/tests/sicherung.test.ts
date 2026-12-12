@@ -50,7 +50,8 @@ gleich('vorher-Stand eigene id', klar.id.startsWith('vor-'), true);
 const tage = Array.from({ length: 10 }, (_, i) => ({ id: `2026-11-${String(10 + i).padStart(2, '0')}`, erstellt: `2026-11-${String(10 + i).padStart(2, '0')}T07:00:00Z`, anlass: 'taeglich' as const }));
 const vor = Array.from({ length: 5 }, (_, i) => ({ id: `vor-${i}`, erstellt: `2026-11-1${i}T08:00:00Z`, anlass: 'vorher' as const }));
 gleich('7 Tagesstände bleiben, älteste fallen weg', ueberzaehlig(tage), ['2026-11-12', '2026-11-11', '2026-11-10']);
-gleich('3 vorher-Stände bleiben', ueberzaehlig(vor), ['vor-1', 'vor-0']);
+// feste Uhr: die 30-Tage-Grenze (EF13) soll den Test nicht mit dem Kalender kippen
+gleich('3 vorher-Stände bleiben', ueberzaehlig(vor, new Date('2026-11-20T12:00:00Z')), ['vor-1', 'vor-0']);
 gleich('lokaler Tag kurz nach Mitternacht', tag(new Date(2026, 0, 1, 0, 5)), '2026-01-01');
 
 const u = ueberblick(d);
