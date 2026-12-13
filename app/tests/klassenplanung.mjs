@@ -60,6 +60,18 @@ try {
   assert.equal(await p.getByRole('heading',{name:'Kommende Stunden'}).count(), 1);
   assert.equal(await p.getByRole('heading',{name:'Unterrichtsreihen'}).count(), 1);
   assert.equal(await p.getByRole('heading',{name:/Material der Klasse/}).count(), 0);
+  // Ziele gehören zur Reihe. Eine Zuordnung darf keine Stunden markieren.
+  await p.getByRole('button', { name: '+ Reihe', exact: true }).click();
+  const zeile = p.locator('ul.reihen > li').last();
+  await zeile.getByLabel('Titel der Reihe').fill('Reiseplanung');
+  const ziele = zeile.locator('[data-test=reihenziele]');
+  await ziele.getByRole('button', {name: /Fähigkeit/}).click();
+  await ziele.getByRole('textbox').fill('Outlining');
+  await ziele.getByRole('textbox').press('Enter');
+  await ziele.getByRole('button', {name:'Fertig'}).click();
+  assert.match(await ziele.innerText(), /Outlining/);
+  await p.locator('.blockziele summary').click();
+  assert.equal(await p.locator('.fkz .fkb').count(), 0);
   // 2) Fähigkeit anlegen (Name + Beschreibung)
   const fk = p.locator('[data-test=faehigkeiten]');
   await fk.locator('[data-test=fk-anlegen]').click();
@@ -69,14 +81,14 @@ try {
   await fk.getByLabel('Name der neuen Fähigkeit').fill('Mediation');
   await fk.locator('[data-test=fk-neu]').click();
   await fk.locator('[data-test=fk-anlegen]').click(); // fertig
-  assert.equal(await fk.locator('[data-test=fk-chip]').count(), 2);
-  assert.match(await fk.locator('[data-test=fk-chip]').first().innerText(), /Erörtern.*Pro und Contra/s);
+  assert.equal(await fk.locator('[data-test=fk-chip]').count(), 3);
+  assert.match(await fk.locator('[data-test=fk-chip]').nth(1).innerText(), /Erörtern.*Pro und Contra/s);
   // 3) Ziehen auf einen Block der Fähigkeiten-Spur
   const zellen = p.locator('.fkz');
   await zellen.first().waitFor();
   const ziel = zellen.nth(2);
   await ziel.scrollIntoViewIfNeeded();
-  const q = await fk.locator('[data-test=fk-chip]').first().boundingBox();
+  const q = await fk.locator('[data-test=fk-chip]').nth(1).boundingBox();
   const z = await ziel.boundingBox();
   await p.mouse.move(q.x + 20, q.y + q.height / 2);
   await p.mouse.down();
@@ -87,8 +99,8 @@ try {
   assert.equal(await ziel.locator('.fkb').count(), 1);
   const schluessel = await ziel.getAttribute('data-fkblock');
   // 4) Antippen: Fähigkeit wählen, dann Block antippen; Antippen des Streifens entfernt wieder
-  await fk.locator('[data-test=fk-chip]').nth(1).click();
-  assert.equal(await fk.locator('[data-test=fk-chip]').nth(1).getAttribute('aria-pressed'), 'true');
+  await fk.locator('[data-test=fk-chip]').nth(2).click();
+  assert.equal(await fk.locator('[data-test=fk-chip]').nth(2).getAttribute('aria-pressed'), 'true');
   await zellen.nth(2).click({ position: { x: 4, y: 3 } });
   assert.equal(await zellen.nth(2).locator('.fkb').count(), 2);
   await zellen.nth(2).locator('.fkb').first().click();

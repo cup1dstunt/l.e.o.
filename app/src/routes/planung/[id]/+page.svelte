@@ -3,7 +3,7 @@
   // je Block Thema und Hausaufgabe planen. Quelle: echte Termine aus WebUntis, sonst Wochenmuster; Ferien aus WebUntis.
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import ZeitStrahl from '$lib/ui/ZeitStrahl.svelte';
   import WochenRaster from '$lib/ui/WochenRaster.svelte';
   import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
@@ -51,10 +51,31 @@
 
   const geplant = $derived(kommend.filter((b) => b.zustand === 'unterricht' && kurs.lernstoff[b.schluessel]?.text.trim()).length);
 
-  function reiheNeu() {
-    kurs.reihen ??= [];
-    kurs.reihen.push({ id: 'r' + Date.now().toString(36), titel: '', bloecke: 4 });
+  let detailsOffen = $state(false);
+  let faehigkeitBei = $state<string | null>(null);
+  let eingabe = $state('');
+  function ziel(r: Reihe, id: string) {
+    const ids = new Set(r.faehigkeiten);
+    if (!ids.delete(id)) ids.add(id);
+    if (ids.size) r.faehigkeiten = [...ids]; else delete r.faehigkeiten;
     speichern();
+  }
+  function ergaenzen(r: Reihe) {
+    const name = eingabe.trim();
+    if (!name) return;
+    const vorhanden = formate.find((f) => f.name.toLowerCase() === name.toLowerCase());
+    const id = vorhanden?.id ?? neueId();
+    if (!vorhanden) d.einstellungen.formate = [...(d.einstellungen.formate ?? []), { id, name, fach: kurs.fach.trim() }];
+    if (!r.faehigkeiten?.includes(id)) ziel(r, id);
+    eingabe = '';
+  }
+  async function reiheNeu() {
+    kurs.reihen ??= [];
+    const id = neueId();
+    kurs.reihen.push({ id, titel: '', bloecke: 4 });
+    speichern();
+    await tick();
+    document.getElementById('reihe-' + id)?.focus();
   }
   function schieben(r: Reihe, um: number) {
     const l = kurs.reihen!;
@@ -152,7 +173,7 @@
   </KursKopf>
   <div class="seite kopfband">
     <nav class="reiterband" aria-label="Ansicht">
-      <button class="rb" aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')} data-test="reiter-halbjahr"><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Halbjahr und Stunden</b><small>Das ganze Halbjahr mit Reihen, Klausuren und Fähigkeiten, darunter die kommenden Stunden</small></span></button>
+      <button class="rb" aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')} data-test="reiter-halbjahr"><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Halbjahr und Stunden</b><small>Reihen und Fähigkeiten planen, Klausurtermine festlegen</small></span></button>
       <button class="rb" aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')} data-test="reiter-woche"><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Woche</b><small>Diese Woche dieser Klasse: was ist vorbereitet, was fehlt</small></span></button>
     </nav>
   </div>
@@ -175,8 +196,11 @@
           <span class="klein" class:leise={plan.puffer >= 0}>{plan.puffer >= 0 ? 'Blöcke Puffer' : 'Blöcke zu wenig'}</span>
         </div>
       </div>
-      <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} formate={formate} /></div>
-      <Faehigkeiten {d} {kurs} {heute} />
+      <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} formate={detailsOffen ? formate : []} /></div>
+      <details class="blockziele" bind:open={detailsOffen}>
+        <summary>Einzelne Stunden markieren und Übungsstand ansehen</summary>
+        {#if detailsOffen}<Faehigkeiten {d} {kurs} {heute} />{/if}
+      </details>
       <div class="zeile wrap knoepfe">
         <button class="pille" aria-expanded={uebernehmenOffen} onclick={() => (uebernehmenOffen = !uebernehmenOffen)}>Übernehmen …</button>
         <button class="pille" onclick={kursplan} title="Halbjahr für die Klasse: Wochen, Themen, Klausuren. Ohne Noten.">Kursplan drucken</button>
@@ -195,46 +219,15 @@
       </details>
     </section>
     {#if uebernehmenOffen}<Uebernehmen {d} {kurs} {heute} onfertig={() => (uebernehmenOffen = false)} />{/if}
-      {#if hjNr === aktuellesHalbjahr(d, heute).nr}
-        <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
-      {:else}
-        <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
-      {/if}
     <section class="karte">
-      <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
-      <ul class="stunden">
-        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
-          {@const e = kurs.lernstoff[b.schluessel]}
-          {@const v = vorbereitung(e)}
-          {@const p = pruefungAm(b)}
-          <li>
-            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
-              <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
-              <span class="t">
-                {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
-                {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
-                {:else if v === 'leer'}<span class="plus">+ Thema</span>
-                {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
-                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-      {#if kommendAlle.length > 16}
-        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
-      {/if}
-    </section>
-    <section class="karte">
-      <div class="zeile"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Reihenfolge und Blöcke je Reihe. Klausur- und Ausfallblöcke werden übersprungen.</span></div>
+      <div class="zeile wrap"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Klausuren und Ausfälle werden automatisch übersprungen.</span></div>
       <ul class="reihen">
         {#each kurs.reihen ?? [] as r, i (r.id)}
           {@const st = plan.stand[i]}
           {@const mi = mischung(r)}
           <li>
             <span class="farbe t{i % 4}"></span>
-            <input class="eingabe" placeholder="Titel der Reihe" bind:value={r.titel} oninput={speichern} aria-label="Titel der Reihe" />
+            <input id={'reihe-' + r.id} class="eingabe" placeholder="Titel der Reihe" bind:value={r.titel} oninput={speichern} aria-label="Titel der Reihe" />
             <span class="zaehler">
               <button class="knopf leise mini" onclick={() => bloeckeAendern(r, -1)} aria-label="einen Block weniger">−</button>
               <b class="zahl">{r.bloecke}</b>
@@ -256,6 +249,29 @@
               <button class="knopf leise mini" onclick={() => inVorrat(r)} aria-label="in den Vorrat legen" title="aus der Planung nehmen, im Vorrat behalten">⤓</button>
               <button class="knopf leise mini" onclick={() => entfernen(r)} aria-label="Reihe entfernen">×</button>
             </span>
+            {#if !r.puffer}
+              {@const auswahl = formate.filter((f) => r.faehigkeiten?.includes(f.id))}
+              <div class="reihenziele" data-test="reihenziele">
+                <button class="pille" aria-expanded={faehigkeitBei === r.id}
+                  onclick={() => { eingabe = ''; faehigkeitBei = faehigkeitBei === r.id ? null : r.id; }}>
+                  {auswahl.length ? 'Fähigkeiten' : '+ Fähigkeit'} {faehigkeitBei === r.id ? '▴' : '▾'}
+                </button>
+                {#if faehigkeitBei === r.id}
+                  {#each formate as f (f.id)}
+                    <button class="pille" aria-pressed={!!r.faehigkeiten?.includes(f.id)} title={f.beschreibung ?? f.name} onclick={() => ziel(r, f.id)}>{f.name}</button>
+                  {/each}
+                  <form onsubmit={(e) => { e.preventDefault(); ergaenzen(r); }}>
+                    <input class="eingabe" aria-label="Neue Fähigkeit für die Reihe" placeholder="z. B. Mediation" bind:value={eingabe} />
+                    <button class="pille" disabled={!eingabe.trim()}>Hinzufügen</button>
+                  </form>
+                  <button class="pille" onclick={() => (faehigkeitBei = null)}>Fertig</button>
+                {:else}
+                  {#each auswahl as f (f.id)}
+                    <button class="pille" title={f.beschreibung ?? f.name} onclick={() => { eingabe = ''; faehigkeitBei = r.id; }}>{f.name}</button>
+                  {/each}
+                {/if}
+              </div>
+            {/if}
             {#if offenHerkunft === r.id && r.herkunft}
               <div class="material herkunft">
                 <p class="klein leise">{r.herkunft.lernfeld}{r.herkunft.nr ? ` · Sequenz ${r.herkunft.nr}` : ''}{r.herkunft.stunden ? ` · ${r.herkunft.stunden} Std. laut Curriculum` : ''}</p>
@@ -290,6 +306,37 @@
             <span class="chip vor"><button class="los" onclick={() => ausVorrat(v.id)} title="ans Ende der Planung">+ {v.titel || 'ohne Titel'} · {v.bloecke}</button><button class="los leise" onclick={() => vorratWeg(v.id)} aria-label="{v.titel} aus dem Vorrat löschen">×</button></span>
           {/each}
         </div>
+      {/if}
+    </section>
+      {#if hjNr === aktuellesHalbjahr(d, heute).nr}
+        <KlausurKarte {d} {kurs} bloecke={plan.bloecke} {heute} ton={(id) => reihenIndex.get(id) ?? 0} onassistent={(dt) => (assistentFuer = dt)} />
+      {:else}
+        <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
+      {/if}
+    <section class="karte">
+      <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
+      <ul class="stunden">
+        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
+          {@const e = kurs.lernstoff[b.schluessel]}
+          {@const v = vorbereitung(e)}
+          {@const p = pruefungAm(b)}
+          <li>
+            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
+              <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
+              <span class="t">
+                {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
+                {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
+                {:else if v === 'leer'}<span class="plus">+ Thema</span>
+                {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
+                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if kommendAlle.length > 16}
+        <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
       {/if}
     </section>
     <section class="karte">
@@ -395,7 +442,15 @@
   .kaestchen.frei { background: transparent; width: 6px; }
   .kaestchen.vorbei { opacity: .45; }
   .kaestchen.heute { outline: 2px solid var(--leo-tinte); outline-offset: 1px; }
+  .blockziele { margin-top: 10px; }
+  .blockziele summary { cursor: pointer; color: var(--leo-akzent); font-size: var(--leo-text-s); }
+  .reihenziele { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .reihenziele form { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+  .reihenziele form input { width: 180px; max-width: 100%; }
+  .reihenziele button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .reihenziele [aria-pressed=true] { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .reihen { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+  .reihen li + li { border-top: 1px solid var(--leo-linie-fein); padding-top: 10px; }
   .reihen li { display: grid; grid-template-columns: 10px minmax(160px, 1fr) auto 220px auto; gap: 10px; align-items: center; }
   .farbe { width: 10px; height: 30px; border-radius: 3px; background: var(--ton); }
   .zaehler { display: inline-flex; align-items: center; gap: 6px; }
@@ -427,7 +482,7 @@
     .reihen li { grid-template-columns: 10px minmax(0, 1fr) auto; padding: 8px 0; border-top: 1px dashed var(--leo-linie-fein); }
     .reihen li .farbe { grid-row: 1 / span 4; height: 100%; }
     .mischung { grid-column: 2 / 4; }
-    .reihen li input { grid-column: 2 / 4; }
+    .reihen li > input { grid-column: 2 / 4; }
     .zaehler { grid-column: 2; grid-row: 2; }
     .aktionen { grid-column: 3; grid-row: 2; }
     .zeitraum { grid-column: 2 / 4; grid-row: 3; }

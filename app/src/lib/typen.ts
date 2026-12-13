@@ -183,6 +183,7 @@ export interface Lernstoff {
 
 /** Gespeicherte Unterrichtsreihe zum Wiederverwenden („Meine Reihen“, P28/E224): Stundenblätter der Reihe der Reihe nach. */
 export interface GespeicherteReihe {
+  faehigkeiten?: string[]; // geplante Format-IDs der Reihe, unabhängig von den tatsächlich geübten Stunden
   id: string;
   titel: string;
   fach: string;
@@ -329,6 +330,7 @@ export interface Merker {
 
 /** Unterrichtsreihe der Semesterplanung: Titel und wie viele Blöcke sie braucht (E114). */
 export interface Reihe {
+  faehigkeiten?: string[]; // geplante Format-IDs der Reihe, unabhängig von den tatsächlich geübten Stunden
   id: string;
   titel: string;
   bloecke: number;

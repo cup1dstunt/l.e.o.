@@ -22,9 +22,11 @@
   const pruefung = $derived(folgePruefen({ folien }));
   const fehlerZahl = $derived(Object.keys(pruefung.fehler).length);
   const f = $derived(folien[wahl]);
+  const einzeln = $derived(folien.length === 1 && !!f);
+  const formatTitel = $derived(einzeln && f ? artName(f.art) : 'Ablauf');
   const BLITZ = MIT_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
 
-  function dazu(art: MitArt) { folien.push(leereFrage(art)); wahl = folien.length - 1; }
+  function dazu(art: MitArt) { versucht = false; folien.push(leereFrage(art)); wahl = folien.length - 1; }
   function schieben(i: number, um: number) {
     const j = i + um;
     if (j < 0 || j >= folien.length) return;
@@ -50,7 +52,7 @@
     fertig({ ...runde, titel: t.slice(0, 120), folien: pruefung.fragen.map(({ misch: _m, ...x }) => x), ...(fach ? { fach } : { fach: undefined }), geaendert: new Date().toISOString() });
   }
   function taste(e: KeyboardEvent) {
-    if (probe || (e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (!folien.length || probe || (e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === 'ArrowDown') { wahl = Math.min(folien.length - 1, wahl + 1); e.preventDefault(); }
     if (e.key === 'ArrowUp') { wahl = Math.max(0, wahl - 1); e.preventDefault(); }
   }
@@ -58,19 +60,21 @@
 </script>
 
 <svelte:window onkeydown={taste} />
-<section class="karte editor" aria-label="Fragenfolge bearbeiten">
+<section class="karte editor" aria-label={formatTitel}>
+  <h2>{formatTitel} {runde.titel ? 'bearbeiten' : 'erstellen'}</h2>
   <div class="kopf">
-    <input class="eingabe titel" placeholder="Titel, z. B. „Einstieg Overtourism“ (leer = erste Frage)" bind:value={titel} aria-label="Titel" />
+    <input class="eingabe titel" placeholder="Titel für die Sammlung (optional)" bind:value={titel} aria-label="Titel" />
     <select class="eingabe" bind:value={fach} aria-label="Fach"><option value="">ohne Fach</option>{#each faecher as x}<option value={x}>{x}</option>{/each}</select>
     <button class="knopf" onclick={abbrechen}>Abbrechen</button>
     <button class="knopf" disabled={!pruefung.fragen.length} onclick={() => (probe = { ...$state.snapshot(runde), titel: titel.trim() || folien[0]?.text || 'Fragenfolge', folien: $state.snapshot(pruefung.fragen) as MitVorlage[] })} data-test="folge-probe">Ausprobieren</button>
-    <button class="knopf haupt" onclick={speichern} data-test="folge-speichern">Speichern</button>
+    <button class="knopf haupt" onclick={speichern} data-test="folge-speichern" disabled={!folien.length}>{formatTitel} speichern</button>
   </div>
   {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
-  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">Noch {fehlerZahl} Frage{fehlerZahl === 1 ? '' : 'n'} unvollständig. Die erste ist gewählt.</p>{/if}
+  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? 'Bitte vervollständige die Eingaben.' : `Unvollständige Schritte im Ablauf · ${fehlerZahl}`}</p>{/if}
 
-  <div class="spalten">
-    <ol class="liste" aria-label="Fragen der Folge">
+  <div class="spalten" class:einzeln={einzeln}>
+    <ol class="liste" aria-label="Ablauf">
+      {#if !einzeln || weg}
       {#each folien as x, i (x)}
         <li data-frage={i} class:an={i === wahl} class:fehler={versucht && pruefung.fehler[i]}>
           <button class="chip griff" aria-label="Frage {i + 1} ziehen" onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onpointerup={(e) => ablegen(e, i)}>⠿</button>
@@ -84,8 +88,9 @@
         </li>
       {/each}
       {#if weg}<li class="klein">Frage gelöscht · <button class="link" onclick={zurueck}>Rückgängig</button></li>{/if}
+      {/if}
       <li class="neu">
-        <span class="klein leise">+ Frage</span>
+        <span class="klein leise">{folien.length ? '+ Weiteres Format hinzufügen' : 'Erstes Format wählen'}</span>
         {#each MIT_GRUPPEN as g (g.gruppe)}
           <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button>{/each}</div>
         {/each}
@@ -94,9 +99,10 @@
 
     <div class="mitte">
       {#if f}
-        {#key wahl}<h3 class="klein leise">Frage {wahl + 1} · {artName(f.art)}</h3><FrageFelder bind:f={folien[wahl]} />{/key}
+        {#key wahl}<h3 class="klein leise">{einzeln ? (f.art === 'galerie' ? 'Gruppenergebnisse sammeln' : artName(f.art)) : `Schritt ${wahl + 1} · ${artName(f.art)}`}</h3><FrageFelder bind:f={folien[wahl]} />
+        {#if f.art === 'galerie'}<p class="klein leise">Die Gruppen geben einen Text mit bis zu 600 Zeichen ab. Du entscheidest, wann die Ergebnisse an der Tafel erscheinen.</p>{/if}{/key}
         {#if versucht && pruefung.fehler[wahl]}<p class="klein warn-text">{pruefung.fehler[wahl]}</p>{/if}
-      {:else}<p class="klein leise">Noch keine Frage. Unten links eine Art antippen.</p>{/if}
+      {:else}<p class="klein leise">Wähle ein Format für den ersten Schritt.</p>{/if}
     </div>
 
     <aside class="vorschau" aria-label="Vorschau">
@@ -106,9 +112,10 @@
       <div class="handy">
         <p class="klein"><b>{f?.text || '…'}</b></p>
         {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
-        {#if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
+        {#if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">Euer Ergebnis</span>
+        {:else if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
       </div>
-      <p class="klein leise">Die richtige Lösung sieht nur die Tafel nach „Auflösen“. Reihenfolge und Zuordnen mischt das Handy.</p>
+      {#if f && ['quiz', 'reihenfolge', 'zuordnen'].includes(f.art)}<p class="klein leise">Die Lösung erscheint erst beim Auflösen an der Tafel.</p>{/if}
     </aside>
   </div>
 </section>
@@ -118,7 +125,13 @@
   .kopf { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .titel { flex: 1; min-width: 220px; font-weight: 650; }
   .spalten { display: grid; grid-template-columns: minmax(240px, 300px) 1fr minmax(200px, 240px); gap: 16px; align-items: start; }
-  @media (max-width: 1000px) { .spalten { grid-template-columns: 1fr; } }
+  @media (min-width: 1001px) {
+    .spalten.einzeln { grid-template-columns: minmax(0, 1fr) minmax(240px, 30%); }
+    .einzeln .mitte { grid-row: 1; grid-column: 1; }
+    .einzeln .vorschau { grid-row: 1 / span 2; grid-column: 2; }
+    .einzeln .liste { grid-row: 2; grid-column: 1; }
+  }
+  @media (max-width: 1000px) { .einzeln .mitte { grid-row: 1; } .spalten { grid-template-columns: 1fr; } }
   .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .liste li { display: flex; gap: 6px; align-items: center; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px; background: var(--leo-karte); flex-wrap: wrap; }
   .liste li.an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }

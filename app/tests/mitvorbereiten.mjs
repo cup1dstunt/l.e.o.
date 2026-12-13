@@ -62,7 +62,20 @@ try {
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
   await p.goto(BASIS+'/planung?reiter=interaktiv');
-  await p.locator('[data-test=neu-knopf]').click(); // P30: Galerie klappt unter dem Führungsband auf
+  const direkt = p.locator('.direkt');
+  await direkt.getByRole('button', { name: /^Neues Leserennen/ }).click();
+  await p.getByRole('heading', { name: 'Leserennen bearbeiten' }).waitFor();
+  await p.getByLabel('Lesetext und Aufgaben').waitFor();
+  await p.getByRole('button', { name: 'Abbrechen', exact: true }).first().click();
+  await direkt.getByRole('button', { name: /^Galerie/ }).click();
+  await p.getByRole('heading', { name: 'Galerie erstellen' }).waitFor();
+  await p.getByLabel('Arbeitsauftrag für die Gruppen').fill('Eure Ergebnisse');
+  await p.locator('.editor').getByRole('button', { name: 'Abbrechen' }).click();
+  await direkt.getByRole('button', { name: /^Ablauf erstellen/ }).click();
+  await p.locator('.editor').getByRole('button', { name: 'Wortwolke', exact: true }).click();
+  await p.locator('[data-test=fragetext]').fill('Ein Wort');
+  await p.locator('.editor').getByRole('button', { name: 'Abbrechen' }).click();
+  await p.locator('[data-test=neu-knopf]').click();
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
   const ed = p.locator('.editor');

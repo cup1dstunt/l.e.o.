@@ -14,9 +14,9 @@
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
   import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
-  import { elementArt, elementeFiltern, geplant, neueFolge, anhaengen, phasenNamen } from '$lib/mitvorbereiten';
-  import { kommendeMit, fuehrung, stundenZweiWochen } from '$lib/interaktivfuehrung';
-  import { stundenAdresse, istTestKurs } from '$lib/stundenzeit';
+  import { elementArt, elementeFiltern, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
+  import { stundenZweiWochen } from '$lib/interaktivfuehrung';
+  import { istTestKurs } from '$lib/stundenzeit';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
@@ -42,6 +42,7 @@
   let bearbeitet = $state<MitRunde | null>(null);
   let probe = $state<MitRunde | null>(null);
   function neu(art: 'quiz' | 'lesen') { bearbeitet = neueRunde(art, neueId()); }
+  function ablaufNeu() { bearbeitet = { ...neueFolge('umfrage', neueId()), folien: [] }; }
   function neuFolge(art: MitArt) { bearbeitet = neueFolge(art, neueId()); }
   // Aus Strg+K oder einem Link: ?neu=quiz|lesen|folge|<Art> öffnet den Editor, ?id= ein Element
   $effect(() => {
@@ -49,7 +50,7 @@
     const id = page.url.searchParams.get('id');
     untrack(() => {
       if (n === 'quiz' || n === 'lesen') neu(n);
-      else if (n === 'folge') neuFolge('umfrage');
+      else if (n === 'folge') ablaufNeu();
       else if (n && MIT_ARTEN.some((a) => a.art === n)) neuFolge(n as MitArt);
       else if (id) bearbeitet = alle.find((r) => r.id === id) ?? null;
     });
@@ -78,33 +79,17 @@
   // Kommende Stunden (diese und nächste Woche), echte Klassen (Testklassen nur, wenn es keine echten gibt)
   const kurseAktiv = $derived.by(() => { const a = d.kurse.filter((k) => !k.archiviert); const e = a.filter((k) => !istTestKurs(k)); return e.length ? e : a; });
   const stundenAlle = $derived(istAn(d.einstellungen, 'planung') || istAn(d.einstellungen, 'interaktiv') ? stundenZweiWochen(d, kurseAktiv, heute) : []);
-  const uhr = new Date().toTimeString().slice(0, 5);
   const naechste = $derived(stundenAlle.filter((x) => x.block.zustand === 'unterricht' && x.block.datum >= heute).slice(0, 12));
-  const kommende = $derived(kommendeMit(d.einstellungen, stundenAlle, heute, uhr, 6));
-  const fuehr = $derived(fuehrung(d.einstellungen, kommende, heute));
   let anhangFuer = $state<string | null>(null);
   function anStunde(r: MitRunde, x: (typeof naechste)[number]) {
     const s = x.block.schluessel;
     x.kurs.lernstoff[s] ??= { text: '', hausaufgabe: '' };
     const l = x.kurs.lernstoff[s];
-    anhaengen(l, r.id, phasenNamen(l)[0]);
+    anhaengen(l, r.id);
     speichern();
     anhangFuer = null;
     zeige(`An ${x.kurs.klasse} · ${datumWt(x.block.datum)} gehängt`);
   }
-  // Führungsband und Stundenliste: ein Element an eine kommende Stunde hängen
-  let stundeOffen = $state('');
-  function anKommende(kursId: string, schluessel: string, r: MitRunde) {
-    const k = d.kurse.find((x) => x.id === kursId);
-    if (!k) return;
-    k.lernstoff[schluessel] ??= { text: '', hausaufgabe: '' };
-    const l = k.lernstoff[schluessel];
-    anhaengen(l, r.id, phasenNamen(l)[0]);
-    speichern();
-    stundeOffen = '';
-    zeige(`„${r.titel}“ an ${k.klasse} gehängt`);
-  }
-  // Neu vorbereiten klappt unter dem Führungsband auf; Einstellungen und Verlauf liegen eingeklappt am Ende
   let neuOffen = $state(false);
   let einstOffen = $state(false);
   let verlaufOffen = $state(false);
@@ -129,95 +114,43 @@
   }
 </script>
 
-{#if bearbeitet?.art === 'quiz'}
+{#if bearbeitet?.art === 'quiz' || bearbeitet?.art === 'lesen'}
   <div class="arbeitsplatz">{#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
 {:else if bearbeitet?.art === 'folge'}
   <div class="arbeitsplatz">{#key bearbeitet.id}<FolgeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
 {:else}
 <div class="seite">
   {#if istAn(d.einstellungen, 'interaktiv')}
-  <!-- Führungsband (P30): die vier Schritte mit Stand und Handlung; der nächste Schritt ist hervorgehoben -->
-  <section class="band" aria-label="So geht interaktiver Unterricht">
-    <div class="gs" class:erledigt={fuehr.sammlung > 0} class:jetzt={fuehr.schritt === 1}>
-      <span class="gn"><i>{fuehr.sammlung > 0 ? '✓' : '1'}</i>Vorbereiten</span>
-      <p>{fuehr.sammlung ? `${fuehr.sammlung} ${fuehr.sammlung === 1 ? 'Element' : 'Elemente'} in deiner Sammlung` : 'Quiz, Umfrage, Wortwolke und mehr vorab anlegen.'}</p>
-      <button class="knopf klein" class:haupt={fuehr.schritt === 1} aria-expanded={neuOffen} onclick={() => (neuOffen = !neuOffen)} data-test="neu-knopf">+ Neu vorbereiten</button>
+  <section aria-label="Neue Aktivität">
+    <div class="zeile wrap">
+      <h2 class="raum">Neu erstellen</h2>
+      <button class="knopf" aria-expanded={neuOffen} onclick={() => (neuOffen = !neuOffen)} data-test="neu-knopf">{neuOffen ? 'Weniger Formate' : 'Alle Formate anzeigen'}</button>
     </div>
-    <div class="gs" class:erledigt={fuehr.stunden > 0 && fuehr.ohne === 0} class:jetzt={fuehr.schritt === 2}>
-      <span class="gn"><i>{fuehr.stunden > 0 && fuehr.ohne === 0 ? '✓' : '2'}</i>An Stunden hängen</span>
-      <p>{#if !fuehr.stunden}In den nächsten zwei Wochen steht kein Unterricht an.{:else if fuehr.ohne === 0}Alle {fuehr.stunden} kommenden Stunden haben etwas.{:else}<b>{fuehr.mit} von {fuehr.stunden}</b> kommenden Stunden haben etwas.{#if fuehr.naechsteOhne}{' '}<b>{datumWt(fuehr.naechsteOhne.datum)} {fuehr.naechsteOhne.klasse}</b> noch nicht.{/if}{/if}</p>
-      {#if fuehr.naechsteOhne && alle.length}<button class="knopf klein" onclick={() => { const n = fuehr.naechsteOhne!; stundeOffen = n.kursId + n.schluessel; document.getElementById('kommende')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Jetzt anhängen</button>{/if}
-    </div>
-    <div class="gs" class:jetzt={fuehr.schritt === 3}>
-      <span class="gn"><i>3</i>In der Stunde starten</span>
-      {#if fuehr.heuteBereit}
-        <p>Heute {fuehr.heuteBereit.beginn}, {fuehr.heuteBereit.klasse}: <b>{fuehr.heuteBereit.elemente.map((x) => x.titel).join(' · ')}</b> bereit.</p>
-        <a class="knopf klein" class:haupt={fuehr.schritt === 3} href={stundenAdresse(fuehr.heuteBereit.kursId, { datum: fuehr.heuteBereit.datum, beginn: fuehr.heuteBereit.beginn })}>Live-Stunde öffnen</a>
-      {:else}
-        <p>In der Live-Stunde startest du Angehängtes mit einem Tipp.</p>
-      {/if}
-    </div>
-    <div class="gs">
-      <span class="gn"><i>4</i>Ausprobieren</span>
-      <p>Tafel und Handy testen, ohne Klasse. Nichts wird gespeichert.</p>
-      <button class="knopf klein" onclick={probieren} data-test="band-probelauf">▶ {alle.some((x) => x.art !== 'lesen' && !rundeFehlt(x)) ? 'Probelauf' : 'Beispiel ausprobieren'}</button>
+    <div class="direkt">
+      <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Mit Punkten im gemeinsamen Tempo spielen.</span></button>
+      <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Text und Aufgaben im eigenen Tempo bearbeiten.</span></button>
+      <button class="neu-k" onclick={() => neuFolge('galerie')}><b>Galerie</b><span class="klein leise">Gruppenergebnisse sammeln und an der Tafel zeigen.</span></button>
+      <button class="neu-k" onclick={ablaufNeu}><b>Ablauf erstellen</b><span class="klein leise">Mehrere Formate nacheinander einsetzen.</span></button>
     </div>
   </section>
-  <p class="klein leise hinweis">Alle scannen den QR-Code an der Tafel, ohne Konto und ohne Note. <button class="link klein" onclick={() => (einstOffen = true)}>Wie das mit Namen ist</button></p>
-
   {#if !alle.length && !neuOffen}
-    <!-- Erster Start: eine Handlung statt einer Liste -->
-    <section class="karte leer" data-test="leer">
-      <h2>Deine Klasse macht am Handy mit.</h2>
-      <p>Du legst vorab ein Quiz, eine Umfrage oder eine Wortwolke an. In der Stunde tippst du einmal auf „Starten“, alle scannen den QR-Code, ohne Konto, ohne Note.</p>
-      <div class="zeile wrap"><button class="knopf haupt gross" onclick={() => neu('quiz')}>Mein erstes Quiz anlegen</button><button class="knopf gross" onclick={probieren}>▶ Beispiel ausprobieren</button><button class="link" onclick={() => (neuOffen = true)}>Andere Art wählen</button></div>
-      <p class="klein leise">Das Beispiel läuft nur auf diesem Gerät, ohne Klasse. Du siehst Tafel und Handy so, wie sie die Klasse sieht.</p>
-    </section>
+    <div class="zeile wrap" data-test="leer">
+      <span class="klein leise">Noch keine Aktivitäten. Teste ein Beispiel mit Tafel und Handy ohne Klasse.</span>
+      <button class="pille" onclick={probieren}>Beispiel ausprobieren</button>
+    </div>
   {/if}
-
   {#if neuOffen}
   <section class="karte" id="neu">
     <div class="zeile"><h2 class="raum">Neu vorbereiten</h2><button class="link klein" onclick={() => (neuOffen = false)}>Schließen</button></div>
-    <div class="gruppe"><span class="gname">Wettkampf</span>
-      <div class="neu">
-        <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Alle im Takt der Tafel, mit Punkten, Leveln und Rangliste.</span></button>
-        <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Text am Handy, Aufgaben im eigenen Tempo, einzeln oder in Teams.</span></button>
-      </div></div>
     {#each MIT_GRUPPEN as g (g.gruppe)}
-      {@const liste = MIT_ARTEN.filter((a) => a.gruppe === g.gruppe && an.has(a.art))}
+      {@const liste = MIT_ARTEN.filter((a) => a.gruppe === g.gruppe && a.art !== 'galerie')}
       {#if liste.length}
         <div class="gruppe"><span class="gname">{g.name}</span>
           <div class="neu">{#each liste as a (a.art)}<button class="neu-k" onclick={() => neuFolge(a.art)}><b>{a.name}</b><span class="klein leise">{a.hilfe}</span></button>{/each}</div></div>
       {/if}
     {/each}
-    <div class="gruppe"><span class="gname">Mehrere Fragen</span>
-      <div class="neu"><button class="neu-k" onclick={() => neuFolge('umfrage')}><b>Fragenfolge</b><span class="klein leise">Mehrere Fragen beliebiger Art nacheinander, ohne Punkte. „Als Nächstes“ führt an der Tafel durch.</span></button></div></div>
   </section>
   {/if}
-
-  {#if kommende.length}
-  <section class="karte" id="kommende">
-    <h2>Kommende Stunden</h2>
-    {#each kommende as x (x.kursId + x.schluessel)}
-      {@const offen = stundeOffen === x.kursId + x.schluessel}
-      <div class="nz" class:leer={!x.elemente.length}>
-        <span class="wann"><b class="zahl">{datumWt(x.datum)}</b><span class="klein leise block">{x.beginn} · {x.klasse}</span></span>
-        <span class="raum">{x.thema || 'noch kein Thema'}</span>
-        <span class="elem">{#each x.elemente as el (el.id)}<span class="typ" class:lesen={el.art === 'lesen'} class:folge={el.art === 'folge'}>{el.titel.slice(0, 32)}{el.phase ? ' · ' + el.phase : ''}</span>{:else}<span class="klein ohne">noch kein Mitmach-Element</span>{/each}</span>
-        <span class="kz">
-          {#if alle.length}<button class="chip" aria-expanded={offen} onclick={() => (stundeOffen = offen ? '' : x.kursId + x.schluessel)}>{x.elemente.length ? '+' : '+ anhängen'}</button>{:else}<button class="chip" onclick={() => (neuOffen = true)}>erst vorbereiten</button>{/if}
-          <a class="link klein" href="/planung/{x.kursId}?ansicht=stunden&stunde={encodeURIComponent(x.schluessel)}">Stundenblatt ›</a>
-        </span>
-        {#if offen}
-          <div class="stunden" role="group" aria-label="Element anhängen">
-            {#each alle as r (r.id)}<button class="pille" disabled={x.elemente.some((el) => el.id === r.id)} onclick={() => anKommende(x.kursId, x.schluessel, r)}>{elementArt(r)} · {r.titel.slice(0, 32)}{x.elemente.some((el) => el.id === r.id) ? ' ✓' : ''}</button>{/each}
-          </div>
-        {/if}
-      </div>
-    {/each}
-  </section>
-  {/if}
-
   {#if alle.length || neuOffen}
   <section class="karte" id="sammlung">
     <h2>Meine Sammlung <span class="leise klein">· {alle.length}</span></h2>
@@ -254,7 +187,7 @@
           {/if}
         </article>
       {:else}
-        <p class="klein leise">{alle.length ? 'Nichts passt zur Suche.' : 'Noch leer. Oben „+ Neu“ antippen.'}</p>
+        <p class="klein leise">{alle.length ? 'Nichts passt zur Suche.' : 'Wähle oben ein Format.'}</p>
       {/each}
     </div>
   </section>
@@ -333,33 +266,15 @@
   .neu-k b { color: var(--leo-akzent); }
   .typ { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .typ.folge { background: var(--leo-flaeche-leise); color: var(--leo-tinte); border: 1px solid var(--leo-linie); }
-  .band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); overflow: hidden; }
-  .gs { padding: 16px 18px; border-left: 1px solid var(--leo-linie-fein); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
-  .gs:first-child { border-left: 0; }
-  .gs p { margin: 0; font-size: var(--leo-text-s); color: var(--leo-leise); line-height: 1.4; }
-  .gs p :global(b) { color: var(--leo-tinte); }
-  .gs .knopf, .gs a.knopf { margin-top: auto; }
-  .gn { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-  .gn i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--leo-akzent); color: var(--leo-auf-akzent); display: grid; place-items: center; font-size: 13px; flex: none; }
-  .gs.erledigt .gn i { background: var(--leo-akzent-hell); color: var(--leo-akzent); }
-  .gs.jetzt { background: var(--leo-akzent-hell); }
-  .hinweis { margin: -6px 2px 0; }
-  .leer { padding: 26px 28px; display: flex; flex-direction: column; gap: 10px; }
-  .leer h2 { font-size: 22px; margin: 0; }
-  .knopf.gross { min-height: 52px; font-size: 16px; padding: 0 24px; border-radius: var(--leo-r-l); }
-  .nz { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--leo-linie-fein); }
-  .nz .block { display: block; }
-  .nz .wann { white-space: nowrap; }
-  .nz .elem { display: flex; flex-wrap: wrap; gap: 6px; }
-  .nz .ohne { color: var(--leo-stern-text); font-weight: 600; }
-  .nz.leer { background: var(--leo-flaeche-leise); padding: 10px 8px; border-radius: var(--leo-r-m); }
-  .nz .stunden { grid-column: 1 / -1; }
+  .direkt { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
+  .direkt .neu-k { background: var(--leo-karte); border-style: solid; padding: 18px; gap: 8px; }
+  .neu-k:hover, .neu-k:focus-visible { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
+  @media (max-width: 1080px) { .direkt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .direkt { grid-template-columns: 1fr; } }
   details.zu > summary { list-style: none; cursor: pointer; min-height: 32px; display: flex; gap: 8px; align-items: baseline; }
   details.zu { padding: 12px 18px; }
   details.zu[open] > summary { margin-bottom: 8px; }
   details.zu h3 { font-size: 15px; margin: 12px 0 0; }
-  @media (max-width: 1000px) { .band { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gs:nth-child(3) { border-left: 0; } .gs:nth-child(n + 3) { border-top: 1px solid var(--leo-linie-fein); } }
-  @media (max-width: 719px) { .band { grid-template-columns: 1fr; } .gs { border-left: 0; border-top: 1px solid var(--leo-linie-fein); } .gs:first-child { border-top: 0; } .nz { grid-template-columns: 1fr; } }
   .filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   .suche { flex: 1; min-width: 200px; }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }

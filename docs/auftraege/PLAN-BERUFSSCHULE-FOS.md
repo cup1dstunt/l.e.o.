@@ -18,6 +18,10 @@ Arbeitsplan vom 13.12.2026 · Ausgangspunkt main 229f891 · Stand pro Paket im j
 
 Abnahme bei 768, 1024, 1366, 1920, 2048, 2560 und 3840 CSS-Pixeln, auch mit Zoom, links/rechts platzierter Leiste und großen Schriften. Kein horizontaler Seitenüberlauf. Tabellen dürfen innerhalb ihres Rahmens scrollen.
 
+### Ergänzung zur Grobplanung der Klasse
+
+Die Unterrichtsreihen stehen vor dem unveränderten Klausurmenü. Jede Reihe kann mehrere optionale Fähigkeiten tragen. Verschieben, Blockzahl ändern und im Vorrat ablegen erhalten die Zuordnung. Das Stundenblatt zeigt die Ziele der Reihe. Stunden werden nur durch ausdrückliche Zuordnung für den Übungsstand gezählt. Einzelmarkierungen und bisherige Nachweise bleiben über den aufklappbaren Bereich unter dem Zeitstrahl zugänglich. Der Rückblick bleibt erhalten.
+
 ## 2 · Interaktive Planung vereinfachen
 
 - In Sammlung.svelte die Liste kommender Stunden und die dauerhafte Schrittführung entfernen. Hilfe auf Abruf. Oben Quiz, Leserennen, Galerie, Ablauf erstellen sowie „Alle Formate“. Darunter durchsuchbare eigene Aktivitäten mit Filtern nach Format, Fach, Thema, Stufe, Favoriten und Einsatzstatus.

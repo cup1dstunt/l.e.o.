@@ -38,6 +38,7 @@
   const formate = $derived(formateFuer(d.einstellungen.formate, kurs.fach));
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
   const interaktivAn = $derived(istAn(d.einstellungen, 'interaktiv'));
+  const reihenziele = $derived(formate.filter((f) => block.reihe?.faehigkeiten?.includes(f.id)));
   const mat = $derived(ablageAn ? materialFuer(d.material, kurs.id, s, block.reihe?.id) : { stunde: [], reihe: [] });
   const runden = $derived(d.einstellungen.mitRunden ?? []);
   const parallele = $derived(d.kurse.filter((k) => k.id !== kurs.id && !k.archiviert && k.fach === kurs.fach));
@@ -248,7 +249,8 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 
     {#if formate.length}
       <details class="abschnitt">
-        <summary><span>Fähigkeit</span><span class="wert">{formate.filter((f) => e.formate?.includes(f.id)).map((f) => f.name).join(', ') || 'keins'}</span></summary>
+        <summary><span>Fähigkeit</span><span class="wert">{formate.filter((f) => e.formate?.includes(f.id)).map((f) => f.name).join(', ') || (reihenziele.length ? 'Reihe · ' + reihenziele.map((f) => f.name).join(', ') : 'keine')}</span></summary>
+        {#if reihenziele.length}<p class="klein leise">Ziele der Reihe · {reihenziele.map((f) => f.name).join(' · ')}</p>{/if}
         <div class="inhalt chips">{#each formate as f}<button class="pille" aria-pressed={!!e.formate?.includes(f.id)} onclick={() => formatUmschalten(f.id)}>{f.name}</button>{/each}</div>
       </details>
     {/if}

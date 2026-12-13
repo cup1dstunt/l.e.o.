@@ -92,6 +92,7 @@ t.zurueck();
 gleich('teilweise zurück', [a.lernstoff['2026-12-03'].text, a.lernstoff['2026-12-03'].ablauf], ['Mediation üben', undefined]);
 
 // Übernehmen in die Parallelklasse
+a.reihen[0].faehigkeiten = ['f1', 'f2'];
 const quellen = reihenMitStunden(d, a, heute);
 gleich('Reihen mit Stunden', quellen.map((q) => [q.reihe.titel, q.stunden.map((s) => s.text ?? '')]), [['Mediation', ['Mediation einführen', 'Mediation üben', 'Mediation Text 2']], ['Comment', ['', '']]]);
 gleich('Stunden-Material als Blocknummer', quellen[0].material.map((m) => m.datum), ['2']);
@@ -100,6 +101,10 @@ const u = uebernehmen(d, b, quellen.slice(0, 1), heute, () => 'n' + nr++);
 gleich('übernommen', [u.reihen, u.stunden, u.material, b.reihen[0].titel, b.reihen[0].id !== 'r1'], [1, 3, 1, 'Mediation', true]);
 gleich('Parallel: Mo 30.11. Thema 1', b.lernstoff['2026-11-30'].text, 'Mediation einführen');
 gleich('Parallel: Material auf Block 2', d.material.at(-1).datum + d.material.at(-1).kursId, '2026-12-02b');
+gleich('Ziele der Reihe übernommen', b.reihen[0].faehigkeiten, ['f1', 'f2']);
+b.reihen[0].faehigkeiten.pop();
+gleich('Ziele unabhängig', a.reihen[0].faehigkeiten, ['f1', 'f2']);
+gleich('Kein Übungsnachweis durch Planung', b.lernstoff['2026-11-30'].formate, undefined);
 // Stundenblatt in die Parallelklasse
 a.lernstoff['2026-12-03'].ziel = 'Kernaussagen wiedergeben';
 const pa = plan();
@@ -112,6 +117,8 @@ gleich('ohne Reihe', (inParallel(a, { ...blk, reihe: undefined }, b, pb) as any)
 // Meine Reihen
 const g = reiheSichern(d, a, 'r1', heute, 'g1', new Date('2026-12-01T10:00:00Z'))!;
 gleich('gesichert', [g.titel, g.fach, g.bloecke, g.stunden.length, g.herkunft], ['Mediation', 'Englisch', 3, 3, '2FOS 25-1 Englisch']);
+gleich('Ziele aus Vorlage', ausGespeichert(g).reihe.faehigkeiten, ['f1', 'f2']);
+gleich('Altvorlage ohne Ziele', ausGespeichert({ ...g, faehigkeiten: undefined }).reihe.faehigkeiten, undefined);
 gleich('aus Gespeichert', ausGespeichert(g).stunden[0].text, 'Mediation einführen');
 
 // Kursplan

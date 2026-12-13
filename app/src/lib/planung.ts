@@ -208,17 +208,21 @@ export function reihenMitStunden(d: Daten, kurs: Kurs, heute: string): ReiheMitS
 export function reiheSichern(d: Daten, kurs: Kurs, reiheId: string, heute: string, id: string, jetzt = new Date()): GespeicherteReihe | undefined {
   const x = reihenMitStunden(d, kurs, heute).find((r) => r.reihe.id === reiheId);
   if (!x) return undefined;
-  return { id, titel: x.reihe.titel || 'Reihe', fach: kurs.fach, bloecke: x.reihe.bloecke, stunden: x.stunden, herkunft: kurs.name, gespeichert: jetzt.toISOString() };
+  return { id, titel: x.reihe.titel || 'Reihe', fach: kurs.fach, bloecke: x.reihe.bloecke, ...reihenziele(x.reihe), stunden: x.stunden, herkunft: kurs.name, gespeichert: jetzt.toISOString() };
 }
 
-export const ausGespeichert = (g: GespeicherteReihe): ReiheMitStunden => ({ reihe: { id: g.id, titel: g.titel, bloecke: g.bloecke }, stunden: g.stunden, material: [] });
+function reihenziele(r: Pick<Reihe, 'faehigkeiten'>) {
+  return r.faehigkeiten?.length ? { faehigkeiten: [...r.faehigkeiten] } : {};
+}
+
+export const ausGespeichert = (g: GespeicherteReihe): ReiheMitStunden => ({ reihe: { id: g.id, titel: g.titel, bloecke: g.bloecke, ...reihenziele(g) }, stunden: g.stunden, material: [] });
 
 /**
  * Reihen in eine Klasse übernehmen: sie kommen hinten an die Planung, ihre Stundenblätter auf die Blöcke, auf die die
  * Reihen fallen (schon geplante Blöcke bleiben unberührt), Material als Kopie. Noten und Schüler nie.
  */
 export function uebernehmen(d: Daten, ziel: Kurs, quellen: ReiheMitStunden[], heute: string, neueId: () => string, jetzt = new Date()) {
-  const neu = quellen.map((q) => ({ q, r: { id: neueId(), titel: q.reihe.titel, bloecke: q.reihe.bloecke, ...(q.reihe.herkunft ? { herkunft: q.reihe.herkunft } : {}) } as Reihe }));
+  const neu = quellen.map((q) => ({ q, r: { id: neueId(), titel: q.reihe.titel, bloecke: q.reihe.bloecke, ...reihenziele(q.reihe), ...(q.reihe.herkunft ? { herkunft: q.reihe.herkunft } : {}) } as Reihe }));
   ziel.reihen = [...(ziel.reihen ?? []), ...neu.map((x) => x.r)];
   const plan = semesterPlan(d, ziel, aktuellesHalbjahr(d, heute), heute);
   let stunden = 0, material = 0;

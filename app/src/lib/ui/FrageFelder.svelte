@@ -19,7 +19,7 @@
   const zahl = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(n).replace('.', ','));
 </script>
 
-<label class="feld"><span>{f.art === 'linie' ? 'These' : f.art === 'themen' || f.art === 'galerie' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
+<label class="feld"><span>{f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
   <textarea class="eingabe" rows="2" maxlength="300" placeholder={PLATZ[f.art] ?? 'Frage tippen oder diktieren'} bind:value={f.text} data-test="fragetext"></textarea></label>
 
 {#if f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen'}
