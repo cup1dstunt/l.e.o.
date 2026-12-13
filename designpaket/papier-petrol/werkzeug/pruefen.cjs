@@ -5,16 +5,16 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
-const basis = 'file://' + path.resolve(__dirname, '../vorlagen') + '/';
-const bilder = process.argv[2];
+const basis = require('node:url').pathToFileURL(path.resolve(__dirname, '../vorlagen') + path.sep).href;
+const bilder = process.argv.slice(2).find(arg=>arg!=='--chrome');
 if (bilder) fs.mkdirSync(bilder, { recursive: true });
 const BREITEN = [320, 390, 768, 1024, 1366, 1920];
-const SEITEN = ['arbeitsplatz', 'tabelle', 'buehne', 'musterseite', 'druck'];
+const SEITEN = ['arbeitsplatz', 'tabelle', 'buehne', 'musterseite', 'druck', 'archiv'];
 const ergebnisse = [];
 const melden = (ok, text) => { ergebnisse.push([ok, text]); console.log((ok ? 'OK    ' : 'FEHLER') + '  ' + text); };
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.argv.includes('--chrome') ? {channel:'chrome'} : {});
   // 1 Überbreite und Konsole, hell und dunkel
   for (const s of SEITEN) for (const w of BREITEN) for (const cs of ['light', 'dark']) {
     const p = await b.newPage({ viewport: { width: w, height: 800 }, colorScheme: cs });

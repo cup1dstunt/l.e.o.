@@ -14,14 +14,15 @@
      Texte und Zahlen sind Beispiele. Aufbau, Klassen und Reihenfolge beibehalten. -->
 <div class="app">
   <nav class="leiste" aria-label="Hauptnavigation">
-    <span class="marke">APP</span>
-    <a class="navpunkt" href="#" aria-current="page"><svg class="sym" aria-hidden="true"><use href="#heute"/></svg>Heute</a>
-    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kalender"/></svg>Kalender</a>
+    <button type="button" class="navpunkt nur-gross" data-leiste aria-expanded="true" aria-label="Leiste einklappen" data-tipp="Leiste einklappen"><svg class="sym" aria-hidden="true"><use href="#winkel-links"/></svg></button>
+    <a class="navpunkt" href="#" aria-current="page"><svg class="sym" aria-hidden="true"><use href="#heute"/></svg><span>Heute</span></a>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kalender"/></svg><span>Kalender</span></a>
     <span class="trenn" aria-hidden="true"></span>
-    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kacheln"/></svg>Klassen</a>
-    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#diagramm"/></svg>Auswertung</a>
-    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#mehr"/></svg>Mehr</a>
-    <button class="navpunkt unten nur-gross" type="button"><svg class="sym" aria-hidden="true"><use href="#suche"/></svg>Suche</button>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#kacheln"/></svg><span>Klassen</span></a>
+    <a class="navpunkt nur-gross" href="#"><svg class="sym" aria-hidden="true"><use href="#diagramm"/></svg><span>Auswertung</span></a>
+    <a class="navpunkt" href="archiv.html"><svg class="sym" aria-hidden="true"><use href="#ordner"/></svg><span>Archiv</span></a>
+    <a class="navpunkt" href="#"><svg class="sym" aria-hidden="true"><use href="#mehr"/></svg><span>Mehr</span></a>
+    <button class="navpunkt unten nur-gross" type="button"><svg class="sym" aria-hidden="true"><use href="#suche"/></svg><span>Suche</span></button>
   </nav>
 
   <main>
@@ -90,7 +91,7 @@
       <section class="kachel">
         <h2>Als Nächstes</h2>
         <ul class="liste">
-          <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#datei"/></svg>Nachschreiber Klausur 2 eintragen<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
+          <li><a class="listenzeile" href="tabelle.html"><svg class="sym" aria-hidden="true"><use href="#datei"/></svg>Nachschreiber Klausur 2 eintragen<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
           <li><a class="listenzeile" href="#"><svg class="sym warn" aria-hidden="true" style="color:var(--pp-warnung)"><use href="#warnung"/></svg>3 ohne Entschuldigung <span class="kennz warn">UE</span><span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
           <li><a class="listenzeile" href="#"><svg class="sym" aria-hidden="true"><use href="#klammer"/></svg>Material für morgen anhängen<span class="rechts"><svg class="sym" aria-hidden="true"><use href="#winkel-rechts"/></svg></span></a></li>
         </ul>

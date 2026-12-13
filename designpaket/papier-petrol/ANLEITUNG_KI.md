@@ -1,4 +1,4 @@
-# Anleitung für KI-Assistenten: Designsprache „Papier und Petrol“ (Version 1.1)
+# Anleitung für KI-Assistenten: Designsprache „Papier und Petrol“ (Version 1.1.2)
 
 Du baust eine Oberfläche in der Designsprache „Papier und Petrol“. Diese Datei ist vollständig: Du brauchst keinen weiteren Kontext. Lies sie ganz, bevor du Code schreibst. Halte dich an die Regeln auch dann, wenn dir etwas anderes „moderner“ vorkommt. Ruhe, Klarheit und Hierarchie haben Vorrang vor Effekten.
 
@@ -21,7 +21,7 @@ Du baust eine Oberfläche in der Designsprache „Papier und Petrol“. Diese Da
 | `vorlagen/druck.html` | Druck: Bewertungsbogen A4 hoch, Notenübersicht A4 quer |
 | `vorlagen/musterseite.html` | Alle Bausteine auf einer Seite, mit Hell/Dunkel-Schalter |
 | `pruefung/kontraste.md` | Gemessene Kontraste der tatsächlichen Farbpaare, hell und dunkel |
-| `pruefung/bericht-1.1.md` | Was im Browser geprüft wurde und was offen ist |
+| `pruefung/bericht-1.1.1.md` | Was im Browser geprüft wurde und was offen ist |
 | `werkzeug/erzeugen.mjs` | Erzeugt Tokens, Symbole und Kontrastbericht aus einer Quelle (Node, ohne Abhängigkeiten) |
 | `werkzeug/pruefen.cjs` | Prüft die Vorlagen im Browser (braucht Playwright, nur für die Pflege des Pakets) |
 
@@ -144,7 +144,7 @@ Beschriftung immer über dem Feld, nie nur als Platzhalter. Fehler immer mit `ar
   <nav class="reiter">…</nav> <!-- optional -->
 </header>
 ```
-Feste Höhe (56 px), Titel kürzt mit „…“, Knöpfe brechen nie um. Hauptknopf steht ganz rechts. Am Handy entfällt die Nebeninfo.
+Feste Höhe (56 px) am PC, Titel kürzt mit „…“, Knöpfe brechen am PC nie um, Hauptknopf steht ganz rechts. Am Handy steht die Nebeninfo als kompakte zweite Zeile, Knöpfe dürfen in eine eigene Zeile rutschen, ein Speicherstand zeigt nur sein Symbol.
 
 ### 3.7 Weitere
 - Fortschritt/Zeit: `<div class="balken" style="--wert:62%"><i></i></div>`.
@@ -220,3 +220,13 @@ Druck ist immer hell und ohne Bedienelemente (Leiste, Knöpfe, Hinweise werden a
 
 ## 7 Erweitern
 Neue Bausteine nur aus vorhandenen Tokens zusammensetzen. Wenn ein neuer Wert wirklich nötig ist: in `werkzeug/erzeugen.mjs` ergänzen (hell und dunkel), mit `node werkzeug/erzeugen.mjs .` neu erzeugen; das schreibt `tokens.css`, `tokens.json` und den Kontrastbericht gemeinsam. Neue Farbpaare dort in die Prüfliste aufnehmen. App-eigene Farben (z. B. für Bewertungsstufen) in der App definieren, nicht im Paket.
+
+## Ergänzung 1.1.1
+
+- Verwende vorlagen/archiv.html als Beispiel für Suchfeld, Formatfilter, Auswahlmenü und Seitenpanel. Die Suche wird mit den Formaten kombiniert. Standardmäßig reicht ein gewähltes Format, die Checkbox wechselt auf alle gewählten Formate. Keine Auswahl zeigt sämtliche Formate. Filter sind echte Buttons mit aria-pressed. Beim Zurücksetzen geht der Fokus ins Suchfeld.
+- Für einen Menüauslöser benötigst du data-menu, aria-controls mit eindeutiger Menü-ID, aria-haspopup="menu" und aria-expanded="false". Das Ziel ist ein ausgeblendetes .pp-menu mit role="menu" und Buttons mit role="menuitem", tabindex="-1" und data-aktion. Das Ereignis pp-auswahl liefert am Auslöser die Aktion in event.detail. Ein Elternelement mit data-kontext aktiviert zusätzlich den Rechtsklick. Das Menü auf oberster Ebene außerhalb scrollender oder transformierter Container platzieren.
+- Tooltips über data-tipp ergänzen. In der senkrechten Leiste erscheinen sie rechts daneben, sonst unter dem Auslöser; mit data-tipp-seite="rechts" auch anderswo rechts. Symbolbuttons brauchen immer einen eigenen zugänglichen Namen. Tastaturkürzel zusätzlich sichtbar erläutern. Keine wesentliche Information nur im Tooltip unterbringen.
+- Der Schalter data-leiste sitzt in .app. Beschriftungen der .navpunkt-Elemente in span lassen, damit sie eingeklappt für Hilfstechnik erhalten bleiben. Auf schmalen Geräten bleibt die untere Navigation.
+- .tabrahmen.punkte als Container für eine Punktetabelle mit Checkbox, Namen und Eingaben verwenden. Übernimm auch die Fokuslogik aus vorlagen/tabelle.html. Während der Bearbeitung nur abgeleitete Werte, Fehlermeldungen und Attribute aktualisieren. Kein Austausch des ganzen Tabellenkörpers beim Fokusverlust.
+- Vor der Vergabe von IDs symbol-namen.txt prüfen. Das eingebettete SVG teilt den ID-Namensraum mit der Seite. Für neue IDs einen bereichsspezifischen Präfix wählen.
+

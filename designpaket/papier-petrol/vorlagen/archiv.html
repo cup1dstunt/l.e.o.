@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abgeschlossene Klausuren · Papier und Petrol</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<script src="../verhalten.js" defer></script>
+</head>
+<body>
+<header class="seitenkopf">
+  <div class="titelzeile">
+    <a class="zurueck" href="arbeitsplatz.html" aria-label="Zurück zu Heute" data-tipp="Zurück zu Heute"><svg class="sym" aria-hidden="true"><use href="#winkel-links"/></svg></a>
+    <h1>Klausurarchiv</h1><span class="info">Englisch · Beispieldaten</span>
+  </div>
+</header>
+<main class="inhalt archiv">
+  <section class="kachel" aria-label="Klausuren filtern">
+    <div class="werkzeugleiste">
+      <label class="feld"><span class="sr">Thema oder Klasse suchen</span><input id="archivsuche" type="search" placeholder="Thema oder Klasse suchen" aria-keyshortcuts="Control+k Meta+k"></label>
+      <button class="knopf still" id="reset">Alle Filter zurücksetzen</button>
+    </div>
+    <div class="werkzeugleiste" id="tags" role="group" aria-label="Aufgabenformate">
+      <span class="klein leise">Formate</span>
+      <button class="pille" aria-pressed="false">Outline</button>
+      <button class="pille" aria-pressed="false">Analysis</button>
+      <button class="pille" aria-pressed="false">Comment</button>
+      <button class="pille" aria-pressed="false">Mediation</button>
+      <span class="raum"></span>
+      <label class="klein"><input type="checkbox" id="alle"> Alle gewählten Formate erforderlich</label>
+    </div>
+  </section>
+  <div class="werkzeugleiste">
+    <h2 id="anzahl" role="status"></h2>
+    <span class="raum"></span>
+    <button class="knopf" id="sort" aria-label="Sortierung: Neueste zuerst" data-menu aria-controls="reihenfolge" aria-haspopup="menu" aria-expanded="false">Neueste zuerst</button>
+  </div>
+  <section class="kachel" aria-label="Abgeschlossene Klausuren">
+    <ul class="liste" id="liste"></ul>
+    <p id="leer" hidden>Keine Treffer. Entferne ein Format oder ändere den Suchbegriff.</p>
+  </section>
+  <p class="klein leise">Suche mit <kbd id="kuerzel">Strg + K</kbd> · Details über den Titel öffnen · Markierungen gelten bis zum Neuladen.</p>
+</main>
+<div class="pp-menu" id="reihenfolge" role="menu" aria-label="Sortierung" hidden>
+  <button class="knopf still" role="menuitem" tabindex="-1" data-aktion="neu">Neueste zuerst</button>
+  <button class="knopf still" role="menuitem" tabindex="-1" data-aktion="alt">Älteste zuerst</button>
+  <button class="knopf still" role="menuitem" tabindex="-1" data-aktion="titel">Titel A bis Z</button>
+</div>
+<div class="pp-menu" id="aktionen" role="menu" aria-label="Klausuraktionen" hidden>
+  <button class="knopf still" role="menuitem" tabindex="-1" data-aktion="details">Details anzeigen</button>
+  <button class="knopf still" role="menuitem" tabindex="-1" data-aktion="markieren">Markierung umschalten</button>
+</div>
+<dialog class="dialog seitenpanel" aria-labelledby="thema">
+  <div class="werkzeugleiste"><span class="ober">Klausurdetails</span><span class="raum"></span><form method="dialog"><button class="knopf" autofocus>Schließen</button></form></div>
+  <h2 id="thema"></h2><p id="termin" class="leise"></p>
+  <h3>Aufgabenformate</h3><ol id="aufgaben"></ol>
+  <p class="klein leise">Abgeschlossene Klausur · Fiktives Beispiel</p>
+</dialog>
+<script>
+const daten = [
+  ['The future of work','12b','2026-12-09','Outline Analysis Comment'],
+  ['Social media and identity','12a','2026-11-25','Analysis Comment'],
+  ['Living in a changing climate','11c','2026-11-16','Outline Mediation'],
+  ['The price of fast fashion','12b','2026-10-12','Outline Comment'],
+  ['Beyond the American Dream','12a','2026-09-22','Analysis Mediation'],
+  ['AI in the classroom','11c','2026-09-14','Outline Analysis']
+].map(([titel,klasse,datum,tags])=>({titel,klasse,datum,tags:tags.split(' ')}));
+const $=id=>document.getElementById(id);
+const filter=[...$('tags').querySelectorAll('button')];
+let sortierung='neu';
+function zeige(d) {
+  $('thema').textContent=d.titel;
+  $('termin').textContent=d.klasse+' · '+d.datum.split('-').reverse().join('.');
+  $('aufgaben').replaceChildren(...d.tags.map(tag=>{
+    const li=document.createElement('li'); li.textContent=tag; return li;
+  }));
+  document.querySelector('dialog').showModal();
+}
+function aktualisieren() {
+  const aktiv=filter.filter(b=>b.ariaPressed==='true').map(b=>b.textContent);
+  const wort=$('archivsuche').value.trim().toLowerCase();
+  const treffer=daten.filter(d=>
+    (d.titel+' '+d.klasse).toLowerCase().includes(wort) &&
+    (!aktiv.length || aktiv[$('alle').checked?'every':'some'](tag=>d.tags.includes(tag))));
+  treffer.sort((a,b)=>sortierung==='titel'?a.titel.localeCompare(b.titel,'de'):
+    a.datum.localeCompare(b.datum)*(sortierung==='neu'?-1:1));
+  $('anzahl').textContent=treffer.length+' von '+daten.length+' Klausuren';
+  $('leer').hidden=!!treffer.length;
+  $('liste').replaceChildren(...treffer.map(d=>{
+    const li=document.createElement('li');
+    li.className='listenzeile';
+    li.dataset.kontext='';
+    li.innerHTML='<button class="eintrag"><strong></strong><span class="klein leise"></span></button><div class="formate"></div><button class="knopf nur-symbol" data-tipp="Weitere Aktionen" data-menu aria-controls="aktionen" aria-expanded="false" aria-haspopup="menu"><svg class="sym" aria-hidden="true"><use href="#mehr"/></svg></button>';
+    const beschriften=()=>{
+      const titel=li.querySelector('strong');
+      titel.textContent=d.titel;
+      if(d.markiert) titel.insertAdjacentHTML('afterbegin','<svg class="sym" role="img" aria-label="Markiert"><use href="#stern"/></svg> ');
+    };
+    beschriften();
+    li.querySelector('.klein').textContent=d.klasse+' · '+d.datum.split('-').reverse().join('.');
+    li.querySelector('.eintrag').onclick=()=>zeige(d);
+    for(const tag of d.tags){
+      const el=document.createElement('span'); el.className='kennz'; el.textContent=tag;
+      li.querySelector('.formate').append(el);
+    }
+    const taste=li.querySelector('[data-menu]');
+    taste.setAttribute('aria-label','Aktionen für '+d.titel);
+    taste.addEventListener('pp-auswahl',e=>{
+      if(e.detail==='details') zeige(d);
+      else { d.markiert=!d.markiert; beschriften(); PP.hinweis(d.markiert?'Klausur markiert':'Markierung entfernt'); }
+    });
+    return li;
+  }));
+}
+$('archivsuche').oninput=aktualisieren;
+$('alle').onchange=aktualisieren;
+filter.forEach(b=>b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true'); aktualisieren();});
+$('reset').onclick=()=>{
+  $('archivsuche').value=''; $('alle').checked=false;
+  filter.forEach(b=>b.ariaPressed='false'); aktualisieren(); $('archivsuche').focus();
+};
+$('sort').addEventListener('pp-auswahl',e=>{
+  sortierung=e.detail;
+  $('sort').textContent=$('reihenfolge').querySelector('[data-aktion="'+e.detail+'"]').textContent;
+  $('sort').setAttribute('aria-label','Sortierung: '+$('sort').textContent);
+  aktualisieren();
+});
+if (/Mac/.test(navigator.platform)) $('kuerzel').textContent='⌘ + K';
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k' && !document.querySelector('dialog[open]')){
+    e.preventDefault(); $('archivsuche').focus(); $('archivsuche').select();
+  }
+});
+aktualisieren();
+</script>
+</body></html>

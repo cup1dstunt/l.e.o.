@@ -1,6 +1,10 @@
 # Papier und Petrol – Designpaket
 
-Die Designsprache von L.E.O. als eigenständiges Paket für weitere Apps (z. B. EWH-Tool, Webdesign-Projekte). Ruhig, klar, übersichtlich und mit deutlicher Hierarchie. Version 1.1 vom 12.12.2026 (Änderungen: `AENDERUNGEN.md`).
+Die Designsprache von L.E.O. als eigenständiges Paket für weitere Apps (z. B. EWH-Tool, Webdesign-Projekte). Ruhig, klar, übersichtlich und mit deutlicher Hierarchie. Version 1.1.2 vom 13.12.2026 (Änderungen: `AENDERUNGEN.md`).
+
+## Einstieg für die Prüfung
+
+Öffne zuerst [PRUEFAUFTRAG.md](PRUEFAUFTRAG.md). Die neue [Archivvorlage](vorlagen/archiv.html) zeigt Suche, Formatfilter, Sortierung, Kontextmenü und Seitenpanel. Die [Tabelle](vorlagen/tabelle.html) demonstriert die korrigierte Eingabe. [Prüfbericht](pruefung/bericht-1.1.1.md) und Vergleichsbilder liegen unter pruefung/.
 
 ## So gibst du es einer KI
 1. Den ganzen Ordner `papier-petrol/` (oder die ZIP-Datei) der KI geben bzw. ins Projekt kopieren.
@@ -15,7 +19,7 @@ Für KIs, die keine Dateien lesen können (reiner Chat): den Inhalt von `ANLEITU
 
 ## Was gegenüber L.E.O. neu ist
 Feinschliff, der Richtung A treu bleibt (freigegeben am 12.12.2026):
-1. Feste Schriftstufen: 6 Größen, 3 Stärken (L.E.O. hat heute 36 Größen und 8 Stärken im Code). Rundungen: 4 statt 17.
+1. Feste Schriftstufen: 6 Grundgrößen plus Tabellen- und Lesetext, 3 Stärken (L.E.O. hat heute 36 Grundgrößen plus Tabellen- und Lesetext und 8 Stärken im Code). Rundungen: 4 statt 17.
 2. Eigenes Strich-Symbolset statt Unicode-Zeichen.
 3. Petrol in 9 Stufen plus Rollen (akzent, akzent-hell …), auch für Diagramme.
 4. Klickbare Kacheln mit Winkel und fünf festen Zuständen.
