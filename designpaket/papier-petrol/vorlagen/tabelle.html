@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Punkte eintragen – Vorlage Tabelle (Kompakt)</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<script src="../verhalten.js" defer></script>
+</head>
+<body>
+<!-- Vorlage „Tabelle“: Eintragen in einer großen Tabelle (Notenbuch, Korrektur). Alle Namen und Werte sind erfunden.
+     Zeigt: Kompakt-Dichte, fester Kopf und feste Namensspalte, Sortieren, Mehrfachauswahl, Wertzustände,
+     Tastatur (Tab, Enter = übernehmen und nach unten, Esc = Eingabe verwerfen), Dezimalkomma, Speicherstand. -->
+<header class="seitenkopf">
+  <div class="titelzeile">
+    <a class="zurueck" href="arbeitsplatz.html" aria-label="Zurück zur Übersicht"><svg class="sym" aria-hidden="true"><use href="#winkel-links"/></svg></a>
+    <h1>Klausur 2 · 12b</h1>
+    <span class="info">Erfundene Beispieldaten · 25 Personen · Speichern ist nur simuliert</span>
+    <div class="aktionen">
+      <span class="speicherstand" id="stand" data-stand="gespeichert" role="status"><svg class="sym" aria-hidden="true"><use href="#haken"/></svg><span>Gespeichert</span></span>
+      <button class="knopf" type="button" onclick="print()"><svg class="sym" aria-hidden="true"><use href="#drucken"/></svg>Drucken</button>
+    </div>
+  </div>
+</header>
+
+<div class="inhalt" style="max-width:none" id="bereich" data-dichte="kompakt">
+  <div class="werkzeugleiste">
+    <label class="feld" style="flex:1 1 220px;max-width:320px"><span class="sr">Name suchen</span>
+      <input type="search" id="namensuche" placeholder="Name suchen …" aria-describedby="treffer"></label>
+    <span class="klein leise" id="treffer" role="status">25 von 25</span>
+    <span class="raum"></span>
+    <div class="reiterband" role="group" aria-label="Dichte">
+      <button type="button" data-dichte-wahl="standard" aria-pressed="false">Standard</button>
+      <button type="button" data-dichte-wahl="kompakt" aria-pressed="true">Kompakt</button>
+    </div>
+  </div>
+
+  <div class="auswahlleiste" id="auswahlleiste" hidden>
+    <span><span class="anzahl" id="anzahl">0</span> ausgewählt</span>
+    <button class="knopf zweit" type="button"><svg class="sym" aria-hidden="true"><use href="#mail"/></svg>Mail schreiben</button>
+    <button class="knopf still" type="button" id="aufheben">Auswahl aufheben</button>
+  </div>
+
+  <div class="tabrahmen hoch" style="--tab-hoehe: calc(100dvh - 220px)">
+    <table class="tabelle kopf-fest" id="tab">
+      <caption class="sr">Punkte der Klausur 2, eine Zeile je Person. Leere Felder sind noch nicht eingetragen, 0 heißt null Punkte.</caption>
+      <thead>
+        <tr>
+          <th class="auswahl fest" scope="col" style="left:0"><input type="checkbox" id="alle" aria-label="Alle sichtbaren auswählen"></th>
+          <th class="fest" scope="col" style="left:40px" data-sort="name"><button class="sortieren" type="button">Name<svg class="sym" aria-hidden="true"><use href="#sortieren"/></svg></button></th>
+          <th class="r" scope="col">A1 <span class="leise">/10</span></th>
+          <th class="r" scope="col">A2 <span class="leise">/15</span></th>
+          <th class="r" scope="col">A3 <span class="leise">/20</span></th>
+          <th class="r" scope="col" data-sort="summe"><button class="sortieren" type="button">Summe<svg class="sym" aria-hidden="true"><use href="#sortieren"/></svg></button></th>
+          <th class="r" scope="col" data-sort="note"><button class="sortieren" type="button">Note<svg class="sym" aria-hidden="true"><use href="#sortieren"/></svg></button></th>
+          <th scope="col">Stand</th>
+        </tr>
+      </thead>
+      <tbody id="koerper"></tbody>
+    </table>
+  </div>
+  <p class="klein leise">Zahlen mit Komma eingeben (7,5). <kbd>Enter</kbd> übernimmt und springt nach unten, <kbd>Esc</kbd> verwirft die Eingabe, <kbd>Tab</kbd> geht zum nächsten Feld. „Alle auswählen“ wählt nur die sichtbaren Treffer.</p>
+</div>
+
+<script>
+  // Erfundene Personen (keine echten Daten)
+  const NAMEN = ['Ahrens, Lina','Bergfeld, Tom','Çelik, Ayla','Dornbusch, Malte','Engelhardt-Wiesner, Charlotte Sophie','Falk, Jonas','Gruber, Mia','Hoffmann, Leon','Ivanova, Daria','Jansen, Ole','Kowalczyk, Zofia','Lindqvist, Emil','Mertens, Hanna','Nowak, Piotr','Oduya, Grace','Petersen, Finn','Quast, Lea','Rahimi, Sami','Schäfer-Oberkirchner, Maximilian','Teichmann, Ida','Ulrich, Ben','Vogel, Nele','Wagner, Paul','Yilmaz, Elif','Zeller, Noah'];
+  const MAX = [10, 15, 20];
+  const daten = NAMEN.map((n, i) => ({ id: i, name: n, w: [ (i * 7) % 11, (i * 5) % 16, (i * 9) % 21 ].map((v, j) => (i === 3 && j === 2) ? null : (i === 8 && j === 0) ? 0 : v), gesperrt: i === 12, gewaehlt: false }));
+  daten[5].w[1] = null; daten[5].w[2] = null; // ganz offen
+  daten[16].w[1] = 17;                        // Fehler: über Maximum
+  const zahl = (v) => v == null ? '' : String(v).replace('.', ',');
+  const lesen = (t) => { t = t.trim(); if (t === '') return null; const v = Number(t.replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+  const summe = (d) => d.w.some((v, j) => v == null || fehlerText(v, j)) ? null : d.w.reduce((a, b) => a + b, 0);
+  const note = (s) => s == null ? null : Math.min(6, Math.max(1, Math.round((1 + (1 - s / 45) * 6) * 10) / 10));
+  let sortierung = null, filter = '';
+  const koerper = document.getElementById('koerper');
+
+  function fehlerText(v, j) { if (Number.isNaN(v)) return 'keine Zahl'; if (v != null && (v < 0 || v > MAX[j])) return 'höchstens ' + MAX[j]; if (v != null && (v * 2) % 1) return 'nur halbe Punkte'; return ''; }
+
+  function zeichnen() {
+    let liste = daten.filter((d) => d.name.toLowerCase().includes(filter));
+    if (sortierung) {
+      const [feld, richtung] = sortierung;
+      const wert = (d) => feld === 'name' ? d.name : feld === 'summe' ? summe(d) : note(summe(d));
+      liste = [...liste].sort((a, b) => { const x = wert(a), y = wert(b); if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'de') : x - y) * richtung; });
+    }
+    koerper.innerHTML = '';
+    for (const d of liste) {
+      const tr = document.createElement('tr'); tr.dataset.id = d.id; if (d.gewaehlt) tr.setAttribute('aria-selected', 'true');
+      const s = summe(d), n = note(s);
+      const fehlerFrei = d.w.every((v, j) => !fehlerText(v, j));
+      tr.innerHTML = `<td class="auswahl fest" style="left:0"><input type="checkbox" ${d.gewaehlt ? 'checked' : ''} aria-label="${d.name} auswählen"></td>`
+        + `<td class="fest" style="left:40px" title="${d.name}">${d.name}</td>`
+        + d.w.map((v, j) => { const f = fehlerText(v, j); const id = `f-${d.id}-${j}`;
+            return `<td class="r"><input class="zelle-eingabe" inputmode="decimal" value="${Number.isNaN(v) ? '' : zahl(v)}" placeholder="–" data-j="${j}" aria-label="${d.name}, Aufgabe ${j + 1}, höchstens ${MAX[j]}" ${d.gesperrt ? 'readonly' : ''} ${f ? `aria-invalid="true" aria-describedby="${id}"` : ''}>${f ? `<span class="zelle-fehler" id="${id}">${f}</span>` : ''}</td>`; }).join('')
+        + `<td class="r ${s == null ? 'wert-leer' : 'berechnet'}">${s == null ? '–' : zahl(s)}</td>`
+        + `<td class="r ergebnis ${n >= 4.5 ? 'warn' : ''}">${n == null ? '<span class="wert-leer">–</span>' : zahl(n.toFixed(1))}</td>`
+        + `<td>${d.gesperrt ? '<span class="kennz">nachgeschrieben, gesperrt</span>' : !fehlerFrei ? '<span class="kennz warn">Eingabe prüfen</span>' : s == null ? '<span class="kennz stern">unvollständig</span>' : '<span class="kennz gut">vollständig</span>'}</td>`;
+      koerper.appendChild(tr);
+    }
+    document.getElementById('treffer').textContent = `${liste.length} von ${daten.length}`;
+    const gew = daten.filter((d) => d.gewaehlt).length;
+    document.getElementById('anzahl').textContent = gew;
+    document.getElementById('auswahlleiste').hidden = gew === 0;
+    const sichtbar = liste.length, sichtbarGew = liste.filter((d) => d.gewaehlt).length;
+    const alle = document.getElementById('alle'); alle.checked = sichtbar > 0 && sichtbarGew === sichtbar; alle.indeterminate = sichtbarGew > 0 && sichtbarGew < sichtbar;
+    alle.setAttribute('aria-label', `Alle ${sichtbar} sichtbaren auswählen`);
+  }
+
+  // Speicherstand (simuliert)
+  const stand = document.getElementById('stand');
+  function speichern() {
+    stand.dataset.stand = 'speichert'; stand.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#zuruecksetzen"/></svg><span>Speichert …</span>';
+    setTimeout(() => { stand.dataset.stand = 'gespeichert'; stand.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#haken"/></svg><span>Gespeichert (Demo)</span>'; }, 700);
+  }
+
+  // Eingaben: Wert beim Fokus merken, Esc stellt ihn wieder her, Enter übernimmt und geht nach unten.
+  // Verlassen per Tab oder Klick übernimmt ebenfalls (kein stiller Verlust).
+  koerper.addEventListener('focusin', (e) => { if (e.target.classList.contains('zelle-eingabe')) e.target.dataset.alt = e.target.value; });
+  function uebernehmen(inp) {
+    const d = daten[inp.closest('tr').dataset.id], j = +inp.dataset.j;
+    if (inp.value === inp.dataset.alt) return false;
+    const v = lesen(inp.value); d.w[j] = v; inp.dataset.alt = inp.value; speichern();
+    return true;
+  }
+  koerper.addEventListener('change', (e) => {
+    if (e.target.type === 'checkbox') { daten[e.target.closest('tr').dataset.id].gewaehlt = e.target.checked; zeichnen(); koerper.querySelector(`tr[data-id="${e.target.closest('tr')?.dataset.id}"] input[type=checkbox]`)?.focus(); }
+  });
+  koerper.addEventListener('focusout', (e) => {
+    const inp = e.target; if (!inp.classList.contains('zelle-eingabe')) return;
+    if (uebernehmen(inp)) { const id = inp.closest('tr').dataset.id, j = inp.dataset.j, ziel = e.relatedTarget;
+      const zielId = ziel?.closest?.('tr')?.dataset.id, zielJ = ziel?.dataset?.j;
+      zeichnen(); if (zielId != null && zielJ != null) koerper.querySelector(`tr[data-id="${zielId}"] [data-j="${zielJ}"]`)?.focus(); }
+  });
+  koerper.addEventListener('keydown', (e) => {
+    const inp = e.target; if (!inp.classList.contains('zelle-eingabe')) return;
+    if (e.key === 'Escape') { inp.value = inp.dataset.alt; e.stopPropagation(); }
+    if (e.key === 'Enter') {
+      e.preventDefault(); const j = inp.dataset.j, tr = inp.closest('tr'), naechste = tr.nextElementSibling?.dataset.id;
+      uebernehmen(inp); zeichnen();
+      const ziel = naechste != null ? koerper.querySelector(`tr[data-id="${naechste}"] [data-j="${j}"]`) : koerper.querySelector(`tr[data-id="${tr.dataset.id}"] [data-j="${j}"]`);
+      ziel?.focus(); ziel?.select();
+    }
+  });
+
+  document.getElementById('alle').addEventListener('change', (e) => { daten.filter((d) => d.name.toLowerCase().includes(filter)).forEach((d) => (d.gewaehlt = e.target.checked)); zeichnen(); });
+  document.getElementById('aufheben').onclick = () => { daten.forEach((d) => (d.gewaehlt = false)); zeichnen(); document.getElementById('alle').focus(); };
+  document.getElementById("namensuche").addEventListener('input', (e) => { filter = e.target.value.trim().toLowerCase(); zeichnen(); });
+  document.querySelectorAll('th[data-sort] .sortieren').forEach((b) => b.addEventListener('click', () => {
+    const th = b.closest('th'), feld = th.dataset.sort;
+    const richtung = sortierung && sortierung[0] === feld ? -sortierung[1] : 1; sortierung = [feld, richtung];
+    document.querySelectorAll('th[data-sort]').forEach((x) => { x.removeAttribute('aria-sort'); x.querySelector('use').setAttribute('href', '#sortieren'); });
+    th.setAttribute('aria-sort', richtung === 1 ? 'ascending' : 'descending'); b.querySelector('use').setAttribute('href', richtung === 1 ? '#sort-auf' : '#sort-ab');
+    zeichnen();
+  }));
+  document.querySelectorAll('[data-dichte-wahl]').forEach((b) => b.addEventListener('click', () => {
+    document.getElementById('bereich').dataset.dichte = b.dataset.dichteWahl;
+    document.querySelectorAll('[data-dichte-wahl]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  }));
+  zeichnen();
+</script>
+</body>
+</html>

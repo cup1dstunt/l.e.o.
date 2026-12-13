@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Druckvorlagen – Bewertungsbogen und Notenübersicht</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<style>
+  /* nur diese Vorlage: Bildschirmansicht als Blätter */
+  @media screen { .blatt { background: var(--pp-karte); border: 1px solid var(--pp-linie); border-radius: var(--pp-r-l); padding: 32px 36px; box-shadow: var(--pp-ebene-1); } }
+  @media screen and (max-width: 720px) { .blatt { padding: 20px 16px; } .bogenkopf { grid-template-columns: 1fr; } }
+  .bogenkopf { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; align-items: end; border-bottom: 1.5px solid var(--pp-tinte); padding-bottom: 8px; margin-bottom: 14px; }
+  .unterschrift { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 28px; }
+  .unterschrift > div { border-top: 1px solid var(--pp-tinte); padding-top: 4px; font-size: var(--pp-text-s); color: var(--pp-leise); }
+  @media print { .blatt + .blatt { break-before: page; } }
+</style>
+</head>
+<body>
+<!-- Vorlage „Druck“: Hochformat für Einzelbögen, Querformat (.querformat) für breite Tabellen.
+     Im Druck immer hell, ohne Bedienelemente; Tabellenköpfe wiederholen sich auf jeder Seite. Alle Daten erfunden. -->
+<header class="seitenkopf">
+  <div class="titelzeile">
+    <h1>Druckvorlagen</h1><span class="info">Bewertungsbogen (A4 hoch) und Notenübersicht (A4 quer) · erfundene Daten</span>
+    <div class="aktionen"><button class="knopf haupt" type="button" onclick="print()"><svg class="sym" aria-hidden="true"><use href="#drucken"/></svg>Drucken oder als PDF sichern</button></div>
+  </div>
+</header>
+<div class="inhalt" style="margin:0 auto">
+
+<section class="blatt" aria-label="Bewertungsbogen">
+  <div class="bogenkopf">
+    <div><p class="ober" style="margin:0">Bewertungsbogen · Klausur 2 · Englisch 12b</p><h2 class="h1">Oduya, Grace</h2></div>
+    <div class="klein" style="text-align:right">Datum: 11.12.2026<br>Bearbeitungszeit: 90 Minuten</div>
+  </div>
+  <div class="tabrahmen" style="border:0"><table class="tabelle">
+    <thead><tr><th>Teil</th><th>Kriterium</th><th class="r">erreicht</th><th class="r">maximal</th></tr></thead>
+    <tbody>
+      <tr><td>A1 Outline</td><td>Inhalt vollständig und in eigenen Worten zusammengefasst</td><td class="r">8</td><td class="r">10</td></tr>
+      <tr><td>A2 Analysis</td><td>Stilmittel erkannt, Wirkung begründet, Textbelege mit Zeilenangabe</td><td class="r">11,5</td><td class="r">15</td></tr>
+      <tr><td>A3 Comment</td><td>Eigene Position, Argumente gewichtet, Schluss nachvollziehbar</td><td class="r">14</td><td class="r">20</td></tr>
+      <tr><td>Sprache</td><td>Wortschatz, Satzbau, Fehlerfreiheit (sprachliche Leistung)</td><td class="r">0</td><td class="r">5</td></tr>
+      <tr><td colspan="2"><b>Summe</b></td><td class="r ergebnis">33,5</td><td class="r">50</td></tr>
+    </tbody>
+  </table></div>
+  <p class="zeile" style="justify-content:flex-end;margin-top:10px;gap:16px"><span class="klein leise">67 % der Punkte</span><span class="h2">Note 2,7</span></p>
+  <h3 style="margin-top:18px">Rückmeldung</h3>
+  <div class="lesetext" style="margin-top:6px">
+    <p>Your outline covers all main points and is clearly structured. In the analysis you identify the key stylistic devices; explain their effect on the reader in more detail and always quote with line numbers.</p>
+    <p>Your comment takes a clear position. Weigh the counter-arguments before you conclude. Language: please revise tenses in conditional sentences (see margin notes).</p>
+  </div>
+  <div class="unterschrift"><div>Unterschrift Lehrkraft</div><div>Kenntnis genommen</div></div>
+</section>
+
+<section class="blatt querformat" aria-label="Notenübersicht">
+  <div class="bogenkopf"><div><p class="ober" style="margin:0">Notenübersicht · Englisch 12b · 1. Halbjahr</p><h2 class="h1">Alle Leistungen</h2></div><div class="klein">Stand 11.12.2026</div></div>
+  <div class="tabrahmen"><table class="tabelle" id="uebersicht"></table></div>
+</section>
+</div>
+<script>
+  const N = ['Ahrens, Lina','Bergfeld, Tom','Çelik, Ayla','Dornbusch, Malte','Engelhardt-Wiesner, Charlotte Sophie','Falk, Jonas','Gruber, Mia','Hoffmann, Leon','Ivanova, Daria','Jansen, Ole','Kowalczyk, Zofia','Lindqvist, Emil','Mertens, Hanna','Nowak, Piotr','Oduya, Grace','Petersen, Finn','Quast, Lea','Rahimi, Sami','Schäfer-Oberkirchner, Maximilian','Teichmann, Ida','Ulrich, Ben','Vogel, Nele','Wagner, Paul','Yilmaz, Elif','Zeller, Noah','Abel, Jana','Brandt, Kai','Dietz, Luisa','Erdem, Can','Fuchs, Marie'];
+  const K = ['Klausur 1','Klausur 2','Test 1','Test 2','Vokabeltest','Referat','Ø mündlich','Fehlstunden','Gesamt'];
+  const t = document.getElementById('uebersicht');
+  t.innerHTML = '<thead><tr><th>Name</th>' + K.map((k) => `<th class="r">${k}</th>`).join('') + '</tr></thead><tbody>'
+    + N.map((n, i) => '<tr><td>' + n + '</td>' + K.map((k, j) => { const v = ((i * 7 + j * 3) % 50) / 10 + 1; return j === 7 ? `<td class="r">${(i * 3) % 14}</td>` : j === 8 ? `<td class="r ergebnis">${v.toFixed(1).replace('.', ',')}</td>` : (i === 5 && j === 4) ? '<td class="r wert-leer">–</td>' : `<td class="r${j === 6 ? ' berechnet' : ''}">${v.toFixed(1).replace('.', ',')}</td>`; }).join('') + '</tr>').join('') + '</tbody>';
+</script>
+</body>
+</html>

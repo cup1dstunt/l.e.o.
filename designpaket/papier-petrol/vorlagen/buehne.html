@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timer – Vorlage Bühne</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../bausteine.css">
+<script src="../symbole.js" defer></script>
+<script src="../verhalten.js" defer></script>
+</head>
+<body>
+<!-- Vorlage „Bühne“ (Vorbild: Tafeluhr in L.E.O.): für Beamer, Tafel, Präsentation.
+     Titel links, Reiterband in der Mitte, Beenden rechts. Darunter EINE Sache sehr groß, viel Luft. -->
+<div class="buehne">
+  <header class="buehne-kopf">
+    <span class="titel">2FOS 25-1 Englisch</span>
+    <nav class="reiterband" aria-label="Werkzeug">
+      <a href="#">Aufgabe</a><a href="#">PDF</a><a href="#" aria-current="page">Timer</a><a href="#">Namen ziehen</a><a href="#">Gruppen</a><a href="#">Klausur-Uhr</a>
+    </nav>
+    <a class="knopf rechts" href="#">Beenden</a>
+  </header>
+  <main class="buehne-mitte">
+    <div class="buehne-zahl" id="zeit" role="timer" aria-label="Restzeit">3:00</div>
+    <div class="balken" style="--wert:0%" id="balken"><i></i></div>
+    <div class="stapel" style="justify-items:center;width:100%">
+      <div class="auswahlraster" role="group" aria-label="Dauer in Minuten">
+        <button type="button" data-min="1" aria-pressed="false">1</button>
+        <button type="button" data-min="3" aria-pressed="true">3</button>
+        <button type="button" data-min="5" aria-pressed="false">5</button>
+        <button type="button" data-min="10" aria-pressed="false">10</button>
+        <button type="button" data-min="15" aria-pressed="false">15</button>
+      </div>
+      <span class="auswahlraster-einheit" aria-hidden="true">Minuten</span>
+    </div>
+    <div class="knopfreihe" style="justify-content:center">
+      <button class="knopf haupt gross" type="button" id="start"><svg class="sym" aria-hidden="true"><use href="#start"/></svg>Start</button>
+      <button class="knopf gross" type="button" id="neu"><svg class="sym" aria-hidden="true"><use href="#zuruecksetzen"/></svg>Zurück</button>
+    </div>
+  </main>
+</div>
+<script>
+  // Nur zur Vorführung: einfacher Timer
+  let gesamt = 180, rest = 180, lauf = null;
+  const z = document.getElementById('zeit'), b = document.getElementById('balken'), s = document.getElementById('start');
+  const zeigen = () => { z.textContent = Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0'); b.style.setProperty('--wert', (100 - rest / gesamt * 100) + '%'); };
+  const stopp = () => { clearInterval(lauf); lauf = null; s.lastChild.textContent = 'Start'; s.querySelector('use').setAttribute('href', '#start'); };
+  s.onclick = () => { if (lauf) return stopp(); lauf = setInterval(() => { rest = Math.max(0, rest - 1); zeigen(); if (!rest) stopp(); }, 1000); s.lastChild.textContent = 'Pause'; s.querySelector('use').setAttribute('href', '#pause'); };
+  document.getElementById('neu').onclick = () => { stopp(); rest = gesamt; zeigen(); };
+  document.querySelectorAll('[data-min]').forEach((p) => p.onclick = () => {
+    document.querySelectorAll('[data-min]').forEach((q) => q.setAttribute('aria-pressed', 'false'));
+    p.setAttribute('aria-pressed', 'true'); stopp(); gesamt = rest = p.dataset.min * 60; zeigen();
+  });
+</script>
+</body>
+</html>
