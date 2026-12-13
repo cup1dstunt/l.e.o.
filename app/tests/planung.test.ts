@@ -50,6 +50,10 @@ gleich('leer', vorbereitung(undefined), 'leer');
 gleich('nur Hausaufgabe zählt als geplant', hatPlan({ text: '', hausaufgabe: 'S. 4' }), true);
 gleich('Thema ohne Ablauf', vorbereitung({ text: 'Mediation', hausaufgabe: '' }), 'thema');
 gleich('Thema mit Ablauf', vorbereitung({ text: 'Mediation', hausaufgabe: '', ablauf: '10 Einstieg\n35 Arbeit' }), 'fertig');
+gleich('Kurzplanung abgeschlossen', vorbereitung({ methoden: ['rollen'], vorbereitet: true }), 'fertig');
+gleich('Leere Stunde bleibt leer', vorbereitung({ vorbereitet: true }), 'leer');
+gleich('Kein verwaister Status beim Kopieren', planFelder({ vorbereitet: true, methoden: ['rollen'] }, ['methoden']), {});
+gleich('Markierung beim Übertragen', planFelder({ vorbereitet: true, methoden: ['rollen'] }).vorbereitet, true);
 gleich('Stand allein ist keine Planung', hatPlan({ text: '', hausaufgabe: '', stand: 'bis Nr. 3' }), false);
 
 // Woche: Mo 30.11. bis So 6.12.

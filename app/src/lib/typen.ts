@@ -176,6 +176,7 @@ export interface MethodenPlan {
 
 /** Was in einer Stunde dran ist (PB15) und wo man stehengeblieben ist (PB1). */
 export interface Lernstoff {
+  vorbereitet?: true; // bewusst abgeschlossen, auch ohne Ablauf
   text: string; // Thema / Stoff
   hausaufgabe: string;
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert

@@ -40,6 +40,10 @@
     const name = titel[id]?.trim();
     const plan = eintrag.methodenPlan?.[id];
     if (!name || !plan) return;
+    if (vorlagen.some((v) => v.methode === id && v.titel.toLowerCase() === name.toLowerCase())) {
+      zeige('Es gibt bereits eine Vorlage mit diesem Namen. Bitte wähle einen anderen.');
+      return;
+    }
     einstellungen.methodenVorlagen = [{ id: neueId(), titel: name, methode: id, plan: { ...plan } }, ...vorlagen];
     titel[id] = '';
     speichern();

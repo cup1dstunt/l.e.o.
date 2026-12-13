@@ -35,6 +35,18 @@
   const laenge = $derived(minuten(block.ende) - minuten(block.beginn));
   const phasen = $derived(ablaufLesen(e?.ablauf));
   const gesamt = $derived(summe(phasen));
+  $effect(() => {
+    if (e?.vorbereitet && !hatPlan(e)) {
+      delete e.vorbereitet;
+      speichern();
+    }
+  });
+  function bereit() {
+    if (!e || !hatPlan(e)) return;
+    if (e.vorbereitet) delete e.vorbereitet;
+    else e.vorbereitet = true;
+    speichern();
+  }
   const pruefung = $derived(pruefungAm(block));
   const formate = $derived(formateFuer(d.einstellungen.formate, kurs.fach));
   const ablageAn = $derived(istAn(d.einstellungen, 'ablage'));
@@ -200,6 +212,9 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
       <div class="klein leise">Stundenblatt · {datumWt(block.datum)} · {block.beginn}–{block.ende}{kurs.raum ? ` · Raum ${kurs.raum}` : ''}</div>
       <div class="klein leise">{kurs.name}{reiheText(block) ? ` · ${reiheText(block)}` : ''}</div>
     </div>
+    {#if e && hatPlan(e) && !pruefung && block.zustand === 'unterricht' && !(e.text?.trim() && phasen.length)}
+      <button type="button" class="pille bereit" aria-pressed={!!e.vorbereitet} aria-label="Vorbereitet" title="Auch ohne Ablauf als fertig vorbereitet zählen" onclick={bereit}>{e.vorbereitet ? '✓ Vorbereitet' : 'Als vorbereitet markieren'}</button>
+    {/if}
     <button class="zu" onclick={onzu} aria-label="Stundenblatt schließen">×</button>
   </div>
 
@@ -348,6 +363,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 <style>
   .blatt { display: flex; flex-direction: column; gap: 14px; }
   .kopf { display: flex; align-items: flex-start; gap: 12px; }
+  .bereit { min-height:44px; font-size:13px; max-width:42%; white-space:normal; justify-content:center; }
   .zu { width: 40px; height: 40px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-size: 20px; cursor: pointer; flex: none; }
   .thema { font-size: 19px; font-weight: 650; min-height: 48px; }
   section { display: flex; flex-direction: column; gap: 8px; }

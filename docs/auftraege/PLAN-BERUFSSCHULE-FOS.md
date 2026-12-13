@@ -43,7 +43,7 @@ Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Text oder v
 
 ## 4 · Methoden ohne Planungsaufwand
 
-Stand im Methoden-PR · Im Stundenblatt genügt die Auswahl einer der 15 Methoden. Eigene Vorlagen übernehmen nur die Methodendetails. Die letzte Methode lässt sich erneut auswählen. Stationen unterstützen Pflicht und Wahl, Dauer, Verschieben und freie oder feste Reihenfolge. Ältere Listen mit Stern oder „(Wahl)“ bleiben lesbar. Material und Arbeitsauftrag gelten je Methode. Gruppeneinteilung und Phasen bleiben optional.
+Stand in [PR #169](https://github.com/cup1dstunt/l.e.o./pull/169) · Eine Kurzplanung kann über „Als vorbereitet markieren“ für die Wochenübersicht abgeschlossen werden. Im Stundenblatt genügt die Auswahl einer der 15 Methoden. Eigene Vorlagen übernehmen nur die Methodendetails. Die letzte Methode lässt sich erneut auswählen. Stationen unterstützen Pflicht und Wahl, Dauer, Verschieben und freie oder feste Reihenfolge. Ältere Listen mit Stern oder „(Wahl)“ bleiben lesbar. Material und Arbeitsauftrag gelten je Methode. Gruppeneinteilung und Phasen bleiben optional.
 
 Direkt im Stundenblatt „Methode hinzufügen“ wählen, Methode anklicken, fertig. Ohne Unterrichtsphase speichern und erneut öffnen. Details nur bei Bedarf ausklappen. Letzte Auswahl und eigene Vorlagen anbieten. Bestehende Methodenkennzeichnungen übernehmen. Eine Konfiguration ist auch ohne Namen oder feste Gruppen möglich.
 
