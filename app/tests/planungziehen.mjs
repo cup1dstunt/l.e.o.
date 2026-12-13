@@ -111,6 +111,20 @@ try {
   await rueckgaengig();
   assert.deepEqual(await namen(), n0, 'Rückgängig: alte Reihenfolge');
   console.log(`Zeitstrahl: Reihe per Finger ${b0} → ${b1} Blöcke und umsortiert, ohne Scrollen, Rückgängig geprüft`);
+  // Vorschau verändert die vorhandene Planung nicht. Übernahme hängt genau drei Reihen an.
+  const reihen = p.locator('ul.reihen > li');
+  const vorherAnzahl = await reihen.count();
+  await p.getByRole('button', { name: 'Beispiele zeigen', exact: true }).click();
+  assert.equal(await p.locator('.beispiele li').count(), 3);
+  assert.equal(await reihen.count(), vorherAnzahl);
+  await p.getByRole('button', { name: '3 Beispiele anhängen', exact: true }).click();
+  assert.equal(await reihen.count(), vorherAnzahl + 3);
+  for (const width of [1024, 1920, 2048, 2560, 3840]) {
+    await p.setViewportSize({ width, height: 1100 });
+    const spalten = await p.locator('.grobplan').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(spalten, width > 1920 ? 2 : 1, 'Spalten bei ' + width);
+    assert.ok(await p.locator('.grobplan').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Breite ' + width);
+  }
   assert.deepEqual(fehler, []);
   console.log('planungziehen: alles gut');
 } finally {
