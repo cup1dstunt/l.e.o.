@@ -47,7 +47,7 @@
     <span class="nr">3</span>
     <div>
       <h2>Fähigkeiten festlegen</h2>
-      <p>Unter dem Zeitstrahl stehen die <b>Fähigkeiten</b>. Du bestimmst selbst, was deine Klasse üben soll, zum Beispiel „Erörtern“ im Deutschunterricht oder „Kurvendiskussion“ in Mathe. Es gibt keine Vorgaben. Mit <b>+ Fähigkeit anlegen</b> gibst du einen Namen und eine kurze Beschreibung ein. Eine Fähigkeit gilt für alle deine Klassen im selben Fach.</p>
+          <p>Wähle bei der Unterrichtsreihe <b>+ Fähigkeit</b>. Tippe vorhandene Ziele an oder gib eine neue Fähigkeit ein. Mehrere Ziele sind möglich. Wenn du die Reihe verschiebst, bleiben ihre Ziele dabei. Für die Grobplanung genügt das.</p>
       <div class="bild" aria-hidden="true"><span class="fkc c1">Erörtern <small>Pro und Contra, Stellung beziehen</small></span><span class="fkc c2">Mediation</span><span class="fkc an">+ Fähigkeit anlegen</span></div>
     </div>
   </section>
@@ -56,7 +56,7 @@
     <span class="nr">4</span>
     <div>
       <h2>Fähigkeiten auf Blöcke ziehen</h2>
-      <p>Ziehe eine Fähigkeit aus der Leiste auf einen Block in der Spur „Fähigkeiten“. Ein Block darf mehrere haben. Wenn Ziehen auf deinem Gerät hakt, tippe die Fähigkeit an und dann den Block. Zum Entfernen tippst du den farbigen Streifen im Block an. Im Stundenblatt steht sie unter „Fähigkeit“ und zählt dort als geübt.</p>
+      <p>Öffne unter dem Zeitstrahl „Einzelne Stunden markieren und Übungsstand ansehen“. Nur konkrete Stunden zählen für den Übungsstand. Ziehe eine Fähigkeit aus der Leiste auf einen Block in der Spur „Fähigkeiten“. Ein Block darf mehrere haben. Wenn Ziehen auf deinem Gerät hakt, tippe die Fähigkeit an und dann den Block. Zum Entfernen tippst du den farbigen Streifen im Block an. Im Stundenblatt steht sie unter „Fähigkeit“ und zählt dort als geübt.</p>
       <div class="bild" aria-hidden="true"><div class="gitter"><i>1</i><i>2</i><i>3</i><i>4</i></div><div class="gitter"><span class="fz"><s class="c1"></s></span><span class="fz ziel"></span><span class="fz"><s class="c1"></s><s class="c2"></s></span><span class="fz"></span></div><span class="fkc c1 zieht">Erörtern</span></div>
     </div>
   </section>

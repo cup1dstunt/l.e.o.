@@ -59,16 +59,15 @@ try {
   // 2) Erster Start: Handlung statt Liste, Beispiel läuft als Probelauf ohne etwas anzulegen
   const leer = p.locator('[data-test=leer]');
   await leer.waitFor();
-  await leer.getByRole('button',{name:'Mein erstes Quiz anlegen'}).waitFor();
-  assert.equal(await p.locator('.band .gs').count(), 4);
-  assert.equal(await p.locator('.band .gs.jetzt').count(), 1);
+  assert.equal(await p.locator('.direkt button').count(), 4);
+  assert.equal(await p.locator('#kommende').count(), 0);
   if (BILDER) await p.screenshot({path:path.join(BILDER,'1-erster-start.png')});
   await leer.getByRole('button',{name:/Beispiel ausprobieren/}).click();
   const pl = p.locator('[data-test=probelauf]');
   await pl.waitFor();
   await pl.getByRole('button',{name:'Schließen'}).first().click();
   await pl.waitFor({state:'detached'});
-  // 3) Element vorbereiten (Umfrage), danach: Band zählt, Kommende Stunden mit Lücke
+  // Umfrage erstellen und erst bei Bedarf einer Stunde zuweisen
   await p.locator('[data-test=neu-knopf]').click();
   await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
   const ed = p.locator('.editor');
@@ -79,24 +78,14 @@ try {
   await ed.locator('[data-test=folge-speichern]').click();
   await p.locator('article.kachel', { hasText: 'Einstieg Overtourism' }).waitFor();
   assert.equal(await p.locator('[data-test=leer]').count(), 0, 'Leerzustand weg');
-  assert.match(await p.locator('.band .gs').first().innerText(), /1 Element in deiner Sammlung/);
-  const kommende = p.locator('#kommende .nz');
-  assert.ok(await kommende.count() >= 2, 'Kommende Stunden stehen da');
-  const ohne = p.locator('#kommende .nz.leer');
-  const anzahlOhne = await ohne.count();
-  assert.ok(anzahlOhne >= 1, 'mindestens eine Stunde ohne Element');
-  assert.match(await ohne.first().innerText(), /noch kein Mitmach-Element/);
-  assert.match(await p.locator('.band .gs').nth(1).innerText(), /noch nicht/);
-  // Reiter zeigt keinen „n ohne“-Hinweis mehr
-  assert.equal(await band.locator('.rhinweis').count(), 0);
-  // 4) „+ anhängen“ in der Zeile
-  const zeile = ohne.first();
-  const zeileText = await zeile.innerText();
-  await zeile.getByRole('button',{name:'+ anhängen'}).click();
-  await zeile.getByRole('button',{name:/Einstieg Overtourism/}).click();
-  await p.locator('#kommende .nz', { hasText: 'Einstieg Overtourism' }).first().waitFor();
-  assert.equal(await p.locator('#kommende .nz.leer').count(), anzahlOhne - 1);
-  assert.match(await p.locator('.band .gs').nth(1).innerText(), /\d+ von \d+/);
+  const karte = p.locator('article.kachel', {hasText: 'Einstieg Overtourism'});
+  assert.equal(await p.locator('#kommende').count(), 0);
+  assert.equal(await karte.locator('.stunden').count(), 0);
+  await karte.getByRole('button', {name:'An Stunde hängen'}).click();
+  const termin = karte.locator('.stunden button').first();
+  const zeileText = await termin.innerText();
+  await termin.click();
+  await karte.getByText(/geplant /).waitFor();
   if (BILDER) await p.screenshot({path:path.join(BILDER,'2-gefuehrt.png')});
   // 5) Einstellungen und Verlauf eingeklappt, #arten öffnet die Einstellungen
   assert.equal(await p.locator('details.zu').first().evaluate((e) => e.open), false);
@@ -110,7 +99,7 @@ try {
   console.log('Heute zeigt:', (await jetzt.innerText()).trim(), '| Zeile vorher:', zeileText.replace(/\s+/g, ' ').slice(0, 60));
   if (BILDER) await p.screenshot({path:path.join(BILDER,'3-heute.png')});
   assert.deepEqual(fehler, []);
-  console.log('interaktivfuehrung: große Reiter, Erst-Start mit Beispiel-Probelauf, Führungsband, Kommende Stunden, Anhängen, Einstellungen eingeklappt, Heute-Hinweis geprüft.');
+  console.log('interaktivfuehrung: große Reiter, Erst-Start mit Beispiel-Probelauf, Direktwahl, Stunden nur auf Anfrage, Anhängen, Einstellungen eingeklappt, Heute-Hinweis geprüft.');
 } finally {
   await browser.close();
 }
