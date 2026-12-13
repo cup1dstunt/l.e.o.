@@ -1,7 +1,7 @@
 // Planungshilfen (Phase 5, P20, P21, E160): Tätigkeitsbereiche nach der kognitiven Landkarte und Methoden bzw.
 // Arbeitstechniken je Block. Angelehnt an das MEDIAN-Methodenhandbuch der Schule, Texte selbst formuliert, nur Anregung.
 // Reine Funktionen, getestet in tests/planungshilfe.test.ts.
-import type { Lernstoff, MethodenPlan } from './typen.ts';
+import type { Lernstoff, MethodenPlan, MethodenVorlage, Einstellungen } from './typen.ts';
 
 export interface Taetigkeit { id: string; name: string; frage: string; beispiele: string }
 
@@ -25,6 +25,16 @@ export const METHODEN: Methode[] = [
   { id: 'lerntheke', name: 'Lerntheke', art: 'methode', kurz: 'Material auf verschiedenen Niveaus liegt bereit, jeder wählt passend zum eigenen Stand.' },
   { id: 'think-pair-share', name: 'Denken, Austauschen, Vorstellen', art: 'methode', kurz: 'Allein nachdenken, zu zweit abgleichen, dann in der Klasse vorstellen.' },
   { id: 'rollen', name: 'Gruppenarbeit mit Rollen', art: 'methode', kurz: 'Feste Rollen wie Zeitwächter, Schreiber, Sprecher, Materialchef; Rollen wechseln.' },
+  { id: 'fishbowl', name: 'Fishbowl', art: 'methode', kurz: 'Ein Innenkreis diskutiert. Wer von außen beitragen möchte, nimmt den freien Stuhl.' },
+  { id: 'kugellager', name: 'Kugellager', art: 'methode', kurz: 'Zwei Kreise bilden Paare. Nach jeder Frage rückt der Außenkreis einen Platz weiter.' },
+  { id: 'world-cafe', name: 'World Café', art: 'methode', kurz: 'Die Gruppen wechseln die Tische. Eine Person bleibt und fasst die Ideen für die nächste Gruppe zusammen.' },
+  { id: 'speed-dating', name: 'Speed Dating', art: 'methode', kurz: 'Kurze Gespräche zu zweit führen, nach jeder Runde wechseln und einen Gedanken mitnehmen.' },
+  { id: 'vier-ecken', name: 'Vier Ecken', art: 'methode', kurz: 'Eine Position im Raum wählen, sich dort austauschen und die Entscheidung begründen.' },
+  { id: 'gallery-walk', name: 'Gallery Walk', art: 'methode', kurz: 'Arbeitsergebnisse ausstellen. Die Gruppen gehen herum und hinterlassen konkretes Feedback.' },
+  { id: 'gruppenrallye', name: 'Gruppenrallye', art: 'methode', kurz: 'Im Team üben, Aufgaben einzeln lösen und den individuellen Fortschritt für das Team auswerten.' },
+  { id: 'debatte', name: 'Debatte', art: 'methode', kurz: 'Zwei Seiten vertreten gegensätzliche Positionen. Das Publikum prüft die Argumente.' },
+  { id: 'mystery', name: 'Mystery', art: 'methode', kurz: 'Hinweiskarten ordnen und verknüpfen, um eine rätselhafte Leitfrage zu beantworten.' },
+  { id: 'schreibgespraech', name: 'Schreibgespräch', art: 'methode', kurz: 'Gedanken still aufschreiben und schriftlich auf die Beiträge der anderen reagieren.' },
   { id: 'kartenabfrage', name: 'Kartenabfrage', art: 'methode', kurz: 'Ideen auf Karten, an der Wand clustern und gewichten.' },
   { id: 'kanban', name: 'Kanban-Board', art: 'technik', kurz: 'Aufgaben als Karten in „zu tun“, „in Arbeit“, „fertig“; hilft Gruppen bei längeren Aufgaben.' },
   { id: 'texterschliessung', name: 'Texte erschließen', art: 'technik', kurz: 'Überfliegen, Fragen stellen, gründlich lesen, markieren, in eigenen Worten zusammenfassen.' },
@@ -43,7 +53,19 @@ export const methodeName = (id: string) => METHODEN.find((m) => m.id === id)?.na
 export const PLANMETHODEN = [
   { id: 'gruppenpuzzle', feld: 'Expertenthemen', beispiel: 'Tourism and jobs\nEnvironmental costs\nLocal residents' },
   { id: 'stationen', feld: 'Stationen', beispiel: 'Vocabulary · 5 Min.\nReading · 10 Min.\nChallenge · 5 Min. *' },
-  { id: 'rollen', feld: 'Rollen', beispiel: 'Moderation\nZeitkontrolle\nProtokoll\nPräsentation' }
+  { id: 'rollen', feld: 'Rollen', beispiel: 'Moderation\nZeitkontrolle\nProtokoll\nPräsentation' },
+  { id: 'placemat', feld: 'Felder', beispiel: 'Eigene Idee\nBegründung\nGemeinsames Ergebnis in der Mitte' },
+  { id: 'lerntempoduett', feld: 'Aufgaben', beispiel: 'Text allein lesen\nMit einem Partner vergleichen\nZusatzaufgabe auswählen' },
+  { id: 'fishbowl', feld: 'Rollen und Beobachtungsaufträge', beispiel: 'Innenkreis · Positionen vertreten\nFreier Stuhl · nachfragen\nAußenkreis · überzeugende Belege notieren' },
+  { id: 'kugellager', feld: 'Gesprächsimpulse', beispiel: 'Erkläre einen Begriff.\nNenne ein Praxisbeispiel.\nStelle eine Rückfrage.' },
+  { id: 'world-cafe', feld: 'Tischfragen', beispiel: 'Welche Probleme treten im Betrieb auf?\nWas können wir selbst ändern?\nWoran erkennen wir eine Verbesserung?' },
+  { id: 'speed-dating', feld: 'Gesprächsrunden', beispiel: 'Introduce your placement.\nDescribe a typical task.\nAsk about a challenge.' },
+  { id: 'vier-ecken', feld: 'Positionen', beispiel: 'Stimme zu\nStimme eher zu\nStimme eher nicht zu\nStimme nicht zu' },
+  { id: 'gallery-walk', feld: 'Beobachtungsaufträge', beispiel: 'Eine Stärke benennen\nEine Rückfrage stellen\nEinen Verbesserungsvorschlag machen' },
+  { id: 'gruppenrallye', feld: 'Aufgaben', beispiel: 'Begriffe gemeinsam klären\nFall einzeln lösen\nLernfortschritt vergleichen' },
+  { id: 'debatte', feld: 'Redebeiträge', beispiel: 'These vorstellen\nGegenargument mit Beleg\nErwiderung\nSchlussplädoyer' },
+  { id: 'mystery', feld: 'Hinweiskarten', beispiel: 'Eine Bestellung trifft zu spät ein.\nDie Lieferadresse wurde geändert.\nDas Lager druckt Versandetiketten am Vortag.' },
+  { id: 'schreibgespraech', feld: 'Schreibimpulse', beispiel: 'Das überrascht mich …\nDem widerspreche ich, weil …\nDazu möchte ich wissen …' }
 ] as const;
 export type PlanMethode = (typeof PLANMETHODEN)[number]['id'];
 
@@ -83,4 +105,45 @@ export function reiheMischung(daten: string[], lernstoff: Record<string, Lernsto
   // Hinweis, wenn ein Bereich mehr als die Hälfte der markierten Blöcke ausmacht (ab 4 markierten Blöcken)
   const einseitig = markiert >= 4 && meist.n > markiert / 2 ? meist.t : undefined;
   return { zahl, markiert, bloecke: new Set(daten).size, fehlt, einseitig };
+}
+
+/** Die Liste bleibt als Klartext kopierbar, auch für bestehende Stunden und den Druck. */
+export function stationenLesen(liste = '') {
+  return liste.split('\n').map((zeile, index) => {
+    const wahl = /(?:\*|\(wahl\))\s*$/i.test(zeile);
+    const inhalt = zeile.replace(/\s*(?:\*|\(wahl\))\s*$/i, '').trim();
+    const zeit = inhalt.match(/\s*·\s*(\d{1,3})\s*min\.?$/i);
+    return { index, wahl, titel: zeit ? inhalt.slice(0, zeit.index).trim() : inhalt, minuten: zeit ? Number(zeit[1]) : 0 };
+  }).filter((x) => x.titel);
+}
+
+export function stationAendern(liste: string, index: number, aenderung: 'wahl' | 'hoch' | 'runter' | number) {
+  const stationen = stationenLesen(liste);
+  const pos = stationen.findIndex((s) => s.index === index);
+  const s = stationen[pos];
+  if (!s) return liste;
+  const zeilen = liste.split('\n');
+  if (aenderung === 'hoch' || aenderung === 'runter') {
+    const ziel = stationen[pos + (aenderung === 'hoch' ? -1 : 1)];
+    if (!ziel) return liste;
+    [zeilen[index], zeilen[ziel.index]] = [zeilen[ziel.index], zeilen[index]];
+  } else {
+    if (aenderung === 'wahl') s.wahl = !s.wahl;
+    else if (Number.isInteger(aenderung) && aenderung >= 0 && aenderung <= 999) s.minuten = aenderung;
+    else return liste;
+    zeilen[index] = s.titel + (s.minuten ? ' · ' + s.minuten + ' Min.' : '') + (s.wahl ? ' *' : '');
+  }
+  return zeilen.join('\n');
+}
+
+export function methodeMerken(e: Einstellungen, id: PlanMethode) {
+  e.letzteMethoden = [id, ...(e.letzteMethoden ?? []).filter((x) => x !== id)].slice(0, 3);
+}
+
+/** Vorlagen enthalten ausschließlich die Methodendetails und sind unabhängig von der Stunde. */
+export function vorlageEinsetzen(l: Lernstoff, v: MethodenVorlage) {
+  if (!PLANMETHODEN.some((m) => m.id === v.methode)) return;
+  if (!l.methoden?.includes(v.methode)) umschalten(l, 'methoden', v.methode);
+  l.methodenPlan ??= {};
+  l.methodenPlan[v.methode] = { ...v.plan };
 }

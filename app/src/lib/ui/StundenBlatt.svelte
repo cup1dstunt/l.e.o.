@@ -2,13 +2,14 @@
   // Stundenblatt (P28, E224): alles für eine Stunde an einer Stelle statt der Pillen „Wie?“, „Material“, „+ Klausur“.
   // Thema, Ziel, Tätigkeiten/Formate/Methoden, Ablauf mit Minuten (zählt gegen die Stundenlänge), was in der Live-Stunde
   // bereitliegt (Material, Tafel-Aufgabe, Quiz und Fragen aus der Sammlung), Hausaufgabe. Alles wird beim Tippen gespeichert.
-  import type { Daten, Kurs, Lernstoff, MethodenPlan, MitArt, MitRunde, MitVorlage } from '$lib/typen';
+  import type { Daten, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from '$lib/typen';
   import { semesterPlan, aktuellesHalbjahr, reiheText, type PlanBlock } from '$lib/semester';
   import { speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { datumWt, minuten } from '$lib/hilfen';
   import { ablaufLesen, summe, type Phase } from '$lib/ablauf';
-  import { METHODEN, methodeName, umschalten, PLANMETHODEN, methodenFeld, type PlanMethode } from '$lib/planungshilfe';
+  import { methodeName, PLANMETHODEN } from '$lib/planungshilfe';
+  import MethodenPlaner from './MethodenPlaner.svelte';
   import { formateFuer } from '$lib/klausurplan';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { LEVEL } from '$lib/kannliste';
@@ -82,33 +83,12 @@
     zeige(`„${x.titel}“ an Stelle ${nach + 1}`, () => { if (e) { e.ablauf = alt; speichern(); } });
   }
 
-  function feldSetzen(id: PlanMethode, feld: keyof MethodenPlan, wert: string) {
-    if (!e) return;
-    methodenFeld(e, id, feld, wert);
-    speichern();
-  }
-  function hilfe(feld: 'taetigkeiten' | 'methoden', id: string) {
-    if (!e) return;
-    const eintrag = e;
-    const m = feld === 'methoden' && PLANMETHODEN.find((x) => x.id === id);
-    const alt = m && eintrag.methodenPlan?.[m.id];
-    umschalten(e, feld, id);
-    speichern();
-    if (m && alt) zeige(methodeName(id) + ' mit Details entfernt', () => {
-      if (!eintrag.methoden?.includes(id)) umschalten(eintrag, 'methoden', id);
-      eintrag.methodenPlan ??= {};
-      eintrag.methodenPlan[m.id] ??= alt;
-      speichern();
-    });
-  }
   function formatUmschalten(id: string) {
     if (!e) return;
     e.formate = e.formate?.includes(id) ? e.formate.filter((x) => x !== id) : [...(e.formate ?? []), id];
     if (!e.formate.length) delete e.formate;
     speichern();
   }
-  let eigeneMethode = $state('');
-  function methodeEigen() { const t = eigeneMethode.trim(); if (t) { hilfe('methoden', t); eigeneMethode = ''; } }
 
   // „+ Mitmachen“ (P29, E229): Elemente aus „Interaktiver Unterricht“ per Id mit Phase; alte Kopien (lernstoff.fragen) bleiben sichtbar
   const dran = $derived(angehaengt(d.einstellungen, e, s));
@@ -191,7 +171,7 @@
     const methodendruck = PLANMETHODEN.map((m) => {
       const plan = e.methodenPlan?.[m.id];
       if (!plan) return '';
-      const zeilen = [plan.groesse && 'Gruppengröße · ' + plan.groesse, plan.auftrag, plan.liste, plan.material && 'Material · ' + plan.material];
+      const zeilen = [plan.groesse && 'Gruppengröße · ' + plan.groesse, plan.auftrag, plan.reihenfolge && 'Reihenfolge · ' + plan.reihenfolge, m.id === 'stationen' ? plan.liste?.replace(/\*\s*$/gm, ' (Wahl)') : plan.liste, plan.material && 'Material · ' + plan.material];
       return '<div class="l">' + esc(methodeName(m.id)) + '</div><p style="white-space:pre-wrap">' + esc(zeilen.filter(Boolean).join('\n')) + '</p>';
     }).join('');
     const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Stundenblatt</title><style>body{font:13px/1.45 Inter,Segoe UI,sans-serif;margin:18mm;color:#1d2125}h1{font-size:20px;margin:0}p{margin:4px 0 12px}.l{color:#5f6468;font-size:11px;margin-top:14px}table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid #ece9e2}@page{size:A4;margin:0}</style></head><body>
@@ -236,44 +216,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 
   {#if e}
     <input class="eingabe thema" placeholder={block.reihe ? `Thema (sonst „${block.reihe.titel}“)` : 'Thema der Stunde'} bind:value={e.text} oninput={speichern} aria-label="Thema" />
-    <details class="abschnitt methoden">
-      <summary><span>Methode</span><span class="wert">{e.methoden?.length ? e.methoden.map(methodeName).join(', ') : 'auswählen · optional'}</span></summary>
-      <div class="inhalt">
-        <div class="chips">
-          {#each PLANMETHODEN as m}
-            <button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe('methoden', m.id)}>{methodeName(m.id)}</button>
-          {/each}
-        </div>
-        {#each PLANMETHODEN as m (m.id)}
-          {#if e.methoden?.includes(m.id)}
-            {@const plan = e.methodenPlan?.[m.id]}
-            {@const zeilen = (plan?.liste ?? '').split('\n').filter((x) => x.trim())}
-            <details class="mplan">
-              <summary>{methodeName(m.id)} · {zeilen.length ? zeilen.length + ' ' + m.feld : 'Details ergänzen'}</summary>
-              <div class="inhalt">
-                <label class="feld"><span>{m.feld} · eine Zeile pro Eintrag{m.id === 'stationen' ? ', * für Wahlstation' : ''}</span>
-                  <textarea rows="4" class="eingabe" value={plan?.liste ?? ''} placeholder={m.beispiel} oninput={(ev) => feldSetzen(m.id, 'liste', ev.currentTarget.value)}></textarea></label>
-                {#if !zeilen.length}
-                  <button class="pille vorschlag" onclick={() => feldSetzen(m.id, 'liste', m.beispiel)}>{m.id === 'rollen' ? 'Vier Standardrollen einsetzen' : 'Beispiel einsetzen'}</button>
-                {:else if m.id === 'stationen'}
-                  {@const wahl = zeilen.filter((x) => /(?:\*|\(wahl\))\s*$/i.test(x)).length}
-                  <span class="klein leise">{zeilen.length - wahl} Pflicht · {wahl} Wahl</span>
-                {/if}
-                <label class="feld"><span>Arbeitsauftrag</span><textarea rows="2" class="eingabe" value={plan?.auftrag ?? ''} oninput={(ev) => feldSetzen(m.id, 'auftrag', ev.currentTarget.value)}></textarea></label>
-                <label class="feld"><span>Material oder Link</span><input class="eingabe" value={plan?.material ?? ''} oninput={(ev) => feldSetzen(m.id, 'material', ev.currentTarget.value)} /></label>
-                <label class="feld"><span>Gruppengröße</span><input class="eingabe" placeholder="z. B. 3–4" value={plan?.groesse ?? ''} oninput={(ev) => feldSetzen(m.id, 'groesse', ev.currentTarget.value)} /></label>
-              </div>
-            </details>
-          {/if}
-        {/each}
-        <details>
-          <summary>Weitere Methoden und Arbeitstechniken</summary>
-          <div class="chips">{#each METHODEN.filter((m) => !PLANMETHODEN.some((p) => p.id === m.id)) as m}<button class="pille" aria-pressed={!!e.methoden?.includes(m.id)} onclick={() => hilfe('methoden', m.id)} title={m.kurz}>{m.name}</button>{/each}
-          {#each (e.methoden ?? []).filter((m) => !METHODEN.some((x) => x.id === m)) as m}<button class="pille" aria-pressed="true" onclick={() => hilfe('methoden', m)}>{m}</button>{/each}
-          <input class="eingabe eigen" placeholder="Eigene Methode" bind:value={eigeneMethode} onkeydown={(ev) => ev.key === 'Enter' && methodeEigen()} onblur={methodeEigen} /></div>
-        </details>
-      </div>
-    </details>
+    {#key s}<MethodenPlaner eintrag={e} einstellungen={d.einstellungen} />{/key}
 
     <label class="feld"><span>Ziel der Stunde</span>
       <textarea class="eingabe" rows="2" bind:value={e.ziel} oninput={speichern} placeholder="Die Schüler können am Ende …"></textarea></label>
@@ -430,18 +373,15 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   .ico { width: 30px; height: 36px; border: 0; background: none; color: var(--leo-leise); font-size: 16px; cursor: pointer; border-radius: var(--leo-r-m); }
   .ico:hover:not(:disabled) { background: var(--leo-flaeche-leise); color: var(--leo-text); }
   .ico:disabled { opacity: .3; cursor: default; }
-  .mplan { background: var(--leo-flaeche-leise); border-radius: var(--leo-r-m); padding: 0 12px; }
-  .vorschlag { align-self: flex-start; }
   .abschnitt { border-top: 1px solid var(--leo-linie-fein); }
   .abschnitt:last-of-type { border-bottom: 1px solid var(--leo-linie-fein); }
   .abschnitt summary { list-style: none; display: flex !important; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; font-size: 14px; }
   .abschnitt summary::-webkit-details-marker { display: none; }
   .abschnitt summary::after { content: '›'; margin-left: auto; flex: none; color: var(--leo-leise); transition: transform .15s; }
-  .abschnitt[open] > summary::after, .abschnitt details[open] > summary::after { transform: rotate(90deg); }
+  .abschnitt[open] > summary::after { transform: rotate(90deg); }
   .abschnitt summary > span:first-child { flex: none; width: 110px; }
   .abschnitt .wert { flex: 1; color: var(--leo-leise); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .abschnitt .inhalt { display: flex; flex-direction: column; gap: 8px; padding: 0 0 14px; }
-  .eigen { max-width: 200px; }
   .los { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0 2px; min-height: 28px; }
   .wahl { max-width: 260px; min-height: 36px; }
   .mitliste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
