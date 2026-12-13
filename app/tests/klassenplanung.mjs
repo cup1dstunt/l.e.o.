@@ -110,21 +110,6 @@ try {
   await geh(`/planung/${kurs.id}?ansicht=klausuren`);
   await p.getByRole('heading',{name:'Kommende Stunden'}).waitFor();
   assert.equal(await p.getByRole('navigation',{name:'Ansicht',exact:true}).locator('[aria-pressed=true]').innerText().then((t) => /Halbjahr und Stunden/.test(t)), true);
-  // Methode ohne Phasen planen und beim erneuten Öffnen als erledigt wiederfinden.
-  const stunde = p.locator('.demnaechst button.zl.leer').first();
-  await stunde.click();
-  const blatt = p.locator('.blatt');
-  await blatt.locator('.methoden > summary').click();
-  await blatt.getByRole('button', { name: 'Stationenlernen', exact: true }).click();
-  await blatt.getByRole('button', { name: 'Vorbereitet', exact: true }).click();
-  await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
-  await p.locator('.demnaechst button.zl.fertig').filter({ hasText: 'Stationenlernen' }).first().click();
-  await blatt.locator('.methoden > summary').click();
-  await blatt.locator('.mplan > summary').click();
-  await blatt.getByRole('button', { name: 'Beispiel einsetzen' }).click();
-  await blatt.getByRole('button', { name: 'Wahlstation Reading' }).click();
-  await blatt.getByText('1 Pflicht · 2 Wahl', {exact:false}).waitFor();
-  await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
   // 6) Woche bleibt ein eigener Reiter
   await p.locator('[data-test=reiter-woche]').click();
   await p.getByRole('heading',{name:/^Woche ab/}).waitFor();

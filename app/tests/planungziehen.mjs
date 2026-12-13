@@ -83,6 +83,30 @@ try {
   assert.deepEqual(await titel(), vorher);
   console.log('Stundenblatt: Ablauf per Finger umsortiert, ohne Scrollen, Rückgängig und Pfeile geprüft');
 
+  // ===== 1b. Leere Stunde mit nur einer Methode vorbereiten, wieder öffnen und ergänzen =====
+  await blatt.getByRole('button', { name: 'Leeren', exact: true }).click();
+  assert.equal(await blatt.locator('[data-phase]').count(), 0);
+  const methoden = blatt.locator('.methoden');
+  await methoden.locator('summary').first().tap();
+  await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).tap();
+  assert.equal(await blatt.locator('[data-phase]').count(), 0);
+  await blatt.getByRole('button', { name: 'Vorbereitet', exact: true }).tap();
+  await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
+  const vorbereitet = p.locator('button.st.fertig', { hasText: '1FOS 26-2 · Englisch' }).filter({hasText: 'Stationenlernen'}).first();
+  await vorbereitet.click();
+  await methoden.locator('summary').first().tap();
+  await methoden.locator('.mplan > summary').tap();
+  await methoden.getByRole('button', { name: 'Beispiel einsetzen' }).tap();
+  await methoden.getByRole('button', { name: 'Wahlstation Reading' }).tap();
+  await methoden.getByText('1 Pflicht · 2 Wahl', {exact:false}).waitFor();
+  await methoden.getByLabel('Name der Vorlage').fill('Stationen FOS');
+  await methoden.getByRole('button', {name:'Als Vorlage sichern'}).tap();
+  await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).tap();
+  await methoden.getByRole('button', {name:'Stationen FOS · Stationenlernen'}).tap();
+  await methoden.locator('.mplan > summary').tap();
+  await methoden.getByText('1 Pflicht · 2 Wahl', {exact:false}).waitFor();
+  console.log('Methoden: Kurzplanung ohne Phasen, Wochenansicht, Stationen und eigene Vorlage geprüft');
+
   // ===== 2. Zeitstrahl: Reihe verlängern und umsortieren =====
   await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
   await innen('/planung/f-fos11e?ansicht=halbjahr');
