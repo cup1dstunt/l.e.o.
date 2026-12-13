@@ -115,9 +115,11 @@ try {
   const reihen = p.locator('ul.reihen > li');
   const vorherAnzahl = await reihen.count();
   await p.getByRole('button', { name: 'Beispiele zeigen', exact: true }).click();
+  await p.locator('.beispiele').waitFor();
   assert.equal(await p.locator('.beispiele li').count(), 3);
   assert.equal(await reihen.count(), vorherAnzahl);
   await p.getByRole('button', { name: '3 Beispiele anhängen', exact: true }).click();
+  await reihen.nth(vorherAnzahl + 2).waitFor();
   assert.equal(await reihen.count(), vorherAnzahl + 3);
   for (const width of [1024, 1920, 2048, 2560, 3840]) {
     await p.setViewportSize({ width, height: 1100 });
