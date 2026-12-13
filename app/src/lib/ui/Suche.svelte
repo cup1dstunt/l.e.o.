@@ -18,7 +18,9 @@
   let aktiv = $state(0);
   let feld = $state<HTMLInputElement>();
   let wahlFuer = $state<Aufgabe | null>(null); // Aufgabe wartet auf Klasse oder Fall
-  $effect(() => { if (offen) { q = ''; aktiv = 0; wahlFuer = null; setTimeout(() => feld?.focus(), 0); } });
+  $effect(() => { if (offen) { q = ''; aktiv = 0; wahlFuer = null; } });
+  // Die Suche wechselt zwischen Texteingabe und Auswahl. Fokus direkt nach dem DOM-Wechsel setzen.
+  $effect(() => { if (offen && feld) feld.focus(); });
 
   // Zuletzt genutzte Klassen: nur im Arbeitsspeicher dieser Sitzung, wird nicht gespeichert
   let zuletzt = $state<string[]>([]);
@@ -61,7 +63,6 @@
       }
       wahlFuer = a;
       aktiv = 0;
-      setTimeout(() => feld?.focus(), 0);
       return;
     }
     offen = false;
@@ -80,7 +81,7 @@
     if (wahlFuer) gehe((item as Wahl).href);
     else ausfuehren(item as SuchTreffer);
   }
-  function zurueck() { wahlFuer = null; aktiv = 0; setTimeout(() => feld?.focus(), 0); }
+  function zurueck() { wahlFuer = null; aktiv = 0; }
 
   function taste(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') { aktiv = Math.min(liste.length - 1, aktiv + 1); e.preventDefault(); }

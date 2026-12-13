@@ -7,21 +7,21 @@ import { ablaufLesen } from './ablauf.ts';
 import { isoDatum } from './hilfen.ts';
 
 /** Felder, die zur Planung einer Stunde gehören. Stand, Exit-Ticket, Mitmachen und Methodenstand sind Live-Daten und bleiben. */
-export const PLAN_FELDER = ['text', 'ziel', 'hausaufgabe', 'ablauf', 'taetigkeiten', 'methoden', 'methodenPlan', 'formate', 'klausurStoff', 'runden', 'fragen', 'tafel'] as const;
+export const PLAN_FELDER = ['text', 'ziel', 'hausaufgabe', 'ablauf', 'taetigkeiten', 'methoden', 'methodenPlan', 'formate', 'klausurStoff', 'runden', 'fragen', 'tafel', 'vorbereitet'] as const;
 type PlanFeld = (typeof PLAN_FELDER)[number];
 
 const voll = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim().length > 0 : v !== undefined && v !== null);
 
 /** Steht für diese Stunde irgendetwas geplant? */
 export function hatPlan(e: Partial<Lernstoff> | undefined): boolean {
-  return !!e && PLAN_FELDER.some((f) => voll(e[f]));
+  return !!e && PLAN_FELDER.some((f) => f !== 'vorbereitet' && voll(e[f]));
 }
 
 export type Vorbereitung = 'fertig' | 'thema' | 'leer';
-/** fertig = Thema und Ablauf; thema = etwas geplant, aber noch kein Ablauf; leer = nichts. */
+/** Eine bewusst abgeschlossene Kurzplanung zählt wie eine Stunde mit Thema und Ablauf. */
 export function vorbereitung(e: Partial<Lernstoff> | undefined): Vorbereitung {
   if (!hatPlan(e)) return 'leer';
-  return e!.text?.trim() && ablaufLesen(e!.ablauf).length ? 'fertig' : 'thema';
+  return e!.vorbereitet || (e!.text?.trim() && ablaufLesen(e!.ablauf).length) ? 'fertig' : 'thema';
 }
 
 /** Kopie der Planungsfelder (ohne leere), z. B. zum Verschieben oder Übernehmen. */
@@ -29,6 +29,7 @@ export function planFelder(e: Partial<Lernstoff> | undefined, ohne: PlanFeld[] =
   const aus: Partial<Lernstoff> = {};
   if (!e) return aus;
   for (const f of PLAN_FELDER) if (!ohne.includes(f) && voll(e[f])) (aus as Record<string, unknown>)[f] = JSON.parse(JSON.stringify(e[f]));
+  if (!hatPlan(aus)) delete aus.vorbereitet;
   return aus;
 }
 

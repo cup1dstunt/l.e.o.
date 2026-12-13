@@ -6,6 +6,7 @@
   import type { PlanBlock } from '$lib/semester';
   import { freieZeiten } from '$lib/semester';
   import { vorbereitung, pruefungAm, plusTage, type WochenStunde } from '$lib/planung';
+  import { methodeName } from '$lib/planungshilfe';
   import { ablaufLesen } from '$lib/ablauf';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { materialFuer } from '$lib/material';
@@ -31,10 +32,10 @@
     const e = k.lernstoff[b.schluessel];
     const p: { text: string; an: boolean }[] = [];
     if (!e) return p;
-    p.push({ text: 'Ablauf', an: ablaufLesen(e.ablauf).length > 0 });
+    if (ablaufLesen(e.ablauf).length) p.push({ text: 'Ablauf', an: true });
     const m = ablageAn ? materialFuer(d.material, k.id, b.schluessel, b.reihe?.id) : { stunde: [], reihe: [] };
     if (m.stunde.length + m.reihe.length) p.push({ text: `Material ${m.stunde.length + m.reihe.length}`, an: true });
-    if (e.methoden?.length) p.push({ text: 'Methode', an: true });
+    for (const id of e.methoden ?? []) p.push({ text: methodeName(id), an: true });
     if (e.hausaufgabe?.trim()) p.push({ text: 'HA', an: true });
     if (stoffDerStunde(k, e).length) p.push({ text: 'KA-Stoff', an: true });
     return p;
@@ -79,7 +80,7 @@
   {/each}
 </div></div>
 <div class="legende klein leise">
-  <span><em class="fertig"></em>fertig: Thema und Ablauf</span><span><em class="thema"></em>angefangen</span><span><em class="leer"></em>noch leer</span><span><em class="ka"></em>Klausur oder Test</span><span><em class="aus"></em>fällt aus</span>
+  <span><em class="fertig"></em>vorbereitet</span><span><em class="thema"></em>angefangen</span><span><em class="leer"></em>noch leer</span><span><em class="ka"></em>Klausur oder Test</span><span><em class="aus"></em>fällt aus</span>
 </div>
 
 <style>
@@ -105,7 +106,7 @@
   @media (max-width: 720px) { .raster { min-width: 620px; } }
   .st.wahl { outline: 2px solid var(--leo-akzent); outline-offset: 2px; }
   .pk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
-  .pk i { font-style: normal; font-size: 11px; border-radius: 999px; padding: 1px 7px; background: var(--leo-taste); color: var(--leo-leise); }
+  .pk i { max-width:100%; overflow-wrap:anywhere; font-style: normal; font-size: 11px; border-radius: 999px; padding: 1px 7px; background: var(--leo-taste); color: var(--leo-leise); }
   .pk i.an { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 600; }
   .legende { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
   .legende span { display: inline-flex; align-items: center; gap: 6px; }

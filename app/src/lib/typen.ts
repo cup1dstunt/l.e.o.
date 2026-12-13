@@ -159,7 +159,15 @@ export interface HalbjahrArchiv {
   fehl?: Record<string, { stunden: number; gehalten: number; quote: number }>; // Stand beim Abschluss
 }
 
+export interface MethodenVorlage {
+  id: string;
+  titel: string;
+  methode: import('./planungshilfe').PlanMethode;
+  plan: MethodenPlan;
+}
+
 export interface MethodenPlan {
+  reihenfolge?: string; // Stationen: frei oder fest
   liste?: string; // je Zeile ein Expertenthema, eine Station oder eine Rolle
   auftrag?: string;
   material?: string;
@@ -168,11 +176,12 @@ export interface MethodenPlan {
 
 /** Was in einer Stunde dran ist (PB15) und wo man stehengeblieben ist (PB1). */
 export interface Lernstoff {
+  vorbereitet?: true; // bewusst abgeschlossen, auch ohne Ablauf
   text: string; // Thema / Stoff
   hausaufgabe: string;
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
   taetigkeiten?: string[]; // Tätigkeitsbereiche der kognitiven Landkarte (P20, E160), ids aus planungshilfe.ts
-  methodenPlan?: Partial<Record<'gruppenpuzzle' | 'stationen' | 'rollen', MethodenPlan>>;
+  methodenPlan?: Partial<Record<import('./planungshilfe').PlanMethode, MethodenPlan>>;
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
   ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)
@@ -675,6 +684,8 @@ export interface Stunde {
 export type KurznameArt = 'vorname' | 'nachname';
 
 export interface Einstellungen {
+  methodenVorlagen?: MethodenVorlage[];
+  letzteMethoden?: string[];
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle

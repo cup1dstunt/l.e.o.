@@ -81,10 +81,11 @@ try {
   assert.ok(wahl.length >= 2, 'mehrere Klassen zur Wahl');
   if (BILDER) await p.screenshot({path:path.join(BILDER,'2-klassenwahl.png')});
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(100);
+  await p.locator('[aria-label="Suche"] input:not([readonly]):focus').waitFor();
   assert.equal(await f.inputValue(), 'sitzplan ändern', 'Escape führt zur Eingabe zurück');
   await p.keyboard.press('Enter');
   await p.locator('[data-test=wahl]').first().waitFor();
+  await p.locator('[aria-label="Suche"] input[readonly]:focus').waitFor();
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('Enter');
   await p.waitForURL(/\/sitzplan\/[^/?]+/);
