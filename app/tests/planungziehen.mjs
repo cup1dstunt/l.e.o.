@@ -84,14 +84,22 @@ try {
   console.log('Stundenblatt: Ablauf per Finger umsortiert, ohne Scrollen, Rückgängig und Pfeile geprüft');
 
   // ===== 1b. Leere Stunde mit nur einer Methode vorbereiten, wieder öffnen und ergänzen =====
-  await blatt.getByRole('button', { name: 'Leeren', exact: true }).click();
+  await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
+  // Nur reguläre Unterrichtsblöcke lassen sich als vorbereitet markieren.
+  const unterricht = p.locator('button.st:not(.ka):not(.aus)', { hasText: '1FOS 26-2 · Englisch' }).first();
+  await unterricht.click();
+  await blatt.waitFor();
+  const leeren = blatt.getByRole('button', { name: 'Leeren', exact: true });
+  if (await leeren.count()) await leeren.click();
   assert.equal(await blatt.locator('[data-phase]').count(), 0);
   // Nach dem Leeren steht die Seitenleiste noch bei den Aktionen am unteren Ende.
   await blatt.locator('.kopf').first().scrollIntoViewIfNeeded();
   const methoden = blatt.locator('details.methoden');
   await methoden.locator(':scope > summary').click();
   await blatt.locator('details.methoden[open]').waitFor();
-  await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).tap();
+  const stationen = methoden.getByRole('button', { name: 'Stationenlernen', exact: true });
+  await stationen.click();
+  assert.equal(await stationen.getAttribute('aria-pressed'), 'true', 'Stationenlernen ausgewählt');
   assert.equal(await blatt.locator('[data-phase]').count(), 0);
   await blatt.getByRole('button', { name: 'Vorbereitet', exact: true }).click();
   await blatt.locator('.bereit[aria-pressed=true]').waitFor();
