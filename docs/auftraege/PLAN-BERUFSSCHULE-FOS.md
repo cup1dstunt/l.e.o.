@@ -34,6 +34,8 @@ Abnahme mit leerer und gefüllter Sammlung, Bearbeiten einer Altaktivität, Abbr
 
 ## 3 · Galerie mit Gruppenabgaben
 
+Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Text oder verschlüsselte PDF/PPTX über ein Gerät pro Gruppe. Die Abgabe ist an den Platz im Raum gebunden. Der Gruppenname dient als Beschriftung. Die Lehrkraft lädt Dateien vor Raumende herunter, auch unter „Vorher gefragt“. Texte können an die Tafel. Der Probelauf simuliert nur Text. Maximal 10 MiB je Datei, 64 MiB je Raum und 192 MiB insgesamt im Dienst. Löschung bei Raumende, Ablauf nach vier Stunden Inaktivität oder Neustart. Noch offen sind feste Gruppenzuordnungen und weitere Formate.
+
 - Text, Datei oder beides erlauben. Zuerst PPTX und PDF, anschließend ODP, DOCX und Bilder nach Bedarf. Download für die Lehrkraft genügt zunächst für Präsentationen. Keine automatische Office-Ausführung. Abgabe, Fortschritt, Wiederholung bei Abbruch und Austausch einer Datei vor Freigabe ermöglichen.
 - Vorab Serverbetrieb, Speichergrenzen, Reverse Proxy und Löschfristen klären. Nur für einen offenen, berechtigten Raum hochladen. Pro Gruppe, Datei und Raum begrenzen. Tatsächliches Format prüfen, Makroformate ausschließen, zufällige interne Namen und private Ablage außerhalb des Webroots. Keine Binärdaten in synchronisierten Unterrichtsobjekten.
 - Nur Lehrkraft und eigene Gruppe haben vor Freigabe Zugriff. Keine öffentlich erratbaren Links. Freigabe je Beitrag, Widerruf, Aufräumen auch nach Abbruch, Ablauf oder Neustart. Keine personenbezogenen Dateinamen auf der Tafel.
@@ -52,6 +54,8 @@ Direkt im Stundenblatt „Methode hinzufügen“ wählen, Methode anklicken, fer
 Abnahme mit einer leeren Stunde, einer Stunde nur mit Methode und einer ausführlichen Planung. Schnellweg mit höchstens zwei Auswahlaktionen ab geöffnetem Stundenblatt, ohne Pflichtdialog.
 
 ## 5 · Klassenleitung und Fehlzeiten
+
+Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Personen- und Klassenauswertung mit Fächern, Monat, Wochentag und Blockbeginn. Bestehende Klassen einmal vollständig abgleichen. Grundlage ist die aktuelle Klassenliste über das Halbjahr. Individuelle Ein- und Austrittsdaten fehlen. Zeitvergleiche über Schulwochen, weitere Filter, Verteilung und Bericht bleiben offen.
 
 1. WebUntis-Abruf und Klassenleitung um gehaltene Einheiten je Fach, Datum und Zeitfenster erweitern. Klassenweite Basis für Regelunterricht nutzen. Ausfälle, Doppelstunden, gekoppelte Termine, Eintritt/Austritt, kurze Abgleiche, fehlende Fächer und unvollständige Daten prüfen. Historische Daten ohne Fachbasis erst nach vollständigem Abgleich auswerten. Kein Nenner bedeutet „Keine Daten“.
 2. Gesamtquote in der Tabelle belassen. Klick oder Tastatur öffnet eine Detailkarte mit Übersicht, Fächern, Entwicklung und Einzelereignissen. Quote = (E + UE + offen) / gehaltene Einheiten im selben Zeitraum. Verspätungen separat. Immer Zähler, Nenner, Stand und Zeitraum anzeigen. Sichtschutz übernehmen.

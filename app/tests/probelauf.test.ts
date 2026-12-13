@@ -33,6 +33,12 @@ const daten = { einstellungen: { mitRunden: [runde] } };
 const vorher = JSON.stringify(daten);
 const t0 = new Date('2026-12-14T08:05:00Z');
 
+const galerieProbe = probeAnlegen({ titel: 'Test', folien: [{ art: 'galerie', text: 'Ergebnis', abgabe: 'datei' }] }, 7, t0);
+probeWeiter(galerieProbe, t0);
+gleich('Pflichtdatei bleibt geplant', aktuelleFrage(galerieProbe)?.abgabe, 'datei');
+gleich('Galerie simuliert ohne Datei', probeAntwort(galerieProbe, ICH, { t: 'Beispiel' }, t0), true);
+gleich('Simulierte Gruppenabgabe', probeEinspielen(galerieProbe, 1, undefined, t0), 1);
+
 const p = probeAnlegen(runde, 7, t0);
 gleich('alle Fragen gültig übernommen', p.vorlagen.length, fragen.length);
 gleich('noch keine Frage', [p.pos, aktuelleFrage(p)], [-1, undefined]);

@@ -120,6 +120,7 @@
 {#snippet statistik(klasse: LeitungKlasse, person?: number)}
   {@const profil = fehlprofil(klasse, person)}
   <div class="profil sensibel">
+    <p class="klein leise">{#if klasse.von && klasse.bis}Halbjahr {dt(klasse.von, false)} – {dt(klasse.bis, false)} · {/if}Stand {stand || 'unbekannt'}</p>
     <div class="kennwerte">
       <div><small>Fehlzeitenquote</small><strong>{profil.gesamt?.quote == null ? '–' : pr(profil.gesamt.quote)}</strong></div>
       <div><small>Fehlstunden</small><strong>{profil.gesamt?.fehl ?? 0}{profil.unsicher ? '' : ' / ' + profil.gesamt.soll}</strong></div>

@@ -112,7 +112,8 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
 export function probeAntwort(p: Probe, wer: number, roh: unknown, jetzt = new Date()): boolean {
   const f = aktuelleFrage(p);
   if (!f || f.ende) return false;
-  const w = wertSaeubern(f, roh);
+  // Der Probelauf überträgt keine Dateien. Eine Textkarte steht hier für die Abgabe.
+  const w = wertSaeubern(f.art === 'galerie' ? { ...f, abgabe: 'text' } : f, roh);
   if (w === null) return false;
   return antwortEinsortieren(f, { wer, platz: -1, wert: w, zeit: jetzt.toISOString() });
 }

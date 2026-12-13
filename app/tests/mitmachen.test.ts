@@ -286,6 +286,9 @@ try {
   const pdf = new TextEncoder().encode('%PDF-1.6\nTest\n%%EOF');
   const ppt = zipSchreiben(['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml'].map(name => [name, pdf]));
   gleich('Dateikennung', [galerieFormat(pdf, 'pdf'), galerieFormat(ppt, 'pptx'), galerieFormat(pdf, 'pptx'), galerieFormat(ppt.slice(0, -1), 'pptx')], [true, true, false, false]);
+  const makro = zipSchreiben(['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml', 'ppt/vbaProject.bin'].map(name => [name, pdf]));
+  gleich('PPTX mit Makro', galerieFormat(makro, 'pptx'), false);
+  gleich('Übergröße', galerieFormat(new Uint8Array(10 * 1024 * 1024 + 1), 'pdf'), false);
   const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
   const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt', 'decrypt']);
   const datei = { typ: 'pdf', key: Buffer.from(key).toString('base64'), iv: Buffer.from(iv).toString('base64') };
@@ -304,7 +307,9 @@ try {
   const holen = (token: string) => rufen<{bytes: string}>('mit/galerie-holen', { basis: b, token, body: { id, nr: 7, wer: l4.wer } });
   gleich('Keine Textabgabe im Dateimodus', await status(() => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 7, antwort: umschlag } })), 400);
   gleich('Fremder Sitz', await senden('falsch'), 409);
-  gleich('Datei im Raum', await senden(p1.sitz), 200);
+  const zweite = await rufen<any>('mit/platz', { basis: b, body: { r: id, platz: 0 } });
+  gleich('Zwei gleichzeitige Gruppen', await Promise.all([senden(p1.sitz), senden(zweite.sitz)]), [200, 200]);
+  gleich('Sitz eines anderen Raums', await senden(pa.sitz), 409);
   gleich('Kein fremdes Konto', await status(() => holen(andere)), 403);
   gleich('Kein Download per Sitz', await status(() => holen(p1.sitz)), 401);
   const zurueck = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aes, Buffer.from((await holen(lk)).bytes, 'base64'));

@@ -399,8 +399,10 @@
     const typ = datei.name.split('.').pop().toLowerCase();
     const daten = new Uint8Array(await datei.arrayBuffer());
     const lesen = (teil) => new TextDecoder('latin1').decode(teil);
+    const paket = typ === 'pptx' ? lesen(daten) : '';
     const ok = typ === 'pdf' ? lesen(daten.slice(0, 5)) === '%PDF-' && lesen(daten.slice(-1024)).includes('%%EOF')
-      : typ === 'pptx' && daten[0] === 80 && daten[1] === 75 && lesen(daten).includes('ppt/presentation.xml');
+      : typ === 'pptx' && daten[0] === 80 && daten[1] === 75 && paket.includes('ppt/presentation.xml')
+        && paket.includes('[Content_Types].xml') && paket.includes('ppt/slides/slide1.xml') && !/vbaProject|activeX/i.test(paket);
     if (!ok) throw new Error('Bitte eine PDF- oder PowerPoint-Datei (.pptx) wählen.');
     const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
     const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
@@ -534,6 +536,7 @@
     los.onclick = async () => {
       los.disabled = true; los.textContent = 'Wird gesendet …';
       try {
+        fuss.previousElementSibling?.matches('.fehler') && fuss.previousElementSibling.remove();
         los.dataset.sendet = '1';
         if (datei) await dateiSenden(f.nr, wert, datei, los);
         else {
