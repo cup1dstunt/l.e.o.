@@ -1,7 +1,7 @@
 // WebUntis-Übernahme: Abruf der eigenen Stunden, Klassen, Fehlzeiten und Prüfungen
 import type { Daten, Fehlzeit, Kurs, Schueler, Termin, UntisTag } from '../typen.ts';
 import { alsListe, kennungenVon, type Sitzung } from '../untis.ts';
-import { leitungErkennen, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, listeAusBericht, type KlStunde } from '../klassenleitung.ts';
+import { leitungErkennen, klassenStunden, leitungBasis, einheitenZaehlen, Sammler, auswerten, eintraegeAus, listeAusBericht, type KlStunde } from '../klassenleitung.ts';
 import type { LeitungKlasse, LeitungSchueler } from '../typen.ts';
 import { isoAusUntis, zeitAusUntis, minutenVon, einheiten, untisDatumAus, artAusUntis, geschlechtAus, tabelleLesen } from './bausteine.ts';
 import { type Gegencheck, webZustandFuer, wochenansichtHolen, webSchluessel, istPruefung, ohneMich, ABWEICHUNG_TEXT, schuelerIndex, kennungWaehlen, stundenWaehlen, zeitAusMinuten } from './gegencheck.ts';
@@ -413,7 +413,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         eintraege = eintraegeAus(roh, a.schueler, schuelerIndex(schuelerAlle, roh.map((e) => e?.studentid ?? e?.studentId)));
         roh.length = 0; // Rest der Schule sofort verwerfen
       } catch { /* Klassenbucheinträge nicht abrufbar: Kachel sagt es */ }
-      leitungKlassen.push({ ...leer, schueler: a.schueler, liste: a.liste, gehalten: n.gehalten, geplant: n.geplant, fehl: a.fehl, versp: a.versp, ...(eintraege ? { eintraege } : {}) });
+      leitungKlassen.push({ ...leer, schueler: a.schueler, liste: a.liste, gehalten: n.gehalten, geplant: n.geplant, basis: leitungBasis(l.st, heuteZahl), ...(abIso ? { teilstand: true } : {}), fehl: a.fehl, versp: a.versp, ...(eintraege ? { eintraege } : {}) });
     }
   }
 

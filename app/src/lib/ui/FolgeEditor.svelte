@@ -100,7 +100,7 @@
     <div class="mitte">
       {#if f}
         {#key wahl}<h3 class="klein leise">{einzeln ? (f.art === 'galerie' ? 'Gruppenergebnisse sammeln' : artName(f.art)) : `Schritt ${wahl + 1} · ${artName(f.art)}`}</h3><FrageFelder bind:f={folien[wahl]} />
-        {#if f.art === 'galerie'}<p class="klein leise">Die Gruppen geben einen Text mit bis zu 600 Zeichen ab. Du entscheidest, wann die Ergebnisse an der Tafel erscheinen.</p>{/if}{/key}
+        {#if f.art === 'galerie'}<p class="klein leise">Pro Gruppe gibt ein Gerät ab. Du entscheidest, wann die Texte (bis 600 Zeichen) an der Tafel erscheinen.</p>{/if}{/key}
         {#if versucht && pruefung.fehler[wahl]}<p class="klein warn-text">{pruefung.fehler[wahl]}</p>{/if}
       {:else}<p class="klein leise">Wähle ein Format für den ersten Schritt.</p>{/if}
     </div>
@@ -112,7 +112,7 @@
       <div class="handy">
         <p class="klein"><b>{f?.text || '…'}</b></p>
         {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
-        {#if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">Euer Ergebnis</span>
+        {#if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">{f.abgabe === 'datei' ? 'Kommentar (freiwillig)' : 'Euer Ergebnis'}</span>{#if f.abgabe && f.abgabe !== 'text'}<span class="opt leise">Datei auswählen · PDF / PPTX{f.abgabe === 'beides' ? ' (freiwillig)' : ''}</span>{/if}
         {:else if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
       </div>
       {#if f && ['quiz', 'reihenfolge', 'zuordnen'].includes(f.art)}<p class="klein leise">Die Lösung erscheint erst beim Auflösen an der Tafel.</p>{/if}

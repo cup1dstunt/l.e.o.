@@ -182,6 +182,8 @@
     try { await navigator.clipboard.writeText(`${zuletzt!.text}\n${t}`); listeKopiert = true; setTimeout(() => (listeKopiert = false), 1500); } catch { /* ohne Zwischenablage */ }
   }
   const beenden = () => mitFehler(async () => {
+    if (raum!.fragen.some((f) => f.art === 'galerie' && f.abgabe && f.abgabe !== 'text') &&
+      !window.confirm('Beim Beenden werden alle Galerie-Dateien gelöscht. Hast du die gewünschten Dateien gesichert und möchtest den Raum beenden?')) return;
     const n = raum!.fragen.length;
     await mitBeenden(raum!);
     zeige(`Runde beendet · ${n} Frage${n === 1 ? '' : 'n'}. Auf dem Server ist nichts mehr, Namen sind entfernt.`);
@@ -379,6 +381,9 @@
       <summary class="klein"><b>{laeuft ? 'Vorher gefragt' : 'Heute gefragt'}</b> · {raum.fragen.length - (laeuft ? 1 : 0)}</summary>
       {#each (laeuft ? raum.fragen.slice(0, -1) : raum.fragen).toReversed() as f}
         <div class="zeile vz"><span class="raum">{f.text}</span><span class="klein leise">{kurzErgebnis(raum, f)}</span></div>
+        {#if laeuft && f.art === 'galerie' && f.abgabe && f.abgabe !== 'text'}
+          <details><summary class="klein">Gruppenabgaben herunterladen</summary><MitErgebnis {raum} frage={f} /></details>
+        {/if}
         {#if !laeuft && f.antworten.some((a) => a.aus && a.name)}<p class="klein leise">Ausgeblendet: {f.antworten.filter((a) => a.aus && a.name).map((a) => `„${Array.isArray(a.wert) ? a.wert.join(', ') : a.wert}“ (${a.name})`).join(' · ')}</p>{/if}
       {/each}
     </details>

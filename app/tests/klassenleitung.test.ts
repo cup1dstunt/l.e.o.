@@ -2,7 +2,7 @@
 // Klassenbuch oder Export, Fehlzeiten aller Fächer der eigenen Klasse (fremde Klassen werden verworfen), Quote,
 // Fristen, Klassenbucheinträge, kurzer Abgleich und Mischen zwischen Geräten.
 // Aufruf: npm test
-import { leitungErkennen, leitungGepflegt, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
+import { leitungErkennen, leitungGepflegt, klassenStunden, leitungBasis, fehlprofil, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
   leitungSortieren, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
 import { holen, uebernehmen, artAusUntis } from '../src/lib/untisimport.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
@@ -248,5 +248,22 @@ uebernehmen(dd, pk, { beispielEntfernen: true, benutzer: 'ben', schule: 'x' });
 gleich('in den Einstellungen gespeichert', dd.einstellungen.leitung?.klassen.map((x) => x.name), ['2FOS25-1']);
 gleich('Klassenleitungs-Schüler nicht in die eigenen Schülerlisten', dd.schueler.some((s) => s.untisId === 503), false);
 
+{
+  const basis = leitungBasis(ks, tag(0));
+  gleich('Basis entspricht Gesamtstunden', basis.reduce((n, b) => n + b.stunden, 0), 16);
+  const schueler = [501, 502].map((untisId) => ({ untisId, vorname: 'Test', nachname: String(untisId) }));
+  const probe: LeitungKlasse = { ...k, schueler, liste: 'export', gehalten: 6, basis: [
+    { datum: '2026-12-01', beginn: '08:00', fach: 'Englisch', stunden: 2 },
+    { datum: '2026-12-02', beginn: '08:00', fach: 'Englisch', stunden: 2 },
+    { datum: '2026-12-02', beginn: '10:00', fach: 'Mathe', stunden: 2 }
+  ], fehl: [{ datum: '2026-12-01', beginn: '08:00', fach: 'Englisch', stunden: 2, status: 'UE', untisId: 501 }] };
+  const z = fehlprofil(probe, 501);
+  gleich('Fachquote und ganzer Tag', [z.faecher[0].quote, z.faecher[1].quote, z.ganz, z.woche[0].name], [.5, 0, 1, 'Di']);
+  gleich('Personenstunden der Klasse', fehlprofil(probe).gesamt.quote, 2 / 12);
+  gleich('Altbestand ohne Fachbasis', fehlprofil({ ...probe, basis: undefined }, 501).faecher[0].quote, null);
+  gleich('Unvollständige Klassenliste', fehlprofil({ ...probe, liste: 'klassenbuch' }).gesamt.quote, null);
+  gleich('Kurzer Abruf ohne Basis', fehlprofil({ ...probe, teilstand: true }, 501).gesamt.quote, null);
+  gleich('Keine Fremden', fehlprofil({ ...probe, schueler: schueler.slice(1) }).gesamt.fehl, 0);
+}
 console.log(`klassenleitung: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

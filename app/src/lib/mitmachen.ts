@@ -157,6 +157,7 @@ export function nachherVorlage(f: MitFrage): MitVorlage | null {
 export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>>) {
   const opt = f.misch && f.optionen ? f.misch.map((i) => f.optionen![i]) : f.optionen;
   const o: Record<string, unknown> = { nr: f.nr, art: f.art, text: f.text, ...(opt ? { optionen: opt } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
+  if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
   if (f.kategorien) o.kategorien = f.kategorien;
   if (f.plaetze) o.plaetze = f.plaetze;
   // Quiz-Wettkampf (E181): Folie x von n, Zeit, nur A–D am Handy; nach dem Schließen Punkte und Platz je Teilnehmer-Nummer
@@ -210,7 +211,7 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
     case 'einsatz': return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < RISIKO_EINSATZ.length ? (roh as number) : null;
     case 'themen': case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
@@ -247,11 +248,16 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       return roh.every((x) => x < (f.kategorien?.length ?? 0)) ? (roh as number[]) : null;
     }
     case 'galerie': {
-      const r = roh as { g?: unknown; t?: unknown } | null;
-      const t = r && typeof r.t === 'string' ? r.t.trim().slice(0, 600) : '';
-      if (!t) return null;
-      const g = typeof r!.g === 'string' ? r!.g.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
-      return { ...(g ? { g } : {}), t };
+      const r = roh as { g?: unknown; t?: unknown; datei?: Partial<import('./typen').GalerieDatei> } | null;
+      const t = typeof r?.t === 'string' ? r.t.trim().slice(0, 600) : '';
+      const g = typeof r?.g === 'string' ? r.g.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+      const gruppe = g ? { g } : {};
+      if (!r?.datei) return t && f.abgabe !== 'datei' ? { ...gruppe, t } : null;
+      const { typ, key, iv } = r.datei;
+      if ((f.abgabe !== 'datei' && f.abgabe !== 'beides') || (typ !== 'pdf' && typ !== 'pptx') ||
+          typeof key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(key) ||
+          typeof iv !== 'string' || !/^[A-Za-z0-9+/]{16}$/.test(iv)) return null;
+      return { ...gruppe, t: t || (typ === 'pdf' ? 'PDF abgegeben' : 'Präsentation abgegeben'), datei: { typ, key, iv } };
     }
     case 'lesen': return leseWertSaeubern(f.aufgaben?.length ?? 0, roh);
     case 'linie': {
@@ -456,6 +462,7 @@ export const zahl = (x: number) => x.toLocaleString('de-DE', { maximumFractionDi
 /** Nach „Beenden“: Namen weg, außer bei Antworten, die die Lehrkraft ausgeblendet hat (zum Nachvollziehen). */
 export function namenEntfernen(raum: MitRaum, nameVon: (platz: number) => string | undefined) {
   for (const f of raum.fragen) for (const a of f.antworten) {
+    if (typeof a.wert === 'object' && 'datei' in a.wert) delete a.wert.datei;
     if (a.aus && a.platz >= 0) a.name = nameVon(a.platz);
     a.platz = -1;
   }
@@ -466,4 +473,28 @@ export function namenEntfernen(raum: MitRaum, nameVon: (platz: number) => string
 export function vorlageMerken(liste: MitVorlage[] | undefined, v: MitVorlage): MitVorlage[] {
   const gleich = (a: MitVorlage) => a.art === v.art && a.text === v.text && JSON.stringify(a.optionen ?? []) === JSON.stringify(v.optionen ?? []);
   return [v, ...(liste ?? []).filter((a) => !gleich(a))].slice(0, 100);
+}
+
+/** Formatkontrolle vor dem Download, keine inhaltliche Virenprüfung. ZIP nur im Verzeichnis lesen. */
+export function galerieFormat(daten: Uint8Array, typ: 'pdf' | 'pptx'): boolean {
+  const lesen = (teil: Uint8Array) => new TextDecoder().decode(teil);
+  if (!daten.length || daten.length > 10 * 1024 * 1024) return false;
+  if (typ === 'pdf') return lesen(daten.subarray(0, 5)) === '%PDF-' && lesen(daten.subarray(-1024)).includes('%%EOF');
+  const v = new DataView(daten.buffer, daten.byteOffset, daten.byteLength);
+  if (daten.length < 22 || v.getUint32(0, true) !== 0x04034b50) return false;
+  for (let ende = daten.length - 22; ende >= Math.max(0, daten.length - 65557); ende--) {
+    if (v.getUint32(ende, true) !== 0x06054b50 || ende + 22 + v.getUint16(ende + 20, true) !== daten.length) continue;
+    let pos = v.getUint32(ende + 16, true);
+    const namen = new Set<string>();
+    for (let n = v.getUint16(ende + 10, true); n > 0; n--) {
+      if (pos + 46 > ende || v.getUint32(pos, true) !== 0x02014b50) return false;
+      const laenge = v.getUint16(pos + 28, true);
+      const name = lesen(daten.subarray(pos + 46, pos + 46 + laenge));
+      if (/vbaProject|activeX|(^|\/)\.\.(\/|$)|^\/|\\/i.test(name) || namen.has(name)) return false;
+      namen.add(name);
+      pos += 46 + laenge + v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
+    }
+    return pos === ende && namen.has('[Content_Types].xml') && namen.has('ppt/presentation.xml') && namen.has('ppt/slides/slide1.xml');
+  }
+  return false;
 }

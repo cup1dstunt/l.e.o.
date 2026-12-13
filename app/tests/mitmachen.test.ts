@@ -4,7 +4,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse, artenAn, artenAus, artUmschalten, nachherVorlage, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, MIT_ARTEN, MIT_STANDARD, mischen, fragenListe } from '../src/lib/mitmachen.ts';
+import { zipSchreiben } from '../src/lib/zip.ts';
+import { galerieFormat, frageAus, frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten, kurzErgebnis, grob, sichtbar, namenEntfernen, vorlageMerken, namensliste, codeZeigen, mitLink, mitAdresse, artenAn, artenAus, artUmschalten, nachherVorlage, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, MIT_ARTEN, MIT_STANDARD, mischen, fragenListe } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
 import { einrichten, nachweis } from '../src/lib/tresor.ts';
@@ -281,12 +282,53 @@ try {
   const pa = await rufen<any>('mit/platz', { basis: b, body: { r: an } });
   gleich('anonym: Kennung ohne Namen', [typeof pa.sitz, pa.name], ['string', null]);
 
+  // Galerie: Nur verschlüsselte Bytes im Raum. Der Schlüssel steckt in der verschlüsselten Antwort.
+  const pdf = new TextEncoder().encode('%PDF-1.6\nTest\n%%EOF');
+  const ppt = zipSchreiben(['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml'].map(name => [name, pdf]));
+  gleich('Dateikennung', [galerieFormat(pdf, 'pdf'), galerieFormat(ppt, 'pptx'), galerieFormat(pdf, 'pptx'), galerieFormat(ppt.slice(0, -1), 'pptx')], [true, true, false, false]);
+  const makro = zipSchreiben(['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml', 'ppt/vbaProject.bin'].map(name => [name, pdf]));
+  gleich('PPTX mit Makro', galerieFormat(makro, 'pptx'), false);
+  gleich('Übergröße', galerieFormat(new Uint8Array(10 * 1024 * 1024 + 1), 'pdf'), false);
+  const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const datei = { typ: 'pdf', key: Buffer.from(key).toString('base64'), iv: Buffer.from(iv).toString('base64') };
+  const bild = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, pdf);
+  const gal = { ...ga, nr: 7, abgabe: 'datei' as const };
+  const auftrag = frageOeffentlich(gal);
+  gleich('Datei nötig', wertSaeubern(gal, { t: 'nur Text' }), null);
+  gleich('Reine Textgalerie', wertSaeubern(ga, { datei }), null);
+  gleich('Datei ohne Kommentar', wertSaeubern(gal, { datei }), { t: 'PDF abgegeben', datei });
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: auftrag } });
+  gleich('Modus am Gerät', (await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } })).frage.abgabe, 'datei');
+  const umschlag = await verschluesseln(o1.schluessel, h, { nr: 7, wert: { datei } });
+  const senden = async (sitz: string) => (await fetch(b + '/abgleich/mit/galerie', { method: 'POST',
+    headers: { 'x-leo-raum': id, 'x-leo-sitz': sitz, 'x-leo-nr': '7' },
+    body: new Blob([JSON.stringify(umschlag) + '\n', bild]) })).status;
+  const holen = (token: string) => rufen<{bytes: string}>('mit/galerie-holen', { basis: b, token, body: { id, nr: 7, wer: l4.wer } });
+  gleich('Keine Textabgabe im Dateimodus', await status(() => rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 7, antwort: umschlag } })), 400);
+  gleich('Fremder Sitz', await senden('falsch'), 409);
+  const zweite = await rufen<any>('mit/platz', { basis: b, body: { r: id, platz: 0 } });
+  gleich('Zwei gleichzeitige Gruppen', await Promise.all([senden(p1.sitz), senden(zweite.sitz)]), [200, 200]);
+  gleich('Sitz eines anderen Raums', await senden(pa.sitz), 409);
+  gleich('Kein fremdes Konto', await status(() => holen(andere)), 403);
+  gleich('Kein Download per Sitz', await status(() => holen(p1.sitz)), 401);
+  const zurueck = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aes, Buffer.from((await holen(lk)).bytes, 'base64'));
+  gleich('Datei entschlüsselbar', [...new Uint8Array(zurueck)], [...pdf]);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...auftrag, abgabe: 'beides' } } });
+  await rufen('mit/antwort', { basis: b, body: { r: id, sitz: p1.sitz, nr: 7, antwort: a1 } });
+  gleich('Text ersetzt Datei', await status(() => holen(lk)), 404);
+  gleich('Erneute Datei', await senden(p1.sitz), 200);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...auftrag, offen: false } } });
+  gleich('Frage zu', await senden(p1.sitz), 410);
+  gleich('Datei weiter abrufbar', await status(() => holen(lk)), 200);
+
   // Code raten: nach 30 Fehlversuchen gesperrt
   let gesperrt = 0;
   for (let i = 0; i < 32; i++) gesperrt = await status(() => rufen('mit/oeffnen', { basis: b, body: { c: '000000' } }));
   gleich('Code raten gesperrt', gesperrt, 429);
 
   await rufen('mit/beenden', { basis: b, token: lk, body: { id } });
+  gleich('Datei nach Raumende entfernt', await status(() => holen(lk)), 404);
   gleich('nach Beenden: 404', await status(() => rufen('mit/oeffnen', { basis: b, body: { t: token } })), 404);
   gleich('Aufräumen nach 4 Stunden', mitAufraeumen(Date.now() + 5 * 3600_000), 1);
 } finally {
