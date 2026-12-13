@@ -86,24 +86,29 @@ try {
   // ===== 1b. Leere Stunde mit nur einer Methode vorbereiten, wieder öffnen und ergänzen =====
   await blatt.getByRole('button', { name: 'Leeren', exact: true }).click();
   assert.equal(await blatt.locator('[data-phase]').count(), 0);
-  const methoden = blatt.locator('.methoden');
-  await methoden.locator('summary').first().tap();
+  // Nach dem Leeren steht die Seitenleiste noch bei den Aktionen am unteren Ende.
+  await blatt.locator('.kopf').first().scrollIntoViewIfNeeded();
+  const methoden = blatt.locator('details.methoden');
+  await methoden.locator(':scope > summary').click();
+  await blatt.locator('details.methoden[open]').waitFor();
   await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).tap();
   assert.equal(await blatt.locator('[data-phase]').count(), 0);
-  await blatt.getByRole('button', { name: 'Vorbereitet', exact: true }).tap();
+  await blatt.getByRole('button', { name: 'Vorbereitet', exact: true }).click();
+  await blatt.locator('.bereit[aria-pressed=true]').waitFor();
   await blatt.getByRole('button', { name: 'Stundenblatt schließen' }).click();
   const vorbereitet = p.locator('button.st.fertig', { hasText: '1FOS 26-2 · Englisch' }).filter({hasText: 'Stationenlernen'}).first();
   await vorbereitet.click();
-  await methoden.locator('summary').first().tap();
-  await methoden.locator('.mplan > summary').tap();
-  await methoden.getByRole('button', { name: 'Beispiel einsetzen' }).tap();
-  await methoden.getByRole('button', { name: 'Wahlstation Reading' }).tap();
+  await methoden.locator(':scope > summary').click();
+  await blatt.locator('details.methoden[open]').waitFor();
+  await methoden.locator('.mplan > summary').click();
+  await methoden.getByRole('button', { name: 'Beispiel einsetzen' }).click();
+  await methoden.getByRole('button', { name: 'Wahlstation Reading' }).click();
   await methoden.getByText('1 Pflicht · 2 Wahl', {exact:false}).waitFor();
   await methoden.getByLabel('Name der Vorlage').fill('Stationen FOS');
-  await methoden.getByRole('button', {name:'Als Vorlage sichern'}).tap();
-  await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).tap();
-  await methoden.getByRole('button', {name:'Stationen FOS · Stationenlernen'}).tap();
-  await methoden.locator('.mplan > summary').tap();
+  await methoden.getByRole('button', {name:'Als Vorlage sichern'}).click();
+  await methoden.getByRole('button', { name: 'Stationenlernen', exact: true }).click();
+  await methoden.getByRole('button', {name:'Stationen FOS · Stationenlernen'}).click();
+  await methoden.locator('.mplan > summary').click();
   await methoden.getByText('1 Pflicht · 2 Wahl', {exact:false}).waitFor();
   console.log('Methoden: Kurzplanung ohne Phasen, Wochenansicht, Stationen und eigene Vorlage geprüft');
 
