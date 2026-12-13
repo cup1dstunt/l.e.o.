@@ -221,7 +221,9 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 export type MitArt = 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
+export interface GalerieDatei { typ: 'pdf' | 'pptx'; key: string; iv: string }
 export interface MitVorlage {
+  abgabe?: 'text' | 'beides' | 'datei';
   art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number;
   vorher?: number; // Meinungslinie: Nr. der Vorher-Frage
   kategorien?: string[]; // Zuordnen: Kategorien
@@ -308,7 +310,7 @@ export interface MitFrage extends MitVorlage {
 }
 /** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
  *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
-export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string } | LeseWert;
+export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string; datei?: GalerieDatei } | LeseWert;
 /** Leserennen: alle Antworten bisher (Zahl = Auswahl, Text = Wort, null = offen), Fassung v, Fehlversuche x je Aufgabe. */
 export interface LeseWert { a: (number | string | null)[]; v: number; x: number[] }
 export interface MitAntwort {

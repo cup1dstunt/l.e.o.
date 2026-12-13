@@ -393,10 +393,39 @@
     });
     zeigen($(`<h1>${esc(f.text)}</h1>`), w, info);
   }
+  async function dateiSenden(nr, wert, datei, los) {
+    if (!window.crypto?.subtle) throw new Error('Dateien benötigen eine sichere Verbindung über HTTPS.');
+    if (!datei.size || datei.size > 10 * 1024 * 1024) throw new Error('Bitte eine Datei von höchstens 10 MB wählen.');
+    const typ = datei.name.split('.').pop().toLowerCase();
+    const daten = new Uint8Array(await datei.arrayBuffer());
+    const lesen = (teil) => new TextDecoder('latin1').decode(teil);
+    const ok = typ === 'pdf' ? lesen(daten.slice(0, 5)) === '%PDF-' && lesen(daten.slice(-1024)).includes('%%EOF')
+      : typ === 'pptx' && daten[0] === 80 && daten[1] === 75 && lesen(daten).includes('ppt/presentation.xml');
+    if (!ok) throw new Error('Bitte eine PDF- oder PowerPoint-Datei (.pptx) wählen.');
+    const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
+    const bytes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, daten);
+    const b64 = (a) => btoa(String.fromCharCode(...a));
+    const antwort = await geheim(z.schluessel, z.hash, { nr, wert: { ...wert, datei: { typ, key: b64(key), iv: b64(iv) } } });
+    if (!los.isConnected) return;
+    await new Promise((ja, nein) => {
+      const req = new XMLHttpRequest();
+      req.open('POST', '/abgleich/mit/galerie');
+      req.setRequestHeader('x-leo-raum', z.r);
+      req.setRequestHeader('x-leo-sitz', z.sitz);
+      req.setRequestHeader('x-leo-nr', String(nr));
+      req.responseType = 'json';
+      req.timeout = 120000;
+      req.upload.onprogress = e => { if (e.lengthComputable) los.textContent = 'Senden · ' + Math.round(100 * e.loaded / e.total) + ' %'; };
+      req.onload = () => req.response?.ok ? ja() : nein(Object.assign(new Error(req.response?.fehler || 'Abgabe fehlgeschlagen.'), { status: req.status }));
+      req.onerror = req.onabort = req.ontimeout = () => nein(new Error('Übertragung unterbrochen. Bitte erneut versuchen.'));
+      req.send(new Blob([JSON.stringify(antwort) + '\n', bytes], { type: 'application/octet-stream' }));
+    });
+  }
   function frageZeigen(f) {
-    let wert;
+    let wert, datei;
     const los = $(`<button class="los" disabled>Abschicken</button>`);
-    const bereit = (ok) => { los.disabled = !ok; };
+    const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
     if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein') {
       const o = f.art === 'janein' ? JANEIN : f.optionen;
@@ -468,9 +497,21 @@
     } else if (f.art === 'galerie') {
       const g = $(`<input class="feld" maxlength="40" autocomplete="off" placeholder="Gruppe (freiwillig), z. B. Gruppe 3" />`);
       const x = $(`<textarea maxlength="600" placeholder="Euer Ergebnis" style="min-height:160px"></textarea>`);
-      const pruefen = () => { const t = x.value.trim(); wert = { ...(g.value.trim() ? { g: g.value.trim() } : {}), t }; bereit(!!t); };
+      const mitDatei = f.abgabe === 'datei' || f.abgabe === 'beides';
+      const pruefen = () => {
+        const t = x.value.trim();
+        wert = { ...(g.value.trim() ? { g: g.value.trim() } : {}), t };
+        bereit(!!datei || (!!t && (probe || f.abgabe !== 'datei')));
+      };
       g.oninput = pruefen; x.oninput = pruefen;
-      teile.push(g, x, $(`<p class="leise klein" style="margin:0">Höchstens 600 Zeichen. Die Tafel zeigt alle Ergebnisse, wenn deine Lehrkraft sie freigibt.</p>`));
+      teile.push(g, x);
+      if (mitDatei && !probe) {
+        const feld = $('<input type="file" class="feld" accept=".pdf,.pptx" aria-label="PDF oder PowerPoint auswählen" />');
+        feld.onchange = () => { datei = feld.files[0]; pruefen(); };
+        if (f.abgabe === 'datei') x.placeholder = 'Kommentar (freiwillig)';
+        teile.push($('<p class="klein">Eine Datei pro Gruppe · PDF oder PPTX bis 10 MB' + (f.abgabe === 'beides' ? ' (freiwillig)' : '') + '. Nur für die Lehrkraft. Eine neue Abgabe ersetzt die vorige Datei.</p>'), feld);
+      } else if (mitDatei) teile.push($('<p class="klein">Im Probelauf werden nur Texte simuliert.</p>'));
+      teile.push($('<p class="leise klein" style="margin:0">Höchstens 600 Zeichen. Nach Freigabe erscheinen Gruppenname und Text an der Tafel.</p>'));
     } else if (f.art === 'linie') {
       const x = $(`<input type="range" class="regler" min="0" max="100" step="1" value="50" aria-label="Zustimmung" />`);
       const wo = $(`<p class="leise klein" style="text-align:center;margin:10px 0 0">Schieb den Regler an deine Stelle.</p>`);
@@ -493,14 +534,20 @@
     los.onclick = async () => {
       los.disabled = true; los.textContent = 'Wird gesendet …';
       try {
-        const antwort = await geheim(z.schluessel, z.hash, { nr: f.nr, wert });
-        await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
+        los.dataset.sendet = '1';
+        if (datei) await dateiSenden(f.nr, wert, datei, los);
+        else {
+          const antwort = await geheim(z.schluessel, z.hash, { nr: f.nr, wert });
+          await rufen('antwort', { r: z.r, sitz: z.sitz, nr: f.nr, antwort });
+        }
+        if (!los.isConnected) return;
         z.aendern = false;
         z.key = `${f.nr}:true:true${f.wk ? ':' : ''}`;
         if (f.wk) wkAngekommen(f); else angekommen(f);
       } catch (e) {
         if (e.status === 410) { z.key = ''; return lage(); }
         if (e.status === 409) { z.key = ''; return lage(); }
+        delete los.dataset.sendet;
         los.textContent = 'Noch einmal versuchen'; los.disabled = false;
         fuss.before($(`<section class="karte fehler klein">${esc(e.message)}</section>`));
       }

@@ -1,8 +1,8 @@
 <script lang="ts">
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
-  import { speichern } from '$lib/speicher.svelte';
-  import { auswerten, grob, sichtbar, texteVon, zahl, LINIE_POLE, FEEDBACK_STUFEN } from '$lib/mitmachen';
+  import { speichern, dienstRufen } from '$lib/speicher.svelte';
+  import { galerieFormat, auswerten, grob, sichtbar, texteVon, zahl, LINIE_POLE, FEEDBACK_STUFEN } from '$lib/mitmachen';
   import type { MitAntwort, MitFrage, MitRaum } from '$lib/typen';
 
   let { raum, frage, tafel = false }: { raum: MitRaum; frage: MitFrage; tafel?: boolean } = $props();
@@ -12,6 +12,40 @@
   const nameVon = (a: Pick<MitAntwort, 'platz' | 'name'>) => a.name ?? (a.platz >= 0 ? raum.namen[a.platz]?.name : undefined) ?? (raum.anonym ? 'anonym' : '?');
   const werName = (wer: number) => { const a = frage.antworten.find((x) => x.wer === wer); return a ? nameVon(a) : '?'; };
   const ausgeblendet = $derived(frage.antworten.filter((a) => !sichtbar(raum, frage, a)).length);
+
+  let laden = $state(false);
+  let dateiFehler = $state('');
+  function bytesVon(b64: string) {
+    const s = atob(b64);
+    const a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  async function herunterladen(a: MitAntwort) {
+    if (tafel || laden || raum.beendet || typeof a.wert !== 'object' || !('datei' in a.wert) || !a.wert.datei) return;
+    const { typ, key, iv } = a.wert.datei;
+    const nr = frage.nr;
+    laden = true;
+    dateiFehler = '';
+    try {
+      const { bytes } = await dienstRufen<{ bytes: string }>('mit/galerie-holen', { id: raum.id, nr, wer: a.wer });
+      const aes = await crypto.subtle.importKey('raw', bytesVon(key), 'AES-GCM', false, ['decrypt']);
+      const daten = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesVon(iv) }, aes, bytesVon(bytes));
+      if (!galerieFormat(new Uint8Array(daten), typ)) {
+        dateiFehler = 'Format nicht erkannt. Bitte um eine neue PDF- oder PPTX-Abgabe.';
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([daten], { type: 'application/octet-stream' }));
+      link.download = 'Galerie-' + nr + '-Gruppe-' + a.wer + '.' + typ;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } catch {
+      dateiFehler = 'Download fehlgeschlagen. Prüfe die Verbindung und ob die Abgabe noch aktuell ist.';
+    } finally { laden = false; }
+  }
 
   let offen = $state<string | null>(null); // aufgeklapptes Wort in der Karte
   function umschalten(a: MitAntwort) {
@@ -133,10 +167,18 @@
       <div class="karten galerie">{#each e.karten.slice(0, 24) as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
     {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen, wenn deine Lehrkraft sie zeigt.</div>{/if}
   {:else}
+    {#if frage.abgabe && frage.abgabe !== 'text'}
+      <p class="klein leise">{raum.beendet ? 'Dateien wurden mit dem Raum gelöscht.' : 'Dateien vor dem Beenden des Raums herunterladen. Öffne nur vertrauenswürdige Abgaben.'}</p>
+      {#if dateiFehler}<p role="alert">{dateiFehler}</p>{/if}
+    {/if}
     <ul class="texte">
       {#each frage.antworten as a}
         {@const zu = !a.aus && !(texteVon(frage, a).some(grob) && !a.ok)}
-        <li class:aus={!zu}><span class="raum">{#if (a.wert as any).g}<b>{(a.wert as any).g}:</b> {/if}{(a.wert as any).t} <span class="leise">· {nameVon(a)}</span></span><button class="link klein" onclick={() => { a.aus = zu; if (!zu) a.ok = true; speichern(); }}>{zu ? 'Ausblenden' : 'Zeigen'}</button></li>
+        <li class:aus={!zu}><span class="raum">{#if (a.wert as any).g}<b>{(a.wert as any).g}:</b> {/if}{(a.wert as any).t} <span class="leise">· {nameVon(a)}</span></span>
+          {#if !raum.beendet && typeof a.wert === 'object' && 'datei' in a.wert && a.wert.datei}
+            <button type="button" class="link klein" disabled={laden} onclick={() => herunterladen(a)}>{a.wert.datei.typ.toUpperCase()} herunterladen</button>
+          {/if}
+          <button class="link klein" onclick={() => { a.aus = zu; if (!zu) a.ok = true; speichern(); }}>{zu ? 'Ausblenden' : 'Zeigen'}</button></li>
       {/each}
       {#if !frage.antworten.length}<li class="leise klein">Noch keine Ergebnisse.</li>{/if}
     </ul>

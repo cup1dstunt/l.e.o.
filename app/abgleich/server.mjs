@@ -625,9 +625,10 @@ function mitFrageOk(f) {
     if (f.teamzahl !== undefined && !ganz(f.teamzahl, 1, 30)) return false;
     if (!Array.isArray(f.fort) || f.fort.length > 120 || !f.fort.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], 0, 1e6) && typeof x[2] === 'string' && /^[rf-]{0,30}$/.test(x[2]) && ganz(x[3], -1, 30) && ganz(x[4], 1, 200))) return false;
   } else if (f.lesetext !== undefined || f.aufgaben !== undefined || f.fort !== undefined) return false;
+  if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);
@@ -745,7 +746,15 @@ Object.assign(wege, {
     return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o, beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
-  'POST /abgleich/mit/antwort': async (_req, b) => {
+  'POST /abgleich/mit/galerie-holen': async (req, b) => {
+    mitAufraeumen();
+    const { r } = await mitVomKonto(req, b.id);
+    if (!Number.isInteger(b.nr) || !Number.isInteger(b.wer)) throw new Fehler(400, 'Abgabe ungültig');
+    const datei = r?.dateien?.get(b.nr + ':' + b.wer);
+    if (!datei) throw new Fehler(404, 'Die Datei wurde ersetzt oder der Raum ist beendet.');
+    return { bytes: datei.toString('base64') };
+  },
+  'POST /abgleich/mit/antwort': async (_req, b, datei) => {
     const r = mitRaum(b.r);
     if (!geheimOk(b.antwort) || b.antwort.geheim.length > 6000) throw new Fehler(400, 'Antwort unvollständig');
     const x = typeof b.sitz === 'string' ? r.sitze.get(b.sitz) : undefined;
@@ -755,6 +764,23 @@ Object.assign(wege, {
     // Nur anhängen: L.E.O. nimmt je Teilnehmer und Frage die letzte Antwort. Höchstens 5 Änderungen je Frage,
     // bei Ampel, Fragenbox und Themen mehr (MIT_WECHSEL).
     if (r.antworten.filter((a) => a.nr === b.nr && a.sitz === b.sitz).length >= (MIT_WECHSEL[r.frage.art] ?? 6)) throw new Fehler(429, 'Du hast deine Antwort schon oft geändert.');
+    const schluessel = b.nr + ':' + x.wer;
+    if (datei) {
+      galeriePruefen(r, b);
+      let lokal = datei.length, gesamt = datei.length;
+      for (const raum of raeume.values()) {
+        for (const [key, bytes] of raum.dateien ?? []) {
+          if (raum === r && key === schluessel) continue;
+          if (raum === r) lokal += bytes.length;
+          gesamt += bytes.length;
+        }
+      }
+      if (lokal > 64 * MiB || gesamt > 192 * MiB) throw new Fehler(507, 'Dateispeicher voll. Bitte die Lehrkraft informieren.');
+      (r.dateien ??= new Map()).set(schluessel, datei);
+    } else {
+      if (r.frage.abgabe === 'datei') throw new Fehler(400, 'Bitte eine Datei abgeben.');
+      r.dateien?.delete(schluessel);
+    }
     r.antworten.push({ nr: b.nr, platz: x.platz, wer: x.wer, sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
     return { ok: true };
   }
@@ -921,6 +947,36 @@ async function belegt(kid) {
   catch (e) { if (e.code !== 'ENOENT') throw e; }
   return n;
 }
+const MiB = 1024 * 1024;
+let uploads = 0;
+function galeriePruefen(r, b) {
+  if (!r.sitze.has(b.sitz)) throw new Fehler(409, 'Bitte erneut anmelden.');
+  if (!r.frage?.offen || r.frage.nr !== b.nr || r.frage.art !== 'galerie' || !['datei', 'beides'].includes(r.frage.abgabe))
+    throw new Fehler(410, 'Keine Dateiablage für diese Frage.');
+}
+
+// Eine verschlüsselte Antwortzeile, danach die separat verschlüsselten Bytes. Kein Dateiname im Raum.
+async function galerieEmpfangen(req) {
+  mitAufraeumen();
+  const b = { r: req.headers['x-leo-raum'], nr: Number(req.headers['x-leo-nr']), sitz: req.headers['x-leo-sitz'] };
+  const r = mitRaum(b.r);
+  galeriePruefen(r, b);
+  const max = 10 * MiB + 16;
+  if (Number(req.headers['content-length']) > max + 8192) throw new Fehler(413, 'Datei zu groß');
+  if (uploads >= 4) throw new Fehler(429, 'Viele Abgaben gleichzeitig. Bitte gleich erneut versuchen.');
+  uploads++;
+  try {
+    const daten = await rohKoerper(req, max + 8192);
+    const i = daten.indexOf(10);
+    if (i < 1 || i >= 8192 || daten.length - i <= 17 || daten.length - i - 1 > max) throw new Fehler(400, 'Abgabe ungültig');
+    try { b.antwort = JSON.parse(daten.toString('utf8', 0, i)); }
+    catch { throw new Fehler(400, 'Antwort ungültig'); }
+    mitAufraeumen();
+    if (r !== mitRaum(b.r)) throw new Fehler(410, 'Raum beendet');
+    return await wege['POST /abgleich/mit/antwort'](req, b, daten.subarray(i + 1));
+  } finally { uploads--; }
+}
+
 function rohKoerper(req, max) {
   return new Promise((res, rej) => {
     const teile = [];
@@ -995,8 +1051,9 @@ export function dienst() {
     let antwort;
     try {
       if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
-      if (!weg) throw new Fehler(404, 'Unbekannt');
-      antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') || pfad.startsWith('/abgleich/wahl/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
+      if (pfad === '/abgleich/mit/galerie' && req.method === 'POST') antwort = await galerieEmpfangen(req);
+      else if (!weg) throw new Fehler(404, 'Unbekannt');
+      else antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') || pfad.startsWith('/abgleich/wahl/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
     } catch (e) {
       status = e instanceof Fehler ? e.status : 500;
       antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };

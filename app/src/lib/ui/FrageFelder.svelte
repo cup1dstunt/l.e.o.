@@ -22,6 +22,16 @@
 <label class="feld"><span>{f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
   <textarea class="eingabe" rows="2" maxlength="300" placeholder={PLATZ[f.art] ?? 'Frage tippen oder diktieren'} bind:value={f.text} data-test="fragetext"></textarea></label>
 
+{#if f.art === 'galerie'}
+  <label class="feld"><span>Abgabe pro Gruppe</span>
+    <select class="eingabe" value={f.abgabe ?? 'text'} onchange={(ev) => f.abgabe = ev.currentTarget.value as MitVorlage['abgabe']}>
+      <option value="text">Text</option><option value="beides">Text oder Datei</option><option value="datei">Datei erforderlich</option>
+    </select>
+  </label>
+  {#if f.abgabe && f.abgabe !== 'text'}
+    <p class="klein leise">PDF oder PowerPoint (.pptx) bis 10 MB je Gerät, 64 MB pro Raum. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
+  {/if}
+{/if}
 {#if f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen'}
   <QuizFelder bind:f />
 {:else if f.art === 'schaetzen'}

@@ -150,7 +150,9 @@ export function leereFrage(art: MitArt): MitVorlage {
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
   if (v.art === 'zuordnen') return frageAus('zuordnen', v.text, '', undefined, undefined, { begriffe: o, kategorien: v.kategorien ?? [], loesung: v.loesung ?? [] });
-  return frageAus(v.art, v.text, o.join('\n'), v.art === 'schaetzen' ? v.richtig : v.richtig, v.art === 'themen' ? v.plaetze : v.max);
+  const fertig = frageAus(v.art, v.text, o.join('\n'), v.art === 'schaetzen' ? v.richtig : v.richtig, v.art === 'themen' ? v.plaetze : v.max);
+  if (typeof fertig !== 'string' && v.art === 'galerie' && (v.abgabe === 'beides' || v.abgabe === 'datei')) fertig.abgabe = v.abgabe;
+  return fertig;
 }
 
 /** Alle Fragen einer Folge prüfen: Fehler je Frage (Index → Meldung) und die bereinigten Fragen. */
