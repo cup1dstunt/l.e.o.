@@ -738,7 +738,10 @@ export interface LeitungStand {
   klassenbuchAb?: string; // beim kurzen Abgleich: Fehlzeiten erst ab hier neu, ältere blieben stehen
   klassen: LeitungKlasse[];
 }
+export interface LeitungBlock { datum: string; beginn: string; fach: string; stunden: number }
 export interface LeitungKlasse {
+  basis?: LeitungBlock[]; // Unterricht der Klasse bis zum Abruf, ohne Namen und ohne Ausfälle
+  teilstand?: boolean; // kurzer Abgleich ohne vollständigen Vorlauf
   klasseId: number; // WebUntis-Nummer, 0 = nur von Hand bekannt und in WebUntis nicht gefunden
   name: string;
   quelle: 'untis' | 'hand'; // Klassenleitung laut WebUntis (teacher1/teacher2) oder von Hand angegeben

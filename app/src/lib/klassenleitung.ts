@@ -10,7 +10,7 @@
 // Nur lesen: L.E.O. setzt nie E/UE in WebUntis. Verspätungen zählen nicht zu den Fehlzeiten (E95).
 //
 // Ehrlich: gegen echtes WebUntis ungetestet. Getestet mit erfundenen Antworten in tests/klassenleitung.test.ts.
-import type { LeitungEintrag, LeitungFehl, LeitungKlasse, LeitungSchueler, LeitungStand, LeitungVersp } from './typen.ts';
+import type { LeitungBlock, LeitungEintrag, LeitungFehl, LeitungKlasse, LeitungSchueler, LeitungStand, LeitungVersp } from './typen.ts';
 
 export const klasseNorm = (n: string) => (n ?? '').toLowerCase().replace(/\s+/g, '');
 
@@ -86,14 +86,26 @@ export function klassenStunden(sp: any[], faecher: Map<number, string> = new Map
 }
 
 /** Gehaltene und geplante Einheiten: jede Zeit am Tag nur einmal (Teilungsgruppen laufen parallel). */
-export function einheitenZaehlen(st: KlStunde[], heute: number): { gehalten: number; geplant: number } {
+function plaetzeFuer(st: KlStunde[]) {
   const plaetze = new Map<string, KlStunde>();
   for (const s of st) {
     if (s.ausfall) continue;
     const k = `${s.datum}-${s.start}`;
     const alt = plaetze.get(k);
-    if (!alt || s.ende > alt.ende) plaetze.set(k, s);
+    if (!alt) plaetze.set(k, s);
+    else plaetze.set(k, { ...(s.ende > alt.ende ? s : alt), fach: s.fach === alt.fach ? s.fach : '' });
   }
+  return [...plaetze.values()];
+}
+
+export function leitungBasis(st: KlStunde[], heute: number): LeitungBlock[] {
+  return plaetzeFuer(st).filter((s) => s.datum <= heute).map((s) => ({
+    datum: iso(s.datum), beginn: zeit(s.start), fach: s.fach.trim(), stunden: einheiten(s.start, s.ende)
+  }));
+}
+
+export function einheitenZaehlen(st: KlStunde[], heute: number): { gehalten: number; geplant: number } {
+  const plaetze = plaetzeFuer(st);
   let gehalten = 0;
   let geplant = 0;
   for (const s of plaetze.values()) {
@@ -272,9 +284,11 @@ export function leitungMischen(alt: LeitungStand | undefined, neu: LeitungStand)
     klassen: neu.klassen.map((k) => {
       const a = alt.klassen.find((x) => klasseNorm(x.name) === klasseNorm(k.name));
       if (!a) return k;
+      if (a.von !== k.von || a.bis !== k.bis) return k;
       const vorher = <T extends { datum: string }>(l: T[] | undefined) => (ab ? (l ?? []).filter((x) => x.datum < ab) : []);
       return {
         ...k,
+        ...(ab && k.basis && a.basis && !a.teilstand ? { teilstand: false } : {}),
         fehl: [...vorher(a.fehl), ...k.fehl],
         versp: [...vorher(a.versp), ...k.versp],
         ...(k.eintraege ? { eintraege: [...k.eintraege, ...vorher(a.eintraege)] } : a.eintraege ? { eintraege: a.eintraege } : {})
@@ -319,7 +333,7 @@ export interface SchuelerZahlen {
   nta: string;
 }
 
-export type LeitungSpalte = 'name' | 'quote' | 'e' | 'ue' | 'offen' | 'versp' | 'eintraege';
+export type LeitungSpalte = 'fehl' | 'minuten' | 'name' | 'quote' | 'e' | 'ue' | 'offen' | 'versp' | 'eintraege';
 
 /** Gleiche Werte bleiben alphabetisch, auch bei absteigender Zahlensortierung. */
 export function leitungSortieren(liste: readonly SchuelerZahlen[], spalte: LeitungSpalte, aufsteigend: boolean): SchuelerZahlen[] {
@@ -455,3 +469,44 @@ export function ohneAusgeblendete(k: LeitungKlasse, aus: Record<string, string[]
   return { ...k, schueler: k.schueler.filter((s) => !weg.has(ausSchluessel(s)) && !fremd.has(s.untisId)) };
 }
 const klassenTeileN = (k: string) => [klasseNorm(k), ...k.split(/[+,/]/).map(klasseNorm)].filter(Boolean);
+
+/** Nur identische Zeitfenster vergleichen. Bei unklarer Zuordnung keine Prozentwerte erfinden. */
+export function fehlprofil(k: LeitungKlasse, person?: number) {
+  const ids = new Set(k.schueler.map((s) => s.untisId).filter((id) => id && (person === undefined || person === id)));
+  const fehl = k.fehl.filter((x) => ids.has(x.untisId));
+  const basis = k.basis ?? [];
+  const slot = (b: {datum: string; beginn: string}) => b.datum + '/' + b.beginn;
+  const nachZeit = new Map(basis.map((b) => [slot(b), b]));
+  const unklar = !basis.length || !ids.size || k.teilstand || nachZeit.size !== basis.length ||
+    basis.reduce((n, b) => n + b.stunden, 0) !== k.gehalten ||
+    fehl.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
+  const fachUnklar = basis.some((b) => !b.fach) || fehl.some((f) => f.fach && f.fach.trim() !== nachZeit.get(slot(f))?.fach);
+  const proKlasse = person === undefined;
+  const unsicher = !!unklar || (proKlasse && (k.liste !== 'export' || ids.size !== k.schueler.length));
+  const summen = (gruppe: (b: LeitungBlock) => string, sperre = false) => {
+    const m = new Map<string, { name: string; soll: number; fehl: number; ue: number; offen: number }>();
+    function zeile(name: string) {
+      if (!m.has(name)) m.set(name, { name, soll: 0, fehl: 0, ue: 0, offen: 0 });
+      return m.get(name)!;
+    }
+    for (const b of basis) zeile(gruppe(b)).soll += b.stunden * ids.size;
+    for (const f of fehl) {
+      const z = zeile(gruppe(nachZeit.get(slot(f)) ?? { ...f, fach: f.fach ?? '' }));
+      z.fehl += f.stunden;
+      if (f.status === 'UE') z.ue += f.stunden;
+      if (f.status === 'offen') z.offen += f.stunden;
+    }
+    return [...m.values()].map((z) => ({ ...z, quote: unsicher || sperre || !z.soll || z.fehl > z.soll ? null : z.fehl / z.soll }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  };
+  const tage = summen((b) => b.datum);
+  const woche = summen((b) => String((new Date(b.datum + 'T12:00').getDay() + 6) % 7))
+    .map((x) => ({ ...x, name: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][Number(x.name)] }));
+  return {
+    unsicher, fachUnklar, anzahl: ids.size, gesamt: summen(() => 'Alle Fächer')[0],
+    fehltage: tage.filter((t) => t.fehl > 0).length,
+    ganz: tage.filter((t) => t.quote === 1).length,
+    faecher: summen((b) => b.fach || 'Ohne eindeutiges Fach', fachUnklar),
+    woche, monate: summen((b) => b.datum.slice(0, 7)), beginn: summen((b) => b.beginn)
+  };
+}
