@@ -62,7 +62,10 @@ try {
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
   await p.goto(BASIS+'/planung?reiter=interaktiv');
-  const direkt = p.locator('.direkt');
+  const direkt = p.locator('#neu .direkt');
+  await direkt.waitFor({ state: 'visible' });
+  assert.equal(await direkt.locator('button').count(), 18);
+  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 18);
   await direkt.getByRole('button', { name: /^Neues Leserennen/ }).click();
   await p.getByRole('heading', { name: 'Leserennen bearbeiten' }).waitFor();
   await p.getByLabel('Lesetext und Aufgaben').waitFor();
@@ -75,7 +78,6 @@ try {
   await p.locator('.editor').getByRole('button', { name: 'Wortwolke', exact: true }).click();
   await p.locator('[data-test=fragetext]').fill('Ein Wort');
   await p.locator('.editor').getByRole('button', { name: 'Abbrechen' }).click();
-  await p.locator('[data-test=neu-knopf]').click();
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
   const ed = p.locator('.editor');

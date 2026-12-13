@@ -69,6 +69,25 @@
     if (!r.faehigkeiten?.includes(id)) ziel(r, id);
     eingabe = '';
   }
+  const muster = $derived(/^(englisch|english|en|e)$/i.test(kurs.fach.trim())
+    ? [['Working abroad', 'Mediation'], ['Social media', 'Outlining'], ['Sustainable tourism', 'Comment']]
+    : [['Grundlagen', 'Beschreiben'], ['Praxisfall', 'Analysieren'], ['Projektarbeit', 'Beurteilen']]);
+  let beispieleOffen = $state(false);
+  function beispieleAnhaengen() {
+    const ziele = [...(d.einstellungen.formate ?? [])];
+    const neu = muster.map(([titel, name], i) => {
+      let f = formate.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+      if (!f) {
+        f = { id: neueId(), name, fach: kurs.fach.trim() };
+        ziele.push(f);
+      }
+      return { id: neueId(), titel, bloecke: i + 3, faehigkeiten: [f.id] };
+    });
+    d.einstellungen.formate = ziele;
+    kurs.reihen = [...(kurs.reihen ?? []), ...neu];
+    beispieleOffen = false;
+    speichern();
+  }
   async function reiheNeu() {
     kurs.reihen ??= [];
     const id = neueId();
@@ -219,8 +238,24 @@
       </details>
     </section>
     {#if uebernehmenOffen}<Uebernehmen {d} {kurs} {heute} onfertig={() => (uebernehmenOffen = false)} />{/if}
+    <div class="grobplan">
+    <div class="reihenbereich">
     <section class="karte">
-      <div class="zeile wrap"><h2 class="raum">Unterrichtsreihen</h2><span class="klein leise">Klausuren und Ausfälle werden automatisch übersprungen.</span></div>
+      <div class="zeile wrap"><h2 class="raum">Unterrichtsreihen</h2>
+        {#if kurs.reihen?.length}<button class="pille" aria-expanded={beispieleOffen} onclick={() => (beispieleOffen = !beispieleOffen)}>Beispiele {beispieleOffen ? 'ausblenden' : 'zeigen'}</button>{/if}
+      </div>
+      {#if !kurs.reihen?.length || beispieleOffen}
+        <div class="beispiele">
+          <b>Beispiel für drei aufeinanderfolgende Reihen</b>
+          <ol>{#each muster as [titel, ziel], i}
+            <li class="t{((kurs.reihen?.length ?? 0) + i) % 4}"><b>{titel}</b><span class="klein">{i + 3} Blöcke · {ziel}</span></li>
+          {/each}</ol>
+          <div class="zeile wrap">
+            <button class="knopf" onclick={beispieleAnhaengen}>{kurs.reihen?.length ? '3 Beispiele anhängen' : '3 Beispiele übernehmen'}</button>
+            <span class="klein leise">Vorschau · Zusammen 12 Blöcke. Titel, Dauer und Fähigkeiten sind anschließend änderbar.</span>
+          </div>
+        </div>
+      {/if}
       <ul class="reihen">
         {#each kurs.reihen ?? [] as r, i (r.id)}
           {@const st = plan.stand[i]}
@@ -313,32 +348,42 @@
       {:else}
         <section class="karte"><p class="klein leise">Die Klausur-Karte gilt für das laufende Halbjahr.</p><button class="pille" onclick={() => (hjNr = aktuellesHalbjahr(d, heute).nr)}>zum laufenden Halbjahr</button></section>
       {/if}
-    <section class="karte">
+    </div>
+    <section class="karte demnaechst">
       <div class="zeile wrap"><h2 class="raum">Kommende Stunden</h2><span class="klein leise">{kommendAlle.filter((b) => b.zustand === 'unterricht' && !b.klausur && vorbereitung(kurs.lernstoff[b.schluessel]) === 'fertig').length} fertig vorbereitet · Klick öffnet das Stundenblatt</span></div>
       <ul class="stunden">
-        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b (b.schluessel)}
+        {#each kommendAlle.slice(0, alleZeigen ? undefined : 16) as b, index (b.schluessel)}
           {@const e = kurs.lernstoff[b.schluessel]}
           {@const v = vorbereitung(e)}
           {@const p = pruefungAm(b)}
-          <li>
-            <button class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
+          {@const davor = kommendAlle[index - 1]}
+          <li class={b.reihe ? 't' + ton(b) : ''}>
+            {#if b.reihe && davor?.reihe?.id !== b.reihe.id}
+              <h3 class="gruppentitel"><span class="farbe"></span>Reihe {(reihenIndex.get(b.reihe.id) ?? 0) + 1} · {b.reihe.titel || 'ohne Titel'}</h3>
+            {:else if !b.reihe && !p && b.zustand === 'unterricht' && (!davor || davor.reihe || davor.zustand !== 'unterricht' || pruefungAm(davor))}
+              <h3 class="gruppentitel">Ohne Reihe</h3>
+            {/if}
+            <button class:mitreihe={!!b.reihe && !p} class="zl {b.zustand === 'ausfall' ? 'aus' : p ? 'ka' : v}" class:wahl={offen === b.schluessel} class:heute={b.datum === heute} onclick={() => oeffnen(b.schluessel)}>
               <span class="d"><b>{datumWt(b.datum)}</b><small>{b.beginn}–{b.ende}</small></span>
               <span class="t">
                 {#if b.zustand === 'ausfall'}<s>{e?.text || b.reihe?.titel || 'Unterricht'}</s> <span class="klein">fällt aus{b.grund ? ` · ${b.grund}` : ''}</span>
                 {:else if p}<b>{p.name}</b>{p.minuten ? ` · ${p.minuten} Minuten` : ''}
                 {:else if v === 'leer'}<span class="plus">+ Thema</span>
                 {:else}{e?.text?.trim() || b.reihe?.titel}{/if}
-                <br /><span class="klein leise">{[b.zustand === 'unterricht' && !p ? reiheText(b) : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
+                <br /><span class="klein leise">{[b.reihe && !p ? `Block ${b.nr} von ${b.reihe.bloecke}` : '', e && ablaufLesen(e.ablauf).length ? `Ablauf ${summe(ablaufLesen(e.ablauf))}′` : '', e?.methoden?.length ? e.methoden.map(methodeName).join(', ') : '', e?.runden?.length || e?.fragen?.length ? 'Quiz/Fragen' : '', ablageAn && anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id) ? `Material ${anzahlFuer(d.material, kurs.id, b.schluessel, b.reihe?.id)}` : '', e?.hausaufgabe ? `HA: ${e.hausaufgabe}` : ''].filter(Boolean).join(' · ')}</span>
               </span>
-              <span class="status">{b.zustand === 'ausfall' ? '' : p ? 'Klausur' : v === 'fertig' ? 'fertig' : v === 'thema' ? 'Ablauf fehlt' : ''}</span>
+              <span class="status">{b.zustand === 'ausfall' ? '' : p ? p.art : v === 'fertig' ? 'fertig' : v === 'thema' ? 'geplant' : ''}</span>
             </button>
           </li>
+        {:else}
+          <li class="klein leise">Keine weiteren Stunden in diesem Halbjahr.</li>
         {/each}
       </ul>
       {#if kommendAlle.length > 16}
         <button class="pille" aria-pressed={alleZeigen} onclick={() => (alleZeigen = !alleZeigen)}>{alleZeigen ? 'weniger zeigen' : `alle ${kommendAlle.length} bis zum Halbjahresende`}</button>
       {/if}
     </section>
+    </div>
     <section class="karte">
       <div class="zeile"><h2 class="raum">Rückblick</h2><button class="pille" aria-pressed={alteZeigen} onclick={() => (alteZeigen = !alteZeigen)}>{alteZeigen ? 'ausblenden' : `${vergangen.length} gehaltene zeigen`}</button></div>
       {#if alteZeigen}
@@ -403,6 +448,14 @@
   .strahlrahmen { margin-top: 14px; }
   .hjwahl { margin-bottom: 10px; gap: 8px; }
   .knoepfe { margin-top: 10px; gap: 8px; }
+  .grobplan, .reihenbereich { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .grobplan > *, .reihenbereich > :global(*) { min-width: 0; }
+  .beispiele { background: var(--leo-flaeche-leise); border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); padding: 14px; margin-top: 12px; }
+  .beispiele ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+  .beispiele li { display: grid; gap: 4px; background: var(--leo-karte); border-left: 6px solid var(--ton); padding: 10px; border-radius: var(--leo-r-m); }
+  .gruppentitel { display: flex; align-items: center; gap: 8px; font-size: var(--leo-text-s); margin: 14px 0 7px; overflow-wrap: anywhere; }
+  .gruppentitel .farbe { height: 18px; flex: none; }
+  .stunden li:first-child .gruppentitel { margin-top: 0; }
   .stunden { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .zl { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--leo-linie); border-left: 5px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-karte); }
   .zl:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
@@ -412,6 +465,8 @@
   .zl.aus { border-left-color: var(--leo-linie); color: var(--leo-leise); background: var(--leo-taste); }
   .zl.ka { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); }
   .zl.ka .leise { color: inherit; opacity: .85; }
+  .zl.mitreihe { border-left-color: var(--ton); }
+  .zl .t { min-width: 0; overflow-wrap: anywhere; }
   .zl.heute { box-shadow: inset 0 0 0 2px var(--leo-auswahl); }
   .zl.wahl { outline: 2px solid var(--leo-akzent); outline-offset: 1px; }
   .plus { color: var(--leo-stern-text); font-weight: 600; }
@@ -501,6 +556,10 @@
   .grenze .feld { max-width: 340px; margin-top: var(--leo-a2); }
   /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
   @media (min-width: 1921px) {
-    .seite { max-width: 3000px; margin-inline: auto; }
+    .seite { max-width: 3400px; margin-inline: auto; }
+    .grobplan { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .demnaechst .stunden { max-height: 74dvh; overflow-y: auto; padding: 4px; scroll-padding: 6px; }
+    .aktionen { flex-wrap: wrap; max-width: 310px; }
+    .reihen li { grid-template-columns: 10px minmax(140px, 1fr) auto minmax(130px, 180px) minmax(220px, 310px); }
   }
 </style>

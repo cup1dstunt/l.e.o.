@@ -159,12 +159,20 @@ export interface HalbjahrArchiv {
   fehl?: Record<string, { stunden: number; gehalten: number; quote: number }>; // Stand beim Abschluss
 }
 
+export interface MethodenPlan {
+  liste?: string; // je Zeile ein Expertenthema, eine Station oder eine Rolle
+  auftrag?: string;
+  material?: string;
+  groesse?: string;
+}
+
 /** Was in einer Stunde dran ist (PB15) und wo man stehengeblieben ist (PB1). */
 export interface Lernstoff {
   text: string; // Thema / Stoff
   hausaufgabe: string;
   stand?: string; // „Wo wir stehengeblieben sind“, beim Tippen gespeichert
   taetigkeiten?: string[]; // Tätigkeitsbereiche der kognitiven Landkarte (P20, E160), ids aus planungshilfe.ts
+  methodenPlan?: Partial<Record<'gruppenpuzzle' | 'stationen' | 'rollen', MethodenPlan>>;
   methoden?: string[]; // Methoden und Arbeitstechniken (P21, E160), id aus planungshilfe.ts oder eigener Text
   ablauf?: string; // optionaler Stundenablauf (E164), eine Zeile je Schritt mit Minuten, z. B. „10 Einstieg“ (lib/ablauf.ts)
   tafel?: string; // Aufgabe, die die Tafel-Ansicht groß zeigt (E164)

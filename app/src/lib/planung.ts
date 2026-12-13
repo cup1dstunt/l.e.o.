@@ -7,7 +7,7 @@ import { ablaufLesen } from './ablauf.ts';
 import { isoDatum } from './hilfen.ts';
 
 /** Felder, die zur Planung einer Stunde gehören. Stand, Exit-Ticket, Mitmachen und Methodenstand sind Live-Daten und bleiben. */
-export const PLAN_FELDER = ['text', 'ziel', 'hausaufgabe', 'ablauf', 'taetigkeiten', 'methoden', 'formate', 'klausurStoff', 'runden', 'fragen', 'tafel'] as const;
+export const PLAN_FELDER = ['text', 'ziel', 'hausaufgabe', 'ablauf', 'taetigkeiten', 'methoden', 'methodenPlan', 'formate', 'klausurStoff', 'runden', 'fragen', 'tafel'] as const;
 type PlanFeld = (typeof PLAN_FELDER)[number];
 
 const voll = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim().length > 0 : v !== undefined && v !== null);

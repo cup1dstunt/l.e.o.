@@ -90,13 +90,93 @@
     anhangFuer = null;
     zeige(`An ${x.kurs.klasse} · ${datumWt(x.block.datum)} gehängt`);
   }
-  let neuOffen = $state(false);
+  // Die Namen und die Editorwahl der Einzelaktivitäten folgen dem zentralen Katalog.
+  const bilder: Record<string, [string, string]> = {
+    "wettkampf": [
+      "Punkte und Rangliste",
+      "M7 3h10v6a5 5 0 0 1-10 0z M7 5H3v2q0 5 5 5M17 5h4v2q0 5-5 5M12 14v6m-4 1h8"
+    ],
+    "lesen": [
+      "Lesen im eigenen Tempo",
+      "M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15 M5 9h3M16 9h3"
+    ],
+    "ablauf": [
+      "Formate kombinieren",
+      "M3 3h6v6H3z M15 15h6v6h-6z M6 13v5h5m-2-2 2 2-2 2 M13 6h5v5"
+    ],
+    "umfrage": [
+      "Eine Option wählen",
+      "M3 20h18M5 16v-5h3v5zM11 16V4h3v12zM17 16V8h3v8z"
+    ],
+    "janein": [
+      "Ja, Nein oder unsicher",
+      "M2 11l4 4 6-8 M15 9l7 7m0-7-7 7"
+    ],
+    "skala": [
+      "Von 1 bis 5 bewerten",
+      "M2 12h20M3 9v6M7.5 10v4M12 9v6M16.5 10v4M21 9v6M10 5l2 2 2-2"
+    ],
+    "quiz": [
+      "Eine richtige Antwort",
+      "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.2"
+    ],
+    "schaetzen": [
+      "Eine Zahl schätzen",
+      "M2 17a10 10 0 0 1 20 0M5 17h14M12 17l5-8M6 12l1 1M12 8v2"
+    ],
+    "reihenfolge": [
+      "Schritte sortieren",
+      "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
+    ],
+    "zuordnen": [
+      "Kategorien zuweisen",
+      "M2 3h5v5H2zM17 3h5v5h-5zM2 16h5v5H2zM17 16h5v5h-5zM7 5.5c7 0 3 13 10 13M7 18.5q3 0 4-4M14 9q1-3.5 3-3.5"
+    ],
+    "wortwolke": [
+      "Begriffe sammeln",
+      "M7 19a5 5 0 1 1 0-10 6 6 0 0 1 12 1 4.5 4.5 0 0 1-1 9zM8 13h8M10 16h4"
+    ],
+    "frei": [
+      "Kurze Texte abgeben",
+      "M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"
+    ],
+    "fragen": [
+      "Fragen hochstimmen",
+      "M3 4h15v11H9l-5 4v-4H3zM8 10l3-3 3 3M11 7v5M9 18h7l4 3v-3h2V8"
+    ],
+    "galerie": [
+      "Gruppenergebnisse zeigen",
+      "M3 3h8v10H3zM15 3h6v6h-6zM3 17h8v4H3zM15 13h6v8h-6z"
+    ],
+    "ampel": [
+      "Verständnis prüfen",
+      "M7 2h10v20H7z M13.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M13.5 18a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"
+    ],
+    "linie": [
+      "Zustimmung vergleichen",
+      "M3 12h10M19 12h3M6 9l-3 3 3 3M19 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"
+    ],
+    "feedback": [
+      "Nach Kriterien bewerten",
+      "M12 2l3 6.5 7 1-5 5 1.3 7L12 18l-6.3 3.5 1.3-7-5-5 7-1z"
+    ],
+    "themen": [
+      "Themenplätze vergeben",
+      "M4 5h16v16H4z M9 3h6v4H9zM7 12l1 1 2-2M13 12h4M7 17l1 1 2-2M13 17h4"
+    ]
+  };
+  const kacheln = [
+    { art: 'wettkampf', name: 'Neues Quiz', starten: () => neu('quiz') },
+    { art: 'lesen', name: 'Neues Leserennen', starten: () => neu('lesen') },
+    { art: 'ablauf', name: 'Ablauf erstellen', starten: ablaufNeu },
+    ...MIT_ARTEN.map((a) => ({ art: a.art, name: a.name, starten: () => neuFolge(a.art) }))
+  ];
   let einstOffen = $state(false);
   let verlaufOffen = $state(false);
   $effect(() => {
     const h = page.url.hash;
     if (h === '#arten' || h === '#rangliste') { einstOffen = true; tick().then(() => document.getElementById(h.slice(1))?.scrollIntoView()); }
-    if (h === '#neu') { neuOffen = true; tick().then(() => document.getElementById('neu')?.scrollIntoView()); }
+    if (h === '#neu') { tick().then(() => document.getElementById('neu')?.scrollIntoView()); }
   });
   // Probelauf: erstes spielbares Element, sonst ein Beispiel-Quiz (nichts wird angelegt oder gespeichert)
   function probieren() {
@@ -121,37 +201,25 @@
 {:else}
 <div class="seite">
   {#if istAn(d.einstellungen, 'interaktiv')}
-  <section aria-label="Neue Aktivität">
-    <div class="zeile wrap">
-      <h2 class="raum">Neu erstellen</h2>
-      <button class="knopf" aria-expanded={neuOffen} onclick={() => (neuOffen = !neuOffen)} data-test="neu-knopf">{neuOffen ? 'Weniger Formate' : 'Alle Formate anzeigen'}</button>
-    </div>
+  <section id="neu" aria-label="Neue Aktivität">
+    <h2>Neu vorbereiten</h2>
     <div class="direkt">
-      <button class="neu-k" onclick={() => neu('quiz')}><b>Neues Quiz</b><span class="klein leise">Mit Punkten im gemeinsamen Tempo spielen.</span></button>
-      <button class="neu-k" onclick={() => neu('lesen')}><b>Neues Leserennen</b><span class="klein leise">Text und Aufgaben im eigenen Tempo bearbeiten.</span></button>
-      <button class="neu-k" onclick={() => neuFolge('galerie')}><b>Galerie</b><span class="klein leise">Gruppenergebnisse sammeln und an der Tafel zeigen.</span></button>
-      <button class="neu-k" onclick={ablaufNeu}><b>Ablauf erstellen</b><span class="klein leise">Mehrere Formate nacheinander einsetzen.</span></button>
+      {#each kacheln as k (k.art)}
+        {@const bild = bilder[k.art] ?? [k.name, 'M12 4v16M4 12h16']}
+        <button class="neu-k" onclick={k.starten} data-format={k.art}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={bild[1]} /></svg>
+          <span><b>{k.name}</b><small>{bild[0]}</small></span>
+        </button>
+      {/each}
     </div>
   </section>
-  {#if !alle.length && !neuOffen}
+  {#if !alle.length}
     <div class="zeile wrap" data-test="leer">
       <span class="klein leise">Noch keine Aktivitäten. Teste ein Beispiel mit Tafel und Handy ohne Klasse.</span>
       <button class="pille" onclick={probieren}>Beispiel ausprobieren</button>
     </div>
   {/if}
-  {#if neuOffen}
-  <section class="karte" id="neu">
-    <div class="zeile"><h2 class="raum">Neu vorbereiten</h2><button class="link klein" onclick={() => (neuOffen = false)}>Schließen</button></div>
-    {#each MIT_GRUPPEN as g (g.gruppe)}
-      {@const liste = MIT_ARTEN.filter((a) => a.gruppe === g.gruppe && a.art !== 'galerie')}
-      {#if liste.length}
-        <div class="gruppe"><span class="gname">{g.name}</span>
-          <div class="neu">{#each liste as a (a.art)}<button class="neu-k" onclick={() => neuFolge(a.art)}><b>{a.name}</b><span class="klein leise">{a.hilfe}</span></button>{/each}</div></div>
-      {/if}
-    {/each}
-  </section>
-  {/if}
-  {#if alle.length || neuOffen}
+  {#if alle.length}
   <section class="karte" id="sammlung">
     <h2>Meine Sammlung <span class="leise klein">· {alle.length}</span></h2>
     <div class="filter">
@@ -261,16 +329,18 @@
   .schalter::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--leo-karte); transition: left .2s; }
   .art-k[aria-pressed='true'] .schalter { background: var(--leo-akzent); }
   .art-k[aria-pressed='true'] .schalter::after { left: 18px; }
-  .neu { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0 12px; }
-  .neu-k { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--leo-flaeche-leise); border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; min-height: 76px; cursor: pointer; }
-  .neu-k b { color: var(--leo-akzent); }
+  .neu-k { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--leo-tinte); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 14px; cursor: pointer; min-width: 0; }
+  .neu-k svg { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .neu-k span { min-width: 0; overflow-wrap: anywhere; }
+  .neu-k b, .neu-k small { display: block; }
+  .neu-k b { font-size: 15px; }
+  .neu-k small { font-size: 13px; margin-top: 3px; color: var(--leo-leise); }
   .typ { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .typ.folge { background: var(--leo-flaeche-leise); color: var(--leo-tinte); border: 1px solid var(--leo-linie); }
-  .direkt { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
-  .direkt .neu-k { background: var(--leo-karte); border-style: solid; padding: 18px; gap: 8px; }
+  .direkt { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); margin-top: 12px; }
   .neu-k:hover, .neu-k:focus-visible { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
-  @media (max-width: 1080px) { .direkt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 540px) { .direkt { grid-template-columns: 1fr; } }
+  @media (min-width: 1530px) { .direkt { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  @media (min-width: 2360px) { .direkt { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
   details.zu > summary { list-style: none; cursor: pointer; min-height: 32px; display: flex; gap: 8px; align-items: baseline; }
   details.zu { padding: 12px 18px; }
   details.zu[open] > summary { margin-bottom: 8px; }

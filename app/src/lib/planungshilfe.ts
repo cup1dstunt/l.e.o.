@@ -1,7 +1,7 @@
 // Planungshilfen (Phase 5, P20, P21, E160): Tätigkeitsbereiche nach der kognitiven Landkarte und Methoden bzw.
 // Arbeitstechniken je Block. Angelehnt an das MEDIAN-Methodenhandbuch der Schule, Texte selbst formuliert, nur Anregung.
 // Reine Funktionen, getestet in tests/planungshilfe.test.ts.
-import type { Lernstoff } from './typen.ts';
+import type { Lernstoff, MethodenPlan } from './typen.ts';
 
 export interface Taetigkeit { id: string; name: string; frage: string; beispiele: string }
 
@@ -40,11 +40,33 @@ export const taetigkeitName = (id: string) => TAETIGKEITEN.find((t) => t.id === 
 /** Name einer Methode; eigene Einträge (ohne passende id) stehen als Text drin. */
 export const methodeName = (id: string) => METHODEN.find((m) => m.id === id)?.name ?? id;
 
+export const PLANMETHODEN = [
+  { id: 'gruppenpuzzle', feld: 'Expertenthemen', beispiel: 'Tourism and jobs\nEnvironmental costs\nLocal residents' },
+  { id: 'stationen', feld: 'Stationen', beispiel: 'Vocabulary · 5 Min.\nReading · 10 Min.\nChallenge · 5 Min. *' },
+  { id: 'rollen', feld: 'Rollen', beispiel: 'Moderation\nZeitkontrolle\nProtokoll\nPräsentation' }
+] as const;
+export type PlanMethode = (typeof PLANMETHODEN)[number]['id'];
+
+export function methodenFeld(l: Lernstoff, id: PlanMethode, feld: keyof MethodenPlan, wert: string) {
+  if (!l.methoden?.includes(id)) return;
+  const plan = { ...l.methodenPlan?.[id] };
+  if (wert) plan[feld] = wert; else delete plan[feld];
+  l.methodenPlan ??= {};
+  if (Object.keys(plan).length) l.methodenPlan[id] = plan;
+  else delete l.methodenPlan[id];
+  if (!Object.keys(l.methodenPlan).length) delete l.methodenPlan;
+}
+
 /** Tätigkeit oder Methode an einem Block an- bzw. abwählen. */
 export function umschalten(l: Lernstoff, feld: 'taetigkeiten' | 'methoden', id: string) {
   const alt = l[feld] ?? [];
   const neu = alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id];
   if (neu.length) l[feld] = neu; else delete l[feld];
+  if (feld === 'methoden' && l.methodenPlan && !neu.includes(id)) {
+    const m = PLANMETHODEN.find((x) => x.id === id);
+    if (m) delete l.methodenPlan[m.id];
+    if (!Object.keys(l.methodenPlan).length) delete l.methodenPlan;
+  }
 }
 
 /** Wie oft jeder Bereich in den Blöcken einer Reihe vorkommt, und welche noch fehlen. */

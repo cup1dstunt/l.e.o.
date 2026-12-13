@@ -1,6 +1,7 @@
 // Prüft Planung aufgewertet (P28, E224): Vorbereitungsstand, Woche, Nachrücken, Soll/Ist, Übernehmen, Parallelklasse, Kursplan.
 // Aufruf: npm test
-import { hatPlan, vorbereitung, wocheStunden, wochenZahlen, montag, nachrueckFragen, nachruecken, nurAufNaechste, ausfallLassen, restAufNaechste, naechsterNach, reihenMitStunden, reiheSichern, ausGespeichert, uebernehmen, inParallel, kursplanHtml, pruefungAm } from '../src/lib/planung.ts';
+import { methodenFeld, umschalten } from '../src/lib/planungshilfe.ts';
+import { planFelder, planSetzen, hatPlan, vorbereitung, wocheStunden, wochenZahlen, montag, nachrueckFragen, nachruecken, nurAufNaechste, ausfallLassen, restAufNaechste, naechsterNach, reihenMitStunden, reiheSichern, ausGespeichert, uebernehmen, inParallel, kursplanHtml, pruefungAm } from '../src/lib/planung.ts';
 import { semesterPlan, aktuellesHalbjahr } from '../src/lib/semester.ts';
 
 let ok = 0;
@@ -8,6 +9,25 @@ let fehler = 0;
 function gleich(name: string, ist: unknown, soll: unknown) {
   if (JSON.stringify(ist) === JSON.stringify(soll)) ok++;
   else { fehler++; console.log(`FEHLER ${name}: ist ${JSON.stringify(ist)}, soll ${JSON.stringify(soll)}`); }
+}
+
+// Schnellplanung ohne Thema und Phasen, Kopien und Abwahl
+{
+  const e: any = { text: '', hausaufgabe: '' };
+  umschalten(e, 'methoden', 'rollen');
+  gleich('Methode allein genügt', hatPlan(e), true);
+  methodenFeld(e, 'rollen', 'liste', 'Moderation\nProtokoll');
+  umschalten(e, 'methoden', 'stationen');
+  methodenFeld(e, 'stationen', 'liste', 'Lesen\nBonus *');
+  const kopie = planFelder(e);
+  methodenFeld(e, 'rollen', 'liste', 'Zeit');
+  gleich('Unabhängige Kopie', kopie.methodenPlan?.rollen?.liste, 'Moderation\nProtokoll');
+  umschalten(e, 'methoden', 'rollen');
+  gleich('Stationen bleiben', e.methodenPlan, { stationen: { liste: 'Lesen\nBonus *' } });
+  umschalten(e, 'methoden', 'stationen');
+  gleich('Keine verwaisten Details', hatPlan(e), false);
+  planSetzen({ lernstoff: { x: e } } as any, 'x', kopie);
+  gleich('Details wiederhergestellt', e.methodenPlan, kopie.methodenPlan);
 }
 
 // Klasse A: Di und Do je ein Block. Klasse B (parallel): Mo und Mi.

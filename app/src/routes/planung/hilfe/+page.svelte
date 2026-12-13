@@ -37,6 +37,7 @@
     <span class="nr">2</span>
     <div>
       <h2>Reihen anlegen</h2>
+          <p>Bei leerer Planung siehst du drei Beispiele. Erst „3 Beispiele übernehmen“ plant sie ein. Über „Beispiele zeigen“ kannst du sie auch an bestehende Reihen anhängen. Die kommenden Stunden tragen dieselbe Farbe und zeigen die Reihenfolge der Blöcke. Auf breiten Bildschirmen stehen sie rechts neben den Reihen.</p>
       <p>Unter dem Zeitstrahl legst du mit <b>+ Reihe</b> Unterrichtsreihen an: Titel und Anzahl der Blöcke. Klausur- und Ausfallblöcke überspringt L.E.O. von selbst. Den rechten Rand eines Balkens ziehst du länger oder kürzer, den ganzen Balken ziehst du nach oben oder unten, um die Reihenfolge zu ändern. Reihen, die du noch nicht einplanen willst, legst du in den Vorrat.</p>
       <div class="bild" aria-hidden="true"><div class="gitter"><em class="b1 lang">Unit 5 · Tourism <u></u></em><em class="b2">Unit 6</em></div></div>
       <p class="tipp">Tipp: Reihen aus dem Vorjahr übernimmst du mit „Übernehmen …“ oder aus „Meine Reihen“.</p>
