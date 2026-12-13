@@ -1,4 +1,4 @@
-# Kontrastprüfung Version 1.1 (WCAG 2.1)
+# Kontrastprüfung Version 1.1.2 (WCAG 2.1)
 
 **Methode:** Kontrastverhältnis nach WCAG 2.1 (relative Leuchtdichte, sRGB), berechnet von `werkzeug/erzeugen.mjs` aus den Token-Werten in `tokens.json`. Geprüft sind die Farbpaare, die in den Bausteinen tatsächlich aufeinandertreffen (Komponente → Vordergrund auf Hintergrund). Schrift braucht 4,5:1 (auch kleine fette Schrift), Grafik mit Bedeutung (Feldrahmen, Symbole, Fokus) 3:1. Halbtransparente Flächen und Schatten sind nicht berechnet.
 
@@ -47,5 +47,5 @@
 
 Bewusst **unter 3:1** (nur Dekoration, trägt keine Information): `linie` und `linie-fein` (Trennlinien, Kartenränder; Karten heben sich zusätzlich über Fläche und Schatten ab), `akzent-rand` (Hover-Rahmen, Zustand ist zusätzlich über Fläche erkennbar).
 
-Diese Tabelle sagt nur etwas über Farben. Ob eine Seite barrierefrei ist, hängt außerdem von Tastaturbedienung, Beschriftungen, Zoom usw. ab, siehe `pruefung/bericht-1.1.md`.
+Diese Tabelle sagt nur etwas über Farben. Ob eine Seite barrierefrei ist, hängt außerdem von Tastaturbedienung, Beschriftungen, Zoom usw. ab, siehe `pruefung/bericht-1.1.1.md`.
 

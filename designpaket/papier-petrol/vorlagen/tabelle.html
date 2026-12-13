@@ -43,7 +43,7 @@
     <button class="knopf still" type="button" id="aufheben">Auswahl aufheben</button>
   </div>
 
-  <div class="tabrahmen hoch" style="--tab-hoehe: calc(100dvh - 220px)">
+  <div class="tabrahmen hoch punkte" style="--tab-hoehe: max(180px, 100dvh - 220px)">
     <table class="tabelle kopf-fest" id="tab">
       <caption class="sr">Punkte der Klausur 2, eine Zeile je Person. Leere Felder sind noch nicht eingetragen, 0 heißt null Punkte.</caption>
       <thead>
@@ -75,32 +75,61 @@
   const lesen = (t) => { t = t.trim(); if (t === '') return null; const v = Number(t.replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
   const summe = (d) => d.w.some((v, j) => v == null || fehlerText(v, j)) ? null : d.w.reduce((a, b) => a + b, 0);
   const note = (s) => s == null ? null : Math.min(6, Math.max(1, Math.round((1 + (1 - s / 45) * 6) * 10) / 10));
+  const rohwerte = new Map();
+  let speicherTimer;
   let sortierung = null, filter = '';
   const koerper = document.getElementById('koerper');
 
-  function fehlerText(v, j) { if (Number.isNaN(v)) return 'keine Zahl'; if (v != null && (v < 0 || v > MAX[j])) return 'höchstens ' + MAX[j]; if (v != null && (v * 2) % 1) return 'nur halbe Punkte'; return ''; }
+  function fehlerText(v, j) { if (Number.isNaN(v)) return 'keine Zahl'; if (v < 0) return 'mindestens 0'; if (v > MAX[j]) return 'höchstens ' + MAX[j]; if (v != null && (v * 2) % 1) return 'nur halbe Punkte'; return ''; }
 
-  function zeichnen() {
-    let liste = daten.filter((d) => d.name.toLowerCase().includes(filter));
-    if (sortierung) {
-      const [feld, richtung] = sortierung;
-      const wert = (d) => feld === 'name' ? d.name : feld === 'summe' ? summe(d) : note(summe(d));
-      liste = [...liste].sort((a, b) => { const x = wert(a), y = wert(b); if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'de') : x - y) * richtung; });
-    }
-    koerper.innerHTML = '';
-    for (const d of liste) {
-      const tr = document.createElement('tr'); tr.dataset.id = d.id; if (d.gewaehlt) tr.setAttribute('aria-selected', 'true');
+  function zeile(d, row) {
       const s = summe(d), n = note(s);
       const fehlerFrei = d.w.every((v, j) => !fehlerText(v, j));
-      tr.innerHTML = `<td class="auswahl fest" style="left:0"><input type="checkbox" ${d.gewaehlt ? 'checked' : ''} aria-label="${d.name} auswählen"></td>`
+      row.innerHTML = `<td class="auswahl fest" style="left:0"><input type="checkbox" ${d.gewaehlt ? 'checked' : ''} aria-label="${d.name} auswählen"></td>`
         + `<td class="fest" style="left:40px" title="${d.name}">${d.name}</td>`
         + d.w.map((v, j) => { const f = fehlerText(v, j); const id = `f-${d.id}-${j}`;
             return `<td class="r"><input class="zelle-eingabe" inputmode="decimal" value="${Number.isNaN(v) ? '' : zahl(v)}" placeholder="–" data-j="${j}" aria-label="${d.name}, Aufgabe ${j + 1}, höchstens ${MAX[j]}" ${d.gesperrt ? 'readonly' : ''} ${f ? `aria-invalid="true" aria-describedby="${id}"` : ''}>${f ? `<span class="zelle-fehler" id="${id}">${f}</span>` : ''}</td>`; }).join('')
         + `<td class="r ${s == null ? 'wert-leer' : 'berechnet'}">${s == null ? '–' : zahl(s)}</td>`
         + `<td class="r ergebnis ${n >= 4.5 ? 'warn' : ''}">${n == null ? '<span class="wert-leer">–</span>' : zahl(n.toFixed(1))}</td>`
         + `<td>${d.gesperrt ? '<span class="kennz">nachgeschrieben, gesperrt</span>' : !fehlerFrei ? '<span class="kennz warn">Eingabe prüfen</span>' : s == null ? '<span class="kennz stern">unvollständig</span>' : '<span class="kennz gut">vollständig</span>'}</td>`;
+  }
+
+  // Eingabe- und Checkbox-Knoten behalten. So überleben Klickziele und Fokus den Feldwechsel.
+  function aktualisieren(tr, d) {
+    const neu = document.createElement('tr');
+    zeile(d, neu);
+    tr.querySelectorAll('.zelle-eingabe').forEach((feld,j) => {
+      const quelle = neu.querySelector('[data-j="'+j+'"]');
+      for (const attr of ['aria-invalid','aria-describedby']) {
+        if (quelle.hasAttribute(attr)) feld.setAttribute(attr, quelle.getAttribute(attr));
+        else feld.removeAttribute(attr);
+      }
+      feld.parentNode.querySelector('.zelle-fehler')?.remove();
+      if (quelle.nextElementSibling) feld.after(quelle.nextElementSibling);
+    });
+    for (let i=2+MAX.length; i<tr.cells.length; i++) tr.cells[i].replaceWith(neu.cells[i].cloneNode(true));
+  }
+
+  function zeichnen() {
+    let liste = daten.filter((d) => d.name.toLowerCase().includes(filter));
+    if (sortierung) {
+      const [feld, richtung] = sortierung;
+      const wert = (d) => feld === 'name' ? d.name : feld === 'summe' ? summe(d) : note(summe(d));
+      liste = [...liste].sort((a, b) => { const x = wert(a), y = wert(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'de') : x - y) * richtung; });
+    }
+    koerper.innerHTML = '';
+    for (const d of liste) {
+      const tr = document.createElement('tr'); tr.dataset.id = d.id; if (d.gewaehlt) tr.setAttribute('aria-selected', 'true');
+      zeile(d, tr);
+      tr.querySelectorAll('.zelle-eingabe').forEach((feld,j) => {
+        const key = d.id + ':' + j;
+        if (rohwerte.has(key)) feld.value = rohwerte.get(key);
+      });
       koerper.appendChild(tr);
     }
+    auswahlAktualisieren(liste);
+  }
+  function auswahlAktualisieren(liste) {
     document.getElementById('treffer').textContent = `${liste.length} von ${daten.length}`;
     const gew = daten.filter((d) => d.gewaehlt).length;
     document.getElementById('anzahl').textContent = gew;
@@ -114,7 +143,8 @@
   const stand = document.getElementById('stand');
   function speichern() {
     stand.dataset.stand = 'speichert'; stand.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#zuruecksetzen"/></svg><span>Speichert …</span>';
-    setTimeout(() => { stand.dataset.stand = 'gespeichert'; stand.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#haken"/></svg><span>Gespeichert (Demo)</span>'; }, 700);
+    clearTimeout(speicherTimer);
+    speicherTimer = setTimeout(() => { stand.dataset.stand = 'gespeichert'; stand.innerHTML = '<svg class="sym" aria-hidden="true"><use href="#haken"/></svg><span>Gespeichert (Demo)</span>'; }, 700);
   }
 
   // Eingaben: Wert beim Fokus merken, Esc stellt ihn wieder her, Enter übernimmt und geht nach unten.
@@ -123,24 +153,54 @@
   function uebernehmen(inp) {
     const d = daten[inp.closest('tr').dataset.id], j = +inp.dataset.j;
     if (inp.value === inp.dataset.alt) return false;
-    const v = lesen(inp.value); d.w[j] = v; inp.dataset.alt = inp.value; speichern();
+    const v = lesen(inp.value); d.w[j] = v;
+    const key = d.id + ':' + j;
+    if (Number.isNaN(v)) rohwerte.set(key, inp.value);
+    else { rohwerte.delete(key); inp.value = zahl(v); }
+    inp.dataset.alt = inp.value;
+    aktualisieren(inp.closest('tr'), d);
+    // Während der Eingabe bleiben Zeilen an ihrem Platz. Abgeleitete Sortierung zurücknehmen.
+    if (sortierung && sortierung[0] !== 'name') {
+      sortierung = null;
+      document.querySelectorAll('th[aria-sort]').forEach(th => {
+        th.removeAttribute('aria-sort');
+        th.querySelector('use').setAttribute('href','#sortieren');
+      });
+    }
+    speichern();
     return true;
   }
   koerper.addEventListener('change', (e) => {
-    if (e.target.type === 'checkbox') { daten[e.target.closest('tr').dataset.id].gewaehlt = e.target.checked; zeichnen(); koerper.querySelector(`tr[data-id="${e.target.closest('tr')?.dataset.id}"] input[type=checkbox]`)?.focus(); }
+    if (e.target.type !== 'checkbox') return;
+    const tr=e.target.closest('tr');
+    daten[tr.dataset.id].gewaehlt=e.target.checked;
+    tr.setAttribute('aria-selected', String(e.target.checked));
+    auswahlAktualisieren([...koerper.rows].map(row => daten[row.dataset.id]));
   });
-  koerper.addEventListener('focusout', (e) => {
-    const inp = e.target; if (!inp.classList.contains('zelle-eingabe')) return;
-    if (uebernehmen(inp)) { const id = inp.closest('tr').dataset.id, j = inp.dataset.j, ziel = e.relatedTarget;
-      const zielId = ziel?.closest?.('tr')?.dataset.id, zielJ = ziel?.dataset?.j;
-      zeichnen(); if (zielId != null && zielJ != null) koerper.querySelector(`tr[data-id="${zielId}"] [data-j="${zielJ}"]`)?.focus(); }
+  koerper.addEventListener('focusout', e => {
+    if (e.target.matches('.zelle-eingabe')) uebernehmen(e.target);
   });
+  // Bei internem Scrollen auch die Fläche hinter fixierten Spalten berücksichtigen.
+  const rahmen = koerper.closest('.tabrahmen');
+  function sichtbarMachen() {
+    const feld = document.activeElement;
+    if (!koerper.contains(feld)) return;
+    const box = rahmen.getBoundingClientRect(), r = feld.getBoundingClientRect();
+    const name = feld.closest('tr').cells[1];
+    const links = (feld.matches('.zelle-eingabe') && getComputedStyle(name).position === 'sticky'
+        ? name.getBoundingClientRect().right : box.left) + 6;
+    const oben = document.querySelector('#tab thead th').getBoundingClientRect().bottom + 5;
+    rahmen.scrollLeft += Math.min(0,r.left-links) + Math.max(0,r.right-box.left-rahmen.clientWidth+6);
+    rahmen.scrollTop += Math.min(0,r.top-oben) + Math.max(0,r.bottom-box.top-rahmen.clientHeight+5);
+  }
+  koerper.addEventListener('focusin', () => requestAnimationFrame(sichtbarMachen));
+  new ResizeObserver(sichtbarMachen).observe(rahmen);
   koerper.addEventListener('keydown', (e) => {
     const inp = e.target; if (!inp.classList.contains('zelle-eingabe')) return;
     if (e.key === 'Escape') { inp.value = inp.dataset.alt; e.stopPropagation(); }
     if (e.key === 'Enter') {
       e.preventDefault(); const j = inp.dataset.j, tr = inp.closest('tr'), naechste = tr.nextElementSibling?.dataset.id;
-      uebernehmen(inp); zeichnen();
+      uebernehmen(inp);
       const ziel = naechste != null ? koerper.querySelector(`tr[data-id="${naechste}"] [data-j="${j}"]`) : koerper.querySelector(`tr[data-id="${tr.dataset.id}"] [data-j="${j}"]`);
       ziel?.focus(); ziel?.select();
     }

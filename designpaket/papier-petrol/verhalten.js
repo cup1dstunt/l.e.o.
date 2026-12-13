@@ -82,3 +82,122 @@
     return { schliessen: zu };
   };
 })();
+
+/* Ergänzungen 1.1.1. Menüs werden per ID zugeordnet. */
+(() => {
+  let menu, ausloeser, tipp, anker;
+  function platzieren(el, ziel, punkt) {
+    const r = ziel.getBoundingClientRect();
+    // Tooltips in der senkrechten Leiste (oder mit data-tipp-seite="rechts") stehen rechts daneben, damit sie keinen Nachbarpunkt verdecken.
+    if (!punkt && el.classList.contains('pp-tipp') && ziel.closest('[data-tipp-seite="rechts"], .leiste') && r.right + 8 + el.offsetWidth <= innerWidth - 8 && r.height < innerHeight / 2 && r.width < innerWidth / 2) {
+      el.style.left = (r.right + 8) + 'px';
+      el.style.top = Math.max(8, Math.min(r.top + (r.height - el.offsetHeight) / 2, innerHeight - el.offsetHeight - 8)) + 'px';
+      return;
+    }
+    const x = punkt ? punkt.x : r.right - el.offsetWidth;
+    const oben = punkt ? punkt.y : r.top;
+    const unten = punkt ? punkt.y : r.bottom;
+    const y = unten + 6 + el.offsetHeight <= innerHeight - 8 ? unten + 6 : oben - el.offsetHeight - 6;
+    el.style.left = Math.max(8, Math.min(x,innerWidth-el.offsetWidth-8))+'px';
+    el.style.top = Math.max(8, Math.min(y,innerHeight-el.offsetHeight-8))+'px';
+  }
+  function weg() {
+    tipp?.remove(); tipp = anker = null;
+  }
+  function zeigen(ziel) {
+    if (!ziel?.dataset.tipp || menu || anker === ziel) return;
+    weg();
+    anker = ziel;
+    tipp = document.createElement('div');
+    tipp.className='pp-tipp';
+    tipp.setAttribute('role','tooltip');
+    tipp.textContent=ziel.dataset.tipp;
+    document.body.append(tipp);
+    platzieren(tipp,ziel);
+  }
+  function schliessen(fokus) {
+    if (!menu) return;
+    menu.hidden=true;
+    ausloeser.setAttribute('aria-expanded','false');
+    menu=null;
+    if (fokus) ausloeser.focus({preventScroll:true});
+    weg();
+  }
+  function oeffnen(knopf, punkt, letztes=false) {
+    const liste=document.getElementById(knopf.getAttribute('aria-controls'));
+    if (!liste) return;
+    schliessen(false);
+    weg();
+    menu=liste;
+    ausloeser=knopf;
+    knopf.setAttribute('aria-expanded','true');
+    menu.hidden=false;
+    platzieren(menu,knopf,punkt);
+    const items=menu.querySelectorAll('[role=menuitem]:not(:disabled)');
+    items[letztes ? items.length-1 : 0]?.focus({preventScroll:true});
+  }
+  document.addEventListener('pointerover',e=>zeigen(e.target.closest('[data-tipp]')));
+  document.addEventListener('pointerout',e=>{ if (anker && !anker.contains(e.relatedTarget)) weg(); });
+  document.addEventListener('focusin',e=>{
+    if (menu && !menu.contains(e.target) && e.target!==ausloeser) schliessen(false);
+    weg(); zeigen(e.target.closest('[data-tipp]'));
+  });
+  document.addEventListener('focusout',weg);
+  document.addEventListener('pointerdown',e=>{
+    weg();
+    if (menu && !menu.contains(e.target) && !ausloeser.contains(e.target)) schliessen(false);
+  });
+  document.addEventListener('contextmenu',e=>{
+    const taste=e.target.closest('[data-kontext]')?.querySelector('[data-menu]');
+    if (taste) {
+      e.preventDefault();
+      oeffnen(taste, e.clientX || e.clientY ? {x:e.clientX,y:e.clientY} : null);
+    }
+  });
+  document.addEventListener('click',e=>{
+    const taste=e.target.closest('[data-menu]');
+    if (taste) {
+      if (menu && ausloeser===taste) schliessen(true); else oeffnen(taste);
+      return;
+    }
+    const aktion=e.target.closest('[role=menuitem]');
+    if (menu && aktion && menu.contains(aktion)) {
+      const sender=ausloeser;
+      schliessen(true);
+      sender.dispatchEvent(new CustomEvent('pp-auswahl',{bubbles:true,detail:aktion.dataset.aktion}));
+    }
+    const schalter=e.target.closest('[data-leiste]');
+    if (schalter) {
+      const app=schalter.closest('.app');
+      const klein=app.toggleAttribute('data-schmal');
+      schalter.setAttribute('aria-expanded',String(!klein));
+      schalter.dataset.tipp=klein?'Leiste ausklappen':'Leiste einklappen';
+      schalter.setAttribute('aria-label',schalter.dataset.tipp);
+      schalter.querySelector('use')?.setAttribute('href',klein?'#winkel-rechts':'#winkel-links');
+      app.querySelectorAll('.navpunkt span').forEach(el=>{
+        if (klein) el.parentNode.dataset.tipp=el.textContent;
+        else delete el.parentNode.dataset.tipp;
+      });
+      weg();
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape') { if (menu) e.preventDefault(); schliessen(true); weg(); return; }
+    if (!menu) {
+      const taste=e.target.closest('[data-menu]');
+      if (taste && ['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); oeffnen(taste,null,e.key==='ArrowUp'); }
+      return;
+    }
+    if (e.key==='Tab') { schliessen(true); return; }
+    const items=[...menu.querySelectorAll('[role=menuitem]:not(:disabled)')];
+    const i=items.indexOf(document.activeElement);
+    const index={ArrowUp:(i+items.length-1)%items.length,ArrowDown:(i+1)%items.length,Home:0,End:items.length-1}[e.key];
+    if (Number.isInteger(index)) { e.preventDefault(); items[index].focus(); }
+  });
+  function verschoben(e) {
+    weg();
+    if (menu && e.target!==menu) schliessen(false);
+  }
+  window.addEventListener('resize',verschoben);
+  document.addEventListener('scroll',verschoben,true);
+})();

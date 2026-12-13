@@ -430,11 +430,72 @@ kbd { font-family: var(--pp-schrift-mono); font-size: 11px; font-weight: 600; pa
   .tabelle th, .tabelle td, .tabelle .fest, .tabelle.kopf-fest thead th { position: static !important; box-shadow: none !important; background: #fff !important; }
   .tabelle th { border-bottom: 1.5px solid #000; color: #000; }
   .tabelle td.fest { white-space: normal; max-width: none; }
-  .tabelle tbody td:first-child { min-width: 11em; }
-  .zelle-eingabe { border: 0; padding: 0; width: auto; background: none !important; }
+  .tabelle tbody td:first-child:not(.auswahl) { min-width: 11em; }
+  .tabelle .auswahl, .tabelle .sortieren .sym { display: none !important; }
+  .tabelle .sortieren { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+  .zelle-eingabe { border: 0; padding: 0; width: 3.5em; background: none !important; }
   .warn, .zelle-fehler { font-weight: 700; }
   .berechnet { text-decoration: underline dotted; }
   h1, h2, h3 { break-after: avoid; }
   .lesetext { max-width: none; }
   a { color: #000; text-decoration: none; }
+}
+
+/* 1.1.1 – gezielte Varianten für Übersichten und Dateneingabe */
+.kennzahlen .saeulen { height: 36px; }
+.kennzahlen > .kachel { padding-block: var(--pp-a3); }
+@media screen {
+  .punkte { container-type:inline-size; }
+  .punkte .tabelle .auswahl { min-width:40px; }
+  @container (max-width: 640px) {
+    .punkte .tabelle td.fest:not(.auswahl) { min-width:7.5rem; max-width:7.5rem; white-space:normal; overflow-wrap:anywhere; }
+  }
+  @container (max-width: 279px) {
+    .punkte .tabelle tbody .fest { position:static; }
+    .punkte .tabelle thead th.fest { left:auto !important; }
+
+  }
+}
+@media screen and (min-width:721px) {
+  .app[data-schmal] { grid-template-columns:56px minmax(0,1fr); }
+  .app[data-schmal] .navpunkt { width:44px; min-height:44px; }
+  .app[data-schmal] .navpunkt span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .app .leiste { overflow-y:auto; }
+}
+.pp-tipp, .pp-menu {
+  position:fixed; z-index:100; max-width:calc(100vw - 16px); margin:0;
+  border-radius:var(--pp-r-m); box-shadow:var(--pp-ebene-3);
+}
+.pp-tipp { pointer-events:none; padding:var(--pp-a2) var(--pp-a3); background:var(--pp-tinte); color:var(--pp-karte); font-size:var(--pp-text-s); overflow-wrap:anywhere; }
+.pp-menu { width: max-content; min-width:min(210px,90vw); padding:var(--pp-a1); background:var(--pp-karte); color:var(--pp-tinte); border:1px solid var(--pp-linie); max-height:calc(100dvh - 16px); overflow:auto; }
+.pp-menu [role=menuitem] { display:flex; width:100%; justify-content:flex-start; }
+.pp-menu [role=menuitem]:focus { background:var(--pp-akzent-hell); color:var(--pp-akzent); outline-offset:-2px; }
+.archiv { margin-inline:auto; max-width:1040px; }
+.archiv .feld { flex:1 1 16rem; }
+.archiv .werkzeugleiste + .werkzeugleiste { margin-top:var(--pp-a3); }
+.archiv .pille[aria-pressed=true]::after { content:' ×'; margin-left:var(--pp-a1); }
+.archiv .listenzeile { gap:var(--pp-a2); padding-block:var(--pp-a3); }
+.archiv .eintrag { flex:1; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:0; min-width:0; overflow-wrap:anywhere; }
+.archiv .eintrag strong { display:block; margin-bottom:var(--pp-a1); }
+.archiv .eintrag:hover strong { color:var(--pp-akzent); text-decoration:underline; }
+.archiv .formate { display:flex; gap:var(--pp-a1); flex-wrap:wrap; flex:1; justify-content:flex-end; }
+.archiv .formate .kennz { background:var(--pp-akzent-flaeche); color:var(--pp-akzent); }
+.archiv .knopf.nur-symbol { flex:none; }
+dialog.dialog.seitenpanel { margin:0 0 0 auto; max-height:100dvh; height:100dvh; max-width:100%; width:min(420px,100%); border-radius:0; }
+.seitenpanel > * + * { margin-top:var(--pp-a4); }
+@media (max-width:640px) {
+  .archiv .listenzeile { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .archiv .formate { grid-area:2/1/3/-1; justify-content:flex-start; }
+  .archiv .werkzeugleiste .raum { display:none; }
+}
+@media print { .pp-tipp, .pp-menu {display:none!important} }
+
+
+@media screen {
+  @container (max-width: 640px) {
+    .punkte .tabelle :is(td,th).r { padding-inline:var(--pp-a1); }
+    .punkte .tabelle .zelle-eingabe { width:3.75em; padding-inline:var(--pp-a1); }
+
+    .punkte .tabelle th.r { text-align:center; }
+  }
 }

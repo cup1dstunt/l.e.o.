@@ -1,5 +1,23 @@
 # Änderungen
 
+## 1.1.2 (13.12.2026)
+
+Grundlage: unabhängige Prüfung von 1.1.1 (`pruefung/pruefung-1.1.1-unabhaengig.md`), Empfehlung „Freigabe mit kleinen Auflagen“. Behoben sind die drei P1-Punkte:
+- **Anleitung 3.6 Seitenkopf:** Rückschritt aus 1.1.1 korrigiert. Am Handy bleibt die Nebeninfo als zweite Zeile (so verhält sich das CSS seit 1.1).
+- **Tooltips der Leiste:** stehen jetzt rechts neben dem Navigationspunkt statt darunter und verdecken keinen Nachbarpunkt mehr. Auch für andere Auslöser mit `data-tipp-seite="rechts"`.
+- **Tabellendruck vollständig:** Im Druck entfallen Auswahlspalte und Sortiersymbole, Eingabefelder sind schmal, die erste Namensspalte behält ihre Mindestbreite. Note und Stand passen jetzt auf A4 hoch (vorher abgeschnitten, Fehler seit 1.1).
+- Alle Textdateien mit einheitlichen Zeilenenden (LF).
+
+Offen (P2/P3 aus der Prüfung): Tastenhinweise auf Touch-Geräten, feste Werte und seitenspezifische Regeln im neuen CSS, Fokus-Rückgabe nach Kontextmenü, kleinere Gestaltungspunkte.
+
+## 1.1.1 (12.12.2026)
+
+- Die Punktetabelle aktualisiert betroffene Zellen ohne Austausch des angeklickten Elements. Ungültige Texte bleiben beim Filtern erhalten. Eine Sortierung nach Summe oder Note wird bei Eingabe aufgehoben, damit die bearbeitete Zeile stehen bleibt.
+- Bis 640 px Tabellenbreite wird die Namensspalte kompakter. Unter 280 px scrollen Namen und Checkboxen mit. Der Kopf bleibt oben. Fokus berücksichtigt die sichtbaren Grenzen.
+- Arbeitsplatz mit kürzeren Balken, weniger vertikalem Innenabstand und einklappbarer Desktopleiste. Auf dem Handy führt der vierte Navigationspunkt ins Archiv.
+- Archiv mit kombinierbaren Formaten, Suchkürzel, Menüs, Tooltips und Detailpanel. Die Musterseite verlinkt das Archiv.
+- Browserprüfungen, Bildvergleiche und separater Prüfauftrag ergänzt. Die unten aufgeführten Auslassungen beziehen sich auf Version 1.1.
+
 ## 1.1 (12.12.2026)
 
 Grundlage: externes Feedback „Papier und Petrol 1.1“. Alle P0-Befunde wurden am Original nachgeprüft und waren berechtigt. Aus P1/P2 ist eine Auswahl umgesetzt (siehe „Bewusst nicht umgesetzt“). Rückwärtskompatibel: Alle Klassen, Variablen und `PP.hinweis(text, { rueckgaengig })` aus 1.0 funktionieren unverändert.

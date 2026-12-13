@@ -83,7 +83,7 @@ ${dk}
 `;
 writeFileSync(`${ziel}/tokens.css`, css);
 writeFileSync(`${ziel}/tokens.json`, JSON.stringify({
-  name: 'papier-petrol', version: '1.1.0', praefix: '--pp-',
+  name: 'papier-petrol', version: '1.1.2', praefix: '--pp-',
   hinweis: 'Gleiche Werte wie tokens.css. "rollen" verweisen auf Farbnamen.',
   farben: { hell, dunkel }, rollen, fest, schattenDunkel: dunkelSchatten
 }, null, 2) + '\n');
@@ -152,7 +152,7 @@ const paare = [
   ['akzent:petrol-600', 'akzent-hell:petrol-100', 4.5, 'Aktive Navigation / gewählte Pille (Schrift)'],
   ['warnung', 'karte', 3, 'Fehler-Feldrahmen (Grafik)']
 ];
-let md = '# Kontrastprüfung Version 1.1 (WCAG 2.1)\n\n**Methode:** Kontrastverhältnis nach WCAG 2.1 (relative Leuchtdichte, sRGB), berechnet von `werkzeug/erzeugen.mjs` aus den Token-Werten in `tokens.json`. Geprüft sind die Farbpaare, die in den Bausteinen tatsächlich aufeinandertreffen (Komponente → Vordergrund auf Hintergrund). Schrift braucht 4,5:1 (auch kleine fette Schrift), Grafik mit Bedeutung (Feldrahmen, Symbole, Fokus) 3:1. Halbtransparente Flächen und Schatten sind nicht berechnet.\n\n| Paar | Hell | Dunkel | Ziel |\n|---|---|---|---|\n';
+let md = '# Kontrastprüfung Version 1.1.2 (WCAG 2.1)\n\n**Methode:** Kontrastverhältnis nach WCAG 2.1 (relative Leuchtdichte, sRGB), berechnet von `werkzeug/erzeugen.mjs` aus den Token-Werten in `tokens.json`. Geprüft sind die Farbpaare, die in den Bausteinen tatsächlich aufeinandertreffen (Komponente → Vordergrund auf Hintergrund). Schrift braucht 4,5:1 (auch kleine fette Schrift), Grafik mit Bedeutung (Feldrahmen, Symbole, Fokus) 3:1. Halbtransparente Flächen und Schatten sind nicht berechnet.\n\n| Paar | Hell | Dunkel | Ziel |\n|---|---|---|---|\n';
 let fehler = 0;
 const farbe = (set, n) => set[n.includes(':') ? n.split(':')[1] : n];
 for (const [a, b, min, text] of paare) {
@@ -161,6 +161,6 @@ for (const [a, b, min, text] of paare) {
   if (h < min || d < min) fehler++;
   md += `| ${text} (\`${a}\` auf \`${b}\`) | ${h.toFixed(2).replace('.', ',')}${ok(h)} | ${d.toFixed(2).replace('.', ',')}${ok(d)} | ${String(min).replace('.', ',')} |\n`;
 }
-md += `\n${fehler ? `**${fehler} Paare unter dem Ziel.**` : `**Alle ${paare.length} Paare erfüllen ihr Ziel, hell und dunkel.**`}\n\nBewusst **unter 3:1** (nur Dekoration, trägt keine Information): \`linie\` und \`linie-fein\` (Trennlinien, Kartenränder; Karten heben sich zusätzlich über Fläche und Schatten ab), \`akzent-rand\` (Hover-Rahmen, Zustand ist zusätzlich über Fläche erkennbar).\n\nDiese Tabelle sagt nur etwas über Farben. Ob eine Seite barrierefrei ist, hängt außerdem von Tastaturbedienung, Beschriftungen, Zoom usw. ab, siehe \`pruefung/bericht-1.1.md\`.\n\n`;
+md += `\n${fehler ? `**${fehler} Paare unter dem Ziel.**` : `**Alle ${paare.length} Paare erfüllen ihr Ziel, hell und dunkel.**`}\n\nBewusst **unter 3:1** (nur Dekoration, trägt keine Information): \`linie\` und \`linie-fein\` (Trennlinien, Kartenränder; Karten heben sich zusätzlich über Fläche und Schatten ab), \`akzent-rand\` (Hover-Rahmen, Zustand ist zusätzlich über Fläche erkennbar).\n\nDiese Tabelle sagt nur etwas über Farben. Ob eine Seite barrierefrei ist, hängt außerdem von Tastaturbedienung, Beschriftungen, Zoom usw. ab, siehe \`pruefung/bericht-1.1.1.md\`.\n\n`;
 writeFileSync(`${ziel}/pruefung/kontraste.md`, md);
 console.log(md);
