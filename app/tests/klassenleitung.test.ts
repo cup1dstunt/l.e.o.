@@ -3,7 +3,7 @@
 // Fristen, Klassenbucheinträge, kurzer Abgleich und Mischen zwischen Geräten.
 // Aufruf: npm test
 import { leitungErkennen, leitungGepflegt, klassenStunden, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
-  zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
+  leitungSortieren, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
 import { holen, uebernehmen, artAusUntis } from '../src/lib/untisimport.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
@@ -171,6 +171,21 @@ gleich('Einträge nur der Klasse, neueste zuerst', ein.map((x) => [x.untisId, x.
 // ---------- Auswertung für die Seite ----------
 const k: LeitungKlasse = { klasseId: 1, name: '2FOS25-1', quelle: 'untis', schueler: a.schueler, liste: 'klassenbuch', gehalten: 16, geplant: 20, von: '', bis: '', fehl: a.fehl, versp: a.versp, eintraege: ein };
 const zz = zahlen(k, {});
+// Sortierung der Klassenleitung
+{
+  const a = { ...zz[0], s: { ...zz[0].s, nachname: 'Adler' } };
+  const b = { ...zz[0], s: { ...zz[0].s, nachname: 'Berg' } };
+  const original = [b, a];
+  gleich('Name auf', leitungSortieren(original, 'name', true), [a, b]);
+  gleich('Name ab', leitungSortieren(original, 'name', false), [b, a]);
+  gleich('Gleichstand alphabetisch', leitungSortieren(original, 'quote', false), [a, b]);
+  gleich('Original unverändert', original, [b, a]);
+  for (const feld of ['quote', 'e', 'ue', 'offen', 'versp', 'eintraege'] as const) {
+    const klein = { ...a, [feld]: 2 }, gross = { ...b, [feld]: 10 };
+    gleich(feld + ' auf', leitungSortieren([gross, klein], feld, true), [klein, gross]);
+    gleich(feld + ' ab', leitungSortieren([klein, gross], feld, false), [gross, klein]);
+  }
+}
 const anna = zz.find((x) => x.s.untisId === 501)!;
 gleich('Anna: Summen', [anna.fehl, anna.e, anna.ue, anna.offen], [8, 2, 2, 4]);
 gleich('Anna: Quote', anna.quote, 0.5);

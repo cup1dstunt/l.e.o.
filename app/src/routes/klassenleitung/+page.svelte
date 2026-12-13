@@ -10,7 +10,7 @@
   import WahlKarte from '$lib/ui/WahlKarte.svelte';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
-  import { leitungKlassen, ohneAusgeblendete, ausSchluessel, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, LISTE_MAX, type SchuelerZahlen } from '$lib/klassenleitung';
+  import { leitungKlassen, ohneAusgeblendete, ausSchluessel, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaSchluessel, fristTage, listeAusExport, klasseNorm, LISTE_MAX, leitungSortieren, type LeitungSpalte, type SchuelerZahlen } from '$lib/klassenleitung';
   import { mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { spaltenErkennen, zeileLesen } from '$lib/stammdaten';
   import type { LeitungKlasse, LeitungSchueler } from '$lib/typen';
@@ -57,8 +57,17 @@
   // Kacheln klappen auf; ein Klick außerhalb schließt (wie überall in L.E.O.)
   let offenKachel = $state<'' | 'offen' | 'quote' | 'versp' | 'eintraege'>('');
   const umschalten = (x: typeof offenKachel) => (offenKachel = offenKachel === x ? '' : x);
-  let sortierung = $state<'name' | 'quote'>('name');
-  const sortiert = $derived([...liste].sort((a, b) => (sortierung === 'quote' ? b.quote - a.quote : 0) || a.s.nachname.localeCompare(b.s.nachname, 'de') || a.s.vorname.localeCompare(b.s.vorname, 'de')));
+  const spalten: [LeitungSpalte, string][] = [
+    ['name', 'Name'], ['quote', 'Quote'], ['e', 'E'], ['ue', 'UE'],
+    ['offen', 'offen'], ['versp', 'Verspät.'], ['eintraege', 'Einträge']
+  ];
+  let sortierung = $state<LeitungSpalte>('name');
+  let aufsteigend = $state(true);
+  function sortieren(spalte: LeitungSpalte) {
+    aufsteigend = spalte === sortierung ? !aufsteigend : spalte === 'name';
+    sortierung = spalte;
+  }
+  const sortiert = $derived(leitungSortieren(liste, sortierung, aufsteigend));
   let aufgeklappt = $state<string>('');
   const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
 
@@ -203,9 +212,14 @@
         <div class="tabelle fest1" use:tabelle>
           <table>
             <thead><tr>
-              <th><button class="sort" type="button" aria-pressed={sortierung === 'name'} onclick={() => (sortierung = 'name')}>Name</button></th>
-              <th><button class="sort" type="button" aria-pressed={sortierung === 'quote'} onclick={() => (sortierung = 'quote')}>Quote</button></th>
-              <th class="r">E</th><th class="r">UE</th><th class="r">offen</th><th class="r">Verspät.</th><th class="r">Einträge</th>
+              {#each spalten as [spalte, titel]}
+                <th scope="col" class:r={spalte !== 'name' && spalte !== 'quote'}
+                  aria-sort={sortierung === spalte ? (aufsteigend ? 'ascending' : 'descending') : undefined}>
+                  <button class="sort" type="button" onclick={() => sortieren(spalte)}>
+                    {titel}<span aria-hidden="true">{sortierung === spalte ? (aufsteigend ? '↑' : '↓') : '↕'}</span>
+                  </button>
+                </th>
+              {/each}
             </tr></thead>
             <tbody>
               {#each sortiert as z (zeilenId(z.s))}
@@ -216,7 +230,7 @@
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
                 {#if aufgeklappt === id}
-                  <tr class="unter"><td colspan="7">
+                  <tr class="unter"><td colspan={spalten.length}>
                     {#if tageVon(k, z.s.untisId).length}
                       {@const t = tageVon(k, z.s.untisId)}
                       <ul class="tage-liste">
@@ -318,7 +332,9 @@
   td { padding: 9px 8px; border-bottom: 1px solid var(--leo-linie-fein); }
   .r { text-align: right; }
   .sort { background: none; border: 0; padding: 0; font-weight: 600; color: var(--leo-leise); }
-  .sort[aria-pressed='true'] { color: var(--leo-akzent); text-decoration: underline; }
+  .sort { cursor: pointer; min-height: 28px; font-size: inherit; }
+  .sort span { margin-left: 3px; }
+  th[aria-sort] .sort, .sort:hover { color: var(--leo-akzent); text-decoration: underline; }
   .zeile-klick { cursor: pointer; }
   .zeile-klick:hover td, .zeile-klick.auf td { background: var(--leo-auswahl); }
   .nm { margin-right: 6px; }
@@ -338,4 +354,9 @@
   .rechts p { margin: 8px 0 0; }
   @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: 1fr; } }
   @media (max-width: 720px) { .seite { padding: 12px 16px 96px; } .gross { font-size: 24px; } .liste li { grid-template-columns: 1fr; gap: 2px; } .bal { display: none; } th, td { padding-left: 5px; padding-right: 5px; } }
+  /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
+  @media (min-width: 1921px) {
+    .seite { max-width: 3200px; margin-inline: auto; }
+    .spalten { grid-template-columns: minmax(0, 1fr) clamp(420px, 28vw, 780px); }
+  }
 </style>

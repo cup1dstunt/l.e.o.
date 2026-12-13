@@ -1,0 +1,71 @@
+# L.E.O. für Berufsschule und FOS
+
+Arbeitsplan vom 13.12.2026 · Ausgangspunkt main 229f891 · Stand pro Paket im jeweiligen PR aktualisieren.
+
+## Leitplanken
+
+- Ein Unterrichtsthema, eine Methode oder eine Aktivität darf für sich stehen. Keine Pflicht zu Phasen, Lernziel, Zeitangaben, Gruppeneinteilung oder Material. Bestehende ausführliche Stundenblätter bleiben nutzbar.
+- Keine Parallelklassen-Funktion und keine besonderen Abläufe für Wahlpflicht, Religion oder Ethik. Bestehende Importlogik und Doppelzählungsschutz erhalten.
+- Keine neuen Bedienelemente im laufenden Unterricht für Hilferufe, Rollenwechsel, Zusatzphasen, Gruppenstatus oder Reflexion. Vorhandene Live-Funktionen erhalten. Die Teilnahme und Ergebnisanzeige der ausdrücklich gewünschten Formate gehören zum jeweiligen Format.
+- Desktop und iPad zuerst. Smartphone-Optimierung der Lehreransicht zuletzt. Die Schüleransicht auf dem Handy muss bei jeder neuen Aktivität funktionieren.
+- Kleine, einzeln prüfbare PRs. Bestehende Daten weiter lesbar halten, neue Felder optional einführen. Vor Änderungen an Synchronisation, Server oder Datenformat Kompatibilität, Löschung und Rückweg testen.
+
+## 1 · Mehr Platz und schnelle Orientierung
+
+1. Klassen, Planung, Klassenplanung und Klassenleitung bei breiten Fenstern erweitern. Mehr Karten pro Reihe und Platz für Tabellen. Fließtext und Formulare nicht pauschal über 4K strecken. Full HD und Tablets behalten ihre bisherigen Breitenregeln. Dann die übrigen Ansichten einzeln prüfen, insbesondere Notenbuch, Kalender, Stundenplan und Heute.
+2. Bestehende Kacheln „Halbjahr und Stunden“ und „Woche“ in der Klasse erhalten. Aussagekräftige Zahlen und direkte Sprungziele für Klausuren und Materialien ergänzen, keine zusätzlichen kleinen Buttons rechts oben. Bei alter Ansicht installierte Version mit main vergleichen.
+3. Klassenleitung nach allen vorhandenen Spalten in beide Richtungen sortieren. Sortierung sichtbar und per Tastatur bedienbar machen. Danach Fehlstunden, Minuten, Verlauf und Filter ergänzen.
+
+Abnahme bei 768, 1024, 1366, 1920, 2048, 2560 und 3840 CSS-Pixeln, auch mit Zoom, links/rechts platzierter Leiste und großen Schriften. Kein horizontaler Seitenüberlauf. Tabellen dürfen innerhalb ihres Rahmens scrollen.
+
+## 2 · Interaktive Planung vereinfachen
+
+- In Sammlung.svelte die Liste kommender Stunden und die dauerhafte Schrittführung entfernen. Hilfe auf Abruf. Oben Quiz, Leserennen, Galerie, Ablauf erstellen sowie „Alle Formate“. Darunter durchsuchbare eigene Aktivitäten mit Filtern nach Format, Fach, Thema, Stufe, Favoriten und Einsatzstatus.
+- Bearbeiten, Probelauf und „Zur Stunde“ direkt erreichbar. Duplizieren, Export, Archiv und Löschen im Menü. Erst bei Zuordnung Klasse und Termin wählen. Phase optional, ohne stillschweigende Zuweisung zur ersten Phase. Direkt aus einem Stundenblatt die Stunde übernehmen.
+- Ein Klick auf Galerie öffnet „Galerie erstellen“ mit Arbeitsauftrag, Abgabeart, Vorschau Handy/Tafel und Freigabe. Jedes vorhandene Format erhält passende Bezeichnungen, Eingaben, Validierung und Speichern-Aktion. Kein generisches „Frage 1“ für Einzelaktivitäten. Alte Links, Suche und gespeicherte Folgen testen.
+- „Weiteres Format hinzufügen“ wechselt verlustfrei zum Ablauf. Schritte aus der Sammlung einfügen, verschieben, kopieren und entfernen. Bestehende Fragenfolgen unterstützen. Für Quiz und Leserennen eigene Schritttypen vorsehen und Übergänge im Probelauf prüfen.
+- Leserennen um grafischen Editor, Absatznummern, Wortzahl, Sprachstufe, Vokabelhilfen, Belegaufgaben, Textsichtbarkeit, Probelauf, Aufgabenanalyse und Fehlerwiederholung ergänzen. Modi mit Tempo, ohne Tempo oder mit Gesamtzeit. Textimport erhalten.
+
+Abnahme mit leerer und gefüllter Sammlung, Bearbeiten einer Altaktivität, Abbruch, Kopie, Mischablauf und Zuordnung ohne Phasen. Tests der bisherigen Führung durch gleichwertige Tests der neuen Wege ersetzen.
+
+## 3 · Galerie mit Gruppenabgaben
+
+- Text, Datei oder beides erlauben. Zuerst PPTX und PDF, anschließend ODP, DOCX und Bilder nach Bedarf. Download für die Lehrkraft genügt zunächst für Präsentationen. Keine automatische Office-Ausführung. Abgabe, Fortschritt, Wiederholung bei Abbruch und Austausch einer Datei vor Freigabe ermöglichen.
+- Vorab Serverbetrieb, Speichergrenzen, Reverse Proxy und Löschfristen klären. Nur für einen offenen, berechtigten Raum hochladen. Pro Gruppe, Datei und Raum begrenzen. Tatsächliches Format prüfen, Makroformate ausschließen, zufällige interne Namen und private Ablage außerhalb des Webroots. Keine Binärdaten in synchronisierten Unterrichtsobjekten.
+- Nur Lehrkraft und eigene Gruppe haben vor Freigabe Zugriff. Keine öffentlich erratbaren Links. Freigabe je Beitrag, Widerruf, Aufräumen auch nach Abbruch, Ablauf oder Neustart. Keine personenbezogenen Dateinamen auf der Tafel.
+- Tests mit echter PPTX, defekter Datei, falschem Typ, Übergröße, parallelen Gruppen, fremdem Raum, getrennter Verbindung, abgelaufener Sitzung und Löschung. Textgalerie bleibt ohne Dateidienst nutzbar.
+
+## 4 · Methoden ohne Planungsaufwand
+
+Direkt im Stundenblatt „Methode hinzufügen“ wählen, Methode anklicken, fertig. Ohne Unterrichtsphase speichern und erneut öffnen. Details nur bei Bedarf ausklappen. Letzte Auswahl und eigene Vorlagen anbieten. Bestehende Methodenkennzeichnungen übernehmen. Eine Konfiguration ist auch ohne Namen oder feste Gruppen möglich.
+
+- Gruppenpuzzle mit optionalen Expertenthemen, Arbeitsaufträgen, Material und Gruppengröße.
+- Stationenlernen mit schnell eingefügter Stationsliste, Pflicht/Wahl, Material, Reihenfolge und Dauer.
+- Gruppenarbeit mit editierbaren Rollensätzen, etwa Moderation, Zeit, Protokoll, Präsentation und Sprachbeobachtung. Rollen zunächst als Planungsvorlage.
+- Placemat und Lerntempoduett einbinden. Danach Fishbowl, Kugellager, World Café, Speed Dating, Vier Ecken, Gallery Walk, Gruppenrallye, Debatte, Mystery und Schreibgespräch als Vorlagen.
+- Optional für detaillierte Planung verschiebbare Phasen, Material, Differenzierung, Zeitbudget und verknüpfte Aktivitäten. Keine neue Live-Steuerung.
+
+Abnahme mit einer leeren Stunde, einer Stunde nur mit Methode und einer ausführlichen Planung. Schnellweg mit höchstens zwei Auswahlaktionen ab geöffnetem Stundenblatt, ohne Pflichtdialog.
+
+## 5 · Klassenleitung und Fehlzeiten
+
+1. WebUntis-Abruf und Klassenleitung um gehaltene Einheiten je Fach, Datum und Zeitfenster erweitern. Klassenweite Basis für Regelunterricht nutzen. Ausfälle, Doppelstunden, gekoppelte Termine, Eintritt/Austritt, kurze Abgleiche, fehlende Fächer und unvollständige Daten prüfen. Historische Daten ohne Fachbasis erst nach vollständigem Abgleich auswerten. Kein Nenner bedeutet „Keine Daten“.
+2. Gesamtquote in der Tabelle belassen. Klick oder Tastatur öffnet eine Detailkarte mit Übersicht, Fächern, Entwicklung und Einzelereignissen. Quote = (E + UE + offen) / gehaltene Einheiten im selben Zeitraum. Verspätungen separat. Immer Zähler, Nenner, Stand und Zeitraum anzeigen. Sichtschutz übernehmen.
+3. Filter für offene Fälle, UE, Verspätungen, Schwellen und Anstieg. Vergleich der letzten vier Schulwochen mit den vier davor, Monatsverlauf, ganze Tage, isolierte Stunden, Serien, Tagesränder, Feriennähe, bekannte Klausurtermine und Entschuldigungsdauer, soweit Daten vorhanden.
+4. Klassenansicht mit Median, Durchschnitt, Verteilung, Anwesenheitsverlauf, Fächern, Verspätungen und Wochentag/Stunden-Heatmap. Nur vergleichbare Bezugsgrößen nutzen. Hinweise erst bei ausreichender Fallzahl, mit konkreten Ereignissen, ohne Motivzuschreibung. Keine automatischen Sanktionen.
+5. Gesprächsbericht als PDF, Wiedervorlage, Zeitvergleich und transparentes Anwesenheitsszenario. Nur expliziter Export mit Vorschau.
+
+## 6 · Alle 15 neuen Formate in vier prüfbaren Gruppen
+
+| Paket | Formate | Ziel |
+| --- | --- | --- |
+| A | Mehrere richtige Antworten mit Teilpunkten, Priorisierung mit Punktebudget, Lückentext | Bestehende Bausteine wiederverwenden |
+| B | Textmarkierung mit Belegvergleich, Fehlerdetektiv, Argumentationswand, Karten sortieren | Textarbeit und Prüfungsvorbereitung |
+| C | Think–Pair–Share, Partnerinterview, Peer-Feedback, anonyme Schreibwerkstatt | Austausch in Paaren und Gruppen |
+| D | Bildmarkierung, gemeinsame Mindmap, Escape Room, Vokabelduell | Visuelles Arbeiten und spielerisches Üben |
+
+Pro Format eine Beispielaktivität, passende Eingaben, Schüleransicht, Tafelansicht, Probelauf und Einbindung in Abläufe. Nach jedem Paket einzeln ausprobieren lassen. Kein Ausbau der allgemeinen Live-Werkzeugleiste. Bestehende Formate auf Überschneidungen prüfen.
+
+## Abschluss pro Paket
+
+Svelte-Check, Unit-Tests, Build und betroffene Browserabläufe aus app ausführen. Ergebnisse und offene Prüfungen im PR festhalten. Für neue Schülerformate Lehrkraft und mindestens zwei getrennte Teilnehmer testen. Vor Freigabe auf Hardware die Touch-Bedienung sowie QHD und 4K mit typischer Betriebssystemskalierung prüfen. Abschließend kleine Lehrerbildschirme nachziehen.
