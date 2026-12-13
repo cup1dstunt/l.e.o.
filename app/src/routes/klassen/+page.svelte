@@ -258,4 +258,9 @@
     .raster { grid-template-columns: 1fr; }
     .ordnen > .klein { display: none; }
   }
+  /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
+  @media (min-width: 1921px) {
+    .seite { max-width: 3520px; margin-inline: auto; }
+    .raster { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  }
 </style>

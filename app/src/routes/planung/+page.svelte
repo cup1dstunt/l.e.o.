@@ -162,4 +162,8 @@
   .rb[aria-pressed='true'] small { color: var(--leo-auf-akzent); opacity: .85; }
   .nur-handy { display: none; }
   @media (max-width: 719px) { .nur-handy { display: inline; } .rtext small, .rico { display: none; } .rb { min-height: 48px; padding: 8px 10px; justify-content: center; text-align: center; } .rtext b { font-size: 14px; } .reiterband { gap: 6px; } }
+  /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
+  @media (min-width: 1921px) {
+    .seite { max-width: 3520px; margin-inline: auto; }
+  }
 </style>

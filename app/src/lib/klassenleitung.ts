@@ -319,6 +319,18 @@ export interface SchuelerZahlen {
   nta: string;
 }
 
+export type LeitungSpalte = 'name' | 'quote' | 'e' | 'ue' | 'offen' | 'versp' | 'eintraege';
+
+/** Gleiche Werte bleiben alphabetisch, auch bei absteigender Zahlensortierung. */
+export function leitungSortieren(liste: readonly SchuelerZahlen[], spalte: LeitungSpalte, aufsteigend: boolean): SchuelerZahlen[] {
+  const richtung = aufsteigend ? 1 : -1;
+  return [...liste].sort((a, b) => {
+    if (spalte !== 'name' && a[spalte] !== b[spalte]) return richtung * (a[spalte] - b[spalte]);
+    const name = a.s.nachname.localeCompare(b.s.nachname, 'de') || a.s.vorname.localeCompare(b.s.vorname, 'de');
+    return spalte === 'name' ? richtung * name : name;
+  });
+}
+
 export function zahlen(k: LeitungKlasse, nta: Record<string, string> = {}): SchuelerZahlen[] {
   return k.schueler.map((s) => {
     const f = k.fehl.filter((x) => x.untisId === s.untisId);

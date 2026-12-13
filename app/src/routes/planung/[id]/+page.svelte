@@ -444,4 +444,8 @@
   .grenze { margin-top: var(--leo-a2); }
   .grenze summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
   .grenze .feld { max-width: 340px; margin-top: var(--leo-a2); }
+  /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
+  @media (min-width: 1921px) {
+    .seite { max-width: 3000px; margin-inline: auto; }
+  }
 </style>
