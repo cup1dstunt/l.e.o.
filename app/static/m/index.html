@@ -433,7 +433,81 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
-    if (f.art === 'mehrfach') {
+    if (f.art === 'argumente') {
+      const w = $('<div class="wahl" role="group" aria-label="Position"></div>');
+      const argument = $('<textarea maxlength="240" aria-label="Argument" placeholder="Begründe deine Position"></textarea>');
+      const beleg = $('<textarea maxlength="240" aria-label="Beleg" placeholder="Beleg oder Beispiel (freiwillig)"></textarea>');
+      let position = '';
+      const pruefen = () => {
+        wert = [position, argument.value.trim(), beleg.value.trim()];
+        bereit(!!position && !!wert[1]);
+      };
+      for (const seite of ['Pro','Contra']) {
+        const taste = $('<button type="button" aria-pressed="false"></button>');
+        taste.textContent = seite;
+        taste.onclick = () => {
+          position = seite;
+          for (const b of w.children) b.setAttribute('aria-pressed',String(b === taste));
+          pruefen();
+        };
+        w.append(taste);
+      }
+      argument.oninput = beleg.oninput = pruefen;
+      teile.push(w, argument, beleg, $('<small>Nach Freigabe erscheint der Beitrag ohne Namen an der Tafel.</small>'));
+    } else if (f.art === 'fehler') {
+      const w = $('<div class="wahl"></div>');
+      const saetze = f.optionen.map(() => '');
+      let offen = 0;
+      const pruefen = () => { wert = [...saetze]; bereit(offen > 0 && saetze.filter(Boolean).length === offen); };
+      f.optionen.forEach((text,i) => {
+        const b = $('<button type="button" aria-pressed="false"></button>');
+        b.textContent = text;
+        const x = $('<input class="feld" maxlength="120" hidden autocomplete="off" spellcheck="false" />');
+        x.placeholder = 'Korrektur ' + (i+1);
+        x.setAttribute('aria-label', x.placeholder);
+        x.oninput = () => { saetze[i] = x.value.trim() === text ? '' : x.value.trim(); pruefen(); };
+        b.onclick = () => {
+          x.hidden = !x.hidden;
+          offen += x.hidden ? -1 : 1;
+          b.setAttribute('aria-pressed', String(!x.hidden));
+          if (x.hidden) { saetze[i] = ''; pruefen(); }
+          else { if (!x.value) x.value = text; x.oninput(); x.focus(); }
+        };
+        w.append(b, x);
+      });
+      teile.push($('<p>Tippe jeden fehlerhaften Satz an und verbessere ihn. Erneutes Tippen hebt die Markierung auf.</p>'),w);
+    } else if (f.art === 'karten') {
+      const namen = ['Noch offen', ...f.kategorien];
+      const gruppen = namen.map(() => $('<div class="wahl"></div>'));
+      const status = $('<p role="status"></p>');
+      const zuordnung = f.optionen.map(() => -1);
+      teile.push($('<p>Wähle für jede Karte eine Kategorie. Du kannst die Karten jederzeit umsortieren.</p>'),status);
+      gruppen.forEach((gruppe,i) => {
+        const titel = $('<h2 class="unter"></h2>');
+        titel.textContent = namen[i];
+        teile.push(titel, gruppe);
+      });
+      const aktualisieren = () => {
+        const n = zuordnung.filter(x => x < 0).length;
+        status.textContent = n ? 'Noch offen · ' + n : 'Alle Karten einsortiert';
+        wert = [...zuordnung]; bereit(!n);
+      };
+      f.optionen.forEach((text,i) => {
+        const karte = $('<label class="krit"></label>');
+        const auswahl = $('<select style="display:block;width:100%;font:inherit;min-height:44px;margin:6px 0 12px"></select>');
+        auswahl.setAttribute('aria-label','Kategorie für ' + text);
+        namen.forEach((name,j) => auswahl.add(new Option(name, String(j-1))));
+        karte.append(text,auswahl);
+        gruppen[0].append(karte);
+        auswahl.onchange = () => {
+          zuordnung[i] = Number(auswahl.value);
+          gruppen[zuordnung[i]+1].append(karte);
+          aktualisieren();
+          auswahl.focus({preventScroll:true});
+        };
+      });
+      aktualisieren();
+    } else if (f.art === 'mehrfach' || f.art === 'belege') {
       const w = $('<div class="wahl" role="group"></div>');
       const auswahl = new Set();
       f.optionen.forEach((text, i) => {
@@ -448,7 +522,7 @@
         };
         w.append(taste);
       });
-      teile.push($('<p>Wähle alle richtigen Antworten. Je Treffer +1, je falsche Auswahl −1, mindestens 0 Punkte.</p>'), w);
+      teile.push(f.art === 'belege' ? $('<p>Markiere passende Textstellen durch Antippen.</p>') : $('<p>Wähle alle richtigen Antworten. Je Treffer +1, je falsche Auswahl −1, mindestens 0 Punkte.</p>'), w);
     } else if (f.art === 'budget') {
       const rest = $('<p role="status"></p>');
       const punkte = f.optionen.map(() => 0);

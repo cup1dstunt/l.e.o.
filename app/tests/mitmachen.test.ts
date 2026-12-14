@@ -325,13 +325,17 @@ try {
   for (const frage of [
     { nr: 8, art: 'mehrfach', text: 'Auswahl', optionen: ['A','B','C'], offen: true },
     { nr: 9, art: 'budget', text: 'Verteilen', optionen: ['A','B'], budget: 5, offen: true },
-    { nr: 10, art: 'luecken', text: 'She ___ here.', offen: true }
+    { nr: 10, art: 'luecken', text: 'She ___ here.', offen: true },
+    { nr: 11, art: 'belege', text: 'Belege', optionen:['A','B'], offen:true },
+    { nr: 12, art: 'fehler', text: 'Fehler', optionen:['A','B'], offen:true },
+    { nr: 13, art: 'argumente', text: 'These', offen:true },
+    { nr: 14, art: 'karten', text: 'Karten', optionen:['A','B'], kategorien:['Jetzt','Später'], offen:true }
   ]) {
     await rufen('mit/frage', { basis: b, token: lk, body: { id, frage } });
     for (const sitz of [p1.sitz, zweite.sitz]) {
       const l = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz } });
       gleich('Gerät sieht ' + frage.art, [l.frage.art, l.frage.budget], [frage.art, frage.budget]);
-      const wert = frage.nr === 8 ? [0,1] : frage.nr === 9 ? [3,2] : ['works'];
+      const wert = [[0,1],[3,2],['works'],[1],['A1',''],['Contra','Argument','Beleg'],[1,0]][frage.nr-8];
       const antwort = await verschluesseln(o1.schluessel, h, { nr: frage.nr, wert });
       await rufen('mit/antwort', { basis: b, body: { r: id, sitz, nr: frage.nr, antwort } });
     }
