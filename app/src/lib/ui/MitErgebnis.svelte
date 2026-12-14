@@ -121,7 +121,7 @@
     {#each e.karten as karte}
       <div><b>{karte.text}</b>
         {#each karte.gruppen as g}
-          <span>{g.name}{#if !tafel || frage.aufgeloest} · {g.n}{/if}</span>
+          <span>{!tafel || frage.aufgeloest ? g.name + ' · ' + g.n : g.name}</span>
         {/each}
       </div>
     {/each}

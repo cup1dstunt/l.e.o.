@@ -106,7 +106,12 @@ try {
     if (art === 'belege') await lauf.getByText('Musterbeleg').first().waitFor();
     if (art === 'fehler') await lauf.getByText(/We have received/).first().waitFor();
     if (art === 'argumente') await lauf.getByText('Less traffic').waitFor();
-    if (art === 'karten') await lauf.getByText('First hour · 1').first().waitFor();
+    if (art === 'karten') {
+      const treffer = lauf.getByText('First hour · 1', { exact: true });
+      await treffer.first().waitFor();
+      assert.equal(await treffer.count(), 3);
+      assert.equal(await lauf.getByText('Later today · 0', { exact: true }).count(), 3);
+    }
     await lauf.getByRole('button', {name:'Schließen', exact:true}).click();
     await editor.getByRole('button', {name:'Abbrechen'}).click();
   }
