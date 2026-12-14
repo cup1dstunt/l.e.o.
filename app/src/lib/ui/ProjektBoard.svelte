@@ -29,6 +29,10 @@
     zug = undefined;
     ziel = '';
   }
+  function titelFokus(feld: HTMLInputElement) {
+    feld.focus({preventScroll:true});
+    feld.scrollIntoView({block:'center'});
+  }
   function neu(status: ProjektKarte['status'] = 'Offen') {
     verteilen = false;
     entwurf = { id:'', titel:'', termin:'', status, material:'', person:'', version:'' };
@@ -148,8 +152,9 @@
     {/if}
   </div>
   {#if entwurf && !archiv}
+    {#key entwurf.id}
     <form class="karte bearbeiten" onsubmit={e=>{ e.preventDefault(); sichern(); }}>
-      <label class="feld breit"><span>Aufgabe</span><input required maxlength="160" placeholder="z. B. Interview aufnehmen" bind:value={entwurf.titel} /></label>
+      <label class="feld breit"><span>Aufgabe</span><input use:titelFokus required maxlength="160" placeholder="z. B. Interview aufnehmen" bind:value={entwurf.titel} /></label>
       <label class="feld"><span>Zuständig</span><select bind:value={entwurf.person} disabled={!entwurf.id && verteilen}>
         <option value="">Noch offen</option>
         {#each gruppe.mitglieder as id}<option value={id}>{kn(id)}</option>{/each}
@@ -166,6 +171,7 @@
         <button type="submit" class="knopf haupt" disabled={!entwurf.titel.trim()}>Aufgabe speichern</button>
       </div>
     </form>
+    {/key}
   {/if}
   <div class="board">
     {#each spalten as status}
@@ -243,7 +249,7 @@
   .bearbeiten { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:860px }
   .breit { grid-column:1/-1 }
   select { width:100%; min-height:44px }
-  summary { cursor:pointer; font-weight:600 }
+  summary { cursor:pointer; font-weight:600; padding-block:14px }
   .vorschau { white-space:pre-line }
   @media(max-width:760px) { .board,.bearbeiten { grid-template-columns:1fr } [data-spalte] { min-height:110px } }
 </style>

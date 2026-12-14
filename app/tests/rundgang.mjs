@@ -120,7 +120,26 @@ for (const g of BREITEN) {
       if (await status.count()) fehler.push('Aufgabe in anderer Gruppe sichtbar');
       await p.locator('.gruppen .gruppe').first().click();
     }
-    await status.selectOption('Erledigt');
+    await klick('Bearbeiten: Intro aufnehmen');
+    if (!await p.getByPlaceholder('z. B. Interview aufnehmen').evaluate(x=>document.activeElement===x)) fehler.push('Kanban: Titelfeld ohne Fokus');
+    await klick('Abbrechen');
+    if (g.name === 'PC') {
+      await p.getByText('Gruppenboard weitergeben & Rückgabe einlesen').click();
+      const download = p.waitForEvent('download');
+      await klick('Gruppenkopie herunterladen');
+      const kopie = await ctx.newPage();
+      await kopie.setContent(readFileSync(await (await download).path(),'utf8'));
+      await kopie.getByLabel('Status für Intro aufnehmen').selectOption('Erledigt');
+      const datei = kopie.waitForEvent('download');
+      await kopie.getByRole('button',{name:'Änderungen speichern'}).click();
+      const eingang = readFileSync(await (await datei).path());
+      await kopie.close();
+      const laden = () => p.locator('details').filter({hasText:'Gruppenboard weitergeben'}).locator('input[type=file]').setInputFiles({name:'stand.json',mimeType:'application/json',buffer:eingang});
+      await laden();
+      await klick('Änderungen übernehmen');
+      await laden();
+      await p.getByText(/Rückgabe ungültig/).waitFor({timeout:4000});
+    } else await status.selectOption('Erledigt');
     await p.locator('[data-spalte="Erledigt"] article').waitFor({timeout:4000});
     if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) fehler.push(g.name+' Kanban zu breit');
   }
