@@ -78,6 +78,19 @@ Paket A · Drei Einzelaktivitäten in der Planung, auch in Fragenfolgen kombinie
 
 Pro Format eine Beispielaktivität, passende Eingaben, Schüleransicht, Tafelansicht, Probelauf und Einbindung in Abläufe. Nach jedem Paket einzeln ausprobieren lassen. Kein Ausbau der allgemeinen Live-Werkzeugleiste. Bestehende Formate auf Überschneidungen prüfen.
 
+### Paket B · Textarbeit und Prüfungsvorbereitung
+
+Textmarkierung mit optionalen Musterbelegen und Fehlerdetektiv mit Korrekturvorschlägen arbeiten mit bis zu acht Abschnitten. Nur die Lehrkraft sieht individuelle Korrekturen. Auf der Argumentationswand werden Beiträge einzeln freigegeben. Bei Karten sortieren werden unterschiedliche Einordnungen verglichen. Für vorgegebene Lösungen bleibt Zuordnen verfügbar.
+
+## 7 · Kanban-Board für Gruppenprojekte
+
+Als nächstes Projektwerkzeug vorgemerkt. Ein Board je Gruppenprojekt soll über mehrere Stunden erhalten bleiben und sich ohne Phasenplanung anlegen lassen. Für die erste Version sind folgende Funktionen vorgesehen.
+
+- Mit „Offen“, „In Arbeit“ und „Erledigt“ starten. Karten mit Titel, optionaler Zuständigkeit, Termin und Material anlegen.
+- Karten per Touch, Maus oder Tastatur verschieben. Auch eine einfache Spaltenauswahl anbieten.
+- Gruppen sehen ihr eigenes Board. Die Lehrkraft wechselt zwischen Gruppen und sieht den Gesamtfortschritt.
+- Vor der Umsetzung Gruppenberechtigungen, gleichzeitige Änderungen, Aufbewahrung, Archivierung und Löschung klären. Keine zusätzliche Live-Werkzeugleiste.
+
 ## Abschluss pro Paket
 
 Svelte-Check, Unit-Tests, Build und betroffene Browserabläufe aus app ausführen. Ergebnisse und offene Prüfungen im PR festhalten. Für neue Schülerformate Lehrkraft und mindestens zwei getrennte Teilnehmer testen. Vor Freigabe auf Hardware die Touch-Bedienung sowie QHD und 4K mit typischer Betriebssystemskalierung prüfen. Abschließend kleine Lehrerbildschirme nachziehen.
