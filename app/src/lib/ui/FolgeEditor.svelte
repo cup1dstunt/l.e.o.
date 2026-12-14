@@ -6,6 +6,7 @@
   import { PLAN_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
   import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
+  import { lieferfall } from '$lib/lieferfall';
   import FrageFelder from './FrageFelder.svelte';
   import Probelauf from './Probelauf.svelte';
 
@@ -26,6 +27,14 @@
   const formatTitel = $derived(einzeln && f ? artName(f.art) : 'Ablauf');
   const BLITZ = PLAN_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
 
+  function fallLaden() {
+    if (folien.length) return;
+    folien = lieferfall();
+    if (!titel.trim()) titel = 'The Missing Shipment';
+    if (!fach) fach = faecher.find(x=>x.toLowerCase()==='englisch') ?? '';
+    versucht = false;
+    wahl = 0;
+  }
   function dazu(art: MitArt) { versucht = false; folien.push(leereFrage(art)); wahl = folien.length - 1; }
   function schieben(i: number, um: number) {
     const j = i + um;
@@ -72,6 +81,16 @@
   {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
   {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? 'Bitte vervollständige die Eingaben.' : `Unvollständige Schritte im Ablauf · ${fehlerZahl}`}</p>{/if}
 
+  {#if !folien.length && !weg}
+    <section class="lieferfall">
+      <div>
+        <span class="klein">Business English · B1–B2 · 4 Schritte</span>
+        <h3>The Missing Shipment</h3>
+        <p>Eine Lieferung landet in der falschen Stadt. Prüft den Versand, spielt das Vokabelduell und löst drei Rätsel. Die Mindmap hilft beim Schreiben der Kundenmail.</p>
+      </div>
+      <button type="button" class="knopf haupt" onclick={fallLaden}>Beispielablauf laden</button>
+    </section>
+  {/if}
   <div class="spalten" class:einzeln={einzeln}>
     <ol class="liste" aria-label="Ablauf">
       {#if !einzeln || weg}
@@ -140,6 +159,10 @@
 </section>
 
 <style>
+  .lieferfall { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:20px; border-left:5px solid var(--leo-akzent); background:var(--leo-akzent-hell); border-radius:var(--leo-r-m) }
+  .lieferfall div { flex:1 1 420px; max-width:76ch }
+  .lieferfall h3 { margin:4px 0; font-size:1.28em }
+  .lieferfall p { margin:0; line-height:1.5 }
   .editor { display: flex; flex-direction: column; gap: 12px; }
   .kopf { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .titel { flex: 1; min-width: 220px; font-weight: 650; }

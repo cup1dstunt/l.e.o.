@@ -90,6 +90,8 @@ Textmarkierung mit optionalen Musterbelegen und Fehlerdetektiv mit Korrekturvors
 
 ### Umsetzung Paket D
 
+„Ablauf erstellen“ → „Beispielablauf laden“ öffnet den editierbaren Englisch-Fall *The Missing Shipment*. Der Versandfehler bei #741 führt über das Vokabelduell und drei Schlösser zur Antwort an den Kunden. Erst beim Speichern entsteht ein Sammlungseintrag.
+
 - Bildmarkierung mit einem korrigierbaren Punkt je Gerät. JPG, PNG oder WebP werden im Browser als kleines JPEG ohne Originalnamen neu kodiert. Das Bild ist Teil der Aktivität und wird im Raum geteilt. Nur freigegebenes Material verwenden und die Lesbarkeit im Probelauf prüfen.
 - Gemeinsame Mindmap mit zwei bis sechs Ästen und bis zu einem Begriff pro Ast und Gerät. Die Lehrkraft gibt eine Abgabe zusammen frei. Gleiche Begriffe pro Ast werden gezählt. In der lokalen Simulation gibt der Zeitablauf die Beispiele frei.
 - Escape Room mit zwei bis acht Schlössern, optionalen Hinweisen und wiederholten Versuchen. Nur das vollständig gelöste Rätsel wird nach Bestätigung gesendet.

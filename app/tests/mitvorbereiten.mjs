@@ -66,6 +66,21 @@ try {
   await direkt.waitFor({ state: 'visible' });
   assert.equal(await direkt.locator('button').count(), 33);
   assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 33);
+  await direkt.locator('[data-format=ablauf]').click();
+  {
+    const editor = p.locator('.editor');
+    await editor.getByRole('button',{name:'Beispielablauf laden'}).click();
+    assert.equal(await editor.locator('[data-frage]').count(),4);
+    assert.equal(await editor.getByLabel('Titel',{exact:true}).inputValue(),'The Missing Shipment');
+    await editor.locator('[data-test=folge-probe]').click();
+    const lauf=p.locator('[data-test=probelauf]');
+    for (const [i,label] of ['Punkt im Bild setzen','Übersetzung','Code oder Lösungswort','Apologise for the delay'].entries()) {
+      if(i) await lauf.locator('[data-test=probe-weiter]').click();
+      await lauf.frameLocator('iframe').getByLabel(label,{exact:true}).waitFor();
+    }
+    await lauf.getByRole('button',{name:'Schließen',exact:true}).click();
+    await editor.getByRole('button',{name:'Abbrechen'}).click();
+  }
   for (const art of ['bildpunkt','mindmap','escape','duell']) {
     await direkt.locator('[data-format=' + art + ']').click();
     const editor = p.locator('.editor');
