@@ -12,6 +12,7 @@
     galerie: 'Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“', reihenfolge: 'Aufgabe, z. B. „Bringt die Schritte in die richtige Reihenfolge.“',
     zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“'
   };
+  const abschnitte = $derived(['fehler','belege','karten'].includes(f.art));
   const zeilenArt = $derived(f.art === 'mehrfach' || f.art === 'budget' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback');
   const zmax = $derived(['mehrfach','budget','umfrage'].includes(f.art) ? 6 : f.art === 'themen' ? 20 : 5);
   const zmin = $derived(f.art === 'feedback' ? 0 : f.art === 'mehrfach' ? 3 : 2);
@@ -19,20 +20,25 @@
   const zahl = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(n).replace('.', ','));
   function weg(i: number) {
     f.optionen?.splice(i, 1);
-    if (f.art === 'mehrfach') f.loesung = f.loesung?.filter(x => x !== i).map(x => x > i ? x - 1 : x);
+    if (f.art === 'fehler') f.korrekturen?.splice(i, 1);
+    if (f.art === 'mehrfach' || f.art === 'belege') f.loesung = f.loesung?.filter(x => x !== i).map(x => x > i ? x - 1 : x);
   }
   function beispiel() {
+    if (f.art === 'belege') Object.assign(f, { text: 'Identify evidence that flexible hours benefit staff.', optionen: ['The firm changed its opening hours in June.', 'Parents can now collect their children on time.', 'Staff report feeling less stressed.'], loesung: [1,2] });
+    if (f.art === 'fehler') Object.assign(f, { text: 'Find and correct the mistakes in this email.', optionen: ['Thank you for your enquiry.', 'We has received your order.', 'I look forward to hear from you.'], korrekturen: ['', 'We have received your order.', 'I look forward to hearing from you.'] });
+    if (f.art === 'argumente') f.text = 'Should trainees be allowed to work from home?';
+    if (f.art === 'karten') Object.assign(f, { text: 'Prioritise the tasks for your first day at work.', optionen: ['Meet the team', 'Set up email', 'Read the handbook'], kategorien: ['First hour', 'Later today', 'This week'] });
     if (f.art === 'mehrfach') Object.assign(f, { text: 'Which phrases are suitable for a formal email?', optionen: ['Dear Ms Green,', 'Hey mate!', 'Yours sincerely,'], loesung: [0, 2] });
     if (f.art === 'budget') Object.assign(f, { text: 'Was ist bei einem Praktikumsplatz wichtig?', optionen: ['Arbeitsweg', 'Betreuung', 'Abwechslungsreiche Aufgaben'] });
     if (f.art === 'luecken') Object.assign(f, { text: 'She ___ to work by train yesterday. Today she ___ working from home.', luecken: ['went|travelled|traveled', 'is'] });
   }
 </script>
 
-{#if ['mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean)}
+{#if ['belege','fehler','argumente','karten','mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean)}
   <button type="button" class="chip" onclick={beispiel}>Beispiel einsetzen</button>
 {/if}
 
-<label class="feld"><span>{f.art === 'luecken' ? 'Text mit ___ für jede Lücke' : f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
+<label class="feld"><span>{f.art === 'argumente' ? 'These' : abschnitte ? 'Arbeitsauftrag' : f.art === 'luecken' ? 'Text mit ___ für jede Lücke' : f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
   <textarea class="eingabe" rows="2" maxlength="300" placeholder={PLATZ[f.art] ?? 'Frage tippen oder diktieren'} bind:value={f.text} data-test="fragetext"></textarea></label>
 
 {#if f.art === 'galerie'}
@@ -45,7 +51,50 @@
     <p class="klein leise">PDF oder PowerPoint (.pptx) bis 10 MB je Gerät, 64 MB pro Raum. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
   {/if}
 {/if}
-{#if f.art === 'luecken'}
+{#if f.art === 'argumente'}
+  <p class="klein">Pro oder Contra mit Begründung und optionalem Beleg. Du gibst jeden Beitrag einzeln für die Tafel frei.</p>
+{:else if abschnitte}
+  {#if f.art === 'karten'}
+    <p class="klein">Die Klasse sortiert frei. Für feste Lösungen wähle „Zuordnen“.</p>
+    {#each f.kategorien ?? [] as _, j}
+      <div class="reihe"><input class="eingabe raum" aria-label="Kategorie {j+1}" placeholder="Kategorie {j+1}" maxlength="40" bind:value={f.kategorien![j]} />
+        <button class="chip" aria-label="Kategorie {j+1} entfernen" disabled={f.kategorien!.length <= 2} onclick={() => f.kategorien!.splice(j,1)}>×</button></div>
+    {/each}
+    <button class="chip" disabled={(f.kategorien?.length ?? 0) >= 5} onclick={() => f.kategorien!.push('')}>+ Kategorie</button>
+  {:else}
+    <p class="klein">{f.art === 'belege' ? 'Eine Textstelle je Zeile. Markiere optional eigene Belege für den Vergleich.' : 'Ein Satz je Zeile. Trage nur bei fehlerhaften Sätzen eine Musterkorrektur ein.'}</p>
+  {/if}
+  {#if !f.optionen?.some(Boolean)}
+    <label class="feld"><span>Mehrere Zeilen einfügen · 2 bis 8</span>
+      <textarea class="eingabe" rows="2" placeholder="Eine Zeile pro Eintrag" onchange={(ev) => {
+        const werte = ev.currentTarget.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        if (werte.length >= 2 && werte.length <= 8 && werte.every(x => x.length <= 120)) {
+          f.optionen = werte;
+          if (f.art === 'belege') f.loesung = [];
+          if (f.art === 'fehler') f.korrekturen = werte.map(() => '');
+        } else if (werte.length) {
+          ev.currentTarget.setCustomValidity('2 bis 8 Zeilen mit höchstens 120 Zeichen je Eintrag einfügen.');
+          ev.currentTarget.reportValidity();
+        }
+      }} oninput={(ev) => ev.currentTarget.setCustomValidity('')}></textarea></label>
+  {/if}
+  {#each f.optionen ?? [] as _, j}
+    <div class="zeilen">
+      <div class="reihe">
+        {#if f.art === 'belege'}
+          <input type="checkbox" style="width:24px;height:24px" aria-label="Musterbeleg {j+1}" checked={f.loesung?.includes(j) ?? false}
+            onchange={(ev) => f.loesung = ev.currentTarget.checked ? [...(f.loesung ?? []), j] : f.loesung?.filter(i => i !== j)} />
+        {/if}
+        <input class="eingabe raum" maxlength="120" placeholder="{f.art === 'karten' ? 'Karte' : 'Textstelle'} {j+1}" aria-label="Eintrag {j+1}" bind:value={f.optionen![j]} />
+        <button class="chip" aria-label="Eintrag {j+1} entfernen" disabled={f.optionen!.length <= 2} onclick={() => weg(j)}>×</button>
+      </div>
+      {#if f.art === 'fehler'}
+        <input class="eingabe" maxlength="120" placeholder="Korrektur oder leer lassen" aria-label="Korrektur {j+1}" value={f.korrekturen?.[j] ?? ''} oninput={(ev) => { f.korrekturen ??= []; f.korrekturen[j] = ev.currentTarget.value; }} />
+      {/if}
+    </div>
+  {/each}
+  <button class="chip" disabled={(f.optionen?.length ?? 0) >= 8} onclick={() => { f.optionen!.push(''); if (f.art === 'fehler') f.korrekturen?.push(''); }}>+ {f.art === 'karten' ? 'Karte' : 'Textstelle'}</button>
+{:else if f.art === 'luecken'}
   <div class="reihe"><button class="chip" disabled={f.text.length > 296 || f.text.split('___').length > 8} onclick={() => f.text += ' ___'}>+ Lücke</button>
     <small>Bis zu acht Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small></div>
   {#each f.text.split('___').slice(1, 9) as _, i}

@@ -233,7 +233,7 @@
       <div class="zeile wrap">
         <button class="pille" onclick={anTafel}>An die Tafel</button>
         {#if offen}<button class="pille" disabled={arbeitet} onclick={schliessen}>Schließen</button>{/if}
-        {#if (zuletzt.art === 'quiz' || zuletzt.art === 'reihenfolge' || zuletzt.art === 'zuordnen' || zuletzt.art === 'mehrfach' || zuletzt.art === 'luecken' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
+        {#if (zuletzt.art === 'quiz' || zuletzt.art === 'reihenfolge' || zuletzt.art === 'zuordnen' || zuletzt.art === 'fehler' || zuletzt.art === 'belege' || zuletzt.art === 'karten' || zuletzt.art === 'mehrfach' || zuletzt.art === 'luecken' || (zuletzt.art === 'schaetzen' && zuletzt.richtig !== undefined)) && !zuletzt.aufgeloest}<button class="pille haupt" disabled={arbeitet} onclick={aufloesen}>Auflösen</button>{/if}
         {#if raum!.anonym && zuletzt.art === 'frei' && !zuletzt.freigegeben}<button class="pille" onclick={freigeben}>An der Tafel zeigen</button>{/if}
         {#if zuletzt.art === 'galerie' && !zuletzt.freigegeben}<button class="pille haupt" onclick={freigeben} disabled={!zuletzt.antworten.length}>Galerie an der Tafel zeigen</button>{/if}
         {#if zuletzt.art === 'themen'}<button class="pille" onclick={themenKopieren}>{listeKopiert ? 'Kopiert' : 'Liste kopieren'}</button>{/if}

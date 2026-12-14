@@ -64,9 +64,9 @@ try {
   await p.goto(BASIS+'/planung?reiter=interaktiv');
   const direkt = p.locator('#neu .direkt');
   await direkt.waitFor({ state: 'visible' });
-  assert.equal(await direkt.locator('button').count(), 21);
-  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 21);
-  for (const art of ['mehrfach', 'budget', 'luecken']) {
+  assert.equal(await direkt.locator('button').count(), 25);
+  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 25);
+  for (const art of ['mehrfach', 'budget', 'luecken', 'belege', 'fehler', 'argumente', 'karten']) {
     await direkt.locator('[data-format=' + art + ']').click();
     const editor = p.locator('.editor');
     await editor.getByRole('button', { name: 'Beispiel einsetzen' }).click();
@@ -76,7 +76,19 @@ try {
     const los = handy.getByRole('button', {name:'Abschicken'});
     await los.waitFor();
     assert.ok(await los.isDisabled());
-    if (art === 'mehrfach') {
+    if (art === 'belege') {
+      await handy.getByRole('button',{name:/Parents can/}).click();
+    } else if (art === 'fehler') {
+      await handy.getByRole('button',{name:/We has/}).click();
+      await handy.getByLabel('Korrektur 2').fill('We have received your order.');
+    } else if (art === 'argumente') {
+      await handy.getByRole('button',{name:'Pro',exact:true}).click();
+      await handy.getByLabel('Argument',{exact:true}).fill('Less traffic');
+    } else if (art === 'karten') {
+      for (const karte of ['Meet the team','Set up email','Read the handbook']) {
+        await handy.getByLabel('Kategorie für ' + karte).selectOption('0');
+      }
+    } else if (art === 'mehrfach') {
       await handy.getByRole('button', {name:/Dear Ms Green/}).click();
       await handy.getByRole('button', {name:/Yours sincerely/}).click();
     } else if (art === 'budget') {
@@ -90,7 +102,11 @@ try {
     await los.click();
     await handy.getByText('Angekommen', {exact:true}).waitFor();
     await lauf.locator('[data-test=zeit-ab]').click();
-    if (art !== 'budget') await lauf.getByText('Ø 2 von 2 Punkten').waitFor();
+    if (art === 'mehrfach' || art === 'luecken') await lauf.getByText('Ø 2 von 2 Punkten').waitFor();
+    if (art === 'belege') await lauf.getByText('Musterbeleg').first().waitFor();
+    if (art === 'fehler') await lauf.getByText(/We have received/).first().waitFor();
+    if (art === 'argumente') await lauf.getByText('Less traffic').waitFor();
+    if (art === 'karten') await lauf.getByText('First hour · 1').first().waitFor();
     await lauf.getByRole('button', {name:'Schließen', exact:true}).click();
     await editor.getByRole('button', {name:'Abbrechen'}).click();
   }

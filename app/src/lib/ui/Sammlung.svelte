@@ -128,6 +128,10 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "belege": ["Textstellen vergleichen", "M3 4h18M3 9h12M3 14h6M3 19h8M13 18l7-7 2 2-7 7-3 1z"],
+    "fehler": ["Fehler finden und verbessern", "M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0M15 15l6 6M10 7v3m0 2v1"],
+    "argumente": ["Pro und Contra belegen", "M3 3h12v10H8l-4 3v-3H3zM7 8h4M9 6v4M17 8h4v11h-2v3l-4-3H9v-4m5 0h4"],
+    "karten": ["Kategorien frei wählen", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
     "mehrfach": ["Mehrere richtige Antworten mit Teilpunkten", "M3 6l2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M3 20h5M12 20h9"],
     "budget": ["Punkte auf Vorschläge verteilen", "M2 7a7 3 0 1 0 14 0 7 3 0 1 0-14 0M2 7v9c0 2 4 3 7 3M2 11c0 2 4 3 7 3M16 7v3M11 16a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0M16.5 14v4M14.5 16h4"],
     "luecken": ["Wörter im Text ergänzen", "M3 5h18M3 12h3M9 10h7v5H9zM19 12h2M3 20h18"],
