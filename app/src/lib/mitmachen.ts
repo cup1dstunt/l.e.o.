@@ -34,7 +34,13 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 ];
 /** Ohne eigene Auswahl bietet die Live-Stunde diese an, der Rest steht unter „Weitere“ (übersichtlich bleiben, E178). */
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
-export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : a === 'einsatz' ? 'Risiko-Einsatz' : MIT_ARTEN.find((x) => x.art === a)?.name ?? a);
+// Nur in der Vorbereitung anbieten. Die Auswahl der spontanen Blitzfragen bleibt unverändert.
+export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
+  { art: 'mehrfach', name: 'Mehrfachauswahl', hilfe: 'Mehrere richtige Antworten mit Teilpunkten', gruppe: 'ueben' },
+  { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
+  { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' }
+];
+export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : a === 'einsatz' ? 'Risiko-Einsatz' : PLAN_ARTEN.find((x) => x.art === a)?.name ?? a);
 /** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: MIT_STANDARD. */
 export function artenAn(gewaehlt: MitArt[] | undefined) {
   const w = gewaehlt ?? MIT_STANDARD;
@@ -157,6 +163,7 @@ export function nachherVorlage(f: MitFrage): MitVorlage | null {
 export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>>) {
   const opt = f.misch && f.optionen ? f.misch.map((i) => f.optionen![i]) : f.optionen;
   const o: Record<string, unknown> = { nr: f.nr, art: f.art, text: f.text, ...(opt ? { optionen: opt } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
+  if (f.art === 'budget') o.budget = f.budget;
   if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
   if (f.kategorien) o.kategorien = f.kategorien;
   if (f.plaetze) o.plaetze = f.plaetze;
@@ -211,8 +218,19 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'mehrfach': {
+      const n = f.optionen?.length ?? 0;
+      if (!Array.isArray(roh) || !roh.length || roh.length > n || new Set(roh).size !== roh.length) return null;
+      return roh.every(i => Number.isInteger(i) && i >= 0 && i < n) ? roh : null;
+    }
+    case 'budget':
+      if (!Array.isArray(roh) || roh.length !== f.optionen?.length || !roh.every(x => Number.isInteger(x) && x >= 0 && x <= 10)) return null;
+      return roh.reduce((n, x) => n + x, 0) === f.budget ? roh : null;
+    case 'luecken':
+      if (!Array.isArray(roh) || !roh.length || roh.length !== f.luecken?.length || !roh.every(x => typeof x === 'string' && x.trim() && x.length <= 60)) return null;
+      return roh.map(x => x.trim());
     case 'einsatz': return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < RISIKO_EINSATZ.length ? (roh as number) : null;
     case 'themen': case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': {
       const n = optionen(f).length;
@@ -319,6 +337,28 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'budget') {
+    const werte = (f.optionen ?? []).map((text, i) => ({
+      text, punkte: liste.reduce((n, a) => n + (a.wert as number[])[i], 0)
+    })).sort((a, b) => b.punkte - a.punkte);
+    return { art: 'budget' as const, anzahl, werte, gesamt: liste.length * (f.budget ?? 0) };
+  }
+  if (f.art === 'mehrfach' || f.art === 'luecken') {
+    const mehrfach = f.art === 'mehrfach';
+    const norm = (x: string) => x.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const ziele = f.loesung ?? [];
+    const zeilen = (mehrfach ? f.optionen ?? [] : f.luecken ?? []).map((text, i) => {
+      const richtig = !mehrfach || ziele.includes(i);
+      const getroffen = liste.map(a => mehrfach ? (a.wert as number[]).includes(i)
+        : text.split('|').some(x => norm(x) === norm((a.wert as string[])[i] ?? '')));
+      return { text, richtig, getroffen, zahl: getroffen.filter(Boolean).length };
+    });
+    const maximum = mehrfach ? ziele.length : zeilen.length;
+    const punkte = liste.map((a, j) => ({ wer: a.wer, punkte: Math.max(0,
+      zeilen.reduce((n, z) => n + (z.getroffen[j] ? z.richtig ? 1 : -1 : 0), 0)) }));
+    const mittel = punkte.length ? punkte.reduce((n, x) => n + x.punkte, 0) / punkte.length : 0;
+    return { art: 'teilpunkte' as const, anzahl, zeilen, maximum, mittel, punkte };
+  }
   if (f.art === 'lesen') return { art: 'lesen' as const, anzahl, ...leseStand({ namen: raum.namen ?? [] }, f) };
   if (f.art === 'linie') {
     const werte = (x: MitFrage) => x.antworten.map((a) => a.wert).filter((w): w is number => typeof w === 'number');
@@ -443,6 +483,8 @@ export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRau
   }
   if (e.art === 'fragenbox') return e.eintraege.length ? `${e.eintraege.length} Frage${e.eintraege.length === 1 ? '' : 'n'} · oben „${e.eintraege[0].text.slice(0, 40)}“` : n;
   if (e.art === 'feedback') return `${n} · ${e.kriterien.map((k) => (k.schnitt === undefined ? '–' : zahl(Math.round(k.schnitt * 10) / 10))).join(' / ')} von 4`;
+  if (e.art === 'budget') return n + ' · ' + e.gesamt + ' Punkte';
+  if (e.art === 'teilpunkte') return e.anzahl && f.aufgeloest ? n + ' · Ø ' + zahl(e.mittel) + ' / ' + e.maximum : n;
   if (e.art === 'ordnen') return e.ganzRichtig === undefined ? n : `${n} · ${Math.round(e.ganzRichtig * 100)} % ganz richtig`;
   if (e.art === 'themen') return `${n} · ${e.themen.filter((t) => t.wer.length).length} von ${e.themen.length} Themen vergeben`;
   if (e.art === 'galerie') return `${n} Ergebnis${e.anzahl === 1 ? '' : 'se'}`;

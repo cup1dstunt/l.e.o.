@@ -2,7 +2,7 @@
   // Felder einer Blitzfrage für Fragenfolgen (P29, E229). Auswahl mit richtiger Antwort, Reihenfolge und Zuordnen kommen aus
   // dem Quiz-Baukasten (QuizFelder), die übrigen Arten haben hier ihre wenigen Felder. Geprüft wird mit frageAus wie in der Stunde.
   import type { MitVorlage } from '$lib/typen';
-  import { AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, MIT_MAX_OPTIONEN } from '$lib/mitmachen';
+  import { AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
   import QuizFelder from './QuizFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
@@ -12,14 +12,27 @@
     galerie: 'Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“', reihenfolge: 'Aufgabe, z. B. „Bringt die Schritte in die richtige Reihenfolge.“',
     zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“'
   };
-  const zeilenArt = $derived(f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback');
-  const zmax = $derived(f.art === 'umfrage' ? MIT_MAX_OPTIONEN : f.art === 'themen' ? 20 : 5);
-  const zmin = $derived(f.art === 'feedback' ? 0 : 2);
+  const zeilenArt = $derived(f.art === 'mehrfach' || f.art === 'budget' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback');
+  const zmax = $derived(['mehrfach','budget','umfrage'].includes(f.art) ? 6 : f.art === 'themen' ? 20 : 5);
+  const zmin = $derived(f.art === 'feedback' ? 0 : f.art === 'mehrfach' ? 3 : 2);
   const wort = $derived(f.art === 'themen' ? 'Thema' : f.art === 'feedback' ? 'Kriterium' : 'Antwort');
   const zahl = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(n).replace('.', ','));
+  function weg(i: number) {
+    f.optionen?.splice(i, 1);
+    if (f.art === 'mehrfach') f.loesung = f.loesung?.filter(x => x !== i).map(x => x > i ? x - 1 : x);
+  }
+  function beispiel() {
+    if (f.art === 'mehrfach') Object.assign(f, { text: 'Which phrases are suitable for a formal email?', optionen: ['Dear Ms Green,', 'Hey mate!', 'Yours sincerely,'], loesung: [0, 2] });
+    if (f.art === 'budget') Object.assign(f, { text: 'Was ist bei einem Praktikumsplatz wichtig?', optionen: ['Arbeitsweg', 'Betreuung', 'Abwechslungsreiche Aufgaben'] });
+    if (f.art === 'luecken') Object.assign(f, { text: 'She ___ to work by train yesterday. Today she ___ working from home.', luecken: ['went|travelled|traveled', 'is'] });
+  }
 </script>
 
-<label class="feld"><span>{f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
+{#if ['mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean)}
+  <button type="button" class="chip" onclick={beispiel}>Beispiel einsetzen</button>
+{/if}
+
+<label class="feld"><span>{f.art === 'luecken' ? 'Text mit ___ für jede Lücke' : f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
   <textarea class="eingabe" rows="2" maxlength="300" placeholder={PLATZ[f.art] ?? 'Frage tippen oder diktieren'} bind:value={f.text} data-test="fragetext"></textarea></label>
 
 {#if f.art === 'galerie'}
@@ -32,7 +45,13 @@
     <p class="klein leise">PDF oder PowerPoint (.pptx) bis 10 MB je Gerät, 64 MB pro Raum. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
   {/if}
 {/if}
-{#if f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen'}
+{#if f.art === 'luecken'}
+  <div class="reihe"><button class="chip" disabled={f.text.length > 296 || f.text.split('___').length > 8} onclick={() => f.text += ' ___'}>+ Lücke</button>
+    <small>Bis zu acht Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small></div>
+  {#each f.text.split('___').slice(1, 9) as _, i}
+    <label class="feld"><span>Lösung {i+1}</span><input class="eingabe" maxlength="120" value={f.luecken?.[i] ?? ''} oninput={(ev) => { f.luecken ??= []; f.luecken[i] = ev.currentTarget.value; }} /></label>
+  {/each}
+{:else if f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen'}
   <QuizFelder bind:f />
 {:else if f.art === 'schaetzen'}
   <label class="feld kurz"><span>Richtige Zahl (leer = ohne Auflösung)</span>
@@ -40,12 +59,21 @@
 {:else if f.art === 'wortwolke'}
   <div class="reihe"><span class="klein leise">Wörter je Person</span>{#each [1, 2, 3] as n}<button class="chip" aria-pressed={(f.max ?? 3) === n} onclick={() => (f.max = n)}>{n}</button>{/each}</div>
 {:else if zeilenArt}
+  {#if f.art === 'mehrfach'}
+    <p class="klein">Richtige Antworten anhaken. Jeder Treffer zählt einen Punkt, jede falsche Auswahl kostet einen. Mindestens null Punkte.</p>
+  {:else if f.art === 'budget'}
+    <div class="reihe">Punkte je Person {#each [3,5,10] as n}<button class="chip" aria-pressed={f.budget === n} onclick={() => f.budget = n}>{n}</button>{/each}</div>
+  {/if}
   <div class="zeilen">
     {#each f.optionen ?? [] as _, j}
       <div class="reihe">
         <span class="klein leise nr">{f.art === 'umfrage' ? String.fromCharCode(65 + j) : j + 1}</span>
+        {#if f.art === 'mehrfach'}
+          <input type="checkbox" style="width:24px;height:24px" aria-label="Antwort {j+1} richtig" checked={f.loesung?.includes(j) ?? false}
+            onchange={(ev) => f.loesung = ev.currentTarget.checked ? [...(f.loesung ?? []), j] : f.loesung?.filter(i => i !== j)} />
+        {/if}
         <input class="eingabe raum" aria-label="{wort} {j + 1}" maxlength={f.art === 'themen' ? 120 : 80} bind:value={f.optionen![j]} />
-        <button class="chip" aria-label="{wort} {j + 1} entfernen" disabled={(f.optionen?.length ?? 0) <= zmin} onclick={() => f.optionen!.splice(j, 1)}>×</button>
+        <button class="chip" aria-label="{wort} {j + 1} entfernen" disabled={(f.optionen?.length ?? 0) <= zmin} onclick={() => weg(j)}>×</button>
       </div>
     {/each}
     <div class="reihe"><button class="chip" disabled={(f.optionen?.length ?? 0) >= zmax} onclick={() => f.optionen!.push('')}>+ {wort}</button>

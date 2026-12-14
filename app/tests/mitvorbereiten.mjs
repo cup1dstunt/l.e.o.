@@ -64,8 +64,36 @@ try {
   await p.goto(BASIS+'/planung?reiter=interaktiv');
   const direkt = p.locator('#neu .direkt');
   await direkt.waitFor({ state: 'visible' });
-  assert.equal(await direkt.locator('button').count(), 18);
-  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 18);
+  assert.equal(await direkt.locator('button').count(), 21);
+  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 21);
+  for (const art of ['mehrfach', 'budget', 'luecken']) {
+    await direkt.locator('[data-format=' + art + ']').click();
+    const editor = p.locator('.editor');
+    await editor.getByRole('button', { name: 'Beispiel einsetzen' }).click();
+    await editor.locator('[data-test=folge-probe]').click();
+    const lauf = p.locator('[data-test=probelauf]');
+    const handy = lauf.frameLocator('iframe');
+    const los = handy.getByRole('button', {name:'Abschicken'});
+    await los.waitFor();
+    assert.ok(await los.isDisabled());
+    if (art === 'mehrfach') {
+      await handy.getByRole('button', {name:/Dear Ms Green/}).click();
+      await handy.getByRole('button', {name:/Yours sincerely/}).click();
+    } else if (art === 'budget') {
+      const plus = handy.getByRole('button', {name:/Punkt hinzufügen bei Arbeitsweg/});
+      for (let i=0; i<5; i++) await plus.click();
+      assert.ok(await plus.isDisabled());
+    } else {
+      await handy.getByLabel('Lücke 1').fill('traveled');
+      await handy.getByLabel('Lücke 2').fill('is');
+    }
+    await los.click();
+    await handy.getByText('Angekommen', {exact:true}).waitFor();
+    await lauf.locator('[data-test=zeit-ab]').click();
+    if (art !== 'budget') await lauf.getByText('Ø 2 von 2 Punkten').waitFor();
+    await lauf.getByRole('button', {name:'Schließen', exact:true}).click();
+    await editor.getByRole('button', {name:'Abbrechen'}).click();
+  }
   await direkt.getByRole('button', { name: /^Neues Leserennen/ }).click();
   await p.getByRole('heading', { name: 'Leserennen bearbeiten' }).waitFor();
   await p.getByLabel('Lesetext und Aufgaben').waitFor();
