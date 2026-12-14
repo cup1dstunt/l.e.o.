@@ -138,14 +138,21 @@
       kurs.leistungen = vorher.leistungen as typeof kurs.leistungen; kurs.zellen = vorher.zellen as typeof kurs.zellen; p.leistungId = vorher.leistungId; speichern();
     });
   }
+  function hatLinks(projekt: Projekt) {
+    if (!projekt.gruppen.some(g=>g.gruppenlink && g.gruppenlink.bis>Date.now())) return false;
+    zeige('Bitte zuerst unter Kanban die Gruppenlinks beenden.');
+    return true;
+  }
   function abschliessen() {
     if (!p) return;
+    if (!p.abgeschlossen && hatLinks(p)) return;
     p.abgeschlossen = !p.abgeschlossen;
     if (p.abgeschlossen && kurs.gruppenAktiv === p.satzId) kurs.gruppenAktiv = undefined;
     speichern();
   }
   function loeschen() {
     if (!p) return;
+    if (hatLinks(p)) return;
     const alt = $state.snapshot(p) as Projekt;
     const satz = kurs.gruppensaetze?.find((s) => s.id === p.satzId);
     kurs.projekte = projekte.filter((x) => x.id !== alt.id);

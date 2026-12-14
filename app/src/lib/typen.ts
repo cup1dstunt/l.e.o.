@@ -458,6 +458,7 @@ export interface ProjektKarte {
 
 export interface ProjektGruppe {
   karten?: ProjektKarte[];
+  gruppenlink?: { id: string; geheim: string; bis: number; karten: { id: string; version: string }[] };
   id: string;
   name: string; // G1, G2 … oder eigener Name
   thema: string;
