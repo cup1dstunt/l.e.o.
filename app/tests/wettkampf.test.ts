@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { antwortPunkte, rangliste, aufsteiger, irrtum, ergebnisFuerHandy, wettkampfAnteil, wortRichtig, wortNorm, abstand, leseRichtig, leseStand, teamsBilden, fortschrittFuerHandy, leseWertSaeubern, rundeAusText, rundeAlsText, kiVorlage, neueRunde, rundeFehlt, rundeKurz, gelaufenMerken, WK_PUNKTE } from '../src/lib/wettkampf.ts';
+import * as LB from '../src/lib/lesebau.ts';
 import { frageOeffentlich, wertSaeubern, kurzErgebnis, auswerten } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
@@ -152,6 +153,68 @@ gleich('Leserennen aus Text', [le.lesetext, le.aufgaben.map((a) => [a.art, a.ric
 gleich('Leserennen ohne Text', rundeAusText('? A\n= x', 'lesen').fehler, ['Lesetext fehlt: Er steht oben, vor der ersten Frage.']);
 gleich('Rundweg Quiz', rundeAusText(rundeAlsText({ art: 'quiz', folien: qe.folien }), 'quiz').folien, qe.folien);
 gleich('Rundweg Leserennen', rundeAusText(rundeAlsText({ art: 'lesen', folien: [], lesetext: le.lesetext, aufgaben: le.aufgaben }), 'lesen').aufgaben, le.aufgaben);
+// ---------- Leserennen-Baukasten (lesebau.ts) ----------
+{
+  const auf = LB.BEISPIEL_AUFGABEN.map(LB.entwurfAusAufgabe);
+  gleich('Baukasten: Beispiel ist gültig', LB.pruefeEntwurf(LB.BEISPIEL_TEXT, auf).textfaehig, true);
+  const hin = LB.entwurfAlsText('T', LB.BEISPIEL_TEXT, auf);
+  gleich('Baukasten→Text ohne Fehler', hin.fehler, []);
+  const rueck = LB.entwurfAusText(hin.text);
+  gleich('Text→Baukasten verlustfrei', [rueck.fehler, rueck.lesetext, rueck.aufgaben.map(LB.aufgabeAusEntwurf)], [[], LB.BEISPIEL_TEXT, LB.BEISPIEL_AUFGABEN]);
+  gleich('Absätze nach echten Leerzeilen', LB.absaetze('A\nzweite Zeile\n\n \nB\r\n\r\nC\n\n\n\nD').length, 4);
+  // Sonderfälle: Zeilenanfänge ? + - =, Überschrift, Umlaute, Wortvarianten
+  const heikel: LeseAufgabe[] = [
+    { art: 'auswahl', text: '? Was gilt: + oder -?', optionen: ['+ plus', '- minus', '= gleich', '? offen', 'Größe über Äpfel'], richtig: 3 },
+    { art: 'wort', text: 'Üben mit Umlauten: größer', woerter: ['größer', 'groesser', 're-usable', 'A = B', 'x'] },
+    { art: 'wfn', text: 'Ein "Satz" mit Zitat; fertig.', richtig: 1 },
+  ];
+  const lt = '# Überschrift\n\nErster Absatz mit Umlauten: Äpfel, Öl.\n- ein Strich\n+ ein Plus\n= ein Gleich\n\n\n## Zweite Überschrift\nLetzter Satz.';
+  const h = LB.entwurfAlsText('Mein Titel', lt, heikel.map(LB.entwurfAusAufgabe));
+  gleich('Heikle Zeilenanfänge hin', h.fehler, []);
+  const hr = LB.entwurfAusText(h.text);
+  gleich('Heikle Zeilenanfänge zurück', [hr.fehler, hr.aufgaben.map(LB.aufgabeAusEntwurf), hr.lesetext.replace(/\n{3,}/g, '\n\n')], [[], heikel, lt.replace(/\n{3,}/g, '\n\n')]);
+  gleich('Zweiter Weg ist stabil', LB.entwurfAlsText('Mein Titel', hr.lesetext, hr.aufgaben).text, LB.entwurfAlsText('Mein Titel', lt.replace(/\n{3,}/g, '\n\n'), heikel.map(LB.entwurfAusAufgabe)).text);
+  // Nicht darstellbar: Wechsel stoppt mit Fehlerstelle, Entwurf bleibt unverändert
+  const vorher = JSON.stringify(auf);
+  const q = LB.entwurfAlsText('T', 'Zeile\n?Frage im Text\nnoch eine', auf);
+  gleich('? am Zeilenanfang stoppt', [q.text, q.fehler.length, q.fehler[0].includes('Zeile 2')], ['', 1, true]);
+  gleich('Backticks stoppen', LB.entwurfAlsText('T', 'a\n```\nb', auf).fehler.length, 1);
+  const stern = LB.neueAufgabe('wort'); stern.text = 'Find **it**'; stern.woerter = ['it'];
+  gleich('** stoppt', LB.entwurfAlsText('T', 'x', [stern]).fehler.length, 1);
+  const wfnWort = LB.neueAufgabe('wort'); wfnWort.text = 'Say it'; wfnWort.woerter = ['true'];
+  gleich('Einziges Wort „true“ stoppt', LB.entwurfAlsText('T', 'x', [wfnWort]).fehler.length, 1);
+  wfnWort.woerter = ['true', 'yes'];
+  gleich('„true“ mit zweiter Variante geht', LB.entwurfAlsText('T', 'x', [wfnWort]).fehler, []);
+  const strich = LB.neueAufgabe('wort'); strich.text = 'Pipe'; strich.woerter = ['a|b'];
+  gleich('| in Variante stoppt', LB.entwurfAlsText('T', 'x', [strich]).fehler.length, 1);
+  const unfertig = LB.neueAufgabe('auswahl');
+  gleich('Offener Entwurf bleibt erhalten, kein Wechsel', [LB.entwurfAlsText('T', 'x', [unfertig]).fehler.length > 0, JSON.stringify(auf) === vorher], [true, true]);
+  // Grenzen: keine stillen Kürzungen
+  const lang = LB.neueAufgabe('auswahl'); lang.text = 'x'.repeat(301); lang.optionen = ['a', 'a', 'b'.repeat(121)]; lang.richtig = 9;
+  gleich('Grenzen Auswahl', LB.pruefeAufgabe(lang).fehler, [
+    'Aufgabentext ist 301 Zeichen lang, höchstens 300.', 'Antwort B ist gleich wie Antwort A.', 'Antwort C ist 121 Zeichen lang, höchstens 120.', 'Eine richtige Antwort markieren.']);
+  const sieben = LB.neueAufgabe('auswahl'); sieben.text = 'Q'; sieben.optionen = ['1', '2', '3', '4', '5', '6', '7']; sieben.richtig = 0;
+  gleich('Mehr als 6 Antworten', LB.pruefeAufgabe(sieben).fehler, ['Höchstens 6 Antworten (jetzt 7).']);
+  const sechs = LB.neueAufgabe('wort'); sechs.text = 'Q'; sechs.woerter = ['a', 'b', 'c', 'd', 'e', 'f'];
+  gleich('Mehr als 5 Varianten', LB.pruefeAufgabe(sechs).fehler, ['Höchstens 5 Lösungsvarianten (jetzt 6).']);
+  const gleichW = LB.neueAufgabe('wort'); gleichW.text = 'Q'; gleichW.woerter = ['a', 'b', 'a'];
+  gleich('Doppelte Variante', LB.pruefeAufgabe(gleichW).fehler, ['Lösungsvariante 3 ist gleich wie Variante 1.']);
+  const viele = Array.from({ length: 31 }, () => { const x = LB.neueAufgabe('wfn'); x.text = 'S'; x.richtig = 0; return x; });
+  gleich('31 Aufgaben', LB.pruefeEntwurf('Text', viele).gesamt, ['Höchstens 30 Aufgaben (jetzt 31).']);
+  gleich('Lesetext zu lang', LB.pruefeEntwurf('x'.repeat(12001), auf).lesetext.length, 1);
+  gleich('Text-Grenzen', LB.textGrenzen(`Text\n\n? ${'x'.repeat(301)}\n+ a\n- b\n\n? Wort\n= a | b | c | d | e | f`).map((x) => x.slice(0, 8)), ['Zeile 3:', 'Zeile 7:']);
+  // Duplizieren und Verschieben: Arrays unabhängig, Reihenfolge stimmt
+  const dop = LB.doppeln(auf, 0);
+  dop[1].optionen[0] = 'geändert'; dop[1].extra = undefined;
+  gleich('Duplikat unabhängig', [auf[0].optionen[0], dop.length, dop[1].id !== dop[0].id, dop[1].optionen[0]], ['at a bike shop in Leeds', 4, true, 'geändert']);
+  gleich('Verschieben', LB.verschieben([1, 2, 3], 0, 2), [2, 3, 1]);
+  // Unberührte Werte einer alten Aufgabe (inklusive unbekannter Felder) bleiben beim Rückweg gleich
+  const alt: LeseAufgabe[] = [...LB.BEISPIEL_AUFGABEN, { ...({ zusatz: { n: 1 } } as object), art: 'auswahl', text: 'Alt?', optionen: ['x', 'y'], richtig: 1 }];
+  const ent = alt.map(LB.entwurfAusAufgabe);
+  ent[0].text = 'Where did Mia work?';
+  gleich('Eine Aufgabe ändern, Rest gleich', ent.map(LB.aufgabeAusEntwurf), [{ ...alt[0], text: 'Where did Mia work?' }, alt[1], alt[2], alt[3]]);
+  gleich('Altes Leserennen Baukasten-tauglich', [LB.baukastenGeeignet(LB.BEISPIEL_TEXT, alt), LB.baukastenGeeignet('', alt), LB.baukastenGeeignet('x', [{ art: 'auswahl', text: 'q', optionen: ['a'], richtig: 0 }])], [true, false, false]);
+}
 gleich('KI-Vorlage nennt Schreibweise', [kiVorlage('quiz', 'Trends beschreiben').includes('Risiko-Frage: ?! statt ?') && kiVorlage('quiz', '').includes('## Level 1'), kiVorlage('lesen', '').includes('= not given')], [true, true]);
 const nr = neueRunde('quiz', 'x', t0);
 gleich('neue Runde', [nr.sek, nr.tempo, nr.knapp, rundeFehlt(nr)], [20, false, true, 'Das Quiz hat noch keine Fragen.']);
