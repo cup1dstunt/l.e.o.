@@ -56,7 +56,7 @@
     if (e.key === 'ArrowDown') { wahl = Math.min(folien.length - 1, wahl + 1); e.preventDefault(); }
     if (e.key === 'ArrowUp') { wahl = Math.max(0, wahl - 1); e.preventDefault(); }
   }
-  const vorschau = $derived(f ? (['belege','karten','fehler'].includes(f.art) || f.art === 'mehrfach' || f.art === 'budget' || f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
+  const vorschau = $derived(f ? (['tps','interview','peer','werkstatt','belege','karten','fehler'].includes(f.art) || f.art === 'mehrfach' || f.art === 'budget' || f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
 </script>
 
 <svelte:window onkeydown={taste} />
@@ -98,6 +98,7 @@
     </ol>
 
     <div class="mitte">
+      {#if folien.some(x => x.art === 'werkstatt')}<p class="klein">Dieser Ablauf startet wegen der Schreibwerkstatt ohne Namen.</p>{/if}
       {#if f}
         {#key wahl}<h3 class="klein leise">{einzeln ? (f.art === 'galerie' ? 'Gruppenergebnisse sammeln' : artName(f.art)) : `Schritt ${wahl + 1} · ${artName(f.art)}`}</h3><FrageFelder bind:f={folien[wahl]} />
         {#if f.art === 'galerie'}<p class="klein leise">Pro Gruppe gibt ein Gerät ab. Du entscheidest, wann die Texte (bis 600 Zeichen) an der Tafel erscheinen.</p>{/if}{/key}
@@ -112,7 +113,11 @@
       <div class="handy">
         <p class="klein"><b>{f?.text || '…'}</b></p>
         {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
-        {#if f?.art === 'argumente'}<span class="opt">Pro / Contra</span><span class="opt leise">Argument und Beleg</span>
+        {#if f?.art === 'tps'}<span class="opt leise">Think → Pair → Share</span>
+        {:else if f?.art === 'interview'}<span class="opt leise">A antwortet · Rollen wechseln · B antwortet</span>
+        {:else if f?.art === 'peer'}<span class="opt leise">Rückmeldung schreiben und gemeinsam lesen</span>
+        {:else if f?.art === 'werkstatt'}<span class="opt leise">Entwurf → Überarbeitung → anonyme Abgabe</span>
+        {:else if f?.art === 'argumente'}<span class="opt">Pro / Contra</span><span class="opt leise">Argument und Beleg</span>
         {:else if f?.art === 'belege'}<span class="opt leise">Passende Textstellen antippen</span>
         {:else if f?.art === 'fehler'}<span class="opt leise">Fehler antippen und korrigieren</span>
         {:else if f?.art === 'karten'}<span class="opt leise">{f.kategorien?.join(' · ')}</span>

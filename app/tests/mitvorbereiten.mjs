@@ -64,8 +64,51 @@ try {
   await p.goto(BASIS+'/planung?reiter=interaktiv');
   const direkt = p.locator('#neu .direkt');
   await direkt.waitFor({ state: 'visible' });
-  assert.equal(await direkt.locator('button').count(), 25);
-  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 25);
+  assert.equal(await direkt.locator('button').count(), 29);
+  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 29);
+  for (const art of ['tps','interview','peer','werkstatt']) {
+    await direkt.locator('[data-format=' + art + ']').click();
+    const editor = p.locator('.editor');
+    await editor.getByRole('button', {name:'Beispiel einsetzen'}).click();
+    await editor.locator('[data-test=folge-probe]').click();
+    const lauf = p.locator('[data-test=probelauf]');
+    const handy = lauf.frameLocator('iframe');
+    const feld = name => handy.getByLabel(name,{exact:true});
+    const klick = name => handy.getByRole('button',{name,exact:true}).click();
+    const ziel = 'Ergebnis ' + art;
+    if (art === 'tps') {
+      await feld('Private Notiz (freiwillig)').fill('Nur lokal');
+      await klick('Zum Austausch');
+      await klick('Zum Ergebnis');
+      await feld('Gemeinsames Ergebnis').fill(ziel);
+    } else if (art === 'werkstatt') {
+      await feld('Entwurf').fill('Nur lokal');
+      await klick('Überarbeiten');
+      assert.equal(await feld('Endfassung').inputValue(),'Nur lokal');
+      await feld('Endfassung').fill(ziel);
+      await handy.getByText('Ersten Entwurf ansehen').click();
+      await handy.getByText('Nur lokal',{exact:true}).waitFor();
+      assert.equal(await feld('Endfassung').inputValue(),ziel);
+    } else {
+      if (art === 'interview') {
+        await feld('A antwortet · 1').fill('Praktikum');
+        await feld('A antwortet · 2').fill('Planung');
+        await klick('Rollen wechseln');
+      }
+      const person = art === 'peer' ? 'Feedback' : 'B antwortet';
+      await feld(person + ' · 1').fill(ziel);
+      await feld(person + ' · 2').fill('Beispiel');
+      await klick('Gemeinsam lesen');
+      await handy.getByText(ziel,{exact:true}).waitFor();
+    }
+    await klick('Abschicken');
+    await handy.getByText('Angekommen',{exact:true}).waitFor();
+    await lauf.locator('[data-test=zeit-ab]').click();
+    await lauf.getByText(ziel,{exact:true}).first().waitFor();
+    assert.equal(await lauf.getByText('Nur lokal').count(),0);
+    await lauf.getByRole('button',{name:'Schließen',exact:true}).click();
+    await editor.getByRole('button',{name:'Abbrechen'}).click();
+  }
   for (const art of ['mehrfach', 'budget', 'luecken', 'belege', 'fehler', 'argumente', 'karten']) {
     await direkt.locator('[data-format=' + art + ']').click();
     const editor = p.locator('.editor');

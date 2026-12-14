@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
-  import { MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste } from '$lib/mitmachen';
+  import { ohneNamen, MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste } from '$lib/mitmachen';
   import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten, folgeStarten, folgeWeiter } from '$lib/mitlauf.svelte';
   import { wkAktiv, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
@@ -128,7 +128,7 @@
       const r = gewaehlt!;
       const fehlt = rundeFehlt(r);
       if (fehlt) throw new Error(fehlt);
-      const anon = laeuft ? raum!.anonym : anonym;
+      const anon = ohneNamen(r) || (laeuft ? raum!.anonym : anonym);
       if (!anon && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
       if (r.art === 'folge') await folgeStarten(kurs, lernstoff, basis, namen, anon, r);
       else await rundeStarten(kurs, lernstoff, basis, namen, anon, r, d.einstellungen.mitTop ?? 5);
@@ -257,7 +257,9 @@
       <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus „Interaktiver Unterricht“</p>
       <p class="ftext">{gewaehlt.titel}</p>
       <p class="klein">{rundeKurz(gewaehlt)}</p>
-      {#if !laeuft}
+      {#if ohneNamen(gewaehlt)}
+        <p>Wegen der Schreibwerkstatt läuft der gesamte Ablauf ohne Namensliste.</p>
+      {:else if !laeuft}
         <div class="zeile klein wrap">
           <span class="raum">Anmelden</span>
           <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>

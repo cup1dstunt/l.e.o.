@@ -3,7 +3,7 @@
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
-import { antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
+import { ohneNamen, antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
 import { avatarSaat } from './avatare';
 import { frageGueltig } from './mitvorbereiten';
 import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
@@ -105,7 +105,9 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
 /** Fragenfolge starten (P29, E229): Raum öffnen (oder den laufenden nehmen) und die erste Frage stellen. Ohne Punkte. */
 export async function folgeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: string, namen: { sid: string; name: string }[], anonym: boolean, runde: MitRunde) {
   let r = lernstoff.mitmachen;
-  if (!r || r.beendet) r = await mitOeffnen(kurs, lernstoff, basis, namen, anonym);
+  const werkstatt = ohneNamen(runde);
+  if (werkstatt && r && !r.beendet && !r.anonym) throw new Error('Bitte die Runde mit Namen zuerst beenden. Danach startet die Schreibwerkstatt anonym.');
+  if (!r || r.beendet) r = await mitOeffnen(kurs, lernstoff, basis, namen, werkstatt || anonym);
   else if (!r.anonym) await namenErgaenzen(kurs, r, namen).catch(() => 0);
   r.wettkampf = undefined;
   r.folge = { rundeId: runde.id, titel: runde.titel, fragen: structuredClone($state.snapshot(runde.folien)) as MitVorlage[], pos: -1 };
