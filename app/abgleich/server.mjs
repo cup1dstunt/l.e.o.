@@ -569,6 +569,57 @@ const MIT_HALTEN_MS = 4 * 3600_000;
 const MIT_ARTEN = new Set(['tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
+// Kurzlebige Gruppenlinks. Nur verschlüsselte Inhalte und nummerierte Statuswerte im RAM.
+const boards = new Map();
+const boardFrist = 8 * 3600_000;
+function boardsAufraeumen() {
+  for (const [id,r] of boards) if (r.bis <= Date.now()) boards.delete(id);
+}
+function boardFinden(id) {
+  const r = boards.get(id);
+  if (!r || r.bis <= Date.now()) {
+    boards.delete(id);
+    throw new Fehler(410, 'Gruppenlink beendet oder abgelaufen');
+  }
+  return r;
+}
+const boardStand = r => ({ bis:r.bis, status:r.status, version:r.version });
+const boardStatus = x => Number.isInteger(x) && x >= 0 && x <= 2;
+Object.assign(wege, {
+  'POST /abgleich/mit/board-start': async (req,b) => {
+    const { k } = await ausToken(req);
+    if (!b || typeof b.id !== 'string' || !/^[a-f0-9]{64}$/.test(b.id) ||
+        typeof b.paket !== 'string' || !/^[A-Za-z0-9+/]{40,60000}={0,2}$/.test(b.paket) ||
+        !Array.isArray(b.status) || !b.status.length || b.status.length > 150 || !b.status.every(boardStatus))
+      throw new Fehler(400,'Board ungültig oder zu groß');
+    boardsAufraeumen();
+    if (boards.has(b.id)) throw new Fehler(409,'Gruppenlink bereits aktiv');
+    if ([...boards.values()].filter(r=>r.konto===k.id).length >= 40) throw new Fehler(429,'Bitte erst andere Gruppenlinks beenden');
+    const r = { konto:k.id, bis:Date.now()+boardFrist, paket:b.paket, status:b.status, version:b.status.map(()=>0) };
+    boards.set(b.id,r);
+    return boardStand(r);
+  },
+  'POST /abgleich/mit/board-verwaltung': async (req,b) => {
+    const { k } = await ausToken(req);
+    const r = boardFinden(b?.id);
+    if (r.konto !== k.id) throw new Fehler(403,'Fremdes Board');
+    if (b.ende === true) boards.delete(b.id);
+    return boardStand(r);
+  },
+  'POST /abgleich/mit/board': async (_req,b) => {
+    if (typeof b?.zugang !== 'string' || !/^[a-f0-9]{64}$/.test(b.zugang)) throw new Fehler(400,'Gruppenlink ungültig');
+    const r = boardFinden(sha(b.zugang));
+    if (b.karte !== undefined) {
+      const i = b.karte;
+      if (!Number.isInteger(i) || i<0 || i>=r.status.length || !boardStatus(b.status)) throw new Fehler(400,'Ungültige Änderung');
+      if (b.version !== r.version[i]) throw new Fehler(409,'Diese Aufgabe wurde inzwischen verschoben. Bitte erneut prüfen.');
+      r.status[i] = b.status;
+      r.version[i]++;
+    }
+    return { ...boardStand(r), ...(b.start === true ? {paket:r.paket} : {}) };
+  }
+});
+
 const raeume = new Map(); // id → Raum
 const mitCodes = new Map(); // sechsstelliger Code → id
 const codeVersuche = new Map(); // Absender → { n, bis }
@@ -1123,6 +1174,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
   vertretungAufraeumen().catch((e) => console.error(e));
   exitAufraeumen().catch((e) => console.error(e));
+  setInterval(boardsAufraeumen, 60_000).unref();
   setInterval(() => mitAufraeumen(), 10 * 60_000).unref();
   setInterval(() => wahlAufraeumen(), 10 * 60_000).unref();
   setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();

@@ -1,3 +1,5 @@
+import { vorbereiten, abholen } from '../src/lib/kanbanLink.ts';
+import type { ProjektGruppe } from '../src/lib/typen.ts';
 // Prüft Mitmachen (Interaktiv Stufe 1, E174) ohne Browser: Eingabe, Auswertung, Wortfilter, Namen nach „Beenden“
 // und die Wege im Abgleich-Dienst mit echter Verschlüsselung (Schülerseite → Server → Lehrkraft).
 // Aufruf: npm test
@@ -204,6 +206,33 @@ try {
   };
   const lk = await konto('lehrer');
   const andere = await konto('andere');
+  {
+    const gruppe:ProjektGruppe = { id:'g',name:'G1',thema:'Podcast',mitglieder:['abc'],stufen:{},notizen:[],karten:
+      ['Intro','Outro'].map(id=>({id,titel:id,version:'v',status:'Offen',termin:'',material:'',person:'abc'})) };
+    const {body,link} = await vorbereiten('Englisch',gruppe,()=> 'Anna');
+    const startBoard = (token?:string)=>rufen('mit/board-start',{basis:b,token,body});
+    gleich('Board nur angemeldet', await status(()=>startBoard()),401);
+    await startBoard(lk);
+    const zugang = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(link.geheim))),x=>x.toString(16).padStart(2,'0')).join('');
+    const lesen = (body:object)=>rufen<any>('mit/board',{basis:b,body:{zugang,...body}});
+    const ende = (token:string)=>rufen<any>('mit/board-verwaltung',{basis:b,token,body:{id:link.id,ende:true}});
+    gleich('Fremdes Konto',await status(()=>ende(andere)),403);
+    gleich('Falscher Zugang',await status(()=>lesen({zugang:'0'.repeat(64)})),410);
+    const a=await lesen({start:true}), z=await lesen({});
+    gleich('Paket beim Einstieg',[a.paket===body.paket,z.paket],[true,undefined]);
+    gleich('Keine fremde Karte',await status(()=>lesen({karte:2,status:1,version:0})),400);
+    gleich('Unbekannter Status',await status(()=>lesen({karte:0,status:3,version:0})),400);
+    await lesen({karte:0,status:1,version:a.version[0]});
+    gleich('Gleiche Karte veraltet',await status(()=>lesen({karte:0,status:2,version:z.version[0]})),409);
+    await lesen({karte:1,status:2,version:z.version[1]});
+    const letzter = await ende(lk);
+    gleich('Beide Geräte',letzter.status,[1,2]);
+    gruppe.gruppenlink=link;
+    gruppe.karten![1].version='andere';
+    gleich('Lokale Änderung geschützt',abholen(gruppe,letzter.status,()=> 'neu'),{geaendert:true,konflikte:1});
+    gleich('Nur unveränderte Karte übernommen',gruppe.karten!.map(k=>k.status),['In Arbeit','Offen']);
+    gleich('Link widerrufen',await status(()=>lesen({})),410);
+  }
   const id = neueRundenId();
   const token = neuerToken(id);
   const paar = await schluesselpaar();
