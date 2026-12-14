@@ -230,7 +230,8 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 export type MitArt = 'tps' | 'interview' | 'peer' | 'werkstatt' | 'belege' | 'fehler' | 'argumente' | 'karten' | 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
-export interface GalerieDatei { typ: 'pdf' | 'pptx'; key: string; iv: string }
+export type GalerieTyp = 'pdf' | 'pptx' | 'jpg' | 'png';
+export interface GalerieDatei { typ: GalerieTyp; key: string; iv: string }
 export interface MitVorlage {
   korrekturen?: string[]; // Fehlerdetektiv: leere Einträge sind korrekte Sätze, nur Lehrgerät
   budget?: number;

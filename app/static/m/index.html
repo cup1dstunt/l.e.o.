@@ -128,6 +128,7 @@
 <main id="seite"><p class="marke">L.E.O. · Mitmachen</p><p class="leise">Wird geladen …</p></main>
 <script type="module">
   import { linkHash, verschluesseln } from '/e/krypto.js';
+  import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '/e/dateipruefung.js';
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
@@ -402,15 +403,11 @@
   }
   async function dateiSenden(nr, wert, datei, los) {
     if (!window.crypto?.subtle) throw new Error('Dateien benötigen eine sichere Verbindung über HTTPS.');
-    if (!datei.size || datei.size > 10 * 1024 * 1024) throw new Error('Bitte eine Datei von höchstens 10 MB wählen.');
-    const typ = datei.name.split('.').pop().toLowerCase();
+    if (!datei.size || datei.size > MAX_GALERIE_BYTES) throw new Error('Bitte eine Datei von höchstens 10 MB wählen.');
+    const typ = galerieTyp(datei.name);
+    if (!typ) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), JPG- oder PNG-Datei wählen.');
     const daten = new Uint8Array(await datei.arrayBuffer());
-    const lesen = (teil) => new TextDecoder('latin1').decode(teil);
-    const paket = typ === 'pptx' ? lesen(daten) : '';
-    const ok = typ === 'pdf' ? lesen(daten.slice(0, 5)) === '%PDF-' && lesen(daten.slice(-1024)).includes('%%EOF')
-      : typ === 'pptx' && daten[0] === 80 && daten[1] === 75 && paket.includes('ppt/presentation.xml')
-        && paket.includes('[Content_Types].xml') && paket.includes('ppt/slides/slide1.xml') && !/vbaProject|activeX/i.test(paket);
-    if (!ok) throw new Error('Bitte eine PDF- oder PowerPoint-Datei (.pptx) wählen.');
+    if (!galerieFormat(daten, typ)) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), JPG- oder PNG-Datei wählen.');
     const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
     const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
     const bytes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, daten);
@@ -734,10 +731,10 @@
       g.oninput = pruefen; x.oninput = pruefen;
       teile.push(g, x);
       if (mitDatei && !probe) {
-        const feld = $('<input type="file" class="feld" accept=".pdf,.pptx" aria-label="PDF oder PowerPoint auswählen" />');
+        const feld = $('<input type="file" class="feld" accept=".pdf,.pptx,.jpg,.jpeg,.png" aria-label="PDF, PowerPoint, JPG oder PNG auswählen" />');
         feld.onchange = () => { datei = feld.files[0]; pruefen(); };
         if (f.abgabe === 'datei') x.placeholder = 'Kommentar (freiwillig)';
-        teile.push($('<p class="klein">Eine Datei pro Gruppe · PDF oder PPTX bis 10 MB' + (f.abgabe === 'beides' ? ' (freiwillig)' : '') + '. Nur für die Lehrkraft. Eine neue Abgabe ersetzt die vorige Datei.</p>'), feld);
+        teile.push($('<p class="klein">Eine Datei pro Gruppe · PDF, PPTX, JPG oder PNG bis 10 MB' + (f.abgabe === 'beides' ? ' (freiwillig)' : '') + '. Bilder werden unverändert gesendet, Metadaten können enthalten sein. Nur für die Lehrkraft. Eine neue Abgabe ersetzt die vorige Datei.</p>'), feld);
       } else if (mitDatei) teile.push($('<p class="klein">Im Probelauf werden nur Texte simuliert.</p>'));
       teile.push($('<p class="leise klein" style="margin:0">Höchstens 600 Zeichen. Nach Freigabe erscheinen Gruppenname und Text an der Tafel.</p>'));
     } else if (f.art === 'linie') {

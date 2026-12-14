@@ -3,7 +3,7 @@ import type { ProjektGruppe } from '../src/lib/typen.ts';
 // Prüft Mitmachen (Interaktiv Stufe 1, E174) ohne Browser: Eingabe, Auswertung, Wortfilter, Namen nach „Beenden“
 // und die Wege im Abgleich-Dienst mit echter Verschlüsselung (Schülerseite → Server → Lehrkraft).
 // Aufruf: npm test
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { zipSchreiben } from '../src/lib/zip.ts';
@@ -350,6 +350,27 @@ try {
   await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...auftrag, offen: false } } });
   gleich('Frage zu', await senden(p1.sitz), 410);
   gleich('Datei weiter abrufbar', await status(() => holen(lk)), 200);
+
+  // Galerie-Bilder: JPG und PNG laufen durch denselben verschlüsselten Weg, nur verschlüsselte Bytes im Raum.
+  const jpgBild = new Uint8Array(readFileSync(new URL('./testbilder/klein.jpg', import.meta.url)));
+  const pngBild = new Uint8Array(readFileSync(new URL('./testbilder/klein.png', import.meta.url)));
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 19, art: 'galerie', text: 'Plakate', abgabe: 'datei', offen: true } } });
+  for (const [typ, bild, sitz] of [['jpg', jpgBild, p1.sitz], ['png', pngBild, zweite.sitz]] as const) {
+    const k2 = crypto.getRandomValues(new Uint8Array(32)), i2 = crypto.getRandomValues(new Uint8Array(12));
+    const aes2 = await crypto.subtle.importKey('raw', k2, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const enc2 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: i2 }, aes2, bild);
+    const datei2 = { typ, key: Buffer.from(k2).toString('base64'), iv: Buffer.from(i2).toString('base64') };
+    const umschlag2 = await verschluesseln(o1.schluessel, h, { nr: 19, wert: { datei: datei2 } });
+    const send2 = await fetch(b + '/abgleich/mit/galerie', { method: 'POST',
+      headers: { 'x-leo-raum': id, 'x-leo-sitz': sitz, 'x-leo-nr': '19' },
+      body: new Blob([JSON.stringify(umschlag2) + '\n', enc2]) });
+    gleich('Bildabgabe ' + typ, send2.status, 200);
+    const wer = (await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz } })).wer;
+    const zurueck2 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: i2 }, aes2, Buffer.from((await rufen<{ bytes: string }>('mit/galerie-holen', { basis: b, token: lk, body: { id, nr: 19, wer } })).bytes, 'base64'));
+    gleich('Bild entschlüsselbar ' + typ, [...new Uint8Array(zurueck2)], [...bild]);
+    const sauber = wertSaeubern({ art: 'galerie', abgabe: 'datei' }, { datei: datei2 });
+    gleich('Bildbeschriftung ' + typ, sauber && typeof sauber === 'object' && 't' in sauber ? sauber.t : null, 'Bild abgegeben');
+  }
 
   for (const frage of [
     { nr: 8, art: 'mehrfach', text: 'Auswahl', optionen: ['A','B','C'], offen: true },
