@@ -128,6 +128,10 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "tps": ["Nachdenken, austauschen, teilen", "M4 5h6v5H4zM14 5h6v5h-6zM7 10v3l5 3 5-3v-3M12 16v5m-3 0h6"],
+    "interview": ["Wechselseitig befragen", "M2 3h13v9H8l-4 3v-3H2zM17 8h5v11h-2v3l-4-3H9v-5M6 7h5M13 15h5"],
+    "peer": ["Stärken und nächste Schritte", "M3 4h18v13h-9l-5 4v-4H3zM7 10l3 3 7-6"],
+    "werkstatt": ["Ohne Namen schreiben und überarbeiten", "M5 3h10v5M5 3v18h14v-6M8 8h4M8 12h2M11 18l1-4 8-8 3 3-8 8z"],
     "belege": ["Textstellen vergleichen", "M3 4h18M3 9h12M3 14h6M3 19h8M13 18l7-7 2 2-7 7-3 1z"],
     "fehler": ["Fehler finden und verbessern", "M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0M15 15l6 6M10 7v3m0 2v1"],
     "argumente": ["Pro und Contra belegen", "M3 3h12v10H8l-4 3v-3H3zM7 8h4M9 6v4M17 8h4v11h-2v3l-4-3H9v-4m5 0h4"],

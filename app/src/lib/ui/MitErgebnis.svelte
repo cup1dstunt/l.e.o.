@@ -74,7 +74,29 @@
   });
 </script>
 
-{#if e.art === 'argumente'}
+{#if e.art === 'dialog'}
+  {#if !tafel}
+    <p class="klein">Nur einzeln freigegebene Beiträge erscheinen ohne Namen an der Tafel.{frage.art === 'peer' ? ' Vorher das Paar um Zustimmung bitten.' : ''}</p>
+  {/if}
+  <div class="beitraege">
+    {#each e.beitraege as beitrag}
+      {@const a = beitrag.antwort}
+      {@const frei = sichtbar(raum, frage, a)}
+      <article>
+        {#each beitrag.zeilen as z}
+          {#if z.titel}<b>{z.titel}</b>{/if}
+          <p>{z.text}</p>
+        {/each}
+        {#if !tafel}
+          {#if frage.art !== 'werkstatt' && !raum.anonym}<small>{nameVon(a)} · </small>{/if}
+          <button type="button" class="pille" aria-pressed={frei} onclick={() => umschalten(a)}>{frei ? 'Ausblenden' : 'Freigeben'}</button>
+        {/if}
+      </article>
+    {:else}
+      <p>{tafel ? 'Hier erscheinen die freigegebenen Beiträge.' : 'Noch keine Beiträge.'}</p>
+    {/each}
+  </div>
+{:else if e.art === 'argumente'}
   <div class="wand">
     {#each e.spalten as spalte}
       <section>
@@ -347,6 +369,9 @@
 {/if}
 
 <style>
+  .beitraege { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:12px; }
+  .beitraege article { padding:14px; border:1px solid currentColor; border-radius:12px; overflow-wrap:anywhere; }
+  .beitraege article p { white-space:pre-wrap; margin:4px 0 12px; }
   .wand { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:14px; overflow-wrap:anywhere; }
   .wand article { padding:12px; border:1px solid currentColor; border-radius:12px; margin:8px 0; }
   .wand small { display:block; margin:8px 0; }

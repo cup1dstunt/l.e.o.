@@ -2,7 +2,7 @@
   // Felder einer Blitzfrage für Fragenfolgen (P29, E229). Auswahl mit richtiger Antwort, Reihenfolge und Zuordnen kommen aus
   // dem Quiz-Baukasten (QuizFelder), die übrigen Arten haben hier ihre wenigen Felder. Geprüft wird mit frageAus wie in der Stunde.
   import type { MitVorlage } from '$lib/typen';
-  import { AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
+  import { dialogImpulse, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
   import QuizFelder from './QuizFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
@@ -24,6 +24,10 @@
     if (f.art === 'mehrfach' || f.art === 'belege') f.loesung = f.loesung?.filter(x => x !== i).map(x => x > i ? x - 1 : x);
   }
   function beispiel() {
+    if (f.art === 'tps') Object.assign(f, { text: 'Should companies offer a four-day week?', optionen: ['Note one benefit or risk.', 'Compare your views and find common ground.', 'Share your recommendation and one reason.'] });
+    if (f.art === 'interview') Object.assign(f, { text: 'Interview each other about your work placement.', optionen: ['What task did you enjoy most?', 'Which skill would you like to improve?'] });
+    if (f.art === 'peer') Object.assign(f, { text: 'Read your partner’s outline and give feedback.', optionen: ['Which main idea is particularly clear?', 'Where could your partner use their own words?'] });
+    if (f.art === 'werkstatt') Object.assign(f, { text: 'Write a short comment on working from home.', optionen: ['Is your position clear?', 'Check your example and linking words.'] });
     if (f.art === 'belege') Object.assign(f, { text: 'Identify evidence that flexible hours benefit staff.', optionen: ['The firm changed its opening hours in June.', 'Parents can now collect their children on time.', 'Staff report feeling less stressed.'], loesung: [1,2] });
     if (f.art === 'fehler') Object.assign(f, { text: 'Find and correct the mistakes in this email.', optionen: ['Thank you for your enquiry.', 'We has received your order.', 'I look forward to hear from you.'], korrekturen: ['', 'We have received your order.', 'I look forward to hearing from you.'] });
     if (f.art === 'argumente') f.text = 'Should trainees be allowed to work from home?';
@@ -34,7 +38,7 @@
   }
 </script>
 
-{#if ['belege','fehler','argumente','karten','mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean)}
+{#if ['belege','fehler','argumente','karten','mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean) || dialogImpulse[f.art] && !f.text && JSON.stringify(f.optionen) === JSON.stringify(dialogImpulse[f.art])}
   <button type="button" class="chip" onclick={beispiel}>Beispiel einsetzen</button>
 {/if}
 
@@ -51,7 +55,24 @@
     <p class="klein leise">PDF oder PowerPoint (.pptx) bis 10 MB je Gerät, 64 MB pro Raum. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
   {/if}
 {/if}
-{#if f.art === 'argumente'}
+{#if dialogImpulse[f.art]}
+  {@const variabel = f.art === 'interview' || f.art === 'peer'}
+  <p class="klein">{f.art === 'tps' ? 'Eigene Notizen bleiben auf dem Gerät. Nur das gemeinsame Ergebnis wird gesendet.'
+    : f.art === 'interview' ? 'Ein Gerät pro Paar. Beide beantworten nacheinander dieselben Fragen.'
+    : f.art === 'peer' ? 'Ein Gerät pro Paar. Die Rückmeldung wird vor der Abgabe gemeinsam gelesen.'
+    : 'Der gesamte Ablauf läuft ohne Namensliste. Nur die überarbeitete Fassung wird gesendet. Keine persönlichen Angaben verwenden.'}</p>
+  {#each f.optionen ?? [] as _, j}
+    <label class="feld"><span>{f.art === 'tps' ? ['Think','Pair','Share'][j] : (f.art === 'peer' ? 'Feedbackimpuls ' : f.art === 'interview' ? 'Interviewfrage ' : 'Prüfpunkt ') + (j+1)}</span>
+      <input class="eingabe" maxlength="120" bind:value={f.optionen![j]} />
+    </label>
+    {#if variabel && f.optionen!.length > 1}
+      <button type="button" class="chip" onclick={() => f.optionen!.splice(j,1)}>Eintrag {j+1} entfernen</button>
+    {/if}
+  {/each}
+  {#if variabel && (f.optionen?.length ?? 0) < 4}
+    <button type="button" class="chip" onclick={() => f.optionen!.push('')}>{f.art === 'peer' ? '+ Feedbackimpuls' : '+ Interviewfrage'}</button>
+  {/if}
+{:else if f.art === 'argumente'}
   <p class="klein">Pro oder Contra mit Begründung und optionalem Beleg. Du gibst jeden Beitrag einzeln für die Tafel frei.</p>
 {:else if abschnitte}
   {#if f.art === 'karten'}
