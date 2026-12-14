@@ -2,7 +2,7 @@
 // Klassenbuch oder Export, Fehlzeiten aller Fächer der eigenen Klasse (fremde Klassen werden verworfen), Quote,
 // Fristen, Klassenbucheinträge, kurzer Abgleich und Mischen zwischen Geräten.
 // Aufruf: npm test
-import { leitungErkennen, leitungGepflegt, klassenStunden, leitungBasis, fehlprofil, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
+import { leitungErkennen, leitungGepflegt, klassenStunden, leitungBasis, fehlprofil, fehlmuster, einheitenZaehlen, Sammler, auswerten, eintraegeAus, leitungMischen, listeAusExport, listeAusBericht, ohneAusgeblendete, ausSchluessel,
   leitungSortieren, zahlen, offeneTage, wochentage, quoteStufe, tageVon, ntaVon, ntaSchluessel, leitungOpt, leitungKlassen, fristTage } from '../src/lib/klassenleitung.ts';
 import { holen, uebernehmen, artAusUntis } from '../src/lib/untisimport.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
@@ -264,6 +264,37 @@ gleich('Klassenleitungs-Schüler nicht in die eigenen Schülerlisten', dd.schuel
   gleich('Unvollständige Klassenliste', fehlprofil({ ...probe, liste: 'klassenbuch' }).gesamt.quote, null);
   gleich('Kurzer Abruf ohne Basis', fehlprofil({ ...probe, teilstand: true }, 501).gesamt.quote, null);
   gleich('Keine Fremden', fehlprofil({ ...probe, schueler: schueler.slice(1) }).gesamt.fehl, 0);
+}
+{
+  // Acht abgeschlossene Unterrichtswochen, eine Woche ohne Schule, laufende Woche.
+  const daten = ['2026-10-12','2026-10-19','2026-10-26','2026-11-02','2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14'];
+  const probe: LeitungKlasse = {
+    ...k, liste:'export', gehalten:20, teilstand:false,
+    schueler:[501,502,503].map(untisId=>({untisId,vorname:'Ali',nachname:String(untisId)})),
+    basis:[...daten.map(datum=>({datum,beginn:'08:00',fach:'Englisch',stunden:2})),
+      {datum:'2026-12-08',beginn:'10:00',fach:'Mathe',stunden:2}],
+    fehl:[0,4,5,8].map(i=>({datum:daten[i],beginn:'08:00',untisId:501,status:'UE',stunden:2}))
+  };
+  const stand = '2026-12-13T23:10:00Z'; // Montag in Berlin
+  const p = fehlmuster(probe,stand,501)!;
+  gleich('Nur Wochen mit Unterricht',p.vergleich?.davor,{von:'2026-10-12',bis:'2026-11-08',fehl:2,soll:8,quote:.25});
+  gleich('Nach Stunden gewichtet und aktuelle Woche draußen',p.vergleich?.zuletzt,{von:'2026-11-16',bis:'2026-12-13',fehl:4,soll:10,quote:.4});
+  gleich('Unter acht Wochen kein Vergleich',fehlmuster({...probe,basis:probe.basis!.slice(0,7),gehalten:14,fehl:[]},stand)?.vergleich,null);
+  gleich('Kein Zeitstempel',fehlmuster(probe,'')?.wochen,null);
+  gleich('Alter Stand',fehlmuster(probe,'2026-11-30T10:00:00Z'),null);
+  gleich('Kein Median bei Einzelperson',p.median,null);
+  const alle = fehlmuster(probe,stand)!;
+  gleich('Median mit Personen ohne Fehlstunden',alle.median,0);
+  gleich('Gerader Median',fehlmuster({...probe,schueler:probe.schueler.slice(0,2)},stand)?.median,.2);
+  gleich('Personenstunden im Vergleich',alle.vergleich?.zuletzt.soll,30);
+  gleich('Wochentage',alle.tage,['Mo','Di']);
+  const feld = alle.zeilen[0].felder[0]!;
+  gleich('Halbjahr inklusive aktueller Woche',[feld.fehl,feld.soll,feld.termine.length],[8,54,9]);
+  gleich('Kein Unterricht und null Fehlstunden unterscheiden',[alle.zeilen[0].felder[1]===undefined,alle.zeilen[1].felder[1]?.fehl],[true,0]);
+  gleich('Keine Klasse bei Teilliste',fehlmuster({...probe,liste:'klassenbuch'},stand),null);
+  gleich('Keine Quote bei Doppelbuchung',fehlmuster({...probe,fehl:[...probe.fehl,probe.fehl[0]]},stand,501),null);
+  gleich('Kein Teilstand',fehlmuster({...probe,teilstand:true},stand,501),null);
+  gleich('Fehlende Basis',fehlmuster({...probe,basis:undefined},stand,501),null);
 }
 console.log(`klassenleitung: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

@@ -471,18 +471,25 @@ export function ohneAusgeblendete(k: LeitungKlasse, aus: Record<string, string[]
 const klassenTeileN = (k: string) => [klasseNorm(k), ...k.split(/[+,/]/).map(klasseNorm)].filter(Boolean);
 
 /** Nur identische Zeitfenster vergleichen. Bei unklarer Zuordnung keine Prozentwerte erfinden. */
-export function fehlprofil(k: LeitungKlasse, person?: number) {
+function profilBasis(k: LeitungKlasse, person?: number) {
   const ids = new Set(k.schueler.map((s) => s.untisId).filter((id) => id && (person === undefined || person === id)));
   const fehl = k.fehl.filter((x) => ids.has(x.untisId));
   const basis = k.basis ?? [];
   const slot = (b: {datum: string; beginn: string}) => b.datum + '/' + b.beginn;
   const nachZeit = new Map(basis.map((b) => [slot(b), b]));
-  const unklar = !basis.length || !ids.size || k.teilstand || nachZeit.size !== basis.length ||
+  const eindeutig = new Set(fehl.map(f => f.untisId + '/' + slot(f))).size === fehl.length;
+  const unklar = !eindeutig || basis.some(b => !(Number.isInteger(b.stunden) && b.stunden > 0)) ||
+    !basis.length || !ids.size || k.teilstand || nachZeit.size !== basis.length ||
     basis.reduce((n, b) => n + b.stunden, 0) !== k.gehalten ||
     fehl.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
   const fachUnklar = basis.some((b) => !b.fach) || fehl.some((f) => f.fach && f.fach.trim() !== nachZeit.get(slot(f))?.fach);
   const proKlasse = person === undefined;
   const unsicher = !!unklar || (proKlasse && (k.liste !== 'export' || ids.size !== k.schueler.length));
+  return { ids, basis, fehl, nachZeit, slot, unsicher, fachUnklar };
+}
+
+export function fehlprofil(k: LeitungKlasse, person?: number) {
+  const { ids, basis, fehl, nachZeit, slot, unsicher, fachUnklar } = profilBasis(k, person);
   const summen = (gruppe: (b: LeitungBlock) => string, sperre = false) => {
     const m = new Map<string, { name: string; soll: number; fehl: number; ue: number; offen: number }>();
     function zeile(name: string) {
@@ -508,5 +515,76 @@ export function fehlprofil(k: LeitungKlasse, person?: number) {
     ganz: tage.filter((t) => t.quote === 1).length,
     faecher: summen((b) => b.fach || 'Ohne eindeutiges Fach', fachUnklar),
     woche, monate: summen((b) => b.datum.slice(0, 7)), beginn: summen((b) => b.beginn)
+  };
+}
+
+
+/** Wochen beziehen sich auf den Berliner Abgleichzeitpunkt, nicht auf den heutigen Gerätetag.
+ * Montag bis Sonntag. Ganze Wochen ohne Klassenunterricht zählen nicht mit. */
+export function fehlmuster(k: LeitungKlasse, abgerufen: string, person?: number) {
+  const { ids, basis, fehl, slot, unsicher } = profilBasis(k, person);
+  if (unsicher) return null;
+  const tagMs = 86400000;
+  const tag = (datum: string) => Date.parse(datum + 'T00:00:00Z') / tagMs;
+  const isoTag = (nr: number) => new Date(nr * tagMs).toISOString().slice(0, 10);
+  const wochentag = (nr: number) => (nr + 3) % 7;
+  const montag = (nr: number) => nr - wochentag(nr);
+  const zeitpunkt = new Date(abgerufen);
+  const stichtag = Number.isFinite(zeitpunkt.getTime())
+    ? tag(new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Berlin' }).format(zeitpunkt)) : null;
+  const wochen = new Map<number, { soll:number; fehl:number }>();
+  const abwesend = new Map<string, number>();
+  const jePerson = new Map<number,number>();
+  for (const f of fehl) {
+    abwesend.set(slot(f), (abwesend.get(slot(f)) ?? 0) + f.stunden);
+    jePerson.set(f.untisId, (jePerson.get(f.untisId) ?? 0) + f.stunden);
+  }
+
+  type Feld = { soll:number; fehl:number; termine:{ datum:string; soll:number; fehl:number }[] };
+  const raster = new Map<string,Map<number,Feld>>();
+  const tage = new Set<number>();
+  for (const b of basis) {
+    const nr = tag(b.datum);
+    if (!Number.isInteger(nr) || isoTag(nr) !== b.datum || (stichtag !== null && nr > stichtag)) return null;
+    const start = montag(nr);
+    const soll = b.stunden * ids.size;
+    const fehlt = abwesend.get(slot(b)) ?? 0;
+    if (stichtag !== null && start < montag(stichtag)) {
+      const w = wochen.get(start) ?? { soll:0, fehl:0 };
+      w.soll += soll;
+      w.fehl += fehlt;
+      wochen.set(start,w);
+    }
+    const wt = wochentag(nr);
+    tage.add(wt);
+    const zeile = raster.get(b.beginn) ?? new Map<number,Feld>();
+    const feld: Feld = zeile.get(wt) ?? {soll:0,fehl:0,termine:[]};
+    feld.soll += soll;
+    feld.fehl += fehlt;
+    feld.termine.push({datum:b.datum,soll,fehl:fehlt});
+    zeile.set(wt,feld);
+    raster.set(b.beginn,zeile);
+  }
+  const zeitraum = (starts:number[]) => {
+    let fehl = 0, soll = 0;
+    for (const start of starts) {
+      const w = wochen.get(start)!;
+      fehl += w.fehl;
+      soll += w.soll;
+    }
+    return {von:isoTag(starts[0]), bis:isoTag(starts[3]+6), fehl, soll, quote:fehl/soll};
+  };
+  const acht = [...wochen.keys()].sort((a,b)=>a-b).slice(-8);
+  const vergleich = acht.length === 8 ? { davor:zeitraum(acht.slice(0,4)), zuletzt:zeitraum(acht.slice(4)) } : null;
+  const quoten = [...ids].map(id=>(jePerson.get(id) ?? 0)/k.gehalten).sort((a,b)=>a-b);
+  const mitte = Math.floor(quoten.length/2);
+  const median = person === undefined ? (quoten[mitte] + quoten[Math.floor((quoten.length-1)/2)])/2 : null;
+  const spalten = [...tage].sort((a,b)=>a-b);
+  return {
+    median, vergleich, wochen:stichtag === null ? null : acht.length,
+    tage:spalten.map(i=>['Mo','Di','Mi','Do','Fr','Sa','So'][i]),
+    zeilen:[...raster.entries()].sort(([a],[b])=>a.localeCompare(b,'de',{numeric:true})).map(([beginn,zeile])=>({
+      beginn, felder:spalten.map(i=>zeile.get(i))
+    }))
   };
 }

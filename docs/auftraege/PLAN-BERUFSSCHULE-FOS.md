@@ -57,7 +57,7 @@ Abnahme mit einer leeren Stunde, einer Stunde nur mit Methode und einer ausführ
 
 ## 5 · Klassenleitung und Fehlzeiten
 
-Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Personen- und Klassenauswertung mit Fächern, Monat, Wochentag und Blockbeginn. Bestehende Klassen einmal vollständig abgleichen. Grundlage ist die aktuelle Klassenliste über das Halbjahr. Individuelle Ein- und Austrittsdaten fehlen. Zeitvergleiche über Schulwochen, weitere Filter, Verteilung und Bericht bleiben offen.
+Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Personen- und Klassenauswertung mit Fächern, Monat, Wochentag und Blockbeginn. Bestehende Klassen einmal vollständig abgleichen. Grundlage ist die aktuelle Klassenliste über das Halbjahr. Individuelle Ein- und Austrittsdaten fehlen. Ergänzt sind Listenfilter (offen, UE, Verspätungen, ab 20 oder 30 Prozent), Klassenmedian, Vergleich der letzten vier abgeschlossenen Unterrichtswochen mit den vier davor und eine Matrix mit Terminen je Wochentag und Blockbeginn. Die Auswertung nutzt die aktuelle sichtbare Liste unabhängig vom temporären Tabellenfilter. Die laufende Woche des Berliner Abgleichzeitpunkts sowie Wochen ohne Unterricht bleiben beim Vergleich außen vor. Färbung ab drei Terminen je Feld. Verteilung, Anstiegsfilter, weitere Muster und Gesprächsbericht bleiben offen.
 
 1. WebUntis-Abruf und Klassenleitung um gehaltene Einheiten je Fach, Datum und Zeitfenster erweitern. Klassenweite Basis für Regelunterricht nutzen. Ausfälle, Doppelstunden, gekoppelte Termine, Eintritt/Austritt, kurze Abgleiche, fehlende Fächer und unvollständige Daten prüfen. Historische Daten ohne Fachbasis erst nach vollständigem Abgleich auswerten. Kein Nenner bedeutet „Keine Daten“.
 2. Gesamtquote in der Tabelle belassen. Klick oder Tastatur öffnet eine Detailkarte mit Übersicht, Fächern, Entwicklung und Einzelereignissen. Quote = (E + UE + offen) / gehaltene Einheiten im selben Zeitraum. Verspätungen separat. Immer Zähler, Nenner, Stand und Zeitraum anzeigen. Sichtschutz übernehmen.
@@ -96,13 +96,6 @@ In der Gruppenarbeit unter „Kanban“ führt jede Projektgruppe ihr eigenes Bo
 - Offline-Gruppenkopie als HTML zum Öffnen im Browser auf einem gemeinsamen Gerät. Nur an diese Gruppe geben. Enthält Projekttitel, Gruppenname, Thema, Karten, Material und zugewiesene Kurznamen. Keine Noten, Notizen oder fremden Gruppen. Kopien nach Projektende löschen. Keine Fernlöschung, Anmeldung oder automatische Synchronisation.
 - Die Gruppe speichert geänderte Statuswerte vor dem Schließen als JSON. Die Lehrkraft prüft die Quelle und Vorschau und bestätigt die Übernahme. Kartenkennung und Version müssen stimmen. Bei Konflikten bleibt die ganze Rückgabe unangetastet. Änderungen an verschiedenen Karten können nacheinander übernommen werden. Die Rückgabe ist kein Identitätsnachweis.
 - Die Bearbeitung in L.E.O. nutzt den vorhandenen Projektabgleich. Für parallele Bearbeitung auf mehreren Lehrkraftgeräten gibt es keine zusätzliche Sperre. Material ist ein Hinweis oder HTTPS-Link.
-
-### Gemeinsames Board per Gruppenlink
-
-- Lehrkraft startet die Freigabe am verbundenen Gerät und gibt den QR-Code oder Link ausschließlich an die Gruppe weiter. Jeder mit dem Link kann diese Aufgabenkopie lesen und ihren Status ändern. Keine Prüfung der Identität. Vor Gruppenwechseln Freigabe beenden.
-- Acht Stunden ab Start, vorzeitig widerrufbar. Aufgabentexte, Material, zugewiesene Kurznamen und Gruppentitel liegen AES-GCM-verschlüsselt im Arbeitsspeicher des Dienstes. Der Schlüssel steht im Linkfragment und beim Projekt. Anzahl, Spaltenpositionen und Versionszähler sind für den Dienst sichtbar. Keine Noten oder Beobachtungen. Die Schüleransicht benötigt HTTPS.
-- Die Gruppe kann auf mehreren Geräten gleichzeitig arbeiten. Versionsprüfung pro Karte verhindert stilles Überschreiben. Bei Konflikten den aktuellen Stand prüfen. Die Lehrkraft sieht im geöffneten Kanban die Änderungen aller geteilten Gruppen und kann nach Beenden wieder bearbeiten.
-- Vor Stundenende „Stand sichern & Link beenden“ verwenden. Ablauf und Serverneustart verwerfen den temporären Raum. Im Projekt bleibt der letzte abgerufene Stand. Während der Freigabe möglichst nur ein Lehrkraftgerät verwenden. Keine Fernlöschung bereits gelesener Inhalte.
 
 ## Abschluss pro Paket
 
