@@ -112,8 +112,14 @@
       <span class="klein leise">Handy</span>
       <div class="handy">
         <p class="klein"><b>{f?.text || '…'}</b></p>
-        {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
-        {#if f?.art === 'tps'}<span class="opt leise">Think → Pair → Share</span>
+        {#each (f?.art==='escape' || f?.art==='duell' ? vorschau.slice(0,1) : vorschau) as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
+        {#if f?.art === 'bildpunkt'}
+          {#if f.bild}<img src={f.bild} alt="Vorschau der Bildaufgabe" style="width:100%" />{/if}
+          <span class="opt">Punkt setzen und korrigieren</span>
+        {:else if f?.art === 'escape'}<span class="opt">Schloss 1 von {f.optionen?.length} · Hinweis auf Wunsch</span>
+        {:else if f?.art === 'duell'}<span class="opt">A → B → Punkte vergleichen</span>
+        {:else if f?.art === 'mindmap'}<span class="opt">Je Ast eine Idee · Freigabe vor Anzeige</span>
+        {:else if f?.art === 'tps'}<span class="opt leise">Think → Pair → Share</span>
         {:else if f?.art === 'interview'}<span class="opt leise">A antwortet · Rollen wechseln · B antwortet</span>
         {:else if f?.art === 'peer'}<span class="opt leise">Rückmeldung schreiben und gemeinsam lesen</span>
         {:else if f?.art === 'werkstatt'}<span class="opt leise">Entwurf → Überarbeitung → anonyme Abgabe</span>

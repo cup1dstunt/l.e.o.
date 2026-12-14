@@ -26,13 +26,19 @@
   let rahmen = $state<HTMLIFrameElement>();
 
   // Briefkasten für den Handy-Rahmen (gleiche Antworten wie app/abgleich/server.mjs)
-  function antworten(e: MessageEvent) {
+  import { frageZumSenden } from '$lib/mitmachen';
+  async function antworten(e: MessageEvent) {
     if (!rahmen || e.source !== rahmen.contentWindow || e.origin !== location.origin || !e.data?.leoProbe) return;
     const { leoProbe, pfad, body } = e.data as { leoProbe: number; pfad: string; body: any };
     const zurueck = (antwort: unknown, fehler?: string, status?: number) => rahmen?.contentWindow?.postMessage({ leoProbe, antwort, fehler, status }, location.origin);
     if (pfad === 'oeffnen') return zurueck({ r: 'probe', titel: runde.titel, schluessel: null, namen: null });
     if (pfad === 'platz') return zurueck({ sitz: 'probe', name: null });
-    if (pfad === 'lage') return zurueck(probeLage(p, ICH));
+    if (pfad === 'lage') {
+      const lage = probeLage(p,ICH);
+      const frage = aktuelleFrage(p);
+      if (frage && (frage.art==='duell'||frage.art==='escape')) lage.frage = await frageZumSenden(frage,p.raum);
+      return zurueck(lage);
+    }
     if (pfad === 'antwort') {
       const a = body?.antwort as { nr?: number; wert?: unknown } | undefined;
       const jetzt = aktuelleFrage(p);
