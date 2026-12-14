@@ -247,7 +247,10 @@ export function satzAbgleichen(kurs: Kurs, p: Projekt, neueId: () => string) {
 
 /** Ein Mitglied in eine andere Gruppe verschieben (oder aus „nicht eingeteilt“ hinzufügen). */
 export function verschieben(p: Projekt, sid: string, zielId: string) {
-  for (const g of p.gruppen) g.mitglieder = g.mitglieder.filter((x) => x !== sid);
+  for (const g of p.gruppen) {
+    g.mitglieder = g.mitglieder.filter((x) => x !== sid);
+    if (g.id !== zielId) for (const k of g.karten ?? []) if (k.person === sid) k.person = '';
+  }
   p.gruppen.find((g) => g.id === zielId)?.mitglieder.push(sid);
 }
 

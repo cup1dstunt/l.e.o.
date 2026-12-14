@@ -102,6 +102,28 @@ for (const g of BREITEN) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   if ((await sucheFeld.inputValue().catch(() => '')) !== 'sitzplan ändern') fehler.push(`${g.name}: Escape führt nicht zur Eingabe zurück`);
   await p.keyboard.press('Escape');
+  if (g.name !== 'Handy') {
+    await p.goto(BASIS + '/gruppenarbeit/' + klassen[0]);
+    const klick = name => p.getByRole('button',{name,exact:true}).click({timeout:6000});
+    await klick('+ Neues Projekt');
+    await p.getByPlaceholder('z. B. Podcast Nachhaltigkeit').fill('Testprojekt Kanban');
+    await klick('Anlegen');
+    await klick('Kanban');
+    await klick('+ Aufgabe');
+    await p.getByPlaceholder('z. B. Interview aufnehmen').fill('Intro aufnehmen');
+    await klick('Aufgabe speichern');
+    const status = p.getByLabel('Status für Intro aufnehmen',{exact:true});
+    await status.selectOption('In Arbeit');
+    await p.locator('[data-spalte="In Arbeit"] article').waitFor({timeout:4000});
+    if (await p.locator('.gruppen .gruppe').count() > 1) {
+      await p.locator('.gruppen .gruppe').nth(1).click();
+      if (await status.count()) fehler.push('Aufgabe in anderer Gruppe sichtbar');
+      await p.locator('.gruppen .gruppe').first().click();
+    }
+    await status.selectOption('Erledigt');
+    await p.locator('[data-spalte="Erledigt"] article').waitFor({timeout:4000});
+    if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) fehler.push(g.name+' Kanban zu breit');
+  }
   await ctx.close();
 }
 await browser.close();
