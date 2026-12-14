@@ -34,6 +34,49 @@ const daten = { einstellungen: { mitRunden: [runde] } };
 const vorher = JSON.stringify(daten);
 const t0 = new Date('2026-12-14T08:05:00Z');
 
+const paketB: MitVorlage[] = [
+  {art:'belege', text:'Belege', optionen:['A','B'], loesung:[1]},
+  {art:'fehler', text:'Verbessern', optionen:['She go.','I go.'], korrekturen:['She goes.','']},
+  {art:'argumente', text:'Home office?'},
+  {art:'karten', text:'Sortieren', optionen:['A','B'], kategorien:['Jetzt','Später']}
+];
+const ablaufB = probeAnlegen({titel:'Vergleich', folien:paketB}, 42, t0);
+gleich('Vier Formate', ablaufB.vorlagen.length, 4);
+gleich('Offene Belege', typeof frageGueltig({...paketB[0],loesung:[]}), 'object');
+gleich('Fehlende Korrektur', typeof frageGueltig({...paketB[1],korrekturen:[]}), 'string');
+gleich('Doppelte Kategorie', typeof frageGueltig({...paketB[3],kategorien:['A','a']}), 'string');
+probeWeiter(ablaufB,t0);
+gleich('Keine Musterbelege am Handy',probeLage(ablaufB).frage?.loesung,undefined);
+gleich('Keine Doppelwahl',probeAntwort(ablaufB,1,[0,0],t0),false);
+probeAntwort(ablaufB,1,[0,1],t0);
+probeAntwort(ablaufB,2,[1],t0);
+const beleg = auswerten(ablaufB.raum,aktuelleFrage(ablaufB)!);
+gleich('Belegvergleich',beleg.art === 'vergleich' && beleg.stellen.map(s=>s.markiert),[1,2]);
+probeWeiter(ablaufB,t0);
+gleich('Korrektur bleibt verborgen',JSON.stringify(probeLage(ablaufB)).includes('She goes'),false);
+gleich('Leere Korrektur',probeAntwort(ablaufB,1,['',''],t0),false);
+gleich('Musterantwort',probeEinspielen(ablaufB,2,{richtig:true},t0),2);
+probeWeiter(ablaufB,t0);
+gleich('Position nötig',probeAntwort(ablaufB,1,['egal','Argument',''],t0),false);
+probeAntwort(ablaufB,1,['Pro','Weniger Verkehr','Weg entfällt'],t0);
+const wand = aktuelleFrage(ablaufB)!;
+function anDerWand() {
+  const x = auswerten(ablaufB.raum,wand,true);
+  return x.art === 'argumente' && x.spalten[0].karten.length;
+}
+gleich('Erst prüfen',anDerWand(),0);
+wand.antworten[0].ok = true;
+gleich('Freigabe',anDerWand(),1);
+probeAntwort(ablaufB,1,['Pro','Geändert',''],new Date(t0.getTime()+1));
+gleich('Neue Antwort erfordert neue Freigabe',anDerWand(),0);
+probeWeiter(ablaufB,t0);
+gleich('Unvollständig',probeAntwort(ablaufB,1,[1],t0),false);
+gleich('Kategorie unbekannt',probeAntwort(ablaufB,1,[1,2],t0),false);
+probeAntwort(ablaufB,1,[0,1],t0);
+probeAntwort(ablaufB,2,[1,1],t0);
+const sortiert = auswerten(ablaufB.raum,aktuelleFrage(ablaufB)!);
+gleich('Unterschiedliche Sortierungen',sortiert.art === 'karten' && sortiert.karten.map(k=>k.gruppen.map(g=>g.n)),[[1,1],[0,2]]);
+
 const paket: MitVorlage[] = [
   { art: 'mehrfach', text: 'Primzahlen?', optionen: ['2','3','4','6'], loesung: [0,1] },
   { art: 'budget', text: 'Verteilen', optionen: ['A', 'B'], budget: 5 },

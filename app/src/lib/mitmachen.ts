@@ -36,6 +36,10 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
 // Nur in der Vorbereitung anbieten. Die Auswahl der spontanen Blitzfragen bleibt unverändert.
 export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
+  { art: 'belege', name: 'Textmarkierung', hilfe: 'Textstellen markieren und Belege vergleichen', gruppe: 'ueben' },
+  { art: 'fehler', name: 'Fehlerdetektiv', hilfe: 'Fehler finden und Sätze verbessern', gruppe: 'ueben' },
+  { art: 'argumente', name: 'Argumentationswand', hilfe: 'Pro und Contra mit Belegen sammeln', gruppe: 'sammeln' },
+  { art: 'karten', name: 'Karten sortieren', hilfe: 'Karten frei gruppieren und Einordnungen vergleichen', gruppe: 'organisieren' },
   { art: 'mehrfach', name: 'Mehrfachauswahl', hilfe: 'Mehrere richtige Antworten mit Teilpunkten', gruppe: 'ueben' },
   { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
   { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' }
@@ -220,6 +224,15 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
 export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'argumente':
+      if (!Array.isArray(roh) || roh.length !== 3 || !['Pro', 'Contra'].includes(roh[0]) ||
+          !roh.every(x => typeof x === 'string' && x.length <= 240) || !roh[1].trim()) return null;
+      return roh.map(x => x.trim());
+    case 'fehler':
+      if (!Array.isArray(roh) || roh.length !== f.optionen?.length || !roh.every(x => typeof x === 'string' && x.length <= 120) ||
+          !roh.some(x => x.trim())) return null;
+      return roh.map(x => x.trim());
+    case 'belege':
     case 'mehrfach': {
       const n = f.optionen?.length ?? 0;
       if (!Array.isArray(roh) || !roh.length || roh.length > n || new Set(roh).size !== roh.length) return null;
@@ -259,7 +272,7 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       const t = typeof r.t === 'string' ? r.t.trim().slice(0, 280) : '';
       return { k: r.k as number[], ...(t ? { t } : {}) };
     }
-    case 'reihenfolge': case 'zuordnen': {
+    case 'karten': case 'reihenfolge': case 'zuordnen': {
       const n = f.optionen?.length ?? 0;
       if (!Array.isArray(roh) || roh.length !== n || !roh.every((x) => Number.isInteger(x) && x >= 0)) return null;
       if (f.art === 'reihenfolge') return new Set(roh).size === n && roh.every((x) => x < n) ? (roh as number[]) : null;
@@ -311,6 +324,7 @@ export function grob(t: string): boolean {
 /** Die freien Texte einer Antwort (für den Filter grober Wörter und die Liste der Lehrkraft). */
 export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>): string[] {
   const w = a.wert as any;
+  if (f.art === 'argumente') return Array.isArray(w) ? w.slice(1) : [];
   if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
   if (f.art === 'frei') return [String(w)];
   if (f.art === 'fragen') return w?.f ? [w.f] : [];
@@ -322,7 +336,7 @@ export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>):
 /** Ist diese Antwort an der Tafel zu sehen? Ausgeblendet, grob oder (anonym und frei) noch nicht freigegeben → nein.
  *  Galerie: erst, wenn die Lehrkraft sie zeigt. Fragenbox: die Frage ist verdeckt, die Stimmen zählen trotzdem. */
 export function sichtbar(raum: Pick<MitRaum, 'anonym'>, f: Pick<MitFrage, 'art' | 'freigegeben'>, a: MitAntwort): boolean {
-  if (a.aus) return false;
+  if (a.aus || (f.art === 'argumente' && !a.ok)) return false;
   const texte = texteVon(f, a);
   if (texte.length && texte.some(grob) && !a.ok) return false;
   if (raum.anonym && f.art === 'frei' && !f.freigegeben && !a.ok) return false;
@@ -337,6 +351,30 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'argumente') {
+    const spalten = ['Pro', 'Contra'].map(seite => ({
+      seite, karten: liste.filter(a => (a.wert as string[])[0] === seite).map(a => ({
+        argument: (a.wert as string[])[1], beleg: (a.wert as string[])[2], antwort: a
+      }))
+    }));
+    return { art: 'argumente' as const, anzahl, spalten };
+  }
+  if (f.art === 'karten') {
+    const karten = (f.optionen ?? []).map((text, i) => ({
+      text, gruppen: (f.kategorien ?? []).map((name, j) => ({ name, n: liste.filter(a => (a.wert as number[])[i] === j).length }))
+    }));
+    return { art: 'karten' as const, anzahl, karten };
+  }
+  if (f.art === 'fehler' || f.art === 'belege') {
+    const fehler = f.art === 'fehler';
+    const stellen = (f.optionen ?? []).map((text,i) => {
+      const korrektur = f.korrekturen?.[i] ?? '';
+      const muster = fehler ? !!korrektur : !!f.loesung?.includes(i);
+      const markiert = liste.filter(a => fehler ? !!(a.wert as string[])[i] : (a.wert as number[]).includes(i)).length;
+      return { text, korrektur, muster, markiert };
+    });
+    return { art: 'vergleich' as const, anzahl, stellen, fehler };
+  }
   if (f.art === 'budget') {
     const werte = (f.optionen ?? []).map((text, i) => ({
       text, punkte: liste.reduce((n, a) => n + (a.wert as number[])[i], 0)

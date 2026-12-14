@@ -74,7 +74,59 @@
   });
 </script>
 
-{#if e.art === 'budget'}
+{#if e.art === 'argumente'}
+  <div class="wand">
+    {#each e.spalten as spalte}
+      <section>
+        <h3>{spalte.seite} · {spalte.karten.length}</h3>
+        {#each spalte.karten as karte}
+          {@const frei = sichtbar(raum, frage, karte.antwort)}
+          <article>
+            <b>{karte.argument}</b>
+            {#if karte.beleg}<p>{karte.beleg}</p>{/if}
+            {#if !tafel}
+              <small>{nameVon(karte.antwort)}</small>
+              <button type="button" class="pille" aria-pressed={frei} onclick={() => umschalten(karte.antwort)}>{frei ? 'Ausblenden' : 'Freigeben'}</button>
+            {/if}
+          </article>
+        {:else}<p class="klein leise">{tafel ? 'Noch keine Freigabe' : 'Noch kein Beitrag'}</p>{/each}
+      </section>
+    {/each}
+  </div>
+{:else if e.art === 'vergleich'}
+  <div class="verteilung">
+    {#each e.stellen as stelle, i}
+      <div>
+        <span class:muster={(!tafel || frage.aufgeloest) && stelle.muster}>{i+1}. {stelle.text}</span>
+        {#if !tafel || frage.aufgeloest}
+          <b>{stelle.markiert} / {e.anzahl} markiert</b>
+          <meter aria-label="Markierungen {i+1}" max={e.anzahl || 1} value={stelle.markiert}></meter>
+          {#if stelle.korrektur}<strong>→ {stelle.korrektur}</strong>
+          {:else if stelle.muster}<small>Musterbeleg</small>
+          {:else if e.fehler}<small>Satz korrekt</small>{/if}
+        {/if}
+      </div>
+    {/each}
+    {#if !tafel && e.fehler && e.anzahl}
+      <details><summary>Korrekturvorschläge ansehen</summary>
+        {#each frage.antworten as a}
+          <b>{nameVon(a)}</b>
+          {#each (a.wert as string[]) as s, i}{#if s}<p>{i+1}. {s}</p>{/if}{/each}
+        {/each}
+      </details>
+    {/if}
+  </div>
+{:else if e.art === 'karten'}
+  <div class="verteilung">
+    {#each e.karten as karte}
+      <div><b>{karte.text}</b>
+        {#each karte.gruppen as g}
+          <span>{!tafel || frage.aufgeloest ? g.name + ' · ' + g.n : g.name}</span>
+        {/each}
+      </div>
+    {/each}
+  </div>
+{:else if e.art === 'budget'}
   <div class="verteilung">
     {#each e.werte as w}
       <div><span>{w.text}</span><b>{w.punkte} P. · {e.gesamt ? Math.round(100*w.punkte/e.gesamt) : 0} %</b>
@@ -295,6 +347,10 @@
 {/if}
 
 <style>
+  .wand { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:14px; overflow-wrap:anywhere; }
+  .wand article { padding:12px; border:1px solid currentColor; border-radius:12px; margin:8px 0; }
+  .wand small { display:block; margin:8px 0; }
+  .muster { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
   .verteilung { display:grid; gap:12px; overflow-wrap:anywhere; }
   .verteilung div { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; }
   .verteilung meter { width:100%; height:12px; }

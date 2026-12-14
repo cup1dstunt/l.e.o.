@@ -135,6 +135,9 @@ export function neueFolge(art: MitArt, id: string, jetzt = new Date().toISOStrin
 
 export function leereFrage(art: MitArt): MitVorlage {
   switch (art) {
+    case 'belege': return { art, text: '', optionen: ['', ''], loesung: [] };
+    case 'fehler': return { art, text: '', optionen: ['', ''], korrekturen: ['', ''] };
+    case 'karten': return { art, text: '', optionen: ['', ''], kategorien: ['', ''] };
     case 'mehrfach': return { art, text: '', optionen: ['', '', ''], loesung: [] };
     case 'budget': return { art, text: '', optionen: ['', ''], budget: 5 };
     case 'luecken': return { art, text: '', luecken: [] };
@@ -152,6 +155,28 @@ export function leereFrage(art: MitArt): MitVorlage {
 /** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
+  if (['belege','fehler','argumente','karten'].includes(v.art)) {
+    const text = v.text.trim();
+    const art = v.art;
+    if (!text || text.length > 300) return 'Bitte einen Auftrag oder eine These eingeben.';
+    if (art === 'argumente') return { art, text };
+    const optionen = o.map(x => x.trim());
+    if (o.length < 2 || o.length > 8 || optionen.some(x => !x || x.length > 120)) return 'Bitte 2 bis 8 Zeilen mit jeweils bis zu 120 Zeichen ausfüllen.';
+    if (art === 'belege') {
+      const loesung = [...new Set(v.loesung ?? [])];
+      if (loesung.some(i => !Number.isInteger(i) || i < 0 || i >= o.length)) return 'Bitte die Belege neu markieren.';
+      return { art, text, optionen, loesung };
+    }
+    if (art === 'fehler') {
+      const korrekturen = optionen.map((_, i) => v.korrekturen?.[i]?.trim() ?? '');
+      if (!korrekturen.some(Boolean) || korrekturen.some((x,i) => x.length > 120 || x === optionen[i])) return 'Bitte mindestens einen Satz korrigieren. Richtige Sätze bleiben ohne Korrektur.';
+      return { art, text, optionen, korrekturen };
+    }
+    const kategorien = (v.kategorien ?? []).map(x => x.trim());
+    if (kategorien.length < 2 || kategorien.length > 5 || kategorien.some(x => !x || x.length > 40) ||
+      new Set(kategorien.map(x => x.toLowerCase())).size !== kategorien.length) return 'Bitte 2 bis 5 unterschiedliche Kategorien benennen.';
+    return { art, text, optionen, kategorien };
+  }
   if (v.art === 'luecken' || v.art === 'mehrfach' || v.art === 'budget') {
     const text = v.text.trim();
     if (!text || text.length > 300) return 'Bitte einen Text mit bis zu 300 Zeichen eingeben.';

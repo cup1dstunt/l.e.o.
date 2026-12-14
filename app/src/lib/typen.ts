@@ -227,11 +227,12 @@ export interface ExitTicket {
 export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string }
 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
-export type MitArt = 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
+export type MitArt = 'belege' | 'fehler' | 'argumente' | 'karten' | 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
 export interface GalerieDatei { typ: 'pdf' | 'pptx'; key: string; iv: string }
 export interface MitVorlage {
+  korrekturen?: string[]; // Fehlerdetektiv: leere Einträge sind korrekte Sätze, nur Lehrgerät
   budget?: number;
   luecken?: string[]; // eine Lösung je Lücke, Alternativen mit |, nur Lehrgerät
   abgabe?: 'text' | 'beides' | 'datei';

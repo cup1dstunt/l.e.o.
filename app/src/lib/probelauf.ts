@@ -62,11 +62,14 @@ export function probeZeitAb(p: Probe, jetzt = new Date()) {
   const f = aktuelleFrage(p);
   if (!f || f.ende) return;
   f.ende = jetzt.toISOString();
-  if (gibtRichtig(f)) f.aufgeloest = true;
+  if (f.art === 'argumente' && !p.raum.privat) for (const a of f.antworten) a.ok = true; // nur im lokalen Probelauf
+  if (f.art === 'belege' || f.art === 'karten' || gibtRichtig(f)) f.aufgeloest = true;
 }
 
 /** Gibt es bei dieser Frage ein Richtig? (für „alle richtig“) */
 export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'optionen'>): boolean {
+  if (f.art === 'fehler') return true;
+  if (f.art === 'belege') return !!f.loesung?.length;
   if (f.art === 'luecken' || f.art === 'mehrfach') return true;
   if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig !== undefined;
   if (f.art === 'reihenfolge') return (f.optionen?.length ?? 0) > 1;
@@ -78,7 +81,8 @@ export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'o
 export function richtigerWert(f: MitFrage): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
   if (f.art === 'luecken') return f.luecken?.map(x => x.split('|')[0].trim());
-  if (f.art === 'mehrfach') return f.loesung;
+  if (f.art === 'fehler') return f.korrekturen;
+  if (f.art === 'belege' || f.art === 'mehrfach') return f.loesung;
   const m = f.misch ?? Array.from({ length: n }, (_, i) => i);
   if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig;
   if (f.art === 'reihenfolge') return Array.from({ length: n }, (_, pos) => m.indexOf(pos));
@@ -91,6 +95,10 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const zahl = (n: number) => Math.floor(z() * n);
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
+    case 'belege': return [zahl(n)];
+    case 'fehler': return f.korrekturen;
+    case 'argumente': return z() < .5 ? ['Pro','Flexible Wege sparen Zeit.', 'Ein Pendelweg entfällt.'] : ['Contra','Der persönliche Austausch fehlt.', 'Rückfragen dauern länger.'];
+    case 'karten': return Array.from({length:n}, () => zahl(f.kategorien?.length ?? 1));
     case 'mehrfach': return z() < .5 ? f.loesung : [zahl(n)];
     case 'luecken': return f.luecken?.map(x => z() < .65 ? x.split('|')[0].trim() : '…');
     case 'budget': {
