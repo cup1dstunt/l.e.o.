@@ -3,7 +3,7 @@
   // Eine Umfrage ist eine Fragenfolge mit einer Frage. Ohne Punkte. Gespeichert wird nur, wenn jede Frage gültig ist.
   import { untrack } from 'svelte';
   import { app } from '$lib/speicher.svelte';
-  import { MIT_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
+  import { PLAN_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
   import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
   import FrageFelder from './FrageFelder.svelte';
@@ -24,7 +24,7 @@
   const f = $derived(folien[wahl]);
   const einzeln = $derived(folien.length === 1 && !!f);
   const formatTitel = $derived(einzeln && f ? artName(f.art) : 'Ablauf');
-  const BLITZ = MIT_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
+  const BLITZ = PLAN_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
 
   function dazu(art: MitArt) { versucht = false; folien.push(leereFrage(art)); wahl = folien.length - 1; }
   function schieben(i: number, um: number) {
@@ -56,7 +56,7 @@
     if (e.key === 'ArrowDown') { wahl = Math.min(folien.length - 1, wahl + 1); e.preventDefault(); }
     if (e.key === 'ArrowUp') { wahl = Math.max(0, wahl - 1); e.preventDefault(); }
   }
-  const vorschau = $derived(f ? (f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
+  const vorschau = $derived(f ? (f.art === 'mehrfach' || f.art === 'budget' || f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
 </script>
 
 <svelte:window onkeydown={taste} />
@@ -112,10 +112,14 @@
       <div class="handy">
         <p class="klein"><b>{f?.text || '…'}</b></p>
         {#each vorschau as o, j}<span class="opt">{f?.art === 'umfrage' || f?.art === 'quiz' ? String.fromCharCode(65 + j) + ' ' : ''}{o}</span>{/each}
-        {#if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">{f.abgabe === 'datei' ? 'Kommentar (freiwillig)' : 'Euer Ergebnis'}</span>{#if f.abgabe && f.abgabe !== 'text'}<span class="opt leise">Datei auswählen · PDF / PPTX{f.abgabe === 'beides' ? ' (freiwillig)' : ''}</span>{/if}
+        {#if f?.art === 'luecken'}
+          {#each f.text.split('___').slice(1,9) as _, i}<span class="opt leise">Lücke {i+1}</span>{/each}
+        {:else if f?.art === 'budget'}<span class="opt leise">{f.budget} Punkte verteilen</span>
+        {:else if f?.art === 'mehrfach'}<span class="opt leise">Alle passenden Antworten auswählen</span>
+        {:else if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">{f.abgabe === 'datei' ? 'Kommentar (freiwillig)' : 'Euer Ergebnis'}</span>{#if f.abgabe && f.abgabe !== 'text'}<span class="opt leise">Datei auswählen · PDF / PPTX{f.abgabe === 'beides' ? ' (freiwillig)' : ''}</span>{/if}
         {:else if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
       </div>
-      {#if f && ['quiz', 'reihenfolge', 'zuordnen'].includes(f.art)}<p class="klein leise">Die Lösung erscheint erst beim Auflösen an der Tafel.</p>{/if}
+      {#if f && ['quiz', 'reihenfolge', 'zuordnen', 'mehrfach', 'luecken'].includes(f.art)}<p class="klein leise">Die Lösung erscheint erst beim Auflösen an der Tafel.</p>{/if}
     </aside>
   </div>
 </section>

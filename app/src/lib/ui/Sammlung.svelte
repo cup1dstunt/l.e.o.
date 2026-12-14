@@ -12,7 +12,7 @@
   import FolgeEditor from '$lib/ui/FolgeEditor.svelte';
   import Probelauf from '$lib/ui/Probelauf.svelte';
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
-  import { MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
+  import { PLAN_ARTEN, MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
   import { elementArt, elementeFiltern, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
@@ -51,7 +51,7 @@
     untrack(() => {
       if (n === 'quiz' || n === 'lesen') neu(n);
       else if (n === 'folge') ablaufNeu();
-      else if (n && MIT_ARTEN.some((a) => a.art === n)) neuFolge(n as MitArt);
+      else if (n && PLAN_ARTEN.some((a) => a.art === n)) neuFolge(n as MitArt);
       else if (id) bearbeitet = alle.find((r) => r.id === id) ?? null;
     });
   });
@@ -128,6 +128,9 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "mehrfach": ["Mehrere richtige Antworten mit Teilpunkten", "M3 6l2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M3 20h5M12 20h9"],
+    "budget": ["Punkte auf Vorschläge verteilen", "M3 20h18M5 16v-5h3v5zM11 16V4h3v12zM17 16V8h3v8z"],
+    "luecken": ["Wörter im Text ergänzen", "M3 5h18M3 12h3M9 10h7v5H9zM19 12h2M3 20h18"],
     "zuordnen": [
       "Kategorien zuweisen",
       "M2 3h5v5H2zM17 3h5v5h-5zM2 16h5v5H2zM17 16h5v5h-5zM7 5.5c7 0 3 13 10 13M7 18.5q3 0 4-4M14 9q1-3.5 3-3.5"
@@ -169,7 +172,7 @@
     { art: 'wettkampf', name: 'Neues Quiz', starten: () => neu('quiz') },
     { art: 'lesen', name: 'Neues Leserennen', starten: () => neu('lesen') },
     { art: 'ablauf', name: 'Ablauf erstellen', starten: ablaufNeu },
-    ...MIT_ARTEN.map((a) => ({ art: a.art, name: a.name, starten: () => neuFolge(a.art) }))
+    ...PLAN_ARTEN.map((a) => ({ art: a.art, name: a.name, starten: () => neuFolge(a.art) }))
   ];
   let einstOffen = $state(false);
   let verlaufOffen = $state(false);

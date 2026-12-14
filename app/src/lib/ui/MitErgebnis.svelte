@@ -74,7 +74,36 @@
   });
 </script>
 
-{#if e.art === 'balken' && frage.art === 'ampel'}
+{#if e.art === 'budget'}
+  <div class="verteilung">
+    {#each e.werte as w}
+      <div><span>{w.text}</span><b>{w.punkte} P. · {e.gesamt ? Math.round(100*w.punkte/e.gesamt) : 0} %</b>
+        <meter aria-label={w.text} min="0" max={e.gesamt || 1} value={w.punkte}></meter>
+      </div>
+    {/each}
+  </div>
+{:else if e.art === 'teilpunkte'}
+  {#if tafel && !frage.aufgeloest}
+    {#if frage.art === 'mehrfach'}
+      <ol type="A">{#each e.zeilen as z}<li>{z.text}</li>{/each}</ol>
+    {:else}<p>Ergänzt die Lücken auf euren Geräten.</p>{/if}
+  {:else}
+    <div class="verteilung">
+      {#each e.zeilen as z, i}
+        <div><span>{frage.art === 'luecken' ? (i + 1) + '. ' : z.richtig ? '✓ ' : '✗ '}{z.text}</span>
+          <b>{z.zahl} / {e.anzahl} {frage.art === 'luecken' ? 'richtig' : 'gewählt'}</b>
+          <meter aria-label={z.text} max={e.anzahl || 1} value={z.zahl}></meter>
+        </div>
+      {/each}
+      {#if e.anzahl}<strong>Ø {zahl(e.mittel)} von {e.maximum} Punkten</strong>{/if}
+    </div>
+    {#if !tafel && !raum.anonym && e.anzahl}
+      <details><summary>Punkte je Person</summary>
+        {#each e.punkte as x}<p>{werName(x.wer)} · {x.punkte} / {e.maximum}</p>{/each}
+      </details>
+    {/if}
+  {/if}
+{:else if e.art === 'balken' && frage.art === 'ampel'}
   <!-- Verständnis-Ampel (E177): drei Felder in Ampelfarben aus den vorhandenen Tönen (Petrol, Stern, Warnung) -->
   <div class="ampel" class:gross={tafel}>
     {#each e.balken as b, i}
@@ -266,6 +295,9 @@
 {/if}
 
 <style>
+  .verteilung { display:grid; gap:12px; overflow-wrap:anywhere; }
+  .verteilung div { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; }
+  .verteilung meter { width:100%; height:12px; }
   .balken { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
   .b { display: grid; grid-template-columns: minmax(80px, 38%) 1fr minmax(34px, auto); gap: 10px; align-items: center; }
   .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

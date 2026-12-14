@@ -14,7 +14,7 @@
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { LEVEL } from '$lib/kannliste';
   import { materialFuer } from '$lib/material';
-  import { MIT_ARTEN } from '$lib/mitmachen';
+  import { PLAN_ARTEN } from '$lib/mitmachen';
   import { neueRunde, rundeKurz, rundeFehlt } from '$lib/wettkampf';
   import { angehaengt, anhaengen, abhaengen, phaseSetzen, phasenNamen, vorschlagen, elementArt, neueFolge } from '$lib/mitvorbereiten';
   import RundeEditor from './RundeEditor.svelte';
@@ -325,7 +325,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
             <div class="chips">
               {#each NEU as [a, t] (t)}<button class="chip" onclick={() => neuFuerStunde(a)}>{t}</button>{/each}
               <select class="eingabe wahl" bind:value={weitereArt} onchange={() => { if (weitereArt) neuFuerStunde(weitereArt as MitArt); weitereArt = ''; }} aria-label="Weitere Art">
-                <option value="">weitere Arten …</option>{#each MIT_ARTEN.filter((x) => x.art !== 'lesen' && x.art !== 'einsatz') as x (x.art)}<option value={x.art}>{x.name}</option>{/each}
+                <option value="">weitere Arten …</option>{#each PLAN_ARTEN.filter((x) => x.art !== 'lesen' && x.art !== 'einsatz') as x (x.art)}<option value={x.art}>{x.name}</option>{/each}
               </select>
             </div>
           </div>

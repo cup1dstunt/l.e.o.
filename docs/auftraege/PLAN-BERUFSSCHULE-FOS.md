@@ -67,6 +67,8 @@ Stand in [PR #168](https://github.com/cup1dstunt/l.e.o./pull/168) · Personen- u
 
 ## 6 · Alle 15 neuen Formate in vier prüfbaren Gruppen
 
+Paket A · Drei Einzelaktivitäten in der Planung, auch in Fragenfolgen kombinierbar. Mehrfachauswahl mit einem Punkt pro Treffer und einem Punkt Abzug pro falscher Auswahl, mindestens null. Punktebudget mit 3, 5 oder 10 Punkten pro Gerät. Lückentext mit bis zu acht Lücken (___) und Lösungsvarianten mit |. Auflösung an der Tafel, keine Übernahme ins Notenbuch.
+
 | Paket | Formate | Ziel |
 | --- | --- | --- |
 | A | Mehrere richtige Antworten mit Teilpunkten, Priorisierung mit Punktebudget, Lückentext | Bestehende Bausteine wiederverwenden |
