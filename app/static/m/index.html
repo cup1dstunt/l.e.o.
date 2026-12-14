@@ -115,6 +115,9 @@
   .pause .gross { color: var(--leo-warnung); font-size: 36px; }
   @keyframes dreh { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .warten { animation: none; } }
+  .dialog p { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .dialog textarea { min-height:100px; }
+  .dialog .los { margin:12px 0; }
   .vergabe { display:grid; grid-template-columns:minmax(0,1fr) 46px 30px 46px; gap:5px; align-items:center; margin:10px 0; overflow-wrap:anywhere; }
   .vergabe button { height:46px; background:var(--leo-karte); color:inherit; border:1px solid var(--leo-linie); border-radius:12px; font-size:24px; }
   .vergabe button:disabled { opacity:.4; }
@@ -433,7 +436,89 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
-    if (f.art === 'argumente') {
+    if (['tps','interview','peer','werkstatt'].includes(f.art)) {
+      const o = f.optionen;
+      const bereich = $('<section class="dialog"></section>');
+      const schritte = [];
+      const antworten = [];
+      const notiz = (name, max) => {
+        const x = $('<textarea autocomplete="off"></textarea>');
+        x.maxLength = max;
+        x.placeholder = name;
+        x.setAttribute('aria-label',name);
+        return x;
+      };
+      const hinweis = text => { const p = $('<p></p>'); p.textContent = text; return p; };
+      const schritt = (titel, info, felder, weiter) => {
+        const kopf = $('<h2 class="unter" tabindex="-1"></h2>');
+        kopf.textContent = titel;
+        schritte.push({kopf, info, felder, weiter});
+      };
+      if (f.art === 'tps') {
+        const idee = notiz('Private Notiz (freiwillig)',400);
+        const ergebnis = notiz('Gemeinsames Ergebnis',400);
+        schritt('1 · Think', [hinweis(o[0]),hinweis('Die Notiz bleibt auf diesem Gerät.')],[idee],'Zum Austausch');
+        schritt('2 · Pair', [hinweis(o[1]),hinweis('Sprecht zu zweit. Ein Gerät reicht für eure Abgabe.')],[],'Zum Ergebnis');
+        schritt('3 · Share', [hinweis(o[2])],[ergebnis]);
+        antworten.push(ergebnis);
+      } else if (f.art === 'werkstatt') {
+        const entwurf = notiz('Entwurf',800);
+        const endtext = notiz('Endfassung',800);
+        schritt('Entwurf', [hinweis('Schreibe ohne Namen oder persönliche Angaben. Dein Entwurf bleibt auf diesem Gerät.')],[entwurf],'Überarbeiten');
+        schritt('Überarbeiten', [...o.map(hinweis), hinweis('Nur die Endfassung wird ohne Namen gesendet. Maximal 800 Zeichen.')],[endtext]);
+        antworten.push(endtext);
+      } else {
+        for (const person of (f.art === 'peer' ? ['Feedback'] : ['A antwortet','B antwortet'])) {
+          const felder = o.map((_,i) => notiz(person + ' · ' + (i+1),120));
+          const info = [hinweis(person === 'Feedback' ? 'Lies den Beitrag deines Gegenübers und gib konkrete Hinweise.' : 'Eine Person fragt, die andere antwortet. Notiert kurze Stichpunkte.')];
+          schritt(person, info, felder, person === 'A antwortet' ? 'Rollen wechseln' : 'Gemeinsam lesen');
+          antworten.push(...felder);
+        }
+        schritt('Gemeinsam lesen',[hinweis('Besprecht die Rückmeldung und schickt sie gemeinsam an die Lehrkraft.')],[]);
+      }
+      let pos = 0;
+      const anzeigen = () => {
+        const {kopf,info,felder,weiter} = schritte[pos];
+        bereich.replaceChildren(kopf,...info);
+        felder.forEach((feld,i) => {
+          if (f.art === 'peer' || f.art === 'interview') bereich.append(hinweis(o[i]));
+          bereich.append(feld);
+        });
+        if (!weiter && !felder.length) antworten.forEach((feld,i) => {
+          const frage = (f.art === 'interview' ? (i < o.length ? 'A · ' : 'B · ') : '') + o[i % o.length];
+          const label = $('<strong></strong>');
+          label.textContent = frage;
+          bereich.append(label,hinweis(feld.value));
+        });
+        if (pos) {
+          const zurueck = $('<button type="button" class="leiser">Zurück</button>');
+          zurueck.onclick = () => { pos--; anzeigen(); };
+          bereich.append(zurueck);
+        }
+        const vor = $('<button type="button" class="los"></button>');
+        if (weiter) {
+          vor.textContent = weiter;
+          vor.onclick = () => {
+            if (f.art === 'werkstatt' && !antworten[0].value) antworten[0].value = felder[0].value;
+            pos++; anzeigen();
+          };
+          bereich.append(vor);
+        }
+        const pruefen = () => {
+          vor.disabled = !(f.art === 'tps' || felder.every(x => x.value.trim()));
+          const inhalte = antworten.map(x => x.value.trim());
+          wert = inhalte.length === 1 && (f.art === 'tps' || f.art === 'werkstatt') ? inhalte[0] : inhalte;
+          bereit(!weiter && inhalte.every(Boolean));
+          los.hidden = !!weiter;
+          los.style.display = weiter ? 'none' : '';
+        };
+        felder.forEach(x => x.oninput = pruefen);
+        pruefen();
+        if (kopf.isConnected) kopf.focus();
+      };
+      anzeigen();
+      teile.push(bereich, hinweis('Die Lehrkraft kann die Abgabe nach Prüfung ohne Namen an der Tafel zeigen.'));
+    } else if (f.art === 'argumente') {
       const w = $('<div class="wahl" role="group" aria-label="Position"></div>');
       const argument = $('<textarea maxlength="240" aria-label="Argument" placeholder="Begründe deine Position"></textarea>');
       const beleg = $('<textarea maxlength="240" aria-label="Beleg" placeholder="Beleg oder Beispiel (freiwillig)"></textarea>');

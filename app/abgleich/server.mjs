@@ -566,7 +566,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
+const MIT_ARTEN = new Set(['tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 const raeume = new Map(); // id → Raum
@@ -600,6 +600,9 @@ function mitFrageOk(f) {
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 9)) return false;
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
+  if (f.art === 'tps' && f.optionen?.length !== 3) return false;
+  if (f.art === 'werkstatt' && f.optionen?.length !== 2) return false;
+  if (['interview','peer'].includes(f.art) && !(f.optionen?.length >= 1 && f.optionen.length <= 4)) return false;
   if (f.art === 'mehrfach' && !(f.optionen?.length >= 3 && f.optionen.length <= 6)) return false;
   if ((f.art === 'budget' || f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2 && f.optionen.length <= 6)) return false;
   if (['reihenfolge', 'zuordnen', 'themen'].includes(f.art) && !(f.optionen?.length >= 2)) return false;
@@ -669,6 +672,7 @@ Object.assign(wege, {
       mitCodes.set(code, b.id);
       return { code };
     }
+    if (namen && r.werkstatt) throw new Fehler(409, 'Raum mit Schreibwerkstatt bleibt anonym');
     // Plätze bleiben gültig, solange es sie in der neuen Liste noch gibt
     if (namen && r.namen) for (const [s, x] of r.sitze) if (x.platz >= namen.length) r.sitze.delete(s);
     Object.assign(r, { titel: b.titel, namen, zuletzt: Date.now() });
@@ -678,9 +682,11 @@ Object.assign(wege, {
   'POST /abgleich/mit/frage': async (req, b) => {
     const { r } = await mitVomKonto(req, b.id);
     if (!r) throw new Fehler(404, 'Runde nicht gefunden (beendet oder Server neu gestartet)');
+    if (b.frage?.art === 'werkstatt' && r.namen) throw new Fehler(409, 'Schreibwerkstatt nur ohne Namensliste');
     if (!mitFrageOk(b.frage)) throw new Fehler(400, 'Frage unvollständig');
     // Startzeit einer neuen Frage merken: Antwortzeiten und Start kommen so von derselben Uhr (Tempo-Bonus, E181)
     if (b.frage && (!r.frage || r.frage.nr !== b.frage.nr)) r.start = new Date().toISOString();
+    if (b.frage?.art === 'werkstatt') r.werkstatt = true;
     r.frage = b.frage;
     r.zuletzt = Date.now();
     return { ok: true, start: r.start };
@@ -786,7 +792,10 @@ Object.assign(wege, {
       if (r.frage.abgabe === 'datei') throw new Fehler(400, 'Bitte eine Datei abgeben.');
       r.dateien?.delete(schluessel);
     }
-    r.antworten.push({ nr: b.nr, platz: x.platz, wer: x.wer, sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
+    // Pro Schreibauftrag eine eigene Kennung. Eine Änderung ersetzt denselben Beitrag.
+    const werkstatt = r.frage.art === 'werkstatt';
+    const wer = werkstatt ? (r.antworten.find(a => a.nr === b.nr && a.sitz === b.sitz && a.werkstatt)?.wer ?? randomBytes(6).readUIntBE(0, 6)) : x.wer;
+    r.antworten.push({ nr: b.nr, platz: werkstatt ? -1 : x.platz, wer, ...(werkstatt ? { werkstatt: true } : {}), sitz: b.sitz, zeit: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } });
     return { ok: true };
   }
 });

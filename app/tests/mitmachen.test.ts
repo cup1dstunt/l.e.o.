@@ -329,17 +329,33 @@ try {
     { nr: 11, art: 'belege', text: 'Belege', optionen:['A','B'], offen:true },
     { nr: 12, art: 'fehler', text: 'Fehler', optionen:['A','B'], offen:true },
     { nr: 13, art: 'argumente', text: 'These', offen:true },
-    { nr: 14, art: 'karten', text: 'Karten', optionen:['A','B'], kategorien:['Jetzt','Später'], offen:true }
+    { nr: 14, art: 'karten', text: 'Karten', optionen:['A','B'], kategorien:['Jetzt','Später'], offen:true },
+    { nr:15, art:'tps', text:'Think', optionen:['A','B','C'], offen:true },
+    { nr:16, art:'interview', text:'Interview', optionen:['A'], offen:true },
+    { nr:17, art:'peer', text:'Feedback', optionen:['A','B'], offen:true }
   ]) {
     await rufen('mit/frage', { basis: b, token: lk, body: { id, frage } });
     for (const sitz of [p1.sitz, zweite.sitz]) {
       const l = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz } });
       gleich('Gerät sieht ' + frage.art, [l.frage.art, l.frage.budget], [frage.art, frage.budget]);
-      const wert = [[0,1],[3,2],['works'],[1],['A1',''],['Contra','Argument','Beleg'],[1,0]][frage.nr-8];
+      const wert = [[0,1],[3,2],['works'],[1],['A1',''],['Contra','Argument','Beleg'],[1,0],'Team',['A','B'],['Gut','Tipp']][frage.nr-8];
       const antwort = await verschluesseln(o1.schluessel, h, { nr: frage.nr, wert });
       await rufen('mit/antwort', { basis: b, body: { r: id, sitz, nr: frage.nr, antwort } });
     }
   }
+
+  const schreiben = {nr:18,art:'werkstatt',text:'Write',optionen:['A','B'],offen:true};
+  gleich('Keine Werkstatt mit Namen',await status(()=>rufen('mit/frage',{basis:b,token:lk,body:{id,frage:schreiben}})),409);
+  await rufen('mit/frage',{basis:b,token:lk,body:{id:an,frage:schreiben}});
+  const pb = await rufen<any>('mit/platz',{basis:b,body:{r:an}});
+  for (const sitz of [pa.sitz,pa.sitz,pb.sitz]) {
+    const antwort = await verschluesseln(o1.schluessel,await linkHash(an),{nr:18,wert:'Text'});
+    await rufen('mit/antwort',{basis:b,body:{r:an,sitz,nr:18,antwort}});
+  }
+  const texte = (await rufen<any>('mit/stand',{basis:b,token:lk,body:{id:an,ab:0}})).antworten;
+  gleich('Ohne Platz oder Sitz',texte.every((a:any)=>a.platz===-1 && !('sitz' in a)),true);
+  gleich('Änderung bleibt zugeordnet',texte[0].wer===texte[1].wer,true);
+  gleich('Anderes Gerät',texte[0].wer!==texte[2].wer,true);
 
   // Code raten: nach 30 Fehlversuchen gesperrt
   let gesperrt = 0;
