@@ -115,6 +115,10 @@
   .pause .gross { color: var(--leo-warnung); font-size: 36px; }
   @keyframes dreh { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .warten { animation: none; } }
+  .vergabe { display:grid; grid-template-columns:minmax(0,1fr) 46px 30px 46px; gap:5px; align-items:center; margin:10px 0; overflow-wrap:anywhere; }
+  .vergabe button { height:46px; background:var(--leo-karte); color:inherit; border:1px solid var(--leo-linie); border-radius:12px; font-size:24px; }
+  .vergabe button:disabled { opacity:.4; }
+  .vergabe b { text-align:center; }
 </style>
 </head>
 <body>
@@ -429,7 +433,66 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
-    if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein') {
+    if (f.art === 'mehrfach') {
+      const w = $('<div class="wahl" role="group"></div>');
+      const auswahl = new Set();
+      f.optionen.forEach((text, i) => {
+        const taste = $('<button type="button" aria-pressed="false"></button>');
+        taste.textContent = '☐ ' + text;
+        taste.onclick = () => {
+          if (auswahl.has(i)) auswahl.delete(i); else auswahl.add(i);
+          taste.setAttribute('aria-pressed', String(auswahl.has(i)));
+          taste.textContent = (auswahl.has(i) ? '☑ ' : '☐ ') + text;
+          wert = [...auswahl];
+          bereit(wert.length > 0);
+        };
+        w.append(taste);
+      });
+      teile.push($('<p>Wähle alle richtigen Antworten. Je Treffer +1, je falsche Auswahl −1, mindestens 0 Punkte.</p>'), w);
+    } else if (f.art === 'budget') {
+      const rest = $('<p role="status"></p>');
+      const punkte = f.optionen.map(() => 0);
+      const plus = [], minus = [], anzeigen = [];
+      function aktualisieren() {
+        const frei = f.budget - punkte.reduce((a,b) => a+b, 0);
+        rest.textContent = frei ? 'Noch ' + frei + ' von ' + f.budget + ' Punkten verteilen' : 'Alle Punkte verteilt';
+        punkte.forEach((n,i) => {
+          anzeigen[i].textContent = String(n);
+          plus[i].disabled = !frei;
+          minus[i].disabled = !n;
+        });
+        wert = [...punkte];
+        bereit(!frei);
+      }
+      teile.push(rest);
+      f.optionen.forEach((text,i) => {
+        const zeile = $('<div class="vergabe"><span></span><button type="button">−</button><b></b><button type="button">+</button></div>');
+        const [name, ab, anzeige, zu] = zeile.children;
+        name.textContent = text;
+        ab.setAttribute('aria-label','Punkt entfernen bei ' + text);
+        zu.setAttribute('aria-label','Punkt hinzufügen bei ' + text);
+        ab.onclick = () => { punkte[i]--; aktualisieren(); };
+        zu.onclick = () => { punkte[i]++; aktualisieren(); };
+        minus.push(ab); plus.push(zu); anzeigen.push(anzeige);
+        teile.push(zeile);
+      });
+      aktualisieren();
+    } else if (f.art === 'luecken') {
+      const teileText = f.text.split('___');
+      const aufgabe = $('<div style="font-size:20px;line-height:2;overflow-wrap:anywhere"></div>');
+      const eingaben = [];
+      aufgabe.append(teileText[0]);
+      teileText.slice(1).forEach((text,i) => {
+        const feld = $('<input class="feld" style="width:10em;max-width:100%" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" />');
+        feld.placeholder = 'Lücke ' + (i+1);
+        feld.setAttribute('aria-label',feld.placeholder);
+        eingaben.push(feld);
+        feld.oninput = () => { wert = eingaben.map(x => x.value.trim()); bereit(wert.every(Boolean)); };
+        aufgabe.append(feld, text);
+      });
+      teile.pop();
+      teile.push($('<h1>Ergänze die Lücken</h1>'), aufgabe);
+    } else if (f.art === 'umfrage' || f.art === 'quiz' || f.art === 'janein') {
       const o = f.art === 'janein' ? JANEIN : f.optionen;
       const w = $(`<div class="wahl" role="group"></div>`);
       o.forEach((t, i) => {

@@ -322,6 +322,21 @@ try {
   gleich('Frage zu', await senden(p1.sitz), 410);
   gleich('Datei weiter abrufbar', await status(() => holen(lk)), 200);
 
+  for (const frage of [
+    { nr: 8, art: 'mehrfach', text: 'Auswahl', optionen: ['A','B','C'], offen: true },
+    { nr: 9, art: 'budget', text: 'Verteilen', optionen: ['A','B'], budget: 5, offen: true },
+    { nr: 10, art: 'luecken', text: 'She ___ here.', offen: true }
+  ]) {
+    await rufen('mit/frage', { basis: b, token: lk, body: { id, frage } });
+    for (const sitz of [p1.sitz, zweite.sitz]) {
+      const l = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz } });
+      gleich('Gerät sieht ' + frage.art, [l.frage.art, l.frage.budget], [frage.art, frage.budget]);
+      const wert = frage.nr === 8 ? [0,1] : frage.nr === 9 ? [3,2] : ['works'];
+      const antwort = await verschluesseln(o1.schluessel, h, { nr: frage.nr, wert });
+      await rufen('mit/antwort', { basis: b, body: { r: id, sitz, nr: frage.nr, antwort } });
+    }
+  }
+
   // Code raten: nach 30 Fehlversuchen gesperrt
   let gesperrt = 0;
   for (let i = 0; i < 32; i++) gesperrt = await status(() => rufen('mit/oeffnen', { basis: b, body: { c: '000000' } }));

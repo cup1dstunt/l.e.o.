@@ -566,7 +566,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
+const MIT_ARTEN = new Set(['mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 const raeume = new Map(); // id → Raum
@@ -596,7 +596,10 @@ function mitFrageOk(f) {
   if (f === null) return true;
   if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
   if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > (f.art === 'themen' ? 20 : f.art === 'zuordnen' ? 10 : 8) || !f.optionen.every((o) => istText(o, 120)))) return false;
-  if ((f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2 && f.optionen.length <= 6)) return false;
+  if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
+  if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 9)) return false;
+  if (f.art === 'mehrfach' && !(f.optionen?.length >= 3 && f.optionen.length <= 6)) return false;
+  if ((f.art === 'budget' || f.art === 'umfrage' || f.art === 'quiz') && !(f.optionen?.length >= 2 && f.optionen.length <= 6)) return false;
   if (['reihenfolge', 'zuordnen', 'themen'].includes(f.art) && !(f.optionen?.length >= 2)) return false;
   if (f.max !== undefined && !(Number.isInteger(f.max) && f.max >= 1 && f.max <= 3)) return false;
   if (f.kategorien !== undefined && (!Array.isArray(f.kategorien) || f.kategorien.length < 2 || f.kategorien.length > 5 || !f.kategorien.every((o) => istText(o, 40)))) return false;
@@ -628,7 +631,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);
