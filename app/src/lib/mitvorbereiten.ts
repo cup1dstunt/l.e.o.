@@ -2,7 +2,7 @@
 // Ein Element ist eine MitRunde: Quiz, Leserennen oder Fragenfolge (art 'folge': Blitzfragen jeder Art, ohne Punkte).
 // Reine Funktionen, ohne Browser testbar (tests/mitvorbereiten.test.ts).
 import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from './typen.ts';
-import { artName, frageAus } from './mitmachen.ts';
+import { artName, frageAus, dialogImpulse } from './mitmachen.ts';
 import { ablaufLesen } from './ablauf.ts';
 
 /** Name der Art eines Elements für Kennzeichen und Listen. Eine Folge mit einer Frage heißt wie ihre Frage („Umfrage“). */
@@ -134,6 +134,8 @@ export function neueFolge(art: MitArt, id: string, jetzt = new Date().toISOStrin
 }
 
 export function leereFrage(art: MitArt): MitVorlage {
+  const impulse = dialogImpulse[art];
+  if (impulse) return { art, text: '', optionen: [...impulse] };
   switch (art) {
     case 'belege': return { art, text: '', optionen: ['', ''], loesung: [] };
     case 'fehler': return { art, text: '', optionen: ['', ''], korrekturen: ['', ''] };
@@ -155,6 +157,15 @@ export function leereFrage(art: MitArt): MitVorlage {
 /** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
+  if (dialogImpulse[v.art]) {
+    const text = v.text.trim();
+    if (!text || text.length > 300) return 'Bitte einen Arbeitsauftrag eingeben.';
+    const optionen = o.map(x => x.trim());
+    const n = optionen.length;
+    const passend = v.art === 'tps' ? n === 3 : v.art === 'werkstatt' ? n === 2 : n >= 1 && n <= 4;
+    if (!passend || optionen.some(x => !x || x.length > 120)) return 'Bitte die Impulse ausfüllen oder überzählige Zeilen entfernen.';
+    return { art:v.art, text, optionen };
+  }
   if (['belege','fehler','argumente','karten'].includes(v.art)) {
     const text = v.text.trim();
     const art = v.art;

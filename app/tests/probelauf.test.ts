@@ -1,8 +1,8 @@
 // Probelauf (E230): Probe-Raum anlegen, einspielen je Art, feste Saat, Zeit ablaufen, Fragenfolge bis Ende, Daten unberührt
 // Aufruf: npm test
 import { probeAnlegen, probeWeiter, probeZeitAb, probeEinspielen, probeKlasseFuellen, probeAlleRichtig, probeAntwort, probeLage, aktuelleFrage, amEnde, gibtRichtig, zufallsWert, zufallMit, ICH, PROBE_KLASSE } from '../src/lib/probelauf.ts';
-import { frageGueltig } from '../src/lib/mitvorbereiten.ts';
-import { auswerten } from '../src/lib/mitmachen.ts';
+import { leereFrage, frageGueltig } from '../src/lib/mitvorbereiten.ts';
+import { ohneNamen, auswerten } from '../src/lib/mitmachen.ts';
 import { anteilRichtig } from '../src/lib/wettkampf.ts';
 import type { MitRunde, MitVorlage } from '../src/lib/typen.ts';
 
@@ -33,6 +33,30 @@ const runde: MitRunde = { id: 'r1', art: 'folge', titel: 'Overtourism', folien: 
 const daten = { einstellungen: { mitRunden: [runde] } };
 const vorher = JSON.stringify(daten);
 const t0 = new Date('2026-12-14T08:05:00Z');
+
+const dialoge: MitVorlage[] = (['tps','interview','peer','werkstatt'] as const).map(art=>({...leereFrage(art),text:'Auftrag'}));
+const dialogProbe = probeAnlegen({titel:'Mix',folien:dialoge},42,t0);
+gleich('Anonym im Mix',ohneNamen({art:'folge',folien:dialoge}),true);
+gleich('Ohne Werkstatt optional',ohneNamen({art:'folge',folien:dialoge.slice(0,3)}),false);
+for (const [i,vorlage] of dialoge.entries()) {
+  gleich('Impulse fehlen '+vorlage.art,typeof frageGueltig({...vorlage,optionen:[]}), 'string');
+  probeWeiter(dialogProbe,t0);
+  const f = aktuelleFrage(dialogProbe)!;
+  const anzahl = [1,4,2,1][i];
+  const wert = (x:string) => anzahl === 1 ? x : Array(anzahl).fill(x);
+  gleich('Unvollständig '+f.art,probeAntwort(dialogProbe,1,['x'],t0),false);
+  gleich('Zu lang '+f.art,probeAntwort(dialogProbe,1,wert('a'.repeat(801)),t0),false);
+  gleich('Vollständig '+f.art,probeAntwort(dialogProbe,1,wert('Test'),t0),true);
+  const sichtbar = () => {
+    const e = auswerten(dialogProbe.raum,f,true);
+    return e.art === 'dialog' && e.beitraege.map(b=>b.zeilen.length);
+  };
+  gleich('Prüfung '+f.art,sichtbar(),[]);
+  f.antworten[0].ok = true;
+  gleich('Freigabe '+f.art,sichtbar(),[anzahl]);
+  probeAntwort(dialogProbe,1,wert('Änderung'),new Date(t0.getTime()+1));
+  gleich('Erneute Prüfung '+f.art,sichtbar(),[]);
+}
 
 const paketB: MitVorlage[] = [
   {art:'belege', text:'Belege', optionen:['A','B'], loesung:[1]},

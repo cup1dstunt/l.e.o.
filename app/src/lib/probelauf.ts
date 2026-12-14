@@ -62,7 +62,7 @@ export function probeZeitAb(p: Probe, jetzt = new Date()) {
   const f = aktuelleFrage(p);
   if (!f || f.ende) return;
   f.ende = jetzt.toISOString();
-  if (f.art === 'argumente' && !p.raum.privat) for (const a of f.antworten) a.ok = true; // nur im lokalen Probelauf
+  if (['argumente','tps','interview','peer','werkstatt'].includes(f.art) && !p.raum.privat) for (const a of f.antworten) a.ok = true; // nur im lokalen Probelauf
   if (f.art === 'belege' || f.art === 'karten' || gibtRichtig(f)) f.aufgeloest = true;
 }
 
@@ -97,6 +97,8 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   switch (f.art) {
     case 'belege': return [zahl(n)];
     case 'fehler': return f.korrekturen;
+    case 'tps': case 'werkstatt': return SAETZE[zahl(SAETZE.length)];
+    case 'peer': case 'interview': return Array.from({length: n * (f.art === 'interview' ? 2 : 1)}, () => SAETZE[zahl(SAETZE.length)]);
     case 'argumente': return z() < .5 ? ['Pro','Flexible Wege sparen Zeit.', 'Ein Pendelweg entfällt.'] : ['Contra','Der persönliche Austausch fehlt.', 'Rückfragen dauern länger.'];
     case 'karten': return Array.from({length:n}, () => zahl(f.kategorien?.length ?? 1));
     case 'mehrfach': return z() < .5 ? f.loesung : [zahl(n)];

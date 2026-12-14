@@ -82,6 +82,12 @@ Pro Format eine Beispielaktivität, passende Eingaben, Schüleransicht, Tafelans
 
 Textmarkierung mit optionalen Musterbelegen und Fehlerdetektiv mit Korrekturvorschlägen arbeiten mit bis zu acht Abschnitten. Nur die Lehrkraft sieht individuelle Korrekturen. Auf der Argumentationswand werden Beiträge einzeln freigegeben. Bei Karten sortieren werden unterschiedliche Einordnungen verglichen. Für vorgegebene Lösungen bleibt Zuordnen verfügbar.
 
+### Umsetzung Paket C
+
+- Think–Pair–Share mit lokaler Denknotiz und einer gemeinsamen Abgabe. Partnerinterview mit Rollenwechsel und Peer-Feedback mit Kriterien laufen jeweils zu zweit an einem Gerät. Eine automatische Paarbildung oder Geräteverknüpfung ist nicht erforderlich.
+- Schreibwerkstatt mit lokalem Entwurf und zwei Überarbeitungshinweisen. Nur die Endfassung wird übermittelt. Ein gemischter Ablauf mit Werkstatt läuft komplett ohne Namensliste. Der Server verwendet pro Aufgabe eine neue zufällige Beitragskennung. Inhalt und Zeitpunkt können dennoch Rückschlüsse zulassen.
+- Alle vier Formate lassen sich mit Beispielen ausprobieren. Vor der Anzeige an der Tafel gibt die Lehrkraft jeden Beitrag frei, auch nach Änderungen. Nur die lokale Probe simuliert die Freigabe bei Zeitablauf.
+
 ## 7 · Kanban-Board für Gruppenprojekte
 
 Als nächstes Projektwerkzeug vorgemerkt. Ein Board je Gruppenprojekt soll über mehrere Stunden erhalten bleiben und sich ohne Phasenplanung anlegen lassen. Für die erste Version sind folgende Funktionen vorgesehen.

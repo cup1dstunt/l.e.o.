@@ -36,6 +36,10 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
 // Nur in der Vorbereitung anbieten. Die Auswahl der spontanen Blitzfragen bleibt unverändert.
 export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
+  { art: 'tps', name: 'Think–Pair–Share', hilfe: 'Erst selbst nachdenken, dann zu zweit austauschen und eine gemeinsame Antwort teilen', gruppe: 'sammeln' },
+  { art: 'interview', name: 'Partnerinterview', hilfe: 'Abwechselnd fragen und Antworten festhalten', gruppe: 'sammeln' },
+  { art: 'peer', name: 'Peer-Feedback', hilfe: 'Am gemeinsamen Gerät Rückmeldung geben und besprechen', gruppe: 'ueben' },
+  { art: 'werkstatt', name: 'Anonyme Schreibwerkstatt', hilfe: 'Entwurf überarbeiten und anonym einreichen', gruppe: 'ueben' },
   { art: 'belege', name: 'Textmarkierung', hilfe: 'Textstellen markieren und Belege vergleichen', gruppe: 'ueben' },
   { art: 'fehler', name: 'Fehlerdetektiv', hilfe: 'Fehler finden und Sätze verbessern', gruppe: 'ueben' },
   { art: 'argumente', name: 'Argumentationswand', hilfe: 'Pro und Contra mit Belegen sammeln', gruppe: 'sammeln' },
@@ -44,6 +48,15 @@ export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
   { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
   { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' }
 ];
+export const dialogImpulse: Partial<Record<MitArt, string[]>> = {
+  tps: ['Was ist deine erste Idee?', 'Vergleicht eure Ideen. Wo seid ihr euch einig?', 'Formuliert eure gemeinsame Antwort.'],
+  interview: ['Was hast du erlebt?', 'Was hast du daraus gelernt?'],
+  peer: ['Was ist besonders gelungen?', 'Was wäre ein konkreter nächster Schritt?'],
+  werkstatt: ['Prüfe, ob deine Kernaussage klar ist.', 'Ergänze einen Beleg und prüfe deine Formulierungen.']
+};
+export const ohneNamen = (runde: {art: string; folien: MitVorlage[]}) =>
+  runde.art === 'folge' && runde.folien.some(f => f.art === 'werkstatt');
+
 export const artName = (a: MitArt) => (a === 'lesen' ? 'Leserennen' : a === 'einsatz' ? 'Risiko-Einsatz' : PLAN_ARTEN.find((x) => x.art === a)?.name ?? a);
 /** Arten, die die Live-Stunde anbietet (Einstellung unter Interaktiv, E177). Ohne Einstellung: MIT_STANDARD. */
 export function artenAn(gewaehlt: MitArt[] | undefined) {
@@ -224,6 +237,15 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
 export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'tps': case 'werkstatt': {
+      const t = typeof roh === 'string' ? roh.trim() : '';
+      return t && t.length <= (f.art === 'tps' ? 400 : 800) ? t : null;
+    }
+    case 'interview': case 'peer': {
+      const n = (f.optionen?.length ?? 0) * (f.art === 'interview' ? 2 : 1);
+      if (!n || !Array.isArray(roh) || roh.length !== n || !roh.every(x => typeof x === 'string' && x.trim() && x.length <= 120)) return null;
+      return roh.map(x => x.trim());
+    }
     case 'argumente':
       if (!Array.isArray(roh) || roh.length !== 3 || !['Pro', 'Contra'].includes(roh[0]) ||
           !roh.every(x => typeof x === 'string' && x.length <= 240) || !roh[1].trim()) return null;
@@ -324,6 +346,7 @@ export function grob(t: string): boolean {
 /** Die freien Texte einer Antwort (für den Filter grober Wörter und die Liste der Lehrkraft). */
 export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>): string[] {
   const w = a.wert as any;
+  if (dialogImpulse[f.art]) return Array.isArray(w) ? w : [String(w)];
   if (f.art === 'argumente') return Array.isArray(w) ? w.slice(1) : [];
   if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
   if (f.art === 'frei') return [String(w)];
@@ -336,7 +359,7 @@ export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>):
 /** Ist diese Antwort an der Tafel zu sehen? Ausgeblendet, grob oder (anonym und frei) noch nicht freigegeben → nein.
  *  Galerie: erst, wenn die Lehrkraft sie zeigt. Fragenbox: die Frage ist verdeckt, die Stimmen zählen trotzdem. */
 export function sichtbar(raum: Pick<MitRaum, 'anonym'>, f: Pick<MitFrage, 'art' | 'freigegeben'>, a: MitAntwort): boolean {
-  if (a.aus || (f.art === 'argumente' && !a.ok)) return false;
+  if (a.aus || ((f.art === 'argumente' || dialogImpulse[f.art]) && !a.ok)) return false;
   const texte = texteVon(f, a);
   if (texte.length && texte.some(grob) && !a.ok) return false;
   if (raum.anonym && f.art === 'frei' && !f.freigegeben && !a.ok) return false;
@@ -351,6 +374,17 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (dialogImpulse[f.art]) {
+    const fragen = f.optionen ?? [];
+    const beitraege = liste.map(a => ({
+      antwort: a,
+      zeilen: (typeof a.wert === 'string' ? [a.wert] : a.wert as string[]).map((text,i) => ({
+        text, titel: f.art === 'interview' ? (i < fragen.length ? 'A · ' : 'B · ') + fragen[i % fragen.length]
+          : f.art === 'peer' ? fragen[i] : ''
+      }))
+    }));
+    return { art: 'dialog' as const, anzahl, beitraege };
+  }
   if (f.art === 'argumente') {
     const spalten = ['Pro', 'Contra'].map(seite => ({
       seite, karten: liste.filter(a => (a.wert as string[])[0] === seite).map(a => ({
