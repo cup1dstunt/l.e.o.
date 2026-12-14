@@ -7,6 +7,7 @@
   import { tabelle } from '$lib/tabelle';
   import { goto } from '$app/navigation';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import FehlzeitenMuster from '$lib/ui/FehlzeitenMuster.svelte';
   import WahlKarte from '$lib/ui/WahlKarte.svelte';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
@@ -69,7 +70,14 @@
     aufsteigend = spalte === sortierung ? !aufsteigend : spalte === 'name';
     sortierung = spalte;
   }
-  const sortiert = $derived(leitungSortieren(liste, sortierung, aufsteigend));
+  let filter = $state('alle');
+  const sortiert = $derived(leitungSortieren(liste.filter(z=>{
+    if (filter==='offen') return z.offen>0;
+    if (filter==='ue') return z.ue>0;
+    if (filter==='versp') return z.versp>0;
+    if (filter==='20' || filter==='30') return belastbar && !!z.s.untisId && z.quote>=Number(filter)/100;
+    return true;
+  }), sortierung, aufsteigend));
   let aufgeklappt = $state<string>('');
   const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
 
@@ -114,7 +122,7 @@
     (ev.currentTarget as HTMLInputElement).value = '';
   }
 
-  function reiter(name: string) { aufgeklappt = ''; statistikOffen = false; goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
+  function reiter(name: string) { filter = 'alle'; aufgeklappt = ''; statistikOffen = false; goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
 </script>
 
 {#snippet statistik(klasse: LeitungKlasse, person?: number)}
@@ -134,8 +142,11 @@
     {#if profil.unsicher}
       <p class="klein">Für verlässliche Detailquoten werden ein vollständiger WebUntis-Abgleich und passende Schüler-IDs benötigt.{person === undefined ? ' Für die Klasse ist außerdem die vollständige Klassenliste erforderlich.' : ''}</p>
     {:else}
-      <p class="klein leise">Basis · {person === undefined ? 'Gehaltene Stunden × Personen der Klassenliste' : 'Gehaltene Stunden der Klasse'} im Halbjahr bis zum Abgleich. Verspätungen zählen separat.</p>
+      <p class="klein leise">Basis · {person === undefined ? 'Gehaltene Stunden × Personen der Klassenliste' : 'Gehaltene Stunden der Klasse'} im Halbjahr bis zum Abgleich. Individuelle Ein- und Austrittsdaten sind nicht berücksichtigt. Verspätungen zählen separat.</p>
       {#if profil.fachUnklar}<p class="klein">Fachquoten fehlen, weil Unterricht nicht eindeutig einem Fach zugeordnet ist.</p>{/if}
+    {/if}
+    {#if !profil.unsicher}
+      {#key klasse}<FehlzeitenMuster {klasse} {person} abgerufen={e.leitung?.abgerufen ?? ''} />{/key}
     {/if}
     {#each [{ titel: 'Fächer', daten: profil.faecher }, { titel: 'Wochentage', daten: profil.woche }, { titel: 'Unterrichtsbeginn je Block', daten: profil.beginn }, { titel: 'Monatsverlauf', daten: profil.monate }] as bereich, index}
       <details open={index === 0} class="auswertung">
@@ -249,13 +260,25 @@
 
     <section class="karte">
       <button class="link-zeile" aria-expanded={statistikOffen} onclick={() => (statistikOffen = !statistikOffen)}>
-        <b>Fehlzeiten der Klasse · Fächer, Wochentage und Verlauf</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
+        <b>Fehlzeiten der Klasse · Fächer, Wochenvergleich und Tageszeiten</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
       </button>
       {#if statistikOffen}{@render statistik(k)}{/if}
     </section>
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
+        <div class="zeile wrap auswahl sensibel">
+          <select class="eingabe" aria-label="Schülerliste filtern" bind:value={filter} onchange={()=>aufgeklappt=''}>
+            <option value="alle">Alle anzeigen</option>
+            <option value="offen">Offene Fehlstunden</option>
+            <option value="ue">Unentschuldigte Fehlstunden</option>
+            <option value="versp">Mit Verspätungen</option>
+            <option value="20" disabled={!belastbar}>Ab 20 % Fehlquote</option>
+            <option value="30" disabled={!belastbar}>Ab 30 % Fehlquote</option>
+          </select>
+          <span class="klein" role="status">{sortiert.length} von {liste.length}</span>
+          {#if filter!=='alle'}<button type="button" class="pille" onclick={()=>filter='alle'}>Zurücksetzen</button>{/if}
+        </div>
         <div class="tabelle fest1" use:tabelle>
           <table>
             <thead><tr>
@@ -303,6 +326,7 @@
             </tbody>
           </table>
         </div>
+        {#if liste.length && !sortiert.length}<p class="klein sensibel">Keine Treffer für diesen Filter.</p>{/if}
         {#if ausgeblendet.length}
           <p class="klein leise">{ausgeblendet.length} von dir ausgeblendet. <button type="button" class="link" onclick={() => (ausZeigen = !ausZeigen)}>{ausZeigen ? 'Zuklappen' : 'Zeigen'}</button></p>
           {#if ausZeigen}<div class="zeile wrap neu">{#each ausgeblendet as s (ausSchluessel(s))}<button class="pille" type="button" onclick={() => ausblenden(s, false)}>{s.nachname}, {s.vorname} · zurückholen</button>{/each}</div>{/if}
@@ -376,6 +400,8 @@
   .eintr li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
   .spalten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
   .rechts { display: flex; flex-direction: column; gap: 14px; }
+  .auswahl { margin:8px 0; gap:8px }
+  .auswahl select { width:auto; max-width:100%; min-height:44px }
   .tabelle { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 12px; color: var(--leo-leise); font-weight: 600; padding: 8px; background: var(--leo-flaeche-leise); border-bottom: 1px solid var(--leo-linie); white-space: nowrap; }
