@@ -6,18 +6,29 @@
   import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN, TEMPO_SCHONFRIST_SEK } from '$lib/wettkampf';
   import QuizProbe from './QuizProbe.svelte';
   import QuizBaukasten from './QuizBaukasten.svelte';
+  import LeseBaukasten from './LeseBaukasten.svelte';
+  import { aufgabeAusEntwurf, baukastenGeeignet, entwurfAlsText, entwurfAusAufgabe, entwurfAusText, pruefeEntwurf, textGrenzen, type LeseEntwurf } from '$lib/lesebau';
   import { fehlerZuordnen, type Level } from '$lib/quizbau';
   import type { MitRunde, MitVorlage } from '$lib/typen';
 
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
+  const lesen = untrack(() => runde.art === 'lesen');
   let titel = $state(untrack(() => runde.titel));
   type Ansicht = 'Baukasten' | 'Studio' | 'Text' | 'Mit KI';
   function gemerkt(): Ansicht {
     try { return localStorage.getItem('leo.quiz.ansicht') === 'Studio' ? 'Studio' : 'Baukasten'; } catch { return 'Baukasten'; }
   }
   let probe = $state(false);
-  let ansicht = $state<Ansicht>(quiz ? gemerkt() : 'Text');
+  // Leserennen: Baukasten, wenn der Inhalt dort verlustfrei steht (neu oder gültig), sonst bleibt der Textmodus wie bisher.
+  let ansicht = $state<Ansicht>(quiz ? gemerkt() : untrack(() => !runde.lesetext?.trim() && !runde.aufgaben?.length || baukastenGeeignet(runde.lesetext, runde.aufgaben) ? 'Baukasten' : 'Text'));
+  let lesetextE = $state(untrack(() => runde.lesetext ?? ''));
+  let aufgabenE = $state<LeseEntwurf[]>(untrack(() => (runde.aufgaben ?? []).map(entwurfAusAufgabe)));
+  const lpr = $derived(pruefeEntwurf(lesetextE, aufgabenE));
+  const lbau = $derived(lesen && ansicht === 'Baukasten');
+  let wechselFehler = $state<string[]>([]);
+  let textAlt = '';
+  let textfeld = $state<HTMLTextAreaElement>();
   let folien = $state<MitVorlage[]>(untrack(() => structuredClone($state.snapshot(runde.folien))));
   // Ältere Runden enthalten fünf vorbelegte Faktorplätze, auch bei nur zwei gespielten Leveln.
   let level = $state<Level[]>(untrack(() => {
@@ -37,15 +48,19 @@
   let lesezeit = $state(untrack(() => runde.lesezeit ?? 0));
   let team = $state(untrack(() => runde.team ?? 0));
   const e = $derived(rundeAusText(quiz && ansicht !== 'Text' ? bautext : text, quiz ? 'quiz' : 'lesen'));
-  const anzahl = $derived(quiz ? e.folien.length : e.aufgaben.length);
+  const anzahl = $derived(quiz ? e.folien.length : lbau ? aufgabenE.length : e.aufgaben.length);
   const stufen = $derived(quiz && e.stufen ? stufenAus(e.stufen, faktoren)?.slice(0, e.stufen.length) : undefined);
   const benutzt = $derived([...new Set(e.folien.map((f) => stufeVon(f)))].sort((a, b) => a - b));
   const ARTNAME: Record<string, string> = { quiz: 'Auswahl', schaetzen: 'Schätzen', reihenfolge: 'Reihenfolge', zuordnen: 'Zuordnen', frei: 'Freitext' };
   const artVon = (f: { art: string; optionen?: string[] }) => (f.art === 'quiz' && f.optionen?.length === 2 && f.optionen[0] === 'wahr' ? 'Wahr/falsch' : ARTNAME[f.art] ?? f.art);
   const woerter = $derived((e.lesetext ?? '').split(/\s+/).filter(Boolean).length);
+  // Leserennen im Textmodus: Grenzen, die der Parser still abschneiden würde, sind hier Fehler
+  const textGr = $derived(lesen && !lbau ? textGrenzen(text) : []);
+  const textFehler = $derived([...e.fehler, ...textGr]);
+  const gesperrt = $derived(lbau ? !lpr.gueltig || !aufgabenE.length : !!e.fehler.length || !anzahl || !!textGr.length);
 
   // Titel aus „# …“ übernehmen, wenn noch der Standardtitel drinsteht
-  $effect(() => { if (e.titel && /^Neues (Quiz|Leserennen)$/.test(untrack(() => titel))) titel = e.titel; });
+  $effect(() => { if (e.titel && (!lbau) && /^Neues (Quiz|Leserennen)$/.test(untrack(() => titel))) titel = e.titel; });
 
   function uebernehmen(daten: ReturnType<typeof rundeAusText>) {
     folien = daten.folien;
@@ -63,6 +78,32 @@
     }
     ansicht = neu;
     if (neu === 'Baukasten' || neu === 'Studio') { try { localStorage.setItem('leo.quiz.ansicht',neu); } catch { /* privates Fenster */ } }
+  }
+  // Leserennen: Wechsel zwischen Baukasten und Text. Bei Fehlern bleibt alles stehen, wie es ist, und die Fehlerstellen werden gezeigt.
+  function wechselnLese(neu: Ansicht) {
+    if (neu === ansicht) return;
+    wechselFehler = [];
+    if (neu === 'Text') {
+      const r = entwurfAlsText(titel, lesetextE, $state.snapshot(aufgabenE));
+      if (r.fehler.length) { wechselFehler = r.fehler; return; }
+      text = r.text; textAlt = r.text;
+    } else {
+      if (text !== textAlt) { // nur wenn der Text geändert wurde, sonst bleibt der Entwurf (samt unbekannten Feldern) wie er ist
+        const f = [...e.fehler, ...textGr];
+        if (f.length) { wechselFehler = f; return; }
+        const r = entwurfAusText(text);
+        if (r.fehler.length) { wechselFehler = r.fehler; return; }
+        lesetextE = r.lesetext; aufgabenE = r.aufgaben;
+      }
+    }
+    ansicht = neu;
+  }
+  function zurZeile(n: number) {
+    if (!textfeld) return;
+    const z = text.split('\n');
+    const von = z.slice(0, n - 1).reduce((s, x) => s + x.length + 1, 0);
+    textfeld.focus();
+    textfeld.setSelectionRange(von, von + (z[n - 1]?.length ?? 0));
   }
   function antwortEinsetzen() {
     if (importiert.fehler.length) return;
@@ -103,6 +144,12 @@
     try { await navigator.clipboard.writeText(kiVorlage(runde.art === 'lesen' ? 'lesen' : 'quiz', thema, kiWahl)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
   }
   function speichern() {
+    if (lbau) {
+      if (gesperrt) return;
+      // Baukasten: Lesetext unverändert, Aufgaben aus dem Entwurf (eigene Kopien). Weitere Felder der Runde bleiben.
+      fertig({ ...runde, titel: titel.trim().slice(0, 120) || 'Leserennen', geaendert: new Date().toISOString(), folien: [], lesetext: lesetextE, aufgaben: $state.snapshot(aufgabenE).map(aufgabeAusEntwurf), lesezeit, team: team || undefined });
+      return;
+    }
     fertig({
       ...runde, titel: titel.trim().slice(0, 120) || (quiz ? 'Quiz' : 'Leserennen'), geaendert: new Date().toISOString(),
       folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, stufen:ansicht === 'Text' ? stufen : level.length ? $state.snapshot(level) : undefined } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
@@ -130,7 +177,7 @@
 </script>
 
 <section class="karte editor">
-  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if quiz}<button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
+  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if quiz}<button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
   <label class="feld"><span class="klein leise">Titel</span><input class="eingabe" bind:value={titel} maxlength="120" /></label>
 
   {#snippet einstellungen()}
@@ -160,6 +207,10 @@
     {/if}
   </div>
   {/snippet}
+  {#if lesen}
+    <nav class="zeile wrap" aria-label="Leserennen-Editor">{#each ['Baukasten', 'Text'] as name}<button class="chip" aria-pressed={ansicht === name} onclick={() => wechselnLese(name as Ansicht)}>{name}</button>{/each}</nav>
+    {#if wechselFehler.length}<div class="fehler klein" role="alert"><b>Wechsel zu {ansicht === 'Baukasten' ? 'Text' : 'Baukasten'} nicht möglich.</b><ul>{#each wechselFehler as f}<li>{f}</li>{/each}</ul></div>{/if}
+  {/if}
   {#if quiz}
     <nav class="zeile wrap" aria-label="Quiz-Editor">{#each ['Baukasten', 'Studio', 'Text', 'Mit KI'] as name}<button class="chip" aria-pressed={ansicht === name} disabled={probe || ansicht === 'Text' && name !== 'Text' && !!e.fehler.length} onclick={() => wechseln(name as Ansicht)}>{name}</button>{/each}</nav>
   {/if}
@@ -167,6 +218,8 @@
     <QuizProbe {folien} stufen={level} {sek} {tempo} schliessen={() => probe = false} />
   {:else if quiz && (ansicht === 'Baukasten' || ansicht === 'Studio')}
     <QuizBaukasten studio={ansicht === 'Studio'} {sek} bind:folien bind:stufen={level} fehler={fehlerZuordnen(bautext,e.fehler)} {einstellungen} />
+  {:else if lbau}
+    <LeseBaukasten bind:lesetext={lesetextE} bind:aufgaben={aufgabenE} pruefung={lpr} {einstellungen} />
   {:else if quiz && ansicht === 'Mit KI'}
     {@render kiBereich()}
     <label class="feld">Antwort der KI<textarea class="eingabe text" rows="10" bind:value={kiAntwort}></textarea></label>
@@ -178,7 +231,7 @@
   <div class="spalten">
     <div class="links">
       <p class="klein leise hilfe">{#if quiz}Jede Frage beginnt mit <code>?</code> (Risiko-Frage: <code>?!</code>). Darunter <code>+</code> richtig / <code>-</code> falsch (2 bis 6), <code>= wahr</code> / <code>= falsch</code>, <code>= Zahl</code> zum Schätzen (<code>± Toleranz</code>), <code>&gt;</code> Schritte in Reihenfolge, <code>~ Begriff = Kategorie</code>, <code>*</code> Musterlösung (Freitext), <code>@ 30</code> eigene Sekunden. Level: <code>## Level 2: Name</code>.{:else}Oben der <b>Lesetext</b>. Darunter die Aufgaben, jede beginnt mit <code>?</code>: Auswahl mit <code>+</code>/<code>-</code>, <code>= true</code> / <code>= false</code> / <code>= not given</code>, oder <code>= Lösungswort</code> (mehrere mit <code>|</code>, kleine Tippfehler zählen).{/if}</p>
-      <textarea class="eingabe text" rows={quiz ? 16 : 22} bind:value={text} placeholder={quiz ? PLATZ_QUIZ : PLATZ_LESEN} aria-label={quiz ? 'Fragen' : 'Lesetext und Aufgaben'} spellcheck="false"></textarea>
+      <textarea class="eingabe text" rows={quiz ? 16 : 22} bind:this={textfeld} bind:value={text} placeholder={quiz ? PLATZ_QUIZ : PLATZ_LESEN} aria-label={quiz ? 'Fragen' : 'Lesetext und Aufgaben'} spellcheck="false"></textarea>
       <div class="zeile wrap klein">
         <span class="leise">Anfügen:</span>
         <button class="chip" onclick={() => anfuegen('auswahl')}>Auswahl A–D</button>
@@ -197,8 +250,8 @@
 
     <div class="rechts">
       <p class="klein"><b>{anzahl}</b> {quiz ? `Frage${anzahl === 1 ? '' : 'n'} (höchstens ${MAX_FOLIEN})${e.stufen ? ` · ${benutzt.length} Level` : ''}${e.folien.some((f) => f.risiko) ? ` · ${e.folien.filter((f) => f.risiko).length} Risiko` : ''}` : `Aufgabe${anzahl === 1 ? '' : 'n'} · ${woerter} Wörter Text`}<span class="leise"> · Antippen macht eine Antwort zur richtigen</span></p>
-      {#if e.fehler.length}
-        <ul class="fehler klein">{#each e.fehler as f}<li>{f}</li>{/each}</ul>
+      {#if textFehler.length}
+        <ul class="fehler klein">{#each textFehler as f}{@const zn = /Zeile (\d+)/.exec(f)?.[1]}<li>{f} {#if zn && lesen}<button class="chip" onclick={() => zurZeile(Number(zn))}>Zeile {zn} zeigen</button>{/if}</li>{/each}</ul>
       {/if}
       <ol class="vorschau">
         {#if quiz}
@@ -260,9 +313,9 @@
       </details>
   {/snippet}
   <div class="zeile wrap fuss">
-    <button class="knopf haupt" disabled={!!e.fehler.length || !anzahl} onclick={speichern}>Speichern</button>
+    <button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>
     <button class="knopf leise" onclick={abbrechen}>Abbrechen</button>
-    {#if e.fehler.length}<span class="klein warn">Erst die markierten Stellen beheben.</span>{/if}
+    {#if gesperrt && (lbau || e.fehler.length || textGr.length)}<span class="klein warn">Erst die markierten Stellen beheben.</span>{/if}
   </div>
 </section>
 
