@@ -88,6 +88,14 @@ Textmarkierung mit optionalen Musterbelegen und Fehlerdetektiv mit Korrekturvors
 - Schreibwerkstatt mit lokalem Entwurf und zwei Überarbeitungshinweisen. Nur die Endfassung wird übermittelt. Ein gemischter Ablauf mit Werkstatt läuft komplett ohne Namensliste. Der Server verwendet pro Aufgabe eine neue zufällige Beitragskennung. Inhalt und Zeitpunkt können dennoch Rückschlüsse zulassen.
 - Alle vier Formate lassen sich mit Beispielen ausprobieren. Vor der Anzeige an der Tafel gibt die Lehrkraft jeden Beitrag frei, auch nach Änderungen. Nur die lokale Probe simuliert die Freigabe bei Zeitablauf.
 
+### Umsetzung Paket D
+
+- Bildmarkierung mit einem korrigierbaren Punkt je Gerät. JPG, PNG oder WebP werden im Browser als kleines JPEG ohne Originalnamen neu kodiert. Das Bild ist Teil der Aktivität und wird im Raum geteilt. Nur freigegebenes Material verwenden und die Lesbarkeit im Probelauf prüfen.
+- Gemeinsame Mindmap mit zwei bis sechs Ästen und bis zu einem Begriff pro Ast und Gerät. Die Lehrkraft gibt eine Abgabe zusammen frei. Gleiche Begriffe pro Ast werden gezählt. In der lokalen Simulation gibt der Zeitablauf die Beispiele frei.
+- Escape Room mit zwei bis acht Schlössern, optionalen Hinweisen und wiederholten Versuchen. Nur das vollständig gelöste Rätsel wird nach Bestätigung gesendet.
+- Vokabelduell zu zweit am selben Gerät. Beide übersetzen nacheinander dieselben zwei bis acht Wörter. Ein Punkt je Treffer. Die Tafel zeigt nach Auflösung die Treffer je Wort ohne Namen.
+- Escape und Duell vergleichen auch Alternativen mit |. Die Geräte erhalten SHA-256-Prüfwerte für die Selbstkontrolle. Kurze Lösungen bleiben erratbar. Das Lehrgerät prüft die übermittelten Antworten erneut. Reine Übungsformate ohne Notenübernahme.
+
 ## 7 · Kanban-Board für Gruppenprojekte
 
 In der Gruppenarbeit unter „Kanban“ führt jede Projektgruppe ihr eigenes Board. Vier Startaufgaben sind optional. Einzelaufgaben können für alle Gruppen als unabhängige Kopien angelegt werden. Statuswechsel funktionieren am Griff und über die Spaltenauswahl.

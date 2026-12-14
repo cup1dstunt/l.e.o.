@@ -36,6 +36,10 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
 export const MIT_STANDARD: MitArt[] = ['umfrage', 'janein', 'skala', 'quiz', 'schaetzen', 'wortwolke', 'frei', 'ampel', 'linie'];
 // Nur in der Vorbereitung anbieten. Die Auswahl der spontanen Blitzfragen bleibt unverändert.
 export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
+  { art: 'bildpunkt', name: 'Bildmarkierung', hilfe: 'Einen Punkt setzen und Markierungen vergleichen', gruppe:'abfragen' },
+  { art: 'mindmap', name: 'Gemeinsame Mindmap', hilfe: 'Begriffe an Ästen sammeln und bündeln', gruppe:'sammeln' },
+  { art: 'escape', name: 'Escape Room', hilfe: 'Rätsel lösen, Tipps nutzen und Schlösser öffnen', gruppe:'ueben' },
+  { art: 'duell', name: 'Vokabelduell', hilfe: 'Zwei Personen, ein Gerät, gleiche Wörter', gruppe:'ueben' },
   { art: 'tps', name: 'Think–Pair–Share', hilfe: 'Erst selbst nachdenken, dann zu zweit austauschen und eine gemeinsame Antwort teilen', gruppe: 'sammeln' },
   { art: 'interview', name: 'Partnerinterview', hilfe: 'Abwechselnd fragen und Antworten festhalten', gruppe: 'sammeln' },
   { art: 'peer', name: 'Peer-Feedback', hilfe: 'Am gemeinsamen Gerät Rückmeldung geben und besprechen', gruppe: 'ueben' },
@@ -180,6 +184,8 @@ export function nachherVorlage(f: MitFrage): MitVorlage | null {
 export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>>) {
   const opt = f.misch && f.optionen ? f.misch.map((i) => f.optionen![i]) : f.optionen;
   const o: Record<string, unknown> = { nr: f.nr, art: f.art, text: f.text, ...(opt ? { optionen: opt } : {}), ...(f.max ? { max: f.max } : {}), offen: !f.ende };
+  if (f.art === 'bildpunkt') o.bild = f.bild;
+  if (f.art === 'escape') o.tipps = f.tipps;
   if (f.art === 'budget') o.budget = f.budget;
   if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
   if (f.kategorien) o.kategorien = f.kategorien;
@@ -217,6 +223,22 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   return o;
 }
 
+export const normAntwort = (s:string) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+export const passt = (s:string, soll:string) => soll.split('|').some(x=>normAntwort(x)===normAntwort(s));
+
+// Selbstkontrolle für Übungen. Kurze Lösungen bleiben erratbar, daher auf dem Lehrgerät nachprüfen.
+export async function frageZumSenden(f:MitFrage, raum:Parameters<typeof frageOeffentlich>[1]) {
+  const o = frageOeffentlich(f,raum);
+  if (f.art==='escape' || f.art==='duell') {
+    o.checks = await Promise.all((f.antwortenSoll ?? []).map((s,i)=>Promise.all(s.split('|').map(async x=>{
+      const bytes = new TextEncoder().encode([f.nr,i,normAntwort(x)].join('/'));
+      const hash = await crypto.subtle.digest('SHA-256',bytes);
+      return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+    }))));
+  }
+  return o;
+}
+
 /** Fragenbox: neue Fragen hinten an die Liste (Nummern bleiben fest, damit Stimmen gültig bleiben). Gibt zurück, ob neu. */
 export function fragenListe(f: MitFrage): boolean {
   if (f.art !== 'fragen') return false;
@@ -235,8 +257,22 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'bildpunkt':
+      return Array.isArray(roh) && roh.length===2 && [roh[0],roh[1]].every(x=>Number.isInteger(x) && x>=0 && x<=1000) ? [roh[0],roh[1]] : null;
+    case 'mindmap': case 'escape': case 'duell': {
+      const n = f.optionen?.length ?? 0;
+      if (!n || !Array.isArray(roh) || roh.length!==n*(f.art==='duell'?2:1)) return null;
+      const werte:string[] = [];
+      for (const x of roh) {
+        if (typeof x!=='string' || x.length>60 || (f.art!=='mindmap' && !x.trim())) return null;
+        werte.push(x.trim());
+      }
+      if (!werte.some(Boolean)) return null;
+      if (f.art==='escape' && !werte.every((x,i)=>passt(x,f.antwortenSoll?.[i] ?? ''))) return null;
+      return werte;
+    }
     case 'tps': case 'werkstatt': {
       const t = typeof roh === 'string' ? roh.trim() : '';
       return t && t.length <= (f.art === 'tps' ? 400 : 800) ? t : null;
@@ -346,6 +382,7 @@ export function grob(t: string): boolean {
 /** Die freien Texte einer Antwort (für den Filter grober Wörter und die Liste der Lehrkraft). */
 export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>): string[] {
   const w = a.wert as any;
+  if (f.art === 'mindmap') return Array.isArray(w) ? w.filter(Boolean) : [];
   if (dialogImpulse[f.art]) return Array.isArray(w) ? w : [String(w)];
   if (f.art === 'argumente') return Array.isArray(w) ? w.slice(1) : [];
   if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
@@ -359,7 +396,7 @@ export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>):
 /** Ist diese Antwort an der Tafel zu sehen? Ausgeblendet, grob oder (anonym und frei) noch nicht freigegeben → nein.
  *  Galerie: erst, wenn die Lehrkraft sie zeigt. Fragenbox: die Frage ist verdeckt, die Stimmen zählen trotzdem. */
 export function sichtbar(raum: Pick<MitRaum, 'anonym'>, f: Pick<MitFrage, 'art' | 'freigegeben'>, a: MitAntwort): boolean {
-  if (a.aus || ((f.art === 'argumente' || dialogImpulse[f.art]) && !a.ok)) return false;
+  if (a.aus || ((f.art === 'mindmap' || f.art === 'argumente' || dialogImpulse[f.art]) && !a.ok)) return false;
   const texte = texteVon(f, a);
   if (texte.length && texte.some(grob) && !a.ok) return false;
   if (raum.anonym && f.art === 'frei' && !f.freigegeben && !a.ok) return false;
@@ -374,6 +411,33 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art==='bildpunkt') return { art:'bildpunkt' as const, anzahl, punkte:liste.map(a=>a.wert as number[]) };
+  if (f.art==='mindmap') {
+    const aeste = (f.optionen ?? []).map((titel,i)=>{
+      const map = new Map<string,{text:string;zahl:number}>();
+      for (const a of liste) {
+        const text = (a.wert as string[])[i];
+        if (!text) continue;
+        const key = normAntwort(text);
+        const knoten = map.get(key) ?? {text,zahl:0};
+        knoten.zahl++;
+        map.set(key,knoten);
+      }
+      return {titel,knoten:[...map.values()].sort((a,b)=>b.zahl-a.zahl)};
+    });
+    return { art:'mindmap' as const, anzahl, aeste };
+  }
+  if (f.art==='escape') return {art:'escape' as const, anzahl};
+  if (f.art==='duell') {
+    const paare = liste.map(a=>{
+      const w = a.wert as string[];
+      const soll = f.antwortenSoll ?? [];
+      return [0,1].map(j=>soll.map((s,i)=>passt(w[j*soll.length+i],s)));
+    });
+    const treffer = (f.optionen ?? []).map((_,i)=>paare.reduce((n,p)=>n+Number(p[0][i])+Number(p[1][i]),0));
+    const punkte = paare.map(p=>p.map(x=>x.filter(Boolean).length));
+    return {art:'duell' as const, anzahl, treffer, punkte};
+  }
   if (dialogImpulse[f.art]) {
     const fragen = f.optionen ?? [];
     const beitraege = liste.map(a => ({
