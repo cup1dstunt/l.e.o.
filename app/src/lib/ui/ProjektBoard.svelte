@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ProjektLink from './ProjektLink.svelte';
   import type { Projekt, ProjektGruppe, ProjektKarte } from '$lib/typen';
   import { spalten, stand, gruppenDatei, rueckgabe, materialLink } from '$lib/kanban';
   import { speichern, neueId, zeige } from '$lib/speicher.svelte';
@@ -12,7 +13,8 @@
   const alle = $derived(projekt.gruppen.flatMap(g => g.karten ?? []));
   const gesamt = $derived(stand(alle, heute));
   const karten = $derived(gruppe?.karten ?? []);
-  const archiv = $derived(!!projekt.abgeschlossen);
+  const archiv = $derived(!!projekt.abgeschlossen || !!gruppe?.gruppenlink);
+  const geteilt = $derived(projekt.gruppen.some(g=>g.gruppenlink));
   let entwurf = $state<ProjektKarte | null>(null);
   let verteilen = $state(false);
   let ziel = $state('');
@@ -44,6 +46,7 @@
   function sichern() {
     if (!gruppe || archiv || !entwurf?.titel.trim()) return;
     const k = { ...entwurf, titel: entwurf.titel.trim(), material: entwurf.material.trim() };
+    if (verteilen && geteilt) return zeige("Zuerst alle Gruppenlinks beenden.");
     if (k.id) {
       const alt = karten.find(x => x.id === k.id);
       if (!alt || alt.version !== k.version) return zeige('Aufgabe wurde geändert. Bitte erneut öffnen.');
@@ -132,7 +135,7 @@
     {#each projekt.gruppen as g (g.id)}
       {@const s = stand(g.karten ?? [],heute)}
       <button class="gruppe" aria-pressed={gruppe?.id === g.id} onclick={()=>wechsel(g.id)}>
-        <b>{g.name}</b> · {s.fertig}/{s.gesamt}
+        <b>{g.name}</b>{g.gruppenlink ? " · geteilt" : ""} · {s.fertig}/{s.gesamt}
         {#if s.faellig}<small class="spaet"> · {s.faellig} überfällig</small>{/if}
         <progress aria-label={'Fortschritt ' + g.name} value={s.fertig} max={s.gesamt || 1}></progress>
       </button>
@@ -145,12 +148,17 @@
       <h2>{gruppe.name}{gruppe.thema ? ' · ' + gruppe.thema : ''}</h2>
       <span class="klein leise">{gruppe.mitglieder.map(kn).join(', ')}</span>
     </div>
-    {#if archiv}<strong>Projekt abgeschlossen · nur Lesen</strong>
+    {#if archiv}<strong>{projekt.abgeschlossen ? 'Projekt abgeschlossen' : 'Gruppe bearbeitet'} · nur Lesen</strong>
     {:else}
       {#if !karten.length}<button class="knopf leise" onclick={start}>Mit 4 Aufgaben starten</button>{/if}
       <button class="knopf haupt" onclick={()=>neu()}>+ Aufgabe</button>
     {/if}
   </div>
+  {#if !projekt.abgeschlossen}
+    {#each projekt.gruppen as team (team.id)}
+      <ProjektLink gruppe={team} titel={projekt.titel} {kn} aktiv={team===gruppe && !entwurf} />
+    {/each}
+  {/if}
   {#if entwurf && !archiv}
     {#key entwurf.id}
     <form class="karte bearbeiten" onsubmit={e=>{ e.preventDefault(); sichern(); }}>
@@ -162,7 +170,7 @@
       <label class="feld"><span>Termin</span><input type="date" bind:value={entwurf.termin} /></label>
       <label class="feld breit"><span>Material oder HTTPS-Link</span><input maxlength="1000" bind:value={entwurf.material} placeholder="z. B. Arbeitsblatt 3, S. 2" /></label>
       <div class="zeile wrap breit">
-        {#if !entwurf.id && projekt.gruppen.length > 1}
+        {#if !entwurf.id && projekt.gruppen.length > 1 && !geteilt}
           <label><input type="checkbox" bind:checked={verteilen} onchange={()=>{if (entwurf) entwurf.person='';}} /> Für alle Gruppen anlegen</label>
         {:else if entwurf.id}
           <button type="button" class="knopf leise" onclick={()=>entwurf && entfernen(entwurf)}>Löschen</button>

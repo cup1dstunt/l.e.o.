@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Gruppenboard · L.E.O.</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,3vw,54px);max-width:2100px;color:#18323a;background:#f6f7f5;font:17px/1.45 system-ui;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:clamp(22px,2.4vw,36px)}h2{font-size:19px}
+#info{color:#075e59}#fehler{color:#962d21;font-weight:600}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px}
+section{padding:14px;background:#eef0ee;border-top:4px solid #71808c;border-radius:10px}
+section+section{border-color:#ad7319}section:last-child{border-color:#117663}
+article{background:white;border:1px solid #d5dfdd;padding:16px;border-radius:12px;margin-top:14px}
+article p{margin:8px 0;color:#43565a;white-space:pre-line}
+select,button{font:inherit;border:1px solid #94aaa9;border-radius:8px;min-height:44px;padding:8px;background:white;color:inherit}
+select{display:block;width:100%;margin-top:12px}a{color:#075e59}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+</style>
+<header><b>L.E.O. &nbsp; / &nbsp; Gruppenarbeit</b><span id="fort"></span></header>
+<h1>Gruppenboard</h1>
+<p id="thema"></p>
+<p id="info" role="status">Board wird geladen …</p>
+<p id="fehler" role="alert"></p>
+<button hidden>Erneut versuchen</button>
+<main></main>
+<script type="module">
+const $ = s=>document.querySelector(s);
+const element = (tag,text)=>{const x=document.createElement(tag); x.textContent=text; return x};
+const namen=['Offen','In Arbeit','Erledigt'];
+const felder=[], spalten=[];
+const geheim=location.hash.slice(1);
+const hex = b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+const utf=new TextEncoder();
+let zugang, version, arbeitet=false, beendet=false, konflikt='';
+window.addEventListener('hashchange',()=>location.reload());
+
+function aufbauen(daten) {
+  $('h1').textContent=daten.name+' · '+daten.titel;
+  $('#thema').textContent=daten.thema;
+  for (const name of namen) {
+    const s=document.createElement('section');
+    s.append(element('h2',name));
+    spalten.push(s);
+    $('main').append(s);
+  }
+  daten.karten.forEach((k,i)=>{
+    const a=document.createElement('article');
+    a.append(element('strong',k.titel));
+    if(k.wer||k.termin) a.append(element('p',[k.wer,k.termin?.split('-').reverse().join('.')].filter(Boolean).join(' · ')));
+    if(k.material) {
+      let url;
+      try{url=new URL(k.material)}catch{}
+      if(url?.protocol==='https:' && !url.username && !url.password) {
+        const link=element('a','Material öffnen ↗');
+        link.href=url.href;
+        link.target='_blank';
+        link.rel='noreferrer';
+        a.append(link);
+      } else a.append(element('p',k.material));
+    }
+    const feld=document.createElement('select');
+    feld.setAttribute('aria-label','Status für '+k.titel);
+    for(const name of namen) feld.append(element('option',name));
+    feld.onchange=()=>abgleichen(i,feld.selectedIndex);
+    a.append(feld);
+    felder.push(feld);
+  });
+}
+
+async function abgleichen(karte,status) {
+  if(beendet) return;
+  if(arbeitet) {
+    if(karte!==undefined) {
+      konflikt='Der Stand wird gerade aktualisiert. Bitte erneut verschieben.';
+      $('#fehler').textContent=konflikt;
+    }
+    return;
+  }
+  arbeitet=true;
+  const schreiben=karte!==undefined;
+  if(schreiben) {
+    konflikt='';
+    $('#info').textContent='Speichern …';
+    for (const feld of felder) feld.disabled=true;
+  }
+  try {
+    if(!/^[a-f0-9]{64}$/.test(geheim)) throw Error('Bitte den vollständigen Gruppenlink öffnen.');
+    if(!crypto.subtle) throw Error('Bitte den Gruppenlink über HTTPS öffnen.');
+    zugang ??= hex(await crypto.subtle.digest('SHA-256',utf.encode(geheim)));
+    const r=await fetch('/abgleich/mit/board',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({zugang,start:!version,karte,status,version:version?.[karte]}),signal:AbortSignal.timeout(12000)});
+    if(r.status===410) {
+      beendet=true;
+      $('main').replaceChildren();
+      $('h1').textContent='Gruppenlink beendet';
+      $('#fort').textContent=$('#thema').textContent=$('#fehler').textContent='';
+      $('#info').textContent='Bitte fragt die Lehrkraft nach einem neuen Link.';
+      $('button').hidden=true;
+      return;
+    }
+    if(r.status===409) {
+      konflikt='Jemand hat diese Karte bereits verschoben. Prüft den neuen Stand, bevor ihr sie erneut ändert.';
+      setTimeout(()=>abgleichen(),0);
+      throw Error(konflikt);
+    }
+    if(!r.ok) throw Error('Server nicht erreichbar.');
+    const d=await r.json();
+    if(!version) {
+      const key=await crypto.subtle.importKey('raw',Uint8Array.from(geheim.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);
+      const bytes=Uint8Array.from(atob(d.paket),x=>x.charCodeAt(0));
+      const klar=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+      aufbauen(JSON.parse(new TextDecoder().decode(klar)));
+    }
+    version=d.version;
+    felder.forEach((feld,i)=>{
+      const s=spalten[d.status[i]];
+      const a=feld.parentElement;
+      if(a.parentElement!==s) s.append(a);
+      feld.selectedIndex=d.status[i];
+      feld.disabled=false;
+    });
+    if(schreiben) felder[karte].focus();
+    spalten.forEach((s,i)=>s.firstChild.textContent=namen[i]+' · '+(s.childElementCount-1));
+    $('#fort').textContent=d.status.filter(x=>x===2).length+' von '+felder.length+' erledigt';
+    $('#info').textContent='Abgeglichen · Link gültig bis '+new Date(d.bis).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+    $('#fehler').textContent=konflikt;
+    $('button').hidden=true;
+  } catch(e) {
+    for(const feld of felder) feld.disabled=true;
+    if(schreiben && !konflikt) konflikt='Änderung nicht bestätigt. Bitte nach dem Abgleich prüfen.';
+    $('#info').textContent='Abgleich unterbrochen';
+    $('#fehler').textContent=konflikt || e.message;
+    $('button').hidden=false;
+  } finally { arbeitet=false; }
+}
+$('button').onclick=()=>abgleichen();
+setInterval(()=>{if(!document.hidden) abgleichen()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) abgleichen()});
+abgleichen();
+</script>
+</html>
