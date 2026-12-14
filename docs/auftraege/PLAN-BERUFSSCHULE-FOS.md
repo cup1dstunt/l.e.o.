@@ -97,6 +97,13 @@ In der Gruppenarbeit unter „Kanban“ führt jede Projektgruppe ihr eigenes Bo
 - Die Gruppe speichert geänderte Statuswerte vor dem Schließen als JSON. Die Lehrkraft prüft die Quelle und Vorschau und bestätigt die Übernahme. Kartenkennung und Version müssen stimmen. Bei Konflikten bleibt die ganze Rückgabe unangetastet. Änderungen an verschiedenen Karten können nacheinander übernommen werden. Die Rückgabe ist kein Identitätsnachweis.
 - Die Bearbeitung in L.E.O. nutzt den vorhandenen Projektabgleich. Für parallele Bearbeitung auf mehreren Lehrkraftgeräten gibt es keine zusätzliche Sperre. Material ist ein Hinweis oder HTTPS-Link.
 
+### Gemeinsames Board per Gruppenlink
+
+- Lehrkraft startet die Freigabe am verbundenen Gerät und gibt den QR-Code oder Link ausschließlich an die Gruppe weiter. Jeder mit dem Link kann diese Aufgabenkopie lesen und ihren Status ändern. Keine Prüfung der Identität. Vor Gruppenwechseln Freigabe beenden.
+- Acht Stunden ab Start, vorzeitig widerrufbar. Aufgabentexte, Material, zugewiesene Kurznamen und Gruppentitel liegen AES-GCM-verschlüsselt im Arbeitsspeicher des Dienstes. Der Schlüssel steht im Linkfragment und beim Projekt. Anzahl, Spaltenpositionen und Versionszähler sind für den Dienst sichtbar. Keine Noten oder Beobachtungen. Die Schüleransicht benötigt HTTPS.
+- Die Gruppe kann auf mehreren Geräten gleichzeitig arbeiten. Versionsprüfung pro Karte verhindert stilles Überschreiben. Bei Konflikten den aktuellen Stand prüfen. Die Lehrkraft sieht im geöffneten Kanban die Änderungen aller geteilten Gruppen und kann nach Beenden wieder bearbeiten.
+- Vor Stundenende „Stand sichern & Link beenden“ verwenden. Ablauf und Serverneustart verwerfen den temporären Raum. Im Projekt bleibt der letzte abgerufene Stand. Während der Freigabe möglichst nur ein Lehrkraftgerät verwenden. Keine Fernlöschung bereits gelesener Inhalte.
+
 ## Abschluss pro Paket
 
 Svelte-Check, Unit-Tests, Build und betroffene Browserabläufe aus app ausführen. Ergebnisse und offene Prüfungen im PR festhalten. Für neue Schülerformate Lehrkraft und mindestens zwei getrennte Teilnehmer testen. Vor Freigabe auf Hardware die Touch-Bedienung sowie QHD und 4K mit typischer Betriebssystemskalierung prüfen. Abschließend kleine Lehrerbildschirme nachziehen.
