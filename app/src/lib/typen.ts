@@ -446,7 +446,18 @@ export interface Projekt {
   abgeschlossen?: boolean;
 }
 
+export interface ProjektKarte {
+  id: string;
+  titel: string;
+  status: 'Offen' | 'In Arbeit' | 'Erledigt';
+  person: string; // Mitglied oder leer
+  termin: string;
+  material: string;
+  version: string;
+}
+
 export interface ProjektGruppe {
+  karten?: ProjektKarte[];
   id: string;
   name: string; // G1, G2 … oder eigener Name
   thema: string;

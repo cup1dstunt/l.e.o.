@@ -1,3 +1,4 @@
+import { gruppenDatei, rueckgabe, stand, materialLink } from '../src/lib/kanban.ts';
 // Prüft die Gruppenarbeit (P9, E118). Aufruf: npm test
 import { PROJEKT_VORLAGEN, MEDIAN_VORLAGEN, gruppenErgebnis, projektErgebnis, einzelStufeSetzen, stufeZuNote, neuesProjekt, nichtEingeteilt, verschieben, satzAbgleichen, insNotenbuch, belegeMitglied, laufendesProjekt, projektHinweise, projektMailWerte, projektRasterAlle } from '../src/lib/projekt.ts';
 import { satzKuerzen } from '../src/lib/gruppen.ts';
@@ -135,6 +136,28 @@ const alle4 = Object.fromEntries(raster.bereiche.flatMap((b) => b.kriterien).map
   const g4 = { stufen: Object.fromEntries(nurPerson.bereiche[0].kriterien.map((x) => [x.id, 4])) } as never;
   gleich('nur je Person: Note aus der Arbeitsweise', projektErgebnis(nurPerson, g4, 's1', 'FOS', {}).anteil, 0);
   gleich('nur je Person: alles Stufe 4 = 14', projektErgebnis(nurPerson, g4, 's1', 'FOS', {}).note, 14);
+}
+
+{
+  const p = neuesProjekt({ titel:'Podcast', von:'2026-11-02',bis:'2026-12-11',rasterId:raster.id,zaehltAls:'sl' },[['a'],['b']],id);
+  const [g,h] = p.gruppen;
+  g.notizen.push({text:'Vertraulich',datum:'2026-11-01'});
+  g.karten = [{ id:id(), version:id(), titel:'<script>Test</script>', person:'a', status:'Offen', termin:'2026-11-02', material:'S. 1' }];
+  const k = g.karten[0];
+  gleich('Fälligkeit',stand(g.karten,'2026-11-03'),{fertig:0,gesamt:1,faellig:1});
+  gleich('Kein Skriptlink',materialLink('javascript:alert(1)'),'');
+  const html = gruppenDatei('Projekt',g,()=> 'Anna');
+  gleich('Nur Gruppenkopie',[html.includes('Vertraulich'),html.includes('<script>Test'),html.includes('Anna')],[false,false,true]);
+  const x = {id:k.id,version:k.version,status:'Erledigt'};
+  gleich('Andere Gruppe',rueckgabe(h,[x]),null);
+  gleich('Doppelt',rueckgabe(g,[x,x]),null);
+  gleich('Ungültiger Status',rueckgabe(g,[{...x,status:'???'}]),null);
+  gleich('Vorschau',rueckgabe(g,[x])?.[0].status,'Erledigt');
+  gleich('Keine sofortige Übernahme',k.status,'Offen');
+  k.version = id();
+  gleich('Konflikt',rueckgabe(g,[x]),null);
+  verschieben(p,'a',h.id);
+  gleich('Wechsel entfernt Zuständigkeit',k.person,'');
 }
 
 console.log(`projekt: ${ok} ok, ${fehler} Fehler`);

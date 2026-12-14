@@ -13,6 +13,8 @@
     produktKriterien, arbeitKriterien, kriteriumGewichtP, anteilProdukt, einzelStufeSetzen, STANDARD_ANTEIL_PRODUKT
   } from '$lib/projekt';
   import type { Projekt, Schueler } from '$lib/typen';
+  import ProjektBoard from '$lib/ui/ProjektBoard.svelte';
+  let board = $state(false);
   import KursKopf from '$lib/ui/KursKopf.svelte';
 
   const d = app.d!;
@@ -208,7 +210,17 @@
         <p class="leise klein">Gruppen kannst du hier neu bilden, aus gespeicherten Gruppen übernehmen oder in der Live-Stunde mit „Als Projekt festhalten“.</p>
         <button class="knopf haupt" onclick={() => (neuOffen = true)}>Projekt anlegen</button>
       </section>
-    {:else if raster}
+    {:else}
+      <div class="zeile wrap" role="group" aria-label="Projektansicht">
+        <button class="pille" aria-pressed={!board} onclick={() => board = false}>Gruppen & Bewertung</button>
+        <button class="pille" aria-pressed={board} onclick={() => { board = true; markiert = null; }}>Kanban</button>
+        <strong>{p.titel}</strong>
+      </div>
+      {#if board}
+        {#key p.id}
+          <ProjektBoard projekt={p} gruppe={g} waehlen={(id) => gruppeId = id} {kn} />
+        {/key}
+      {:else if raster}
       <div class="spalten">
         <!-- Gruppen -->
         <section class="karte liste">
@@ -345,6 +357,7 @@
           <p class="klein leise">Selbst- und Partnereinschätzung der Gruppen per Link kommt mit der Selbsteinschätzung (FB7b).</p>
         </aside>
       </div>
+      {/if}
     {/if}
   </div>
 

@@ -90,12 +90,12 @@ Textmarkierung mit optionalen Musterbelegen und Fehlerdetektiv mit Korrekturvors
 
 ## 7 · Kanban-Board für Gruppenprojekte
 
-Als nächstes Projektwerkzeug vorgemerkt. Ein Board je Gruppenprojekt soll über mehrere Stunden erhalten bleiben und sich ohne Phasenplanung anlegen lassen. Für die erste Version sind folgende Funktionen vorgesehen.
+In der Gruppenarbeit unter „Kanban“ führt jede Projektgruppe ihr eigenes Board. Vier Startaufgaben sind optional. Einzelaufgaben können für alle Gruppen als unabhängige Kopien angelegt werden. Statuswechsel funktionieren am Griff und über die Spaltenauswahl.
 
-- Mit „Offen“, „In Arbeit“ und „Erledigt“ starten. Karten mit Titel, optionaler Zuständigkeit, Termin und Material anlegen.
-- Karten per Touch, Maus oder Tastatur verschieben. Auch eine einfache Spaltenauswahl anbieten.
-- Gruppen sehen ihr eigenes Board. Die Lehrkraft wechselt zwischen Gruppen und sieht den Gesamtfortschritt.
-- Vor der Umsetzung Gruppenberechtigungen, gleichzeitige Änderungen, Aufbewahrung, Archivierung und Löschung klären. Keine zusätzliche Live-Werkzeugleiste.
+- Speicherung bei der Projektgruppe, schreibgeschützt nach Projektabschluss. Wieder öffnen über „Gruppen & Bewertung“. Löschen mit dem Projekt. Bestehende Sicherungen und verteilte Kopien bleiben separat erhalten.
+- Offline-Gruppenkopie als HTML zum Öffnen im Browser auf einem gemeinsamen Gerät. Nur an diese Gruppe geben. Enthält Projekttitel, Gruppenname, Thema, Karten, Material und zugewiesene Kurznamen. Keine Noten, Notizen oder fremden Gruppen. Kopien nach Projektende löschen. Keine Fernlöschung, Anmeldung oder automatische Synchronisation.
+- Die Gruppe speichert geänderte Statuswerte vor dem Schließen als JSON. Die Lehrkraft prüft die Quelle und Vorschau und bestätigt die Übernahme. Kartenkennung und Version müssen stimmen. Bei Konflikten bleibt die ganze Rückgabe unangetastet. Änderungen an verschiedenen Karten können nacheinander übernommen werden. Die Rückgabe ist kein Identitätsnachweis.
+- Die Bearbeitung in L.E.O. nutzt den vorhandenen Projektabgleich. Für parallele Bearbeitung auf mehreren Lehrkraftgeräten gibt es keine zusätzliche Sperre. Material ist ein Hinweis oder HTTPS-Link.
 
 ## Abschluss pro Paket
 
