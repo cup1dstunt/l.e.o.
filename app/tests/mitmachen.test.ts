@@ -361,13 +361,21 @@ try {
     { nr: 14, art: 'karten', text: 'Karten', optionen:['A','B'], kategorien:['Jetzt','Später'], offen:true },
     { nr:15, art:'tps', text:'Think', optionen:['A','B','C'], offen:true },
     { nr:16, art:'interview', text:'Interview', optionen:['A'], offen:true },
-    { nr:17, art:'peer', text:'Feedback', optionen:['A','B'], offen:true }
+    { nr:17, art:'peer', text:'Feedback', optionen:['A','B'], offen:true },
+    { nr:18, art:'mindmap', text:'Map', optionen:['A','B'], offen:true },
+    { nr:19, art:'bildpunkt', text:'Wo?', bild:'data:image/jpeg;base64,/9j/2Q==', offen:true },
+    { nr:20, art:'escape', text:'Mission', optionen:['A','B'], tipps:['Tipp',''], checks:[['a'.repeat(64)],['b'.repeat(64)]], offen:true },
+    { nr:21, art:'duell', text:'Wort', optionen:['A','B'], checks:[['a'.repeat(64)],['b'.repeat(64)]], offen:true }
   ]) {
     await rufen('mit/frage', { basis: b, token: lk, body: { id, frage } });
     for (const sitz of [p1.sitz, zweite.sitz]) {
       const l = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz } });
+      if (frage.nr>=18) {
+        gleich('Zusatzfelder '+frage.art,[l.frage.bild,l.frage.tipps,l.frage.checks],[frage.bild,frage.tipps,frage.checks]);
+        if (frage.nr===19) gleich('Bild nur einmal',(await rufen<any>('mit/lage',{basis:b,body:{r:id,sitz,hat:19}})).frage.bild,undefined);
+      }
       gleich('Gerät sieht ' + frage.art, [l.frage.art, l.frage.budget], [frage.art, frage.budget]);
-      const wert = [[0,1],[3,2],['works'],[1],['A1',''],['Contra','Argument','Beleg'],[1,0],'Team',['A','B'],['Gut','Tipp']][frage.nr-8];
+      const wert = [[0,1],[3,2],['works'],[1],['A1',''],['Contra','Argument','Beleg'],[1,0],'Team',['A','B'],['Gut','Tipp'],['Mind',''],[250,500],['red','blue'],['a','b','a','c']][frage.nr-8];
       const antwort = await verschluesseln(o1.schluessel, h, { nr: frage.nr, wert });
       await rufen('mit/antwort', { basis: b, body: { r: id, sitz, nr: frage.nr, antwort } });
     }
