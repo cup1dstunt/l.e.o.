@@ -135,6 +135,9 @@ export function neueFolge(art: MitArt, id: string, jetzt = new Date().toISOStrin
 
 export function leereFrage(art: MitArt): MitVorlage {
   switch (art) {
+    case 'mehrfach': return { art, text: '', optionen: ['', '', ''], loesung: [] };
+    case 'budget': return { art, text: '', optionen: ['', ''], budget: 5 };
+    case 'luecken': return { art, text: '', luecken: [] };
     case 'umfrage': return { art, text: '', optionen: ['', ''] };
     case 'quiz': return { art, text: '', optionen: ['', ''], richtig: 0 };
     case 'reihenfolge': return { art, text: '', optionen: ['', '', ''] };
@@ -149,6 +152,29 @@ export function leereFrage(art: MitArt): MitVorlage {
 /** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
+  if (v.art === 'luecken' || v.art === 'mehrfach' || v.art === 'budget') {
+    const text = v.text.trim();
+    if (!text || text.length > 300) return 'Bitte einen Text mit bis zu 300 Zeichen eingeben.';
+    if (v.art === 'luecken') {
+      const n = text.split('___').length - 1;
+      if (!n || n > 8 || /_{4}/.test(text)) return 'Bitte 1 bis 8 Lücken mit je drei Unterstrichen markieren.';
+      const luecken = Array.from({ length: n }, (_, i) => v.luecken?.[i]?.trim() ?? '');
+      if (luecken.some(x => x.length > 120 || x.split('|').some(y => !y.trim() || y.trim().length > 60))) return 'Für jede Lücke eine Lösung mit bis zu 60 Zeichen eintragen.';
+      return { art: v.art, text, luecken };
+    }
+    const optionen = o.map(x => x.trim());
+    if (optionen.length < (v.art === 'mehrfach' ? 3 : 2) || optionen.length > 6 ||
+        optionen.some(x => !x || x.length > 80) || new Set(optionen.map(x => x.toLowerCase())).size !== optionen.length)
+      return 'Bitte alle Antworten unterschiedlich ausfüllen oder leere Zeilen entfernen.';
+    if (v.art === 'budget') {
+      if (![3, 5, 10].includes(v.budget ?? 0)) return 'Bitte ein Punktebudget wählen.';
+      return { art: v.art, text, optionen, budget: v.budget };
+    }
+    const loesung = [...new Set(v.loesung ?? [])];
+    if (loesung.length < 2 || loesung.length >= o.length || loesung.some(i => !Number.isInteger(i) || i < 0 || i >= o.length))
+      return 'Mindestens zwei richtige Antworten markieren und eine falsche stehen lassen.';
+    return { art: v.art, text, optionen, loesung };
+  }
   if (v.art === 'zuordnen') return frageAus('zuordnen', v.text, '', undefined, undefined, { begriffe: o, kategorien: v.kategorien ?? [], loesung: v.loesung ?? [] });
   const fertig = frageAus(v.art, v.text, o.join('\n'), v.art === 'schaetzen' ? v.richtig : v.richtig, v.art === 'themen' ? v.plaetze : v.max);
   if (typeof fertig !== 'string' && v.art === 'galerie' && (v.abgabe === 'beides' || v.abgabe === 'datei')) fertig.abgabe = v.abgabe;

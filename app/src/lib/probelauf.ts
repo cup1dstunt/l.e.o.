@@ -67,6 +67,7 @@ export function probeZeitAb(p: Probe, jetzt = new Date()) {
 
 /** Gibt es bei dieser Frage ein Richtig? (für „alle richtig“) */
 export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'optionen'>): boolean {
+  if (f.art === 'luecken' || f.art === 'mehrfach') return true;
   if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig !== undefined;
   if (f.art === 'reihenfolge') return (f.optionen?.length ?? 0) > 1;
   if (f.art === 'zuordnen') return !!f.loesung?.length;
@@ -76,6 +77,8 @@ export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'o
 /** Richtige Antwort so, wie ein Handy sie schicken würde (Reihenfolge und Zuordnen in Handy-Reihenfolge `misch`). */
 export function richtigerWert(f: MitFrage): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
+  if (f.art === 'luecken') return f.luecken?.map(x => x.split('|')[0].trim());
+  if (f.art === 'mehrfach') return f.loesung;
   const m = f.misch ?? Array.from({ length: n }, (_, i) => i);
   if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig;
   if (f.art === 'reihenfolge') return Array.from({ length: n }, (_, pos) => m.indexOf(pos));
@@ -88,6 +91,13 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const zahl = (n: number) => Math.floor(z() * n);
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
+    case 'mehrfach': return z() < .5 ? f.loesung : [zahl(n)];
+    case 'luecken': return f.luecken?.map(x => z() < .65 ? x.split('|')[0].trim() : '…');
+    case 'budget': {
+      const verteilung = Array<number>(n).fill(0);
+      for (let i = 0; i < (f.budget ?? 0); i++) verteilung[zahl(n)]++;
+      return verteilung;
+    }
     case 'umfrage': case 'quiz': case 'janein': case 'skala': case 'ampel': case 'themen': {
       const k = optionen(f).length;
       return k ? zahl(k) : undefined;

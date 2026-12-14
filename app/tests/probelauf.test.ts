@@ -1,6 +1,7 @@
 // Probelauf (E230): Probe-Raum anlegen, einspielen je Art, feste Saat, Zeit ablaufen, Fragenfolge bis Ende, Daten unberührt
 // Aufruf: npm test
 import { probeAnlegen, probeWeiter, probeZeitAb, probeEinspielen, probeKlasseFuellen, probeAlleRichtig, probeAntwort, probeLage, aktuelleFrage, amEnde, gibtRichtig, zufallsWert, zufallMit, ICH, PROBE_KLASSE } from '../src/lib/probelauf.ts';
+import { frageGueltig } from '../src/lib/mitvorbereiten.ts';
 import { auswerten } from '../src/lib/mitmachen.ts';
 import { anteilRichtig } from '../src/lib/wettkampf.ts';
 import type { MitRunde, MitVorlage } from '../src/lib/typen.ts';
@@ -33,6 +34,38 @@ const daten = { einstellungen: { mitRunden: [runde] } };
 const vorher = JSON.stringify(daten);
 const t0 = new Date('2026-12-14T08:05:00Z');
 
+const paket: MitVorlage[] = [
+  { art: 'mehrfach', text: 'Primzahlen?', optionen: ['2','3','4','6'], loesung: [0,1] },
+  { art: 'budget', text: 'Verteilen', optionen: ['A', 'B'], budget: 5 },
+  { art: 'luecken', text: 'She ___ to work. He ___ there.', luecken: ['walks|goes','works'] }
+];
+for (const v of paket) gleich('Gültig ' + v.art, typeof frageGueltig(v), 'object');
+gleich('Doppelter Index', typeof frageGueltig({ ...paket[0], loesung: [0,0] }), 'string');
+gleich('Zu viele Punkte', typeof frageGueltig({ ...paket[1], budget: 100 }), 'string');
+gleich('Fehlende Lösung', typeof frageGueltig({ ...paket[2], luecken: ['goes'] }), 'string');
+const mix = probeAnlegen({ titel: 'Mix', folien: paket }, 7, t0);
+probeWeiter(mix, t0);
+gleich('Kein Lösungsschlüssel', probeLage(mix).frage?.loesung, undefined);
+gleich('Keine Dopplungen', probeAntwort(mix, 1, [0,0], t0), false);
+gleich('Teilantwort', probeAntwort(mix, 1, [0], t0), true);
+gleich('Falsche abziehen', probeAntwort(mix, 2, [0,1,2], t0), true);
+gleich('Nur falsche', probeAntwort(mix, 3, [2,3], t0), true);
+const mehrfach = auswerten(mix.raum, aktuelleFrage(mix)!);
+gleich('Teilpunkte und Untergrenze', mehrfach.art === 'teilpunkte' && mehrfach.punkte.map(x => x.punkte), [1,1,0]);
+probeWeiter(mix, t0);
+gleich('Budget sichtbar', probeLage(mix).frage?.budget, 5);
+for (const w of [[1,1],[3,3],[6,-1],[2.5,2.5],[5]]) gleich('Budget ungültig', probeAntwort(mix, 1, w, t0), false);
+probeAntwort(mix, 1, [4,1], t0);
+probeAntwort(mix, 2, [2,3], t0);
+const budget = auswerten(mix.raum, aktuelleFrage(mix)!);
+gleich('Gesamtverteilung', budget.art === 'budget' && budget.werte.map(x => x.punkte), [6,4]);
+probeWeiter(mix, t0);
+gleich('Keine Lückenlösung', JSON.stringify(probeLage(mix)).includes('walks'), false);
+gleich('Keine leere Lücke', probeAntwort(mix, 1, ['goes',' '], t0), false);
+probeAntwort(mix, 1, [' GOES ','works'], t0);
+probeAntwort(mix, 2, ['walks','go'], t0);
+const luecken = auswerten(mix.raum, aktuelleFrage(mix)!);
+gleich('Alternative und Großschreibung', luecken.art === 'teilpunkte' && luecken.mittel, 1.5);
 const galerieProbe = probeAnlegen({ titel: 'Test', folien: [{ art: 'galerie', text: 'Ergebnis', abgabe: 'datei' }] }, 7, t0);
 probeWeiter(galerieProbe, t0);
 gleich('Pflichtdatei bleibt geplant', aktuelleFrage(galerieProbe)?.abgabe, 'datei');
