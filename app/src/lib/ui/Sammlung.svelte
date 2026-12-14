@@ -129,7 +129,7 @@
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
     "mehrfach": ["Mehrere richtige Antworten mit Teilpunkten", "M3 6l2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M3 20h5M12 20h9"],
-    "budget": ["Punkte auf Vorschläge verteilen", "M3 20h18M5 16v-5h3v5zM11 16V4h3v12zM17 16V8h3v8z"],
+    "budget": ["Punkte auf Vorschläge verteilen", "M2 7a7 3 0 1 0 14 0 7 3 0 1 0-14 0M2 7v9c0 2 4 3 7 3M2 11c0 2 4 3 7 3M16 7v3M11 16a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0M16.5 14v4M14.5 16h4"],
     "luecken": ["Wörter im Text ergänzen", "M3 5h18M3 12h3M9 10h7v5H9zM19 12h2M3 20h18"],
     "zuordnen": [
       "Kategorien zuweisen",
