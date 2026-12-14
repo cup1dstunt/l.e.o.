@@ -86,6 +86,9 @@ try {
       await klick('Überarbeiten');
       assert.equal(await feld('Endfassung').inputValue(),'Nur lokal');
       await feld('Endfassung').fill(ziel);
+      await handy.getByText('Ersten Entwurf ansehen').click();
+      await handy.getByText('Nur lokal',{exact:true}).waitFor();
+      assert.equal(await feld('Endfassung').inputValue(),ziel);
     } else {
       if (art === 'interview') {
         await feld('A antwortet · 1').fill('Praktikum');

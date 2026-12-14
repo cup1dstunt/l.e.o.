@@ -474,7 +474,7 @@
           schritt(person, info, felder, person === 'A antwortet' ? 'Rollen wechseln' : 'Gemeinsam lesen');
           antworten.push(...felder);
         }
-        schritt('Gemeinsam lesen',[hinweis('Besprecht die Rückmeldung und schickt sie gemeinsam an die Lehrkraft.')],[]);
+        schritt('Gemeinsam lesen',[hinweis(f.art === 'peer' ? 'Besprecht die Rückmeldung und schickt sie gemeinsam an die Lehrkraft.' : 'Prüft eure Antworten und schickt sie gemeinsam an die Lehrkraft.')],[]);
       }
       let pos = 0;
       const anzeigen = () => {
@@ -490,7 +490,11 @@
           label.textContent = frage;
           bereich.append(label,hinweis(feld.value));
         });
-        if (pos) {
+        if (pos && f.art === 'werkstatt') {
+          const original = $('<details><summary>Ersten Entwurf ansehen</summary></details>');
+          original.append(hinweis(schritte[0].felder[0].value));
+          bereich.append(original);
+        } else if (pos) {
           const zurueck = $('<button type="button" class="leiser">Zurück</button>');
           zurueck.onclick = () => { pos--; anzeigen(); };
           bereich.append(zurueck);
