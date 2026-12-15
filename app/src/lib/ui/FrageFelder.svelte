@@ -56,7 +56,7 @@
     </select>
   </label>
   {#if f.abgabe && f.abgabe !== 'text'}
-    <p class="klein leise">PDF oder PowerPoint (.pptx) bis 10 MB je Gerät, 64 MB pro Raum. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
+    <p class="klein leise">PDF, PowerPoint (.pptx), JPG oder PNG bis 10 MB je Gerät, 64 MB pro Raum. Bilder werden unverändert gesendet, Metadaten können enthalten sein. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
   {/if}
 {/if}
 {#if dialogImpulse[f.art]}

@@ -6,6 +6,8 @@
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
 import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
+import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '../../static/e/dateipruefung.js';
+export { galerieFormat, galerieTyp, MAX_GALERIE_BYTES };
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
 export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
@@ -343,10 +345,11 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       const gruppe = g ? { g } : {};
       if (!r?.datei) return t && f.abgabe !== 'datei' ? { ...gruppe, t } : null;
       const { typ, key, iv } = r.datei;
-      if ((f.abgabe !== 'datei' && f.abgabe !== 'beides') || (typ !== 'pdf' && typ !== 'pptx') ||
+      if ((f.abgabe !== 'datei' && f.abgabe !== 'beides') || (typ !== 'pdf' && typ !== 'pptx' && typ !== 'jpg' && typ !== 'png') ||
           typeof key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(key) ||
           typeof iv !== 'string' || !/^[A-Za-z0-9+/]{16}$/.test(iv)) return null;
-      return { ...gruppe, t: t || (typ === 'pdf' ? 'PDF abgegeben' : 'Präsentation abgegeben'), datei: { typ, key, iv } };
+      const beschriftung = typ === 'pdf' ? 'PDF abgegeben' : typ === 'pptx' ? 'Präsentation abgegeben' : 'Bild abgegeben';
+      return { ...gruppe, t: t || beschriftung, datei: { typ, key, iv } };
     }
     case 'lesen': return leseWertSaeubern(f.aufgaben?.length ?? 0, roh);
     case 'linie': {
@@ -653,26 +656,5 @@ export function vorlageMerken(liste: MitVorlage[] | undefined, v: MitVorlage): M
   return [v, ...(liste ?? []).filter((a) => !gleich(a))].slice(0, 100);
 }
 
-/** Formatkontrolle vor dem Download, keine inhaltliche Virenprüfung. ZIP nur im Verzeichnis lesen. */
-export function galerieFormat(daten: Uint8Array, typ: 'pdf' | 'pptx'): boolean {
-  const lesen = (teil: Uint8Array) => new TextDecoder().decode(teil);
-  if (!daten.length || daten.length > 10 * 1024 * 1024) return false;
-  if (typ === 'pdf') return lesen(daten.subarray(0, 5)) === '%PDF-' && lesen(daten.subarray(-1024)).includes('%%EOF');
-  const v = new DataView(daten.buffer, daten.byteOffset, daten.byteLength);
-  if (daten.length < 22 || v.getUint32(0, true) !== 0x04034b50) return false;
-  for (let ende = daten.length - 22; ende >= Math.max(0, daten.length - 65557); ende--) {
-    if (v.getUint32(ende, true) !== 0x06054b50 || ende + 22 + v.getUint16(ende + 20, true) !== daten.length) continue;
-    let pos = v.getUint32(ende + 16, true);
-    const namen = new Set<string>();
-    for (let n = v.getUint16(ende + 10, true); n > 0; n--) {
-      if (pos + 46 > ende || v.getUint32(pos, true) !== 0x02014b50) return false;
-      const laenge = v.getUint16(pos + 28, true);
-      const name = lesen(daten.subarray(pos + 46, pos + 46 + laenge));
-      if (/vbaProject|activeX|(^|\/)\.\.(\/|$)|^\/|\\/i.test(name) || namen.has(name)) return false;
-      namen.add(name);
-      pos += 46 + laenge + v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
-    }
-    return pos === ende && namen.has('[Content_Types].xml') && namen.has('ppt/presentation.xml') && namen.has('ppt/slides/slide1.xml');
-  }
-  return false;
-}
+// Die Formatkontrolle steht in static/e/dateipruefung.js, damit Schülerseite und Lehrkraft-App dieselbe Logik nutzen.
+// Grenzen: nur äußere Struktur (Signatur, Rahmen, Längen, Abschluss), kein Virenscanner, keine Bilddekodierung.

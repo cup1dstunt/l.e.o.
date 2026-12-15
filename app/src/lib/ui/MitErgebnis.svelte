@@ -32,7 +32,7 @@
       const aes = await crypto.subtle.importKey('raw', bytesVon(key), 'AES-GCM', false, ['decrypt']);
       const daten = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesVon(iv) }, aes, bytesVon(bytes));
       if (!galerieFormat(new Uint8Array(daten), typ)) {
-        dateiFehler = 'Format nicht erkannt. Bitte um eine neue PDF- oder PPTX-Abgabe.';
+        dateiFehler = 'Format nicht erkannt. Bitte um eine neue PDF-, PPTX-, JPG- oder PNG-Abgabe.';
         return;
       }
       const link = document.createElement('a');
