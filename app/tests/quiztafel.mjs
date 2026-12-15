@@ -8,7 +8,7 @@ import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { rundeAusText, stufenAus, einsatzFrage, folieFuerSpiel } from '../src/lib/wettkampf.ts';
+import { rundeAusText, stufenAus, einsatzFrage, folieFuerSpiel, stufeVon } from '../src/lib/wettkampf.ts';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const BUILD = path.join(hier, '..', 'build-test');
@@ -78,9 +78,23 @@ const zustaende = [];
   fragen.push(f);
   zustaende.push({ name: 'zuordnen', fragen, wk: { ...wkBasis, pos: 28, gezeigt: 3 }, erwartet: ['Auflösung', 'Zwischenstand'] });
 }
+// E243: Etappen. Letzte Folie eines Levels = Etappen-Ende
+const letztePos = (st) => e.folien.findLastIndex((x) => stufeVon(x) === st);
+{ // Auflösung der letzten Frage von Level 1: Knopf „Etappe 1 auswerten“
+  const p1 = letztePos(1);
+  zustaende.push({ name: 'etappe-knopf', fragen: gespielt(p1 + 1), wk: { ...wkBasis, pos: p1, gezeigt: 1 }, erwartet: ['Etappe 1 auswerten'] });
+  zustaende.push({ name: 'etappe-1', fragen: gespielt(p1 + 1), wk: { ...wkBasis, pos: p1, gezeigt: 1, etappe: 1 }, erwartet: ['Etappe 1 geschafft', 'Etappensieger', 'Gesamtstand'], tafelOhne: ['Nächste Frage'] });
+}
+{ // letzte Etappe: Knopf „Endstand zeigen“
+  zustaende.push({ name: 'etappe-5', fragen: gespielt(50), wk: { ...wkBasis, pos: 49, gezeigt: 5, etappe: 5 }, erwartet: ['Etappe 5 geschafft', 'Endstand zeigen'] });
+}
+{ // Etappen aus: normale Auflösung
+  const p1 = letztePos(1);
+  zustaende.push({ name: 'etappe-aus', fragen: gespielt(p1 + 1), wk: { ...wkBasis, pos: p1, gezeigt: 1, etappen: false }, erwartet: ['Nächste Frage'], tafelOhne: ['auswerten'] });
+}
 { // Endstand
   const fragen = gespielt(50);
-  zustaende.push({ name: 'endstand', fragen, wk: { ...wkBasis, pos: 49, gezeigt: 5, ende: true }, erwartet: ['Endstand', 'Ergebnis herunterladen (CSV)'] });
+  zustaende.push({ name: 'endstand', fragen, wk: { ...wkBasis, pos: 49, gezeigt: 5, ende: true }, erwartet: ['Endstand', 'Ergebnis herunterladen (CSV)', 'Etappe 1', 'Die meisten Etappensiege'] });
 }
 
 let fehler = 0;

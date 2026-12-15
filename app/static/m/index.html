@@ -291,12 +291,12 @@
       return leseLage(f);
     }
     // Fragenbox und Themen ändern sich auch ohne neue Frage (Stimmen, belegte Plätze), Wettkampf mit dem Ergebnis
-    const extra = f && f.art === 'fragen' ? JSON.stringify(f.liste || []) : f && f.art === 'themen' ? JSON.stringify(f.belegt || []) : f && f.erg ? `erg${f.fertig ? 'fertig' : ''}` : '';
+    const extra = f && f.art === 'fragen' ? JSON.stringify(f.liste || []) : f && f.art === 'themen' ? JSON.stringify(f.belegt || []) : f && f.erg ? `erg${f.fertig ? 'fertig' : ''}${f.etappe ? 'etappe' + f.etappe.n : ''}` : '';
     const key = f ? `${f.nr}:${f.offen}:${l.beantwortet}:${extra}` : 'leer';
     if (key === z.key && !z.neuZeichnen) return; // nichts geändert: Eingabe nicht stören
     z.key = key; z.neuZeichnen = false;
     if (f && f.offen && f.art === 'fragen' && z.fb && z.fb.nr === f.nr) return z.fb.liste(f.liste || []); // nur die Liste, das Eingabefeld bleibt
-    if (f && !f.offen && f.erg) return wkErgebnis(f);
+    if (f && !f.offen && f.erg) return f.etappe && !f.fertig ? wkEtappe(f) : wkErgebnis(f);
     if (f && !f.offen && f.wk) return warten(f.art === 'frei' ? 'Deine Lehrkraft prüft gerade die Antworten. Gleich kommt die Auflösung.' : 'Die Frage ist geschlossen. Schau zur Tafel.');
     if (!f || !f.offen) return warten(f && !f.offen ? 'Die Frage ist geschlossen. Schau zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
     if (f.wk) {
@@ -986,6 +986,16 @@
       w.append(b);
     });
     zeigen(wkKopf(f), $(`<h1>Risiko-Frage!</h1>`), $(`<p>Du hast <b>${tausend(meine)}</b> Punkte. Wie viel setzt du? Richtig: Einsatz dazu. Falsch oder keine Antwort: Einsatz weg.</p>`), w, info);
+  }
+  // Etappen-Ende (E243): nur die eigenen Daten dieser Etappe, Etappensieger bekommen den Pokal
+  function wkEtappe(f) {
+    const e = f.etappe;
+    const mein = (e.erg || []).find((x) => x[0] === z.wer);
+    const von = (e.erg || []).length;
+    if (!mein) return warten('Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    const [, p, platz, gesamt, sieger] = mein;
+    const zahl = p > 0 ? `+${tausend(p)}` : p < 0 ? `−${tausend(-p)}` : '0';
+    zeigen($(`<div class="mitte">${avatarBild(f, true)}<p class="leise klein">Etappe ${e.n} geschafft${e.name ? ' · ' + esc(e.name) : ''}</p>${sieger ? '<div class="pokal" aria-hidden="true" style="font-size:56px;line-height:1">🏆</div>' : ''}<h1>${sieger ? 'Etappensieger!' : `Etappe ${e.n}: Platz ${platz}`}</h1><p class="gross ${p > 0 ? 'ok-farbe' : 'nein-farbe'}">${zahl}</p><p>Etappe ${e.n}: Platz ${platz} von ${von} · ${zahl} Punkte · Gesamt Platz ${gesamt}</p><p class="leise klein">Schau zur Tafel. Es geht gleich weiter.</p></div>`));
   }
   function wkErgebnis(f) {
     const mein = (f.erg || []).find((x) => x[0] === z.wer);
