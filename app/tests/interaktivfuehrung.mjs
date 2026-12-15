@@ -59,7 +59,7 @@ try {
   // 2) Erster Start: Handlung statt Liste, Beispiel läuft als Probelauf ohne etwas anzulegen
   const leer = p.locator('[data-test=leer]');
   await leer.waitFor();
-  assert.equal(await p.locator('.direkt button').count(), 18);
+  assert.equal(await p.locator('.direkt button').count(), 33);
   assert.equal(await p.locator('#kommende').count(), 0);
   if (BILDER) await p.screenshot({path:path.join(BILDER,'1-erster-start.png')});
   await leer.getByRole('button',{name:/Beispiel ausprobieren/}).click();
