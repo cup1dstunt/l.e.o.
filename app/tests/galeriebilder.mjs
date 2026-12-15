@@ -101,8 +101,8 @@ try {
   await editor.getByLabel('Arbeitsauftrag für die Gruppen').fill(auftrag);
   await editor.getByLabel('Abgabe pro Gruppe').selectOption('datei');
   const edText = await editor.innerText();
-  pruefe('Hinweis nennt JPG und PNG', /PDF, PowerPoint \(\.pptx\), JPG oder PNG/.test(edText));
-  pruefe('Hinweis nennt Metadaten', /Bilder werden unverändert gesendet, Metadaten können enthalten sein/.test(edText));
+  pruefe('Hinweis nennt ODP, DOCX, JPG und PNG', /PDF, PowerPoint \(\.pptx\), ODP, Word \(\.docx\), JPG oder PNG/.test(edText));
+  pruefe('Hinweis nennt Metadaten', /Dateien werden unverändert gesendet, Metadaten können enthalten sein/.test(edText));
   await editor.getByRole('button', { name: 'Galerie speichern' }).click();
   const kachel = p.locator('article.kachel', { hasText: auftrag });
   await kachel.waitFor();
@@ -180,16 +180,16 @@ try {
 
   // Hinweis und Dateifilter auf der Schülerseite
   const hinweis = await g1.s.locator('main').innerText();
-  pruefe('Schülerhinweis Formate', /PDF, PPTX, JPG oder PNG bis 10 MB/.test(hinweis));
-  pruefe('Schülerhinweis Metadaten', /Bilder werden unverändert gesendet, Metadaten können enthalten sein/.test(hinweis));
-  pruefe('Dateifilter', (await g1.s.locator('input[type=file]').getAttribute('accept')) === '.pdf,.pptx,.jpg,.jpeg,.png');
-  pruefe('Barrierefreie Beschriftung', (await g1.s.locator('input[type=file]').getAttribute('aria-label')) === 'PDF, PowerPoint, JPG oder PNG auswählen');
+  pruefe('Schülerhinweis Formate', /PDF, PPTX, ODP, DOCX, JPG oder PNG bis 10 MB/.test(hinweis));
+  pruefe('Schülerhinweis Metadaten', /Dateien werden unverändert gesendet, Metadaten können enthalten sein/.test(hinweis));
+  pruefe('Dateifilter', (await g1.s.locator('input[type=file]').getAttribute('accept')) === '.pdf,.pptx,.odp,.docx,.jpg,.jpeg,.png');
+  pruefe('Barrierefreie Beschriftung', (await g1.s.locator('input[type=file]').getAttribute('aria-label')) === 'PDF, PowerPoint, ODP, Word, JPG oder PNG auswählen');
 
   // Abgelehnte Datei: HTML als .jpg täuscht keine erfolgreiche Abgabe vor
   await g1.s.locator('input[type=file]').setInputFiles({ name: 'falsch.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<!doctype html><p>kein Bild</p>') });
   await g1.s.locator('button.los').click();
   await g1.s.locator('section.fehler').waitFor({ timeout: 5000 });
-  pruefe('Abgelehnte Datei: Fehlermeldung', /Bitte eine PDF-, PowerPoint- \(\.pptx\), JPG- oder PNG-Datei wählen/.test(await g1.s.locator('section.fehler').innerText()));
+  pruefe('Abgelehnte Datei: Fehlermeldung', /Bitte eine PDF-, PowerPoint- \(\.pptx\), ODP-, Word- \(\.docx\), JPG- oder PNG-Datei wählen/.test(await g1.s.locator('section.fehler').innerText()));
   pruefe('Abgelehnte Datei: kein Angekommen', !(await g1.s.getByText('Angekommen', { exact: true }).count()));
   await p.waitForTimeout(2200);
   pruefe('Abgelehnte Datei: keine Abgabe bei Lehrkraft', !(await mit.getByRole('button', { name: 'JPG herunterladen' }).count()));

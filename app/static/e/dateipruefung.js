@@ -1,14 +1,18 @@
-// Formatprüfung für Galerie-Abgaben (PDF, PPTX, JPG, PNG). Reines Browser-JavaScript, damit die statische
-// Schülerseite (/m/) und die Lehrkraft-App dieselbe Logik nutzen. Kein Virenscanner: geprüft wird nur die
-// äußere Struktur (Signatur, Rahmen, Längen, Abschluss), nicht ob das Bild wirklich dekodierbar oder schadfrei ist.
+// Formatprüfung für Galerie-Abgaben (PDF, PPTX, ODP, DOCX, JPG, PNG). Reines Browser-JavaScript, damit die
+// statische Schülerseite (/m/) und die Lehrkraft-App dieselbe Logik nutzen. Kein Virenscanner: geprüft wird nur die
+// äußere Struktur (Signatur, Container, Pflichtteile, Rahmen, Längen, Abschluss), nicht ob Inhalte schadfrei sind.
 // Keine Allokation anhand von Dateiangaben, keine Ausführung von Inhalten. Bilder werden nie konvertiert.
+// ODP und DOCX: ZIP mit zentralem Verzeichnis, passenden Pflichtteilen und ohne Makros, ActiveX, Skripte oder
+// eingebettete OLE-Objekte. Der Inhalt der XML-Teile wird nicht ausgeführt und nicht entpackt (außer der
+// ODP-Pflichtteil `mimetype`, der unkomprimiert und exakt benannt sein muss).
 
 export const MAX_GALERIE_BYTES = 10 * 1024 * 1024;
+const ODP_MIME = 'application/vnd.oasis.opendocument.presentation';
 
 /**
  * Kanonischer Typ aus dem Dateinamen. .jpeg und .JPG werden zu 'jpg', .PNG zu 'png'.
  * @param {string} dateiname
- * @returns {'pdf' | 'pptx' | 'jpg' | 'png' | null}
+ * @returns {'pdf' | 'pptx' | 'odp' | 'docx' | 'jpg' | 'png' | null}
  */
 export function galerieTyp(dateiname) {
   const s = String(dateiname ?? '');
@@ -17,6 +21,8 @@ export function galerieTyp(dateiname) {
   const endung = s.slice(i + 1).toLowerCase();
   if (endung === 'pdf') return 'pdf';
   if (endung === 'pptx') return 'pptx';
+  if (endung === 'odp') return 'odp';
+  if (endung === 'docx') return 'docx';
   if (endung === 'jpg' || endung === 'jpeg') return 'jpg';
   if (endung === 'png') return 'png';
   return null;
@@ -32,6 +38,8 @@ export function galerieFormat(daten, typ) {
   if (!(daten instanceof Uint8Array) || !daten.length || daten.length > MAX_GALERIE_BYTES) return false;
   if (typ === 'pdf') return pdfOk(daten);
   if (typ === 'pptx') return pptxOk(daten);
+  if (typ === 'odp') return odpOk(daten);
+  if (typ === 'docx') return docxOk(daten);
   if (typ === 'png') return pngOk(daten);
   if (typ === 'jpg') return jpegOk(daten);
   return false;
@@ -43,28 +51,107 @@ function pdfOk(d) {
   return lesen(d.subarray(0, 5)) === '%PDF-' && lesen(d.subarray(d.length > 1024 ? d.length - 1024 : 0)).includes('%%EOF');
 }
 
-/** @param {Uint8Array} d */
-function pptxOk(d) {
+/**
+ * @typedef {{ name: string, methode: number, komprimiert: number, unkomprimiert: number, flags: number, offset: number, datenStart: number }} ZipEintrag
+ * @typedef {{ eintraege: Map<string, ZipEintrag> }} ZipInhalt
+ */
+
+const ZIP_VERBOTEN = /vbaProject|activeX|(^|\/)\.\.(\/|$)|^\/|\\|(^|\/)(Basic|Scripts|customUI|embeddings)(\/|$)|(^|\/)Object( \d+)?(\/|$)|(^|\/)ObjectReplacements(\/|$)/i;
+
+/**
+ * Liest nur das zentrale Verzeichnis und prüft die äußeren Grenzen. Entpackt nichts und legt keine Puffer anhand
+ * von Größenangaben an. Liefert die Einträge oder null bei beschädigter Struktur.
+ * @param {Uint8Array} d
+ * @returns {ZipInhalt | null}
+ */
+function zipOeffnen(d) {
   const lesen = (/** @type {Uint8Array} */ teil) => new TextDecoder().decode(teil);
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
-  if (d.length < 22 || v.getUint32(0, true) !== 0x04034b50) return false;
+  if (d.length < 22 || v.getUint32(0, true) !== 0x04034b50) return null;
   for (let ende = d.length - 22; ende >= Math.max(0, d.length - 65557); ende--) {
     if (v.getUint32(ende, true) !== 0x06054b50 || ende + 22 + v.getUint16(ende + 20, true) !== d.length) continue;
-    let pos = v.getUint32(ende + 16, true);
-    const namen = new Set();
-    for (let n = v.getUint16(ende + 10, true); n > 0; n--) {
-      if (pos + 46 > ende || v.getUint32(pos, true) !== 0x02014b50) return false;
+    const anzahl = v.getUint16(ende + 10, true);
+    const cdGroesse = v.getUint32(ende + 12, true);
+    const cdStart = v.getUint32(ende + 16, true);
+    if (cdStart > ende || cdStart + cdGroesse !== ende) return null;
+    let pos = cdStart;
+    const eintraege = new Map();
+    for (let n = anzahl; n > 0; n--) {
+      if (pos + 46 > ende || v.getUint32(pos, true) !== 0x02014b50) return null;
+      const flags = v.getUint16(pos + 8, true);
+      const methode = v.getUint16(pos + 10, true);
+      const komprimiert = v.getUint32(pos + 20, true);
+      const unkomprimiert = v.getUint32(pos + 24, true);
       const laenge = v.getUint16(pos + 28, true);
       const extra = v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
-      if (pos + 46 + laenge + extra > ende) return false;
+      const offset = v.getUint32(pos + 42, true);
+      if (pos + 46 + laenge + extra > ende) return null;
+      if (flags & 1) return null; // verschlüsselte ZIP-Einträge werden nicht unterstützt
+      if (methode !== 0 && methode !== 8) return null;
       const name = lesen(d.subarray(pos + 46, pos + 46 + laenge));
-      if (/vbaProject|activeX|(^|\/)\.\.(\/|$)|^\/|\\/i.test(name) || namen.has(name)) return false;
-      namen.add(name);
+      if (name.includes('\0') || ZIP_VERBOTEN.test(name) || eintraege.has(name)) return null;
+      if (offset + 30 > cdStart || v.getUint32(offset, true) !== 0x04034b50) return null;
+      const lName = v.getUint16(offset + 26, true);
+      const lExtra = v.getUint16(offset + 28, true);
+      if (offset + 30 + lName + lExtra > cdStart) return null;
+      if (v.getUint16(offset + 8, true) !== methode) return null;
+      if (lesen(d.subarray(offset + 30, offset + 30 + lName)) !== name) return null;
+      if (offset + 30 + lName + lExtra + komprimiert > cdStart) return null;
+      if (!(flags & 8)) {
+        if (v.getUint32(offset + 18, true) !== komprimiert || v.getUint32(offset + 22, true) !== unkomprimiert) return null;
+      }
+      eintraege.set(name, { name, methode, komprimiert, unkomprimiert, flags, offset, datenStart: offset + 30 + lName + lExtra });
       pos += 46 + laenge + extra;
     }
-    return pos === ende && namen.has('[Content_Types].xml') && namen.has('ppt/presentation.xml') && namen.has('ppt/slides/slide1.xml');
+    if (pos !== ende) return null;
+    return { eintraege };
   }
-  return false;
+  return null;
+}
+
+/** @param {ZipInhalt} z @param {string} name */
+function zipHatAlle(z, name) {
+  return z.eintraege.has(name);
+}
+
+/** @param {ZipInhalt} z @param {string} name */
+function zipHatInhalt(z, name) {
+  const e = z.eintraege.get(name);
+  return !!e && e.unkomprimiert > 0;
+}
+
+/** @param {Uint8Array} d @param {ZipInhalt} z @param {string} name */
+function zipStoredBytes(d, z, name) {
+  const e = z.eintraege.get(name);
+  if (!e || e.methode !== 0 || e.komprimiert !== e.unkomprimiert || e.unkomprimiert > 100) return null;
+  if (e.datenStart + e.komprimiert > d.length) return null;
+  return d.subarray(e.datenStart, e.datenStart + e.komprimiert);
+}
+
+/** @param {Uint8Array} d */
+function pptxOk(d) {
+  const z = zipOeffnen(d);
+  if (!z) return false;
+  return ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml'].every((name) => zipHatAlle(z, name));
+}
+
+/** @param {Uint8Array} d */
+function odpOk(d) {
+  const z = zipOeffnen(d);
+  if (!z) return false;
+  if (!['META-INF/manifest.xml', 'content.xml', 'styles.xml'].every((name) => zipHatInhalt(z, name))) return false;
+  const mime = z.eintraege.get('mimetype');
+  if (!mime || mime.offset !== 0) return false;
+  const bytes = zipStoredBytes(d, z, 'mimetype');
+  if (!bytes) return false;
+  return new TextDecoder().decode(bytes) === ODP_MIME;
+}
+
+/** @param {Uint8Array} d */
+function docxOk(d) {
+  const z = zipOeffnen(d);
+  if (!z) return false;
+  return ['[Content_Types].xml', '_rels/.rels', 'word/document.xml'].every((name) => zipHatInhalt(z, name));
 }
 
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

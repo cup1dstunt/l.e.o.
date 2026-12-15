@@ -196,6 +196,41 @@
     { art: 'ablauf', name: 'Ablauf erstellen', starten: ablaufNeu },
     ...PLAN_ARTEN.map((a) => ({ art: a.art, name: a.name, starten: () => neuFolge(a.art) }))
   ];
+  const bereiche = [
+    { titel: 'Meinungen & Stimmungsbilder', farbe: '#20776e', arten: ['umfrage','janein','skala','ampel','linie','budget'] },
+    { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
+    { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
+    { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
+    { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview'] },
+    { titel: 'Zusammenarbeit & Feedback', farbe: '#477443', arten: ['galerie','themen','peer','feedback'] }
+  ];
+  const katalog = new Map(kacheln.map(k => [k.art,k]));
+  // Neue Formate bleiben bis zur redaktionellen Einordnung erreichbar.
+  const weitere = kacheln.filter(k => k.art !== 'ablauf' && !bereiche.some(b => b.arten.includes(k.art)));
+  if (weitere.length) bereiche.push({ titel: 'Weitere Formate', farbe: '#20776e', arten: weitere.map(k => k.art) });
+  const begriffe: Record<string,string> = {
+    wettkampf:'Wettkampf Rangliste', galerie:'Präsentation Abgabe PowerPoint Upload', umfrage:'Abstimmung',
+    tps:'Partnerarbeit TPS', lesen:'Leseverständnis Reading', luecken:'Cloze', budget:'Voting',
+    mehrfach:'Multiple Choice', quiz:'Single Choice', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
+  };
+  const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
+  let formatsuche = $state('');
+  const suchwort = $derived(norm(formatsuche));
+  const treffer = $derived(new Set(kacheln.filter(k => {
+    const gruppe = bereiche.find(b => b.arten.includes(k.art));
+    const text = norm([k.name, bilder[k.art]?.[0], gruppe?.titel, begriffe[k.art]].join(' '));
+    return suchwort && suchwort.split(' ').every(w => text.includes(w));
+  }).map(k => k.art)));
+  function formatWaehlen(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || e.isComposing || !treffer.size) return;
+    e.preventDefault();
+    e.stopPropagation();
+    springe(document.querySelector<HTMLButtonElement>('#neu button[data-format].treffer'));
+  }
+  function springe(ziel: HTMLElement | null) {
+    ziel?.focus({ preventScroll:true });
+    ziel?.scrollIntoView({ block:'center' });
+  }
   let einstOffen = $state(false);
   let verlaufOffen = $state(false);
   $effect(() => {
@@ -227,15 +262,43 @@
 <div class="seite">
   {#if istAn(d.einstellungen, 'interaktiv')}
   <section id="neu" aria-label="Neue Aktivität">
-    <div class="kopfzeile"><h2>Neu vorbereiten</h2><button class="chip" onclick={() => (teilen = { modus: 'import' })} data-test="import-datei">Aus Datei importieren</button></div>
+    <div class="kopfzeile">
+      <h2>Neu vorbereiten</h2>
+      <div class="zeile wrap">
+        {#if alle.length}<button class="pille" onclick={() => springe(document.getElementById('sammlungstitel'))}>Meine Sammlung ({alle.length})</button>{/if}
+        <button class="chip" onclick={() => (teilen = { modus: 'import' })} data-test="import-datei">Aus Datei importieren</button>
+      </div>
+    </div>
     <div class="direkt">
-      {#each kacheln as k (k.art)}
+      {#snippet format(k: typeof kacheln[number])}
         {@const bild = bilder[k.art] ?? [k.name, 'M12 4v16M4 12h16']}
-        <button class="neu-k" onclick={k.starten} data-format={k.art}>
+        <button type="button" class="neu-k" class:treffer={treffer.has(k.art)} onclick={k.starten} data-format={k.art} title={bild[0]} aria-describedby={"format-hilfe-" + k.art}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={bild[1]} /></svg>
-          <span><b>{k.name}</b><small>{bild[0]}</small></span>
+          <b>{k.name}</b>
         </button>
-      {/each}
+        <span hidden id={"format-hilfe-" + k.art}>{bild[0]}</span>
+      {/snippet}
+      <div class="werkzeuge">
+        {@render format(katalog.get('ablauf')!)}
+        <div class="formatfinder">
+          <input type="search" class="eingabe" aria-label="Format suchen" placeholder="Format suchen" bind:value={formatsuche}
+            onkeydown={formatWaehlen} />
+          <span class="klein leise" aria-live="polite">{suchwort ? treffer.size + ' Treffer' : ''}</span>
+        </div>
+      </div>
+      <div class="bereiche">
+        {#each bereiche as b}
+          <section class="bereich" aria-label={b.titel} style:--ton={b.farbe}>
+            <h3>{b.titel}</h3>
+            <div class="formate">
+              {#each b.arten as art (art)}
+                {@const k = katalog.get(art)}
+                {#if k}{@render format(k)}{/if}
+              {/each}
+            </div>
+          </section>
+        {/each}
+      </div>
     </div>
   </section>
   {#if !alle.length}
@@ -246,7 +309,7 @@
   {/if}
   {#if alle.length}
   <section class="karte" id="sammlung">
-    <h2>Meine Sammlung <span class="leise klein">· {alle.length}</span></h2>
+    <h2 tabindex="-1" id="sammlungstitel">Meine Sammlung <span class="leise klein">· {alle.length}</span></h2>
     <div class="filter">
       <input class="eingabe suche" type="search" placeholder="Suchen in Titeln und Fragen" bind:value={suche} aria-label="Elemente suchen" />
       <div class="umschalter" role="group" aria-label="Art">
@@ -359,18 +422,30 @@
   .schalter::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--leo-karte); transition: left .2s; }
   .art-k[aria-pressed='true'] .schalter { background: var(--leo-akzent); }
   .art-k[aria-pressed='true'] .schalter::after { left: 18px; }
-  .neu-k { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--leo-tinte); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 14px; cursor: pointer; min-width: 0; }
-  .neu-k svg { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
-  .neu-k span { min-width: 0; overflow-wrap: anywhere; }
-  .neu-k b, .neu-k small { display: block; }
-  .neu-k b { font-size: 15px; }
-  .neu-k small { font-size: 13px; margin-top: 3px; color: var(--leo-leise); }
+  #neu { container-type:inline-size }
+  .direkt { margin-top:14px; --ton:var(--leo-akzent) }
+  .werkzeuge,.bereiche,.formate { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .werkzeuge { grid-template-columns:minmax(0,2fr) minmax(270px,1fr); margin-bottom:16px }
+  .formatfinder { display:flex; position:relative; align-items:center }
+  .formatfinder input { width:100%; min-width:0; height:100%; min-height:46px; padding-right:86px }
+  .formatfinder span { position:absolute; right:14px; pointer-events:none }
+  .bereiche { gap:16px; grid-template-columns:1fr }
+  .bereich { padding:14px; border:1px solid var(--leo-linie); border-radius:var(--leo-r-l); background:color-mix(in srgb,var(--ton) 4%,var(--leo-karte)); container-type:inline-size }
+  .bereich h3 { margin:0 0 12px; font-size:17px; line-height:1.3; border-inline-start:4px solid var(--ton); padding-inline-start:10px }
+  .neu-k { display:flex; align-items:center; gap:10px; min-height:58px; min-width:0; text-align:left; font:inherit; font-size:15px; line-height:1.25; color:var(--leo-tinte); background:var(--leo-karte); border:1px solid var(--leo-linie); border-radius:var(--leo-r-m); padding:10px; cursor:pointer }
+  .neu-k b { overflow-wrap:anywhere; hyphens:auto }
+  .neu-k svg { flex:none; box-sizing:border-box; width:34px; height:34px; padding:6px; border-radius:var(--leo-r-m); background:color-mix(in srgb,var(--ton) 11%,var(--leo-karte)); color:color-mix(in srgb,var(--ton) 75%,var(--leo-tinte)) }
+  .werkzeuge .neu-k { background:var(--leo-akzent-hell); border-color:var(--leo-akzent); font-size:16px }
+  .neu-k:hover,.neu-k.treffer { border-color:var(--leo-akzent); background:var(--leo-akzent-hell) }
+  .neu-k.treffer { box-shadow:inset 0 0 0 2px var(--leo-akzent) }
+  .neu-k:focus-visible { outline:3px solid var(--leo-akzent); outline-offset:2px }
+  @container (min-width:880px) { .bereiche { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @container (min-width:1800px) { .bereiche { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+  @container (min-width:680px) { .formate { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+  @container (max-width:510px) { .werkzeuge,.formate { grid-template-columns:1fr } }
+  @container (min-width:380px) and (max-width:510px) { .formate { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px } .neu-k { padding:7px; gap:6px; font-size:14px } }
   .typ { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .typ.folge { background: var(--leo-flaeche-leise); color: var(--leo-tinte); border: 1px solid var(--leo-linie); }
-  .direkt { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); margin-top: 12px; }
-  .neu-k:hover, .neu-k:focus-visible { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
-  @media (min-width: 1530px) { .direkt { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-  @media (min-width: 2360px) { .direkt { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
   details.zu > summary { list-style: none; cursor: pointer; min-height: 32px; display: flex; gap: 8px; align-items: baseline; }
   details.zu { padding: 12px 18px; }
   details.zu[open] > summary { margin-bottom: 8px; }
