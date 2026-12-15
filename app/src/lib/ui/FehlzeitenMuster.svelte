@@ -1,9 +1,16 @@
 <script lang="ts">
+  import Tagesmuster from './Tagesmuster.svelte';
+  import { fachliste, fehlzeitenansicht } from '$lib/fehlzeitenansicht';
   import { fehlmuster } from '$lib/klassenleitung';
   import type { LeitungKlasse } from '$lib/typen';
 
   let { klasse, person, abgerufen }: { klasse:LeitungKlasse; person?:number; abgerufen:string } = $props();
-  const daten = $derived(fehlmuster(klasse,abgerufen,person));
+  const gesamt = $derived(fehlmuster(klasse,abgerufen,person));
+  let fach = $state('');
+  let wochen = $state(4);
+  const bild = $derived(fehlzeitenansicht(klasse,abgerufen,person,wochen,fach));
+  const daten = $derived(bild?.raster);
+  const faecher = $derived(fachliste(klasse));
   const zahl = (n:number) => n.toLocaleString('de-DE',{maximumFractionDigits:1});
   const quote = (q:number) => zahl(q*100) + ' %';
   const datum = (iso:string) => iso.split('-').reverse().join('.');
@@ -18,34 +25,33 @@
   });
 </script>
 
-{#if daten}
-  {@const v = daten.vergleich}
+{#if gesamt}
+  {@const v = gesamt.vergleich}
   <section class="muster sensibel">
-    {#if daten.median !== null}
-      <p>Median der persönlichen Fehlzeitenquoten <b>{quote(daten.median)}</b></p>
-    {/if}
-    {#if v}
-      {@const delta = Math.round((v.zuletzt.quote-v.davor.quote)*1000)/10}
-      <div class="kopf">
-        <strong>Je vier Unterrichtswochen</strong>
-        <span>{delta === 0 ? 'Unverändert' : (delta>0?'+':'')+zahl(delta)+' Prozentpunkte'}</span>
+    <div class="kopf">
+      <h3>Tagesmuster und Verlauf</h3>
+      <div class="filter">
+        <select class="eingabe" aria-label="Zeitraum für Tagesmuster" bind:value={wochen} onchange={()=>wahl=''}>
+          <option value={4}>Letzte 4 Wochen</option>
+          <option value={8}>Letzte 8 Wochen</option>
+          <option value={12}>Letzte 12 Wochen</option>
+          <option value={0}>Gesamtes Halbjahr</option>
+        </select>
+        <select class="eingabe" aria-label="Fach für Tagesmuster" bind:value={fach} onchange={()=>wahl=''}>
+          <option value="">Alle Fächer</option>
+          {#each faecher as f}<option value={f}>{f}</option>{/each}
+        </select>
       </div>
-      <div class="fenster">
-        {#each [v.davor,v.zuletzt] as zeit,i}
-          <div class="zeit">
-            <small>{i?'Zuletzt':'Davor'} · {datum(zeit.von)} – {datum(zeit.bis)}</small>
-            <div class="kopf"><strong>{quote(zeit.quote)}</strong><span>{zeit.fehl} / {zeit.soll} Std.</span></div>
-            <div class="balken" aria-hidden="true"><i style:width={zeit.quote*100+'%'}></i></div>
-          </div>
-        {/each}
-      </div>
-      <p class="klein leise">Nur abgeschlossene Wochen mit Unterricht vor der Woche des Abgleichs. Unterrichtsfreie Wochen werden übersprungen.</p>
+    </div>
+    {#if bild}
+      {#key bild}<Tagesmuster {bild} />{/key}
     {:else}
-      <p class="klein leise">{daten.wochen===null ? 'Für den Wochenvergleich fehlt der Zeitpunkt des Abgleichs.' : 'Wochenvergleich ab acht abgeschlossenen Unterrichtswochen · '+daten.wochen+' von 8 vorhanden.'}</p>
+      <p>Für die Auswertung fehlt ein abgeschlossener Tag mit bekanntem Abgleichstand.</p>
     {/if}
+    {#if daten}
     <details>
       <summary>Fehlzeiten nach Wochentag und Uhrzeit</summary>
-      <p class="klein">Halbjahr bis zum Abgleich · Fehlstunden / {person===undefined?'Personenstunden':'Unterrichtsstunden'}. Feld auswählen, um die Termine zu sehen.</p>
+      <p class="klein">{fach || 'Alle Fächer'} · Fehlstunden / {person===undefined?'Personenstunden':'Unterrichtsstunden'}. Feld auswählen, um die Termine zu sehen.</p>
       <div class="scroll">
         <table aria-label="Fehlzeiten nach Wochentag und Blockbeginn">
           <thead><tr><th scope="col">Beginn</th>{#each daten.tage as tag}<th scope="col">{tag}</th>{/each}</tr></thead>
@@ -77,10 +83,41 @@
         <ul>{#each auswahl as t}<li>{datum(t.datum)} · <b>{t.fehl} / {t.soll}</b></li>{/each}</ul>
       {/if}
     </details>
+    {/if}
+    <details>
+      <summary>Halbjahr und Unterrichtswochen · alle Fächer</summary>
+      {#if gesamt.median !== null}
+        <p>Median der persönlichen Fehlzeitenquoten im Halbjahr <b>{quote(gesamt.median)}</b></p>
+      {/if}
+
+    {#if v}
+      {@const delta = Math.round((v.zuletzt.quote-v.davor.quote)*1000)/10}
+      <div class="kopf">
+        <strong>Je vier Unterrichtswochen</strong>
+        <span>{delta === 0 ? 'Unverändert' : (delta>0?'+':'')+zahl(delta)+' Prozentpunkte'}</span>
+      </div>
+      <div class="fenster">
+        {#each [v.davor,v.zuletzt] as zeit,i}
+          <div class="zeit">
+            <small>{i?'Zuletzt':'Davor'} · {datum(zeit.von)} – {datum(zeit.bis)}</small>
+            <div class="kopf"><strong>{quote(zeit.quote)}</strong><span>{zeit.fehl} / {zeit.soll} Std.</span></div>
+            <div class="balken" aria-hidden="true"><i style:width={zeit.quote*100+'%'}></i></div>
+          </div>
+        {/each}
+      </div>
+      <p class="klein leise">Nur abgeschlossene Wochen mit Unterricht vor der Woche des Abgleichs. Unterrichtsfreie Wochen werden übersprungen.</p>
+    {:else}
+      <p class="klein leise">{gesamt.wochen===null ? 'Für den Wochenvergleich fehlt der Zeitpunkt des Abgleichs.' : 'Wochenvergleich ab acht abgeschlossenen Unterrichtswochen · '+gesamt.wochen+' von 8 vorhanden.'}</p>
+    {/if}
+
+    </details>
   </section>
 {/if}
 <style>
-  .muster { container-type:inline-size; margin:12px 0; white-space:normal; text-align:left; font-variant-numeric:tabular-nums }
+  .filter { display:flex; flex-wrap:wrap; gap:8px; max-width:100%; min-width:0 }
+  .filter select { width:auto; min-width:0; max-width:100%; min-height:44px }
+  h3 { margin:0; font-size:17px }
+  .muster { container-type:inline-size; margin:18px 0 8px; min-width:0; padding-top:16px; border-top:1px solid var(--leo-linie); white-space:normal; text-align:left; font-variant-numeric:tabular-nums }
   .kopf { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center }
   .fenster { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:10px; margin-top:10px }
   .zeit { border:1px solid var(--leo-linie); border-radius:var(--leo-r-m); padding:12px }

@@ -269,7 +269,7 @@
 
     <section class="karte">
       <button class="link-zeile" aria-expanded={statistikOffen} onclick={() => (statistikOffen = !statistikOffen)}>
-        <b>Fehlzeiten der Klasse · Fächer, Wochenvergleich und Tageszeiten</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
+        <b>Fehlzeiten der Klasse · Tagesmuster, Verlauf und Fächer</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
       </button>
       {#if statistikOffen}{@render statistik(k)}{/if}
     </section>
