@@ -168,6 +168,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     }
   })) as any[];
 
+  if (opt.bekannt?.size && (!sp.length || !klassen.size)) {
+    throw new Error('WebUntis hat keinen Stundenplan oder keine Klassen geliefert. Der bisherige Stand bleibt erhalten.');
+  }
   let kuerzel = '';
   for (const s of sp) for (const t of s.te ?? []) if (t.id === sz.person.id && t.name) kuerzel = t.name;
 
@@ -329,7 +332,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   // Deshalb über id, key, name und externKey nachschlagen. Der Rest der Schule wird danach verworfen.
   melde('Schüler der eigenen Klassen');
   const schuelerAlle = alsListe(await sz.r('getStudents')) as any[];
-  if (!schuelerAlle.length && (inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
+  if (!schuelerAlle.length && (opt.bekannt?.size || inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
   const geburtNachId = new Map(schuelerAlle.map(s => [Number(s.id), geburtsdatum(s)] as const));
   const finde = schuelerIndex(schuelerAlle, inMeinenStunden.map((x) => x.z.studentId));
 

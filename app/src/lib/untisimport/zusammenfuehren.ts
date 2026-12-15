@@ -36,6 +36,8 @@ export interface Ergebnis {
   offen: number;
   verspaetungen: number;
   stammdaten: number;
+  geburtsdaten: number;
+  ohneBericht: string[];
   pruefungen?: AbgleichZahlen; // Prüfungen im Kalender (V17)
   umgezogen?: number; // aus einer falschen Klasse genommen (Klasse laut Export passt nicht)
   aufgeraeumt?: number; // beim vollen Abgleich nicht mehr belegt und ohne eigene Einträge, aus der Klasse genommen
@@ -118,6 +120,7 @@ export function falscheKlasseEntfernen(d: Daten): number {
  * genommen. Mit eigenen Einträgen bleibt der Schüler, damit nichts still verschwindet.
  */
 function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, sid: Map<number, string>): number {
+  const bestaetigt = new Set(p.stammdaten.flatMap(t => tabelleLesen(t).map(z => klNorm(z['klasse.name']))));
   let n = 0;
   for (const k of p.kurse) {
     const kurs = d.kurse.find((x) => x.id === kid.get(untisKey(k)));
@@ -132,6 +135,8 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
       d.verspaetungen.some((v) => v.kursId === kurs.id && v.schuelerId === i && v.quelle !== 'untis');
     const weg = kurs.schueler.filter((i) => {
       const s = d.schueler.find((x) => x.id === i);
+      // Ein reines Fehlzeitenprotokoll kann einen bestätigten Klasseneintritt nicht widerlegen.
+      if (s?.klasseSicher && s.klasse && !bestaetigt.has(klNorm(s.klasse))) return false;
       return !!s && s.untisId !== undefined && s.herkunft !== 'datei' && !frisch.has(i) && !eigenes(i);
     });
     if (!weg.length) continue;
@@ -317,9 +322,12 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
 
   const aufgeraeumt = p.klassenbuchAb ? 0 : nichtMehrBelegtEntfernen(d, p, kid, sid);
   const umgezogen = falscheKlasseEntfernen(d); // nach dem Stammdaten-Bericht, der die Klassen sicher kennt
+  const geliefert = new Set([...berichtKlassen].map(klNorm));
+  const ohneBericht = [...new Set(p.kurse.filter(k => !klassenListe(k.klasse).every(t => geliefert.has(t))).map(k => k.klasse))];
+  const geburtsdaten = d.schueler.filter(s => s.untisId !== undefined && sid.get(s.untisId) === s.id && s.geburt).length;
   const unsere = d.fehlzeiten.filter((f) => f.quelle === 'untis');
   return {
-    kurseNeu, wiedergefunden, umgezogen, aufgeraeumt, kurse: kid.size, schuelerNeu, schueler: sid.size,
+    geburtsdaten, ohneBericht, kurseNeu, wiedergefunden, umgezogen, aufgeraeumt, kurse: kid.size, schuelerNeu, schueler: sid.size,
     fehlzeiten: unsere.length, offen: unsere.filter((f) => f.status === 'offen').length,
     verspaetungen: d.verspaetungen.filter((v) => v.quelle === 'untis').length, stammdaten, pruefungen
   };

@@ -255,6 +255,12 @@ const mitBericht = await holen({ ...sz, r: async (m: string, p: any) => m === 'g
 gleich('Auch ohne Fehlzeit im Kurs', mitBericht.kurse.some(k => k.schueler.has(7001)), true);
 gleich('Geburt aus Schülerliste', mitBericht.leitung?.[0].schueler[0]?.geburt, '2008-02-29');
 gleich('Bericht begrenzt', /Fremdklasse|privat@/.test(JSON.stringify(mitBericht.stammdaten)), false);
+const standBericht = beispielDaten();
+const ausBericht = uebernehmen(standBericht, mitBericht, { beispielEntfernen: true, benutzer: 'ben', schule: 'x' });
+gleich('Hinterlegte Geburtstage und Berichte getrennt zählen', [ausBericht.geburtsdaten, ausBericht.ohneBericht], [1, []]);
+const folgeStand = uebernehmen(standBericht, pk, { beispielEntfernen: false, benutzer: 'ben', schule: 'x' });
+gleich('Ohne Bericht keine bestätigte Person entfernen', standBericht.kurse.some(k => k.schueler.includes('u7001')), true);
+gleich('Fehlender Bericht sichtbar', folgeStand.ohneBericht, ['2FOS25-1']);
 let abgebrochen = false;
 try {
   await holen({ ...sz, r: async (m: string, p: any) => m === 'getTimetableWithAbsences' ? { error: true } : sz.r(m, p) }, () => {});
