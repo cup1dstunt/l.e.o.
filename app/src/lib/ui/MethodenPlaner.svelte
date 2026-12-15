@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Einstellungen, Lernstoff, MethodenPlan, MethodenVorlage } from '$lib/typen';
   import { speichern, zeige, neueId } from '$lib/speicher.svelte';
+  import MethodenKarten from './MethodenKarten.svelte';
+  import { kartenMethode, type KartenMethode } from '$lib/methodenkarten';
   import { METHODEN, PLANMETHODEN, methodeName, methodenFeld, umschalten, stationenLesen, stationAendern, methodeMerken, vorlageEinsetzen, type PlanMethode } from '$lib/planungshilfe';
 
   let { eintrag, einstellungen }: { eintrag: Lernstoff; einstellungen: Einstellungen } = $props();
@@ -26,6 +28,19 @@
       l.methodenPlan[m.id] ??= alt;
       speichern();
     });
+  }
+  let karten = $state<{ id: KartenMethode; plan: MethodenPlan } | null>(null);
+  /** Kopie der Planung: die Vorschau kann nichts zurückschreiben. */
+  function kartenOeffnen(id: PlanMethode, ev: Event) {
+    const plan = eintrag.methodenPlan?.[id];
+    if (!kartenMethode(id)) return;
+    if (!plan?.liste?.split('\n').some((z) => z.trim())) {
+      const feld = (ev.currentTarget as HTMLElement).closest('details.mplan')?.querySelector<HTMLTextAreaElement>('textarea');
+      feld?.focus();
+      zeige('Trage zuerst ' + (id === 'stationen' ? 'Stationen' : id === 'rollen' ? 'Rollen' : 'Expertenthemen') + ' ein, dann entstehen die Karten.');
+      return;
+    }
+    karten = { id, plan: { ...plan } };
   }
   function ergaenzen() {
     const name = eigene.trim();
@@ -120,6 +135,9 @@
             {#if !zeilen.length}
               <button type="button" class="pille" style="align-self:start" onclick={() => feld(m.id, 'liste', m.beispiel)}>{m.id === 'rollen' ? 'Vier Standardrollen einsetzen' : 'Beispiel einsetzen'}</button>
             {/if}
+            {#if m.id === 'stationen' || m.id === 'gruppenpuzzle' || m.id === 'rollen'}
+              <small>Für Karten optional: „{m.id === 'rollen' ? 'Rolle – Aufgaben' : m.id === 'stationen' ? 'Station – Auftrag' : 'Thema – Auftrag'}“ in einer Zeile (Leerzeichen, Gedankenstrich, Leerzeichen).</small>
+            {/if}
             {#if m.id === 'rollen' && !zeilen.some((x) => x.trim().toLowerCase() === 'sprachbeobachtung')}
               <button type="button" class="link" style="align-self:start" onclick={() => feld(m.id, 'liste', [liste.trimEnd(), 'Sprachbeobachtung'].filter(Boolean).join('\n'))}>+ Sprachbeobachtung</button>
             {/if}
@@ -145,7 +163,13 @@
             {/if}
             <label class="feld"><span>Arbeitsauftrag</span><textarea rows="2" class="eingabe" value={plan?.auftrag ?? ''} oninput={(ev) => feld(m.id, 'auftrag', ev.currentTarget.value)}></textarea></label>
             <label class="feld"><span>Material oder Link</span><input class="eingabe" value={plan?.material ?? ''} oninput={(ev) => feld(m.id, 'material', ev.currentTarget.value)} /></label>
+            {#if m.id === 'gruppenpuzzle'}
+              <label class="feld"><span>Auftrag für die Rückkehr in die Stammgruppe (optional)</span><textarea rows="2" class="eingabe" value={plan?.rueckkehr ?? ''} oninput={(ev) => feld(m.id, 'rueckkehr', ev.currentTarget.value)}></textarea></label>
+            {/if}
             <label class="feld"><span>Gruppengröße</span><input class="eingabe" placeholder="z. B. 3–4" value={plan?.groesse ?? ''} oninput={(ev) => feld(m.id, 'groesse', ev.currentTarget.value)} /></label>
+            {#if m.id === 'stationen' || m.id === 'gruppenpuzzle' || m.id === 'rollen'}
+              <button type="button" class="link" style="align-self:start" onclick={(ev) => kartenOeffnen(m.id, ev)} data-test="karten-oeffnen">Karten drucken</button>
+            {/if}
             {#if plan}
               <div class="speichern">
                 <input class="eingabe" maxlength="80" aria-label="Name der Vorlage" placeholder="Name der Vorlage" bind:value={titel[m.id]} />
@@ -170,6 +194,7 @@
     </details>
   </div>
 </details>
+{#if karten}<MethodenKarten methode={karten.id} plan={karten.plan} zu={() => (karten = null)} />{/if}
 
 <style>
   .methoden { border-top: 1px solid var(--leo-linie-fein); min-width: 0; container-type: inline-size; }

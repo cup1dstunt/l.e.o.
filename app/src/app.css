@@ -158,3 +158,9 @@ body:has(.notenleiste) .schnellknopf { display: none; }
   -webkit-user-select: none;
   transition: filter .12s;
 }
+
+/* Druck der Methodenkarten: nur der Kartenbogen, keine Navigation und keine leeren Seiten */
+@media print {
+  body.kartendruck > *:not(.kartendruck-wurzel) { display: none !important; }
+  body.kartendruck { margin: 0; background: #fff; color: #000; }
+}

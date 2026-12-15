@@ -172,6 +172,7 @@ export interface MethodenPlan {
   auftrag?: string;
   material?: string;
   groesse?: string;
+  rueckkehr?: string; // Gruppenpuzzle: Auftrag für die Rückkehr in die Stammgruppe (optional, Kartendruck)
 }
 
 /** Was in einer Stunde dran ist (PB15) und wo man stehengeblieben ist (PB1). */
