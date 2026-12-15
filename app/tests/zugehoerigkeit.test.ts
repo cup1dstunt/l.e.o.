@@ -190,13 +190,18 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
     ],
     fenster: fenster('2026-11-02', '2026-11-06'),
     heute: '2026-11-06',
-    feiertage: ['2026-11-04']
+    feiertage: ['2026-11-04'],
+    verspaetungen: [
+      { personId: 'A', datum: '2026-11-04', beginn: '08:00', minuten: 5, fach: 'Englisch' },
+      { personId: 'A', datum: '2026-11-05', beginn: '08:00', minuten: 3, fach: 'Englisch' }
+    ]
   });
   const r = rechne(e);
   const a = r.personen[0];
   gleich('Feiertag/Ausfall/laufend: wirksames Fenster endet am Vortag', r.fenster.wirksam, { von: '2026-11-02', bis: '2026-11-05' });
   gleich('Feiertag/Ausfall/laufend: nur 02.11. und 05.11. zählen', [a.personenstunden, a.fehlstunden, a.status, r.klasse.status], [2, 0, 'gueltig', 'gueltig']);
   nahe('Feiertag/Ausfall/laufend: Quote 0 bei vollständiger Erfassung', r.klasse.quote, 0);
+  gleich('Feiertag/Ausfall/laufend: Verspätung am Feiertag zählt nicht', [a.verspaetungen, r.klasse.verspaetungen, r.bereinigt.verspaetungenAnFeiertagIgnoriert], [{ anzahl: 1, minuten: 3 }, { anzahl: 1, minuten: 3 }, 1]);
   gleich('Feiertag/Ausfall/laufend: bereinigte Zähler', [r.bereinigt.feiertageIgnoriert, r.bereinigt.ausfaelleIgnoriert, r.bereinigt.bloeckeAusserhalbFenster], [1, 1, 1]);
   gleich('Feiertag/Ausfall/laufend: keine Probleme', r.datenprobleme, []);
 }
@@ -232,6 +237,16 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
   }));
   gleich('Fachfilter: ohne Filter alle Fächer', [ohne.personen[0].personenstunden, ohne.personen[0].fehlstunden], [5, 5]);
   nahe('Fachfilter: ohne Filter Quote 5/5', ohne.personen[0].quote, 1);
+  const fachKonflikt = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 2, 'Englisch')],
+    fehlzeiten: [fehl('A', '2026-11-02', '08:00', 2, 'E', 'Mathematik')],
+    fenster: fenster('2026-11-02', '2026-11-02', 'Englisch'),
+    heute: '2026-11-03'
+  }));
+  hatCode('Fachfilter: widersprüchliche Fachangabe am passenden Block', fachKonflikt.datenprobleme, 'fehlzeit_fach_abweichung');
+  gleich('Fachfilter: Widerspruch ergibt keine gültige 0-Prozent-Quote', [fachKonflikt.personen[0].status, fachKonflikt.personen[0].quote, fachKonflikt.klasse.status, fachKonflikt.klasse.quote], ['unklar', null, 'unklar', null]);
 }
 
 // 7. Teilstand: Zähler und Nenner sichtbar, aber keine präzise Quote.
@@ -369,6 +384,21 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
   hatCode('Unklare IDs: unbekanntes Intervall', ids.datenprobleme, 'intervall_person_unbekannt', 1);
   gleich('Unklare IDs: keine Quote', [ids.klasse.status, ids.klasse.quote], ['unklar', null]);
 
+  const idsZwei = rechne(basis({
+    personen: [person('A', 101), person('B', 102)],
+    intervalle: [
+      { personId: 'A', von: '2026-11-02', bis: '2026-11-02' },
+      { personId: 'B', von: '2026-11-02', bis: '2026-11-02' }
+    ],
+    bloecke: [block('2026-11-02', '08:00', 1)],
+    fehlzeiten: [{ personId: 'A', untisId: 102, datum: '2026-11-02', beginn: '08:00', stunden: 1, status: 'E', fach: 'Englisch' }],
+    heute: '2026-11-03'
+  }));
+  hatCode('Unklare IDs: Widerspruch zwischen Personen-ID und WebUntis-Nummer der anderen Person', idsZwei.datenprobleme, 'person_id_widerspruch');
+  gleich('Unklare IDs: beide betroffenen Personen bleiben ohne Quote', idsZwei.personen.map((p) => [p.personId, p.status, p.quote]), [['A', 'unklar', null], ['B', 'unklar', null]]);
+  gleich('Unklare IDs: auch die zweite Person sieht den Widerspruch', idsZwei.personen.find((p) => p.personId === 'B')?.datenprobleme.filter((p) => p.code === 'person_id_widerspruch').length, 1);
+  gleich('Unklare IDs: auch Klassenquote unklar', [idsZwei.klasse.status, idsZwei.klasse.quote], ['unklar', null]);
+
   const ausfall = rechne(basis({
     personen: [person('A')],
     intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
@@ -388,6 +418,16 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
   }));
   hatCode('Widerspruch: Blöcke am selben Termin', widerspruch.datenprobleme, 'block_widerspruch');
   gleich('Widerspruch: Blockkonflikt ohne Quote', [widerspruch.klasse.status, widerspruch.klasse.quote], ['unklar', null]);
+
+  const gehaltenAusfall = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 2), block('2026-11-02', '08:00', 2, 'Englisch', { ausfall: true })],
+    fehlzeiten: [],
+    heute: '2026-11-03'
+  }));
+  hatCode('Widerspruch: gleichzeitig gehalten und ausgefallen', gehaltenAusfall.datenprobleme, 'block_widerspruch');
+  gleich('Widerspruch: gehalten und ausgefallen ergibt keine Quote', [gehaltenAusfall.klasse.status, gehaltenAusfall.klasse.quote, gehaltenAusfall.bereinigt.ausfaelleIgnoriert], ['unklar', null, 0]);
 
   const statusWiderspruch = rechne(basis({
     personen: [person('A')],

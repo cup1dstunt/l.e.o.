@@ -92,7 +92,9 @@ Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
 - Feiertage und ausgefallene Blöcke zählen nicht zum Nenner und nicht als passender Block für Fehlzeiten.
 - Ein Block zählt mit `stunden` positiven ganzen 45-Minuten-Einheiten; eine Doppelstunde ist `stunden: 2` und
   wird nur einmal gezählt. Ein Block braucht `datum`, `beginn` (HH:MM, auf HH:MM normalisiert), `stunden` und
-  optional `fach`; `ausfall: true` schließt ihn aus.
+  optional `fach`; `ausfall: true` schließt ihn aus. Wird derselbe Termin gleichzeitig als gehalten und als
+  ausgefallen gemeldet oder widersprechen sich Stundenzahl bzw. Fach am selben Termin, ist das ein
+  `block_widerspruch` und der Block zählt nicht.
 
 ### Zugehörigkeit
 
@@ -117,11 +119,14 @@ Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
   solchen Block derselben Person passen. Die Fehlzeit muss innerhalb eines bestätigten Intervalls liegen;
   ihre Stundenzahl muss, wenn angegeben, der Blockstundenzahl entsprechen. Fehlstunden und Nenner betreffen
   also dieselben Blöcke. Eine Fehlzeit ohne passenden Block, auf einem Ausfall, mit falschem Fach oder
-  außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen.
+  außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen. Auch bei
+  aktivem Fachfilter wird eine Fehlzeit mit abweichendem Fach am selben Termin wie der gefilterte Block als
+  `fehlzeit_fach_abweichung` gemeldet und nicht stillschweigend als 0 Prozent gewertet.
 - **Status E, UE und offen** werden getrennt in `eStunden`, `ueStunden`, `offenStunden` geführt;
   `fehlstunden` ist ihre Summe.
 - **Verspätungen** werden getrennt als `{ anzahl, minuten }` je Person und Klasse geführt. Sie verändern
-  weder `fehlstunden` noch `personenstunden` und damit nicht die Quote (E95).
+  weder `fehlstunden` noch `personenstunden` und damit nicht die Quote (E95). Verspätungen an Feiertagen
+  werden nicht gezählt; ihre Zahl steht in `bereinigt.verspaetungenAnFeiertagIgnoriert`.
 - **Keine Quote ohne Grundlage:** `quote` ist nur bei `status: 'gueltig'` eine Zahl zwischen 0 und 1, sonst
   `null`. `status` ist `gueltig` bei belegbarer Basis ohne Datenproblem, `leer` bei null Personenstunden ohne
   Problem und `unklar` bei mindestens einem blockierenden Datenproblem. Zähler und Nenner bleiben auch bei
@@ -160,9 +165,13 @@ Alle Probleme stehen in `datenprobleme` (mit `code`, `text`, `bezug` und soweit 
 
 Identische Dubletten bei Blöcken, Fehlzeiten und überlappenden Intervallen werden zusammengeführt und in
 `bereinigt` gezählt; sie sind kein Datenproblem. Widersprüchliche Dubletten (andere Stundenzahl, anderes Fach,
-anderer Status) sind ein Datenproblem. Ausgefallene Blöcke, Feiertage, Einträge außerhalb des Fensters und
-Fehlzeiten anderer Fächer bei aktivem Fachfilter werden ignoriert und gezählt, nicht als Problem gemeldet.
-Fehlzeiten auf einem ausgefallenen Block werden dagegen als `fehlzeit_auf_ausfall` gemeldet.
+anderer Status) sowie gleichzeitig gehalten und ausgefallen gemeldete Blöcke sind ein Datenproblem. Ein
+`person_id_widerspruch` blockiert beide betroffenen Personen (die genannte `personId` und die Person zur
+genannten `untisId`). Ausgefallene Blöcke, Feiertage und Einträge außerhalb des Fensters werden ignoriert und
+gezählt, nicht als Problem gemeldet. Bei aktivem Fachfilter werden Fehlzeiten und Verspätungen eines anderen
+Fachs ohne passenden Block im gefilterten Fach ignoriert; ein abweichendes Fach am selben Termin wie der
+gefilterte Block ist dagegen ein Datenproblem. Fehlzeiten auf einem ausgefallenen Block werden als
+`fehlzeit_auf_ausfall` gemeldet.
 
 ## 3 Kleines Rechenbeispiel
 

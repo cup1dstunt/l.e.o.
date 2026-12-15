@@ -159,6 +159,7 @@ export interface Datenproblem {
   text: string;
   bezug: 'klasse' | 'fenster' | 'person' | 'intervall' | 'block' | 'fehlzeit' | 'verspaetung';
   personId?: string;
+  weiterePersonen?: string[];
   datum?: string;
   beginn?: string;
 }
@@ -208,6 +209,7 @@ export interface BereinigteAngaben {
   bloeckeAusserhalbFenster: number;
   fehlzeitenAusserhalbFenster: number;
   verspaetungenAusserhalbFenster: number;
+  verspaetungenAnFeiertagIgnoriert: number;
 }
 
 export interface ZugehoerigkeitErgebnis {
@@ -275,7 +277,8 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     feiertageIgnoriert: 0,
     bloeckeAusserhalbFenster: 0,
     fehlzeitenAusserhalbFenster: 0,
-    verspaetungenAusserhalbFenster: 0
+    verspaetungenAusserhalbFenster: 0,
+    verspaetungenAnFeiertagIgnoriert: 0
   };
   let allePersonenBlockiert = false;
   const personenBlockiert = new Set<string>();
@@ -283,6 +286,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
   const melde = (code: DatenproblemCode, bezug: Datenproblem['bezug'], extra: Omit<Partial<Datenproblem>, 'code' | 'text' | 'bezug'> = {}, alle = false, eigenerText?: string) => {
     probleme.push({ code, bezug, ...extra, text: eigenerText ?? PROBLEM_TEXT[code] });
     if (extra.personId) personenBlockiert.add(extra.personId);
+    for (const id of extra.weiterePersonen ?? []) if (id) personenBlockiert.add(id);
     if (alle || !extra.personId) allePersonenBlockiert = true;
   };
 
@@ -410,6 +414,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
   // ----- Unterrichtsblöcke normalisieren -----
   const gruppen = new Map<string, BlockNorm[]>();
   const ausfallSlots = new Set<string>();
+  const ausfallAnzahl = new Map<string, number>();
   for (const roh of Array.isArray(eingabe?.bloecke) ? eingabe.bloecke : []) {
     const datum = text(roh?.datum);
     const datumNr = tagNr(datum);
@@ -438,7 +443,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     const slot = `${datum}|${zeitText(beginnMin)}`;
     if (roh?.ausfall === true) {
       ausfallSlots.add(slot);
-      bereinigt.ausfaelleIgnoriert++;
+      ausfallAnzahl.set(slot, (ausfallAnzahl.get(slot) ?? 0) + 1);
       continue;
     }
     const b: BlockNorm = { datum, datumNr, beginn: zeitText(beginnMin), beginnMin, stunden, fach, slot };
@@ -450,6 +455,12 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
   const blockBySlot = new Map<string, BlockNorm>();
   const konfliktSlots = new Set<string>();
   for (const [slot, liste] of gruppen) {
+    if (ausfallSlots.has(slot)) {
+      konfliktSlots.add(slot);
+      const erster = liste[0];
+      melde('block_widerspruch', 'block', { datum: erster.datum, beginn: erster.beginn }, true, 'Unterrichtsblock ist gleichzeitig als gehalten und ausgefallen gemeldet');
+      continue;
+    }
     const varianten = new Set(liste.map((b) => `${b.stunden}|${b.fach}`));
     if (varianten.size > 1) {
       konfliktSlots.add(slot);
@@ -461,6 +472,9 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     const block = { ...liste[0] };
     bloecke.push(block);
     blockBySlot.set(slot, block);
+  }
+  for (const [slot, anzahl] of ausfallAnzahl) {
+    if (!konfliktSlots.has(slot)) bereinigt.ausfaelleIgnoriert += anzahl;
   }
   bloecke.sort((a, b) => a.datumNr - b.datumNr || a.beginnMin - b.beginnMin);
 
@@ -480,7 +494,10 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
           return null;
         }
         if (p.untisId !== uid) {
-          melde('person_id_widerspruch', bezug, { personId: pid }, false, `Person ${pid} hat nicht die WebUntis-Nummer ${uid}`);
+          const weitere = untisZuId.get(uid) === null
+            ? (untisZaeger.get(uid) ?? []).filter((id) => id !== pid)
+            : untisZuId.get(uid) ? [untisZuId.get(uid)!] : [];
+          melde('person_id_widerspruch', bezug, { personId: pid, ...(weitere.length ? { weiterePersonen: weitere } : {}) }, false, `Person ${pid} hat nicht die WebUntis-Nummer ${uid}`);
           return null;
         }
       }
@@ -537,15 +554,16 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       continue;
     }
     const fach = fachNorm(roh?.fach);
-    if (filterNorm && fach && fach !== filterNorm) continue; // andere Fachauswertung, nicht Teil dieses Fensters
     const slot = `${datum}|${beginn}`;
+    if (konfliktSlots.has(slot)) continue;
     if (ausfallSlots.has(slot)) {
       melde('fehlzeit_auf_ausfall', 'fehlzeit', { personId, datum, beginn }, false);
       continue;
     }
-    if (konfliktSlots.has(slot)) continue;
     const block = blockBySlot.get(slot);
     if (!block) {
+      // Ohne passenden Block im gefilterten Fach ist eine ausdrücklich andere Fachfehlzeit nicht Teil dieser Auswertung.
+      if (filterNorm && fach && fach !== filterNorm) continue;
       melde('fehlzeit_ohne_block', 'fehlzeit', { personId, datum, beginn }, false);
       continue;
     }
@@ -588,6 +606,10 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     }
     if (!imFenster(datumNr)) {
       bereinigt.verspaetungenAusserhalbFenster++;
+      continue;
+    }
+    if (feiertage.has(datumNr)) {
+      bereinigt.verspaetungenAnFeiertagIgnoriert++;
       continue;
     }
     const personId = personFuer(roh, 'verspaetung');
@@ -651,7 +673,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       verspaetungen: spaetByPerson.get(personId) ?? { anzahl: 0, minuten: 0 },
       quote,
       status,
-      datenprobleme: probleme.filter((x) => !x.personId || x.personId === personId)
+      datenprobleme: probleme.filter((x) => !x.personId || x.personId === personId || x.weiterePersonen?.includes(personId))
     });
   }
   personenErgebnis.sort((a, b) => a.personId.localeCompare(b.personId, 'de'));
