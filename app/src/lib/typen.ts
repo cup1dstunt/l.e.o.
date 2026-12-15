@@ -230,7 +230,7 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 export type MitArt = 'bildpunkt' | 'mindmap' | 'escape' | 'duell' | 'tps' | 'interview' | 'peer' | 'werkstatt' | 'belege' | 'fehler' | 'argumente' | 'karten' | 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
-export type GalerieTyp = 'pdf' | 'pptx' | 'jpg' | 'png';
+export type GalerieTyp = 'pdf' | 'pptx' | 'odp' | 'docx' | 'jpg' | 'png';
 export interface GalerieDatei { typ: GalerieTyp; key: string; iv: string }
 export interface MitVorlage {
   bild?: string; // kompaktes JPEG

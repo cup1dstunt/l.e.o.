@@ -345,10 +345,10 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       const gruppe = g ? { g } : {};
       if (!r?.datei) return t && f.abgabe !== 'datei' ? { ...gruppe, t } : null;
       const { typ, key, iv } = r.datei;
-      if ((f.abgabe !== 'datei' && f.abgabe !== 'beides') || (typ !== 'pdf' && typ !== 'pptx' && typ !== 'jpg' && typ !== 'png') ||
+      if ((f.abgabe !== 'datei' && f.abgabe !== 'beides') || (typ !== 'pdf' && typ !== 'pptx' && typ !== 'odp' && typ !== 'docx' && typ !== 'jpg' && typ !== 'png') ||
           typeof key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(key) ||
           typeof iv !== 'string' || !/^[A-Za-z0-9+/]{16}$/.test(iv)) return null;
-      const beschriftung = typ === 'pdf' ? 'PDF abgegeben' : typ === 'pptx' ? 'Präsentation abgegeben' : 'Bild abgegeben';
+      const beschriftung = typ === 'pdf' ? 'PDF abgegeben' : typ === 'pptx' || typ === 'odp' ? 'Präsentation abgegeben' : typ === 'docx' ? 'Dokument abgegeben' : 'Bild abgegeben';
       return { ...gruppe, t: t || beschriftung, datei: { typ, key, iv } };
     }
     case 'lesen': return leseWertSaeubern(f.aufgaben?.length ?? 0, roh);
