@@ -66,6 +66,16 @@ try {
   await direkt.waitFor({ state: 'visible' });
   assert.equal(await direkt.locator('button').count(), 33);
   assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 33);
+  assert.equal(await direkt.locator('.bereich h3').count(), 6);
+  assert.equal(await direkt.locator('.bereich button:visible').count(), 32);
+  assert.equal(new Set(await direkt.locator('button').evaluateAll(bs => bs.map(b => b.dataset.format))).size, 33);
+  const formatSuche = direkt.getByRole('searchbox', { name: 'Format suchen' });
+  await formatSuche.fill('PowerPoint');
+  await direkt.locator('.treffer[data-format=galerie]').waitFor();
+  assert.equal(await direkt.locator('.bereich button:visible').count(), 32);
+  await formatSuche.press('Enter');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('data-format')), 'galerie');
+  await formatSuche.fill('');
   await direkt.locator('[data-format=ablauf]').click();
   {
     const editor = p.locator('.editor');
