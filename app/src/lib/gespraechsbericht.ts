@@ -1,3 +1,4 @@
+import { dabei } from './klassenzeiten.ts';
 import type { LeitungGespraech, LeitungKlasse } from './typen.ts';
 import { fehlprofil } from './klassenleitung.ts';
 
@@ -20,12 +21,14 @@ export function bericht(k: LeitungKlasse, id: number, abgerufen: string) {
   const gesamt = sicher ? profil.gesamt : null;
   const rest = k.geplant - k.gehalten;
   const termine = k.kommende ?? [];
-  const szenario = !k.auswertung && gesamt && rest > 0 && Number.isSafeInteger(k.geplant) &&
-    termine.every(b => b.datum > stand && b.datum <= k.bis && Number.isSafeInteger(b.stunden) && b.stunden > 0) &&
+  const restPerson = termine.reduce((n,b)=>n+(dabei(k,id,b.datum)?b.stunden:0),0);
+  const geplant = (gesamt?.soll ?? 0) + restPerson;
+  const szenario = gesamt && restPerson > 0 && rest > 0 && Number.isSafeInteger(k.geplant) &&
+    termine.every(b => b.datum > (k.auswertung?.bis || stand) && b.datum <= k.bis && Number.isSafeInteger(b.stunden) && b.stunden > 0) &&
     new Set(termine.map(b => b.datum + '/' + b.beginn)).size === termine.length &&
-    termine.reduce((n,b) => n+b.stunden,0) === rest ? gesamt.fehl / k.geplant : null;
+    termine.reduce((n,b) => n+b.stunden,0) === rest ? gesamt.fehl / geplant : null;
   return {
-    name: person.vorname + ' ' + person.nachname, stand, gesamt, szenario, offen,
+    name: person.vorname + ' ' + person.nachname, stand, gesamt, szenario, geplant, offen,
     anzahl: versp.length, minuten: versp.reduce((n,v) => n+v.minuten,0),
     monate: sicher ? profil.monate : [], woche: sicher ? profil.woche : [],
     faecher: sicher && !profil.fachUnklar
@@ -74,7 +77,7 @@ export function druckblatt(k: LeitungKlasse, id: number, stand: string, g: Leitu
     <h2>Fächer nach Fehlquote</h2>${balken(r.faecher) || 'Die Fachzuordnung ist unklar.'}
     <small>${k.auswertung ? 'Fehlstunden / Unterrichtsstunden bis '+esc(datum(k.auswertung.bis))+' · Bestätigte Zugehörigkeit '+k.auswertung.zeiten[id].map(z=>esc(datum(z.von))+' – '+esc(datum(z.bis))).join(', ') : 'Fehlstunden / Unterrichtsstunden laut Klassenplan bis zum Datenstand. Individuelle Ein- und Austritte sind nicht berücksichtigt.'}</small>
     ${r.szenario !== null ? `<h2>Szenario bei durchgehender Anwesenheit</h2>
-      <p>Bleibt der Plan unverändert und kommen seit dem Datenstand keine Fehlstunden hinzu, liegt die Quote am Halbjahresende bei <b>${prozent(r.szenario)}</b> (${z.fehl} von ${k.geplant} Stunden).</p>` : ''}` : ''}
+      <p>Bleibt der Plan unverändert und kommen nach dem letzten ausgewerteten Tag keine Fehlstunden hinzu, liegt die Quote am Halbjahresende bei <b>${prozent(r.szenario)}</b> (${z.fehl} von ${r.geplant} Stunden).</p>` : ''}` : ''}
   ${mitNotiz && g.notiz ? '<h2>Gesprächsnotizen</h2><p>'+esc(g.notiz)+'</p>' : ''}
   <h2>Vereinbarungen</h2><p>${esc(g.vereinbarung) || '____________________________________'}</p>
   ${g.wieder ? '<p>Wiedervorlage am '+esc(datum(g.wieder))+'</p>' : ''}

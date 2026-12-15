@@ -326,6 +326,10 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   nahe('Tabellenquote',zahlen(a)[0].quote,13/45);
   nahe('Klassenquote gewichtet',fehlprofil(a).gesamt.quote,13/220);
   nahe('Gesprächsbericht',bericht(a,101,stand)?.gesamt?.quote,13/45);
+  const zukunft = {...k,geplant:54,kommende:['2026-11-10','2026-11-12'].map(datum=>({...k.basis[0],datum}))};
+  const abgang = klassenstand(zukunft,{...zeit,101:[{von:k.von,bis:'2026-11-11'}]},stand);
+  nahe('Prognose berücksichtigt Abgang',bericht(abgang,101,stand)?.szenario,13/52);
+  gleich('Kein Restunterricht nach Austritt',bericht(abgang,102,stand)?.szenario,null);
   gleich('Fach nach Wiedereintritt',fehlprofil(a,102).faecher.find(x=>x.name==='Mathematik')?.soll,5);
   gleich('Raster gewichtet',fehlmuster(a,stand)?.zeilen.flatMap(z=>z.felder).reduce((n,f)=>n+(f?.soll??0),0),220);
   gleich('Tagesmuster individuell',fehlzeitenansicht(a,stand,101,4,'',new Date(stand))?.karten[1].wert.jetzt.nenner,45);
@@ -334,6 +338,9 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   gleich('Teilstand sperrt',klassenstand({...k,teilstand:true},zeit,stand).teilstand,true);
   gleich('Altbestand ohne Ende',klassenstand(klasse(),zeit,stand).teilstand,true);
   gleich('Neue Person verlangt Prüfung',klassenstand({...k,schueler:schueler.slice(1)},zeit,stand).teilstand,true);
+  const ohnePerson = {...k,fehl:[...k.fehl,{...fehl[0],untisId:777}]};
+  gleich('Fremde ID erfordert Prüfung',klassenstand(ohnePerson,zeit,stand).teilstand,true);
+  gleich('Ausgeblendete Person bleibt außen vor',klassenstand(ohnePerson,zeit,stand,[...k.schueler,{...k.schueler[0],untisId:777}]).auswertung?.hinweise,[]);
   gleich('Abrufstag ausgeschlossen',klassenstand(k,zeit,'2026-11-06T09:00:00Z').gehalten,45);
   const konflikt = klassenstand(k,{...zeit,101:[{von:'2026-11-01',bis:k.bis}]},stand);
   gleich('Fehlzeit vor Eintritt',fehlprofil(konflikt,101).gesamt.quote,null);

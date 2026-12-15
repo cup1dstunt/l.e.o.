@@ -9,6 +9,7 @@ export function dabei(k: LeitungKlasse, id: number, tag: string) {
 }
 
 export function voraussetzung(k: LeitungKlasse) {
+  if (!Array.isArray(k.fehl) || !Array.isArray(k.versp)) return 'Bitte Fehlzeiten und Verspätungen vollständig abgleichen.';
   if (!k.klasseId || !k.von || !k.bis || k.liste !== 'export' || !k.schueler.length)
     return 'Bitte zuerst die vollständige Klassenliste einlesen.';
   const ids = k.schueler.map(s => s.untisId);
@@ -22,7 +23,7 @@ export function voraussetzung(k: LeitungKlasse) {
 
 // Bestätigung gilt für die sichtbare Klasse und gemeinsamen Unterricht im Halbjahr.
 // Zeitpunkt des Abrufs deckelt die Auswertung auch bei längerem Offlinebetrieb.
-export function klassenstand(k: LeitungKlasse, zeiten: Klassenzeiten | undefined, abruf: string): LeitungKlasse {
+export function klassenstand(k: LeitungKlasse, zeiten: Klassenzeiten | undefined, abruf: string, alle = k.schueler): LeitungKlasse {
   if (!zeiten) return k;
   const tag = Number.isFinite(Date.parse(abruf))
     ? new Date(abruf).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}) : '';
@@ -34,6 +35,11 @@ export function klassenstand(k: LeitungKlasse, zeiten: Klassenzeiten | undefined
   if (!tag || tag <= k.von) return sperre('Noch kein abgeschlossener Unterrichtstag im Halbjahr.');
   if (Object.keys(zeiten).length !== ids.size || [...ids].some(id=>!Array.isArray(zeiten[id]) || !zeiten[id].length))
     return sperre('Die Klassenliste hat sich geändert. Bitte die Zeiträume erneut prüfen.');
+  const bekannte = new Set(alle.map(s=>s.untisId));
+  if ([...k.fehl,...k.versp].some(f=>!f.untisId || !bekannte.has(f.untisId)))
+    return sperre('Einträge ohne eindeutige Person. Bitte die Klassenliste und den Abgleich prüfen.');
+  if ([...ids].some(id=>zeiten[id].some(z=>!z || z.von < k.von || z.bis > k.bis)))
+    return sperre('Bitte die Zeiträume innerhalb des Halbjahres bestätigen.');
   const basis = k.basis!.filter(b=>b.datum < tag);
   if (basis.some(b=>b.datum < k.von || b.datum > k.bis) || k.basis!.some(b=>b.datum > tag))
     return sperre('Der Klassenplan passt nicht zum Halbjahr oder zum Abrufdatum.');
@@ -59,6 +65,7 @@ export function klassenstand(k: LeitungKlasse, zeiten: Klassenzeiten | undefined
   }))];
   if (r.bereinigt.dublettenBloecke || r.bereinigt.dublettenFehlzeiten)
     return sperre('Doppelte Termine oder Fehlzeiten. Bitte den WebUntis-Stand prüfen.');
-  return {...k,basis,fehl,versp,gehalten:basis.reduce((n,b)=>n+b.stunden,0),
+  const kommende = [...k.basis!.filter(b=>b.datum === tag), ...(k.kommende ?? [])];
+  return {...k,basis,fehl,versp,kommende,gehalten:basis.reduce((n,b)=>n+b.stunden,0),
     auswertung:{zeiten,bis:r.fenster.wirksam?.bis ?? '',soll,gesperrt,hinweise}};
 }

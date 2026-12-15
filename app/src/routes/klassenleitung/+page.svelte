@@ -35,7 +35,7 @@
   const schule = $derived(e.untis?.schule ?? '');
   const zeitKey = $derived(original ? zeitId(schule,original) : '');
   const zeiten = $derived(e.leitungZeiten?.[zeitKey]);
-  const k = $derived(original && klassenstand(original,zeiten,e.leitung?.abgerufen ?? ''));
+  const k = $derived(original && klassenstand(original,zeiten,e.leitung?.abgerufen ?? '',roh?.schueler));
   function zeitenSpeichern(wert?: Klassenzeiten) {
     const neu = {...e.leitungZeiten};
     if (wert) neu[zeitKey] = wert;
@@ -261,7 +261,7 @@
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'quote'} onclick={() => umschalten('quote')}>
         <span class="ueber">Fehlzeiten-Quote</span>
         <b class="zahl gross">{belastbar ? ueber30.length : '–'} <span class="warn mittel">ab 30 %</span></b>
-        <span class="klein leise">{belastbar ? ab20.length + ' zwischen 20 und 30 % · ' + k.gehalten + ' gehaltene Stunden' : 'Vollständiger Abgleich erforderlich'}</span>
+        <span class="klein leise">{belastbar ? ab20.length + ' zwischen 20 und 30 % · ' + (k.auswertung ? 'individuelle Zeiträume' : k.gehalten + ' gehaltene Stunden') : k.auswertung ? 'Zugehörigkeit und Datenstand prüfen' : 'Vollständiger Abgleich erforderlich'}</span>
       </button>
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'versp'} onclick={() => umschalten('versp')}>
         <span class="ueber">Verspätungen</span>

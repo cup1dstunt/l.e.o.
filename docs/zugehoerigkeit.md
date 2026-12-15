@@ -1,8 +1,6 @@
-# Zeitliche Klassenzugehörigkeit (Vorarbeit)
+# Zeitliche Klassenzugehörigkeit
 
-Stand 15.12.2026. Eigenständiger Rechenkern `app/src/lib/zugehoerigkeit.ts` mit handgerechneten Tests in
-`app/tests/zugehoerigkeit.test.ts`. Keine UI, keine Speicherung, keine neuen WebUntis-Aufrufe und noch keine
-Änderung sichtbarer Quoten. Alle Beispiele und Tests verwenden erfundene Daten.
+Der Rechenkern in `app/src/lib/zugehoerigkeit.ts` und die Anbindung in `app/src/lib/klassenzeiten.ts` verwenden den vorhandenen WebUntis-Abgleich. Alle Beispiele und Tests verwenden erfundene Daten.
 
 ## 1 Was die vorhandenen Daten belegen
 
@@ -238,16 +236,13 @@ Werktagen:
 Das ungewichtete Mittel der beiden Personenquoten wäre 0,30 und damit falsch. Die Klassenquote gewichtet
 mit den belegbaren Personenstunden. Die handgerechnete Erwartung steht im Test `Eintritt`.
 
-## 4 Vorschlag für die spätere Integration
+## 4 Einsatz in der Klassenleitung
 
-1. **Datenquelle für Intervalle:** Eine Lehrkraft müsste künftig je Person und Klasse Beginn, Ende und
+1. **Datenquelle für Intervalle:** Die Lehrkraft kann je Person und Klasse Beginn, Ende und
    Unterbrechungen/Wiedereintritte bestätigen (oder aus einem verlässlichen Schulverwaltungsexport mit
    datierten Ein- und Austritten übernehmen). Der erste Klassenbucheintrag, der Tag des WebUntis-Imports und
    `kurs.eintritt` dürfen nicht automatisch als bestätigtes Intervall übernommen werden.
-2. **Vorhandene zuverlässige Daten:** Stundenblöcke und Ausfälle aus dem Klassenplan bzw. aus
-   `getTimetable`-Daten inklusive tatsächlichem Ende und bestätigter Teilnehmerliste, Feiertage/Ferien,
-   Fehlzeiten mit Datum, Beginn, Stundenzahl, Fach und Status sowie Verspätungen. Die in `leitungBasis`
-   enthaltenen gerundeten Stundeneinheiten allein reichen für Ende und Teilnahme nicht aus.
+2. **Stundenplan** aus WebUntis mit tatsächlicher Endzeit und ohne ausgefallene Stunden. Die gemeinsame Teilnahme bestätigt die Lehrkraft. Eine separate Feiertagsliste wird nicht abgerufen.
 3. **Bestätigung im Halbjahr** über Klassenleitung → Klassenzugehörigkeit. Die Lehrkraft bestätigt die vollständige Liste, gemeinsame Teilnahme laut Klassenplan sowie die Vollständigkeit von Plan und Fehlzeiten. Die Vorgabe umfasst das ganze Halbjahr. Nur abweichende Zeiträume müssen bearbeitet werden. Wiedereintritte sind möglich. Die Speicherung erfolgt je Schule, Klassen-ID und Halbjahr in den Einstellungen.
 4. **Datenbasis** aus leitungBasis mit echter Endzeit aus dem Stundenplan. Altbestände ohne Endzeiten benötigen einen neuen vollständigen Abgleich. Bei Teilstand oder geänderter Liste werden keine bestätigten Quoten angezeigt. Der Abrufstag in Berlin bleibt außen vor. Die angezeigten Fristen und der Stundenplan nutzen weiterhin die aktuellen Rohdaten.
 5. **Auswertung** über klassenzeiten.ts. Die Auswertung gilt für die sichtbare Klassenliste. Bei gewechselten Personen, die aus der Liste verschwunden sind, ist eine vollständige historische Auswertung ohne ergänzende Daten nicht möglich. Vor der Bestätigung bleibt die bisherige Halbjahresansicht erhalten. Das Zurücksetzen löscht die Zeiträume für diese Klasse im Halbjahr.
