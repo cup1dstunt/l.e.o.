@@ -30,6 +30,7 @@ export type Luecke =
   | 'klassenliste_unklar'
   | 'halbjahr_unbekannt'
   | 'zeitraum_ausserhalb'
+  | 'kein_abgeschlossener_tag'
   | 'zeitraum_in_zukunft'
   | 'dublette_stunde'
   | 'fehlzeit_ungueltig'
@@ -53,6 +54,7 @@ export const LUECKE_TEXT: Record<Luecke, string> = {
   klassenliste_unklar: 'Klassenmitgliedschaft unklar',
   halbjahr_unbekannt: 'Zeitraum der Klasse unbekannt',
   zeitraum_ausserhalb: 'Zeitraum liegt außerhalb der erfassten Klasse',
+  kein_abgeschlossener_tag: 'Im Zeitraum liegt noch kein vollständig vergangener Tag mit aktuellem Abruf',
   zeitraum_in_zukunft: 'Zeitraum liegt in der Zukunft',
   dublette_stunde: 'Doppelte oder widersprüchliche Stundenbasis',
   fehlzeit_ungueltig: 'Ungültiger Fehlzeiteneintrag',
@@ -110,8 +112,10 @@ export interface FehlzeitMuster {
   bereinigt: { dublettenStunden: number; dublettenFehlzeiten: number; statuswechsel: number; zukunftIgnoriert: number };
 }
 export interface MusterOptionen {
-  /** Stichtag als ISO-Datum; fehlt er, gilt der heutige Gerätetag. Künftige Termine bleiben außen vor. */
+  /** Heutiges lokales Datum. Der laufende Tag zählt noch nicht. */
   heute?: string;
+  /** Lokales Datum des letzten WebUntis-Abrufs. Auch dieser Tag kann unvollständig sein. */
+  abgerufenAm?: string;
   /** Optionaler Fachfilter, Schreibweise egal. Tagesgrenzen kommen trotzdem aus dem ganzen Schultag. */
   fach?: string;
 }
@@ -343,7 +347,6 @@ function periodeRoh(
   const klasseBlock = new Set<Luecke>(block);
   for (const l of personenLuecken.values()) for (const x of l) klasseBlock.add(x);
   const summe = (feld: 'isoliert' | 'tagesanfang' | 'tagesende') => {
-    const werte = [...personen.values()].map((p) => p[feld]);
     if (klasseBlock.size) return { zaehler: null, nenner: null, tage: null, block: new Set(klasseBlock) };
     const sicht = ids.map((id) => personen.get(id)![feld]);
     if (sicht.some((x) => x.zaehler === null || x.nenner === null)) return { zaehler: null, nenner: null, tage: null, block: new Set(klasseBlock) };
@@ -420,24 +423,28 @@ export function fehlzeitmuster(k: LeitungKlasse, raum: MusterZeitraum, optionen:
   const vonAngefragt = String(raum.von ?? ''), bisAngefragt = String(raum.bis ?? '');
   if (!istDatum(vonAngefragt) || !istDatum(bisAngefragt) || vonAngefragt > bisAngefragt) return null;
   const heute = optionen.heute ?? heuteIso();
-  if (!istDatum(heute)) return null;
+  const abruf = optionen.abgerufenAm ?? heute;
+  if (!istDatum(heute) || !istDatum(abruf)) return null;
+  const stichtag = abruf < heute ? abruf : heute;
   const fach = String(optionen.fach ?? '').trim();
   const fachFilter = fach ? fachNorm(fach) : null;
 
   const bereinigt: Bereinigt = { dublettenStunden: 0, dublettenFehlzeiten: 0, statuswechsel: 0, zukunftIgnoriert: 0 };
-  const basisNorm = normalisiereBasis(k, heute, bereinigt);
+  const basisNorm = normalisiereBasis(k, stichtag, bereinigt);
   const { ids, luecken: listenLuecken } = kennzahlenBlock(k);
   const global = new Set<Luecke>([...basisNorm.luecken, ...listenLuecken]);
-  const bisAktuell = bisAngefragt < heute ? bisAngefragt : heute;
-  const zukunftAbgeschnitten = bisAngefragt > heute;
+  // gehalten enthält auch die Pläne des Abrufstags. Nur die Auswertungsfenster kürzen.
+  const bisAktuell = bisAngefragt < stichtag ? bisAngefragt : plusTage(stichtag, -1);
+  const zukunftAbgeschnitten = bisAktuell < bisAngefragt;
 
   let aktuellFenster: MusterZeitraum | null = null;
   let vorherFenster: MusterZeitraum | null = null;
   let aktuellRoh: PeriodeRoh;
   let vorherRoh: PeriodeRoh;
   if (bisAktuell < vonAngefragt) {
-    aktuellRoh = leerePeriode(ids, 'zeitraum_in_zukunft');
-    vorherRoh = leerePeriode(ids, 'zeitraum_in_zukunft');
+    const grund = vonAngefragt > heute ? 'zeitraum_in_zukunft' : 'kein_abgeschlossener_tag';
+    aktuellRoh = leerePeriode(ids, grund);
+    vorherRoh = leerePeriode(ids, grund);
   } else {
     aktuellFenster = { von: vonAngefragt, bis: bisAktuell };
     const laenge = tagNr(bisAktuell)! - tagNr(vonAngefragt)! + 1;

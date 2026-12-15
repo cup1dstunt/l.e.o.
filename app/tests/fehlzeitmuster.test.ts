@@ -50,7 +50,7 @@ const klasse = (): LeitungKlasse => ({
   basis, schueler, fehl, versp, eintraege: []
 });
 const raum = { von: '2026-11-02', bis: '2026-11-08' };
-const heute = '2026-11-08';
+const heute = '2026-11-09';
 
 // ---------- Grundfall: handgerechnet ----------
 const m = fehlzeitmuster(klasse(), raum, { heute })!;
@@ -115,7 +115,7 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
     gehalten: 16, geplant: 16, basis: b2, schueler: schueler.slice(), versp: [], eintraege: [],
     fehl: [{ untisId: 101, datum: '2026-11-03', beginn: '09:00', stunden: 2, status: 'E', fach: 'Mathematik' }]
   };
-  const r = fehlzeitmuster(k, { von: '2026-11-02', bis: '2026-11-05' }, { heute: '2026-11-05' })!;
+  const r = fehlzeitmuster(k, { von: '2026-11-02', bis: '2026-11-05' }, { heute: '2026-11-06' })!;
   const p = r.personen.find((x) => x.untisId === 101)!;
   gleich('Doppelstunde Mitte nicht isoliert, echte Null', [p.isoliert.jetzt.zaehler, p.isoliert.jetzt.nenner, p.isoliert.jetzt.quote, p.isoliert.jetzt.status], [0, 16, 0, 'gueltig']);
 }
@@ -171,7 +171,7 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   einTag.basis = tagBloecke(tag);
   einTag.gehalten = 5;
   einTag.fehl = einTag.fehl.filter((f) => f.datum === tag);
-  const r = fehlzeitmuster(einTag, { von: tag, bis: tag }, { heute: tag })!;
+  const r = fehlzeitmuster(einTag, { von: tag, bis: tag }, { heute: '2026-11-03' })!;
   const p = r.personen.find((x) => x.untisId === 101)!;
   gleich('Zu kleine Basis: Zähler und Nenner bleiben sichtbar', [p.isoliert.jetzt.zaehler, p.isoliert.jetzt.nenner, p.isoliert.jetzt.schultage, p.isoliert.jetzt.quote, p.isoliert.jetzt.status], [1, 5, 1, null, 'zu_kleine_basis']);
   gleich('Mindestwerte als Lücken', [p.isoliert.jetzt.datenluecken.includes('mindestbasis'), p.isoliert.jetzt.datenluecken.includes('mindesttage')], [true, true]);
@@ -235,13 +235,13 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
 // ---------- Zeiträume: Zukunft abschneiden, außerhalb der Klasse, ungültig ----------
 {
   const k = klasse();
-  k.basis = [...(k.basis ?? []), { datum: '2026-11-09', beginn: '08:00', fach: 'Englisch', stunden: 2 }];
+  k.basis = [...(k.basis ?? []), { datum: '2026-11-10', beginn: '08:00', fach: 'Englisch', stunden: 2 }];
   const r = fehlzeitmuster(k, { von: '2026-11-02', bis: '2026-11-15' }, { heute })!;
   const a = r.personen.find((x) => x.untisId === 101)!;
   gleich('Zukunft abgeschnitten', [r.zeitraum.zukunftAbgeschnitten, r.zeitraum.aktuell, r.bereinigt.zukunftIgnoriert], [true, { von: '2026-11-02', bis: '2026-11-08' }, 1]);
   gleich('Keine künftige Stunde im Nenner', [a.isoliert.jetzt.nenner, a.tagesanfang.jetzt.nenner, a.tagesende.jetzt.nenner], [25, 10, 10]);
 
-  const zukunft = fehlzeitmuster(klasse(), { von: '2026-11-09', bis: '2026-11-15' }, { heute })!;
+  const zukunft = fehlzeitmuster(klasse(), { von: '2026-11-10', bis: '2026-11-15' }, { heute })!;
   gleich('Reine Zukunftsanfrage unbekannt', [zukunft.zeitraum.aktuell, zukunft.zeitraum.vorher, zukunft.personen[0].isoliert.jetzt.status, zukunft.personen[0].isoliert.jetzt.quote, zukunft.personen[0].isoliert.jetzt.datenluecken.includes('zeitraum_in_zukunft')], [null, null, 'unbekannt', null, true]);
 
   const ausserhalb = fehlzeitmuster(klasse(), { von: '2026-09-01', bis: '2026-09-07' }, { heute })!;
@@ -257,6 +257,21 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   const r = fehlzeitmuster(klasse(), { von: '2026-11-05', bis: '2026-11-08' }, { heute })!;
   gleich('Gleich langer Vorherzeitraum (4 Tage)', r.zeitraum.vorher, { von: '2026-11-01', bis: '2026-11-04' });
   gleich('Kurzer Zeitraum wird zu kleine Basis', [r.personen.find((x) => x.untisId === 101)!.isoliert.jetzt.status, r.personen.find((x) => x.untisId === 101)!.isoliert.vorher.status], ['zu_kleine_basis', 'zu_kleine_basis']);
+}
+
+{
+  const k = klasse();
+  const freitag = '2026-11-06';
+  k.fehl = [{ untisId: 101, datum: freitag, beginn: '10:00', stunden: 1, status: 'offen' }];
+  const tag = { von: freitag, bis: freitag };
+  const laufend = fehlzeitmuster(k, tag, { heute: freitag })!;
+  gleich('Heute allein bleibt unbekannt', [laufend.zeitraum.aktuell, laufend.klasse.isoliert.jetzt.zaehler, laufend.personen[0].isoliert.jetzt.status], [null, null, 'unbekannt']);
+  const bisGestern = fehlzeitmuster(k, raum, { heute: freitag })!;
+  gleich('Kein laufender Tag im Zähler oder Nenner', [bisGestern.personen[0].isoliert.jetzt.zaehler, bisGestern.personen[0].isoliert.jetzt.nenner, bisGestern.klasse.tagesende.jetzt.nenner], [0,20,40]);
+  gleich('Vergleich bleibt gleich lang', bisGestern.zeitraum.vorher, { von:'2026-10-29', bis:'2026-11-01' });
+  gleich('Veralteter Abruf bleibt abgeschnitten', fehlzeitmuster(k, raum, { heute, abgerufenAm: freitag })!.zeitraum.aktuell, bisGestern.zeitraum.aktuell);
+  gleich('Erst am Folgetag isoliert', fehlzeitmuster(k, raum, { heute:'2026-11-07' })!.personen[0].isoliert.jetzt.zaehler, 1);
+  gleich('Ungültiger Abruf', fehlzeitmuster(k, raum, { heute, abgerufenAm:'2026-02-31' }), null);
 }
 
 console.log(`fehlzeitmuster: ${ok} ok, ${fehler} Fehler`);
