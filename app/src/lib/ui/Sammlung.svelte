@@ -266,10 +266,11 @@
     <div class="direkt">
       {#snippet format(k: typeof kacheln[number])}
         {@const bild = bilder[k.art] ?? [k.name, 'M12 4v16M4 12h16']}
-        <button type="button" class="neu-k" class:treffer={treffer.has(k.art)} onclick={k.starten} data-format={k.art} title={bild[0]} aria-description={bild[0]}>
+        <button type="button" class="neu-k" class:treffer={treffer.has(k.art)} onclick={k.starten} data-format={k.art} title={bild[0]} aria-describedby={"format-hilfe-" + k.art}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={bild[1]} /></svg>
           <b>{k.name}</b>
         </button>
+        <span hidden id={"format-hilfe-" + k.art}>{bild[0]}</span>
       {/snippet}
       <div class="werkzeuge">
         {@render format(katalog.get('ablauf')!)}

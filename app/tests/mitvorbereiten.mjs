@@ -69,6 +69,19 @@ try {
   assert.equal(await direkt.locator('.bereich h3').count(), 6);
   assert.equal(await direkt.locator('.bereich button:visible').count(), 32);
   assert.equal(new Set(await direkt.locator('button').evaluateAll(bs => bs.map(b => b.dataset.format))).size, 33);
+  for (const width of [768,1024,1920,2560,3840]) {
+    await p.setViewportSize({width,height:1024});
+    const layout = await direkt.evaluate(el => ({
+      sichtbar: [...el.querySelectorAll('button')].filter(b => b.offsetWidth && b.offsetHeight).length,
+      ueberlauf: [el,...el.querySelectorAll('button')].some(b => b.scrollWidth > b.clientWidth + 2),
+      spalten: getComputedStyle(el.querySelector('.bereiche')).gridTemplateColumns.split(' ').length
+    }));
+    assert.equal(layout.sichtbar,33, 'Formate bei ' + width);
+    assert.equal(layout.ueberlauf,false,'Überlauf bei ' + width);
+    if (width >= 2560) assert.equal(layout.spalten,3,'Kategorien bei ' + width);
+    if (width === 768) assert.equal(layout.spalten,1);
+  }
+  await p.setViewportSize({width:1440,height:960});
   const formatSuche = direkt.getByRole('searchbox', { name: 'Format suchen' });
   await formatSuche.fill('PowerPoint');
   await direkt.locator('.treffer[data-format=galerie]').waitFor();
