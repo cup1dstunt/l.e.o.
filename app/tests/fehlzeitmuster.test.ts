@@ -1,3 +1,4 @@
+import { klassenvergleich } from '../src/lib/klassenvergleich.ts';
 import { klassenstand } from '../src/lib/klassenzeiten.ts';
 import { fehlprofil, fehlmuster, zahlen } from '../src/lib/klassenleitung.ts';
 import { druckblatt, bericht, gespraechId } from '../src/lib/gespraechsbericht.ts';
@@ -345,6 +346,36 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   const konflikt = klassenstand(k,{...zeit,101:[{von:'2026-11-01',bis:k.bis}]},stand);
   gleich('Fehlzeit vor Eintritt',fehlprofil(konflikt,101).gesamt.quote,null);
   gleich('Unbeteiligte bleiben auswertbar',fehlprofil(konflikt,102).gesamt.quote,0);
+}
+{
+  // 8 abgeschlossene Unterrichtswochen, eine freie Woche und ein angefangener Montag.
+  const bloecke = Array.from({length:64},(_,i)=>new Date(Date.UTC(2026,8,7+i)))
+    .filter((d,i)=>d.getUTCDay()%6!==0 && (i<28 || i>=35))
+    .map(d=>({datum:d.toISOString().slice(0,10),beginn:'08:00',ende:'08:45',stunden:1,fach:'E'}));
+  const fehlt = (untisId:number,von:number,n:number) => bloecke.slice(von,von+n).map(b=>({...b,untisId,status:'E' as const}));
+  const k:LeitungKlasse = {...klasse(),von:'2026-09-01',basis:bloecke.slice(0,40),gehalten:40,geplant:41,versp:[],
+    fehl:[...fehlt(101,20,4),...fehlt(102,0,8),...fehlt(103,0,6),...fehlt(103,20,6),...fehlt(104,0,1)]};
+  const stand = '2026-11-08T23:15:00Z';
+  const a = klassenvergleich(k,stand)!;
+  gleich('Grenzen bei 10, 20 und 30 Prozent',a.anteile.map(g=>g.ids.size),[2,1,1,1]);
+  gleich('Anstieg, gleich, Rückgang',a.verlauf.map(g=>[...g.ids]),[[101],[103,105],[102,104]]);
+  gleich('Prozentpunkte',a.werte.get(101)?.punkte,20);
+  gleich('Freie Woche übersprungen',[a.fenster?.davor.von,a.fenster?.zuletzt.von],['2026-09-07','2026-10-12']);
+  gleich('Laufende Woche ignoriert',klassenvergleich({...k,basis:bloecke,gehalten:41,fehl:[...k.fehl,...fehlt(105,40,1)]},stand)?.werte.get(105)?.punkte,0);
+  gleich('Keine acht Wochen',klassenvergleich({...k,basis:k.basis!.slice(0,35),gehalten:35},stand)?.werte.size,0);
+  gleich('Kein Plan',klassenvergleich({...k,planFehlt:true},stand),null);
+  gleich('Teilstand',klassenvergleich({...k,teilstand:true},stand),null);
+  gleich('Fehlender Abruf',klassenvergleich(k,'')?.werte.size,0);
+  const zeiten = Object.fromEntries(schueler.map(s=>[s.untisId,[{von:k.von,bis:k.bis}]]));
+  zeiten[105]=[{von:'2026-12-01',bis:k.bis}];
+  zeiten[101]=[{von:'2026-09-22',bis:k.bis}];
+  const b = klassenvergleich(klassenstand(k,zeiten,stand),stand)!;
+  gleich('Ohne Unterricht keine Nullquote',b.anzahl,4);
+  gleich('Neun Stunden reichen nicht',b.werte.has(101),false);
+  zeiten[101]=[{von:'2026-09-21',bis:k.bis}];
+  const c = klassenvergleich(klassenstand(k,zeiten,stand),stand)!;
+  gleich('Zehn Stunden reichen',c.werte.get(101)?.davor.soll,10);
+  gleich('Gleiche Wochen trotz späterem Eintritt',c.werte.get(101)?.zuletzt.soll,20);
 }
 console.log(`fehlzeitmuster: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

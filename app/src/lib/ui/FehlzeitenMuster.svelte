@@ -4,7 +4,7 @@
   import { fehlmuster } from '$lib/klassenleitung';
   import type { LeitungKlasse } from '$lib/typen';
 
-  let { klasse, person, abgerufen }: { klasse:LeitungKlasse; person?:number; abgerufen:string } = $props();
+  let { klasse, person, abgerufen, vergleichExtern=false }: { vergleichExtern?:boolean; klasse:LeitungKlasse; person?:number; abgerufen:string } = $props();
   const gesamt = $derived(fehlmuster(klasse,abgerufen,person));
   let fach = $state('');
   let wochen = $state(4);
@@ -84,6 +84,7 @@
       {/if}
     </details>
     {/if}
+    {#if !vergleichExtern}
     <details>
       <summary>Halbjahr und Unterrichtswochen · alle Fächer</summary>
       {#if gesamt.median !== null}
@@ -111,6 +112,7 @@
     {/if}
 
     </details>
+    {/if}
   </section>
 {/if}
 <style>

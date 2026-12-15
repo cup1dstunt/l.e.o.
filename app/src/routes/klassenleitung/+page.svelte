@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Klassenvergleich from '$lib/ui/Klassenvergleich.svelte';
+  import { klassenvergleich, prozent, unterschied } from '$lib/klassenvergleich';
   import { tick } from 'svelte';
   import Gespraechsbericht from '$lib/ui/Gespraechsbericht.svelte';
   import { gespraechId } from '$lib/gespraechsbericht';
@@ -52,7 +54,7 @@
     const alt = e.leitungAus?.[n] ?? [];
     const neu = weg ? [...new Set([...alt, ausSchluessel(s)])] : alt.filter((x) => x !== ausSchluessel(s));
     e.leitungAus = { ...(e.leitungAus ?? {}), [n]: neu };
-    aufgeklappt = '';
+    filtern('alle');
     speichern();
     zeige(weg ? `${s.vorname} ${s.nachname} ausgeblendet` : `${s.vorname} ${s.nachname} wieder in der Klasse`);
   }
@@ -92,7 +94,18 @@
     sortierung = spalte;
   }
   let filter = $state('alle');
+  const vergleich = $derived(k && klassenvergleich(k,zeitpunkt ?? '',liste));
+  const auswahl = $derived(vergleich && [...vergleich.anteile,...vergleich.verlauf].find(g=>g.id===filter));
+  const zeitfilter = $derived(vergleich?.verlauf.some(g=>g.id===filter));
+  $effect(()=>{
+    if (!vergleich && ['bis10','10bis20','20bis30','anstieg','gleich','rueckgang'].includes(filter)) filtern('alle');
+  });
+  function filtern(id:string) {
+    filter = id;
+    aufgeklappt = '';
+  }
   const sortiert = $derived(leitungSortieren(liste.filter(z=>{
+    if (auswahl) return auswahl.ids.has(z.s.untisId);
     if (filter==='offen') return z.offen>0;
     if (filter==='ue') return z.ue>0;
     if (filter==='versp') return z.versp>0;
@@ -192,7 +205,7 @@
       {#if profil.fachUnklar}<p class="klein">Fachquoten fehlen, weil Unterricht nicht eindeutig einem Fach zugeordnet ist.</p>{/if}
     {/if}
     {#if !profil.unsicher}
-      {#key klasse}<FehlzeitenMuster {klasse} {person} abgerufen={zeitpunkt ?? ''} />{/key}
+      {#key klasse}<FehlzeitenMuster vergleichExtern={person!==undefined && !!vergleich?.fenster} {klasse} {person} abgerufen={zeitpunkt ?? ''} />{/key}
     {/if}
     {#each [{ titel: 'Fächer', daten: profil.faecher }, { titel: 'Wochentage', daten: profil.woche }, { titel: 'Unterrichtsbeginn je Block', daten: profil.beginn }, { titel: 'Monatsverlauf', daten: profil.monate }] as bereich, index}
       <details open={index === 0} class="auswertung">
@@ -347,17 +360,30 @@
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
+        {#if vergleich}
+          <Klassenvergleich daten={vergleich} {filter} waehlen={filtern} />
+        {:else}
+          <p class="klein leise">Für die Verteilung und den Zeitvergleich werden eine vollständige Klassenliste und ein eindeutiger Stundenplan mit passenden Fehlzeiten benötigt.</p>
+        {/if}
         <div class="zeile wrap auswahl sensibel">
           <select class="eingabe" aria-label="Schülerliste filtern" bind:value={filter} onchange={()=>aufgeklappt=''}>
             <option value="alle">Alle anzeigen</option>
             <option value="offen">Offene Fehlstunden</option>
             <option value="ue">Unentschuldigte Fehlstunden</option>
             <option value="versp">Mit Verspätungen</option>
+            {#if vergleich}
+              {#each vergleich.anteile.slice(0,3) as gruppe}
+                <option value={gruppe.id}>{gruppe.titel} Fehlquote</option>
+              {/each}
+              {#each vergleich.verlauf as gruppe}
+                <option value={gruppe.id} disabled={!gruppe.ids.size}>Fehlquote · {gruppe.titel}</option>
+              {/each}
+            {/if}
             <option value="20" disabled={!belastbar}>Ab 20 % Fehlquote</option>
             <option value="30" disabled={!belastbar}>Ab 30 % Fehlquote</option>
           </select>
           <span class="klein" role="status">{sortiert.length} von {liste.length}</span>
-          {#if filter!=='alle'}<button type="button" class="pille" onclick={()=>filter='alle'}>Zurücksetzen</button>{/if}
+          {#if filter!=='alle'}<button type="button" class="pille" onclick={()=>filtern('alle')}>Zurücksetzen</button>{/if}
         </div>
         <div class="tabelle fest1" use:tabelle>
           <table>
@@ -374,8 +400,13 @@
             <tbody>
               {#each sortiert as z (zeilenId(z.s))}
                 {@const id = zeilenId(z.s)}
+                {@const verlauf = zeitfilter ? vergleich?.werte.get(z.s.untisId) : undefined}
                 <tr class="zeile-klick" class:auf={aufgeklappt === id} onclick={() => (aufgeklappt = aufgeklappt === id ? '' : id)}>
-                  <td><button class="nm link" aria-expanded={aufgeklappt === id} onclick={(ev) => { ev.stopPropagation(); aufgeklappt = aufgeklappt === id ? '' : id; }}>{z.s.nachname}, {z.s.vorname}</button>{#if z.nta}<span class="nta" title={z.nta}>N</span>{/if}</td>
+                  <td><button class="nm link" aria-expanded={aufgeklappt === id} onclick={(ev) => { ev.stopPropagation(); aufgeklappt = aufgeklappt === id ? '' : id; }}>{z.s.nachname}, {z.s.vorname}</button>{#if z.nta}<span class="nta" title={z.nta}>N</span>{/if}
+                    {#if verlauf}
+                      <small class="entwicklung sensibel">{prozent(verlauf.davor.quote)} → {prozent(verlauf.zuletzt.quote)} · {unterschied(verlauf.punkte)}</small>
+                    {/if}
+                  </td>
                   <td class="quote">{#if z.s.untisId && (k.auswertung ? k.auswertung.soll[z.s.untisId] && !k.auswertung.gesperrt.includes(z.s.untisId) : belastbar)}<span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span>{:else}–{/if}</td><td class="r zahl">{z.fehl}</td>
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.minuten}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
@@ -383,6 +414,22 @@
                   {@const schluessel = gespraechId(schule,k,z.s.untisId)}
                   <tr class="unter"><td colspan={spalten.length}>
                     <h3 class="sensibel">{z.s.vorname} {z.s.nachname} · Fehlzeiten</h3>
+                    {#if vergleich?.fenster}
+                      {@const werte = vergleich.werte.get(z.s.untisId)}
+                      {#if werte}
+                        <div class="vergleichswerte sensibel">
+                          {#each [werte.davor,werte.zuletzt] as wert,i}
+                            {@const zeit = i ? vergleich.fenster.zuletzt : vergleich.fenster.davor}
+                            <div><small>{i?'Zuletzt':'Davor'} · {dt(zeit.von,false)} – {dt(zeit.bis,false)}</small>
+                              <div><b>{prozent(wert.quote)}</b> · {wert.fehl} / {wert.soll} Stunden</div>
+                            </div>
+                          {/each}
+                          <strong>{unterschied(werte.punkte)}</strong>
+                        </div>
+                      {:else}
+                        <p class="klein leise">Zu wenige Unterrichtsstunden oder Unterrichtstage für den Vergleich der beiden Zeiträume.</p>
+                      {/if}
+                    {/if}
                     {#if schluessel}
                       {#key schluessel}
                         <Gespraechsbericht klasse={k} person={z.s.untisId} stand={zeitpunkt ?? ''}
@@ -509,6 +556,8 @@
   .zeile-klick { cursor: pointer; }
   .zeile-klick:hover td, .zeile-klick.auf td { background: var(--leo-auswahl); }
   .nm { margin-right: 6px; }
+  .entwicklung { display:block; font-size:12px; color:var(--leo-leise); white-space:normal; min-width:140px }
+  .vergleichswerte { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; font-variant-numeric:tabular-nums; margin:10px 0; white-space:normal; max-width:calc(100cqi - 18px) }
   .quote { white-space: nowrap; }
   .bal { display: inline-block; width: 84px; height: 8px; border-radius: 4px; background: var(--leo-taste); vertical-align: middle; margin-right: 8px; overflow: hidden; }
   .bal i { display: block; height: 100%; background: var(--leo-akzent); border-radius: 4px; }
