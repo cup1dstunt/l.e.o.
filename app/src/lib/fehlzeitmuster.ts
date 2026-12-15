@@ -1,3 +1,4 @@
+import { dabei } from './klassenzeiten.ts';
 // Fehlzeitmuster (Berufsschule/FOS, eigenständige Auswertung): isolierte Fehlstunden zwischen besuchten Stunden,
 // Häufungen am Tagesanfang und -ende sowie Veränderungen gegenüber dem vorherigen gleich langen Zeitraum.
 // Nutzt nur die bereits beschafften Daten einer Klassenleitung (LeitungKlasse, basis/fehl/versp) und ist eine reine
@@ -299,14 +300,7 @@ function periodeRoh(
     return { datum, blocks: sortiert, first, last };
   });
   const passt = (b: BasisBlock) => !fachFilter || fachNorm(b.fach) === fachFilter;
-  let isoN = 0, isoTage = 0, startN = 0, startTage = 0, endN = 0, endTage = 0;
-  for (const tag of tage) {
-    const fb = tag.blocks.filter(passt);
-    if (fb.length) { isoN += fb.reduce((n, b) => n + b.stunden, 0); isoTage++; }
-    if (passt(tag.first)) { startN += tag.first.stunden; startTage++; }
-    if (passt(tag.last)) { endN += tag.last.stunden; endTage++; }
-  }
-
+  const schultage = {isoliert:new Set<string>(), tagesanfang:new Set<string>(), tagesende:new Set<string>()};
   const personen = new Map<number, PersonRoh>();
   for (const id of ids) {
     const eigene = personenLuecken.get(id);
@@ -317,8 +311,14 @@ function periodeRoh(
     }
     const abs = fehlJePerson.get(id) ?? new Map<string, Absenz>();
     const fehlt = (b: BasisBlock) => abs.has(`${b.datum}|${b.beginn}`);
+    let isoN = 0, isoTage = 0, startN = 0, startTage = 0, endN = 0, endTage = 0;
     let isoZ = 0, startZ = 0, endZ = 0;
     for (const tag of tage) {
+      if (!dabei(k,id,tag.datum)) continue;
+      const fb = tag.blocks.filter(passt);
+      if (fb.length) { isoN += fb.reduce((n,b)=>n+b.stunden,0); isoTage++; schultage.isoliert.add(tag.datum); }
+      if (passt(tag.first)) { startN += tag.first.stunden; startTage++; schultage.tagesanfang.add(tag.datum); }
+      if (passt(tag.last)) { endN += tag.last.stunden; endTage++; schultage.tagesende.add(tag.datum); }
       if (passt(tag.first) && fehlt(tag.first)) startZ += tag.first.stunden;
       if (passt(tag.last) && fehlt(tag.last)) endZ += tag.last.stunden;
       const blocks = tag.blocks;
@@ -353,7 +353,7 @@ function periodeRoh(
     return {
       zaehler: sicht.reduce((n, x) => n + (x.zaehler ?? 0), 0),
       nenner: sicht.reduce((n, x) => n + (x.nenner ?? 0), 0),
-      tage: feld === 'isoliert' ? isoTage : feld === 'tagesanfang' ? startTage : endTage,
+      tage: schultage[feld].size,
       block: new Set(klasseBlock)
     };
   };
@@ -473,9 +473,12 @@ export function fehlzeitmuster(k: LeitungKlasse, raum: MusterZeitraum, optionen:
   const klasseMache = (feld: 'isoliert' | 'tagesanfang' | 'tagesende'): MusterVergleich => {
     const a = aktuellRoh.klasse[feld];
     const p = vorherRoh.klasse[feld];
-    const minZusatz: Luecke[] = ids.length < MINDEST_PERSONEN ? ['mindestpersonen'] : [];
-    const ja = macheKennzahl(a, fenster(aktuellFenster).von, fenster(aktuellFenster).bis, minZusatz);
-    const jp = macheKennzahl(p, fenster(vorherFenster).von, fenster(vorherFenster).bis, minZusatz);
+    const minimum = (periode: PeriodeRoh): Luecke[] => {
+      const anzahl = k.auswertung ? [...periode.personen.values()].filter(p=>(p[feld].nenner ?? 0)>0).length : ids.length;
+      return anzahl < MINDEST_PERSONEN ? ['mindestpersonen'] : [];
+    };
+    const ja = macheKennzahl(a, fenster(aktuellFenster).von, fenster(aktuellFenster).bis, minimum(aktuellRoh));
+    const jp = macheKennzahl(p, fenster(vorherFenster).von, fenster(vorherFenster).bis, minimum(vorherRoh));
     return vergleich(ja, jp);
   };
   const klasse = {

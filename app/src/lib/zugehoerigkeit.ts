@@ -480,7 +480,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     }
     const beginnMin = zeitMin(roh?.beginn);
     const endeMin = zeitMin(roh?.ende);
-    const stunden = Number(roh?.stunden);
+    const stunden = roh?.stunden;
     if (beginnMin === null || endeMin === null || endeMin <= beginnMin || !Number.isInteger(stunden) || stunden <= 0) {
       melde('block_ungueltig', 'block', { datum, ...(roh?.beginn ? { beginn: text(roh.beginn) } : {}) }, true, 'Beginn, Ende oder Stundenzahl des Unterrichtsblocks ist ungültig');
       continue;
@@ -530,7 +530,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       melde('block_widerspruch', 'block', { datum: erster.datum, beginn: erster.beginn }, true, 'Unterrichtsblock ist gleichzeitig als gehalten und ausgefallen gemeldet');
       continue;
     }
-    const varianten = new Set(liste.map((b) => `${b.stunden}|${b.fach}|${b.endMin}`));
+    const varianten = new Set(liste.map((b) => JSON.stringify([b.stunden,b.fach,b.endMin,[...b.teilnehmer].sort()])));
     if (varianten.size > 1) {
       konfliktSlots.add(slot);
       const erster = liste[0];
@@ -543,11 +543,13 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     blockBySlot.set(slot, block);
   }
   // Auch unterschiedliche Anfangszeiten können sich am selben Tag überschneiden (z. B. 08:00–09:30 und 08:45–09:30).
+  bloeckeAlle.sort((a,b) => a.datumNr-b.datumNr || a.beginnMin-b.beginnMin);
   const ueberlappendeSlots = new Set<string>();
   for (let i = 0; i < bloeckeAlle.length; i++) {
     for (let j = i + 1; j < bloeckeAlle.length; j++) {
       const a = bloeckeAlle[i], b = bloeckeAlle[j];
-      if (a.datumNr === b.datumNr && a.beginnMin < b.endMin && b.beginnMin < a.endMin) {
+      if (a.datumNr !== b.datumNr || b.beginnMin >= a.endMin) break;
+      if (a.beginnMin < b.endMin) {
         ueberlappendeSlots.add(a.slot);
         ueberlappendeSlots.add(b.slot);
         melde('block_widerspruch', 'block', { datum: a.datum, beginn: a.beginn }, true, 'Unterrichtsblöcke überschneiden sich am selben Tag');

@@ -20,7 +20,7 @@ export function bericht(k: LeitungKlasse, id: number, abgerufen: string) {
   const gesamt = sicher ? profil.gesamt : null;
   const rest = k.geplant - k.gehalten;
   const termine = k.kommende ?? [];
-  const szenario = gesamt && rest > 0 && Number.isSafeInteger(k.geplant) &&
+  const szenario = !k.auswertung && gesamt && rest > 0 && Number.isSafeInteger(k.geplant) &&
     termine.every(b => b.datum > stand && b.datum <= k.bis && Number.isSafeInteger(b.stunden) && b.stunden > 0) &&
     new Set(termine.map(b => b.datum + '/' + b.beginn)).size === termine.length &&
     termine.reduce((n,b) => n+b.stunden,0) === rest ? gesamt.fehl / k.geplant : null;
@@ -72,7 +72,7 @@ export function druckblatt(k: LeitungKlasse, id: number, stand: string, g: Leitu
   ${z ? `<div class="paar"><div><h2>Verlauf nach Monat</h2>${balken(r.monate)}</div>
     <div><h2>Nach Wochentag</h2>${balken(r.woche)}</div></div>
     <h2>Fächer nach Fehlquote</h2>${balken(r.faecher) || 'Die Fachzuordnung ist unklar.'}
-    <small>Fehlstunden / Unterrichtsstunden laut Klassenplan bis zum Datenstand. Individuelle Ein- und Austritte sind nicht berücksichtigt.</small>
+    <small>${k.auswertung ? 'Fehlstunden / Unterrichtsstunden bis '+esc(datum(k.auswertung.bis))+' · Bestätigte Zugehörigkeit '+k.auswertung.zeiten[id].map(z=>esc(datum(z.von))+' – '+esc(datum(z.bis))).join(', ') : 'Fehlstunden / Unterrichtsstunden laut Klassenplan bis zum Datenstand. Individuelle Ein- und Austritte sind nicht berücksichtigt.'}</small>
     ${r.szenario !== null ? `<h2>Szenario bei durchgehender Anwesenheit</h2>
       <p>Bleibt der Plan unverändert und kommen seit dem Datenstand keine Fehlstunden hinzu, liegt die Quote am Halbjahresende bei <b>${prozent(r.szenario)}</b> (${z.fehl} von ${k.geplant} Stunden).</p>` : ''}` : ''}
   ${mitNotiz && g.notiz ? '<h2>Gesprächsnotizen</h2><p>'+esc(g.notiz)+'</p>' : ''}

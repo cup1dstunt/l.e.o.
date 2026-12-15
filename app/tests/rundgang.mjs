@@ -148,7 +148,7 @@ for (const g of BREITEN) {
 // Fachfilter, Raster und Detailansicht mit einer vollständig erfundenen Klasse.
 {
   const basis = Array.from({length:56},(_,i)=>new Date(Date.UTC(2026,8,7+i))).filter(d=>d.getUTCDay()%6!==0)
-    .flatMap(d=>['08:00','09:00','10:00'].map((beginn,i)=>({datum:d.toISOString().slice(0,10),beginn,fach:i===1?'Mathematik':'Englisch',stunden:1})));
+    .flatMap(d=>['08:00','09:00','10:00'].map((beginn,i)=>({datum:d.toISOString().slice(0,10),beginn,ende:beginn.slice(0,2)+':45',fach:i===1?'Mathematik':'Englisch',stunden:1})));
   const klasse = {klasseId:988,name:'Test FOS',quelle:'untis',liste:'export',gehalten:basis.length,geplant:basis.length,
     von:'2026-09-01',bis:'2027-01-31',basis,versp:[],schueler:[1,2,3,4,5].map(i=>({untisId:98000+i,nachname:'Test'+i,vorname:'Ada'})),
     fehl:basis.filter((b,i)=>i%15===1 || i%30===12).map(b=>({...b,untisId:98001,status:'E'}))};
@@ -190,6 +190,15 @@ for (const g of BREITEN) {
       fehler.push('Tagesmuster zu breit bei '+width+' '+JSON.stringify(breit));
     }
   }
+  await p.getByRole('button',{name:'Klassenzugehörigkeit'}).click();
+  const zeiten=p.getByRole('dialog',{name:'Klassenzugehörigkeit'});
+  await zeiten.getByLabel('Von',{exact:true}).nth(1).fill('2026-10-05');
+  await zeiten.getByRole('checkbox').check();
+  await zeiten.getByRole('button',{name:'Zeiträume übernehmen'}).click();
+  await p.getByText('Bestätigte Zeiträume',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'Test2, Ada'}).click();
+  await p.locator('.unter .kennwerte').getByText('0 / 60',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'Test1, Ada'}).click();
   const bericht=p.getByRole('button',{name:'Gesprächsbericht',exact:true});
   await bericht.click();
   const dialog=p.getByRole('dialog',{name:'Gesprächsbericht'});
