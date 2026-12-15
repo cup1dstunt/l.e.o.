@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Daten, UntisStand } from '$lib/typen';
   import { klassenTeile } from '$lib/untisimport/zusammenfuehren';
-  let { d, check }: { d:Daten; check:NonNullable<UntisStand['datencheck']> } = $props();
+  let { d, check, tagWaehlen }: { tagWaehlen:(datum:string)=>void; d:Daten; check:NonNullable<UntisStand['datencheck']> } = $props();
   const norm = (s:string) => s.toLowerCase().replace(/\s+/g,'');
   const zeilen = $derived.by(() => {
     const personen = new Map(d.schueler.map(s => [s.id,s]));
@@ -37,7 +37,7 @@
   <p>Vergleiche den letzten WebUntis-Bericht mit den aktuell gespeicherten Personen deiner Fachkurse. Öffne eine Klasse für fehlende Angaben.</p>
   {#each zeilen as k}
     <details class="reihe">
-      <summary><b>{k.klasse}</b><span>{k.lokal} in L.E.O. · {k.gemeldet === null ? 'Kein nutzbarer Bericht' : k.gemeldet + ' im Bericht'} · {k.luecken.length} mit offenen Angaben</span></summary>
+      <summary><b>{k.klasse}</b><span>{k.lokal} in L.E.O. · {k.gemeldet === null ? 'Kein nutzbarer Bericht' : k.gemeldet + ' im Bericht'} · {k.luecken.length} mit Datenlücken</span></summary>
       {#if k.gemeldet !== null}
         <p>Beim Abruf waren {k.vorher} Personen bekannt. Im Bericht waren {k.neu} weitere enthalten und {k.weg} bisherige fehlten.</p>
       {:else}
@@ -62,8 +62,18 @@
     <div><b>{check.ohneStunde ?? '–'}</b>Fehlzeiten ohne passenden Termin oder bei Ausfall</div>
     <div><b>{check.planLuecken}</b>Nicht abrufbare Klassenpläne</div>
   </div>
-  <p>Von {check.vorher} bisherigen Fehlzeiteinträgen im Zeitraum waren {check.weg} im Abruf nicht mehr an derselben Stelle. Auch verschobene Stunden können das erklären.</p>
+  <p>{#if check.weg}{check.weg} von {check.vorher} bisherigen Fehlzeiteinträgen fehlen im Abruf. Auch verschobene Stunden können das erklären.{:else if check.vorher}Alle bisherigen Fehlzeiteinträge im Zeitraum ließen sich zuordnen.{:else}Für diesen Zeitraum gab es noch keine Fehlzeiteinträge zum Vergleich.{/if}</p>
   {#if check.ohnePlan || check.unklar || check.ohneStunde || check.planLuecken}
+    {#if check.prueftage?.length}
+      <details>
+        <summary>Zur Tagesprüfung · {check.prueftage.length} {check.prueftage.length === 1 ? 'Tag' : 'Tage'}</summary>
+        <div class="zeile wrap">
+          {#each check.prueftage as datum}
+            <button type="button" class="pille" onclick={() => tagWaehlen(datum)}>{datum.split('-').reverse().join('.')}</button>
+          {/each}
+        </div>
+      </details>
+    {/if}
     <p>Prüfe betroffene Tage in WebUntis. Als Klassenleitung kannst du auch ganztägige Fehlzeiten für Stunden anderer Lehrkräfte eingetragen haben.</p>
   {/if}
 </details>
@@ -76,8 +86,10 @@
   .person { display:flex; flex-wrap:wrap; gap:4px 16px; padding:6px 12px }
   h3 { margin:20px 0 6px }
   p { line-height:1.5; margin:6px 0 10px }
-  .zahlen { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:8px }
+  .zahlen { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
   .zahlen div { padding:12px; border-radius:var(--leo-r-m); background:var(--leo-akzent-hell) }
   .zahlen b { display:block; font-size:21px }
   .warn { color:var(--leo-warnung) }
+  @media(max-width:1100px) { .zahlen { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @media(max-width:520px) { .zahlen { grid-template-columns:1fr } }
 </style>

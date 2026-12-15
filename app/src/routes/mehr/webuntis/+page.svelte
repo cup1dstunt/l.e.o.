@@ -173,6 +173,17 @@
   let tagZeilen = $state<TagZeile[] | null>(null);
   let tagLaeuft = $state(false);
   let tagFehler = $state('');
+  let fehlersuche: HTMLDetailsElement;
+  let tagEingabe: HTMLInputElement;
+  function tagWaehlen(datum:string) {
+    if (tagLaeuft) { zeige('Die laufende Tagesprüfung bitte abwarten.'); return; }
+    pruefTag = datum;
+    tagZeilen = null;
+    tagFehler = '';
+    fehlersuche.open = true;
+    tagEingabe.focus();
+    tagEingabe.scrollIntoView({ block: 'center' });
+  }
   async function tagAnsehen() {
     if (!pruefen()) return;
     tagLaeuft = true; tagFehler = ''; tagZeilen = null;
@@ -242,7 +253,7 @@
   {#if ergebnis || stand}
     <section class="karte">
       <h2>Abgleich</h2>
-      {#if stand?.datencheck}<UntisCheck {d} check={stand.datencheck} />{/if}
+      {#if stand?.datencheck}<UntisCheck {d} {tagWaehlen} check={stand.datencheck} />{/if}
       {#if stand}<p class="klein leise">Stand {new Date(stand.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Kürzel {stand.kuerzel || 'nicht erkannt'} · Halbjahr {stand.halbjahrVon.split('-').reverse().join('.')} bis {stand.halbjahrBis.split('-').reverse().join('.')}</p>
         {#if stand.gegencheck}<p class="klein leise">Gegencheck mit der WebUntis-Wochenansicht: {stand.gegencheck.wochen ? `${stand.gegencheck.wochen} Wochen verglichen${stand.gegencheck.korrigiert ? `, ${stand.gegencheck.korrigiert} Stunde${stand.gegencheck.korrigiert === 1 ? '' : 'n'} als frei erkannt` : ', keine Abweichung'}` : 'Wochenansicht nicht erreichbar, nur Stundenplan-Abfrage genutzt'}</p>{/if}{/if}
       {#if ergebnis}
@@ -351,16 +362,16 @@
     </section>
   {/if}
 
-  <details class="karte fehlersuche">
+  <details class="karte fehlersuche" bind:this={fehlersuche}>
     <summary><b>Fehlersuche</b> <span class="klein leise">Verbindung testen, einen Tag prüfen</span></summary>
     <div class="zeile wrap">
       <button class="knopf" type="button" onclick={testen} disabled={abgleich || laeuft}>{laeuft ? 'Prüfe …' : 'Verbindung testen'}</button>
       <span class="klein leise">prüft, welche Daten ankommen, und speichert nichts</span>
     </div>
     <h2>Stundenplan eines Tages prüfen</h2>
-    <p class="klein leise">Zeigt jede Stunde deines Plans so, wie WebUntis sie liefert, und was L.E.O. daraus macht. Stimmt etwas nicht, kopier den Text und schick ihn Claude. Er enthält keine Schüler und keine Kürzel.</p>
+    <p class="klein leise">Wähle einen Tag und klicke auf „Tag prüfen“. Vergleiche Unterricht, Ausfälle und Vertretungen mit der WebUntis-Wochenansicht.</p>
     <div class="zeile wrap">
-      <input class="eingabe" type="date" bind:value={pruefTag} aria-label="Tag" />
+      <input class="eingabe" type="date" bind:this={tagEingabe} disabled={tagLaeuft} bind:value={pruefTag} onchange={() => { tagZeilen = null; tagFehler = ''; }} aria-label="Tag" />
       <button class="knopf" onclick={tagAnsehen} disabled={tagLaeuft}>{tagLaeuft ? 'Frage WebUntis …' : 'Tag prüfen'}</button>
       {#if tagZeilen?.length}<button class="knopf leise" onclick={tagKopieren}>Kopieren</button>{/if}
     </div>

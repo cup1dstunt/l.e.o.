@@ -59,6 +59,8 @@ export function datencheck(d: Daten, p: Paket) {
     const weg = ids ? [...vorher].filter(id => !ids.has(id)).length : 0;
     if (gleicheZeit && ids && verlust(vorher.size, weg))
       warnungen.push(`${klasse} · ${weg} von ${vorher.size} bisherigen Personen fehlen im Bericht.`);
+    if (gleicheZeit && ids && vorher.size >= 5 && ids.size - vorher.size >= Math.max(5, vorher.size * 0.5))
+      warnungen.push(`${klasse} · Der Bericht enthält ${ids.size} statt bisher ${vorher.size} Personen.`);
     return { klasse, vorher: vorher.size, gemeldet: ids?.size ?? null, weg,
       neu: ids ? [...ids].filter(id => !vorher.has(id)).length : 0 };
   });
@@ -78,7 +80,9 @@ export function datencheck(d: Daten, p: Paket) {
     warnungen.push('Der Vollabgleich liefert keine Personen.');
   const termine = new Set(p.termine?.map(platz));
   const ausfall = new Set(p.ausfaelle.map(platz));
-  const ohneStunde = p.termine ? p.fehlzeiten.filter(f => !termine.has(platz(f)) || ausfall.has(platz(f))).length : null;
+  const ohneTermin = p.termine ? p.fehlzeiten.filter(f => !termine.has(platz(f)) || ausfall.has(platz(f))) : null;
+  const ohneStunde = ohneTermin?.length ?? null;
+  const prueftage = [...new Set([...(p.prueftage ?? []), ...(ohneTermin ?? []).map(f => f.datum)])].sort().reverse();
   let planLuecken = 0;
   for (const k of p.leitung ?? []) {
     if (k.planFehlt || !k.basis) { planLuecken++; continue; }
@@ -94,7 +98,7 @@ export function datencheck(d: Daten, p: Paket) {
   if (p.leitung && gleicheZeit) for (const k of d.einstellungen.leitung?.klassen ?? []) {
     if (k.klasseId && !p.leitung.some(a => a.klasseId === k.klasseId)) warnungen.push(`Klassenleitung ${k.name} fehlt im Abruf.`);
   }
-  return { ab, kurz: !!p.klassenbuchAb, klassen, warnungen, planLuecken, ohneStunde,
+  return { ab, prueftage, kurz: !!p.klassenbuchAb, klassen, warnungen, planLuecken, ohneStunde,
     unklar: p.unklar ?? 0, ohnePlan: p.ohnePlan ?? 0, vorher: vorher.length, weg,
     wechsel: [...wechsel].map(([weg, anzahl]) => ({ weg, anzahl })) };
 }

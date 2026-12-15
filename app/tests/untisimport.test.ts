@@ -105,7 +105,10 @@ gleich('Note bleibt', d.kurse[0].zellen[`${d.kurse[0].leistungen[0].id}:u9001`]?
   gleich('Automatik und Abbruch behalten alten Stand', [stopps, JSON.stringify(d) === vorher], [2,true]);
   gleich('Kurzfenster ignoriert ältere Zeilen', datencheck(d, { ...leer, klassenbuchAb: '2026-11-12' }).warnungen, []);
   gleich('Statuswechsel ist kein Verlust', datencheck(d, { ...paket, fehlzeiten: [{ ...paket.fehlzeiten[0], status: 'E' }] }).weg, 0);
-  gleich('Kein Termin', datencheck(d, { ...paket, termine: [] }).ohneStunde, 1);
+  const ohneTermin = datencheck(d, { ...paket, termine: [], prueftage: ['2026-11-11', '2026-11-14'] });
+  gleich('Kein Termin und eindeutige Prüftage', [ohneTermin.ohneStunde, ohneTermin.prueftage], [1,['2026-11-14','2026-11-11']]);
+  const ausfall = datencheck(d, { ...paket, termine: [{...paket.fehlzeiten[0], ende:'09:30'}], ausfaelle: [paket.fehlzeiten[0]] });
+  gleich('Fehlzeit trotz Ausfall', ausfall.ohneStunde, 1);
   gleich('Bericht fehlt', datencheck(d,paket).klassen[0].gemeldet, null);
   const kopie = JSON.parse(vorher);
   geprueftUebernehmen(kopie, leer, opt, () => true);
