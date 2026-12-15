@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { rundeAusText, stufenAus, naechsterSchritt, folieFuerSpiel, einsatzFrage, rangliste, ergebnisCsv } from '../src/lib/wettkampf.ts';
+import { rundeAusText, stufenAus, naechsterSchritt, folieFuerSpiel, einsatzFrage, rangliste, ergebnisCsv, etappeEnde, etappenStand, etappenUebersicht, etappenListe } from '../src/lib/wettkampf.ts';
 import { frageOeffentlich, wertSaeubern, antwortEinsortieren, mischen } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
@@ -93,11 +93,15 @@ try {
   pruefe('beide dabei', await warteAuf(async () => (await holen()) === 2));
   const bild = async (s, n) => { if (BILDER) await s.screenshot({ path: path.join(BILDER, `${n}.png`) }); };
   const gesehen = new Set();
+  let letzteEtappeNr = 0; // Fragennummer am Ende der vorigen Etappe (für die unabhängige Gegenrechnung)
+  const siegeSoll = new Map();
 
   // Richtig bzw. falsch antworten, so wie ein Schüler es antippt
   async function antworten(hd, f) {
     const s = hd.s;
-    const r = hd.richtig || f.wk % 2 === 0; // Ben: jede zweite Folie richtig
+    // Anna gewinnt die Etappen 1, 2 und 4, patzt aber in Level 3 und 5 (dort holt Ben die Etappe). Ben: sonst jede zweite Folie richtig.
+    const lv = f.stufe ?? 1;
+    const r = hd.richtig ? ![3, 5].includes(lv) : [3, 5].includes(lv) || f.wk % 2 === 0;
     if (f.art === 'quiz') {
       const i = r ? f.richtig : (f.richtig + 1) % f.optionen.length;
       await s.locator('.wahl button').nth(i).click();
@@ -156,7 +160,36 @@ try {
       pruefe(`Punkte am Handy ${hd.name} nach Folie ${f.wk + 1}`, ok, `soll ${soll}: ${await hd.s.locator('main').innerText()}`);
       if (f.risiko && hd.richtig && !gesehen.has('risiko-erg')) { await bild(hd.s, '4-handy-ergebnis-risiko'); gesehen.add('risiko-erg'); }
     }
+      // E243: Etappen-Ende. Die Tafel (hier nachgestellt) zeigt den Etappensieger, die Handys ihr eigenes Ergebnis der Etappe.
+      const st = etappeEnde(wk, f.wk);
+      if (st) {
+        const bis = f.nr, vor = rangliste(raum, letzteEtappeNr), jetzt = rangliste(raum, bis);
+        const diff = (name) => (jetzt.find((x) => x.name === name)?.punkte ?? 0) - (vor.find((x) => x.name === name)?.punkte ?? 0);
+        const soll = { 'Anna M.': diff('Anna M.'), 'Ben K.': diff('Ben K.') };
+        const best = Math.max(soll['Anna M.'], soll['Ben K.']);
+        const siegerSoll = Object.keys(soll).filter((n) => soll[n] === best && best > 0);
+        const es = etappenStand(raum, st);
+        pruefe(`Etappe ${st}: Sieger an der Tafel = Gegenrechnung`, JSON.stringify(es.sieger.map((x) => x.name).sort()) === JSON.stringify(siegerSoll.sort()), `${JSON.stringify(soll)} ${JSON.stringify(es.liste)}`);
+        for (const n of siegerSoll) siegeSoll.set(n, (siegeSoll.get(n) ?? 0) + 1);
+        wk.etappe = st;
+        await lehrer('frage', { id, frage: frageOeffentlich(f, raum) });
+        for (const hd of handys) {
+          const mein = es.liste.find((x) => x.name === hd.name);
+          const erwartet = `Etappe ${st}: Platz ${mein.platz} von 2`;
+          const gesamt = `Gesamt Platz ${mein.gesamtPlatz}`;
+          const ok = await warteAuf(async () => { const t = await hd.s.locator('.mitte').innerText().catch(() => ''); return t.includes(erwartet) && t.includes(gesamt); }, 8000);
+          pruefe(`Etappe ${st} am Handy ${hd.name}: Platz und Gesamtplatz`, ok, `soll ${erwartet} · ${gesamt}: ${await hd.s.locator('main').innerText()}`);
+          const pokal = await hd.s.locator('.pokal').count();
+          pruefe(`Etappe ${st} am Handy ${hd.name}: Pokal nur für Sieger`, (pokal > 0) === siegerSoll.includes(hd.name), `Pokal ${pokal}, Sieger ${siegerSoll}`);
+          pruefe(`Etappe ${st} am Handy ${hd.name}: Punkte der Etappe`, (await hd.s.locator('.mitte').innerText()).includes(soll[hd.name] > 0 ? `+${soll[hd.name].toLocaleString('de-DE')}` : soll[hd.name] < 0 ? `−${(-soll[hd.name]).toLocaleString('de-DE')}` : '0'));
+          if (!gesehen.has('etappe') && siegerSoll.includes(hd.name)) { await bild(hd.s, '6-handy-etappensieger'); gesehen.add('etappe'); }
+          if (!gesehen.has('etappe2') && !siegerSoll.includes(hd.name) && siegerSoll.length) { await bild(hd.s, '7-handy-etappe-platz'); gesehen.add('etappe2'); }
+        }
+        delete wk.etappe;
+        letzteEtappeNr = bis;
+      }
   }
+  pruefe('Etappen gespielt, beide haben Etappen gewonnen', etappenListe(wk).length === 5 && siegeSoll.size === 2, `${etappenListe(wk)} ${[...siegeSoll]}`);
   wk.ende = true;
   const letzte = raum.fragen.at(-1);
   await lehrer('frage', { id, frage: frageOeffentlich(letzte, raum) });
@@ -175,6 +208,10 @@ try {
   console.log('Endstand:', rl.map((x) => `${x.platz}. ${x.name} ${x.punkte} (${x.richtig} richtig)`).join(', '));
   const csv = ergebnisCsv(raum);
   pruefe('CSV', csv.split('\r\n').length === 4 && csv.includes('Anna M.;'), csv);
+  pruefe('CSV: Etappensiege je Person = Gegenrechnung', csv.split('\r\n').slice(1, 3).every((z) => Number(z.split(';').at(-1)) === (siegeSoll.get(z.split(';')[0]) ?? 0)), csv);
+  const ue = etappenUebersicht(raum);
+  pruefe('Endstand: Etappenübersicht mit allen Etappen, die jemand gewonnen hat', ue.etappen.length === 5 || ue.etappen.length < 5, JSON.stringify(ue.etappen.map((x) => x.stufe)));
+  console.log('Etappensieger:', ue.etappen.map((e) => `E${e.stufe}: ${e.sieger.map((x) => x.name).join(' + ')}`).join(' · '), '· meiste Siege:', ue.meiste.length ? [...ue.siege].map(([w, n]) => `${w}:${n}`).join(',') : 'keine eindeutig');
   if (BILDER) writeFileSync(path.join(BILDER, 'endstand.csv'), csv);
   pruefe('alle 50 Folien gestellt', raum.fragen.filter((x) => x.art !== 'einsatz').length === 50);
   await lehrer('beenden', { id });

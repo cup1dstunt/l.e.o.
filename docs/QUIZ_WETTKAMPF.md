@@ -48,6 +48,15 @@ ihren Namen an (aus der Anwesenheit).
 
 - **Level-Bildschirm:** Vor der ersten Frage eines Levels steht 8 Sekunden lang „Level 3 · Name · Punkte ×1,5“ mit dem
   Zwischenstand an der Tafel. „Weiter“ geht sofort.
+- **Etappen (E243):** Jedes Level ist eine Etappe. Nach der Auflösung der letzten Frage eines Levels steht unten „Etappe n auswerten“
+  (bei Freitext erst nach „Fertig geprüft“). Die Tafel zeigt dann „Etappe n geschafft · Name“: das Podest der Plätze 1 bis 3 nach den
+  Punkten, die in genau diesem Level geholt wurden (mit Avatar und Kurzname; Einsatz-Gewinne und -Verluste zählen mit, gleiche Punkte
+  = gleicher Platz, bei Gleichstand an Platz 1 gibt es mehrere Sieger, Personen ohne Punkte in der Etappe fehlen), darunter der
+  Gesamtstand mit der Veränderung zum Stand vor der Etappe („▲2“, „▼1“; nach der ersten Etappe gibt es keine). Kein Zeitlimit: „Weiter“
+  führt zum Level-Bildschirm der nächsten Etappe, nach der letzten heißt der Knopf „Endstand zeigen“. Die Karte der Lehrkraft zeigt
+  dasselbe mit allen Namen. Am Handy steht „Etappe 2: Platz 4 von 24 · +3.200 Punkte · Gesamt Platz 3“, Etappensieger bekommen einen
+  Pokal; jede Person sieht nur ihre eigenen Daten. In den Rundeneinstellungen (nur bei mindestens zwei Leveln) lässt sich
+  „Etappensieger“ ausschalten, Standard an; ohne Level oder mit nur einem Level ändert sich nichts.
 - **Frage:** Restzeit an der Tafel, schließt bei Ablauf oder wenn alle geantwortet haben. „Jetzt auflösen“ geht immer.
 - **Risiko-Frage:** Erst kündigt die Tafel groß „Risiko-Frage!“ an. 15 Sekunden lang wählt jedes Handy 0, 25 oder 50 % der
   eigenen Punkte (ohne Wahl = 0). Dann kommt die Frage. Ganz richtig: normale Punkte plus Einsatz. Falsch oder keine Antwort:
@@ -72,9 +81,12 @@ ihren Namen an (aus der Anwesenheit).
 
 ## 3. Endstand und CSV
 
-Nach der letzten Frage „Endstand zeigen“: Siegertreppchen an der Tafel, alle sehen ihren Platz am Handy.
+Nach der letzten Frage (bei Etappen nach dem Etappen-Ende der letzten Etappe) „Endstand zeigen“: Siegertreppchen mit dem
+Gesamtsieger an der Tafel, alle sehen ihren Platz am Handy. Bei Runden mit Etappen steht darunter je Etappe eine Zeile
+„Etappe 1 · Name: Etappensieger“ (nur Kurznamen) und, wenn es genau eine Person mit den meisten Etappensiegen gibt, „Die meisten
+Etappensiege: …“.
 **„Ergebnis herunterladen (CSV)“** speichert auf dem Gerät der Lehrkraft eine Datei mit Name, Punkten je Level, Gesamt,
-Anzahl ganz richtig und Platz (öffnet sich direkt in Excel). Die Datei geht nicht an den Server und bleibt nicht in der Runde
+Anzahl ganz richtig und Platz, bei Runden mit Etappen zusätzlich **Etappensiege** (öffnet sich direkt in Excel). Die Datei geht nicht an den Server und bleibt nicht in der Runde
 gespeichert. Keine Note.
 
 ## Grenzen (ehrlich)

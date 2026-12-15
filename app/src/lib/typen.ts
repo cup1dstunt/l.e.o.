@@ -276,6 +276,7 @@ export interface MitRunde {
   lesezeit?: number; // Leserennen: Minuten nur lesen
   team?: number; // Leserennen: Personen je Team, fehlt = einzeln
   stufen?: { name: string; faktor: number }[]; // Quiz (E219): Level 1–5 (Index 0–4), Name aus „## Level n: Name“, Punktfaktor
+  etappen?: boolean; // Quiz (E243): Etappensieger nach jedem Level zeigen; fehlt = an, sobald die Runde mehrere Level hat
   erstellt: string;
   geaendert: string;
   gelaufen?: { datum: string; klasse: string; anteil?: number }[]; // neueste zuerst, ohne Namen
@@ -299,6 +300,8 @@ export interface MitWettkampf {
   stufen?: { name: string; faktor: number }[]; // Level-Namen und Faktoren (E219), Kopie beim Start
   level?: { stufe: number; seit: string }; // Level-Bildschirm an der Tafel vor der nächsten Folie (E219)
   gezeigt?: number; // zuletzt angekündigtes Level
+  etappen?: boolean; // E243: Etappensieger zeigen (fehlt = an bei mehreren Leveln), Kopie beim Start
+  etappe?: number; // E243: Level, dessen Etappen-Ende-Bildschirm gerade an der Tafel steht (bis „Weiter“)
 }
 export interface MitRaum {
   id: string; // 16 Hex-Zeichen

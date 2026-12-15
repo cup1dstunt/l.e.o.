@@ -228,6 +228,56 @@ export function aufsteiger(raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>
   return best;
 }
 
+// ---------- Etappen (E243): nach jedem Level ein Etappensieger, am Ende der Gesamtsieger ----------
+
+/** Level der Runde (Nummern 1–5) in aufsteigender Reihenfolge. Eine Etappe ist ein Level. */
+export const etappenListe = (wk: Pick<MitWettkampf, 'folien'>): number[] => [...new Set(wk.folien.map((x) => stufeVon(x)))].sort((a, b) => a - b);
+/** Zeigt die Runde Etappensieger? Schalter (Standard an) und mindestens zwei Level; ohne Level bleibt alles wie vorher. */
+export const etappenAn = (wk: Pick<MitWettkampf, 'folien' | 'etappen'>) => wk.etappen !== false && etappenListe(wk).length > 1;
+/** Ist Folie `pos` die letzte ihres Levels? Dann gehört dazu ein Etappen-Ende; gibt das Level zurück, sonst undefined. */
+export function etappeEnde(wk: Pick<MitWettkampf, 'folien' | 'etappen'>, pos: number): number | undefined {
+  if (!etappenAn(wk) || !wk.folien[pos]) return undefined;
+  const st = stufeVon(wk.folien[pos]);
+  return wk.folien.slice(pos + 1).some((x) => stufeVon(x) === st) ? undefined : st;
+}
+export interface EtappenPlatz { wer: number; name: string; punkte: number; platz: number; gesamt: number; gesamtPlatz: number; veraenderung?: number }
+/** Stand einer Etappe: Punkte nur aus diesem Level (Einsatz-Gewinne und -Verluste zählen mit), gleiche Punkte = gleicher Platz.
+ *  `liste` enthält alle Teilnehmenden (für das Handy), `podest` nur Personen mit Punkten auf den Plätzen 1 bis 3. `veraenderung`
+ *  = Plätze, die jemand im Gesamtstand gegenüber dem Stand vor der Etappe gewonnen hat (positiv = aufgestiegen); fehlt, wenn es
+ *  vorher keinen Stand gab (erste Etappe) oder die Person noch nicht dabei war. */
+export function etappenStand(raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>, stufe: number) {
+  const wk = raum.wettkampf;
+  const fr = wkFragen(raum).filter((f) => f.wk !== undefined && stufeVon(wk?.folien[f.wk] ?? f) === stufe);
+  const leer = { stufe, liste: [] as EtappenPlatz[], podest: [] as EtappenPlatz[], sieger: [] as EtappenPlatz[] };
+  if (!wk || !fr.length) return leer;
+  const von = Math.min(...fr.map((f) => f.nr));
+  const jetzt = rangliste(raum, Math.max(...fr.map((f) => f.nr)));
+  const davor = wkFragen(raum).some((f) => f.nr < von) ? new Map(rangliste(raum, von - 1).map((p) => [p.wer, p.platz])) : undefined;
+  const sortiert = jetzt.map((p) => ({ p, e: p.stufen[stufe - 1] })).sort((a, b) => b.e - a.e || a.p.name.localeCompare(b.p.name, 'de'));
+  const liste: EtappenPlatz[] = [];
+  sortiert.forEach(({ p, e }, i) => {
+    const platz = i && sortiert[i - 1].e === e ? liste[i - 1].platz : i + 1;
+    const v = davor?.get(p.wer);
+    liste.push({ wer: p.wer, name: p.name, punkte: e, platz, gesamt: p.punkte, gesamtPlatz: p.platz, ...(v !== undefined ? { veraenderung: v - p.platz } : {}) });
+  });
+  const mit = liste.filter((x) => x.punkte > 0);
+  return { stufe, liste, podest: mit.filter((x) => x.platz <= 3), sieger: mit.filter((x) => x.platz === 1) };
+}
+/** Etappensieger je Level (nur Level mit gewerteten Punkten), für Endstand und CSV. */
+export function etappenUebersicht(raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>) {
+  const wk = raum.wettkampf;
+  if (!wk || !etappenAn(wk)) return { etappen: [] as { stufe: number; name: string; sieger: EtappenPlatz[] }[], siege: new Map<number, number>(), meiste: [] as number[] };
+  const etappen = etappenListe(wk).map((s) => ({ stufe: s, name: wk.stufen?.[s - 1]?.name ?? '', sieger: etappenStand(raum, s).sieger })).filter((e) => e.sieger.length);
+  const siege = new Map<number, number>();
+  for (const e of etappen) for (const x of e.sieger) siege.set(x.wer, (siege.get(x.wer) ?? 0) + 1);
+  const max = Math.max(0, ...siege.values());
+  const spitze = [...siege].filter(([, n]) => n === max).map(([w]) => w);
+  return { etappen, siege, meiste: max > 0 && spitze.length === 1 ? spitze : [] }; // nur ein eindeutiger Spitzenreiter
+}
+/** Was das Handy nach dem Etappen-Ende sieht: je Teilnehmer [wer, Punkte der Etappe, Etappenplatz, Gesamtplatz, 1 = Etappensieger]. */
+export const etappeFuerHandy = (raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'>, stufe: number): number[][] =>
+  etappenStand(raum, stufe).liste.slice(0, 120).map((x) => [x.wer, x.punkte, x.platz, x.gesamtPlatz, x.platz === 1 && x.punkte > 0 ? 1 : 0]);
+
 /** Häufigster Irrtum einer Quizfrage: die falsche Antwort mit den meisten Stimmen (mindestens 2). */
 export function irrtum(f: MitFrage): { i: number; text: string; zahl: number } | undefined {
   if (f.art !== 'quiz' || !f.optionen) return undefined;
@@ -265,8 +315,10 @@ export function ergebnisCsv(raum: Pick<MitRaum, 'namen' | 'fragen' | 'wettkampf'
   const wk = raum.wettkampf;
   const stufen = [...new Set((wk?.folien ?? []).map((f) => stufeVon(f)))].sort((a, b) => a - b);
   const zelle = (x: string | number) => { const t = String(x); return typeof x === 'string' && (/[;"\n\r]/.test(t) || /^[=+\-@]/.test(t)) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const kopf = ['Name', ...stufen.map((s) => (wk?.stufen?.[s - 1]?.name ? `Level ${s} (${wk.stufen[s - 1].name})` : `Level ${s}`)), 'Gesamt', 'Anzahl richtig', 'Platz'];
-  const zeilen = rangliste(raum).map((p) => [p.name, ...stufen.map((s) => p.stufen[s - 1]), p.punkte, p.richtig, p.platz]);
+  const siege = etappenUebersicht(raum).siege;
+  const mitSiegen = !!wk && etappenAn(wk); // E243: Spalte nur bei Levelrunden mit Etappensiegern
+  const kopf = ['Name', ...stufen.map((s) => (wk?.stufen?.[s - 1]?.name ? `Level ${s} (${wk.stufen[s - 1].name})` : `Level ${s}`)), 'Gesamt', 'Anzahl richtig', 'Platz', ...(mitSiegen ? ['Etappensiege'] : [])];
+  const zeilen = rangliste(raum).map((p) => [p.name, ...stufen.map((s) => p.stufen[s - 1]), p.punkte, p.richtig, p.platz, ...(mitSiegen ? [siege.get(p.wer) ?? 0] : [])]);
   return '﻿' + [kopf, ...zeilen].map((z) => z.map(zelle).join(';')).join('\r\n') + '\r\n';
 }
 

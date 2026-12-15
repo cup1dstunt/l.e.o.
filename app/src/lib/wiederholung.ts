@@ -32,7 +32,7 @@ export function wiederholungsquiz(wk: MitWettkampf, auswahl: number[], fach: str
   if (wk.art !== 'quiz' || !folien.length) throw new Error('Wähle mindestens eine Quizfrage aus.');
   const r: MitRunde = {
     id, art: 'quiz', titel: ('Wiederholung · ' + wk.titel).slice(0, 120), fach, folien,
-    sek: wk.sek, knapp: wk.knapp, tempo: wk.tempo, erstellt: jetzt, geaendert: jetzt
+    sek: wk.sek, knapp: wk.knapp, tempo: wk.tempo, ...(wk.etappen === false ? { etappen: false } : {}), erstellt: jetzt, geaendert: jetzt
   };
   // Leere Level entfernen und die Faktoren der tatsächlich gewählten Level erhalten.
   if (hatLevel(wk) || folien.some(f => f.stufe !== undefined)) {

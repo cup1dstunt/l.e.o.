@@ -683,6 +683,12 @@ function mitFrageOk(f) {
   if (f.fertig !== undefined && f.fertig !== true) return false;
   // Ergebnis je Teilnehmer-Nummer [wer, Punkte dieser Frage (Risiko: auch negativ), gesamt, Platz, Prozent richtig oder -1]
   if (f.erg !== undefined && (!Array.isArray(f.erg) || f.erg.length > 120 || !f.erg.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], -1e7, 1e7) && ganz(x[2], 0, 1e7) && ganz(x[3], 1, 200) && ganz(x[4], -1, 100)))) return false;
+  // Etappen-Ende (E243): Level, Name, je Teilnehmer-Nummer [wer, Punkte der Etappe, Etappenplatz, Gesamtplatz, Sieger 0/1]
+  if (f.etappe !== undefined) {
+    const e = f.etappe;
+    if (!e || typeof e !== 'object' || !ganz(e.n, 1, 5) || (e.name !== undefined && typeof e.name !== 'string') || (e.name?.length ?? 0) > 120 || !Array.isArray(e.erg) || e.erg.length > 120
+      || !e.erg.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], -1e7, 1e7) && ganz(x[2], 1, 200) && ganz(x[3], 1, 200) && ganz(x[4], 0, 1))) return false;
+  }
   // Leserennen (E181): Text, Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer [wer, Fassung, r/f/-, Team, Platz]
   if (f.art === 'lesen') {
     if (!istText(f.lesetext, 12000) || !Array.isArray(f.aufgaben) || !f.aufgaben.length || f.aufgaben.length > 30) return false;
@@ -694,7 +700,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);

@@ -3,8 +3,8 @@
   // `tafel`: groß für Beamer und Schulmonitor, mit Kurznamen nur in der Rangliste (erste 3, 5 oder 10), alle anderen sehen ihren
   // Platz nur am Handy. Ohne `tafel` (Karte der Lehrkraft in der Live-Stunde): alle Namen, Antworten je Person, Fehlversuche.
   import { app, zeige } from '$lib/speicher.svelte';
-  import { mitLauf, naechsteFolie, folieSchliessen, wettkampfEnde, freiBewerten, freiAufloesen } from '$lib/mitlauf.svelte';
-  import { rangliste, aufsteiger, irrtum, wkLetzte, leseStand, stufeVon, faktorVon, faktorText, levelTitel, hatLevel, freiListe, ergebnisCsv, LEVEL_S, RISIKO_EINSATZ } from '$lib/wettkampf';
+  import { mitLauf, naechsteFolie, etappeZeigen, folieSchliessen, wettkampfEnde, freiBewerten, freiAufloesen } from '$lib/mitlauf.svelte';
+  import { rangliste, aufsteiger, irrtum, wkLetzte, leseStand, stufeVon, faktorVon, faktorText, levelTitel, hatLevel, freiListe, ergebnisCsv, etappenStand, etappenUebersicht, etappeEnde, etappenAn, LEVEL_S, RISIKO_EINSATZ } from '$lib/wettkampf';
   import MitErgebnis from './MitErgebnis.svelte';
   import { avatarUrl } from '$lib/avatare';
   import type { MitRaum } from '$lib/typen';
@@ -56,6 +56,13 @@
   const irr = $derived(f && f.ende && f.art === 'quiz' ? irrtum(f) : undefined);
   const richtigAnteil = $derived(f && f.art === 'quiz' && f.antworten.length ? f.antworten.filter((a) => a.wert === f.richtig).length / f.antworten.length : undefined);
   const gesetzt = $derived(einsatz && f ? f.antworten.filter((a) => (a.wert as number) > 0).length : 0);
+  // Etappen (E243): Auflösung der letzten Frage eines Levels → Etappen-Ende-Bildschirm → Weiter
+  const etappeAus = $derived(f && f.aufgeloest && f.wk !== undefined && wk.art === 'quiz' && !wk.ende && !wk.etappe ? etappeEnde(wk, f.wk) : undefined);
+  const et = $derived(wk.art === 'quiz' && wk.etappe && !wk.ende && f?.aufgeloest ? etappenStand(raum, wk.etappe) : undefined);
+  const ue = $derived(wk.art === 'quiz' && wk.ende && etappenAn(wk) ? etappenUebersicht(raum) : undefined);
+  const wandel = (v: number | undefined) => (v === undefined || v === 0 ? '' : v > 0 ? `▲${v}` : `▼${-v}`);
+  /** Podest-Reihenfolge: bei drei verschiedenen Plätzen 2, 1, 3, sonst nach Platz. */
+  const podestReihe = <T extends { platz: number }>(l: T[]) => (l.length === 3 && l[0].platz === 1 && l[1].platz === 2 && l[2].platz === 3 ? [l[1], l[0], l[2]] : l);
   const ls = $derived(wk.art === 'lesen' && f ? leseStand(raum, f) : undefined);
 
   let arbeitet = $state(false);
@@ -64,6 +71,7 @@
     try { await x(); } catch (e) { zeige((e as Error).message); } finally { arbeitet = false; }
   }
   const weiter = () => tun(() => naechsteFolie(raum));
+  const etappeAuswerten = () => tun(() => etappeZeigen(raum, f!));
   const aufloesen = () => tun(() => folieSchliessen(raum, f!));
   const freiFertig = () => tun(() => freiAufloesen(raum, f!));
   const ende = () => tun(() => wettkampfEnde(raum, d.einstellungen.mitRunden));
@@ -149,6 +157,27 @@
         <button class="knopf haupt los" disabled={arbeitet} onclick={freiFertig}>Fertig geprüft: auflösen ({tausend(freiRichtig)} richtig)</button>
       {/if}
     </div>
+  {:else if f && et}
+    <!-- Etappen-Ende (E243): Etappensieger nach den Punkten genau dieses Levels, darunter der Gesamtstand mit Veränderung. Kein Zeitlimit. -->
+    <div class="etappe" class:gross={tafel}>
+      <p class="art">{wk.titel} · Zwischenwertung</p>
+      <h1>Etappe {et.stufe} geschafft{wk.stufen?.[et.stufe - 1]?.name ? ` · ${wk.stufen[et.stufe - 1].name}` : ''}</h1>
+      {#if et.podest.length}
+        <p class="art">{et.sieger.length > 1 ? 'Etappensieger (Gleichstand)' : 'Etappensieger'}</p>
+        {#if tafel}
+          <div class="podest">
+            {#each podestReihe(et.podest) as x (x.wer)}<div class="stufe s{x.platz}">{@render av(x.wer, true)}<span class="pn">{x.name}</span><span class="pp">{vorzeichen(x.punkte)}</span><div class="sockel">{x.platz}</div></div>{/each}
+          </div>
+        {:else}
+          <ol class="liste">{#each et.podest as x (x.wer)}<li><span class="pl">{x.platz}.</span>{@render av(x.wer)}<span class="raum">{x.name}</span><span class="plus">{vorzeichen(x.punkte)}</span></li>{/each}</ol>
+        {/if}
+      {:else}
+        <p class="info">In dieser Etappe hat niemand Punkte geholt.</p>
+      {/if}
+      <p class="art">Gesamtstand</p>
+      <ol class="liste">{#each tafel ? et.liste.slice().sort((a, b) => a.gesamtPlatz - b.gesamtPlatz || a.name.localeCompare(b.name, 'de')).slice(0, wk.top) : et.liste.slice().sort((a, b) => a.gesamtPlatz - b.gesamtPlatz || a.name.localeCompare(b.name, 'de')) as x (x.wer)}<li><span class="pl">{x.gesamtPlatz}.</span>{@render av(x.wer)}<span class="raum">{x.name}</span>{#if wandel(x.veraenderung)}<span class={x.veraenderung! > 0 ? 'plus' : 'minus'} aria-label={x.veraenderung! > 0 ? `${x.veraenderung} Plätze nach oben` : `${-x.veraenderung!} Plätze nach unten`}>{wandel(x.veraenderung)}</span>{/if}<b>{tausend(x.gesamt)}</b></li>{/each}</ol>
+      <button class="knopf haupt los" disabled={arbeitet} onclick={letzte ? ende : weiter}>{letzte ? 'Endstand zeigen' : 'Weiter'}</button>
+    </div>
   {:else if f && wk.ende}
     <div class="endstand" class:gross={tafel}>
       <p class="art">{wk.titel} · Endstand</p>
@@ -160,6 +189,13 @@
         <p class="leise">Alle anderen sehen ihren Platz am Handy. Keine Note.</p>
       {:else}
         <ol class="liste">{#each rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><span class="leise klein">{p.richtig} richtig</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
+      {/if}
+      {#if ue?.etappen.length}
+        <div class="etappen">
+          <p class="art">Etappen</p>
+          <ul class="liste">{#each ue.etappen as e}<li><span class="raum">Etappe {e.stufe}{e.name ? ` · ${e.name}` : ''}</span><b>{e.sieger.map((x) => x.name).join(', ')}</b></li>{/each}</ul>
+          {#if ue.meiste.length}{@const m = ue.etappen.flatMap((e) => e.sieger).find((x) => x.wer === ue.meiste[0])}<p class="info">Die meisten Etappensiege: <b>{m?.name}</b> ({ue.siege.get(ue.meiste[0])})</p>{/if}
+        </div>
       {/if}
       {#if rl.length}<button class="knopf csv" onclick={csvLaden}>Ergebnis herunterladen (CSV)</button>
         <p class="leise klein">Nur auf dieses Gerät: Name, Punkte je Level, Gesamt, Anzahl richtig, Platz. Nichts geht an den Server, nichts bleibt in der Runde.</p>{/if}
@@ -191,7 +227,7 @@
         <p class="art">Zwischenstand</p>
         <ol class="liste">{#each tafel ? rl.slice(0, wk.top) : rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span>{#if p.zuletzt > 0}<span class="plus">{vorzeichen(p.zuletzt)}</span>{:else if p.zuletzt < 0}<span class="minus">{vorzeichen(p.zuletzt)}</span>{/if}<b>{tausend(p.punkte)}</b></li>{/each}</ol>
         {#if hoch}<p class="hoch">Aufsteiger: <b>{hoch.name}</b>, {hoch.um} Plätze nach oben</p>{/if}
-        <button class="knopf haupt los" disabled={arbeitet} onclick={letzte ? ende : weiter}>{letzte ? 'Endstand zeigen' : 'Nächste Frage'}</button>
+        <button class="knopf haupt los" disabled={arbeitet} onclick={etappeAus ? etappeAuswerten : letzte ? ende : weiter}>{etappeAus ? `Etappe ${etappeAus} auswerten` : letzte ? 'Endstand zeigen' : 'Nächste Frage'}</button>
       </div>
     </div>
   {/if}
@@ -283,6 +319,8 @@
   .drei .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .drei .chip.vor[aria-pressed='true'] { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-style: dashed; } /* nur Vorschlag */
   .csv { margin-top: 12px; }
+  .etappen { margin-top: 12px; }
+  .etappe .liste { max-width: 640px; }
   .hoch { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--leo-r-m); background: var(--leo-stern-hell); }
   .podest { display: flex; align-items: flex-end; justify-content: center; gap: 16px; margin: 20px 0; }
   .stufe { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 30%; max-width: 280px; }

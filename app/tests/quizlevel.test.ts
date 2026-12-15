@@ -88,11 +88,11 @@ gleich('Handy: Minus bei Risiko ohne Antwort', ergebnisFuerHandy(raum, raum.frag
 gleich('Einsatz-Phasen zählen nicht als Antwort', rund(wettkampfAnteil(raum)!), rund(6.5 / 12));
 gleich('Faktoren', [faktorVon(wk.stufen, 3), faktorVon(undefined, 5), faktorVon([{ name: '', faktor: 3 }], 1), STUFEN_FAKTOR], [1.5, 2.5, 3, [1, 1, 1.5, 2, 2.5]]);
 const csv = ergebnisCsv(raum);
-gleich('CSV', csv.split('\r\n'), ['\ufeffName;Level 1 (Warm-up);"Level 3 (Describe; or ""interpret""?)";Level 4;Gesamt;Anzahl richtig;Platz', 'Anna M.;1000;1500;4250;6750;3;1', 'Ben K.;1000;0;1750;2750;2;2', 'Cem O.;0;1500;-750;750;1;3', 'Dana P.;0;0;0;0;0;4', '']);
+gleich('CSV', csv.split('\r\n'), ['\ufeffName;Level 1 (Warm-up);"Level 3 (Describe; or ""interpret""?)";Level 4;Gesamt;Anzahl richtig;Platz;Etappensiege', 'Anna M.;1000;1500;4250;6750;3;1;3', 'Ben K.;1000;0;1750;2750;2;2;1', 'Cem O.;0;1500;-750;750;1;3;1', 'Dana P.;0;0;0;0;0;4;0', '']);
 const r2 = structuredClone(raum);
 r2.wettkampf!.stufen = stufenAus(['Describe; or "interpret"?'], undefined);
 r2.namen[0].name = '=Formel';
-gleich('CSV maskiert Semikolon, Anführungszeichen und Formeln', ergebnisCsv(r2).split('\r\n').slice(0, 2), ['\ufeffName;"Level 1 (Describe; or ""interpret""?)";Level 3;Level 4;Gesamt;Anzahl richtig;Platz', '"=Formel";1000;1500;4250;6750;3;1']);
+gleich('CSV maskiert Semikolon, Anführungszeichen und Formeln', ergebnisCsv(r2).split('\r\n').slice(0, 2), ['\ufeffName;"Level 1 (Describe; or ""interpret""?)";Level 3;Level 4;Gesamt;Anzahl richtig;Platz;Etappensiege', '"=Formel";1000;1500;4250;6750;3;1;3']);
 gleich('Freitext-Liste für die Lehrkraft', freiListe(raum, raum.fragen[5]).map((x) => [x.name, x.vorschlag, x.wert]), [['Anna M.', 1, 0.5], ['Ben K.', 1, 1]]);
 
 // ---------- Öffentlich: keine Lösung, Ergebnis erst nach der Auflösung ----------
@@ -301,7 +301,7 @@ try {
   gleich('Spiel: Annas Handy bekam nach jeder Folie den richtigen Stand', handyOk, 50);
   gleich('Spiel: Endstand mit Faktoren und Risiko', ende.map((x) => [x.name, x.punkte, x.richtig, x.platz]), [['Anna M.', sollAnna, 50, 1], ['Ben K.', sollBen, 25, 2]]);
   const zeilen = ergebnisCsv(spiel).split('\r\n');
-  gleich('Spiel: CSV mit 5 Leveln', [zeilen[0].split(';').length, zeilen[1].split(';')[0], zeilen[1].split(';')[6], zeilen[2].split(';')[8]], [9, 'Anna M.', String(sollAnna), '2']);
+  gleich('Spiel: CSV mit 5 Leveln', [zeilen[0].split(';').length, zeilen[1].split(';')[0], zeilen[1].split(';')[6], zeilen[2].split(';')[8]], [10, 'Anna M.', String(sollAnna), '2']);
   console.log(`Overtourism gespielt: Anna ${sollAnna}, Ben ${sollBen} Punkte`);
   await lehrer('beenden', { id });
 } finally {
