@@ -1,3 +1,4 @@
+import { fachliste, fehlzeitenansicht } from '../src/lib/fehlzeitenansicht.ts';
 // Prüft fehlzeitmuster.ts mit handgerechneten Beispieldaten (erfundene Personen, keine echten Schuldaten).
 // Aufruf: npm test
 import { fehlzeitmuster, MINDESTWERTE, MINDEST_NENNER, MINDEST_TAGE, MINDEST_PERSONEN } from '../src/lib/fehlzeitmuster.ts';
@@ -274,5 +275,24 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   gleich('Ungültiger Abruf', fehlzeitmuster(k, raum, { heute, abgerufenAm:'2026-02-31' }), null);
 }
 
+{
+  const k = klasse();
+  const jetzt = new Date('2026-12-01T10:00:00Z');
+  const stand = '2026-11-08T23:15:00Z';
+  const a = fehlzeitenansicht(k,stand,101,4,'',jetzt)!;
+  gleich('Berliner Abruf und 4 Wochen', [a.von,a.bis,a.verlauf.length], ['2026-10-12','2026-11-08',4]);
+  gleich('Wochen mit und ohne Unterricht', a.verlauf.map(w=>[w.fehl,w.soll]), [[0,0],[0,0],[5,25],[8,25]]);
+  gleich('Isolierte Stunde in Personenansicht', a.karten[1].wert.jetzt.zaehler, 2);
+  const b = fehlzeitenansicht(k,stand,undefined,4,'Mathematik',jetzt)!;
+  gleich('Fach und Klasse in Personenstunden', b.verlauf.slice(-2).map(w=>[w.fehl,w.soll]), [[1,25],[2,25]]);
+  gleich('Fachfilter lässt Tagesgrenzen bestehen', b.karten.map(x=>x.wert.jetzt.nenner), [0,50,0]);
+  gleich('Raster zeigt nur Mathe', b.raster?.zeilen.map(z=>z.beginn), ['10:00']);
+  gleich('Fächer sortiert',fachliste(k),['Englisch','Mathematik']);
+  gleich('Kein Abruf, keine Vermutung',fehlzeitenansicht(k,'',101,4),null);
+  gleich('Keine Daten für Fremde',fehlzeitenansicht(k,stand,999,4,'',jetzt),null);
+  gleich('Keine Matrix bei Teilstand',fehlzeitenansicht({...k,teilstand:true},stand,101,4,'',jetzt)?.raster,null);
+  gleich('Abruf am Freitag ohne Freitag',fehlzeitenansicht(k,'2026-11-06T09:00:00Z',101,4,'',jetzt)?.bis,'2026-11-05');
+  gleich('Halbjahr beginnt mit Klasse',fehlzeitenansicht(k,stand,101,0,'',jetzt)?.von,k.von);
+}
 console.log(`fehlzeitmuster: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

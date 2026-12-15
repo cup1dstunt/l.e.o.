@@ -269,7 +269,7 @@
 
     <section class="karte">
       <button class="link-zeile" aria-expanded={statistikOffen} onclick={() => (statistikOffen = !statistikOffen)}>
-        <b>Fehlzeiten der Klasse · Fächer, Wochenvergleich und Tageszeiten</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
+        <b>Fehlzeiten der Klasse · Tagesmuster, Verlauf und Fächer</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
       </button>
       {#if statistikOffen}{@render statistik(k)}{/if}
     </section>
@@ -412,7 +412,14 @@
   .rechts { display: flex; flex-direction: column; gap: 14px; }
   .auswahl { margin:8px 0; gap:8px }
   .auswahl select { width:auto; max-width:100%; min-height:44px }
-  .tabelle { overflow-x: auto; }
+  .spalten, .spalten > *, .seite > *, .profil { min-width:0 }
+  .tabelle-karte { container-type:inline-size }
+  .tabelle { overflow-x:auto; max-width:100% }
+  @container (max-width:760px) {
+    .bal { display:none }
+    th,td { padding-inline:5px }
+    .unter .profil { max-width:calc(100cqi - 12px) }
+  }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 12px; color: var(--leo-leise); font-weight: 600; padding: 8px; background: var(--leo-flaeche-leise); border-bottom: 1px solid var(--leo-linie); white-space: nowrap; }
   td { padding: 9px 8px; border-bottom: 1px solid var(--leo-linie-fein); }
@@ -447,7 +454,7 @@
   .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
   .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
   .rechts p { margin: 8px 0 0; }
-  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) { .seite { padding: 12px 16px 96px; } .gross { font-size: 24px; } .liste li { grid-template-columns: 1fr; gap: 2px; } .bal { display: none; } th, td { padding-left: 5px; padding-right: 5px; } }
   /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
   @media (min-width: 1921px) {
