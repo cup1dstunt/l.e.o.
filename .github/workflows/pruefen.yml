@@ -73,6 +73,8 @@ jobs:
         run: node tests/galeriebilder.mjs
       - name: Aktivitäten als Datei teilen, zwei Profile (E242)
         run: node tests/teilen.mjs
+      - name: Meine Sammlung ordnen, Favoriten und Schlagwörter (E244)
+        run: node tests/sammlung.mjs
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:

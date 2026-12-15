@@ -12,10 +12,13 @@
   import FolgeEditor from '$lib/ui/FolgeEditor.svelte';
   import Probelauf from '$lib/ui/Probelauf.svelte';
   import TeilenDialog from '$lib/ui/TeilenDialog.svelte';
+  import SammlungFilter from '$lib/ui/SammlungFilter.svelte';
+  import SchlagwortEditor from '$lib/ui/SchlagwortEditor.svelte';
+  import { sammlungFiltern, schlagwoerterAlle, mitFavorit, mitSchlagwoertern, kopieVon, KEIN_FILTER } from '$lib/sammlung';
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
   import { PLAN_ARTEN, MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
-  import { elementArt, elementeFiltern, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
+  import { elementArt, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
   import { istTestKurs } from '$lib/stundenzeit';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
@@ -34,11 +37,31 @@
     speichern();
   }
   const alle = $derived(d.einstellungen.mitRunden ?? []);
-  let suche = $state('');
-  let artFilter = $state<'' | 'quiz' | 'lesen' | 'folge'>('');
-  let fachFilter = $state('');
-  let ungeplant = $state(false);
-  const runden = $derived(elementeFiltern(d, alle, { suche, art: artFilter, fach: fachFilter, ungeplant }, heute));
+  // Suche und Filter der Sammlung (E244): eine Quelle für Suche, Format, Fach, Favoriten, Schlagwörter und Planungsstatus
+  let filter = $state<{ suche: string; art: '' | 'quiz' | 'lesen' | 'folge'; fach: string; ungeplant: boolean; favoriten: boolean; schlagwoerter: string[] }>({ ...KEIN_FILTER, schlagwoerter: [] });
+  const runden = $derived(sammlungFiltern(d, alle, filter, heute));
+  const woerter = $derived(schlagwoerterAlle(alle));
+  // Ein gewähltes Schlagwort, das es nicht mehr gibt (letzte Aktivität damit gelöscht oder umbenannt), fällt aus dem Filter
+  $effect(() => {
+    const da = new Set(woerter.map((w) => w.wort.toLocaleLowerCase('de')));
+    const rest = filter.schlagwoerter.filter((w) => da.has(w.toLocaleLowerCase('de')));
+    if (rest.length !== filter.schlagwoerter.length) untrack(() => { filter.schlagwoerter = rest; });
+  });
+  let woerterFuer = $state<string | null>(null);
+  function ersetzen(neu: MitRunde) {
+    d.einstellungen.mitRunden = (d.einstellungen.mitRunden ?? []).map((x) => (x.id === neu.id ? neu : x));
+    speichern();
+  }
+  function favorit(r: MitRunde) { ersetzen(mitFavorit($state.snapshot(r) as MitRunde, !r.favorit)); }
+  function woerterSpeichern(r: MitRunde, liste: string[]) {
+    ersetzen(mitSchlagwoertern($state.snapshot(r) as MitRunde, liste));
+    zuWoertern(r.id);
+  }
+  /** Editor schließen und den Fokus zur Aktion zurückgeben (Tastaturbedienung) */
+  function zuWoertern(id: string) {
+    woerterFuer = null;
+    tick().then(() => document.querySelector<HTMLElement>(`[data-element="${CSS.escape(id)}"] [data-test="schlagwoerter"]`)?.focus());
+  }
   const faecher = $derived([...new Set(alle.map((r) => r.fach).filter(Boolean) as string[])].sort());
   let bearbeitet = $state<MitRunde | null>(null);
   let probe = $state<MitRunde | null>(null);
@@ -74,7 +97,7 @@
   }
   function kopie(r: MitRunde) {
     const jetzt = new Date().toISOString();
-    const k: MitRunde = { ...structuredClone($state.snapshot(r)), id: neueId(), titel: `${r.titel} (Kopie)`.slice(0, 120), erstellt: jetzt, geaendert: jetzt, gelaufen: undefined };
+    const k = kopieVon($state.snapshot(r) as MitRunde, neueId(), jetzt); // Schlagwörter ja, Favorit und Einsatzverlauf nein (E244)
     d.einstellungen.mitRunden = [k, ...(d.einstellungen.mitRunden ?? [])];
     speichern();
     bearbeitet = k;
@@ -311,19 +334,21 @@
   <section class="karte" id="sammlung">
     <h2 tabindex="-1" id="sammlungstitel">Meine Sammlung <span class="leise klein">· {alle.length}</span></h2>
     <div class="filter">
-      <input class="eingabe suche" type="search" placeholder="Suchen in Titeln und Fragen" bind:value={suche} aria-label="Elemente suchen" />
-      <div class="umschalter" role="group" aria-label="Art">
-        {#each [['', 'Alle'], ['quiz', 'Quiz'], ['folge', 'Fragen'], ['lesen', 'Lesen']] as [w, t]}<button aria-pressed={artFilter === w} onclick={() => (artFilter = w as typeof artFilter)}>{t}</button>{/each}
-      </div>
-      {#if faecher.length}<select class="eingabe" bind:value={fachFilter} aria-label="Fach"><option value="">alle Fächer</option>{#each faecher as f}<option value={f}>{f}</option>{/each}</select>{/if}
-      <button class="chip" aria-pressed={ungeplant} onclick={() => (ungeplant = !ungeplant)}>noch nicht geplant</button>
+      <SammlungFilter bind:filter {faecher} schlagwoerter={woerter} treffer={runden.length} gesamt={alle.length} />
     </div>
     <div class="kacheln">
       {#each runden as r (r.id)}
         {@const fehlt = rundeFehlt(r)}
         <article class="kachel" data-element={r.id}>
-          <div class="kk"><span class="typ" class:lesen={r.art === 'lesen'} class:folge={r.art === 'folge'}>{elementArt(r)}</span>{#if r.fach}<span class="klein leise">{r.fach}</span>{/if}</div>
+          <div class="kk"><span class="typ" class:lesen={r.art === 'lesen'} class:folge={r.art === 'folge'}>{elementArt(r)}</span>{#if r.fach}<span class="klein leise">{r.fach}</span>{/if}
+            <button type="button" class="stern" aria-pressed={!!r.favorit} aria-label={`Favorit: ${r.titel}`} title={r.favorit ? 'Favorit entfernen' : 'Als Favorit markieren'} onclick={() => favorit(r)} data-test="favorit">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill={r.favorit ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+            </button></div>
           <b class="kt">{r.titel}</b>
+          {#if r.schlagwoerter?.length && woerterFuer !== r.id}
+            <div class="woerter" role="group" aria-label="Schlagwörter">{#each r.schlagwoerter as w (w)}<button type="button" class="wortchip" aria-pressed={filter.schlagwoerter.some((x) => x.toLocaleLowerCase('de') === w.toLocaleLowerCase('de'))} title="Danach filtern"
+              onclick={() => { const k = w.toLocaleLowerCase('de'); filter.schlagwoerter = filter.schlagwoerter.some((x) => x.toLocaleLowerCase('de') === k) ? filter.schlagwoerter.filter((x) => x.toLocaleLowerCase('de') !== k) : [...filter.schlagwoerter, w]; }}>{w}</button>{/each}</div>
+          {/if}
           <span class="klein leise">{rundeKurz(r)}{fehlt ? ` · ${fehlt}` : ''}</span>
           {#if planText(r)}<span class="klein plan">{planText(r)}</span>{/if}
           <div class="kz">
@@ -331,9 +356,14 @@
             {#if naechste.length}<button class="chip" aria-expanded={anhangFuer === r.id} onclick={() => (anhangFuer = anhangFuer === r.id ? null : r.id)}>An Stunde hängen</button>{/if}
             <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
             <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
+            <button class="link klein" aria-expanded={woerterFuer === r.id} onclick={() => (woerterFuer = woerterFuer === r.id ? null : r.id)} data-test="schlagwoerter">Schlagwörter</button>
             <button class="link klein" onclick={() => (teilen = { modus: 'export', ids: [r.id] })} data-test="als-datei-teilen">Als Datei teilen</button>
             <button class="link klein" onclick={() => rundeLoeschen(r)}>Löschen</button>
           </div>
+          {#if woerterFuer === r.id}
+            <SchlagwortEditor liste={r.schlagwoerter ?? []} vorschlaege={woerter.map((w) => w.wort)} titel={r.titel}
+              speichern={(liste) => woerterSpeichern(r, liste)} abbrechen={() => zuWoertern(r.id)} />
+          {/if}
           {#if anhangFuer === r.id}
             <div class="stunden" role="group" aria-label="Nächste Stunden">
               {#each naechste as x (x.kurs.id + x.block.schluessel)}
@@ -344,7 +374,7 @@
           {/if}
         </article>
       {:else}
-        <p class="klein leise">{alle.length ? 'Nichts passt zur Suche.' : 'Wähle oben ein Format.'}</p>
+        <p class="klein leise" data-test="leer-treffer">{alle.length ? 'Nichts passt zu dieser Auswahl. Ändere die Filter oben oder setze sie zurück.' : 'Wähle oben ein Format.'}</p>
       {/each}
     </div>
   </section>
@@ -450,11 +480,17 @@
   details.zu { padding: 12px 18px; }
   details.zu[open] > summary { margin-bottom: 8px; }
   details.zu h3 { font-size: 15px; margin: 12px 0 0; }
-  .filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-  .suche { flex: 1; min-width: 200px; }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
   .kachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--leo-karte); min-width: 0; }
-  .kk { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .kk { display: flex; gap: 8px; align-items: center; }
+  .kk .typ { margin-right: 0; }
+  .stern { margin-left: auto; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin-block: -10px -10px; margin-right: -10px; border: 0; background: none; color: var(--leo-leise); border-radius: var(--leo-r-m); cursor: pointer; }
+  .stern:hover { color: var(--leo-akzent); }
+  .stern[aria-pressed='true'] { color: var(--leo-stern-text); }
+  .stern:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: -2px; }
+  .woerter { display: flex; flex-wrap: wrap; gap: 4px; }
+  .wortchip { font: inherit; font-size: 12px; min-height: 24px; padding: 0 8px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); background: var(--leo-flaeche-leise); color: var(--leo-tinte); cursor: pointer; overflow-wrap: anywhere; max-width: 100%; }
+  .wortchip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .kt { overflow-wrap: anywhere; }
   .plan { color: var(--leo-akzent); font-weight: 600; }
   .kz { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 6px; }
@@ -464,7 +500,4 @@
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .wrap { flex-wrap: wrap; }
   .link { background: none; border: 0; padding: 4px 0; color: var(--leo-akzent); font-weight: 600; min-height: 32px; cursor: pointer; }
-  .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
-  .umschalter button { border: 0; background: var(--leo-karte); padding: 0 12px; min-height: 32px; color: var(--leo-leise); font-size: 12px; cursor: pointer; }
-  .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
 </style>
