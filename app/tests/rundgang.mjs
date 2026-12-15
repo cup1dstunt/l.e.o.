@@ -145,6 +145,72 @@ for (const g of BREITEN) {
   }
   await ctx.close();
 }
+// Fachfilter, Raster und Detailansicht mit einer vollständig erfundenen Klasse.
+{
+  const basis = Array.from({length:56},(_,i)=>new Date(Date.UTC(2026,8,7+i))).filter(d=>d.getUTCDay()%6!==0)
+    .flatMap(d=>['08:00','09:00','10:00'].map((beginn,i)=>({datum:d.toISOString().slice(0,10),beginn,fach:i===1?'Mathematik':'Englisch',stunden:1})));
+  const klasse = {klasseId:988,name:'Test FOS',quelle:'untis',liste:'export',gehalten:basis.length,geplant:basis.length,
+    von:'2026-09-01',bis:'2027-01-31',basis,versp:[],schueler:[1,2,3,4,5].map(i=>({untisId:98000+i,nachname:'Test'+i,vorname:'Ada'})),
+    fehl:basis.filter((b,i)=>i%15===1 || i%30===12).map(b=>({...b,untisId:98001,status:'E'}))};
+  const abgerufen='2026-11-02T09:00:00Z';
+  const daten=JSON.parse(readFileSync(SICHERUNG,'utf8'));
+  daten.einstellungen.leitung={abgerufen,klassen:[klasse]};
+  daten.einstellungen.module={...daten.einstellungen.module,klassenleitung:true};
+  const ctx=await browser.newContext({viewport:{width:1440,height:960},serviceWorkers:'block'});
+  await ctx.route(/\/(abgleich|WebUntis)\/|openholidaysapi/,r=>r.fulfill({status:503,body:''}));
+  const p=await ctx.newPage();
+  p.setDefaultTimeout(10000);
+  p.on('pageerror', e => fehler.push('Tagesmuster: '+e.message));
+  await p.goto(BASIS+'/');
+  await p.getByText('Ich habe eine L.E.O.-Datei').click();
+  await p.locator('input[type=file]').setInputFiles({name:'muster.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(daten))});
+  for (const i of [0,1]) {
+    await p.locator('input[type=password]').nth(i).fill(PW);
+    await p.getByRole('button',{name:/Einspielen und starten/}).click();
+  }
+  await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(()=>{});
+  await p.goto(BASIS+'/klassenleitung');
+  await p.getByRole('button',{name:/Fehlzeiten der Klasse/}).click();
+  const muster=p.locator('.muster').first();
+  await muster.locator('[data-test=tagesmuster]').waitFor();
+  await muster.getByLabel('Fach für Tagesmuster').selectOption({label:'Mathematik'});
+  await muster.getByText('Fehlzeiten nach Wochentag und Uhrzeit').click();
+  await muster.getByRole('button',{name:/Mo 09:00/}).click();
+  await muster.getByText(/Mo 09:00 Uhr · 4 Termine/).waitFor();
+  await muster.getByLabel('Zeitraum für Tagesmuster').selectOption({label:'Letzte 8 Wochen'});
+  if(await muster.locator('tbody tr').count()!==1 || await muster.locator('.wochen button').count()!==8) fehler.push('Tagesmuster: Zeitraum oder Fach');
+  await p.getByRole('button',{name:'Test1, Ada'}).click();
+  const einzel=p.locator('.unter [data-test=tagesmuster]');
+  await einzel.getByText('4 / 60 Stunden',{exact:true}).waitFor();
+  for (const width of [768,1024,1920,2560,3840]) {
+    await p.setViewportSize({width,height:1080});
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
+      const breit=await p.evaluate(()=>[...document.querySelectorAll('.seite,.seite > *,.spalten > *')].map(e=>[e.className,e.clientWidth,e.scrollWidth]));
+      fehler.push('Tagesmuster zu breit bei '+width+' '+JSON.stringify(breit));
+    }
+  }
+  const bericht=p.getByRole('button',{name:'Gesprächsbericht',exact:true});
+  await bericht.click();
+  const dialog=p.getByRole('dialog',{name:'Gesprächsbericht'});
+  const papier=dialog.frameLocator('iframe').locator('body');
+  await papier.getByText('Ada Test1 · Test FOS').waitFor();
+  await dialog.getByLabel('Gesprächsnotizen').fill('Internes Beispiel');
+  await dialog.getByLabel('Vereinbarungen').fill('Am Freitag nachreichen');
+  await papier.getByText('Am Freitag nachreichen').waitFor();
+  if(/Internes Beispiel|Test2/.test(await papier.innerText())) fehler.push('Fremde Daten oder Notiz im Bericht');
+  await dialog.getByLabel('Notizen mitdrucken').check();
+  await papier.getByText('Internes Beispiel').waitFor();
+  await dialog.getByLabel('Gespräch am').fill('2026-11-01');
+  await dialog.getByLabel('Wiedervorlage').fill('2026-11-11');
+  await dialog.getByText('Gespräch speichern').click();
+  await p.getByRole('button',{name:/11.11.2026 · Test1, Ada/}).click();
+  await bericht.click();
+  await papier.getByText('Am Freitag nachreichen').waitFor();
+  if((await papier.innerText()).includes('Internes Beispiel')) fehler.push('Druckfreigabe übernommen');
+  await p.keyboard.press('Escape');
+  await ctx.close();
+}
 await browser.close();
 server.close();
 

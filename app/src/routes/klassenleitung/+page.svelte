@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import Gespraechsbericht from '$lib/ui/Gespraechsbericht.svelte';
+  import { gespraechId } from '$lib/gespraechsbericht';
+  import type { LeitungGespraech } from '$lib/typen';
   import Klassenplan from '$lib/ui/Klassenplan.svelte';
   import { isoDatum } from '$lib/hilfen';
   // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
@@ -82,6 +86,26 @@
   }), sortierung, aufsteigend));
   let aufgeklappt = $state<string>('');
   const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
+
+  const schule = $derived(e.untis?.schule ?? '');
+  const termine = $derived(liste.map(({s}) => ({
+    s, datum: k && e.leitungGespraeche?.[gespraechId(schule,k,s.untisId)]?.wieder || ''
+  })).filter(x=>x.datum).sort((a,b)=>a.datum.localeCompare(b.datum)));
+  async function zeigen(s: LeitungSchueler) {
+    filter = 'alle';
+    aufgeklappt = zeilenId(s);
+    await tick();
+    document.querySelector<HTMLButtonElement>('.unter .knopf')?.focus();
+  }
+  function sichern(id: string, wert?: LeitungGespraech) {
+    if (!id) return;
+    const neu = {...e.leitungGespraeche};
+    if (wert) neu[id] = wert;
+    else delete neu[id];
+    e.leitungGespraeche = neu;
+    speichern();
+    zeige(wert ? 'Gespräch gespeichert' : 'Gespräch gelöscht');
+  }
 
   // Nachteilsausgleich bearbeiten: gilt in L.E.O. auch für eigene Kurse mit diesem Schüler
   let ntaBearbeiten = $state<string>('');
@@ -269,10 +293,22 @@
 
     <section class="karte">
       <button class="link-zeile" aria-expanded={statistikOffen} onclick={() => (statistikOffen = !statistikOffen)}>
-        <b>Fehlzeiten der Klasse · Fächer, Wochenvergleich und Tageszeiten</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
+        <b>Fehlzeiten der Klasse · Tagesmuster, Verlauf und Fächer</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
       </button>
       {#if statistikOffen}{@render statistik(k)}{/if}
     </section>
+    {#if termine.length}
+      <section class="karte sensibel">
+        <h3 class="ueber">Wiedervorlagen im Halbjahr</h3>
+        <div class="zeile wrap">
+          {#each termine as t}
+            <button type="button" class="pille" onclick={()=>zeigen(t.s)}>
+              {t.datum <= heute ? 'Fällig · ' : ''}{t.datum.split('-').reverse().join('.')} · {t.s.nachname}, {t.s.vorname}
+            </button>
+          {/each}
+        </div>
+      </section>
+    {/if}
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
@@ -309,8 +345,15 @@
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.minuten}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
                 {#if aufgeklappt === id}
+                  {@const schluessel = gespraechId(schule,k,z.s.untisId)}
                   <tr class="unter"><td colspan={spalten.length}>
                     <h3 class="sensibel">{z.s.vorname} {z.s.nachname} · Fehlzeiten</h3>
+                    {#if schluessel}
+                      {#key schluessel}
+                        <Gespraechsbericht klasse={k} person={z.s.untisId} stand={zeitpunkt ?? ''}
+                          eintrag={e.leitungGespraeche?.[schluessel]} sichern={wert=>sichern(schluessel,wert)} />
+                      {/key}
+                    {/if}
                     {#if z.s.untisId}{@render statistik(k, z.s.untisId)}{:else}<p>WebUntis-ID fehlt. Noch keine Zuordnung möglich.</p>{/if}
                     <h4>Einzelereignisse</h4>
                     {#if tageVon(k, z.s.untisId).length}
@@ -412,7 +455,14 @@
   .rechts { display: flex; flex-direction: column; gap: 14px; }
   .auswahl { margin:8px 0; gap:8px }
   .auswahl select { width:auto; max-width:100%; min-height:44px }
-  .tabelle { overflow-x: auto; }
+  .spalten, .spalten > *, .seite > *, .profil { min-width:0 }
+  .tabelle-karte { container-type:inline-size }
+  .tabelle { overflow-x:auto; max-width:100% }
+  @container (max-width:760px) {
+    .bal { display:none }
+    th,td { padding-inline:5px }
+    .unter .profil { max-width:calc(100cqi - 12px) }
+  }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 12px; color: var(--leo-leise); font-weight: 600; padding: 8px; background: var(--leo-flaeche-leise); border-bottom: 1px solid var(--leo-linie); white-space: nowrap; }
   td { padding: 9px 8px; border-bottom: 1px solid var(--leo-linie-fein); }
@@ -447,7 +497,7 @@
   .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
   .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
   .rechts p { margin: 8px 0 0; }
-  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) { .seite { padding: 12px 16px 96px; } .gross { font-size: 24px; } .liste li { grid-template-columns: 1fr; gap: 2px; } .bal { display: none; } th, td { padding-left: 5px; padding-right: 5px; } }
   /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
   @media (min-width: 1921px) {

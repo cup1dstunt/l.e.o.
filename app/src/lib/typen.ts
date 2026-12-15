@@ -764,6 +764,7 @@ export interface Einstellungen {
   ewhAdresse?: string; // Adresse der eigenen EWH-Installation, nur für den Link „in EWH ansehen“ (optional, V16)
   auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
   leitung?: LeitungStand; // Klassenleitung (E179): Stand der eigenen Klasse(n) aus WebUntis, keine Noten
+  leitungGespraeche?: Record<string, LeitungGespraech>;
   leitungHand?: string[]; // „Ich bin Klassenleitung“ von Hand: Klassennamen, falls WebUntis keine Klassenleitung nennt
   leitungAus?: Record<string, string[]>; // „gehört nicht zu meiner Klasse“ (E186): je Klasse (klasseNorm) WebUntis-Nummern oder Namen
   leitungNta?: Record<string, string>; // Nachteilsausgleich, von der Klassenleitung eingetragen: Schlüssel `${klasse}|${untisId}`
@@ -776,6 +777,7 @@ export interface LeitungStand {
   klassenbuchAb?: string; // beim kurzen Abgleich: Fehlzeiten erst ab hier neu, ältere blieben stehen
   klassen: LeitungKlasse[];
 }
+export interface LeitungGespraech { datum: string; notiz: string; vereinbarung: string; wieder: string }
 export interface LeitungBlock { datum: string; beginn: string; fach: string; stunden: number }
 export interface LeitungKlasse {
   kommende?: LeitungBlock[]; // Separat, damit zukünftiger Unterricht nie in Fehlquoten einfließt.
