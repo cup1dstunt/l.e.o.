@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Klassenplan from '$lib/ui/Klassenplan.svelte';
   import { isoDatum } from '$lib/hilfen';
   // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
   // Mehrere Klassen: Reiter oben. Kacheln klappen auf (Rechenweg, konkrete Tage), Zeilen der Tabelle ebenso.
@@ -180,8 +181,8 @@
 
   {#if !klassen.length}
     <section class="karte">
-      <h2>Du bist (noch) keine Klassenleitung</h2>
-      <p class="klein leise">L.E.O. liest die Klassenleitung beim WebUntis-Abgleich. Nennt WebUntis dich nicht, trag deine Klasse hier ein.</p>
+      <h2>Keine Klassenleitung hinterlegt</h2>
+      <p class="klein leise">Wenn WebUntis dir keine Klasse zuordnet, kannst du sie hier eintragen.</p>
       <LeitungHand />
     </section>
   {:else if !k}
@@ -193,12 +194,18 @@
     <div class="kopfzeile">
       <span class="pille ruhig">{k.quelle === 'untis' ? 'Klassenleitung laut WebUntis ✓' : 'Klassenleitung von Hand eingetragen'}</span>
       {#if k.liste === 'klassenbuch'}
-        <span class="hinweis klein">Klassenliste nur geschätzt (aus dem Klassenbuch): nur wer schon gefehlt hat, Fremde möglich. Sicher wird sie mit der Klassenliste aus LUSD oder WebUntis.
-          <label class="link">Klassenliste einlesen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label> Einzelne Person falsch: Zeile antippen › „Gehört nicht zu {k.name}“.</span>
+        <span class="hinweis klein">Die Liste aus dem Klassenbuch ist unvollständig und kann Personen aus anderen Klassen enthalten. Prüfe sie mit einem Export aus LUSD oder WebUntis.
+          <label class="link">Klassenliste einlesen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label> Um eine falsche Zuordnung zu entfernen, öffne die Zeile und wähle „Gehört nicht zu {k.name}“.</span>
       {/if}
       {#if !k.klasseId}<span class="hinweis klein warn">Klasse „{k.name}“ in WebUntis nicht gefunden. Schreibweise prüfen unter <a href="/mehr#module">Mehr › Module › Klassenleitung</a>.</span>{/if}
     </div>
 
+    {#if k.planFehlt}
+      <p class="hinweis warn" role="status">WebUntis hat keinen Klassenplan geliefert. {k.letzterPlan ? 'Die Daten stammen vom ' + new Date(k.letzterPlan).toLocaleString('de-DE') + '.' : 'Fehlzeiten sind nicht auswertbar.'} Bitte vollständig abgleichen.</p>
+    {:else if k.teilstand}
+      <p class="hinweis">Der kurze Abgleich deckt nur einen Teil des Zeitraums ab. Für Fehlquoten bitte vollständig abgleichen.</p>
+    {/if}
+    {#key k.name}<Klassenplan klasse={k} {heute} />{/key}
     <div class="kacheln">
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'offen'} onclick={() => umschalten('offen')}>
         <span class="ueber">Offen · du entscheidest</span>
