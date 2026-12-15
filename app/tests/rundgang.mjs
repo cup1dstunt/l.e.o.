@@ -184,7 +184,11 @@ for (const g of BREITEN) {
   await einzel.getByText('4 / 60 Stunden',{exact:true}).waitFor();
   for (const width of [768,1024,1920,2560,3840]) {
     await p.setViewportSize({width,height:1080});
-    if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) fehler.push('Tagesmuster zu breit bei '+width);
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
+      const breit=await p.evaluate(()=>[...document.querySelectorAll('.seite,.seite > *,.spalten > *')].map(e=>[e.className,e.clientWidth,e.scrollWidth]));
+      fehler.push('Tagesmuster zu breit bei '+width+' '+JSON.stringify(breit));
+    }
   }
   await ctx.close();
 }
