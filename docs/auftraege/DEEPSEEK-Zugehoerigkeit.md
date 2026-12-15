@@ -1,0 +1,15 @@
+# DeepSeek · Klassenzugehörigkeit bei Fehlzeiten zeitlich korrekt berücksichtigen
+
+Arbeite im GitHub-Repo cup1dstunt/l.e.o. auf einem eigenen Branch vom aktuellen main. Lies die Projektregeln und docs/auftraege/PLAN-BERUFSSCHULE-FOS.md. Prüfe zuerst, welche Teile es schon gibt. Implementiere eigenständig, nur mit synthetischen Testdaten. Kein Live-Modus, keine externen Dienste. Erstelle einen PR gegen main, ohne selbst zu mergen. Führe in app npm test, npm run check und npm run build sowie die betroffenen Browserprüfungen aus. Dokumentiere Ergebnisse und offene Grenzen im PR. Codex arbeitet an der grafischen Fehlzeitenanalyse. Lass die Klassenleitungsseite, FehlzeitenMuster.svelte, Tagesmuster.svelte, fehlzeitmuster.ts, fehlzeitenansicht.ts und deren Tests unangetastet.
+
+## Ziel und Abgrenzung
+
+Eine im November aufgenommene Person darf in einer Beispielrechnung nicht ab August als anwesend gelten. Baue einen eigenständigen, unabhängig prüfbaren Rechenkern mit expliziten Zeiträumen. Diese Vorarbeit ändert noch keine sichtbaren Quoten. Kein UI, keine Änderung der gespeicherten Daten, keine neuen WebUntis-Aufrufe.
+
+## Umsetzung
+
+1. Prüfe in typen.ts, klassenleitung.ts und untisimport, was ein Kursbeitritt, eine bestätigte Klassenliste und eine aus dem Klassenbuch abgeleitete Liste jeweils belegen. Dokumentiere in docs/zugehoerigkeit.md, welche Informationen pro Person und Zeitraum fehlen. Das erste Auftreten im Klassenbuch und das Importdatum sind keine gesicherten Eintrittsdaten.
+2. Erstelle app/src/lib/zugehoerigkeit.ts als reine Funktion mit typisierten Eingaben für Klasse, Person, bestätigte Zeitintervalle, Unterrichtsblöcke, Fehlzeiten und Auswertungsfenster. Nutze ISO-Kalendertage und dokumentiere die inklusiven Grenzen. Unterstütze Wiedereintritt, Abgang und bestätigte Zugehörigkeit während des gesamten Zeitraums. Keine neuen personenbezogenen Stammdaten.
+3. Berechne je Person, Klasse und optional je Fach die tatsächlich belegbaren Personenstunden. Fehlstunden und Nenner müssen dieselben Blöcke betreffen. Verspätungen zählen separat. Ausfälle und laufende Tage bleiben außen vor. Keine Doppelzählung bei überlappenden gleichartigen Intervallen. Widersprüche, ungeklärte Lücken, unklare IDs und Fehlzeiten außerhalb bestätigter Intervalle als Datenproblem ausgeben. Bei unklarer Grundlage keine präzise Quote. Keine stillschweigende Gleichsetzung fehlender Einträge mit bestätigter Anwesenheit.
+4. Lege app/tests/zugehoerigkeit.test.ts an und binde den Test in das Testskript ein. Handgerechnete Fälle für Eintritt, Wechsel, Wiedereintritt, Doppelstunde, Feiertag, Fachfilter, Teilstand, Dubletten, leere Basis, Monatswechsel, Schaltjahr und Sommerzeit. Eingaben dürfen sich nicht ändern. Prüfe die gewichtete Klassenquote anhand unterschiedlich langer Zugehörigkeiten.
+5. Zeige im PR ein kleines Rechenbeispiel und einen Vorschlag für die spätere Integration. Benenne klar, welche Angaben eine Lehrkraft künftig bestätigen müsste und wo bereits zuverlässige Daten existieren. Keine Heuristik in den produktiven Import übernehmen.
