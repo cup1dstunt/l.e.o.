@@ -145,11 +145,16 @@ export const ABWEICHUNG_TEXT = /zus[äa]tzlich|zusatz|vertret|\bstatt\b|verleg|s
 export function schuelerIndex(liste: any[], nummern: unknown[] = []): (nr: unknown) => any | undefined {
   const felder = ['externKey', 'name', 'key', 'id'];
   const je = new Map(felder.map((f) => [f, new Map<string, any>()]));
-  for (const f of felder) for (const s of liste) if (s?.[f] !== undefined && s?.[f] !== null && s[f] !== '') je.get(f)!.set(String(s[f]), s);
+  for (const f of felder) for (const s of liste) if (s?.[f] !== undefined && s?.[f] !== null && s[f] !== '') {
+    const index = je.get(f)!;
+    const k = String(s[f]);
+    if (index.has(k) && index.get(k)?.id !== s.id) index.set(k, null);
+    else if (!index.has(k)) index.set(k, s);
+  }
   const nr = [...new Set(nummern.map(String))];
   const treffer = (f: string) => nr.filter((n) => je.get(f)!.has(n)).length;
   const reihe = nr.length ? [...felder].sort((a, b) => treffer(b) - treffer(a) || felder.indexOf(b) - felder.indexOf(a)) : [...felder].reverse();
-  return (n) => { const k = String(n); for (const f of reihe) { const s = je.get(f)!.get(k); if (s) return s; } return undefined; };
+  return (n) => { const k = String(n); for (const f of reihe) { const index = je.get(f)!; if (index.has(k)) return index.get(k) ?? undefined; } return undefined; };
 }
 
 /** Kennung, die in den eigenen Stunden am häufigsten vorkommt. Bevorzugt eine der Vorschläge, wenn sie in ≥ 30 % der Stunden steht. */

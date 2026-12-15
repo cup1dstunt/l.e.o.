@@ -11,6 +11,8 @@ import { klassenTeile, eigeneKlassen } from './zusammenfuehren.ts';
 // ---------- Abruf ----------
 
 export interface Paket {
+  unklar?: number; // eigene Klassenbuchzeilen ohne eindeutige Person
+  ohnePlan?: number; // Einträge mit eigener Kennung ohne passende Stunde
   kuerzel: string;
   gegencheck?: Gegencheck; // Abgleich mit der Wochenansicht der WebUntis-Webseite (E168)
   von: string;
@@ -279,6 +281,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const ende = Math.min(heuteN, bis);
   // `stunden`: alle eigenen Stunden, die zu der Zeile passen (meist eine). Mehrere nur, wenn ich zur selben Zeit
   // mehrere Klassen getrennt im Stundenplan habe; dann entscheidet die Klassenliste, nicht die Reihenfolge.
+  let unklar = 0, ohnePlan = 0;
+  const selbst = new Set([kuerzel, String(sz.person.id), 'u:' + sz.benutzer, ...(kuerzel ? ['u:' + kuerzel] : [])].filter(Boolean));
   const inMeinenStunden: { z: any; stunde: EigeneStunde; stunden: EigeneStunde[] }[] = [];
   const kennungen = new Map<string, Set<string>>();
   const slots = new Set<string>();
@@ -308,6 +312,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         // Zeile außerhalb meiner Stunden, aber mit meiner Kennung: Ich habe für diesen Schüler an diesem Tag auch
         // fremde Stunden eingetragen (z. B. als Klassenleitung die ganztägige Abwesenheit). Merken, siehe `klassenleitung`.
         const k = kennungenVon(z).filter((x) => meineVorschlaege.has(x));
+        if (k.some(x => selbst.has(x)) && artAusUntis(z.excuseStatus, z.absenceReason?.name ?? z.absenceReason, z.absentTime)) ohnePlan++;
         if (k.length) {
           const key = `${z.studentId}|${z.date}`;
           fremdMeine.set(key, new Set([...(fremdMeine.get(key) ?? []), ...k]));
@@ -410,7 +415,10 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   };
   for (const { z, stunden } of inMeinenStunden) {
     const s = finde(z.studentId);
-    if (!s) continue;
+    if (!s) {
+      if (kennungenVon(z).some(x => selbst.has(x) || x === ich)) unklar++;
+      continue;
+    }
     const stunde = stunden.find((x) => liste.get(x.key)?.has(s.id) || (opt.bekannt?.get(x.key)?.has(s.id) && meineZeile(z, x) && !klassenleitung(z)));
     if (!stunde) continue;
     const doppelt = `${s.id}-${z.date}-${stunde.start}`;
@@ -490,7 +498,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   } catch { /* ohne Prüfungen weiter, alter Stand bleibt */ }
 
   return {
-    kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
+    unklar, ohnePlan, kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
     // Einzelne Vertretungsstunden in fremden Klassen sind keine eigenen Klassen: mindestens 3 Stunden im Halbjahr
     kurse: [...kurse.values()].filter((k) => k.anzahl >= 3),
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,

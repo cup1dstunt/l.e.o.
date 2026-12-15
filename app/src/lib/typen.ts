@@ -840,6 +840,7 @@ export interface EigeneVorlage extends RaumLayout {
 
 /** Stand der letzten Übernahme aus WebUntis (V11). Zugangsdaten werden hier nie gespeichert. */
 export interface UntisStand {
+  datencheck?: ReturnType<typeof import('./untisimport/datencheck.ts').datencheck>;
   schule: string;
   benutzer: string;
   kuerzel: string;

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import UntisCheck from '$lib/ui/UntisCheck.svelte';
+  import { geprueftUebernehmen, Pruefstopp } from '$lib/untisimport/datencheck.ts';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
-  import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
+  import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
@@ -72,20 +74,23 @@
   async function abgleichen(e: Event) {
     e.preventDefault();
     if (!pruefen()) return;
+    const zugang = { schule, benutzer, art, geheim };
+    const entfernen = beispielDa && beispielEntfernen;
     abgleich = true; fehler = ''; ergebnis = null; schritt = 'Anmeldung';
     try {
-      const sz = await anmelden({ schule, benutzer, art, geheim });
+      const sz = await anmelden(zugang);
       try {
         const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
         schritt = 'Übernehmen';
-        ergebnis = uebernehmen(d, paket, { beispielEntfernen: beispielDa && beispielEntfernen, benutzer, schule });
+        if (app.d !== d) return;
+        ergebnis = geprueftUebernehmen(d, paket, { beispielEntfernen: entfernen, benutzer: zugang.benutzer, schule: zugang.schule }, text => window.confirm(text));
         speichern();
         untisFehlerWeg();
         if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte unten unter Fehlersuche „Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
       } finally { await sz.abmelden(); }
     } catch (err) {
       fehler = fehlerMeldung(err);
-      untisFehlerMerken(err, art);
+      if (!(err instanceof Pruefstopp)) untisFehlerMerken(err, art);
     } finally {
       abgleich = false; schritt = '';
     }
@@ -237,6 +242,7 @@
   {#if ergebnis || stand}
     <section class="karte">
       <h2>Abgleich</h2>
+      {#if stand?.datencheck}<UntisCheck {d} check={stand.datencheck} />{/if}
       {#if stand}<p class="klein leise">Stand {new Date(stand.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Kürzel {stand.kuerzel || 'nicht erkannt'} · Halbjahr {stand.halbjahrVon.split('-').reverse().join('.')} bis {stand.halbjahrBis.split('-').reverse().join('.')}</p>
         {#if stand.gegencheck}<p class="klein leise">Gegencheck mit der WebUntis-Wochenansicht: {stand.gegencheck.wochen ? `${stand.gegencheck.wochen} Wochen verglichen${stand.gegencheck.korrigiert ? `, ${stand.gegencheck.korrigiert} Stunde${stand.gegencheck.korrigiert === 1 ? '' : 'n'} als frei erkannt` : ', keine Abweichung'}` : 'Wochenansicht nicht erreichbar, nur Stundenplan-Abfrage genutzt'}</p>{/if}{/if}
       {#if ergebnis}

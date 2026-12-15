@@ -1,9 +1,10 @@
+import { geprueftUebernehmen, Pruefstopp } from './untisimport/datencheck.ts';
 // Automatischer WebUntis-Abgleich im Browser (WU2). Liest nur, wie „Jetzt abgleichen“; Beispieldaten bleiben unangetastet.
 // Kein Dialog: Änderungen kommen als Hinweisleiste. Fehler zeigt Heute deutlich (E207), ein abgelehnter Schlüssel
 // hält den automatischen Abgleich an, bis die Lehrkraft ihn neu einträgt oder „Erneut versuchen“ tippt.
 import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './untis';
 import { uhr } from './abgleich';
-import { holen, uebernehmen, bekanntAus, KURZ_TAGE } from './untisimport';
+import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
 import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
 import { faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
@@ -108,17 +109,23 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
       const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
-      if (!ziel) return; // inzwischen gesperrt
+      if (!ziel || ziel !== d) return; // inzwischen gesperrt
       const unsere = ziel.fehlzeiten.filter((f) => f.quelle === 'untis');
       const vorher = { fehlzeiten: unsere.length, offen: unsere.filter((f) => f.status === 'offen').length,
         verspaetungen: ziel.verspaetungen.filter((v) => v.quelle === 'untis').length, status: statusVorher(ziel.fehlzeiten) };
-      const e = uebernehmen(ziel, paket, { beispielEntfernen: false, benutzer: z.benutzer, schule: z.schule });
+      const e = geprueftUebernehmen(ziel, paket, { beispielEntfernen: false, benutzer: z.benutzer, schule: z.schule });
       speichern();
       untisFehlerWeg();
       const text = meldung(vorher, e, ziel.fehlzeiten);
       if (text) zeige(text);
     } finally { await sz.abmelden(); }
   } catch (err) {
+    if (err instanceof Pruefstopp) {
+      untisAuto.fehler = 'Datencheck · Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis manuell abgleichen.';
+      untisAuto.letzterFehler = Date.now();
+      zeige(untisAuto.fehler);
+      return;
+    }
     untisFehlerMerken(err, z.art ?? 'schluessel');
   } finally {
     untisAuto.versucht = new Date().toISOString();
@@ -142,7 +149,8 @@ export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, bei
   try {
     const paket = await holen(sz, schritt, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
     schritt('Übernehmen');
-    const e = uebernehmen(d, paket, { beispielEntfernen, benutzer: z.benutzer, schule: z.schule });
+    if (app.d !== d) throw new Error('Daten wurden inzwischen gesperrt oder gewechselt.');
+    const e = geprueftUebernehmen(d, paket, { beispielEntfernen, benutzer: z.benutzer, schule: z.schule }, text => window.confirm(text));
     speichern();
     untisFehlerWeg();
     return e;
