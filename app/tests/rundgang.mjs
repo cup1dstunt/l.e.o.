@@ -151,7 +151,8 @@ for (const g of BREITEN) {
     .flatMap(d=>['08:00','09:00','10:00'].map((beginn,i)=>({datum:d.toISOString().slice(0,10),beginn,ende:beginn.slice(0,2)+':45',fach:i===1?'Mathematik':'Englisch',stunden:1})));
   const klasse = {klasseId:988,name:'Test FOS',quelle:'untis',liste:'export',gehalten:basis.length,geplant:basis.length,
     von:'2026-09-01',bis:'2027-01-31',basis,versp:[],schueler:[1,2,3,4,5].map(i=>({untisId:98000+i,nachname:'Test'+i,vorname:'Ada'})),
-    fehl:basis.filter((b,i)=>i%15===1 || i%30===12).map(b=>({...b,untisId:98001,status:'E'}))};
+    fehl:[...basis.filter((b,i)=>i%15===1 || i%30===12).map(b=>({...b,untisId:98001,status:'E'})),
+      {...basis[92],untisId:98003,status:'UE'}]};
   const abgerufen='2026-11-02T09:00:00Z';
   const daten=JSON.parse(readFileSync(SICHERUNG,'utf8'));
   daten.einstellungen.leitung={abgerufen,klassen:[klasse]};
@@ -170,6 +171,17 @@ for (const g of BREITEN) {
   }
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(()=>{});
   await p.goto(BASIS+'/klassenleitung');
+  const verteilung=p.locator('[data-test=klassenvergleich]');
+  const liste=p.getByLabel('Schülerliste filtern');
+  await verteilung.getByRole('button',{name:/Gestiegen 1/}).click();
+  if(await liste.inputValue()!=='anstieg'||await p.locator('.zeile-klick').count()!==1) fehler.push('Anstiegsfilter');
+  await p.getByRole('button',{name:'Test3, Ada'}).click();
+  await p.locator('.vergleichswerte').getByText(/1 \/ 60 Stunden/).waitFor();
+  await verteilung.getByRole('button',{name:/10 bis unter 20 % 1/}).click();
+  await p.getByRole('button',{name:'Test1, Ada'}).waitFor();
+  if(await liste.inputValue()!=='10bis20'||await p.locator('.zeile-klick').count()!==1) fehler.push('Quotenfilter');
+  await verteilung.getByRole('button',{name:/10 bis unter 20 % 1/}).click();
+  if(await liste.inputValue()!=='alle'||await p.locator('.zeile-klick').count()!==5) fehler.push('Quotenfilter zurücksetzen');
   await p.getByRole('button',{name:/Fehlzeiten der Klasse/}).click();
   const muster=p.locator('.muster').first();
   await muster.locator('[data-test=tagesmuster]').waitFor();
