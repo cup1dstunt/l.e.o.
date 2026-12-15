@@ -79,7 +79,12 @@ Bearbeitungstag ab und dürfen nicht als rückwirkende Zugehörigkeit ab August 
 `berechneZugehoerigkeit(eingabe)` ist eine reine Funktion und verändert die Eingabe nicht. Die Ausgabe enthält
 nur Kennungen und Zahlen, keine Namen und keine neuen personenbezogenen Stammdaten. Die Eingabe besteht aus
 Klasse, Personen, bestätigten Zeitintervallen, Unterrichtsblöcken, Fehlzeiten, optional Verspätungen,
-Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
+Auswertungsfenster, heutigem Tag, Erfassungsstand der Fehlzeiten (`erfassung`), Erfassungsstand der
+Blockbasis (`blockbasis`) und optional Feiertagen.
+
+Fehlende oder falsch geformte Listen werden nicht stillschweigend durch leere Listen ersetzt. `personen`,
+`intervalle`, `bloecke` und `fehlzeiten` müssen Listen sein; angegebene `feiertage` und `verspaetungen` müssen
+ebenfalls Listen sein. Jede Verletzung erzeugt ein Datenproblem und keine Quote.
 
 ### Kalendertage und inklusive Grenzen
 
@@ -94,7 +99,10 @@ Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
   wird nur einmal gezählt. Ein Block braucht `datum`, `beginn` (HH:MM, auf HH:MM normalisiert), `stunden` und
   optional `fach`; `ausfall: true` schließt ihn aus. Wird derselbe Termin gleichzeitig als gehalten und als
   ausgefallen gemeldet oder widersprechen sich Stundenzahl bzw. Fach am selben Termin, ist das ein
-  `block_widerspruch` und der Block zählt nicht.
+  `block_widerspruch` und der Block zählt nicht. Alle Termine werden zuerst normalisiert und auf solche
+  Widersprüche geprüft, auch Termine anderer Fächer; erst danach greift ein Fachfilter. Ein Block mit gültigem
+  Datum außerhalb des wirksamen Fensters wird vor der Prüfung seiner übrigen Felder ignoriert, damit der
+  laufende Tag oder die Zukunft eine abgeschlossene Auswertung nicht verändert.
 
 ### Zugehörigkeit
 
@@ -118,10 +126,13 @@ Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
 - **Fehlstunden** entstehen nur aus Fehlzeiten, die per Datum, Beginn und gegebenenfalls Fach genau zu einem
   solchen Block derselben Person passen. Die Fehlzeit muss innerhalb eines bestätigten Intervalls liegen;
   ihre Stundenzahl muss, wenn angegeben, der Blockstundenzahl entsprechen. Fehlstunden und Nenner betreffen
-  also dieselben Blöcke. Eine Fehlzeit ohne passenden Block, auf einem Ausfall, mit falschem Fach oder
-  außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen. Auch bei
-  aktivem Fachfilter wird eine Fehlzeit mit abweichendem Fach am selben Termin wie der gefilterte Block als
-  `fehlzeit_fach_abweichung` gemeldet und nicht stillschweigend als 0 Prozent gewertet.
+  also dieselben Blöcke. Eine Fehlzeit ohne passenden Block, auf einem Ausfall, mit widersprüchlichem Fach oder
+  außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen. Als
+  Fachwiderspruch gelten nur zwei vorhandene, unterschiedliche Fachangaben; ein Block ohne Fach ist ohne
+  Fachfilter zulässig und wird nicht gegen das Fach der Fehlzeit gewertet. Eine fachlose Fehlzeit wird zuerst
+  ihrem Block zugeordnet; erst danach greift der Fachfilter. Auch bei aktivem Fachfilter wird eine Fehlzeit
+  mit abweichendem Fach am selben Termin wie der gehaltene Block als `fehlzeit_fach_abweichung` gemeldet und
+  nicht stillschweigend als 0 Prozent gewertet.
 - **Status E, UE und offen** werden getrennt in `eStunden`, `ueStunden`, `offenStunden` geführt;
   `fehlstunden` ist ihre Summe.
 - **Verspätungen** werden getrennt als `{ anzahl, minuten }` je Person und Klasse geführt. Sie verändern
@@ -131,10 +142,16 @@ Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
   `null`. `status` ist `gueltig` bei belegbarer Basis ohne Datenproblem, `leer` bei null Personenstunden ohne
   Problem und `unklar` bei mindestens einem blockierenden Datenproblem. Zähler und Nenner bleiben auch bei
   `unklar` als belegbare Zwischenwerte sichtbar.
-- **Erfassungsstand:** `erfassung` muss ausdrücklich `'vollstaendig'` oder `'teilstand'` sein. Bei `teilstand`
-  gibt es das Datenproblem `teilstand` und keine Quote. Fehlende Fehlzeiten-Einträge werden nicht als
-  bestätigte Anwesenheit ausgegeben; die Quote ist ein Fehlzeitenanteil an den belegbaren Personenstunden,
-  kein Anwesenheitsnachweis. Es gibt keine Mindestgröße und keine pädagogische Wertung.
+- **Erfassungsstand:** `erfassung` muss ausdrücklich `'vollstaendig'` oder `'teilstand'` sein und bezieht sich
+  nur auf die Fehlzeiten. Bei `teilstand` gibt es das Datenproblem `teilstand` und keine Quote. Fehlende
+  Fehlzeiten-Einträge werden nicht als bestätigte Anwesenheit ausgegeben; die Quote ist ein Fehlzeitenanteil
+  an den belegbaren Personenstunden, kein Anwesenheitsnachweis. Es gibt keine Mindestgröße und keine
+  pädagogische Wertung.
+- **Blockbasis:** `blockbasis` muss ausdrücklich `'vollstaendig'` oder `'teilstand'` sein und bezieht sich auf
+  alle Unterrichtsblöcke im wirksamen Fenster. Nur bei `'vollstaendig'` darf eine Quote entstehen. Bei
+  `'teilstand'` gibt es das Datenproblem `blockbasis_teilstand` und keine Quote, auch wenn die Fehlzeiten
+  vollständig erfasst sind. Eine unvollständige Basis (etwa `planFehlt` oder `teilstand` aus der
+  Klassenleitung) darf nicht als vollständig übergeben werden; die belegbaren Zwischenwerte bleiben sichtbar.
 
 ### Klassenquote
 
@@ -149,11 +166,15 @@ behalten ihre persönliche Quote, sofern kein klassenweites Problem vorliegt.
 
 ### Datenprobleme
 
-Alle Probleme stehen in `datenprobleme` (mit `code`, `text`, `bezug` und soweit vorhanden `personId`, `datum`,
-`beginn`), zusätzlich bei der Klasse und bei der betroffenen Person. Wesentliche Codes:
+Alle Probleme stehen in `datenprobleme` (mit `code`, `text`, `bezug`, soweit zutreffend `klassenweit` sowie
+`personId`, `datum`, `beginn`), zusätzlich bei der Klasse und bei der betroffenen Person. Ein `klassenweit`
+markiertes Problem erscheint bei allen Personen, auch wenn zusätzlich eine einzelne `personId` genannt ist.
+Wesentliche Codes:
 
-- Eingaben: `klasse_ungueltig`, `fenster_ungueltig`, `heute_ungueltig`, `erfassung_ungueltig`, `teilstand`,
-  `feiertag_ungueltig`
+- Eingaben und Listen: `klasse_ungueltig`, `fenster_ungueltig`, `heute_ungueltig`, `erfassung_ungueltig`,
+  `teilstand`, `blockbasis_ungueltig`, `blockbasis_teilstand`, `personenliste_ungueltig`,
+  `intervallliste_ungueltig`, `blockliste_ungueltig`, `fehlzeitenliste_ungueltig`,
+  `feiertagsliste_ungueltig`, `verspaetungsliste_ungueltig`, `feiertag_ungueltig`
 - Personen und IDs: `person_id_fehlt`, `person_id_doppelt`, `person_untis_id_ungueltig`,
   `person_untis_id_doppelt`, `person_id_widerspruch`, `person_unbekannt`, `person_fehlt`
 - Intervalle: `intervall_ungueltig`, `intervall_person_unbekannt`, `zugehoerigkeit_luecke`
@@ -165,13 +186,17 @@ Alle Probleme stehen in `datenprobleme` (mit `code`, `text`, `bezug` und soweit 
 
 Identische Dubletten bei Blöcken, Fehlzeiten und überlappenden Intervallen werden zusammengeführt und in
 `bereinigt` gezählt; sie sind kein Datenproblem. Widersprüchliche Dubletten (andere Stundenzahl, anderes Fach,
-anderer Status) sowie gleichzeitig gehalten und ausgefallen gemeldete Blöcke sind ein Datenproblem. Ein
+anderer Status) sowie gleichzeitig gehalten und ausgefallen gemeldete Blöcke sind ein Datenproblem. Bei
+widersprüchlichen Fehlzeiten zum selben Personen-Termin wird der gesamte Termin unklar, auch wenn eine Variante
+wegen abweichender Stundenzahl verworfen wird; das gilt unabhängig von der Eingabereihenfolge. Ein
 `person_id_widerspruch` blockiert beide betroffenen Personen (die genannte `personId` und die Person zur
-genannten `untisId`). Ausgefallene Blöcke, Feiertage und Einträge außerhalb des Fensters werden ignoriert und
-gezählt, nicht als Problem gemeldet. Bei aktivem Fachfilter werden Fehlzeiten und Verspätungen eines anderen
-Fachs ohne passenden Block im gefilterten Fach ignoriert; ein abweichendes Fach am selben Termin wie der
-gefilterte Block ist dagegen ein Datenproblem. Fehlzeiten auf einem ausgefallenen Block werden als
-`fehlzeit_auf_ausfall` gemeldet.
+genannten `untisId`). Ein Fehler mit ungültigem Datum bei eindeutig bekannter Person blockiert nur diese
+Person; die Klassenquote bleibt unklar. Klassenweite Probleme mit `personId` bleiben für alle Personen
+sichtbar. Ausgefallene Blöcke, Feiertage und Einträge außerhalb des Fensters werden ignoriert und gezählt,
+nicht als Problem gemeldet. Bei aktivem Fachfilter werden Fehlzeiten und Verspätungen eines anderen Fachs
+ignoriert; ein abweichendes Fach am selben Termin wie der gehaltene gefilterte Block ist dagegen ein
+Datenproblem. Eine fachfremde Fehlzeit auf einem ausgefallenen Block eines anderen Fachs bleibt außerhalb der
+Auswertung; nur eine zum ausgefallenen Block passende Fehlzeit wird als `fehlzeit_auf_ausfall` gemeldet.
 
 ## 3 Kleines Rechenbeispiel
 
@@ -197,7 +222,10 @@ mit den belegbaren Personenstunden. Die handgerechnete Erwartung steht im Test `
    vorhandenen `basis`/`getTimetable`-Daten, Feiertage/Ferien, Fehlzeiten mit Datum, Beginn, Stundenzahl, Fach
    und Status sowie Verspätungen. Diese können unverändert an den Rechenkern übergeben werden.
 3. **Erfassungsstand bestätigen:** Die Lehrkraft oder der Import muss ausdrücklich sagen, ob die Fehlzeiten für
-   das Fenster vollständig sind. Ohne diese Bestätigung lautet der Aufruf `teilstand` und liefert keine Quote.
+   das Fenster vollständig sind (`erfassung: 'vollstaendig'`) und ob die Blockbasis im wirksamen Fenster
+   vollständig ist (`blockbasis: 'vollstaendig'`). Für die Blockbasis gilt das nur, wenn weder `planFehlt` noch
+   `teilstand` noch eine unvollständige `basis` vorliegt und alle Blöcke des Fensters übergeben werden. Ohne
+   diese Bestätigung lautet der Aufruf jeweils `teilstand` und liefert keine Quote.
 4. **Adapter, kein Eingriff in den Import:** Ein späterer Adapter bildet `LeitungKlasse`/`Kurs`, bestätigte
    Intervalle und die vorhandenen Fehlzeiten auf `ZugehoerigkeitEingabe` ab und ruft `berechneZugehoerigkeit`
    auf. Die sichtbare Quote und die bestehende Fehlzeitenanalyse bleiben zunächst unverändert; erst ein
