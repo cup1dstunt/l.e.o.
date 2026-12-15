@@ -42,7 +42,7 @@ export function druckblatt(k: LeitungKlasse, id: number, stand: string, g: Leitu
   const r = bericht(k,id,stand);
   if (!r) return '';
   const z = r.gesamt;
-  function balken(liste: typeof r.faecher) {
+  function balken(liste: ReturnType<typeof fehlprofil>['faecher']) {
     return liste.map(x => `<div class="reihe"><span>${esc(x.name)}</span><i style="width:${100*(x.quote ?? 0)}%"></i>
       <span>${x.fehl} / ${x.soll}</span><b>${prozent(x.quote)}</b></div>`).join('');
   }
@@ -67,14 +67,14 @@ export function druckblatt(k: LeitungKlasse, id: number, stand: string, g: Leitu
   ${z ? `<b>${z.fehl} von ${z.soll} Stunden · ${prozent(z.quote)}</b>
     <p>${z.fehl-z.ue-z.offen} entschuldigt · ${z.ue} unentschuldigt · ${z.offen} offen</p>`
     : '<p>Die Daten sind unvollständig oder widersprüchlich. Quoten entfallen. Bitte in WebUntis prüfen.</p>'}
-  <p>Verspätungen · ${r.anzahl} (${r.minuten} Minuten)</p>
+  <p>Verspätungen · ${r.anzahl} (${Number(r.minuten)} Minuten)</p>
   ${r.offen.length ? '<p>Entschuldigung offen für ' + r.offen.map(d=>esc(datum(d))).join(', ') + '</p>' : ''}
   ${z ? `<div class="paar"><div><h2>Verlauf nach Monat</h2>${balken(r.monate)}</div>
     <div><h2>Nach Wochentag</h2>${balken(r.woche)}</div></div>
     <h2>Fächer nach Fehlquote</h2>${balken(r.faecher) || 'Die Fachzuordnung ist unklar.'}
     <small>Fehlstunden / Unterrichtsstunden laut Klassenplan bis zum Datenstand. Individuelle Ein- und Austritte sind nicht berücksichtigt.</small>
-    ${r.szenario !== null ? `<h2>Bei vollständiger Anwesenheit seit dem Datenstand</h2>
-      <p>Bleibt der Plan unverändert und kommen keine Fehlstunden hinzu, liegt die Quote am Halbjahresende bei <b>${prozent(r.szenario)}</b> (${z.fehl} von ${k.geplant} Stunden).</p>` : ''}` : ''}
+    ${r.szenario !== null ? `<h2>Szenario bei durchgehender Anwesenheit</h2>
+      <p>Bleibt der Plan unverändert und kommen seit dem Datenstand keine Fehlstunden hinzu, liegt die Quote am Halbjahresende bei <b>${prozent(r.szenario)}</b> (${z.fehl} von ${k.geplant} Stunden).</p>` : ''}` : ''}
   ${mitNotiz && g.notiz ? '<h2>Gesprächsnotizen</h2><p>'+esc(g.notiz)+'</p>' : ''}
   <h2>Vereinbarungen</h2><p>${esc(g.vereinbarung) || '____________________________________'}</p>
   ${g.wieder ? '<p>Wiedervorlage am '+esc(datum(g.wieder))+'</p>' : ''}
