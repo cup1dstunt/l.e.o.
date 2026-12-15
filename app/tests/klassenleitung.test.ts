@@ -243,6 +243,23 @@ gleich('alle Fächer: Mathe-Fehlzeit dabei', l.fehl.some((f) => f.fach === 'Math
 gleich('gehaltene Stunden der Klasse', [l.gehalten, l.geplant], [16, 20]);
 gleich('Einträge nur der Klasse', l.eintraege?.map((x) => x.text), ['Handy']);
 gleich('fremde Schüler nicht im Paket', JSON.stringify(l).includes('Fremd'), false);
+gleich('Zukunft nur im Plan', [l.basis?.reduce((n,b) => n+b.stunden,0), l.kommende?.reduce((n,b) => n+b.stunden,0)], [16, 4]);
+const fehlerPlan = leitungMischen(alt, { abgerufen: 'neu', klassen: [{ ...k, planFehlt: true, fehl: [] }] }).klassen[0];
+gleich('Planfehler bewahrt Stand', [fehlerPlan.letzterPlan, fehlerPlan.fehl.length, fehlerPlan.teilstand], [alt.abgerufen, k.fehl.length, true]);
+const mitBericht = await holen({ ...sz, r: async (m: string, p: any) => m === 'getStudents'
+  ? [...alle, { id: 7001, foreName: 'Ada', longName: 'Beispiel', birthday: 20080229 }] : sz.r(m, p),
+  rest: async (pfad: string) => {
+    if (!pfad.startsWith('reports.do')) throw new Error('nicht da');
+    return 'id;foreName;longName;klasse.name;address.email\n7001;Ada;Beispiel;2FOS25-1;privat@example.org\n7002;Andere;Fremdklasse;XY;';
+  } }, () => {}, { leitung: { hand: [], listen: {} } });
+gleich('Auch ohne Fehlzeit im Kurs', mitBericht.kurse.some(k => k.schueler.has(7001)), true);
+gleich('Geburt aus Schülerliste', mitBericht.leitung?.[0].schueler[0]?.geburt, '2008-02-29');
+gleich('Bericht begrenzt', /Fremdklasse|privat@/.test(JSON.stringify(mitBericht.stammdaten)), false);
+let abgebrochen = false;
+try {
+  await holen({ ...sz, r: async (m: string, p: any) => m === 'getTimetableWithAbsences' ? { error: true } : sz.r(m, p) }, () => {});
+} catch (e) { abgebrochen = String(e).includes('Klassenbuch'); }
+gleich('Unbekannte Antwort ersetzt keine Fehlzeiten', abgebrochen, true);
 const dd = beispielDaten(new Date('2026-11-18T10:00'));
 uebernehmen(dd, pk, { beispielEntfernen: true, benutzer: 'ben', schule: 'x' });
 gleich('in den Einstellungen gespeichert', dd.einstellungen.leitung?.klassen.map((x) => x.name), ['2FOS25-1']);

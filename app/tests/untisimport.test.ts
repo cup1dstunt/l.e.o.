@@ -99,6 +99,12 @@ const anna = d.schueler.find((s) => s.untisId === 9001)!;
 gleich('geburt', anna.geburt, '2006-02-05');
 gleich('keine Mail', [anna.mailPrivat, anna.mailDienst], [undefined, '']);
 gleich('nta', !!anna.nta, true);
+gleich('Kalendertage', ['20070229','31.04.2006','2008-02-29T00:00:00Z'].map(datumLesen), ['', '', '2008-02-29']);
+gleich('Falsche ID trotz gleichem Namen', stammdatenEinlesen(d, tsv.replace('9001', '888888')).zugeordnet, 0);
+{
+  const kopie = { ...d, schueler: [anna, { ...anna, untisId: 9002 }] };
+  gleich('Kein Raten bei Namensgleichheit', stammdatenEinlesen(kopie, tsv.replace('9001', '')).zugeordnet, 0);
+}
 
 // Eigene Kennung im Klassenbuch (teacherIds): häufigste in den eigenen Stunden
 const kn = new Map([['ABC', new Set(['1', '2', '3', '4'])], ['XYZ', new Set(['1'])], ['QRS', new Set(['2', '3'])]]);
