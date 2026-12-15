@@ -7,7 +7,7 @@
 
 <details class="termine sensibel" open={!!person || daten.gruppen.some(g=>g.id===filter)}>
   <summary>Fehlzeiten · Serien, Ferien und Prüfungen</summary>
-  <div class="gruppen">
+  <div class="gruppen" class:klasse={!person}>
     {#each daten.gruppen as g}
       {@const liste = person ? g.ereignisse.get(person) ?? [] : []}
       {#if !person}
@@ -24,7 +24,7 @@
       {:else if liste.length}
         <section>
           <strong>{g.titel}</strong>
-          {#if g.id!=='serien'}<small>An {liste.length} von {g.gelegenheiten} Tagen ganz oder teilweise gefehlt</small>{/if}
+          {#if g.id!=='serien'}<small>{liste.length} von {g.gelegenheiten} {g.gelegenheiten===1?'Termin':'Terminen'} mit Fehlstunden</small>{/if}
           {#each liste as e}
             <div class="ereignis">
               {#if e.tage>1}
@@ -41,14 +41,20 @@
       {/if}
     {/each}
   </div>
-  <p>Bis {datum(daten.bis)} · Serien beginnen ab zwei vollständig versäumten Unterrichtstagen in Folge mit höchstens drei Tagen Abstand. Rund um Ferien und Prüfungen zählen die direkt benachbarten Unterrichtstage mit höchstens sieben Tagen Abstand zu Ferien und drei Tagen zu Prüfungen. Fehlstunden am Prüfungstag sagen nichts über die Teilnahme an der Prüfung aus.</p>
+  <p>Bis {datum(daten.bis)} · Fehlstunden am Prüfungstag belegen keine verpasste Prüfung.</p>
+  <details class="regeln"><summary>Welche Tage zählen?</summary>
+    <p>Eine Serie umfasst mindestens zwei vollständig versäumte Unterrichtstage in Folge mit höchstens drei Kalendertagen Abstand. Ferien und Unterbrechungen der Zugehörigkeit trennen Serien.</p>
+    <p>Für Ferien und Prüfungen zählen der letzte Unterrichtstag davor und der erste danach. Der Abstand darf bei Ferien höchstens sieben Tage und bei Prüfungen höchstens drei Tage betragen. Jeder Tag zählt je Kategorie nur einmal.</p>
+  </details>
   {#if daten.widerspruch}<p>Für einen Ferienzeitraum enthält der Plan Unterricht. Dieser Zeitraum bleibt beim Ferienvergleich außen vor.</p>{/if}
 </details>
 
 <style>
   .termine{white-space:normal;margin:12px 0;max-width:100%;font-size:var(--leo-text-s)}
   summary{cursor:pointer;font-weight:650;color:var(--leo-akzent);padding:10px 0}
+  .regeln summary{font-size:12px;padding:0 0 6px}
   .gruppen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
+  @container (min-width:430px) and (max-width:849px){.gruppen.klasse{grid-template-columns:repeat(2,minmax(0,1fr))}}
   button,section{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px;text-align:left;background:var(--leo-flaeche-leise);border:1px solid var(--leo-linie);border-radius:var(--leo-r-m);color:var(--leo-tinte);font:inherit}
   button{cursor:pointer}
   button:hover:enabled,button[aria-pressed=true]{background:var(--leo-akzent-hell);border-color:var(--leo-akzent)}

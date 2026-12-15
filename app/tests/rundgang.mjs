@@ -174,7 +174,7 @@ for (const g of BREITEN) {
   const verteilung=p.locator('[data-test=klassenvergleich]');
   const liste=p.getByLabel('Schülerliste filtern');
   const musterwahl=p.locator('.tabelle-karte > details.termine');
-  await musterwahl.locator('summary').click();
+  await musterwahl.locator('summary').first().click();
   await musterwahl.getByRole('button',{name:/Ganze Fehltage in Folge/}).click();
   if(await liste.inputValue()!=='serien'||await p.locator('.zeile-klick').count()!==1) fehler.push('Serienfilter');
   await p.getByRole('button',{name:'Test4, Ada'}).click();
