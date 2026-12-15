@@ -69,6 +69,8 @@ jobs:
         run: node tests/mitmachfelder.mjs
       - name: Quizspiel mit Handys
         run: npm run quizspiel
+      - name: Galerie mit JPG- und PNG-Abgaben
+        run: node tests/galeriebilder.mjs
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:
