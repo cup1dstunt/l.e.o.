@@ -3,6 +3,9 @@
   import Gespraechsbericht from '$lib/ui/Gespraechsbericht.svelte';
   import { gespraechId } from '$lib/gespraechsbericht';
   import type { LeitungGespraech } from '$lib/typen';
+  import KlassenzeitenDialog from '$lib/ui/Klassenzeiten.svelte';
+  import { klassenstand, zeitId } from '$lib/klassenzeiten';
+  import type { Klassenzeiten } from '$lib/typen';
   import Klassenplan from '$lib/ui/Klassenplan.svelte';
   import { isoDatum } from '$lib/hilfen';
   // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
@@ -28,7 +31,19 @@
   const roh = $derived(gewaehlt?.k);
   // Von Hand ausgeblendete Schüler (E186) fallen überall auf der Seite raus, auch in der Wahl
   // E206: dazu Schüler, die laut LUSD-/WebUntis-Export sicher in einer anderen Klasse sind
-  const k = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus, d.schueler) : undefined);
+  const original = $derived(roh ? ohneAusgeblendete(roh, e.leitungAus, d.schueler) : undefined);
+  const schule = $derived(e.untis?.schule ?? '');
+  const zeitKey = $derived(original ? zeitId(schule,original) : '');
+  const zeiten = $derived(e.leitungZeiten?.[zeitKey]);
+  const k = $derived(original && klassenstand(original,zeiten,e.leitung?.abgerufen ?? '',roh?.schueler));
+  function zeitenSpeichern(wert?: Klassenzeiten) {
+    const neu = {...e.leitungZeiten};
+    if (wert) neu[zeitKey] = wert;
+    else delete neu[zeitKey];
+    e.leitungZeiten = neu;
+    filter = 'alle';
+    speichern();
+  }
   const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
   let ausZeigen = $state(false);
   function ausblenden(s: LeitungSchueler, weg: boolean) {
@@ -45,7 +60,7 @@
   const vor28 = isoDatum(new Date(Date.now() - 28 * 864e5));
 
   const liste = $derived(k ? zahlen(k, e.leitungNta) : []);
-  const offen = $derived(k ? offeneTage(k, heute) : []);
+  const offen = $derived(original ? offeneTage(original, heute) : []);
   const abgelaufen = $derived(offen.filter((t) => t.abgelaufen).length);
   const ueber30 = $derived(liste.filter((z) => z.quote >= 0.3));
   const ab20 = $derived(liste.filter((z) => z.quote >= 0.2 && z.quote < 0.3));
@@ -58,7 +73,7 @@
   const nameVon = (id: number) => { const s = k?.schueler.find((x) => x.untisId === id); return s ? `${s.nachname}, ${s.vorname}` : 'unbekannt'; };
   const dt = (iso: string, mitTag = true) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { ...(mitTag ? { weekday: 'short' } : {}), day: '2-digit', month: '2-digit' });
   const pr = (q: number) => (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
-  const belastbar = $derived(!!k?.gehalten && !k.teilstand);
+  const belastbar = $derived(!!k?.gehalten && !k.teilstand && !k.planFehlt && !k.auswertung?.gesperrt.length && (!k.auswertung || Object.values(k.auswertung.soll).some(n=>n>0)));
   let statistikOffen = $state(false);
   const zeitpunkt = $derived(k?.planFehlt ? k.letzterPlan : e.leitung?.abgerufen);
   const stand = $derived(zeitpunkt ? new Date(zeitpunkt).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
@@ -87,7 +102,6 @@
   let aufgeklappt = $state<string>('');
   const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
 
-  const schule = $derived(e.untis?.schule ?? '');
   const termine = $derived(liste.map(({s}) => ({
     s, datum: k && e.leitungGespraeche?.[gespraechId(schule,k,s.untisId)]?.wieder || ''
   })).filter(x=>x.datum).sort((a,b)=>a.datum.localeCompare(b.datum)));
@@ -165,10 +179,16 @@
         <div><small>Mit WebUntis-ID</small><strong>{profil.anzahl} / {klasse.schueler.length}</strong></div>
       {/if}
     </div>
-    {#if profil.unsicher}
+    {#if klasse.auswertung && profil.unsicher}
+      <p class="klein">Keine belegbare Stundenbasis für diesen Zeitraum. Bitte Zugehörigkeit und Abgleich prüfen.</p>
+    {:else if profil.unsicher}
       <p class="klein">Für verlässliche Detailquoten werden ein vollständiger WebUntis-Abgleich und passende Schüler-IDs benötigt.{person === undefined ? ' Für die Klasse ist außerdem die vollständige Klassenliste erforderlich.' : ''}</p>
     {:else}
+      {#if klasse.auswertung}
+        <p class="klein leise">Bestätigte Zugehörigkeit bis {klasse.auswertung.bis.split('-').reverse().join('.')} · {person === undefined ? 'Unterrichtsstunden je Person addiert' : klasse.auswertung.zeiten[person].map(z=>dt(z.von,false)+' – '+dt(z.bis,false)).join(', ')}</p>
+      {:else}
       <p class="klein leise">Basis · {person === undefined ? 'Gehaltene Stunden × Personen der Klassenliste' : 'Gehaltene Stunden der Klasse'} im Halbjahr bis zum Abgleich. Individuelle Ein- und Austrittsdaten sind nicht berücksichtigt. Verspätungen zählen separat.</p>
+      {/if}
       {#if profil.fachUnklar}<p class="klein">Fachquoten fehlen, weil Unterricht nicht eindeutig einem Fach zugeordnet ist.</p>{/if}
     {/if}
     {#if !profil.unsicher}
@@ -230,7 +250,7 @@
     {:else if k.teilstand}
       <p class="hinweis">Der kurze Abgleich deckt nur einen Teil des Zeitraums ab. Für Fehlquoten bitte vollständig abgleichen.</p>
     {/if}
-    {#key k.name}<Klassenplan klasse={k} {heute} />{/key}
+    {#key k.name}<Klassenplan klasse={original ?? k} {heute} />{/key}
     {#if !k.planFehlt || k.letzterPlan}
     <div class="kacheln">
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'offen'} onclick={() => umschalten('offen')}>
@@ -241,7 +261,7 @@
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'quote'} onclick={() => umschalten('quote')}>
         <span class="ueber">Fehlzeiten-Quote</span>
         <b class="zahl gross">{belastbar ? ueber30.length : '–'} <span class="warn mittel">ab 30 %</span></b>
-        <span class="klein leise">{belastbar ? ab20.length + ' zwischen 20 und 30 % · ' + k.gehalten + ' gehaltene Stunden' : 'Vollständiger Abgleich erforderlich'}</span>
+        <span class="klein leise">{belastbar ? ab20.length + ' zwischen 20 und 30 % · ' + (k.auswertung ? 'individuelle Zeiträume' : k.gehalten + ' gehaltene Stunden') : k.auswertung ? 'Zugehörigkeit und Datenstand prüfen' : 'Vollständiger Abgleich erforderlich'}</span>
       </button>
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'versp'} onclick={() => umschalten('versp')}>
         <span class="ueber">Verspätungen</span>
@@ -272,9 +292,13 @@
         {:else if offenKachel === 'quote'}
           {#if !belastbar}<p>Keine vollständige Berechnungsgrundlage.</p>{:else}
           <h3>Rechenweg</h3>
+          {#if k.auswertung}
+            <p class="klein">Die Quote teilt alle Fehlstunden durch die Unterrichtsstunden innerhalb der bestätigten Zeiträume. Verspätungen zählen separat.</p>
+          {:else}
           <p class="klein">Quote = Fehlstunden (entschuldigt, unentschuldigt und offen) ÷ gehaltene Stunden der Klasse bis heute. Gehalten: {k.gehalten} von {k.geplant} geplanten Stunden im Halbjahr, alle Fächer, ohne Ausfall, Teilungsgruppen einmal gezählt. Verspätungen zählen nicht.</p>
           <p class="klein leise">Wie viel Spielraum bis 30 % bleibt: 30 % von {k.geplant} = {Math.floor(k.geplant * 0.3)} Stunden im ganzen Halbjahr.</p>
-          <ul class="liste">{#each [...liste].filter((z) => z.quote >= 0.15).sort((a, b) => b.quote - a.quote) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.fehl} von {k.gehalten} Std.</span><b class:warn={z.quote >= 0.3}>{pr(z.quote)}</b></li>{/each}</ul>
+          {/if}
+          <ul class="liste">{#each [...liste].filter((z) => z.quote >= 0.15).sort((a, b) => b.quote - a.quote) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.fehl} von {k.auswertung?.soll[z.s.untisId] ?? k.gehalten} Std.</span><b class:warn={z.quote >= 0.3}>{pr(z.quote)}</b></li>{/each}</ul>
           {/if}
         {:else if offenKachel === 'versp'}
           <h3>Verspätungen je Wochentag</h3>
@@ -309,6 +333,17 @@
         </div>
       </section>
     {/if}
+    <section class="karte">
+      {#key [zeitKey, k.schueler.map(s=>s.untisId).join(',')].join('|')}
+        <KlassenzeitenDialog klasse={original ?? k} {zeiten} speichern={zeitenSpeichern} />
+      {/key}
+      {#if k.auswertung}
+        {#if k.auswertung.bis}
+          <p class="klein">Statistik bis {k.auswertung.bis.split('-').reverse().join('.')} · Der Abrufstag bleibt offen. Der Klassenplan und die Entschuldigungsfristen bleiben aktuell.</p>
+        {/if}
+        {#each k.auswertung.hinweise as hinweis}<p class="klein warn sensibel">{hinweis}</p>{/each}
+      {/if}
+    </section>
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
@@ -341,7 +376,7 @@
                 {@const id = zeilenId(z.s)}
                 <tr class="zeile-klick" class:auf={aufgeklappt === id} onclick={() => (aufgeklappt = aufgeklappt === id ? '' : id)}>
                   <td><button class="nm link" aria-expanded={aufgeklappt === id} onclick={(ev) => { ev.stopPropagation(); aufgeklappt = aufgeklappt === id ? '' : id; }}>{z.s.nachname}, {z.s.vorname}</button>{#if z.nta}<span class="nta" title={z.nta}>N</span>{/if}</td>
-                  <td class="quote">{#if belastbar && z.s.untisId}<span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span>{:else}–{/if}</td><td class="r zahl">{z.fehl}</td>
+                  <td class="quote">{#if z.s.untisId && (k.auswertung ? k.auswertung.soll[z.s.untisId] && !k.auswertung.gesperrt.includes(z.s.untisId) : belastbar)}<span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span>{:else}–{/if}</td><td class="r zahl">{z.fehl}</td>
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.minuten}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
                 {#if aufgeklappt === id}
@@ -356,8 +391,8 @@
                     {/if}
                     {#if z.s.untisId}{@render statistik(k, z.s.untisId)}{:else}<p>WebUntis-ID fehlt. Noch keine Zuordnung möglich.</p>{/if}
                     <h4>Einzelereignisse</h4>
-                    {#if tageVon(k, z.s.untisId).length}
-                      {@const t = tageVon(k, z.s.untisId)}
+                    {#if tageVon(original ?? k, z.s.untisId).length}
+                      {@const t = tageVon(original ?? k, z.s.untisId)}
                       <ul class="tage-liste">
                         {#each t as tag (tag.datum)}
                           <li><b>{dt(tag.datum)}</b>

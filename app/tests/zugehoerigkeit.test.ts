@@ -778,5 +778,16 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
   }
 }
 
+{
+  const a = block('2026-11-02','08:00',1,'Englisch',{teilnehmer:['A']});
+  const b = {...a,teilnehmer:['B']};
+  for (const bloecke of [[a,b],[b,a]]) {
+    const r = rechne(basis({bloecke}));
+    hatCode('Widersprüchliche Teilnehmerlisten',r.datenprobleme,'block_widerspruch');
+    gleich('Keine willkürliche Gruppe',r.klasse.quote,null);
+  }
+  const falsch = rechne(basis({bloecke:[{...a,stunden:true as unknown as number}]}));
+  hatCode('Keine automatische Umwandlung von Stundenzahlen',falsch.datenprobleme,'block_ungueltig');
+}
 console.log(`zugehoerigkeit: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

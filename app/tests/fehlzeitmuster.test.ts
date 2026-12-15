@@ -1,3 +1,5 @@
+import { klassenstand } from '../src/lib/klassenzeiten.ts';
+import { fehlprofil, fehlmuster, zahlen } from '../src/lib/klassenleitung.ts';
 import { druckblatt, bericht, gespraechId } from '../src/lib/gespraechsbericht.ts';
 import { fachliste, fehlzeitenansicht } from '../src/lib/fehlzeitenansicht.ts';
 // Prüft fehlzeitmuster.ts mit handgerechneten Beispieldaten (erfundene Personen, keine echten Schuldaten).
@@ -310,6 +312,39 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   gleich('Keine Matrix bei Teilstand',fehlzeitenansicht({...k,teilstand:true},stand,101,4,'',jetzt)?.raster,null);
   gleich('Abruf am Freitag ohne Freitag',fehlzeitenansicht(k,'2026-11-06T09:00:00Z',101,4,'',jetzt)?.bis,'2026-11-05');
   gleich('Halbjahr beginnt mit Klasse',fehlzeitenansicht(k,stand,101,0,'',jetzt)?.von,k.von);
+}
+{
+  const k = {...klasse(),basis:basis.map(b=>({...b,ende:b.beginn==='08:00'?'09:30':b.beginn==='10:00'?'10:45':'12:30'}))};
+  const vorher = JSON.stringify(k);
+  const stand = '2026-11-09T12:00:00Z';
+  const zeit = Object.fromEntries(schueler.map(s=>[s.untisId,[{von:k.von,bis:k.bis}]]));
+  zeit[102] = [{von:'2026-10-27',bis:'2026-10-27'},{von:'2026-11-03',bis:'2026-11-06'}];
+  zeit[101] = [{von:'2026-10-26',bis:'2026-10-29'},{von:'2026-11-02',bis:k.bis}];
+  const a = klassenstand(k,zeit,stand);
+  gleich('Zeiträume gültig',a.auswertung?.hinweise,[]);
+  gleich('Eintritt und Wiedereintritt',a.auswertung?.soll[102],25);
+  nahe('Tabellenquote',zahlen(a)[0].quote,13/45);
+  nahe('Klassenquote gewichtet',fehlprofil(a).gesamt.quote,13/220);
+  nahe('Gesprächsbericht',bericht(a,101,stand)?.gesamt?.quote,13/45);
+  const zukunft = {...k,geplant:54,kommende:['2026-11-10','2026-11-12'].map(datum=>({...k.basis[0],datum}))};
+  const abgang = klassenstand(zukunft,{...zeit,101:[{von:k.von,bis:'2026-11-11'}]},stand);
+  nahe('Prognose berücksichtigt Abgang',bericht(abgang,101,stand)?.szenario,13/52);
+  gleich('Kein Restunterricht nach Austritt',bericht(abgang,102,stand)?.szenario,null);
+  gleich('Fach nach Wiedereintritt',fehlprofil(a,102).faecher.find(x=>x.name==='Mathematik')?.soll,5);
+  gleich('Raster gewichtet',fehlmuster(a,stand)?.zeilen.flatMap(z=>z.felder).reduce((n,f)=>n+(f?.soll??0),0),220);
+  gleich('Tagesmuster individuell',fehlzeitenansicht(a,stand,101,4,'',new Date(stand))?.karten[1].wert.jetzt.nenner,45);
+  gleich('Unveränderte Eingabe',JSON.stringify(k),vorher);
+  gleich('Ohne Bestätigung unverändert',klassenstand(k,undefined,stand)===k,true);
+  gleich('Teilstand sperrt',klassenstand({...k,teilstand:true},zeit,stand).teilstand,true);
+  gleich('Altbestand ohne Ende',klassenstand(klasse(),zeit,stand).teilstand,true);
+  gleich('Neue Person verlangt Prüfung',klassenstand({...k,schueler:schueler.slice(1)},zeit,stand).teilstand,true);
+  const ohnePerson = {...k,fehl:[...k.fehl,{...fehl[0],untisId:777}]};
+  gleich('Fremde ID erfordert Prüfung',klassenstand(ohnePerson,zeit,stand).teilstand,true);
+  gleich('Ausgeblendete Person bleibt außen vor',klassenstand(ohnePerson,zeit,stand,[...k.schueler,{...k.schueler[0],untisId:777}]).auswertung?.hinweise,[]);
+  gleich('Abrufstag ausgeschlossen',klassenstand(k,zeit,'2026-11-06T09:00:00Z').gehalten,45);
+  const konflikt = klassenstand(k,{...zeit,101:[{von:'2026-11-01',bis:k.bis}]},stand);
+  gleich('Fehlzeit vor Eintritt',fehlprofil(konflikt,101).gesamt.quote,null);
+  gleich('Unbeteiligte bleiben auswertbar',fehlprofil(konflikt,102).gesamt.quote,0);
 }
 console.log(`fehlzeitmuster: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

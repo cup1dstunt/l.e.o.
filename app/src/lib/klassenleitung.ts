@@ -1,3 +1,4 @@
+import { dabei } from './klassenzeiten.ts';
 import { geburtsdatum } from './untisimport/geburtsdatum.ts';
 // Klassenleitung (E179): eigene Seite für die Klassenleitung mit Fehlzeiten aller Fächer, Verspätungen,
 // Klassenbucheinträgen und Nachteilsausgleich aus WebUntis. KEINE Noten (E29): die bleiben bei den Fachlehrkräften.
@@ -101,7 +102,7 @@ function plaetzeFuer(st: KlStunde[]) {
 
 export function leitungBasis(st: KlStunde[], heute: number): LeitungBlock[] {
   return plaetzeFuer(st).filter((s) => s.datum <= heute).map((s) => ({
-    datum: iso(s.datum), beginn: zeit(s.start), fach: s.fach.trim(), stunden: einheiten(s.start, s.ende)
+    datum: iso(s.datum), beginn: zeit(s.start), ende: zeit(s.ende), fach: s.fach.trim(), stunden: einheiten(s.start, s.ende)
   }));
 }
 
@@ -350,12 +351,13 @@ export function leitungSortieren(liste: readonly SchuelerZahlen[], spalte: Leitu
 
 export function zahlen(k: LeitungKlasse, nta: Record<string, string> = {}): SchuelerZahlen[] {
   return k.schueler.map((s) => {
+    const soll = k.auswertung ? k.auswertung.soll[s.untisId] : k.gehalten;
     const f = k.fehl.filter((x) => x.untisId === s.untisId);
     const sum = (st?: LeitungFehl['status']) => f.filter((x) => !st || x.status === st).reduce((a, x) => a + x.stunden, 0);
     const v = k.versp.filter((x) => x.untisId === s.untisId);
     return {
       s, fehl: sum(), e: sum('E'), ue: sum('UE'), offen: sum('offen'),
-      quote: k.gehalten ? sum() / k.gehalten : 0,
+      quote: soll && !k.auswertung?.gesperrt.includes(s.untisId) ? sum() / soll : 0,
       versp: v.length, minuten: v.reduce((a, x) => a + x.minuten, 0),
       eintraege: (k.eintraege ?? []).filter((x) => x.untisId === s.untisId).length,
       nta: ntaVon(k, s, nta)
@@ -486,19 +488,22 @@ function profilBasis(k: LeitungKlasse, person?: number) {
     fehl.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
   const fachUnklar = basis.some((b) => !b.fach) || fehl.some((f) => f.fach && f.fach.trim() !== nachZeit.get(slot(f))?.fach);
   const proKlasse = person === undefined;
-  const unsicher = !!unklar || (proKlasse && (k.liste !== 'export' || ids.size !== k.schueler.length));
-  return { ids, basis, fehl, nachZeit, slot, unsicher, fachUnklar };
+  const unsicher = !!unklar || !!k.auswertung?.gesperrt.some(id=>ids.has(id)) || (proKlasse && (k.liste !== 'export' || ids.size !== k.schueler.length));
+  const gewicht = (b: LeitungBlock) => k.auswertung
+    ? [...ids].filter(id=>dabei(k,id,b.datum)).length : ids.size;
+  const aktiv = k.auswertung ? basis.filter(b=>gewicht(b)>0) : basis;
+  return { ids, basis:aktiv, fehl, nachZeit, slot, gewicht, unsicher:unsicher || !aktiv.length, fachUnklar };
 }
 
 export function fehlprofil(k: LeitungKlasse, person?: number) {
-  const { ids, basis, fehl, nachZeit, slot, unsicher, fachUnklar } = profilBasis(k, person);
+  const { ids, basis, fehl, nachZeit, slot, gewicht, unsicher, fachUnklar } = profilBasis(k, person);
   const summen = (gruppe: (b: LeitungBlock) => string, sperre = false) => {
     const m = new Map<string, { name: string; soll: number; fehl: number; ue: number; offen: number }>();
     function zeile(name: string) {
       if (!m.has(name)) m.set(name, { name, soll: 0, fehl: 0, ue: 0, offen: 0 });
       return m.get(name)!;
     }
-    for (const b of basis) zeile(gruppe(b)).soll += b.stunden * ids.size;
+    for (const b of basis) zeile(gruppe(b)).soll += b.stunden * gewicht(b);
     for (const f of fehl) {
       const z = zeile(gruppe(nachZeit.get(slot(f)) ?? { ...f, fach: f.fach ?? '' }));
       z.fehl += f.stunden;
@@ -524,7 +529,7 @@ export function fehlprofil(k: LeitungKlasse, person?: number) {
 /** Wochen beziehen sich auf den Berliner Abgleichzeitpunkt, nicht auf den heutigen Gerätetag.
  * Montag bis Sonntag. Ganze Wochen ohne Klassenunterricht zählen nicht mit. */
 export function fehlmuster(k: LeitungKlasse, abgerufen: string, person?: number) {
-  const { ids, basis, fehl, slot, unsicher } = profilBasis(k, person);
+  const { ids, basis, fehl, slot, gewicht, unsicher } = profilBasis(k, person);
   if (unsicher) return null;
   const tagMs = 86400000;
   const tag = (datum: string) => Date.parse(datum + 'T00:00:00Z') / tagMs;
@@ -549,7 +554,7 @@ export function fehlmuster(k: LeitungKlasse, abgerufen: string, person?: number)
     const nr = tag(b.datum);
     if (!Number.isInteger(nr) || isoTag(nr) !== b.datum || (stichtag !== null && nr > stichtag)) return null;
     const start = montag(nr);
-    const soll = b.stunden * ids.size;
+    const soll = b.stunden * gewicht(b);
     const fehlt = abwesend.get(slot(b)) ?? 0;
     if (stichtag !== null && start < montag(stichtag)) {
       const w = wochen.get(start) ?? { soll:0, fehl:0 };
@@ -578,7 +583,10 @@ export function fehlmuster(k: LeitungKlasse, abgerufen: string, person?: number)
   };
   const acht = [...wochen.keys()].sort((a,b)=>a-b).slice(-8);
   const vergleich = acht.length === 8 ? { davor:zeitraum(acht.slice(0,4)), zuletzt:zeitraum(acht.slice(4)) } : null;
-  const quoten = [...ids].map(id=>(jePerson.get(id) ?? 0)/k.gehalten).sort((a,b)=>a-b);
+  const quoten = [...ids].flatMap(id=>{
+    const soll = k.auswertung ? basis.reduce((n,b)=>n+(dabei(k,id,b.datum)?b.stunden:0),0) : k.gehalten;
+    return soll ? [(jePerson.get(id) ?? 0)/soll] : [];
+  }).sort((a,b)=>a-b);
   const mitte = Math.floor(quoten.length/2);
   const median = person === undefined ? (quoten[mitte] + quoten[Math.floor((quoten.length-1)/2)])/2 : null;
   const spalten = [...tage].sort((a,b)=>a-b);
