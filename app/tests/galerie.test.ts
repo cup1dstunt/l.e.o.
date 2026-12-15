@@ -1,9 +1,11 @@
-// Galerie mit JPG/PNG (Galerie-Bilderweiterung): Formatprüfung, Typen, Beschriftung und gleiche Logik
+// Galerie-Dateien: Formatprüfung, Typen, Beschriftung und gleiche Logik
 // in Lehrkraft-App (src/lib/mitmachen.ts) und statischer Schülerseite (static/e/dateipruefung.js).
 // Testbilder: tests/testbilder/klein.png und klein.jpg, selbst erzeugt (2×2 Pixel, keine personenbezogenen Daten).
+// Testdateien: tests/testdateien/klein.docx und klein.odp, minimale gültige Container ohne echte Daten.
 // Aufruf: npm test
 import { readFileSync } from 'node:fs';
 import { galerieFormat as appFormat, galerieTyp as appTyp, MAX_GALERIE_BYTES, wertSaeubern } from '../src/lib/mitmachen.ts';
+import { zipSchreiben } from '../src/lib/zip.ts';
 // @ts-ignore – reines Browser-Modul der Schülerseite
 import * as schueler from '../static/e/dateipruefung.js';
 
@@ -16,11 +18,14 @@ function gleich(name: string, ist: unknown, soll: unknown) {
 
 const png = new Uint8Array(readFileSync(new URL('./testbilder/klein.png', import.meta.url)));
 const jpg = new Uint8Array(readFileSync(new URL('./testbilder/klein.jpg', import.meta.url)));
+const odp = new Uint8Array(readFileSync(new URL('./testdateien/klein.odp', import.meta.url)));
+const docx = new Uint8Array(readFileSync(new URL('./testdateien/klein.docx', import.meta.url)));
 
 // ---------- Dateiendungen und kanonische Typen ----------
 const typen: [string, string | null][] = [
   ['plakat.PNG', 'png'], ['foto.jpg', 'jpg'], ['foto.JPG', 'jpg'], ['foto.JPEG', 'jpg'], ['foto.Jpeg', 'jpg'],
-  ['bericht.pdf', 'pdf'], ['folien.PPTX', 'pptx'], ['bild.gif', null], ['notiz.txt', null], ['ohne-endung', null],
+  ['bericht.pdf', 'pdf'], ['folien.PPTX', 'pptx'], ['folien.ODP', 'odp'], ['brief.DOCX', 'docx'],
+  ['brief.docx', 'docx'], ['makro.docm', null], ['bild.gif', null], ['notiz.txt', null], ['ohne-endung', null],
   ['foto.jpg.html', null]
 ];
 for (const [name, soll] of typen) {
@@ -48,7 +53,19 @@ const faelle: [string, Uint8Array, string, boolean][] = [
   ['HTML als JPG', new TextEncoder().encode('<!doctype html><p>x</p>'), 'jpg', false],
   ['SVG als PNG', new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>'), 'png', false],
   ['PDF als PNG', new TextEncoder().encode('%PDF-1.4\n%%EOF'), 'png', false],
-  ['PDF als JPG', new TextEncoder().encode('%PDF-1.4\n%%EOF'), 'jpg', false]
+  ['PDF als JPG', new TextEncoder().encode('%PDF-1.4\n%%EOF'), 'jpg', false],
+  ['ODP gültig', odp, 'odp', true],
+  ['DOCX gültig', docx, 'docx', true],
+  ['ODP als DOCX abgelehnt', odp, 'docx', false],
+  ['DOCX als ODP abgelehnt', docx, 'odp', false],
+  ['ODP als PPTX abgelehnt', odp, 'pptx', false],
+  ['DOCX als PPTX abgelehnt', docx, 'pptx', false],
+  ['ODP als PDF abgelehnt', odp, 'pdf', false],
+  ['DOCX als PDF abgelehnt', docx, 'pdf', false],
+  ['PDF als ODP abgelehnt', new TextEncoder().encode('%PDF-1.4\n%%EOF'), 'odp', false],
+  ['PDF als DOCX abgelehnt', new TextEncoder().encode('%PDF-1.4\n%%EOF'), 'docx', false],
+  ['PNG als ODP abgelehnt', png, 'odp', false],
+  ['JPG als DOCX abgelehnt', jpg, 'docx', false]
 ];
 for (const [name, daten, typ, soll] of faelle) {
   gleich('App ' + name, appFormat(daten, typ), soll);
@@ -180,15 +197,94 @@ for (const [name, daten, typ] of [['PNG', png, 'png'], ['JPG', jpg, 'jpg']] as [
   gleich(name + ' Ausschnitt Offset Schüler', schueler.galerieFormat(ausschnitt, typ), true);
 }
 
+// ---------- ODP und DOCX: Pflichtteile, Makros, aktive Inhalte, defekte Archive ----------
+const enc = new TextEncoder();
+const zipAus = (teile: [string, string | Uint8Array][]) => zipSchreiben(teile.map(([name, inhalt]) => [name, typeof inhalt === 'string' ? enc.encode(inhalt) : inhalt]));
+const odpTeile: [string, string][] = [
+  ['mimetype', 'application/vnd.oasis.opendocument.presentation'],
+  ['META-INF/manifest.xml', '<manifest:manifest/>'],
+  ['content.xml', '<office:document-content/>'],
+  ['styles.xml', '<office:document-styles/>']
+];
+const docxTeile: [string, string][] = [
+  ['[Content_Types].xml', '<Types/>'],
+  ['_rels/.rels', '<Relationships/>'],
+  ['word/document.xml', '<w:document/>']
+];
+const pptxTeile: [string, string][] = [
+  ['[Content_Types].xml', '<Types/>'],
+  ['ppt/presentation.xml', '<p:presentation/>'],
+  ['ppt/slides/slide1.xml', '<p:sld/>']
+];
+const pruefeZip = (name: string, teile: [string, string][], typ: string, soll: boolean) => {
+  const b = zipAus(teile);
+  gleich(name + ' App', appFormat(b, typ), soll);
+  gleich(name + ' Schüler', schueler.galerieFormat(b, typ), soll);
+};
+gleich('Testdateien ODP und DOCX App/Schüler', [appFormat(odp, 'odp'), schueler.galerieFormat(odp, 'odp'), appFormat(docx, 'docx'), schueler.galerieFormat(docx, 'docx')], [true, true, true, true]);
+gleich('PPTX weiter gültig', [appFormat(zipAus(pptxTeile), 'pptx'), appFormat(zipAus(pptxTeile), 'odp'), appFormat(zipAus(pptxTeile), 'docx')], [true, false, false]);
+pruefeZip('ODP Pflichtteile vollständig', odpTeile, 'odp', true);
+pruefeZip('ODP ohne styles.xml', odpTeile.filter(([n]) => n !== 'styles.xml'), 'odp', false);
+pruefeZip('ODP ohne content.xml', odpTeile.filter(([n]) => n !== 'content.xml'), 'odp', false);
+pruefeZip('ODP ohne manifest', odpTeile.filter(([n]) => n !== 'META-INF/manifest.xml'), 'odp', false);
+pruefeZip('ODP ohne mimetype', odpTeile.filter(([n]) => n !== 'mimetype'), 'odp', false);
+pruefeZip('ODP mimetype falsch', [['mimetype', 'application/vnd.oasis.opendocument.text'], ...odpTeile.slice(1)], 'odp', false);
+pruefeZip('ODP mimetype nicht zuerst', [odpTeile[1], odpTeile[0], ...odpTeile.slice(2)], 'odp', false);
+pruefeZip('DOCX Pflichtteile vollständig', docxTeile, 'docx', true);
+pruefeZip('DOCX ohne document.xml', docxTeile.filter(([n]) => n !== 'word/document.xml'), 'docx', false);
+pruefeZip('DOCX mit leerem Dokumentteil', [...docxTeile.filter(([n]) => n !== 'word/document.xml'), ['word/document.xml', '']], 'docx', false);
+pruefeZip('ODP mit leerem Inhaltsteil', [...odpTeile.filter(([n]) => n !== 'content.xml'), ['content.xml', '']], 'odp', false);
+pruefeZip('DOCX ohne Beziehungen', docxTeile.filter(([n]) => n !== '_rels/.rels'), 'docx', false);
+pruefeZip('DOCX ohne Content-Types', docxTeile.filter(([n]) => n !== '[Content_Types].xml'), 'docx', false);
+pruefeZip('DOCX mit Makro', [...docxTeile, ['word/vbaProject.bin', 'x']], 'docx', false);
+pruefeZip('DOCX mit ActiveX', [...docxTeile, ['word/activeX/activeX1.xml', 'x']], 'docx', false);
+pruefeZip('DOCX mit eingebettetem Objekt', [...docxTeile, ['word/embeddings/oleObject1.bin', 'x']], 'docx', false);
+pruefeZip('DOCX mit Zusatz-UI', [...docxTeile, ['customUI/customUI.xml', 'x']], 'docx', false);
+pruefeZip('ODP mit Makro', [...odpTeile, ['Basic/Standard/Module1.xml', 'x']], 'odp', false);
+pruefeZip('ODP mit Skript', [...odpTeile, ['Scripts/script.js', 'x']], 'odp', false);
+pruefeZip('ODP mit eingebettetem Objekt', [...odpTeile, ['Object 1/content.xml', 'x']], 'odp', false);
+pruefeZip('ODP mit Objektvorschau', [...odpTeile, ['ObjectReplacements/1', 'x']], 'odp', false);
+pruefeZip('doppelter Archiveintrag', [...docxTeile, ['word/document.xml', '<w:document/>']], 'docx', false);
+pruefeZip('Pfadausbruch im Archiv', [...docxTeile, ['../evil.xml', 'x']], 'docx', false);
+pruefeZip('absoluter Pfad im Archiv', [...docxTeile, ['/evil.xml', 'x']], 'docx', false);
+pruefeZip('Rückstrich im Archiv', [...docxTeile, ['word' + String.fromCharCode(92) + 'evil.xml', 'x']], 'docx', false);
+gleich('ODP abgeschnitten', [appFormat(odp.slice(0, -1), 'odp'), schueler.galerieFormat(odp.slice(0, -1), 'odp')], [false, false]);
+gleich('DOCX abgeschnitten', [appFormat(docx.slice(0, -1), 'docx'), schueler.galerieFormat(docx.slice(0, -1), 'docx')], [false, false]);
+const docxKaputt = docx.slice();
+docxKaputt[docxKaputt.length - 1] ^= 0x7f;
+gleich('DOCX beschädigter Abschluss', appFormat(docxKaputt, 'docx'), false);
+gleich('HTML als ODP/DOCX', [appFormat(enc.encode('<html></html>'), 'odp'), appFormat(enc.encode('<html></html>'), 'docx')], [false, false]);
+for (const [name, daten, typ] of [['ODP', odp, 'odp'], ['DOCX', docx, 'docx']] as [string, Uint8Array, string][]) {
+  const gross = new Uint8Array(daten.length + 37);
+  gross.fill(0xaa);
+  gross.set(daten, 19);
+  const ausschnitt = gross.subarray(19, 19 + daten.length);
+  gleich(name + ' Ausschnitt Offset App', appFormat(ausschnitt, typ), true);
+  gleich(name + ' Ausschnitt Offset Schüler', schueler.galerieFormat(ausschnitt, typ), true);
+}
+function zipMitGroesse(teile: [string, string][], ziel: number) {
+  const basis = teile.map(([name, inhalt]): [string, Uint8Array] => [name, enc.encode(inhalt)]);
+  const mitLeer = zipSchreiben([...basis, ['padding.bin', new Uint8Array(0)]]);
+  const fuell = new Uint8Array(ziel - mitLeer.length);
+  return zipSchreiben([...basis, ['padding.bin', fuell]]);
+}
+const odpExakt = zipMitGroesse(odpTeile, MAX_GALERIE_BYTES);
+const docxExakt = zipMitGroesse(docxTeile, MAX_GALERIE_BYTES);
+gleich('ODP exakte Grenze', [odpExakt.length, appFormat(odpExakt, 'odp'), schueler.galerieFormat(odpExakt, 'odp')], [MAX_GALERIE_BYTES, true, true]);
+gleich('DOCX exakte Grenze', [docxExakt.length, appFormat(docxExakt, 'docx'), schueler.galerieFormat(docxExakt, 'docx')], [MAX_GALERIE_BYTES, true, true]);
+gleich('ODP über Grenze', appFormat(new Uint8Array(MAX_GALERIE_BYTES + 1), 'odp'), false);
+gleich('DOCX über Grenze', appFormat(new Uint8Array(MAX_GALERIE_BYTES + 1), 'docx'), false);
+
 // ---------- wertSaeubern: neue Typen, Beschriftung, andere Arten unverändert ----------
 const schluessel = 'A'.repeat(43) + '=';
 const iv = 'B'.repeat(16);
 const f = { art: 'galerie' as const, abgabe: 'datei' as const };
-for (const [typ, soll] of [['jpg', 'Bild abgegeben'], ['png', 'Bild abgegeben'], ['pdf', 'PDF abgegeben'], ['pptx', 'Präsentation abgegeben']] as const) {
+for (const [typ, soll] of [['jpg', 'Bild abgegeben'], ['png', 'Bild abgegeben'], ['pdf', 'PDF abgegeben'], ['pptx', 'Präsentation abgegeben'], ['odp', 'Präsentation abgegeben'], ['docx', 'Dokument abgegeben']] as const) {
   gleich('Galerie sauber ' + typ, wertSaeubern(f, { datei: { typ, key: schluessel, iv } }), { t: soll, datei: { typ, key: schluessel, iv } });
 }
 gleich('Galerie sauber jpeg nicht kanonisch', wertSaeubern(f, { datei: { typ: 'jpeg', key: schluessel, iv } }), null);
 gleich('Galerie sauber gif abgelehnt', wertSaeubern(f, { datei: { typ: 'gif', key: schluessel, iv } }), null);
+gleich('Galerie sauber docm abgelehnt', wertSaeubern(f, { datei: { typ: 'docm', key: schluessel, iv } }), null);
 gleich('Galerie Bild mit Kommentar', wertSaeubern(f, { g: ' Gruppe 2 ', t: ' Unser Plakat ', datei: { typ: 'png', key: schluessel, iv } }),
   { g: 'Gruppe 2', t: 'Unser Plakat', datei: { typ: 'png', key: schluessel, iv } });
 gleich('Textabgabe weiter erlaubt', wertSaeubern({ art: 'galerie', abgabe: 'beides' }, { t: 'Text' }), { t: 'Text' });

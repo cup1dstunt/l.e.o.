@@ -150,7 +150,7 @@
           {#each f.text.split('___').slice(1,9) as _, i}<span class="opt leise">Lücke {i+1}</span>{/each}
         {:else if f?.art === 'budget'}<span class="opt leise">{f.budget} Punkte verteilen</span>
         {:else if f?.art === 'mehrfach'}<span class="opt leise">Alle passenden Antworten auswählen</span>
-        {:else if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">{f.abgabe === 'datei' ? 'Kommentar (freiwillig)' : 'Euer Ergebnis'}</span>{#if f.abgabe && f.abgabe !== 'text'}<span class="opt leise">Datei auswählen · PDF / PPTX / JPG / PNG{f.abgabe === 'beides' ? ' (freiwillig)' : ''}</span>{/if}
+        {:else if f?.art === 'galerie'}<span class="opt leise">Gruppenname (freiwillig)</span><span class="opt leise">{f.abgabe === 'datei' ? 'Kommentar (freiwillig)' : 'Euer Ergebnis'}</span>{#if f.abgabe && f.abgabe !== 'text'}<span class="opt leise">Datei auswählen · PDF / PPTX / ODP / DOCX / JPG / PNG{f.abgabe === 'beides' ? ' (freiwillig)' : ''}</span>{/if}
         {:else if f && !vorschau.length}<span class="opt leise">{f.art === 'wortwolke' ? `bis zu ${f.max ?? 3} Wörter` : f.art === 'linie' ? 'Regler: stimme nicht zu … stimme zu' : f.art === 'schaetzen' ? 'Zahl eingeben' : 'Text eingeben'}</span>{/if}
       </div>
       {#if f && ['quiz', 'reihenfolge', 'zuordnen', 'mehrfach', 'luecken', 'fehler', 'belege'].includes(f.art)}<p class="klein leise">Die Lösung erscheint erst beim Auflösen an der Tafel.</p>{/if}

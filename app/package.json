@@ -18,6 +18,7 @@
     "quizbaukasten": "npm run build && node tests/quizbaukasten.mjs",
     "mitvorbereiten": "npm run build && node tests/mitvorbereiten.mjs",
     "galeriebilder": "npm run build && node tests/galeriebilder.mjs",
+    "galerieformate": "npm run build && node tests/galerieformate.mjs",
     "klassenplanung": "npm run build && node tests/klassenplanung.mjs",
     "interaktivfuehrung": "npm run build && node tests/interaktivfuehrung.mjs",
     "aufgabensuche": "npm run build && node tests/aufgabensuche.mjs",
