@@ -772,6 +772,9 @@ export interface LeitungStand {
 }
 export interface LeitungBlock { datum: string; beginn: string; fach: string; stunden: number }
 export interface LeitungKlasse {
+  kommende?: LeitungBlock[]; // Separat, damit zukünftiger Unterricht nie in Fehlquoten einfließt.
+  planFehlt?: boolean;
+  letzterPlan?: string;
   basis?: LeitungBlock[]; // Unterricht der Klasse bis zum Abruf, ohne Namen und ohne Ausfälle
   teilstand?: boolean; // kurzer Abgleich ohne vollständigen Vorlauf
   klasseId: number; // WebUntis-Nummer, 0 = nur von Hand bekannt und in WebUntis nicht gefunden
@@ -837,6 +840,7 @@ export interface EigeneVorlage extends RaumLayout {
 
 /** Stand der letzten Übernahme aus WebUntis (V11). Zugangsdaten werden hier nie gespeichert. */
 export interface UntisStand {
+  datencheck?: ReturnType<typeof import('./untisimport/datencheck.ts').datencheck>;
   schule: string;
   benutzer: string;
   kuerzel: string;

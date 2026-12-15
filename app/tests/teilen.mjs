@@ -155,7 +155,7 @@ try {
   await bild(b, 'b1-fehler-ipad', dlgB);
   // Vorschau, Abbrechen verändert nichts
   await eingabe.setInputFiles(einzelDatei.ziel);
-  await dlgB.getByText('Vorschau', { exact: false }).first().waitFor();
+  await dlgB.locator('[data-test=teilen-uebernehmen]').waitFor();
   assert.match(await dlgB.innerText(), /Quiz · 3 Fragen/);
   assert.match(await dlgB.innerText(), /Unverzagt/);
   assert.match(await dlgB.innerText(), /mit Lösungen/);
@@ -177,6 +177,7 @@ try {
   // Dieselbe Datei nochmals: Konflikt gemeldet, zweite Kopie mit Nummer
   await importKnopf.click();
   await eingabe.setInputFiles(einzelDatei.ziel);
+  await dlgB.locator('[data-test=teilen-uebernehmen]').waitFor();
   assert.match(await dlgB.innerText(), /schon in deiner Sammlung/);
   await dlgB.locator('[data-test=teilen-uebernehmen]').click();
   await editor.waitFor();

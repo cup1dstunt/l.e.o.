@@ -25,7 +25,7 @@ gleich('Pause nach Fehler', faellig({ ...basis, letzterFehler: jetzt - 2 * 60_00
 gleich('nach der Pause wieder', faellig({ ...basis, letzterFehler: jetzt - (PAUSE_NACH_FEHLER_MIN + 1) * 60_000 }, jetzt), true);
 gleich('kaputter Zeitstempel', faellig({ ...basis, abgerufen: 'unsinn' }, jetzt), true);
 
-const e = { kurseNeu: 0, kurse: 3, schuelerNeu: 0, schueler: 60, fehlzeiten: 12, offen: 2, verspaetungen: 4, stammdaten: 0 };
+const e = { kurseNeu: 0, kurse: 3, schuelerNeu: 0, schueler: 60, fehlzeiten: 12, offen: 2, verspaetungen: 4, stammdaten: 0, geburtsdaten: 42, ohneBericht: ['FOS'] };
 const v = { fehlzeiten: 12, offen: 2, verspaetungen: 4 };
 gleich('nichts geändert: still', meldung(v, e), '');
 gleich('neuer Schüler, Fehlzeiten', meldung(v, { ...e, schuelerNeu: 1, fehlzeiten: 16, offen: 3 }), 'WebUntis: 1 neuer Schüler, 4 Fehlzeiten neu (3 offen)');

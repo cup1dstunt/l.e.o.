@@ -1,3 +1,4 @@
+import { datencheck, geprueftUebernehmen, Pruefstopp } from '../src/lib/untisimport/datencheck.ts';
 // Prüft die Übernahme aus WebUntis ohne Netz, mit erfundenen Daten (V11).
 // Aufruf: npm test
 import { artAusUntis, istVertretung, ohneMich, wochenZustaende, webZustandFuer, wochenPruefungen, istPruefung, webSchluessel, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
@@ -92,13 +93,42 @@ d.kurse[0].zellen[`${d.kurse[0].leistungen[0].id}:u9001`] = { wert: 12 };
 const e2 = uebernehmen(d, paket, { beispielEntfernen: false, benutzer: 'x', schule: 'osz-lus' });
 gleich('zweiter Abgleich', [e2.kurseNeu, e2.schuelerNeu, e2.fehlzeiten, d.kurse.length], [0, 0, 1, 1]);
 gleich('Note bleibt', d.kurse[0].zellen[`${d.kurse[0].leistungen[0].id}:u9001`]?.wert, 12);
+{
+  const leer = { ...paket, fehlzeiten: [], verspaetungen: [] };
+  const vorher = JSON.stringify(d);
+  const opt = { beispielEntfernen: false, benutzer: 'x', schule: 'osz-lus' };
+  let stopps = 0;
+  for (const fragen of [undefined, () => false]) {
+    try { geprueftUebernehmen(d, leer, opt, fragen); }
+    catch (e) { if (e instanceof Pruefstopp) stopps++; else throw e; }
+  }
+  gleich('Automatik und Abbruch behalten alten Stand', [stopps, JSON.stringify(d) === vorher], [2,true]);
+  gleich('Kurzfenster ignoriert ältere Zeilen', datencheck(d, { ...leer, klassenbuchAb: '2026-11-12' }).warnungen, []);
+  gleich('Statuswechsel ist kein Verlust', datencheck(d, { ...paket, fehlzeiten: [{ ...paket.fehlzeiten[0], status: 'E' }] }).weg, 0);
+  const ohneTermin = datencheck(d, { ...paket, termine: [], prueftage: ['2026-11-11', '2026-11-14'] });
+  gleich('Kein Termin und eindeutige Prüftage', [ohneTermin.ohneStunde, ohneTermin.prueftage], [1,['2026-11-14','2026-11-11']]);
+  const ausfall = datencheck(d, { ...paket, termine: [{...paket.fehlzeiten[0], ende:'09:30'}], ausfaelle: [paket.fehlzeiten[0]] });
+  gleich('Fehlzeit trotz Ausfall', ausfall.ohneStunde, 1);
+  gleich('Bericht fehlt', datencheck(d,paket).klassen[0].gemeldet, null);
+  const kopie = JSON.parse(vorher);
+  geprueftUebernehmen(kopie, leer, opt, () => true);
+  gleich('Ausdrückliche Freigabe greift', [kopie.fehlzeiten.length, kopie.einstellungen.untis.datencheck.weg], [0,1]);
+  gleich('Doppelter Schlüssel nicht geraten', schuelerIndex([{id:1,key:'YY'},{id:2,key:'YY'}],['YY'])('YY'), undefined);
+}
 // Export: nur bekannte Schüler, keine Mail übernommen
 const r = stammdatenEinlesen(d, tsv);
 gleich('export', [r.gelesen, r.zugeordnet], [2, 1]);
 const anna = d.schueler.find((s) => s.untisId === 9001)!;
 gleich('geburt', anna.geburt, '2006-02-05');
+gleich('Klassenwechsel im Bericht', datencheck(d, { ...paket, stammdaten: [tsv.replace('AM26-BI','FOS27')] }).wechsel, [{ weg: 'AM26-BI → FOS27', anzahl: 1 }]);
 gleich('keine Mail', [anna.mailPrivat, anna.mailDienst], [undefined, '']);
 gleich('nta', !!anna.nta, true);
+gleich('Kalendertage', ['20070229','31.04.2006','2008-02-29T00:00:00Z'].map(datumLesen), ['', '', '2008-02-29']);
+gleich('Falsche ID trotz gleichem Namen', stammdatenEinlesen(d, tsv.replace('9001', '888888')).zugeordnet, 0);
+{
+  const kopie = { ...d, schueler: [anna, { ...anna, untisId: 9002 }] };
+  gleich('Kein Raten bei Namensgleichheit', stammdatenEinlesen(kopie, tsv.replace('9001', '')).zugeordnet, 0);
+}
 
 // Eigene Kennung im Klassenbuch (teacherIds): häufigste in den eigenen Stunden
 const kn = new Map([['ABC', new Set(['1', '2', '3', '4'])], ['XYZ', new Set(['1'])], ['QRS', new Set(['2', '3'])]]);

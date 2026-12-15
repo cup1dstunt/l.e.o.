@@ -65,17 +65,8 @@ export function tabelleLesen(text: string): Record<string, string>[] {
   });
 }
 
-/** 05.02.2006, 2006-02-05 oder 20060205 → 2006-02-05; sonst leer */
-export function datumLesen(t: string): string {
-  const s = (t ?? '').trim();
-  let m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  return '';
-}
+export { datumLesen } from './geburtsdatum.ts';
+import { geburtsdatum } from './geburtsdatum.ts';
 
 /**
  * Geburtsdatum und Nachteilsausgleich aus dem Stammdaten-Export übernehmen.
@@ -86,12 +77,17 @@ export function stammdatenEinlesen(d: Daten, text: string): { gelesen: number; z
   let zugeordnet = 0;
   for (const z of zeilen) {
     const id = Number(z['id']);
-    const s =
-      d.schueler.find((x) => x.untisId !== undefined && x.untisId === id) ??
-      d.schueler.find((x) => x.nachname === (z['longName'] || z['name']) && x.vorname === z['foreName']);
-    if (!s) continue;
+    const mitId = Number.isSafeInteger(id) && id > 0;
+    const nachname = z['longName'] || z['name'];
+    const kandidaten = mitId ? d.schueler.filter(x => x.untisId === id) : [];
+    if (!kandidaten.length && nachname && z['foreName']) {
+      const gleich = d.schueler.filter(x => x.nachname === nachname && x.vorname === z['foreName']);
+      if (gleich.length === 1 && (!mitId || !gleich[0].untisId)) kandidaten.push(gleich[0]);
+    }
+    if (kandidaten.length !== 1) continue;
+    const s = kandidaten[0];
     zugeordnet++;
-    const geb = datumLesen(z['birthDate']);
+    const geb = geburtsdatum(z);
     if (geb) s.geburt = geb;
     const nta = (z['attribute.Nachteilsausgleich'] ?? '').trim();
     if (nta && !/^(nein|false|0)$/i.test(nta)) s.nta = /^(ja|true|1|x)$/i.test(nta) ? 'Nachteilsausgleich (laut WebUntis)' : nta;

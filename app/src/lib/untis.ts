@@ -1,3 +1,4 @@
+import { geburtsdatum } from './untisimport/geburtsdatum.ts';
 // WebUntis-Verbindungstest (V11, Stufe 1: nur lesen).
 // Der Browser spricht WebUntis über den Durchreicher /WebUntis/ im eigenen nginx an (gleiche Adresse, kein CORS-Problem).
 // Zugangsdaten bleiben nur im Arbeitsspeicher. Gespeichert wird nichts, angezeigt werden nur Anzahlen und Feldnamen.
@@ -399,7 +400,7 @@ export async function verbindungstest(z: Zugang, melde: (p: Pruefung) => void): 
     const anteil = (n: string) => f.find((x) => x.name === n)?.gefuellt;
     ergebnis('schueler', {
       status: s.length ? 'ok' : 'leer', anzahl: s.length, felder: f,
-      extra: { Geschlecht: anteil('gender') !== undefined ? `${anteil('gender')} % gefüllt` : 'fehlt', Geburtsdatum: anteil('birthday') !== undefined ? `${anteil('birthday')} % gefüllt` : 'fehlt' }
+      extra: { Geschlecht: anteil('gender') !== undefined ? `${anteil('gender')} % gefüllt` : 'fehlt', Geburtsdatum: s.length ? `${Math.round(s.filter((z: any) => z && geburtsdatum(z)).length * 100 / s.length)} % lesbar` : 'keine Daten' }
     });
   } catch (e) { fang('schueler', e); }
 

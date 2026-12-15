@@ -1,3 +1,4 @@
+import { geburtsdatum } from './untisimport/geburtsdatum.ts';
 // Klassenleitung (E179): eigene Seite für die Klassenleitung mit Fehlzeiten aller Fächer, Verspätungen,
 // Klassenbucheinträgen und Nachteilsausgleich aus WebUntis. KEINE Noten (E29): die bleiben bei den Fachlehrkräften.
 //
@@ -285,6 +286,8 @@ export function leitungMischen(alt: LeitungStand | undefined, neu: LeitungStand)
       const a = alt.klassen.find((x) => klasseNorm(x.name) === klasseNorm(k.name));
       if (!a) return k;
       if (a.von !== k.von || a.bis !== k.bis) return k;
+      if (!k.klasseId || a.klasseId !== k.klasseId) return k;
+      if (k.planFehlt) return { ...a, quelle: k.quelle, planFehlt: true, teilstand: true, letzterPlan: a.letzterPlan ?? alt.abgerufen };
       const vorher = <T extends { datum: string }>(l: T[] | undefined) => (ab ? (l ?? []).filter((x) => x.datum < ab) : []);
       return {
         ...k,
@@ -419,13 +422,12 @@ export function listeAusBericht(zeilen: Record<string, string>[], klasse: string
   if (!zeilen.some((z) => (z['klasse.name'] ?? '').trim())) return [];
   return listeAusExport(zeilen.map((z) => {
     const nta = (z['attribute.Nachteilsausgleich'] ?? '').trim();
-    const geb = /^(\d{4})(\d{2})(\d{2})$/.exec((z['birthDate'] ?? '').trim()) ?? /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec((z['birthDate'] ?? '').trim());
     const id = Number(z['id']);
     return {
       vorname: (z['foreName'] ?? '').trim(), nachname: (z['longName'] || z['name'] || '').trim(), klasse: (z['klasse.name'] ?? '').trim(),
       geschlecht: gesch(z['gender']),
       nta: nta && !/^(nein|false|0)$/i.test(nta) ? (/^(ja|true|1|x)$/i.test(nta) ? 'Nachteilsausgleich (laut WebUntis)' : nta) : '',
-      geburt: geb ? (geb[1].length === 4 ? `${geb[1]}-${geb[2]}-${geb[3]}` : `${geb[3]}-${geb[2].padStart(2, '0')}-${geb[1].padStart(2, '0')}`) : '',
+      geburt: geburtsdatum(z),
       untisId: Number.isFinite(id) && id > 0 ? id : undefined
     };
   }), klasse);

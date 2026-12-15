@@ -1,7 +1,9 @@
 <script lang="ts">
+  import UntisCheck from '$lib/ui/UntisCheck.svelte';
+  import { geprueftUebernehmen, Pruefstopp } from '$lib/untisimport/datencheck.ts';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
-  import { holen, uebernehmen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
+  import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
@@ -72,20 +74,23 @@
   async function abgleichen(e: Event) {
     e.preventDefault();
     if (!pruefen()) return;
+    const zugang = { schule, benutzer, art, geheim };
+    const entfernen = beispielDa && beispielEntfernen;
     abgleich = true; fehler = ''; ergebnis = null; schritt = 'Anmeldung';
     try {
-      const sz = await anmelden({ schule, benutzer, art, geheim });
+      const sz = await anmelden(zugang);
       try {
         const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
         schritt = 'Übernehmen';
-        ergebnis = uebernehmen(d, paket, { beispielEntfernen: beispielDa && beispielEntfernen, benutzer, schule });
+        if (app.d !== d) return;
+        ergebnis = geprueftUebernehmen(d, paket, { beispielEntfernen: entfernen, benutzer: zugang.benutzer, schule: zugang.schule }, text => window.confirm(text));
         speichern();
         untisFehlerWeg();
         if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte unten unter Fehlersuche „Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
       } finally { await sz.abmelden(); }
     } catch (err) {
       fehler = fehlerMeldung(err);
-      untisFehlerMerken(err, art);
+      if (!(err instanceof Pruefstopp)) untisFehlerMerken(err, art);
     } finally {
       abgleich = false; schritt = '';
     }
@@ -168,6 +173,17 @@
   let tagZeilen = $state<TagZeile[] | null>(null);
   let tagLaeuft = $state(false);
   let tagFehler = $state('');
+  let fehlersuche: HTMLDetailsElement;
+  let tagEingabe: HTMLInputElement;
+  function tagWaehlen(datum:string) {
+    if (tagLaeuft) { zeige('Die laufende Tagesprüfung bitte abwarten.'); return; }
+    pruefTag = datum;
+    tagZeilen = null;
+    tagFehler = '';
+    fehlersuche.open = true;
+    tagEingabe.focus();
+    tagEingabe.scrollIntoView({ block: 'center' });
+  }
   async function tagAnsehen() {
     if (!pruefen()) return;
     tagLaeuft = true; tagFehler = ''; tagZeilen = null;
@@ -237,6 +253,7 @@
   {#if ergebnis || stand}
     <section class="karte">
       <h2>Abgleich</h2>
+      {#if stand?.datencheck}<UntisCheck {d} {tagWaehlen} check={stand.datencheck} />{/if}
       {#if stand}<p class="klein leise">Stand {new Date(stand.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Kürzel {stand.kuerzel || 'nicht erkannt'} · Halbjahr {stand.halbjahrVon.split('-').reverse().join('.')} bis {stand.halbjahrBis.split('-').reverse().join('.')}</p>
         {#if stand.gegencheck}<p class="klein leise">Gegencheck mit der WebUntis-Wochenansicht: {stand.gegencheck.wochen ? `${stand.gegencheck.wochen} Wochen verglichen${stand.gegencheck.korrigiert ? `, ${stand.gegencheck.korrigiert} Stunde${stand.gegencheck.korrigiert === 1 ? '' : 'n'} als frei erkannt` : ', keine Abweichung'}` : 'Wochenansicht nicht erreichbar, nur Stundenplan-Abfrage genutzt'}</p>{/if}{/if}
       {#if ergebnis}
@@ -245,13 +262,16 @@
           <a class="kachel" href="/schueler"><b class="zahl anzahl">{ergebnis.schueler}</b><span class="klein leise">Schüler{ergebnis.schuelerNeu ? `, ${ergebnis.schuelerNeu} neu` : ''}{ergebnis.umgezogen ? `, ${ergebnis.umgezogen} aus falscher Klasse genommen` : ''}{ergebnis.aufgeraeumt ? `, ${ergebnis.aufgeraeumt} nicht mehr zugeordnet` : ''}</span></a>
           <div class="kachel"><b class="zahl anzahl">{ergebnis.fehlzeiten}</b><span class="klein leise">Fehlzeiten, davon {ergebnis.offen} offen</span></div>
           <div class="kachel"><b class="zahl anzahl">{ergebnis.verspaetungen}</b><span class="klein leise">Verspätungen</span></div>
-          <div class="kachel"><b class="zahl anzahl">{ergebnis.stammdaten}</b><span class="klein leise">mit Geburtsdatum aus dem Bericht</span></div>
+          <div class="kachel"><b class="zahl anzahl">{ergebnis.geburtsdaten} / {ergebnis.schueler}</b><span class="klein leise">Abgeglichene Personen mit hinterlegtem Geburtsdatum</span></div>
         </div>
+        {#if ergebnis.ohneBericht.length}
+          <p class="klein warn">Kein verwendbarer Klassenbericht für {ergebnis.ohneBericht.join(', ')}. Prüfe die Listen mit einem Export. Wer nie gefehlt hat, kann im Klassenbuch fehlen.</p>
+        {/if}
       {/if}
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.untisAuto !== false} onchange={autoUmschalten} disabled={!schluesselGemerkt} /> Automatisch abgleichen: beim Entsperren und alle {ABSTAND_MIN} Minuten, solange L.E.O. offen ist</label>
       <p class="klein leise">{#if !schluesselGemerkt}Dafür muss der Schlüssel bzw. das Passwort gemerkt sein.{:else if d.einstellungen.untisAuto === false}Aus. Abgeglichen wird nur mit „Jetzt abgleichen“.{:else if untisAuto.laeuft}Gleicht gerade ab …{:else if untisAuto.art === 'schluessel' || untisAuto.art === 'uhr'}<span class="warn">Angehalten: {untisAuto.art === 'uhr' ? 'Die Uhr dieses Geräts geht falsch, damit passt der Code aus dem Schlüssel nicht.' : 'WebUntis lehnt den gemerkten Schlüssel ab. Oben den aktuellen eintragen und „Jetzt abgleichen“.'}</span>{:else if untisAuto.fehler}Letzter automatischer Versuch {untisAuto.versucht ? uhr(untisAuto.versucht) : ''}: {untisAuto.fehler}. L.E.O. versucht es später wieder.{:else}Neue Schüler und Fehlzeiten meldet eine kurze Hinweisleiste. Beispieldaten bleiben dabei unangetastet.{/if}</p>
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.klassenbuchErinnerung !== false} onchange={(e) => { d.einstellungen.klassenbuchErinnerung = e.currentTarget.checked; speichern(); }} /> Klassenbuch-Erinnerung auf Heute: nach jeder Stunde, bis du sie abhakst oder WebUntis alle Abwesenden aus L.E.O. kennt</label>
-      <p class="klein leise">Übernommen werden nur deine eigenen Stunden. Alles andere aus WebUntis wird sofort verworfen. Noten, mündliche Leistungen, Notizen und Sitzpläne bleiben bei jedem Abgleich erhalten. Wer laut WebUntis nicht (mehr) in eine Klasse gehört und dort nichts Eigenes hat, wird einmal am Tag beim vollen Abgleich aus der Liste genommen. Mit Noten oder Smileys bleibt er stehen.</p>
+      <p class="klein leise">L.E.O. übernimmt deine Stunden und die zugehörigen Klassen. Für die Klassenleitung kommen Unterricht und Fehlzeiten der Klasse in allen verfügbaren Fächern hinzu. Noten, Mitarbeit und Notizen bleiben erhalten. Prüfe nach einem Klassenwechsel die Zuordnung und den Sitzplan.</p>
       <h3>Neu anfangen</h3>
       <p class="klein leise">Löscht alle Klassen, Schüler und Einträge auf diesem Gerät{abgleichAn ? ' und auf deinen verbundenen Geräten' : ''}. Einstellungen, Anmeldung und der gemerkte Schlüssel bleiben. Der jetzige Stand liegt danach unter Mehr › Daten und Geräte und lässt sich zurückholen.</p>
       {#if neuSicher}
@@ -272,8 +292,8 @@
 
     <section class="karte">
       <h2>Klassenliste, Geburtsdatum und Schulmail</h2>
-      <p>Der Abgleich kennt nur Schüler, die in deinen Stunden schon einmal gefehlt haben oder zu spät kamen. Die vollständige Liste und das Geburtsdatum stehen im Export je Klasse. In WebUntis: <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b>. Oder der <b>LUSD-Export</b> (.xlsx mit Schueler_LokalerCode) für die ganze Schule. Die Datei hier einlesen, auch mehrere auf einmal.</p>
-      <p class="klein leise">Wiederholt einlesen ist sicher, etwa wenn die LUSD-Liste zu Schuljahresbeginn wächst: Wer schon da ist, wird nur ergänzt, neue Schüler deiner Klassen kommen dazu. Doppelte entstehen nicht, beim LUSD-Export zählt der LokalerCode, auch wenn sich Name oder Klasse ändern.</p>
+      <p>Fehlen Personen oder Geburtsdaten? Wenn WebUntis keinen nutzbaren Klassenbericht liefert, kann L.E.O. aus dem Klassenbuch allein keine vollständige Liste erstellen. Lade die Klasse in WebUntis unter <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b> herunter und lies die Datei hier ein.</p>
+      <p class="klein leise">Du kannst mehrere Dateien oder einen LUSD-Export (.xlsx mit Schueler_LokalerCode) einlesen. Über den lokalen Code erkennt L.E.O. Personen auch nach einem Namens- oder Klassenwechsel.</p>
       <p class="klein leise">Übernommen werden Name, Geburtsdatum, Geschlecht, Klasse, Nachteilsausgleich und die schulische Mailadresse (@osz-lus.de), nur für deine Klassen. Private Adressen, Anschrift und Telefon werden nicht gespeichert.</p>
       <div class="zeile wrap">
         <button class="knopf" onclick={() => exportDatei?.click()}>Export einlesen</button>
@@ -342,16 +362,16 @@
     </section>
   {/if}
 
-  <details class="karte fehlersuche">
+  <details class="karte fehlersuche" bind:this={fehlersuche}>
     <summary><b>Fehlersuche</b> <span class="klein leise">Verbindung testen, einen Tag prüfen</span></summary>
     <div class="zeile wrap">
       <button class="knopf" type="button" onclick={testen} disabled={abgleich || laeuft}>{laeuft ? 'Prüfe …' : 'Verbindung testen'}</button>
       <span class="klein leise">prüft, welche Daten ankommen, und speichert nichts</span>
     </div>
     <h2>Stundenplan eines Tages prüfen</h2>
-    <p class="klein leise">Zeigt jede Stunde deines Plans so, wie WebUntis sie liefert, und was L.E.O. daraus macht. Stimmt etwas nicht, kopier den Text und schick ihn Claude. Er enthält keine Schüler und keine Kürzel.</p>
+    <p class="klein leise">Wähle einen Tag und klicke auf „Tag prüfen“. Vergleiche Unterricht, Ausfälle und Vertretungen mit der WebUntis-Wochenansicht.</p>
     <div class="zeile wrap">
-      <input class="eingabe" type="date" bind:value={pruefTag} aria-label="Tag" />
+      <input class="eingabe" type="date" bind:this={tagEingabe} disabled={tagLaeuft} bind:value={pruefTag} onchange={() => { tagZeilen = null; tagFehler = ''; }} aria-label="Tag" />
       <button class="knopf" onclick={tagAnsehen} disabled={tagLaeuft}>{tagLaeuft ? 'Frage WebUntis …' : 'Tag prüfen'}</button>
       {#if tagZeilen?.length}<button class="knopf leise" onclick={tagKopieren}>Kopieren</button>{/if}
     </div>

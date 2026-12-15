@@ -71,10 +71,10 @@
   {#if planungAn}
     <!-- Große Reiter (P30): immer an derselben Stelle, mit Erklärzeile; am Handy nur der Name -->
     <nav class="reiterband" aria-label="Ansicht">
-      <button class="rb" aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Woche</b><small>Deine Stunden dieser Woche: was ist geplant, was fehlt noch?</small></span></button>
-      <button class="rb" aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Klassen</b><small>Halbjahresplan je Klasse mit Reihen und Klausuren</small></span></button>
+      <button class="rb" aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Woche</b><small>Vorbereitung für jede Stunde prüfen</small></span></button>
+      <button class="rb" aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Klassen</b><small>Reihen planen und Klausurtermine festlegen</small></span></button>
       {#if istAn(d.einstellungen, 'interaktiv')}
-        <button class="rb" aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')} data-test="reiter-interaktiv"><span class="rico" aria-hidden="true">▶</span><span class="rtext"><b><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></b><small>Quiz, Umfragen und Wortwolken vorbereiten, an Stunden hängen und ausprobieren</small></span></button>
+        <button class="rb" aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')} data-test="reiter-interaktiv"><span class="rico" aria-hidden="true">▶</span><span class="rtext"><b><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></b><small>Aktivitäten erstellen, testen und einer Stunde zuordnen</small></span></button>
       {/if}
     </nav>
   {/if}

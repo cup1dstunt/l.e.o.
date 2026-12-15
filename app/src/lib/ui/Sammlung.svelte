@@ -107,15 +107,15 @@
       "M7 3h10v6a5 5 0 0 1-10 0z M7 5H3v2q0 5 5 5M17 5h4v2q0 5-5 5M12 14v6m-4 1h8"
     ],
     "lesen": [
-      "Lesen im eigenen Tempo",
+      "Im eigenen Tempo lesen und Fragen lösen",
       "M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15 M5 9h3M16 9h3"
     ],
     "ablauf": [
-      "Formate kombinieren",
+      "Mehrere Formate zu einer Folge verbinden",
       "M3 3h6v6H3z M15 15h6v6h-6z M6 13v5h5m-2-2 2 2-2 2 M13 6h5v5"
     ],
     "umfrage": [
-      "Eine Option wählen",
+      "Für einen Vorschlag stimmen",
       "M3 20h18M5 16v-5h3v5zM11 16V4h3v12zM17 16V8h3v8z"
     ],
     "janein": [
@@ -127,7 +127,7 @@
       "M2 12h20M3 9v6M7.5 10v4M12 9v6M16.5 10v4M21 9v6M10 5l2 2 2-2"
     ],
     "quiz": [
-      "Eine richtige Antwort",
+      "Die richtige Antwort auswählen",
       "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.2"
     ],
     "schaetzen": [
@@ -138,13 +138,13 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
-    "bildpunkt": ["Eine Stelle markieren","M3 5h12v14H3zM3 16l5-6 4 5 3-3M18 3v10M13 8h10M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
-    "mindmap": ["Begriffe an Ästen sammeln","M9 10h6v4H9zM3 3h6v4H3zM16 3h5v4h-5zM9 18h6v3H9zM6 7l4 3m8-3-4 3m-2 4v4"],
+    "bildpunkt": ["Eine Stelle im Bild markieren","M3 5h12v14H3zM3 16l5-6 4 5 3-3M18 3v10M13 8h10M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
+    "mindmap": ["Begriffe nach Oberthemen ordnen","M9 10h6v4H9zM3 3h6v4H3zM16 3h5v4h-5zM9 18h6v3H9zM6 7l4 3m8-3-4 3m-2 4v4"],
     "escape": ["Rätsel nacheinander lösen","M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3M3 4l2 1m15-1-2 1"],
     "duell": ["Vokabeln zu zweit üben","M2 5h9v14H2zM13 5h9v14h-9zM4 15l2.5-6 2.5 6M5 13h3M15 10h5m-2.5-2v8m-2.5-2h5"],
     "tps": ["Nachdenken, austauschen, teilen", "M4 5h6v5H4zM14 5h6v5h-6zM7 10v3l5 3 5-3v-3M12 16v5m-3 0h6"],
-    "interview": ["Wechselseitig befragen", "M2 3h13v9H8l-4 3v-3H2zM17 8h5v11h-2v3l-4-3H9v-5M6 7h5M13 15h5"],
-    "peer": ["Stärken und nächste Schritte", "M3 4h18v13h-9l-5 4v-4H3zM7 10l3 3 7-6"],
+    "interview": ["Sich zu zweit abwechselnd befragen", "M2 3h13v9H8l-4 3v-3H2zM17 8h5v11h-2v3l-4-3H9v-5M6 7h5M13 15h5"],
+    "peer": ["Feedback zu Stärken und nächsten Schritten geben", "M3 4h18v13h-9l-5 4v-4H3zM7 10l3 3 7-6"],
     "werkstatt": ["Ohne Namen schreiben und überarbeiten", "M5 3h10v5M5 3v18h14v-6M8 8h4M8 12h2M11 18l1-4 8-8 3 3-8 8z"],
     "belege": ["Textstellen vergleichen", "M3 4h18M3 9h12M3 14h6M3 19h8M13 18l7-7 2 2-7 7-3 1z"],
     "fehler": ["Fehler finden und verbessern", "M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0M15 15l6 6M10 7v3m0 2v1"],
@@ -154,7 +154,7 @@
     "budget": ["Punkte auf Vorschläge verteilen", "M2 7a7 3 0 1 0 14 0 7 3 0 1 0-14 0M2 7v9c0 2 4 3 7 3M2 11c0 2 4 3 7 3M16 7v3M11 16a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0M16.5 14v4M14.5 16h4"],
     "luecken": ["Wörter im Text ergänzen", "M3 5h18M3 12h3M9 10h7v5H9zM19 12h2M3 20h18"],
     "zuordnen": [
-      "Kategorien zuweisen",
+      "Begriffe vorgegebenen Gruppen zuordnen",
       "M2 3h5v5H2zM17 3h5v5h-5zM2 16h5v5H2zM17 16h5v5h-5zM7 5.5c7 0 3 13 10 13M7 18.5q3 0 4-4M14 9q1-3.5 3-3.5"
     ],
     "wortwolke": [
@@ -166,15 +166,15 @@
       "M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"
     ],
     "fragen": [
-      "Fragen hochstimmen",
+      "Fragen sammeln und darüber abstimmen",
       "M3 4h15v11H9l-5 4v-4H3zM8 10l3-3 3 3M11 7v5M9 18h7l4 3v-3h2V8"
     ],
     "galerie": [
-      "Gruppenergebnisse zeigen",
+      "Gruppenergebnisse als Datei oder Beitrag zeigen",
       "M3 3h8v10H3zM15 3h6v6h-6zM3 17h8v4H3zM15 13h6v8h-6z"
     ],
     "ampel": [
-      "Verständnis prüfen",
+      "Mit Ampelfarben zeigen, was noch unklar ist",
       "M7 2h10v20H7z M13.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M13.5 18a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"
     ],
     "linie": [
@@ -295,7 +295,7 @@
     </div>
     <section id="arten">
     <h3>Arten in der Live-Stunde</h3>
-    <p class="klein leise">Was hier an ist, steht auf der Karte „Mitmachen“ gleich zur Wahl. Der Rest liegt dort unter „Weitere Arten“, einen Tipp entfernt. Mindestens eine bleibt an.</p>
+    <p class="klein leise">Wähle die Formate für den Schnellzugriff unter „Mitmachen“. Alle anderen findest du unter „Weitere Arten“. Mindestens ein Format bleibt ausgewählt.</p>
     {#each MIT_GRUPPEN as g (g.gruppe)}
       <div class="gruppe">
         <span class="gname">{g.name}</span>

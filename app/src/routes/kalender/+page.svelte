@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlanAnsichten from '$lib/ui/PlanAnsichten.svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   // Kalender als eigener Reiter in der Navigation (Feedback 28.11.2026, E125). Vorher Ansicht „Monat“ im Stundenplan.
   import { page } from '$app/state';
@@ -8,11 +9,10 @@
 
 <svelte:head><title>Kalender</title></svelte:head>
 
-<Seitenkopf titel="Kalender" info="Termine, Prüfungen, Ferien und Feiertage">
-  {#snippet rechts()}<a class="pille" href="/stundenplan">Stundenplan ›</a>{/snippet}
-</Seitenkopf>
+<Seitenkopf titel="Kalender" info="Termine, Prüfungen, Ferien und Feiertage" />
 
 <div class="seite">
+  <PlanAnsichten aktiv="kalender" />
   <KalenderMonat {start} />
 </div>
 

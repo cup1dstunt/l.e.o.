@@ -1,3 +1,4 @@
+import { geburtsdatum } from './geburtsdatum.ts';
 // WebUntis-Übernahme: Abruf der eigenen Stunden, Klassen, Fehlzeiten und Prüfungen
 import type { Daten, Fehlzeit, Kurs, Schueler, Termin, UntisTag } from '../typen.ts';
 import { alsListe, kennungenVon, type Sitzung } from '../untis.ts';
@@ -10,12 +11,15 @@ import { klassenTeile, eigeneKlassen } from './zusammenfuehren.ts';
 // ---------- Abruf ----------
 
 export interface Paket {
+  prueftage?: string[];
+  unklar?: number; // eigene Klassenbuchzeilen ohne eindeutige Person
+  ohnePlan?: number; // Einträge mit eigener Kennung ohne passende Stunde
   kuerzel: string;
   gegencheck?: Gegencheck; // Abgleich mit der Wochenansicht der WebUntis-Webseite (E168)
   von: string;
   bis: string;
   kurse: { klasseId: number; klassen?: number[]; fachId: number; name: string; fach: string; klasse: string; raum: string; gehalten: number; anzahl: number; schueler: Set<number> }[];
-  schueler: { untisId: number; vorname: string; nachname: string; geschlecht: Schueler['geschlecht']; klasse?: string }[];
+  schueler: { untisId: number; vorname: string; nachname: string; geschlecht: Schueler['geschlecht']; geburt?: string; klasse?: string }[];
   stunden: { key: string; tag: number; beginn: string; ende: string; raum?: string }[];
   fehlzeiten: { key: string; untisId: number; datum: string; beginn: string; stunden: number; status: Fehlzeit['status']; grund: string }[];
   verspaetungen: { key: string; untisId: number; datum: string; ankunft: string; minuten: number }[];
@@ -167,6 +171,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     }
   })) as any[];
 
+  if (opt.bekannt?.size && (!sp.length || !klassen.size)) {
+    throw new Error('WebUntis hat keinen Stundenplan oder keine Klassen geliefert. Der bisherige Stand bleibt erhalten.');
+  }
   let kuerzel = '';
   for (const s of sp) for (const t of s.te ?? []) if (t.id === sz.person.id && t.name) kuerzel = t.name;
 
@@ -181,7 +188,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         const st = klassenStunden(alsListe(await sz.r('getTimetable', {
           options: { element: { id: k.klasseId, type: 1 }, startDate: von, endDate: bis, klasseFields: ['id', 'name'], subjectFields: ['id', 'name', 'longname'], teacherFields: ['id', 'name'] }
         })) as any[], faecher);
-        leitung.push({ k, st, sammler: new Sammler(st) });
+        leitung.push(st.length ? { k, st, sammler: new Sammler(st) } : { k, st });
       } catch { leitung.push({ k, st: [] }); }
     }
   }
@@ -275,6 +282,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   const ende = Math.min(heuteN, bis);
   // `stunden`: alle eigenen Stunden, die zu der Zeile passen (meist eine). Mehrere nur, wenn ich zur selben Zeit
   // mehrere Klassen getrennt im Stundenplan habe; dann entscheidet die Klassenliste, nicht die Reihenfolge.
+  let unklar = 0, ohnePlan = 0;
+  const prueftage = new Set<string>();
+  const selbst = new Set([kuerzel, String(sz.person.id), 'u:' + sz.benutzer, ...(kuerzel ? ['u:' + kuerzel] : [])].filter(Boolean));
   const inMeinenStunden: { z: any; stunde: EigeneStunde; stunden: EigeneStunde[] }[] = [];
   const kennungen = new Map<string, Set<string>>();
   const slots = new Set<string>();
@@ -290,7 +300,13 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     const a = untisDatumAus(start);
     const b = Math.min(untisDatumAus(stueckEnde), ende);
     melde(`Klassenbuch ${isoAusUntis(a).slice(8, 10)}.${isoAusUntis(a).slice(5, 7)}. bis ${isoAusUntis(b).slice(8, 10)}.${isoAusUntis(b).slice(5, 7)}.`);
-    const zeilen = alsListe(await sz.r('getTimetableWithAbsences', { options: { startDate: a, endDate: b } })) as any[];
+    const antwort = await sz.r('getTimetableWithAbsences', { options: { startDate: a, endDate: b } });
+    const zeilen = alsListe(antwort) as any[];
+    if ((!Array.isArray(antwort) && (!antwort || typeof antwort !== 'object' ||
+        Object.values(antwort).filter(Array.isArray).length !== 1)) ||
+        zeilen.some(z => !z?.date || z.studentId == null)) {
+      throw new Error('Das Klassenbuch hat ein unbekanntes Format. Abgleich abgebrochen, damit keine Fehlzeiten verloren gehen.');
+    }
     for (const z of zeilen) {
       if (leitung.length) { const k = kennungenVon(z); for (const l of leitung) l.sammler?.nimm(z, k); }
       const stunden = stundenWaehlen(stundenNachSchluessel.get(String(z.date)) ?? [], z);
@@ -298,6 +314,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         // Zeile außerhalb meiner Stunden, aber mit meiner Kennung: Ich habe für diesen Schüler an diesem Tag auch
         // fremde Stunden eingetragen (z. B. als Klassenleitung die ganztägige Abwesenheit). Merken, siehe `klassenleitung`.
         const k = kennungenVon(z).filter((x) => meineVorschlaege.has(x));
+        if (k.some(x => selbst.has(x)) && artAusUntis(z.excuseStatus, z.absenceReason?.name ?? z.absenceReason, z.absentTime)) { ohnePlan++; prueftage.add(isoAusUntis(z.date)); }
         if (k.length) {
           const key = `${z.studentId}|${z.date}`;
           fremdMeine.set(key, new Set([...(fremdMeine.get(key) ?? []), ...k]));
@@ -322,6 +339,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   // Deshalb über id, key, name und externKey nachschlagen. Der Rest der Schule wird danach verworfen.
   melde('Schüler der eigenen Klassen');
   const schuelerAlle = alsListe(await sz.r('getStudents')) as any[];
+  if (!schuelerAlle.length && (opt.bekannt?.size || inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
+  const geburtNachId = new Map(schuelerAlle.map(s => [Number(s.id), geburtsdatum(s)] as const));
   const finde = schuelerIndex(schuelerAlle, inMeinenStunden.map((x) => x.z.studentId));
 
   // Klassenleitungs-Einträge (28.11.2026): Das Klassenbuch nennt keine Klasse, `teacherIds` ist leer, eigene Zeilen
@@ -347,6 +366,44 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     if (!liste.has(stunde.key)) liste.set(stunde.key, new Set());
     liste.get(stunde.key)!.add(s.id);
   }
+  // Vor den Fehlzeiten lesen. Wer nie fehlt, fehlt sonst auch in der Kursliste.
+  const stammdaten: string[] = [];
+  const berichte = new Map<number, LeitungSchueler[]>();
+  const eigene = [...kurse.values()].filter(k => k.anzahl >= 3);
+  const zuLesen = new Set(eigene.flatMap(k => k.klassen ?? [k.klasseId]));
+  for (const l of leitung) if (l.sammler) zuLesen.add(l.k.klasseId);
+  const spalten = ['id', 'foreName', 'longName', 'klasse.name', 'birthDate', 'attribute.Nachteilsausgleich'];
+  const klNormBericht = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '');
+  for (const klasseId of zuLesen) {
+    const klasse = klassen.get(klasseId);
+    if (!klasse) continue;
+    melde(`Klassenliste und Geburtsdaten · ${klasse}`);
+    try {
+      const t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${klasseId}&studentsForDate=true&context=klasseId`);
+      if (typeof t !== 'string') continue;
+      const zeilen = tabelleLesen(t).filter(z => klNormBericht(z['klasse.name'] || '') === klNormBericht(klasse));
+      if (!zeilen.length) continue;
+      const personen = listeAusBericht(zeilen, klasse);
+      const ids = personen.map(p => p.untisId).filter(Boolean);
+      if (personen.length !== zeilen.length || new Set(ids).size !== ids.length) continue;
+      berichte.set(klasseId, personen);
+      const passend = eigene.filter(k => (k.klassen ?? [k.klasseId]).includes(klasseId));
+      if (!passend.length || ids.length !== personen.length || ids.some(id => !geburtNachId.has(id))) continue;
+      for (const [key, k] of kurse) if (passend.includes(k)) {
+        const zugeordnet = liste.get(key) ?? new Set<number>();
+        for (const id of ids) {
+          k.schueler.add(id);
+          zugeordnet.add(id);
+        }
+        liste.set(key, zugeordnet);
+      }
+      // Nur benötigte Spalten, niemals den gesamten Schulbericht ins Paket übernehmen.
+      const reihen = personen.map(p => [p.untisId, p.vorname, p.nachname, klasse, p.geburt, p.nta]
+        .map(w => String(w ?? '').replace(/[\t\r\n"]/g, ' ')).join('\t'));
+      stammdaten.push([spalten.join('\t'), ...reihen].join('\n'));
+    } catch { /* Kein Bericht verfügbar. Klassenbuch oder manueller Export. */ }
+  }
+
   // 2. Fehlzeiten: alle Zeilen in meinen Stunden von Schülern meiner Klassenliste (auch wenn jemand anderes eingetragen hat)
   const fehlzeiten: Paket['fehlzeiten'] = [];
   const verspaetungen: Paket['verspaetungen'] = [];
@@ -360,7 +417,10 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   };
   for (const { z, stunden } of inMeinenStunden) {
     const s = finde(z.studentId);
-    if (!s) continue;
+    if (!s) {
+      if (kennungenVon(z).some(x => selbst.has(x) || x === ich)) { unklar++; prueftage.add(isoAusUntis(z.date)); }
+      continue;
+    }
     const stunde = stunden.find((x) => liste.get(x.key)?.has(s.id) || (opt.bekannt?.get(x.key)?.has(s.id) && meineZeile(z, x) && !klassenleitung(z)));
     if (!stunde) continue;
     const doppelt = `${s.id}-${z.date}-${stunde.start}`;
@@ -387,20 +447,17 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     for (const l of leitung) {
       const hand = opt.leitung.listen[l.k.name.toLowerCase().replace(/\s+/g, '')] ?? [];
       const leer: LeitungKlasse = { klasseId: l.k.klasseId, name: l.k.name, quelle: l.k.quelle, schueler: hand, liste: 'export', ...(hand.length ? { vonHand: true } : {}), gehalten: 0, geplant: 0, von: isoAusUntis(von), bis: isoAusUntis(bis), fehl: [], versp: [] };
-      if (!l.sammler) { leitungKlassen.push({ ...leer, liste: leer.schueler.length ? 'export' : 'klassenbuch' }); continue; }
+      if (!l.sammler) { leitungKlassen.push({ ...leer, planFehlt: true, teilstand: true, liste: leer.schueler.length ? 'export' : 'klassenbuch' }); continue; }
       melde(`Klassenleitung ${l.k.name}`);
-      let liste = leer.schueler;
-      if (!liste.length) {
-        // Stammdaten-Bericht der Klasse versuchen (klappt evtl. nicht mit dieser Anmeldung, dann Export von Hand)
-        try {
-          const t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${l.k.klasseId}&studentsForDate=true&context=klasseId`);
-          if (typeof t === 'string' && /longName|foreName/.test(t.slice(0, 500))) liste = listeAusBericht(tabelleLesen(t), l.k.name);
-        } catch { /* dann aus dem Klassenbuch */ }
-      }
+      const liste = leer.schueler.length ? leer.schueler : (berichte.get(l.k.klasseId) ?? []);
       const findeL = schuelerIndex(schuelerAlle, l.sammler.zeilen.map((x) => x.z.studentId));
       const a = auswerten(l.sammler.zeilen, findeL,
         (z) => artAusUntis(z.excuseStatus, typeof z.absenceReason === 'object' ? z.absenceReason?.name : z.absenceReason, z.absentTime),
         liste, schuelerAlle, l.sammler.gesamt);
+      for (const s of a.schueler) {
+        const geb = geburtNachId.get(s.untisId);
+        if (!s.geburt && geb) s.geburt = geb;
+      }
       l.sammler.zeilen.length = 0;
       l.sammler.gesamt.clear();
       const n = einheitenZaehlen(l.st, heuteZahl);
@@ -413,14 +470,14 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         eintraege = eintraegeAus(roh, a.schueler, schuelerIndex(schuelerAlle, roh.map((e) => e?.studentid ?? e?.studentId)));
         roh.length = 0; // Rest der Schule sofort verwerfen
       } catch { /* Klassenbucheinträge nicht abrufbar: Kachel sagt es */ }
-      leitungKlassen.push({ ...leer, schueler: a.schueler, liste: a.liste, gehalten: n.gehalten, geplant: n.geplant, basis: leitungBasis(l.st, heuteZahl), ...(abIso ? { teilstand: true } : {}), fehl: a.fehl, versp: a.versp, ...(eintraege ? { eintraege } : {}) });
+      leitungKlassen.push({ ...leer, schueler: a.schueler, liste: a.liste, gehalten: n.gehalten, geplant: n.geplant, basis: leitungBasis(l.st, heuteZahl), kommende: leitungBasis(l.st.filter(s => s.datum > heuteZahl), bis), ...(abIso ? { teilstand: true } : {}), fehl: a.fehl, versp: a.versp, ...(eintraege ? { eintraege } : {}) });
     }
   }
 
   const alle = new Set([...kurse.values()].flatMap((k) => [...k.schueler]));
   const schueler: Paket['schueler'] = schuelerAlle
     .filter((s) => alle.has(s.id))
-    .map((s) => ({ untisId: s.id, vorname: s.foreName ?? '', nachname: s.longName || s.name || '', geschlecht: geschlechtAus(s.gender) }));
+    .map((s) => ({ untisId: s.id, vorname: s.foreName ?? '', nachname: s.longName || s.name || '', geschlecht: geschlechtAus(s.gender), ...(geburtsdatum(s) ? { geburt: geburtsdatum(s) } : {}) }));
   schuelerAlle.length = 0; // Rest der Schule sofort verwerfen
 
   // Prüfungen (V17): erst JSON-RPC je Prüfungsart, sonst die Web-Schnittstelle. Schülerlisten werden verworfen.
@@ -442,18 +499,8 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     roh.length = 0; // Rest der Schule sofort verwerfen
   } catch { /* ohne Prüfungen weiter, alter Stand bleibt */ }
 
-  // Stammdaten-Bericht je Klasse (wie in WebUntis › Stammdaten › Bericht). Klappt evtl. nicht mit dieser Anmeldung.
-  melde('Stammdaten-Bericht (Geburtsdatum)');
-  const stammdaten: string[] = [];
-  for (const klasseId of new Set([...kurse.values()].flatMap((k) => k.klassen ?? [k.klasseId]))) {
-    try {
-      const t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${klasseId}&studentsForDate=true&context=klasseId`);
-      if (typeof t === 'string' && /birthDate/.test(t.slice(0, 500))) stammdaten.push(t);
-    } catch { /* dann per Datei */ }
-  }
-
   return {
-    kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
+    prueftage: [...prueftage], unklar, ohnePlan, kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
     // Einzelne Vertretungsstunden in fremden Klassen sind keine eigenen Klassen: mindestens 3 Stunden im Halbjahr
     kurse: [...kurse.values()].filter((k) => k.anzahl >= 3),
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,
