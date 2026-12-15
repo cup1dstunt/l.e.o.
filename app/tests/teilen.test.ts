@@ -302,3 +302,14 @@ test('Bestehende Sammlung mit ungültigen Altdaten bricht den Vergleich nicht', 
   assert.ok(l.ok);
   assert.equal(aktivitaetAus(kaputt, 'x').a, undefined);
 });
+
+test('Reihenfolge allein enthält die Lösung in den Optionen', () => {
+  const r: MitRunde = { id:'sort', titel:'Ablauf', art:'folge', erstellt:T, geaendert:T,
+    folien:[{ art:'reihenfolge', text:'Sortiere', optionen:['Anfang','Mitte','Ende'] }] };
+  const datei = exportieren([r]);
+  assert.ok(datei.ok);
+  assert.equal(datei.umfang.loesungen, true);
+  const v = lesen(datei.text);
+  assert.ok(v.ok);
+  assert.equal(v.vorschau[0].loesungen, true);
+});

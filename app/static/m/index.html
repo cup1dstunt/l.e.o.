@@ -420,9 +420,9 @@
     if (!window.crypto?.subtle) throw new Error('Dateien benötigen eine sichere Verbindung über HTTPS.');
     if (!datei.size || datei.size > MAX_GALERIE_BYTES) throw new Error('Bitte eine Datei von höchstens 10 MB wählen.');
     const typ = galerieTyp(datei.name);
-    if (!typ) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), JPG- oder PNG-Datei wählen.');
+    if (!typ) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), ODP-, Word- (.docx), JPG- oder PNG-Datei wählen.');
     const daten = new Uint8Array(await datei.arrayBuffer());
-    if (!galerieFormat(daten, typ)) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), JPG- oder PNG-Datei wählen.');
+    if (!galerieFormat(daten, typ)) throw new Error('Bitte eine PDF-, PowerPoint- (.pptx), ODP-, Word- (.docx), JPG- oder PNG-Datei wählen.');
     const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
     const aes = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
     const bytes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, daten);
@@ -867,10 +867,10 @@
       g.oninput = pruefen; x.oninput = pruefen;
       teile.push(g, x);
       if (mitDatei && !probe) {
-        const feld = $('<input type="file" class="feld" accept=".pdf,.pptx,.jpg,.jpeg,.png" aria-label="PDF, PowerPoint, JPG oder PNG auswählen" />');
+        const feld = $('<input type="file" class="feld" accept=".pdf,.pptx,.odp,.docx,.jpg,.jpeg,.png" aria-label="PDF, PowerPoint, ODP, Word, JPG oder PNG auswählen" />');
         feld.onchange = () => { datei = feld.files[0]; pruefen(); };
         if (f.abgabe === 'datei') x.placeholder = 'Kommentar (freiwillig)';
-        teile.push($('<p class="klein">Eine Datei pro Gruppe · PDF, PPTX, JPG oder PNG bis 10 MB' + (f.abgabe === 'beides' ? ' (freiwillig)' : '') + '. Bilder werden unverändert gesendet, Metadaten können enthalten sein. Nur für die Lehrkraft. Eine neue Abgabe ersetzt die vorige Datei.</p>'), feld);
+        teile.push($('<p class="klein">Eine Datei pro Gruppe · PDF, PPTX, ODP, DOCX, JPG oder PNG bis 10 MB' + (f.abgabe === 'beides' ? ' (freiwillig)' : '') + '. Dateien werden unverändert gesendet, Metadaten können enthalten sein. Nur für die Lehrkraft. Eine neue Abgabe ersetzt die vorige Datei.</p>'), feld);
       } else if (mitDatei) teile.push($('<p class="klein">Im Probelauf werden nur Texte simuliert.</p>'));
       teile.push($('<p class="leise klein" style="margin:0">Höchstens 600 Zeichen. Nach Freigabe erscheinen Gruppenname und Text an der Tafel.</p>'));
     } else if (f.art === 'linie') {
