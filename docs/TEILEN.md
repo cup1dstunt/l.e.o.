@@ -40,6 +40,7 @@ Gemeinsame Folge: Es gibt genau **drei Formate** in der Sammlung. Zusätzliche F
 | Titel (≤ 120), Fach (≤ 60) | ✓ | ✓ | ✓ |
 | Fragen (≤ 60) mit Art, Text, Antworten, Lösungen | ✓ nur Quizarten | – | ✓ alle 30 Arten |
 | Zeit je Frage, Tempo-Bonus, knapp (Handy A–D) | ✓ | – | – |
+| Etappensieger ein/aus (E243, nur „aus“ wird gespeichert) | ✓ | – | – |
 | Level (Namen, Faktoren), Level je Frage, Risiko, Toleranz, Musterlösungen, Zeit je Folie | ✓ | – | – |
 | Lesetext (≤ 12 000), Aufgaben (≤ 30, Auswahl / Wort / wahr-falsch-nicht im Text) | – | ✓ | – |
 | Lesezeit (0–10 min), Teamgröße (0–6) | – | ✓ | – |

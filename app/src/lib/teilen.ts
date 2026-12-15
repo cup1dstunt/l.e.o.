@@ -28,6 +28,7 @@ export interface Aktivitaet {
   sek?: number;
   tempo?: boolean;
   knapp?: boolean;
+  etappen?: boolean;
   lesezeit?: number;
   team?: number;
   stufen?: { name: string; faktor: number }[];
@@ -212,7 +213,7 @@ export function aktivitaetAus(roh: unknown, wo: string, c = new Ctx()): { a?: Ak
   const art = roh.art;
   if (art !== 'quiz' && art !== 'lesen' && art !== 'folge') { c.melde(wo, `unbekanntes Format „${String(art).slice(0, 30)}“.`); return aus(); }
   const quiz = art === 'quiz', lesen = art === 'lesen';
-  const eigen = ['art', 'titel', 'fach', 'folien', ...(quiz ? ['sek', 'tempo', 'knapp', 'stufen'] : lesen ? ['lesetext', 'aufgaben', 'lesezeit', 'team'] : [])];
+  const eigen = ['art', 'titel', 'fach', 'folien', ...(quiz ? ['sek', 'tempo', 'knapp', 'etappen', 'stufen'] : lesen ? ['lesetext', 'aufgaben', 'lesezeit', 'team'] : [])];
   for (const k of Object.keys(roh)) {
     if (eigen.includes(k)) continue;
     if (k === 'gelaufen') { const n = Array.isArray(roh.gelaufen) ? roh.gelaufen.length : 0; c.ignoriert.push(`${wo}: Einsatzverlauf (${n} Einsatz${n === 1 ? '' : 'e'} mit Datum, Klasse und Ergebnis)`); }
@@ -245,6 +246,7 @@ export function aktivitaetAus(roh: unknown, wo: string, c = new Ctx()): { a?: Ak
       const sek = ganz(c, wo, 'Zeit je Frage', roh.sek, 0, 300); if (sek !== undefined) a.sek = sek;
       if (roh.tempo !== undefined) { if (typeof roh.tempo === 'boolean') { if (roh.tempo) a.tempo = true; } else c.melde(wo, 'Tempo-Bonus: ja oder nein.'); }
       if (roh.knapp !== undefined) { if (typeof roh.knapp === 'boolean') { if (roh.knapp) a.knapp = true; } else c.melde(wo, 'Antworten am Handy: ja oder nein.'); }
+      if (roh.etappen !== undefined) { if (typeof roh.etappen === 'boolean') { if (!roh.etappen) a.etappen = false; } else c.melde(wo, 'Etappensieger: ja oder nein.'); } // E243: nur „aus“ wird gespeichert, an ist Standard
       if (roh.stufen !== undefined) {
         if (!Array.isArray(roh.stufen) || roh.stufen.length > 5) c.melde(wo, 'Höchstens 5 Level.');
         else {
@@ -282,7 +284,8 @@ export type ExportErgebnis =
 
 function hatLoesung(a: Aktivitaet): boolean {
   if (a.art === 'lesen') return true;
-  return a.folien.some((f) => f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken);
+  // Bei Reihenfolge ist die Lösungsreihenfolge direkt in den Optionen enthalten.
+  return a.folien.some((f) => f.art === 'reihenfolge' || f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken);
 }
 const einheiten = (a: Aktivitaet) => (a.art === 'lesen' ? a.aufgaben?.length ?? 0 : a.folien.length);
 

@@ -6,7 +6,7 @@ import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type 
 import { ohneNamen, antwortEinsortieren, frageOeffentlich, frageZumSenden, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
 import { avatarSaat } from './avatare';
 import { frageGueltig } from './mitvorbereiten';
-import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
+import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S, etappeEnde } from './wettkampf';
 import type { Kurs, Lernstoff, MitFrage, MitRaum, MitRunde, MitVorlage, MitWettkampf } from './typen';
 
 export const mitLauf = $state({ belegt: [] as number[], dabei: 0, fehler: '', weg: false });
@@ -92,7 +92,7 @@ export async function rundeStarten(kurs: Kurs, lernstoff: Lernstoff, basis: stri
   if (offen) await frageSchliessen(r, offen);
   if (runde.art === 'folge') throw new Error('Fragenfolgen starten mit folgeStarten.');
   delete r.folge;
-  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}), ...(runde.art === 'quiz' ? { av: avatarSaat() } : {}) };
+  r.wettkampf = { rundeId: runde.id, art: runde.art, titel: runde.titel, folien: runde.art === 'quiz' ? structuredClone($state.snapshot(runde.folien)) as MitVorlage[] : [], pos: -1, ab: (r.fragen.at(-1)?.nr ?? 0) + 1, sek: runde.sek ?? 0, tempo: !!runde.tempo, knapp: runde.knapp ?? true, ...(runde.art === 'quiz' && runde.etappen === false ? { etappen: false } : {}), top, klasse: kurs.klasse, datum: new Date().toLocaleDateString('sv-SE'), ...(runde.art === 'quiz' && runde.stufen ? { stufen: structuredClone($state.snapshot(runde.stufen)) } : {}), ...(runde.art === 'quiz' ? { av: avatarSaat() } : {}) };
   if (runde.art === 'lesen') {
     const teams = runde.team && !r.anonym && r.namen.length >= 4 ? teamsBilden(r.namen.length, runde.team) : undefined;
     await frageStellen(r, { art: 'lesen', text: runde.titel.slice(0, 300), lesetext: runde.lesetext ?? '', aufgaben: structuredClone($state.snapshot(runde.aufgaben ?? [])), ...(runde.lesezeit ? { lesezeit: runde.lesezeit } : {}), ...(teams ? { teams } : {}) });
@@ -136,6 +136,7 @@ export async function naechsteFolie(raum: MitRaum) {
   if (!wk || wk.art !== 'quiz') return false;
   const s = naechsterSchritt(wk, wkLetzte(raum));
   if (s.art === 'ende') return false;
+  delete wk.etappe; // E243: der Etappen-Ende-Bildschirm war „Weiter“
   if (s.art === 'level') {
     const offen = offeneFrage(raum);
     if (offen) await frageSchliessen(raum, offen);
@@ -148,6 +149,19 @@ export async function naechsteFolie(raum: MitRaum) {
   const w = $state.snapshot(wk) as MitWettkampf;
   await frageStellen(raum, s.art === 'einsatz' ? einsatzFrage(w, s.pos) : folieFuerSpiel(w, s.pos, mischen));
   wk.pos = s.pos;
+  speichern();
+  return true;
+}
+
+/** Etappen-Ende (E243): Tafel zeigt Etappensieger und Gesamtstand, die Handys bekommen ihr Ergebnis der Etappe.
+ *  Erst nach der Auflösung der letzten Frage des Levels (bei Freitext also nach „Fertig geprüft“). Kein Zeitlimit. */
+export async function etappeZeigen(raum: MitRaum, f: MitFrage) {
+  const wk = raum.wettkampf;
+  if (!wk || f.wk === undefined || !f.aufgeloest) return false;
+  const st = etappeEnde(wk, f.wk);
+  if (!st) return false;
+  wk.etappe = st;
+  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
   return true;
 }
@@ -190,6 +204,7 @@ export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefine
   if (f && !f.ende) { f.aufgeloest = true; await frageSchliessen(raum, f); }
   if (f) f.aufgeloest = true; // ungeprüfter Freitext: der Vorschlag gilt
   delete wk.level;
+  delete wk.etappe;
   wk.ende = true;
   if (f) await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   const runde = runden?.find((x) => x.id === wk.rundeId);

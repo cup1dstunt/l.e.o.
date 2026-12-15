@@ -5,7 +5,7 @@
 // Antworten werden im Browser verschlüsselt (wie Exit-Ticket, E167), nur das Gerät der Lehrkraft kann sie lesen.
 // Nie Noten. Reine Funktionen, getestet in tests/mitmachen.test.ts. Schülerseite: static/m/index.html.
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
-import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
+import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, etappeEnde, etappeFuerHandy, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
 import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '../../static/e/dateipruefung.js';
 export { galerieFormat, galerieTyp, MAX_GALERIE_BYTES };
 
@@ -205,6 +205,10 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
     if (f.art === 'einsatz' && raum?.fragen) o.stand = standFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f.nr);
     if (f.ende && f.aufgeloest && f.art !== 'einsatz' && raum?.fragen) o.erg = ergebnisFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, f);
     if (f.ende && f.aufgeloest && wk.ende && f.wk === wk.folien.length - 1) o.fertig = true;
+    // Etappen-Ende (E243): Punkte und Platz der Etappe, nur solange die Tafel den Etappen-Bildschirm zeigt
+    if (f.ende && f.aufgeloest && !wk.ende && wk.etappe && f.wk !== undefined && etappeEnde(wk, f.wk) === wk.etappe && raum?.fragen) {
+      o.etappe = { n: wk.etappe, name: wk.stufen?.[wk.etappe - 1]?.name ?? '', erg: etappeFuerHandy({ namen: raum.namen ?? [], fragen: raum.fragen, wettkampf: wk }, wk.etappe) };
+    }
   }
   // Leserennen (E181): Text und Aufgaben ohne Lösung, Stand je Teilnehmer-Nummer (geprüft auf dem Gerät der Lehrkraft)
   if (f.art === 'lesen') {

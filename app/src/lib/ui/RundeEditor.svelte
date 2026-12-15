@@ -45,6 +45,7 @@
   let sek = $state(untrack(() => runde.sek ?? 20));
   let tempo = $state(untrack(() => !!runde.tempo));
   let knapp = $state(untrack(() => runde.knapp ?? true));
+  let etappen = $state(untrack(() => runde.etappen !== false)); // E243: Etappensieger nach jedem Level
   let lesezeit = $state(untrack(() => runde.lesezeit ?? 0));
   let team = $state(untrack(() => runde.team ?? 0));
   const e = $derived(rundeAusText(quiz && ansicht !== 'Text' ? bautext : text, quiz ? 'quiz' : 'lesen'));
@@ -152,7 +153,7 @@
     }
     fertig({
       ...runde, titel: titel.trim().slice(0, 120) || (quiz ? 'Quiz' : 'Leserennen'), geaendert: new Date().toISOString(),
-      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, stufen:ansicht === 'Text' ? stufen : level.length ? $state.snapshot(level) : undefined } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
+      folien: quiz ? e.folien : [], ...(quiz ? { sek, tempo, knapp, etappen: etappen ? undefined : false, stufen:ansicht === 'Text' ? stufen : level.length ? $state.snapshot(level) : undefined } : { lesetext: e.lesetext ?? '', aufgaben: e.aufgaben, lesezeit, team: team || undefined })
     });
   }
   const PLATZ_QUIZ = `? What does "to decline" mean?
@@ -192,6 +193,12 @@
         <button class="chip" aria-pressed={knapp} onclick={() => (knapp = true)}>nur A–D</button>
         <button class="chip" aria-pressed={!knapp} onclick={() => (knapp = false)}>mit Antworttexten</button>
       </div>
+      {#if benutzt.length > 1}
+        <div class="zeile klein wrap"><span class="name">Etappensieger</span>
+          <button class="chip" aria-pressed={etappen} onclick={() => (etappen = true)}>nach jedem Level zeigen</button>
+          <button class="chip" aria-pressed={!etappen} onclick={() => (etappen = false)}>nicht zeigen</button>
+        </div>
+      {/if}
       {#if e.stufen && ansicht === 'Text'}
         <div class="zeile klein wrap"><span class="name">Level-Faktor</span>
           {#each benutzt as st}
