@@ -115,6 +115,16 @@
   .pause .gross { color: var(--leo-warnung); font-size: 36px; }
   @keyframes dreh { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .warten { animation: none; } }
+  .zielbild { position:relative; display:block; padding:0; border:0; width:100%; overflow:hidden; border-radius:12px; cursor:crosshair; touch-action:manipulation }
+  .zielbild img { display:block; width:100%; height:auto }
+  .zielbild i { position:absolute; width:18px; height:18px; transform:translate(-50%,-50%); border:2px solid white; box-shadow:0 0 0 1px #442141; border-radius:50%; background:#db365bba }
+  .abenteuer { overflow-wrap:anywhere }
+  .abenteuer .los { margin-top:14px }
+  .abenteuer summary { padding:14px 0; cursor:pointer }
+  .abenteuer progress { display:block; width:100%; height:9px; accent-color:var(--leo-akzent); margin:10px 0 }
+  .abenteuer h2 { margin:18px 0 }
+  .abenteuer strong { color:var(--leo-akzent) }
+  .baumfeld { display:grid; gap:7px; border-left:4px solid var(--leo-akzent); padding:4px 0 4px 12px; margin:14px 0; overflow-wrap:anywhere }
   .dialog p { white-space:pre-wrap; overflow-wrap:anywhere; }
   .dialog textarea { min-height:100px; }
   .dialog .los { margin:12px 0; }
@@ -257,7 +267,7 @@
   let fehlerZaehler = 0;
   async function lage() {
     let l;
-    try { l = await rufen('lage', { r: z.r, sitz: z.sitz, ...(z.lesen ? { hat: z.lesen.nr } : {}) }); fehlerZaehler = 0; }
+    try { l = await rufen('lage', { r: z.r, sitz: z.sitz, ...(z.bild ? {hat:z.bild.nr} : z.lesen ? { hat: z.lesen.nr } : {}) }); fehlerZaehler = 0; }
     catch (e) {
       if (e.status === 404) { clearInterval(z.uhr); speicher.weg(z.r); return meldung('Runde beendet', 'Danke fürs Mitmachen! Falls deine Lehrkraft die Runde gleich wieder öffnet (z. B. nach einem Neustart des Servers), lade diese Seite einfach neu.', 'hinweis'); }
       if (++fehlerZaehler === 3) zeigen($(`<section class="karte fehler klein">${esc(e.message)} Wir versuchen es weiter …</section>`));
@@ -267,6 +277,11 @@
     z.name = l.name;
     z.wer = l.wer;
     const f = l.frage;
+    if (f?.art==='bildpunkt') {
+      if (f.bild) z.bild={nr:f.nr, bild:f.bild};
+      if (!z.bild || z.bild.nr!==f.nr) { z.bild=null; z.key=''; return; }
+      f.bild=z.bild.bild;
+    } else z.bild=null;
     // Leserennen: Text und Aufgaben kommen nur beim ersten Mal, danach aus dem Gedächtnis dieser Seite
     if (f && f.art === 'lesen') {
       if (f.lesetext !== undefined) z.lesen = { nr: f.nr, lesetext: f.lesetext, aufgaben: f.aufgaben };
@@ -436,7 +451,128 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
-    if (['tps','interview','peer','werkstatt'].includes(f.art)) {
+    if (f.art==='bildpunkt') {
+      const bild=$('<button type="button" class="zielbild" aria-label="Punkt im Bild setzen"><img alt="" draggable="false"><i hidden></i></button>');
+      bild.querySelector('img').src=f.bild;
+      const punkt=bild.querySelector('i');
+      const info=$('<p class="leise" role="status">Tippe eine Stelle an. Du kannst den Punkt verschieben.</p>');
+      function setzen(x,y) {
+        wert=[x,y].map(n=>Math.max(0,Math.min(1000,Math.round(n))));
+        punkt.hidden=false;
+        punkt.style.left=wert[0]/10+'%';
+        punkt.style.top=wert[1]/10+'%';
+        info.textContent='Von links '+Math.round(wert[0]/10)+' % · von oben '+Math.round(wert[1]/10)+' %';
+        bereit(true);
+      }
+      bild.onclick=e=>{
+        const r=bild.getBoundingClientRect();
+        if (!e.detail) { if (!wert) setzen(500,500); return; }
+        setzen((e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.height);
+      };
+      bild.onkeydown=e=>{
+        const delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
+        if (!delta) return;
+        e.preventDefault();
+        const [x,y]=wert||[500,500];
+        setzen(x+delta[0],y+delta[1]);
+      };
+      teile.push(bild,info);
+    } else if (f.art==='mindmap') {
+      teile.push($('<p class="leise">Mindestens eine Idee. Die Lehrkraft kann eure Begriffe ohne Namen an der Tafel zeigen.</p>'));
+      wert=f.optionen.map(()=> '');
+      f.optionen.forEach((ast,i)=>{
+        const label=$('<label class="baumfeld"><b></b><input class="feld" maxlength="60" autocomplete="off" placeholder="Deine Idee"></label>');
+        label.querySelector('b').textContent=ast;
+        const x=label.querySelector('input');
+        x.oninput=()=>{wert[i]=x.value.trim();bereit(wert.some(Boolean));};
+        teile.push(label);
+      });
+    } else if (f.art==='escape' || f.art==='duell') {
+      const escapeRoom=f.art==='escape';
+      const feld=$('<section class="karte abenteuer"></section>');
+      teile.push(feld);
+      const n=f.optionen.length;
+      const punkte=[0,0];
+      const eingaben=[];
+      let person=0;
+      let i=0;
+      const text=(tag,s)=>{const x=document.createElement(tag);x.textContent=s;feld.append(x);return x;};
+      function knopf(s,aktion) {
+        const b=text('button',s);
+        b.type='button'; b.className='los'; b.onclick=aktion; return b;
+      }
+      los.style.display='none';
+      function fertig() {
+        feld.replaceChildren();
+        if (escapeRoom) {
+          text('strong','Mission geschafft');
+          text('h2','Alle '+n+' Schlösser geöffnet');
+        } else {
+          text('strong',punkte[0]===punkte[1]?'Unentschieden':punkte[0]>punkte[1]?'A gewinnt':'B gewinnt');
+          text('h2','A '+punkte[0]+' : '+punkte[1]+' B');
+          text('p','Je '+n+' Wörter · ein Punkt pro Treffer');
+        }
+        text('p','Schickt euer Ergebnis jetzt an die Lehrkraft.');
+        wert=eingaben;
+        los.style.display='';
+        bereit(true);
+        if (los.isConnected) los.focus();
+      }
+      function runde() {
+        feld.replaceChildren();
+        const titel=(escapeRoom?'Schloss ':person?'B · Wort ':'A · Wort ')+(i+1)+' von '+n;
+        text('strong',titel);
+        const balken=text('progress','');
+        balken.max=n; balken.value=i;
+        balken.setAttribute('aria-label','Abgeschlossen');
+        text('h2',f.optionen[i]);
+        const x=$('<input class="feld" maxlength="60" spellcheck="false" autocapitalize="off" autocomplete="off">');
+        x.placeholder=escapeRoom?'Code oder Lösungswort':'Übersetzung';
+        x.setAttribute('aria-label',x.placeholder);
+        feld.append(x);
+        if (escapeRoom && f.tipps?.[i]) {
+          const t=$('<details><summary>Hinweis anzeigen</summary><p></p></details>');
+          t.querySelector('p').textContent=f.tipps[i];
+          feld.append(t);
+        }
+        const info=text('div','');
+        info.setAttribute('role','status');
+        const weiter=knopf(escapeRoom?'Schloss öffnen':'Antwort festhalten',async()=>{
+          const antwort=x.value.trim();
+          if (!antwort || weiter.disabled) return;
+          weiter.disabled=true;
+          x.disabled=true;
+          let richtig;
+          try {
+            const normal=antwort.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+            const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode([f.nr,i,normal].join('/')));
+            richtig=f.checks[i].includes(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''));
+          } catch {
+            info.textContent='Prüfung nicht möglich. Bitte die Lehrkraft um Hilfe.';
+            weiter.disabled=x.disabled=false;return;
+          }
+          if (escapeRoom && !richtig) {
+            info.textContent='Noch verschlossen. Versucht es erneut.';
+            weiter.disabled=x.disabled=false;x.focus();x.select();return;
+          }
+          eingaben.push(antwort);
+          if(richtig) punkte[person]++;
+          i++;
+          if (i<n) return runde();
+          if (escapeRoom || person===1) return fertig();
+          feld.replaceChildren();
+          text('strong','Halbzeit');
+          text('h2','Jetzt ist B dran');
+          text('p','Gebt das Gerät weiter. Die Antworten von A bleiben verdeckt.');
+          knopf('B startet',()=>{person=1;i=0;runde();}).focus();
+        });
+        weiter.disabled=true;
+        x.oninput=()=>weiter.disabled=!x.value.trim();
+        x.onkeydown=e=>{ if(e.key==='Enter' && !e.isComposing) {e.preventDefault();weiter.click();} };
+        if (x.isConnected) x.focus();
+      }
+      runde();
+    } else if (['tps','interview','peer','werkstatt'].includes(f.art)) {
       const o = f.optionen;
       const bereich = $('<section class="dialog"></section>');
       const schritte = [];

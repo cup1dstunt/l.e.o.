@@ -128,6 +128,10 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "bildpunkt": ["Eine Stelle markieren","M3 5h12v14H3zM3 16l5-6 4 5 3-3M18 3v10M13 8h10M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
+    "mindmap": ["Begriffe an Ästen sammeln","M9 10h6v4H9zM3 3h6v4H3zM16 3h5v4h-5zM9 18h6v3H9zM6 7l4 3m8-3-4 3m-2 4v4"],
+    "escape": ["Rätsel nacheinander lösen","M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3M3 4l2 1m15-1-2 1"],
+    "duell": ["Vokabeln zu zweit üben","M2 5h9v14H2zM13 5h9v14h-9zM4 15l2.5-6 2.5 6M5 13h3M15 10h5m-2.5-2v8m-2.5-2h5"],
     "tps": ["Nachdenken, austauschen, teilen", "M4 5h6v5H4zM14 5h6v5h-6zM7 10v3l5 3 5-3v-3M12 16v5m-3 0h6"],
     "interview": ["Wechselseitig befragen", "M2 3h13v9H8l-4 3v-3H2zM17 8h5v11h-2v3l-4-3H9v-5M6 7h5M13 15h5"],
     "peer": ["Stärken und nächste Schritte", "M3 4h18v13h-9l-5 4v-4H3zM7 10l3 3 7-6"],

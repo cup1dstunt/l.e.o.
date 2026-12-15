@@ -74,7 +74,62 @@
   });
 </script>
 
-{#if e.art === 'dialog'}
+{#if e.art==='bildpunkt'}
+  <div class="bildplan">
+    <img src={frage.bild} alt={frage.text} />
+    {#each e.punkte as punkt}
+      <i aria-hidden="true" style:left={punkt[0]/10+'%'} style:top={punkt[1]/10+'%'}></i>
+    {/each}
+  </div>
+  <p>{e.punkte.length} {e.punkte.length===1?'Markierung':'Markierungen'}</p>
+{:else if e.art==='mindmap'}
+  <div class="baum">
+    <strong>{frage.text}</strong>
+    <div class="aeste">
+      {#each e.aeste as ast}
+        <section>
+          <b>{ast.titel}</b>
+          {#each ast.knoten as k}
+            <span>{k.text}{k.zahl>1?' × '+k.zahl:''}</span>
+          {:else}<small>…</small>{/each}
+        </section>
+      {/each}
+    </div>
+  </div>
+  {#if !tafel}
+    <p class="klein">Pro Abgabe alle Begriffe zusammen freigeben. Auf der Tafel werden gleiche Begriffe je Ast gebündelt.</p>
+    {#each frage.antworten as a}
+      {@const frei = sichtbar(raum,frage,a)}
+      <div class="freigabe">
+        {#if !raum.anonym}<b>{nameVon(a)}</b>{/if}
+        {#each (a.wert as string[]) as wort,i}
+          {#if wort}<div>{frage.optionen?.[i]} · {wort}</div>{/if}
+        {/each}
+        <button type="button" class="pille" aria-pressed={frei} onclick={()=>umschalten(a)}>{frei?'Ausblenden':'Freigeben'}</button>
+      </div>
+    {/each}
+  {/if}
+{:else if e.art==='escape' || e.art==='duell'}
+  <div class="runden">
+    {#if e.art==='escape'}
+      <strong>{e.anzahl} {e.anzahl===1?'Team hat':'Teams haben'} alle Schlösser geöffnet</strong>
+    {:else}
+      <strong>{e.anzahl} {e.anzahl===1?'Duell':'Duelle'} abgeschlossen</strong>
+    {/if}
+    {#if frage.aufgeloest || !tafel}
+      {#each frage.optionen ?? [] as aufgabe,i}
+        <div>
+          <b>{i+1} · {aufgabe}</b>
+          <span>{frage.antwortenSoll?.[i].split('|').join(' / ')}</span>
+          {#if e.art==='duell' && e.anzahl}<small>{e.treffer[i]} von {e.anzahl*2} richtig</small>{/if}
+        </div>
+      {/each}
+      {#if e.art==='duell' && !tafel}
+        {#each e.punkte as paar,i}<p>Duell {i+1} · A {paar[0]} : {paar[1]} B</p>{/each}
+      {/if}
+    {:else}<p>Die Lösungen erscheinen nach der Auflösung.</p>{/if}
+  </div>
+{:else if e.art === 'dialog'}
   {#if !tafel}
     <p class="klein">Nur einzeln freigegebene Beiträge erscheinen ohne Namen an der Tafel.{frage.art === 'peer' ? ' Vorher das Paar um Zustimmung bitten.' : ''}</p>
   {/if}
@@ -369,6 +424,24 @@
 {/if}
 
 <style>
+  .bildplan { width:fit-content; position:relative; margin:12px auto; max-width:100%; overflow:hidden; border-radius:12px }
+  .bildplan img { display:block; max-width:100%; max-height:56vh; width:auto; height:auto }
+  .bildplan i { position:absolute; width:clamp(12px,1.3vw,26px); aspect-ratio:1; transform:translate(-50%,-50%); border:2px solid white; box-shadow:0 0 0 1px #442141; border-radius:50%; background:#db365bba }
+  .baum { text-align:center; overflow-wrap:anywhere; margin:16px 0 }
+  .baum strong { display:inline-block; padding:10px 24px; border-radius:25px; background:var(--leo-akzent); color:var(--leo-auf-akzent) }
+  .aeste { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr)); gap:14px; padding-top:18px; border-top:2px solid var(--leo-linie); margin-top:16px }
+  .aeste section { --ast:var(--leo-akzent); position:relative; padding:10px; border:1px solid var(--leo-linie); border-top:4px solid var(--ast); border-radius:10px }
+  .aeste section:nth-child(3n+2) { --ast:#bc7b23 }
+  .aeste section:nth-child(3n) { --ast:#8070b8 }
+  .aeste section::before { content:''; position:absolute; left:50%; top:-22px; height:18px; border-left:2px solid var(--ast) }
+  .aeste b { display:block; margin-bottom:8px }
+  .aeste span { display:inline-block; background:var(--leo-akzent-hell); color:var(--leo-tinte); padding:6px 12px; border-radius:18px; margin:4px; max-width:100% }
+  .freigabe,.runden>div { padding:10px 0; border-top:1px solid var(--leo-linie); overflow-wrap:anywhere }
+  .runden>div { display:flex; flex-wrap:wrap; gap:10px }
+  .runden b { flex:1 1 45% }
+  .runden strong { display:block; margin:16px 0 }
+  .runden span { font-weight:650 }
+
   .beitraege { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:12px; }
   .beitraege article { padding:14px; border:1px solid currentColor; border-radius:12px; overflow-wrap:anywhere; }
   .beitraege article p { white-space:pre-wrap; margin:4px 0 12px; }

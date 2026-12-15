@@ -3,7 +3,7 @@
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
 import { abgleich, speichern, dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
-import { ohneNamen, antwortEinsortieren, frageOeffentlich, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
+import { ohneNamen, antwortEinsortieren, frageOeffentlich, frageZumSenden, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
 import { avatarSaat } from './avatare';
 import { frageGueltig } from './mitvorbereiten';
 import { teamsBilden, wettkampfAnteil, leseStand, gelaufenMerken, wkLetzte, naechsterSchritt, folieFuerSpiel, einsatzFrage, LEVEL_S } from './wettkampf';
@@ -59,7 +59,7 @@ export async function mitWiederOeffnen(kurs: Kurs, raum: MitRaum) {
   raum.code = code;
   ab.set(raum.id, 0);
   const offen = offeneFrage(raum);
-  if (offen) await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(offen, raum) });
+  if (offen) await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(offen, raum) });
   mitLauf.weg = false;
   mitLauf.fehler = '';
   speichern();
@@ -73,7 +73,7 @@ async function schluesselOeffentlich(raum: MitRaum): Promise<JsonWebKey> {
 export async function frageStellen(raum: MitRaum, v: MitVorlage) {
   const jetzt = new Date().toISOString();
   const f: MitFrage = { ...structuredClone($state.snapshot(v)), nr: (raum.fragen.at(-1)?.nr ?? 0) + 1, start: jetzt, antworten: [] };
-  const r = await dienstRufen<{ start?: string }>('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) });
+  const r = await dienstRufen<{ start?: string }>('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) });
   if (r?.start) f.sstart = r.start;
   for (const x of raum.fragen) x.ende ??= jetzt;
   raum.fragen.push(f);
@@ -176,7 +176,7 @@ export async function freiAufloesen(raum: MitRaum, f: MitFrage) {
   if (!f.ende) await folieSchliessen(raum, f);
   if (f.aufgeloest) return;
   f.aufgeloest = true;
-  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
+  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
 }
 
@@ -191,7 +191,7 @@ export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefine
   if (f) f.aufgeloest = true; // ungeprüfter Freitext: der Vorschlag gilt
   delete wk.level;
   wk.ende = true;
-  if (f) await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
+  if (f) await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   const runde = runden?.find((x) => x.id === wk.rundeId);
   if (runde) {
     let anteil: number | undefined;
@@ -223,7 +223,7 @@ export function wettkampfTakt(raum: MitRaum | undefined) {
 export async function frageSchliessen(raum: MitRaum, f: MitFrage) {
   await mitHolen(raum, false);
   f.ende ??= new Date().toISOString();
-  await dienstRufen('mit/frage', { id: raum.id, frage: frageOeffentlich(f, raum) }).catch(() => {});
+  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
 }
 

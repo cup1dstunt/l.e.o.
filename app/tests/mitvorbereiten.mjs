@@ -64,8 +64,65 @@ try {
   await p.goto(BASIS+'/planung?reiter=interaktiv');
   const direkt = p.locator('#neu .direkt');
   await direkt.waitFor({ state: 'visible' });
-  assert.equal(await direkt.locator('button').count(), 29);
-  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 29);
+  assert.equal(await direkt.locator('button').count(), 33);
+  assert.equal(new Set(await direkt.locator('svg path').evaluateAll(paths => paths.map(x => x.getAttribute('d')))).size, 33);
+  await direkt.locator('[data-format=ablauf]').click();
+  {
+    const editor = p.locator('.editor');
+    await editor.getByRole('button',{name:'Beispielablauf laden'}).click();
+    assert.equal(await editor.locator('[data-frage]').count(),4);
+    assert.equal(await editor.getByLabel('Titel',{exact:true}).inputValue(),'The Missing Shipment');
+    await editor.locator('[data-test=folge-probe]').click();
+    const lauf=p.locator('[data-test=probelauf]');
+    for (const [i,label] of ['Punkt im Bild setzen','Übersetzung','Code oder Lösungswort','Apologise for the delay'].entries()) {
+      if(i) await lauf.locator('[data-test=probe-weiter]').click();
+      await lauf.frameLocator('iframe').getByLabel(label,{exact:true}).waitFor();
+    }
+    await lauf.getByRole('button',{name:'Schließen',exact:true}).click();
+    await editor.getByRole('button',{name:'Abbrechen'}).click();
+  }
+  for (const art of ['bildpunkt','mindmap','escape','duell']) {
+    await direkt.locator('[data-format=' + art + ']').click();
+    const editor = p.locator('.editor');
+    await editor.getByRole('button',{name:'Beispiel einsetzen'}).click();
+    await editor.locator('[data-test=folge-probe]').click();
+    const lauf = p.locator('[data-test=probelauf]');
+    const handy = lauf.frameLocator('iframe');
+    const klick = name => handy.getByRole('button',{name,exact:true}).click();
+    let ergebnis;
+    if (art==='bildpunkt') {
+      await klick('Punkt im Bild setzen');
+      await handy.getByRole('button',{name:'Punkt im Bild setzen'}).press('ArrowRight');
+      ergebnis='1 Markierung';
+    } else if (art==='mindmap') {
+      await handy.getByLabel('First impressions').fill('Eye contact');
+      ergebnis='Eye contact';
+    } else if (art==='escape') {
+      for (const code of ['wrong','1300','Street','68']) {
+        await handy.getByLabel('Code oder Lösungswort').fill(code);
+        await klick('Schloss öffnen');
+        if (code==='wrong') await handy.getByText(/Noch verschlossen/).waitFor();
+      }
+      await handy.getByText('Mission geschafft').waitFor();
+      ergebnis='1 Team hat alle Schlösser geöffnet';
+    } else {
+      for (const person of ['A','B']) {
+        if(person==='B') await klick('B startet');
+        for (const wort of ['Bill','delivery','discount',person==='A'?'order':'test']) {
+          await handy.getByLabel('Übersetzung').fill(wort);
+          await klick('Antwort festhalten');
+        }
+      }
+      await handy.getByText('A 4 : 3 B').waitFor();
+      ergebnis='1 von 2 richtig';
+    }
+    await klick('Abschicken');
+    await handy.getByText('Angekommen',{exact:true}).waitFor();
+    await lauf.locator('[data-test=zeit-ab]').click();
+    await lauf.getByText(ergebnis,{exact:true}).first().waitFor();
+    await lauf.getByRole('button',{name:'Schließen',exact:true}).click();
+    await editor.getByRole('button',{name:'Abbrechen'}).click();
+  }
   for (const art of ['tps','interview','peer','werkstatt']) {
     await direkt.locator('[data-format=' + art + ']').click();
     const editor = p.locator('.editor');

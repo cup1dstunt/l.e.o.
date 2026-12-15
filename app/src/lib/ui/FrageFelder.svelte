@@ -3,6 +3,7 @@
   // dem Quiz-Baukasten (QuizFelder), die übrigen Arten haben hier ihre wenigen Felder. Geprüft wird mit frageAus wie in der Stunde.
   import type { MitVorlage } from '$lib/typen';
   import { dialogImpulse, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
+  import EntdeckerFelder from './EntdeckerFelder.svelte';
   import QuizFelder from './QuizFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
@@ -38,6 +39,9 @@
   }
 </script>
 
+{#if ['bildpunkt','mindmap','escape','duell'].includes(f.art)}
+  <EntdeckerFelder bind:f />
+{:else}
 {#if ['belege','fehler','argumente','karten','mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean) || dialogImpulse[f.art] && !f.text && JSON.stringify(f.optionen) === JSON.stringify(dialogImpulse[f.art])}
   <button type="button" class="chip" onclick={beispiel}>Beispiel einsetzen</button>
 {/if}
@@ -157,6 +161,7 @@
   <p class="klein leise">Für diese Art reicht der Text. Die Handys zeigen die Antwortmöglichkeiten selbst.</p>
 {/if}
 
+{/if}
 <style>
   .feld { display: grid; gap: 4px; }
   .feld span { font-size: var(--leo-text-s); color: var(--leo-leise); }

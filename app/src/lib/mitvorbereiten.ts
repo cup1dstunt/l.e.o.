@@ -137,6 +137,8 @@ export function leereFrage(art: MitArt): MitVorlage {
   const impulse = dialogImpulse[art];
   if (impulse) return { art, text: '', optionen: [...impulse] };
   switch (art) {
+    case 'mindmap': return {art,text:'',optionen:['','','']};
+    case 'duell': case 'escape': return {art,text:'',optionen:['',''],antwortenSoll:['',''],tipps:['','']};
     case 'belege': return { art, text: '', optionen: ['', ''], loesung: [] };
     case 'fehler': return { art, text: '', optionen: ['', ''], korrekturen: ['', ''] };
     case 'karten': return { art, text: '', optionen: ['', ''], kategorien: ['', ''] };
@@ -157,6 +159,27 @@ export function leereFrage(art: MitArt): MitVorlage {
 /** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
+  if (['bildpunkt','mindmap','duell','escape'].includes(v.art)) {
+    const text = v.text.trim();
+    if (!text || text.length>300) return 'Bitte einen Auftrag oder ein Thema eintragen.';
+    const art = v.art;
+    if (art==='bildpunkt') {
+      if (typeof v.bild!=='string' || v.bild.length>50000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(v.bild)) return 'Bitte ein Bild auswählen.';
+      return {art,text,bild:v.bild};
+    }
+    if (!Array.isArray(o) || o.length<2 || o.length>(art==='mindmap'?6:8) || o.some(x=>typeof x!=='string'||!x.trim()||x.length>120)) return 'Bitte alle Zeilen ausfüllen oder überzählige entfernen.';
+    const optionen = o.map(x=>x.trim());
+    if (new Set(optionen.map(x=>x.toLowerCase())).size!==o.length) return 'Bitte unterschiedliche Einträge verwenden.';
+    if (art==='mindmap') return {art,text,optionen};
+    const a=v.antwortenSoll;
+    if (!Array.isArray(a) || a.length!==o.length || a.some(x=>typeof x!=='string' || x.split('|').length>4 || x.split('|').some(s=>!s.trim()||s.length>60)))
+      return 'Pro Zeile eine Lösung eintragen. Bis zu vier Varianten mit | trennen, jeweils maximal 60 Zeichen.';
+    const antwortenSoll = a.map(x=>x.trim());
+    if (art==='duell') return {art,text,optionen,antwortenSoll};
+    const tipps = o.map((_,i)=>v.tipps?.[i] ?? '');
+    if (tipps.some(x=>typeof x!=='string'||x.length>120)) return 'Hinweise auf 120 Zeichen kürzen.';
+    return {art,text,optionen,antwortenSoll,tipps};
+  }
   if (dialogImpulse[v.art]) {
     const text = v.text.trim();
     if (!text || text.length > 300) return 'Bitte einen Arbeitsauftrag eingeben.';

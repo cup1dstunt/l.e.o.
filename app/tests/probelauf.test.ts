@@ -2,7 +2,7 @@
 // Aufruf: npm test
 import { probeAnlegen, probeWeiter, probeZeitAb, probeEinspielen, probeKlasseFuellen, probeAlleRichtig, probeAntwort, probeLage, aktuelleFrage, amEnde, gibtRichtig, zufallsWert, zufallMit, ICH, PROBE_KLASSE } from '../src/lib/probelauf.ts';
 import { leereFrage, frageGueltig } from '../src/lib/mitvorbereiten.ts';
-import { ohneNamen, auswerten } from '../src/lib/mitmachen.ts';
+import { frageZumSenden, ohneNamen, auswerten } from '../src/lib/mitmachen.ts';
 import { anteilRichtig } from '../src/lib/wettkampf.ts';
 import type { MitRunde, MitVorlage } from '../src/lib/typen.ts';
 
@@ -33,6 +33,46 @@ const runde: MitRunde = { id: 'r1', art: 'folge', titel: 'Overtourism', folien: 
 const daten = { einstellungen: { mitRunden: [runde] } };
 const vorher = JSON.stringify(daten);
 const t0 = new Date('2026-12-14T08:05:00Z');
+
+const paketD: MitVorlage[] = [
+  {art:'mindmap',text:'Jobs',optionen:['Skills','Tools']},
+  {art:'escape',text:'Codes',optionen:['One','Two'],antwortenSoll:['Red|Rot','Blue'],tipps:['Warm','']},
+  {art:'duell',text:'Translate',optionen:['rot','blau'],antwortenSoll:['red','blue']},
+  {art:'bildpunkt',text:'Wo?',bild:'data:image/jpeg;base64,/9j/2Q=='}
+];
+const dProbe = probeAnlegen({titel:'Mix',folien:paketD},42,t0);
+for (const v of paketD) gleich('Leer '+v.art,typeof frageGueltig(leereFrage(v.art)),'string');
+gleich('Fehlende Codes',typeof frageGueltig({...paketD[1],antwortenSoll:['']}),'string');
+gleich('Kein Bildlink',typeof frageGueltig({...paketD[3],bild:'https://example.org/a.jpg'}),'string');
+probeWeiter(dProbe,t0);
+const baum=aktuelleFrage(dProbe)!;
+gleich('Kein leerer Beitrag',probeAntwort(dProbe,1,[' ',''],t0),false);
+probeAntwort(dProbe,1,['Planning',''],t0);
+probeAntwort(dProbe,2,['planning','Notes'],t0);
+function baumStand() {
+  const e=auswerten(dProbe.raum,baum,true);
+  return e.art==='mindmap' && e.aeste.map(a=>a.knoten.map(k=>k.zahl));
+}
+gleich('Moderation',baumStand(),[[],[]]);
+for(const a of baum.antworten) a.ok=true;
+gleich('Ähnliche Begriffe bündeln',baumStand(),[[2],[1]]);
+probeAntwort(dProbe,1,['New',''],new Date(t0.getTime()+1));
+gleich('Erneute Freigabe',baumStand(),[[1],[1]]);
+probeWeiter(dProbe,t0);
+const schloss=aktuelleFrage(dProbe)!;
+const dto=await frageZumSenden(schloss,dProbe.raum);
+gleich('Keine Klartextlösung',JSON.stringify(dto).includes('Red'),false);
+gleich('Prüfwerte je Variante',(dto.checks as string[][]).map(x=>x.length),[2,1]);
+gleich('Falscher Code',probeAntwort(dProbe,1,['red','green'],t0),false);
+gleich('Variante',probeAntwort(dProbe,1,[' ROT ','blue'],t0),true);
+probeWeiter(dProbe,t0);
+gleich('Beide spielen',probeAntwort(dProbe,1,['rot','blue'],t0),false);
+probeAntwort(dProbe,1,['red','blue','Red','green'],t0);
+const spiel=auswerten(dProbe.raum,aktuelleFrage(dProbe)!,true);
+gleich('Punkte pro Person und Wort',spiel.art==='duell' && [spiel.punkte,spiel.treffer],[[[2,1]],[2,1]]);
+probeWeiter(dProbe,t0);
+for (const w of [[-1,20],[500,1001],[0.2,0],[1]]) gleich('Bildgrenze',probeAntwort(dProbe,1,w,t0),false);
+gleich('Rand erlaubt',probeAntwort(dProbe,1,[0,1000],t0),true);
 
 const dialoge: MitVorlage[] = (['tps','interview','peer','werkstatt'] as const).map(art=>({...leereFrage(art),text:'Auftrag'}));
 const dialogProbe = probeAnlegen({titel:'Mix',folien:dialoge},42,t0);

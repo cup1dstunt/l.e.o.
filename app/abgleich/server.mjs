@@ -566,7 +566,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
+const MIT_ARTEN = new Set(['bildpunkt','mindmap','escape','duell','tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 // Kurzlebige Gruppenlinks. Nur verschlüsselte Inhalte und nummerierte Statuswerte im RAM.
@@ -651,6 +651,13 @@ function mitFrageOk(f) {
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 9)) return false;
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
+  if (f.art==='bildpunkt' ? typeof f.bild!=='string' || f.bild.length>50000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(f.bild) : f.bild!==undefined) return false;
+  if (f.art==='mindmap' && !(f.optionen?.length>=2 && f.optionen.length<=6)) return false;
+  if (f.art==='duell' || f.art==='escape') {
+    if (!(f.optionen?.length>=2) || !Array.isArray(f.checks) || f.checks.length!==f.optionen.length ||
+      !f.checks.every(v=>Array.isArray(v) && v.length>=1 && v.length<=4 && v.every(x=>typeof x==='string' && /^[a-f0-9]{64}$/.test(x)))) return false;
+  } else if (f.checks!==undefined) return false;
+  if (f.art==='escape' ? !Array.isArray(f.tipps) || f.tipps.length!==f.optionen.length || !f.tipps.every(x=>typeof x==='string' && x.length<=120) : f.tipps!==undefined) return false;
   if (f.art === 'tps' && f.optionen?.length !== 3) return false;
   if (f.art === 'werkstatt' && f.optionen?.length !== 2) return false;
   if (['interview','peer'].includes(f.art) && !(f.optionen?.length >= 1 && f.optionen.length <= 4)) return false;
@@ -687,7 +694,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
+const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 async function mitVomKonto(req, id) {
   const { k } = await ausToken(req);
@@ -804,7 +811,7 @@ Object.assign(wege, {
     const beantwortet = !!f && r.antworten.some((a) => a.nr === f.nr && a.sitz === b.sitz);
     // Leserennen: Text und Aufgaben nur einmal schicken (das Handy merkt sie sich), danach nur den Stand
     const o = oeffentlicheFrage(f);
-    if (o && b.hat === f.nr) { delete o.lesetext; delete o.aufgaben; }
+    if (o && b.hat === f.nr) { delete o.bild; delete o.lesetext; delete o.aufgaben; }
     return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o, beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
