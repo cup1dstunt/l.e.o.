@@ -190,6 +190,25 @@ for (const g of BREITEN) {
       fehler.push('Tagesmuster zu breit bei '+width+' '+JSON.stringify(breit));
     }
   }
+  const bericht=p.getByRole('button',{name:'Gesprächsbericht',exact:true});
+  await bericht.click();
+  const dialog=p.getByRole('dialog',{name:'Gesprächsbericht'});
+  const papier=dialog.frameLocator('iframe').locator('body');
+  await papier.getByText('Ada Test1 · Test FOS').waitFor();
+  await dialog.getByLabel('Gesprächsnotizen').fill('Internes Beispiel');
+  await dialog.getByLabel('Vereinbarungen').fill('Am Freitag nachreichen');
+  await papier.getByText('Am Freitag nachreichen').waitFor();
+  if(/Internes Beispiel|Test2/.test(await papier.innerText())) fehler.push('Fremde Daten oder Notiz im Bericht');
+  await dialog.getByLabel('Notizen mitdrucken').check();
+  await papier.getByText('Internes Beispiel').waitFor();
+  await dialog.getByLabel('Gespräch am').fill('2026-11-01');
+  await dialog.getByLabel('Wiedervorlage').fill('2026-11-11');
+  await dialog.getByText('Gespräch speichern').click();
+  await p.getByRole('button',{name:/11.11.2026 · Test1, Ada/}).click();
+  await bericht.click();
+  await papier.getByText('Am Freitag nachreichen').waitFor();
+  if((await papier.innerText()).includes('Internes Beispiel')) fehler.push('Druckfreigabe übernommen');
+  await p.keyboard.press('Escape');
   await ctx.close();
 }
 await browser.close();

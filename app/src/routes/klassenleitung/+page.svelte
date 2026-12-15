@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import Gespraechsbericht from '$lib/ui/Gespraechsbericht.svelte';
+  import { gespraechId } from '$lib/gespraechsbericht';
+  import type { LeitungGespraech } from '$lib/typen';
   import Klassenplan from '$lib/ui/Klassenplan.svelte';
   import { isoDatum } from '$lib/hilfen';
   // Klassenleitung (E179): alles über die eigene Klasse aus WebUntis, über alle Fächer. KEINE Noten (E29).
@@ -82,6 +86,26 @@
   }), sortierung, aufsteigend));
   let aufgeklappt = $state<string>('');
   const zeilenId = (s: LeitungSchueler) => `${s.untisId}|${s.nachname}|${s.vorname}`;
+
+  const schule = $derived(e.untis?.schule ?? '');
+  const termine = $derived(liste.map(({s}) => ({
+    s, datum: k && e.leitungGespraeche?.[gespraechId(schule,k,s.untisId)]?.wieder || ''
+  })).filter(x=>x.datum).sort((a,b)=>a.datum.localeCompare(b.datum)));
+  async function zeigen(s: LeitungSchueler) {
+    filter = 'alle';
+    aufgeklappt = zeilenId(s);
+    await tick();
+    document.querySelector<HTMLButtonElement>('.unter .knopf')?.focus();
+  }
+  function sichern(id: string, wert?: LeitungGespraech) {
+    if (!id) return;
+    const neu = {...e.leitungGespraeche};
+    if (wert) neu[id] = wert;
+    else delete neu[id];
+    e.leitungGespraeche = neu;
+    speichern();
+    zeige(wert ? 'Gespräch gespeichert' : 'Gespräch gelöscht');
+  }
 
   // Nachteilsausgleich bearbeiten: gilt in L.E.O. auch für eigene Kurse mit diesem Schüler
   let ntaBearbeiten = $state<string>('');
@@ -273,6 +297,18 @@
       </button>
       {#if statistikOffen}{@render statistik(k)}{/if}
     </section>
+    {#if termine.length}
+      <section class="karte sensibel">
+        <h3 class="ueber">Wiedervorlagen im Halbjahr</h3>
+        <div class="zeile wrap">
+          {#each termine as t}
+            <button type="button" class="pille" onclick={()=>zeigen(t.s)}>
+              {t.datum <= heute ? 'Fällig · ' : ''}{t.datum.split('-').reverse().join('.')} · {t.s.nachname}, {t.s.vorname}
+            </button>
+          {/each}
+        </div>
+      </section>
+    {/if}
     <div class="spalten">
       <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
@@ -309,8 +345,15 @@
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.minuten}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
                 {#if aufgeklappt === id}
+                  {@const schluessel = gespraechId(schule,k,z.s.untisId)}
                   <tr class="unter"><td colspan={spalten.length}>
                     <h3 class="sensibel">{z.s.vorname} {z.s.nachname} · Fehlzeiten</h3>
+                    {#if schluessel}
+                      {#key schluessel}
+                        <Gespraechsbericht klasse={k} person={z.s.untisId} stand={zeitpunkt ?? ''}
+                          eintrag={e.leitungGespraeche?.[schluessel]} sichern={wert=>sichern(schluessel,wert)} />
+                      {/key}
+                    {/if}
                     {#if z.s.untisId}{@render statistik(k, z.s.untisId)}{:else}<p>WebUntis-ID fehlt. Noch keine Zuordnung möglich.</p>{/if}
                     <h4>Einzelereignisse</h4>
                     {#if tageVon(k, z.s.untisId).length}

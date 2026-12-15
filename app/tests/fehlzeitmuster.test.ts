@@ -1,3 +1,4 @@
+import { druckblatt, bericht, gespraechId } from '../src/lib/gespraechsbericht.ts';
 import { fachliste, fehlzeitenansicht } from '../src/lib/fehlzeitenansicht.ts';
 // Prüft fehlzeitmuster.ts mit handgerechneten Beispieldaten (erfundene Personen, keine echten Schuldaten).
 // Aufruf: npm test
@@ -279,6 +280,22 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   const k = klasse();
   const jetzt = new Date('2026-12-01T10:00:00Z');
   const stand = '2026-11-08T23:15:00Z';
+  const plan = {...k,geplant:52,kommende:[{...basis[0],datum:'2026-11-10'}]};
+  const protokoll = {datum:'2026-11-10', notiz:'vertraulich', vereinbarung:'<img src=x>', wieder:''};
+  gleich('Notiz standardmäßig privat',druckblatt(plan,101,stand,protokoll,false).includes('vertraulich'),false);
+  gleich('Notiz freigegeben',druckblatt(plan,101,stand,protokoll,true).includes('vertraulich'),true);
+  gleich('Kein HTML aus Eingaben',druckblatt(plan,101,stand,protokoll,true).includes('<img'),false);
+  const r = bericht(plan,101,stand)!;
+  nahe('Bericht bisher',r.gesamt?.quote,13/50);
+  nahe('Bericht restliche Stunden anwesend',r.szenario,13/52);
+  gleich('Kein Fremdname',JSON.stringify(r).includes('Person102'),false);
+  gleich('Fremde Person',bericht(plan,900,stand),null);
+  gleich('Doppelte ID',bericht({...plan,schueler:[...schueler,schueler[0]]},101,stand),null);
+  gleich('Unvollständiger Plan',bericht({...plan,geplant:55},101,stand)?.szenario,null);
+  gleich('Keine Quoten bei Teilstand',bericht({...plan,teilstand:true},101,stand)?.gesamt,null);
+  gleich('Kein alter Plan',bericht({...plan,planFehlt:true},101,stand)?.gesamt,null);
+  gleich('Getrennte Halbjahre',gespraechId('a',k,101)===gespraechId('a',{...k,von:'2027-02-01'},101),false);
+  gleich('Getrennte Schulen',gespraechId('a',k,101)===gespraechId('b',k,101),false);
   const a = fehlzeitenansicht(k,stand,101,4,'',jetzt)!;
   gleich('Berliner Abruf und 4 Wochen', [a.von,a.bis,a.verlauf.length], ['2026-10-12','2026-11-08',4]);
   gleich('Wochen mit und ohne Unterricht', a.verlauf.map(w=>[w.fehl,w.soll]), [[0,0],[0,0],[5,25],[8,25]]);
