@@ -1,0 +1,214 @@
+# Zeitliche Klassenzugehörigkeit (Vorarbeit)
+
+Stand 15.12.2026. Eigenständiger Rechenkern `app/src/lib/zugehoerigkeit.ts` mit handgerechneten Tests in
+`app/tests/zugehoerigkeit.test.ts`. Keine UI, keine Speicherung, keine neuen WebUntis-Aufrufe und noch keine
+Änderung sichtbarer Quoten. Alle Beispiele und Tests verwenden erfundene Daten.
+
+## 1 Was die vorhandenen Daten belegen
+
+### `typen.ts`
+
+- `Schueler.klasse` und `Schueler.klasseSicher` sind eine aktuelle Zuordnung: Die Klasse stammt aus einem
+  Stammdaten-Bericht oder Export, nicht aus einer Schätzung. Sie sagen aber nicht, seit wann die Person in
+  dieser Klasse ist und ob sie durchgehend dort war.
+- `Schueler.untisId`, `herkunft` und `lusd` ordnen Personen wiederholten Importen zu. Auch das ist eine
+  Identitätsaussage, keine Zeitraumaussage.
+- `Kurs.eintritt` (E163) ist ein ISO-Datum je Schüler für „später eingetreten oder gewechselt“. Der Abgleich
+  setzt es auf den Tag des Imports, wenn eine Person neu in einer Klasse mit schon vorhandenem Unterricht
+  auftaucht. Die Lehrkraft kann es in der Schülerkarte ändern oder entfernen. Es ist damit zunächst ein
+  Bearbeitungsdatum, kein gesicherter Eintrittstag der Schule.
+- `Kurs.schueler` ist die aktuelle Kursliste. `Kurs.untisStunden` enthält die tatsächlichen Unterrichtstermine
+  (auch Blockwochen), nicht die Zugehörigkeit einzelner Personen.
+
+### `klassenleitung.ts`
+
+- `LeitungKlasse.liste` unterscheidet `'export'` (vollständige eingelesene Klassenliste) und `'klassenbuch'`
+  (aus dem Klassenbuch abgeleitet).
+- `listeAusExport` und `listeAusBericht` liefern eine Momentaufnahme der aktuellen Klasse. Der Stammdatenbericht
+  wird bei jedem Abgleich neu gelesen; `klasseSicher` wird dabei gesetzt. Ein historischer Gültigkeitszeitraum
+  je Person wird nicht gespeichert.
+- Die aus dem Klassenbuch abgeleitete Liste ist ausdrücklich nur eine Schätzung: Sie verlangt mindestens zwei
+  Tage und zwei Fächer, wertet nur Zeilen mit der Lehrkraft der Stunde und einen Mindestanteil von 50 Prozent
+  aller Einträge aus und verwirft bekannte fremde Klassen (E186, E206). Wer nie fehlt oder nur in einem
+  gekoppelten Kurs auftaucht, kann fehlen. Die Liste belegt keine Zugehörigkeit und erst recht keine
+  Eintritts- oder Austrittsdaten.
+- `LeitungKlasse.von` und `bis` sind der Schulhalbjahres-Zeitraum, nicht die Zugehörigkeit einer Person.
+  `teilstand`, `planFehlt` und `basis` beschreiben die Vollständigkeit der Stundenbasis. `fehl`, `versp` und
+  `eintraege` sind die beobachteten Ereignisse; fehlende Einträge sind keine bestätigte Anwesenheit.
+
+### `untisimport`
+
+- `abruf.ts` liest die Schülerliste (`getStudents`) und je Klasse den Stammdaten-Bericht (`reports.do`).
+  Der Bericht liefert die aktuelle Klassenliste mit ID, Name, Geburtsdatum, Klasse und Nachteilsausgleich. Er
+  enthält keine Eintritts- oder Austrittsdaten und keine Historie.
+- `bausteine.ts` (`stammdatenEinlesen`) übernimmt aus dem Bericht `klasse` und `klasseSicher`, Geburtsdatum
+  und Nachteilsausgleich. Mehrere Berichte in einem Lauf können sich für eine Person widersprechen; die
+  Datenprüfung erkennt das, speichert aber keine Zeiträume.
+- `zusammenfuehren.ts` legt neue Personen und Kurse an, übernimmt `stammdaten` und setzt bei einem Neueintritt
+  in einen bereits laufenden Kurs `kurs.eintritt = heute`. Ein neuer Kurs bekommt für die ersten Personen
+  keinen Eintritt. Das ist das bestehende Verhalten der Kursquote, keine historische Mitgliedschaft.
+- Ein kurzer Abgleich ersetzt WebUntis-Fehlzeiten erst ab `klassenbuchAb`; ältere Einträge bleiben stehen.
+  Auch daraus folgt kein bestätigter Mitgliedschaftszeitraum.
+
+### Was ein Kursbeitritt, eine bestätigte Liste und eine abgeleitete Liste jeweils belegen
+
+| Quelle | Was sie belegt | Was sie nicht belegt |
+| --- | --- | --- |
+| Kursbeitritt / `Kurs.eintritt` | Person wurde zu einem Zeitpunkt in eine L.E.O.-Kursliste aufgenommen; bei bestehendem Kurs oft der Importtag | tatsächlichen Schuleintritt, früheren Aufenthalt, Austritt, Unterbrechung oder Wiedereintritt |
+| Bestätigte Klassenliste (Bericht/Export, `klasseSicher`) | aktuelle Klasse zum Zeitpunkt des Einlesens, bei Bericht nur für die gelieferte Klasse | Gültigkeit in der Vergangenheit, Beginn und Ende der Zugehörigkeit, spätere Änderung ohne neuen Import |
+| Abgeleitete Liste (`liste = 'klassenbuch'`) | beobachtete Klassenbucheinträge mit den Filtern aus E186/E206 | tatsächliche Mitgliedschaft, alle Personen (wer nie fehlt, fehlt auch hier), Eintritts- oder Austrittsdaten |
+| Fehlzeit / Verspätung | einzelnes beobachtetes Ereignis in einer Stunde | Anwesenheit an allen anderen Stunden; Vollständigkeit der Erfassung |
+
+**Das erste Auftreten im Klassenbuch und das Importdatum sind keine gesicherten Eintrittsdaten.** Wer erst
+im November erstmals fehlt, kann schon im August dabei sein. Wer im November importiert wird, kann bereits
+länger in der Klasse sein oder erst später tatsächlich kommen. Beide Daten hängen von der Erfassung und vom
+Bearbeitungstag ab und dürfen nicht als rückwirkende Zugehörigkeit ab August verwendet werden.
+
+### Was pro Person und Zeitraum fehlt
+
+- bestätigter Beginn und bestätigtes Ende der Zugehörigkeit je Klasse (ISO-Tag, inklusiv),
+- Unterbrechungen und Wiedereintritte mit ihren Grenzen, zum Beispiel bei Klassenwechsel oder Blockunterricht,
+- historische Klassenzuordnung, wenn die aktuelle Liste von einem früheren Zeitraum abweicht,
+- Angabe, welche Fehlzeiten für einen Zeitraum vollständig erfasst sind und wo nur ein Teilstand vorliegt,
+- bei Fachauswertungen die eindeutige Fachzuordnung eines Blocks und der Fehlzeit sowie die Frage, ob eine
+  Person in einem Fach tatsächlich zur Klasse gehört,
+- eindeutige Zuordnung von lokaler Personen-ID und WebUntis-Nummer, wenn Namens- oder Listenimporte kollidieren.
+
+## 2 Rechenkern `app/src/lib/zugehoerigkeit.ts`
+
+`berechneZugehoerigkeit(eingabe)` ist eine reine Funktion und verändert die Eingabe nicht. Die Ausgabe enthält
+nur Kennungen und Zahlen, keine Namen und keine neuen personenbezogenen Stammdaten. Die Eingabe besteht aus
+Klasse, Personen, bestätigten Zeitintervallen, Unterrichtsblöcken, Fehlzeiten, optional Verspätungen,
+Auswertungsfenster, heutigem Tag, Erfassungsstand und optional Feiertagen.
+
+### Kalendertage und inklusive Grenzen
+
+- Alle Daten sind ISO-Kalendertage `JJJJ-MM-TT` (keine Zeit, keine Zeitzone). Die Umrechnung nutzt UTC-Tage;
+  Monatswechsel, Schaltjahr und Sommerzeit verändern die Tageszählung nicht.
+- Ein Intervall `[von, bis]` und das Auswertungsfenster `[von, bis]` sind an beiden Enden inklusiv. Ein Block
+  am `von`-Tag und am `bis`-Tag zählt, ein Block am Tag davor oder danach nicht.
+- Wirksam ist höchstens `[fenster.von, min(fenster.bis, heute - 1 Tag)]`. Der laufende Tag und alle späteren
+  Tage bleiben außen vor. Ist das Fenster leer oder liegt es in der Zukunft, ist die Basis leer.
+- Feiertage und ausgefallene Blöcke zählen nicht zum Nenner und nicht als passender Block für Fehlzeiten.
+- Ein Block zählt mit `stunden` positiven ganzen 45-Minuten-Einheiten; eine Doppelstunde ist `stunden: 2` und
+  wird nur einmal gezählt. Ein Block braucht `datum`, `beginn` (HH:MM, auf HH:MM normalisiert), `stunden` und
+  optional `fach`; `ausfall: true` schließt ihn aus.
+
+### Zugehörigkeit
+
+- Je Person werden bestätigte Intervalle als Liste angegeben. Überlappende und direkt aneinander anschließende
+  Intervalle derselben Person werden vor der Berechnung zusammengeführt; jede Person zählt an einem Tag höchstens
+  einmal. Die Zahl der Zusammenführungen steht in `bereinigt.intervalleZusammengefuehrt`.
+- Vor dem ersten und nach dem letzten Intervall ist die Person nicht Mitglied dieser Klasse. Das trägt einen
+  Eintritt, einen Abgang/Wechsel und einen späteren Wiedereintritt. Zwischen zwei getrennten Intervallen liegt
+  eine bekannte Unterbrechung; Blöcke in dieser Lücke zählen für die Person nicht.
+- Hat eine Person gar kein gültiges Intervall, wird das als Datenproblem `zugehoerigkeit_luecke` ausgegeben;
+  daraus wird nicht stillschweigend „nie in der Klasse“ oder „ab August anwesend“. Ein gültiges Intervall, das
+  nur außerhalb des Auswertungsfensters liegt, führt zu `status: 'leer'`.
+- Die Ausgabe `personen[].intervalle` enthält die zusammengeführten, auf das wirksame Fenster zugeschnittenen
+  Abschnitte.
+
+### Personenstunden, Fehlstunden, Verspätungen
+
+- **Personenstunden** sind die Summe der `stunden` aller gültigen, nicht ausgefallenen, nicht auf einen Feiertag
+  fallenden Blöcke des gewählten Fachs, deren Datum in einem bestätigten Intervall der Person liegt. Das ist
+  die tatsächlich belegbare Basis dieser Person in dieser Klasse (und optional in diesem Fach).
+- **Fehlstunden** entstehen nur aus Fehlzeiten, die per Datum, Beginn und gegebenenfalls Fach genau zu einem
+  solchen Block derselben Person passen. Die Fehlzeit muss innerhalb eines bestätigten Intervalls liegen;
+  ihre Stundenzahl muss, wenn angegeben, der Blockstundenzahl entsprechen. Fehlstunden und Nenner betreffen
+  also dieselben Blöcke. Eine Fehlzeit ohne passenden Block, auf einem Ausfall, mit falschem Fach oder
+  außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen.
+- **Status E, UE und offen** werden getrennt in `eStunden`, `ueStunden`, `offenStunden` geführt;
+  `fehlstunden` ist ihre Summe.
+- **Verspätungen** werden getrennt als `{ anzahl, minuten }` je Person und Klasse geführt. Sie verändern
+  weder `fehlstunden` noch `personenstunden` und damit nicht die Quote (E95).
+- **Keine Quote ohne Grundlage:** `quote` ist nur bei `status: 'gueltig'` eine Zahl zwischen 0 und 1, sonst
+  `null`. `status` ist `gueltig` bei belegbarer Basis ohne Datenproblem, `leer` bei null Personenstunden ohne
+  Problem und `unklar` bei mindestens einem blockierenden Datenproblem. Zähler und Nenner bleiben auch bei
+  `unklar` als belegbare Zwischenwerte sichtbar.
+- **Erfassungsstand:** `erfassung` muss ausdrücklich `'vollstaendig'` oder `'teilstand'` sein. Bei `teilstand`
+  gibt es das Datenproblem `teilstand` und keine Quote. Fehlende Fehlzeiten-Einträge werden nicht als
+  bestätigte Anwesenheit ausgegeben; die Quote ist ein Fehlzeitenanteil an den belegbaren Personenstunden,
+  kein Anwesenheitsnachweis. Es gibt keine Mindestgröße und keine pädagogische Wertung.
+
+### Klassenquote
+
+Die Klassenquote wird über Personenstunden gewichtet, nicht als Mittel der Personenquoten:
+
+`Klassenquote = Summe Fehlstunden aller Personen / Summe Personenstunden aller Personen`
+
+Damit zählt eine Person mit zehn belegbaren Stunden stärker als eine Person mit fünf belegbaren Stunden.
+`klasse.personenstunden`, `klasse.fehlstunden` und die Statusstunden sind die Summen der Personenwerte.
+Ein blockierendes Datenproblem einer Person setzt die Klassenquote auf `null`; Personen ohne eigenes Problem
+behalten ihre persönliche Quote, sofern kein klassenweites Problem vorliegt.
+
+### Datenprobleme
+
+Alle Probleme stehen in `datenprobleme` (mit `code`, `text`, `bezug` und soweit vorhanden `personId`, `datum`,
+`beginn`), zusätzlich bei der Klasse und bei der betroffenen Person. Wesentliche Codes:
+
+- Eingaben: `klasse_ungueltig`, `fenster_ungueltig`, `heute_ungueltig`, `erfassung_ungueltig`, `teilstand`,
+  `feiertag_ungueltig`
+- Personen und IDs: `person_id_fehlt`, `person_id_doppelt`, `person_untis_id_ungueltig`,
+  `person_untis_id_doppelt`, `person_id_widerspruch`, `person_unbekannt`, `person_fehlt`
+- Intervalle: `intervall_ungueltig`, `intervall_person_unbekannt`, `zugehoerigkeit_luecke`
+- Blöcke und Fach: `block_ungueltig`, `block_widerspruch`, `fach_unklar`
+- Fehlzeiten: `fehlzeit_ungueltig`, `fehlzeit_ohne_block`, `fehlzeit_auf_ausfall`,
+  `fehlzeit_ausserhalb_intervall`, `fehlzeit_stunden_abweichung`, `fehlzeit_fach_abweichung`,
+  `fehlzeit_widerspruch`, `fehlzeit_ueber_basis`
+- Verspätungen: `verspaetung_ungueltig`, `verspaetung_ausserhalb_intervall`, `verspaetung_fach_unklar`
+
+Identische Dubletten bei Blöcken, Fehlzeiten und überlappenden Intervallen werden zusammengeführt und in
+`bereinigt` gezählt; sie sind kein Datenproblem. Widersprüchliche Dubletten (andere Stundenzahl, anderes Fach,
+anderer Status) sind ein Datenproblem. Ausgefallene Blöcke, Feiertage, Einträge außerhalb des Fensters und
+Fehlzeiten anderer Fächer bei aktivem Fachfilter werden ignoriert und gezählt, nicht als Problem gemeldet.
+Fehlzeiten auf einem ausgefallenen Block werden dagegen als `fehlzeit_auf_ausfall` gemeldet.
+
+## 3 Kleines Rechenbeispiel
+
+Fenster 02.11.2026 bis 13.11.2026, vollständig erfasst, zehn Mathematikstunden zu je einer Einheit an zehn
+Werktagen:
+
+| Person | bestätigte Zugehörigkeit | belegbare Personenstunden | Fehlstunden | Personenquote |
+| --- | --- | ---: | ---: | ---: |
+| A | 02.11. bis 13.11. | 10 | 2 | 0,20 |
+| B | 09.11. bis 13.11. (Eintritt) | 5 | 2 | 0,40 |
+| Klasse gewichtet | beide Abschnitte | 15 | 4 | 4/15 = 0,2667 |
+
+Das ungewichtete Mittel der beiden Personenquoten wäre 0,30 und damit falsch. Die Klassenquote gewichtet
+mit den belegbaren Personenstunden. Die handgerechnete Erwartung steht im Test `Eintritt`.
+
+## 4 Vorschlag für die spätere Integration
+
+1. **Datenquelle für Intervalle:** Eine Lehrkraft müsste künftig je Person und Klasse Beginn, Ende und
+   Unterbrechungen/Wiedereintritte bestätigen (oder aus einem verlässlichen Schulverwaltungsexport mit
+   datierten Ein- und Austritten übernehmen). Der erste Klassenbucheintrag, der Tag des WebUntis-Imports und
+   `kurs.eintritt` dürfen nicht automatisch als bestätigtes Intervall übernommen werden.
+2. **Vorhandene zuverlässige Daten:** Stundenblöcke und Ausfälle aus dem Klassenplan bzw. der bereits
+   vorhandenen `basis`/`getTimetable`-Daten, Feiertage/Ferien, Fehlzeiten mit Datum, Beginn, Stundenzahl, Fach
+   und Status sowie Verspätungen. Diese können unverändert an den Rechenkern übergeben werden.
+3. **Erfassungsstand bestätigen:** Die Lehrkraft oder der Import muss ausdrücklich sagen, ob die Fehlzeiten für
+   das Fenster vollständig sind. Ohne diese Bestätigung lautet der Aufruf `teilstand` und liefert keine Quote.
+4. **Adapter, kein Eingriff in den Import:** Ein späterer Adapter bildet `LeitungKlasse`/`Kurs`, bestätigte
+   Intervalle und die vorhandenen Fehlzeiten auf `ZugehoerigkeitEingabe` ab und ruft `berechneZugehoerigkeit`
+   auf. Die sichtbare Quote und die bestehende Fehlzeitenanalyse bleiben zunächst unverändert; erst ein
+   eigener Auftrag entscheidet über Anzeige, Datenfeld und Migration.
+5. **Anzeige:** Solange `status` `unklar` ist, keine Prozentzahl zeigen, sondern die Datenprobleme und die
+   belegbaren Zwischenwerte. Bei `leer` „keine belegbare Basis“ statt 0 Prozent anzeigen. Bei `gueltig`
+   Zähler, Nenner, Zeitraum, Fach und Erfassungsstand gemeinsam nennen.
+6. **Keine Heuristik im Import:** Die abgeleitete Klassenliste aus dem Klassenbuch bleibt eine Schätzung für
+   die aktuelle Klassenleitung. Sie darf nicht in bestätigte Zugehörigkeitsintervalle umgedeutet werden.
+
+## 5 Offene Grenzen
+
+- Dieser PR liefert nur den Rechenkern und die Dokumentation. Es gibt keine UI, keine neuen Datenfelder, keine
+  Speicherung und keine Änderung sichtbarer Quoten.
+- Die Intervalle müssen von außen bestätigt kommen. Der Rechenkern prüft nicht, ob eine Bestätigung fachlich
+  richtig ist; er prüft nur, ob die Angaben in sich gültig und vollständig sind.
+- Die Fehlzeit muss mit ihrem Beginn genau zum Block passen. Fehlt der Beginn oder gibt es mehrere Blöcke zur
+  selben Zeit, wird das als Datenproblem behandelt, nicht geraten.
+- Der Fachfilter wertet jeweils ein Fach aus. Blöcke ohne Fach sind bei aktivem Filter `fach_unklar`;
+  Fehlzeiten ohne Fach werden über den passenden Block zugeordnet.
+- Es gibt keine automatische Mindestfallzahl und keine Signifikanzaussage. Die Quote ist nur so gut wie die
+  bestätigten Intervalle und der Erfassungsstand.
+- Keine echten Schülerdaten, keine echten WebUntis-Zugriffe und keine Prüfung gegen eine reale Schuldatei.
