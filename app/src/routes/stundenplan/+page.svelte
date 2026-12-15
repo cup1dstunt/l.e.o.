@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlanAnsichten from '$lib/ui/PlanAnsichten.svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn } from '$lib/module';
   import { app } from '$lib/speicher.svelte';
@@ -91,15 +92,10 @@
 
 <svelte:head><title>Stundenplan</title></svelte:head>
 
-<Seitenkopf titel="Stundenplan" info="KW {kw} · {tage[0].kurz}–{tage[4].kurz}">
-  {#snippet rechts()}
-    <button class="pille" aria-pressed={ansicht === 'woche'} onclick={() => (ansicht = 'woche')}>Woche</button>
-    <button class="pille" aria-pressed={ansicht === 'tag'} onclick={() => (ansicht = 'tag')}>Tag</button>
-    {#if kalenderAn}<a class="pille nurgross" href="/kalender">Kalender ›</a>{/if}
-  {/snippet}
-</Seitenkopf>
+<Seitenkopf titel="Stundenplan" info="KW {kw} · {tage[0].kurz}–{tage[4].kurz}" />
 
 <div class="seite">
+  <PlanAnsichten aktiv={ansicht} kalender={kalenderAn} datum={tagWahl.datum} wechseln={(ziel) => (ansicht = ziel)} />
   {#if standHinweis(d.einstellungen.untis?.abgerufen, jetzt)}
     <p class="hinweisbox klein">{standHinweis(d.einstellungen.untis?.abgerufen, jetzt)} <a href="/mehr/webuntis">Jetzt abgleichen</a></p>
   {/if}
@@ -232,7 +228,6 @@
   .wrap { flex-wrap: wrap; }
   .tagwahl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 620px; }
   .tagwahl .pille { justify-content: center; padding: 0 6px; }
-  @media (max-width: 720px) { .nurgross { display: none; } }
   .pille.heute:not([aria-pressed='true']) { border-color: var(--leo-akzent); color: var(--leo-akzent); }
   .rasterbox { overflow-x: auto; position: relative; }
   .raster { display: grid; grid-template-columns: 56px repeat(5, minmax(130px, 1fr)); gap: 6px; min-width: 720px; }

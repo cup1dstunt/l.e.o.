@@ -245,7 +245,7 @@
           <a class="kachel" href="/schueler"><b class="zahl anzahl">{ergebnis.schueler}</b><span class="klein leise">Schüler{ergebnis.schuelerNeu ? `, ${ergebnis.schuelerNeu} neu` : ''}{ergebnis.umgezogen ? `, ${ergebnis.umgezogen} aus falscher Klasse genommen` : ''}{ergebnis.aufgeraeumt ? `, ${ergebnis.aufgeraeumt} nicht mehr zugeordnet` : ''}</span></a>
           <div class="kachel"><b class="zahl anzahl">{ergebnis.fehlzeiten}</b><span class="klein leise">Fehlzeiten, davon {ergebnis.offen} offen</span></div>
           <div class="kachel"><b class="zahl anzahl">{ergebnis.verspaetungen}</b><span class="klein leise">Verspätungen</span></div>
-          <div class="kachel"><b class="zahl anzahl">{ergebnis.stammdaten}</b><span class="klein leise">mit Geburtsdatum aus dem Bericht</span></div>
+          <div class="kachel"><b class="zahl anzahl">{ergebnis.stammdaten}</b><span class="klein leise">zugeordnete Berichtszeilen</span></div>
         </div>
       {/if}
       <label class="zeile schalter"><input type="checkbox" checked={d.einstellungen.untisAuto !== false} onchange={autoUmschalten} disabled={!schluesselGemerkt} /> Automatisch abgleichen: beim Entsperren und alle {ABSTAND_MIN} Minuten, solange L.E.O. offen ist</label>
@@ -272,8 +272,8 @@
 
     <section class="karte">
       <h2>Klassenliste, Geburtsdatum und Schulmail</h2>
-      <p>Der Abgleich kennt nur Schüler, die in deinen Stunden schon einmal gefehlt haben oder zu spät kamen. Die vollständige Liste und das Geburtsdatum stehen im Export je Klasse. In WebUntis: <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b>. Oder der <b>LUSD-Export</b> (.xlsx mit Schueler_LokalerCode) für die ganze Schule. Die Datei hier einlesen, auch mehrere auf einmal.</p>
-      <p class="klein leise">Wiederholt einlesen ist sicher, etwa wenn die LUSD-Liste zu Schuljahresbeginn wächst: Wer schon da ist, wird nur ergänzt, neue Schüler deiner Klassen kommen dazu. Doppelte entstehen nicht, beim LUSD-Export zählt der LokalerCode, auch wenn sich Name oder Klasse ändern.</p>
+      <p>Fehlen Personen oder Geburtsdaten? Wenn WebUntis keinen nutzbaren Klassenbericht liefert, kann L.E.O. aus dem Klassenbuch allein keine vollständige Liste erstellen. Lade die Klasse in WebUntis unter <b>Stammdaten › Schüler › Klasse wählen › Bericht › CSV</b> herunter und lies die Datei hier ein.</p>
+      <p class="klein leise">Du kannst mehrere Dateien oder einen LUSD-Export (.xlsx mit Schueler_LokalerCode) einlesen. Über den lokalen Code erkennt L.E.O. Personen auch nach einem Namens- oder Klassenwechsel.</p>
       <p class="klein leise">Übernommen werden Name, Geburtsdatum, Geschlecht, Klasse, Nachteilsausgleich und die schulische Mailadresse (@osz-lus.de), nur für deine Klassen. Private Adressen, Anschrift und Telefon werden nicht gespeichert.</p>
       <div class="zeile wrap">
         <button class="knopf" onclick={() => exportDatei?.click()}>Export einlesen</button>
