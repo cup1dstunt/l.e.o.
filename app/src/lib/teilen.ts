@@ -279,7 +279,8 @@ export type ExportErgebnis =
 
 function hatLoesung(a: Aktivitaet): boolean {
   if (a.art === 'lesen') return true;
-  return a.folien.some((f) => f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken);
+  // Bei Reihenfolge ist die Lösungsreihenfolge direkt in den Optionen enthalten.
+  return a.folien.some((f) => f.art === 'reihenfolge' || f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken);
 }
 const einheiten = (a: Aktivitaet) => (a.art === 'lesen' ? a.aufgaben?.length ?? 0 : a.folien.length);
 
