@@ -13,6 +13,8 @@ async function wirft(f: () => Promise<unknown>) { try { await f(); return false;
 
 const R = 1000;
 const d = beispielDaten();
+// Ein kurzer Name kann rein zufällig im Base64-Text vorkommen.
+d.schueler[0].nachname = 'Testperson-Klartext-Prüfung';
 const name = d.schueler[0].nachname;
 const { tresor, roh } = await einrichten('geheim1', R);
 const k = await schluesselAus(roh);

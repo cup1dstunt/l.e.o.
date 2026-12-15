@@ -56,7 +56,8 @@
   const pr = (q: number) => (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
   const belastbar = $derived(!!k?.gehalten && !k.teilstand);
   let statistikOffen = $state(false);
-  const stand = $derived(e.leitung?.abgerufen ? new Date(e.leitung.abgerufen).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+  const zeitpunkt = $derived(k?.planFehlt ? k.letzterPlan : e.leitung?.abgerufen);
+  const stand = $derived(zeitpunkt ? new Date(zeitpunkt).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 
   // Kacheln klappen auf; ein Klick außerhalb schließt (wie überall in L.E.O.)
   let offenKachel = $state<'' | 'offen' | 'quote' | 'versp' | 'eintraege'>('');
@@ -147,7 +148,7 @@
       {#if profil.fachUnklar}<p class="klein">Fachquoten fehlen, weil Unterricht nicht eindeutig einem Fach zugeordnet ist.</p>{/if}
     {/if}
     {#if !profil.unsicher}
-      {#key klasse}<FehlzeitenMuster {klasse} {person} abgerufen={e.leitung?.abgerufen ?? ''} />{/key}
+      {#key klasse}<FehlzeitenMuster {klasse} {person} abgerufen={zeitpunkt ?? ''} />{/key}
     {/if}
     {#each [{ titel: 'Fächer', daten: profil.faecher }, { titel: 'Wochentage', daten: profil.woche }, { titel: 'Unterrichtsbeginn je Block', daten: profil.beginn }, { titel: 'Monatsverlauf', daten: profil.monate }] as bereich, index}
       <details open={index === 0} class="auswertung">
@@ -206,9 +207,10 @@
       <p class="hinweis">Der kurze Abgleich deckt nur einen Teil des Zeitraums ab. Für Fehlquoten bitte vollständig abgleichen.</p>
     {/if}
     {#key k.name}<Klassenplan klasse={k} {heute} />{/key}
+    {#if !k.planFehlt || k.letzterPlan}
     <div class="kacheln">
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'offen'} onclick={() => umschalten('offen')}>
-        <span class="ueber">Offen · du entscheidest</span>
+        <span class="ueber">Offene Entschuldigungen</span>
         <b class="zahl gross" class:stern={offen.length > 0}>{offen.length} {offen.length === 1 ? 'Tag' : 'Tage'}</b>
         <span class="klein leise">{abgelaufen ? `${abgelaufen} Frist abgelaufen` : 'keine Frist abgelaufen'} ({profil(k)} {fristTage(k.name)} Tage) · eintragen in WebUntis</span>
       </button>
@@ -230,7 +232,7 @@
           <span class="klein leise">{neueEintraege.length} in den letzten 4 Wochen</span>
         {:else}
           <b class="gross leise">–</b>
-          <span class="klein leise">von WebUntis nicht geliefert (Recht fehlt?)</span>
+          <span class="klein leise">Nicht abrufbar · Verbindung prüfen</span>
         {/if}
       </button>
     </div>
@@ -374,6 +376,7 @@
         {/if}
       </div>
     </div>
+    {/if}
   {/if}
 </div>
 

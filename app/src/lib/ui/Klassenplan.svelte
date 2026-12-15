@@ -43,9 +43,9 @@
     {#if !plan.zeilen.length}
       <p>Für diese Woche liegen keine Unterrichtsstunden vor.</p>
     {:else}
-      <p class="klein leise">Öffne die Anzahl für Namen und Status. Fehlende Einträge bestätigen keine Anwesenheit. Ausfälle sind ausgeblendet.</p>
+      <p class="klein leise">Tippe auf die Zahl, um Namen und Status zu sehen. „Kein Eintrag“ bedeutet nicht automatisch anwesend. Ausfälle sind ausgeblendet.</p>
       <div class="raster sensibel">
-        <table>
+        <table lang="de">
           <thead><tr><th scope="col">Beginn</th>{#each plan.tage as t}<th scope="col" class:heute={t.datum === heute}>{t.titel}</th>{/each}</tr></thead>
           <tbody>
             {#each plan.zeilen as z}
@@ -80,6 +80,10 @@
 
 <style>
   section { min-width:0 }
+  .link-zeile { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; font:inherit; background:none; border:0; color:inherit; cursor:pointer; padding:4px 0 }
+  .link-zeile span { flex:none; color:var(--leo-akzent); font-weight:600 }
+  summary span { display:block }
+  td b { hyphens:auto }
   .steuerung { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0 }
   .raster { overflow:auto }
   table { width:100%; min-width:650px; table-layout:fixed; border-collapse:separate; border-spacing:4px; font-size:14px }
@@ -89,7 +93,7 @@
   .heute,summary { background:var(--leo-akzent-hell); color:var(--leo-akzent) }
   td:not(:empty) { border:1px solid var(--leo-linie) }
   summary { margin-top:6px; cursor:pointer; padding:8px; border-radius:6px }
-  strong { color:var(--leo-warnung) }
+  strong { color:var(--leo-tinte) }
   details div { margin-top:6px; font-size:13px }
   @media(max-width:950px) { td,th { padding:5px } table {font-size:13px} }
 </style>
