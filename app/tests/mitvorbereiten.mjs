@@ -87,7 +87,8 @@ try {
   await direkt.locator('.treffer[data-format=galerie]').waitFor();
   assert.equal(await direkt.locator('.bereich button:visible').count(), 32);
   await formatSuche.press('Enter');
-  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('data-format')), 'galerie');
+  const fokus = await p.evaluate(() => [document.activeElement?.tagName, document.activeElement?.getAttribute('data-format')]);
+  assert.deepEqual(fokus, ['BUTTON','galerie'], JSON.stringify({fokus,fehler}));
   await formatSuche.fill('');
   await direkt.locator('[data-format=ablauf]').click();
   {

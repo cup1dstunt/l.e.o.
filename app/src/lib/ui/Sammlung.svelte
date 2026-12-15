@@ -221,6 +221,12 @@
     const text = norm([k.name, bilder[k.art]?.[0], gruppe?.titel, begriffe[k.art]].join(' '));
     return suchwort && suchwort.split(' ').every(w => text.includes(w));
   }).map(k => k.art)));
+  function formatWaehlen(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || e.isComposing || !treffer.size) return;
+    e.preventDefault();
+    e.stopPropagation();
+    springe(document.querySelector<HTMLButtonElement>('#neu button[data-format].treffer'));
+  }
   function springe(ziel: HTMLElement | null) {
     ziel?.focus({ preventScroll:true });
     ziel?.scrollIntoView({ block:'center' });
@@ -276,7 +282,7 @@
         {@render format(katalog.get('ablauf')!)}
         <div class="formatfinder">
           <input type="search" class="eingabe" aria-label="Format suchen" placeholder="Format suchen" bind:value={formatsuche}
-            onkeydown={e => { if (e.key === 'Enter' && treffer.size) springe(document.querySelector<HTMLElement>('#neu .treffer')); }} />
+            onkeydown={formatWaehlen} />
           <span class="klein leise" aria-live="polite">{suchwort ? treffer.size + ' Treffer' : ''}</span>
         </div>
       </div>
