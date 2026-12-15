@@ -152,7 +152,7 @@ for (const g of BREITEN) {
   const klasse = {klasseId:988,name:'Test FOS',quelle:'untis',liste:'export',gehalten:basis.length,geplant:basis.length,
     von:'2026-09-01',bis:'2027-01-31',basis,versp:[],schueler:[1,2,3,4,5].map(i=>({untisId:98000+i,nachname:'Test'+i,vorname:'Ada'})),
     fehl:[...basis.filter((b,i)=>i%15===1 || i%30===12).map(b=>({...b,untisId:98001,status:'E'})),
-      {...basis[92],untisId:98003,status:'UE'}]};
+      {...basis[92],untisId:98003,status:'UE'},...basis.slice(0,6).map(b=>({...b,untisId:98004,status:'E'}))]};
   const abgerufen='2026-11-02T09:00:00Z';
   const daten=JSON.parse(readFileSync(SICHERUNG,'utf8'));
   daten.einstellungen.leitung={abgerufen,klassen:[klasse]};
@@ -173,6 +173,12 @@ for (const g of BREITEN) {
   await p.goto(BASIS+'/klassenleitung');
   const verteilung=p.locator('[data-test=klassenvergleich]');
   const liste=p.getByLabel('Schülerliste filtern');
+  const musterwahl=p.locator('.tabelle-karte > details.termine');
+  await musterwahl.locator('summary').first().click();
+  await musterwahl.getByRole('button',{name:/Ganze Fehltage in Folge/}).click();
+  if(await liste.inputValue()!=='serien'||await p.locator('.zeile-klick').count()!==1) fehler.push('Serienfilter');
+  await p.getByRole('button',{name:'Test4, Ada'}).click();
+  await p.locator('.unter .ereignis').getByText('2 Unterrichtstage · 6 Fehlstunden').waitFor();
   await verteilung.getByRole('button',{name:/Gestiegen 1/}).click();
   if(await liste.inputValue()!=='anstieg'||await p.locator('.zeile-klick').count()!==1) fehler.push('Anstiegsfilter');
   await p.getByRole('button',{name:'Test3, Ada'}).click();

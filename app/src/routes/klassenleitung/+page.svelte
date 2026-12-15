@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Fehltermine from '$lib/ui/Fehltermine.svelte';
+  import { fehltermine, prueftage } from '$lib/fehltermine';
+  import { freiBerlin } from '$lib/ferien';
   import Klassenvergleich from '$lib/ui/Klassenvergleich.svelte';
   import { klassenvergleich, prozent, unterschied } from '$lib/klassenvergleich';
   import { tick } from 'svelte';
@@ -95,9 +98,14 @@
   }
   let filter = $state('alle');
   const vergleich = $derived(k && klassenvergleich(k,zeitpunkt ?? '',liste));
+  const frei = $derived(k?.von && k.bis ? freiBerlin(k.von,k.bis,e.ferienBerlin,e.ferien) : []);
+  const pruefungen = $derived(k ? prueftage(k,d.kurse,d.termine ?? []) : new Set<string>());
+  const muster = $derived(k && fehltermine(k,zeitpunkt ?? '',frei,pruefungen));
+  const musterfilter = $derived(muster?.gruppen.find(g=>g.id===filter));
   const auswahl = $derived(vergleich && [...vergleich.anteile,...vergleich.verlauf].find(g=>g.id===filter));
   const zeitfilter = $derived(vergleich?.verlauf.some(g=>g.id===filter));
   $effect(()=>{
+    if (!muster && ['serien','ferienrand','prueftag','pruefrand'].includes(filter)) filtern('alle');
     if (!vergleich && ['bis10','10bis20','20bis30','anstieg','gleich','rueckgang'].includes(filter)) filtern('alle');
   });
   function filtern(id:string) {
@@ -105,6 +113,7 @@
     aufgeklappt = '';
   }
   const sortiert = $derived(leitungSortieren(liste.filter(z=>{
+    if (musterfilter) return musterfilter.ereignisse.has(z.s.untisId);
     if (auswahl) return auswahl.ids.has(z.s.untisId);
     if (filter==='offen') return z.offen>0;
     if (filter==='ue') return z.ue>0;
@@ -365,6 +374,9 @@
         {:else}
           <p class="klein leise">Für die Verteilung und den Zeitvergleich werden eine vollständige Klassenliste und ein eindeutiger Stundenplan mit passenden Fehlzeiten benötigt.</p>
         {/if}
+        {#if muster}
+          <Fehltermine daten={muster} {filter} waehlen={filtern} />
+        {/if}
         <div class="zeile wrap auswahl sensibel">
           <select class="eingabe" aria-label="Schülerliste filtern" bind:value={filter} onchange={()=>aufgeklappt=''}>
             <option value="alle">Alle anzeigen</option>
@@ -379,6 +391,9 @@
                 <option value={gruppe.id} disabled={!gruppe.ids.size}>Fehlquote · {gruppe.titel}</option>
               {/each}
             {/if}
+            {#each muster?.gruppen ?? [] as g}
+              <option value={g.id} disabled={!g.ereignisse.size}>{g.titel}</option>
+            {/each}
             <option value="20" disabled={!belastbar}>Ab 20 % Fehlquote</option>
             <option value="30" disabled={!belastbar}>Ab 30 % Fehlquote</option>
           </select>
@@ -428,6 +443,12 @@
                         </div>
                       {:else}
                         <p class="klein leise">Zu wenige Unterrichtsstunden oder Unterrichtstage für den Vergleich der beiden Zeiträume.</p>
+                      {/if}
+                    {/if}
+                    {#if z.s.untisId}
+                      {@const einzeln = fehltermine(k,zeitpunkt ?? '',frei,pruefungen,z.s.untisId)}
+                      {#if einzeln && einzeln.gruppen.some(g=>g.ereignisse.size)}
+                        <Fehltermine daten={einzeln} person={z.s.untisId} />
                       {/if}
                     {/if}
                     {#if schluessel}
