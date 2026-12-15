@@ -11,6 +11,7 @@
   import RundeEditor from '$lib/ui/RundeEditor.svelte';
   import FolgeEditor from '$lib/ui/FolgeEditor.svelte';
   import Probelauf from '$lib/ui/Probelauf.svelte';
+  import TeilenDialog from '$lib/ui/TeilenDialog.svelte';
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
   import { PLAN_ARTEN, MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
@@ -41,6 +42,15 @@
   const faecher = $derived([...new Set(alle.map((r) => r.fach).filter(Boolean) as string[])].sort());
   let bearbeitet = $state<MitRunde | null>(null);
   let probe = $state<MitRunde | null>(null);
+  // Als Datei teilen / aus Datei importieren (E242): der Dialog steht in TeilenDialog.svelte
+  let teilen = $state<{ modus: 'export'; ids: string[] } | { modus: 'import' } | null>(null);
+  function importiert(neu: MitRunde[]) {
+    d.einstellungen.mitRunden = [...neu, ...(d.einstellungen.mitRunden ?? [])];
+    speichern();
+    teilen = null;
+    if (neu.length === 1) { bearbeitet = neu[0]; zeige(`„${neu[0].titel}“ übernommen. Das ist deine Kopie, du kannst sie jetzt bearbeiten.`); }
+    else zeige(`${neu.length} Aktivitäten in deine Sammlung übernommen`);
+  }
   function neu(art: 'quiz' | 'lesen') { bearbeitet = neueRunde(art, neueId()); }
   function ablaufNeu() { bearbeitet = { ...neueFolge('umfrage', neueId()), folien: [] }; }
   function neuFolge(art: MitArt) { bearbeitet = neueFolge(art, neueId()); }
@@ -217,7 +227,7 @@
 <div class="seite">
   {#if istAn(d.einstellungen, 'interaktiv')}
   <section id="neu" aria-label="Neue Aktivität">
-    <h2>Neu vorbereiten</h2>
+    <div class="kopfzeile"><h2>Neu vorbereiten</h2><button class="chip" onclick={() => (teilen = { modus: 'import' })} data-test="import-datei">Aus Datei importieren</button></div>
     <div class="direkt">
       {#each kacheln as k (k.art)}
         {@const bild = bilder[k.art] ?? [k.name, 'M12 4v16M4 12h16']}
@@ -258,6 +268,7 @@
             {#if naechste.length}<button class="chip" aria-expanded={anhangFuer === r.id} onclick={() => (anhangFuer = anhangFuer === r.id ? null : r.id)}>An Stunde hängen</button>{/if}
             <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
             <button class="link klein" onclick={() => kopie(r)}>Kopie</button>
+            <button class="link klein" onclick={() => (teilen = { modus: 'export', ids: [r.id] })} data-test="als-datei-teilen">Als Datei teilen</button>
             <button class="link klein" onclick={() => rundeLoeschen(r)}>Löschen</button>
           </div>
           {#if anhangFuer === r.id}
@@ -323,10 +334,14 @@
 </div>
 {/if}
 {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
+{#if teilen?.modus === 'export'}<TeilenDialog modus="export" runden={alle} start={teilen.ids} zu={() => (teilen = null)} />{/if}
+{#if teilen?.modus === 'import'}<TeilenDialog modus="import" runden={alle} zu={() => (teilen = null)} fertig={importiert} {neueId} />{/if}
 
 <style>
   .arbeitsplatz {min-width:0}
   .seite { display: flex; flex-direction: column; gap: 16px; }
+  .kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .kopfzeile h2 { margin: 0; }
   h2 { margin: 0 0 8px; font-size: 17px; }
   p { margin: 0 0 8px; }
   .z { gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--leo-linie-fein); align-items: baseline; }

@@ -1,6 +1,6 @@
 {
   "name": "leo-prototyp",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,6 +23,7 @@
     "aufgabensuche": "npm run build && node tests/aufgabensuche.mjs",
     "planungziehen": "npm run build && node tests/planungziehen.mjs",
     "probelauf": "npm run build && node tests/probelauf.mjs && node tests/probehandy.mjs",
+    "teilen": "npm run build && node tests/teilen.mjs",
     "probehandy": "npm run build && node tests/probehandy.mjs"
   },
   "devDependencies": {
