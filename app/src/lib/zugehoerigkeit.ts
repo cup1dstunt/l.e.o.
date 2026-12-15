@@ -42,9 +42,11 @@ export interface Unterrichtsblock {
   id?: string;
   datum: string; // ISO-Kalendertag
   beginn: string; // HH:MM
+  ende: string; // HH:MM; muss ausdrücklich übergeben werden, nicht aus gerundeten Einheiten abgeleitet
   stunden: number; // positive ganze Zahl in 45-Minuten-Einheiten; Doppelstunde = 2
   fach?: string;
   ausfall?: boolean; // true = ausgefallen, zählt nicht als Nenner und nicht als Block für Fehlzeiten
+  teilnehmer: string[]; // bestätigte Personen-IDs dieses Blocks; fehlt die Liste, ist die Teilnahme unklar
 }
 
 export type FehlzeitStatus = 'E' | 'UE' | 'offen';
@@ -117,9 +119,12 @@ export type DatenproblemCode =
   | 'zugehoerigkeit_luecke'
   | 'block_ungueltig'
   | 'block_widerspruch'
+  | 'teilnahme_unklar'
+  | 'block_teilnehmer_unbekannt'
   | 'fach_unklar'
   | 'fehlzeit_ungueltig'
   | 'fehlzeit_ohne_block'
+  | 'fehlzeit_ohne_teilnahme'
   | 'fehlzeit_auf_ausfall'
   | 'fehlzeit_ausserhalb_intervall'
   | 'fehlzeit_stunden_abweichung'
@@ -157,9 +162,12 @@ export const PROBLEM_TEXT: Record<DatenproblemCode, string> = {
   zugehoerigkeit_luecke: 'Für die Person liegt kein gültiges bestätigtes Zugehörigkeitsintervall vor',
   block_ungueltig: 'Unterrichtsblock enthält ungültige Angaben',
   block_widerspruch: 'Doppelte Unterrichtsblöcke am selben Termin widersprechen sich',
+  teilnahme_unklar: 'Teilnahme am Unterrichtsblock ist nicht bestätigt',
+  block_teilnehmer_unbekannt: 'Unterrichtsblock nennt eine unbekannte teilnehmende Person',
   fach_unklar: 'Fach ist für diese Auswertung nicht eindeutig',
   fehlzeit_ungueltig: 'Fehlzeiteneintrag enthält ungültige Angaben',
   fehlzeit_ohne_block: 'Fehlzeit passt zu keinem gehaltenen Unterrichtsblock',
+  fehlzeit_ohne_teilnahme: 'Person ist für diesen Unterrichtsblock nicht als Teilnehmerin bestätigt',
   fehlzeit_auf_ausfall: 'Fehlzeit liegt auf einem ausgefallenen Unterrichtsblock',
   fehlzeit_ausserhalb_intervall: 'Fehlzeit liegt außerhalb der bestätigten Zugehörigkeit',
   fehlzeit_stunden_abweichung: 'Stundenzahl der Fehlzeit weicht vom Unterrichtsblock ab',
@@ -226,6 +234,7 @@ export interface BereinigteAngaben {
   feiertageIgnoriert: number;
   bloeckeAusserhalbFenster: number;
   fehlzeitenAusserhalbFenster: number;
+  fehlzeitenAnFeiertagIgnoriert: number;
   verspaetungenAusserhalbFenster: number;
   verspaetungenAnFeiertagIgnoriert: number;
 }
@@ -274,12 +283,15 @@ interface BlockNorm {
   datumNr: number;
   beginn: string;
   beginnMin: number;
+  ende: string;
+  endMin: number;
   stunden: number;
   fach: string; // normalisiert
+  teilnehmer: string[];
   slot: string;
 }
 interface IntervallNorm { vonNr: number; bisNr: number; von: string; bis: string }
-interface FehlzeitTreffer { personId: string; datum: string; beginn: string; stunden: number; status: FehlzeitStatus; fach: string; slot: string; konflikt: boolean }
+interface FehlzeitTreffer { personId: string; datum: string; beginn: string; stunden: number; status: FehlzeitStatus; fachAngaben: string[]; slot: string; konflikt: boolean }
 
 /**
  * Reine Berechnung der zeitlichen Klassenzugehörigkeit. Die Eingabe wird nicht verändert.
@@ -295,6 +307,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     feiertageIgnoriert: 0,
     bloeckeAusserhalbFenster: 0,
     fehlzeitenAusserhalbFenster: 0,
+    fehlzeitenAnFeiertagIgnoriert: 0,
     verspaetungenAusserhalbFenster: 0,
     verspaetungenAnFeiertagIgnoriert: 0
   };
@@ -466,9 +479,14 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       continue;
     }
     const beginnMin = zeitMin(roh?.beginn);
+    const endeMin = zeitMin(roh?.ende);
     const stunden = Number(roh?.stunden);
-    if (beginnMin === null || !Number.isInteger(stunden) || stunden <= 0) {
-      melde('block_ungueltig', 'block', { datum, ...(roh?.beginn ? { beginn: text(roh.beginn) } : {}) }, true);
+    if (beginnMin === null || endeMin === null || endeMin <= beginnMin || !Number.isInteger(stunden) || stunden <= 0) {
+      melde('block_ungueltig', 'block', { datum, ...(roh?.beginn ? { beginn: text(roh.beginn) } : {}) }, true, 'Beginn, Ende oder Stundenzahl des Unterrichtsblocks ist ungültig');
+      continue;
+    }
+    if (roh?.ausfall !== undefined && typeof roh.ausfall !== 'boolean') {
+      melde('block_ungueltig', 'block', { datum, beginn: zeitText(beginnMin) }, true, 'Ausfallwert eines Unterrichtsblocks muss Boolean sein');
       continue;
     }
     const fach = fachNorm(roh?.fach);
@@ -481,7 +499,23 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       ausfallAnzahl.set(slot, (ausfallAnzahl.get(slot) ?? 0) + 1);
       continue;
     }
-    const b: BlockNorm = { datum, datumNr, beginn: zeitText(beginnMin), beginnMin, stunden, fach, slot };
+    if (!Array.isArray(roh?.teilnehmer)) {
+      melde('teilnahme_unklar', 'block', { datum, beginn: zeitText(beginnMin) }, true);
+      continue;
+    }
+    const teilnehmer: string[] = [];
+    let teilnehmerGueltig = true;
+    for (const wert of roh.teilnehmer) {
+      const id = text(wert);
+      if (!id || !personenById.has(id)) {
+        melde('block_teilnehmer_unbekannt', 'block', { datum, beginn: zeitText(beginnMin) }, true, 'Unterrichtsblock nennt eine unbekannte teilnehmende Person');
+        teilnehmerGueltig = false;
+        break;
+      }
+      if (!teilnehmer.includes(id)) teilnehmer.push(id);
+    }
+    if (!teilnehmerGueltig) continue;
+    const b: BlockNorm = { datum, datumNr, beginn: zeitText(beginnMin), beginnMin, ende: zeitText(endeMin), endMin: endeMin, stunden, fach, teilnehmer, slot };
     const liste = gruppen.get(slot) ?? [];
     liste.push(b);
     gruppen.set(slot, liste);
@@ -496,7 +530,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       melde('block_widerspruch', 'block', { datum: erster.datum, beginn: erster.beginn }, true, 'Unterrichtsblock ist gleichzeitig als gehalten und ausgefallen gemeldet');
       continue;
     }
-    const varianten = new Set(liste.map((b) => `${b.stunden}|${b.fach}`));
+    const varianten = new Set(liste.map((b) => `${b.stunden}|${b.fach}|${b.endMin}`));
     if (varianten.size > 1) {
       konfliktSlots.add(slot);
       const erster = liste[0];
@@ -507,6 +541,27 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     const block = { ...liste[0] };
     bloeckeAlle.push(block);
     blockBySlot.set(slot, block);
+  }
+  // Auch unterschiedliche Anfangszeiten können sich am selben Tag überschneiden (z. B. 08:00–09:30 und 08:45–09:30).
+  const ueberlappendeSlots = new Set<string>();
+  for (let i = 0; i < bloeckeAlle.length; i++) {
+    for (let j = i + 1; j < bloeckeAlle.length; j++) {
+      const a = bloeckeAlle[i], b = bloeckeAlle[j];
+      if (a.datumNr === b.datumNr && a.beginnMin < b.endMin && b.beginnMin < a.endMin) {
+        ueberlappendeSlots.add(a.slot);
+        ueberlappendeSlots.add(b.slot);
+        melde('block_widerspruch', 'block', { datum: a.datum, beginn: a.beginn }, true, 'Unterrichtsblöcke überschneiden sich am selben Tag');
+      }
+    }
+  }
+  if (ueberlappendeSlots.size) {
+    const ohneUeberlappung = bloeckeAlle.filter((b) => !ueberlappendeSlots.has(b.slot));
+    bloeckeAlle.length = 0;
+    bloeckeAlle.push(...ohneUeberlappung);
+    for (const slot of ueberlappendeSlots) {
+      blockBySlot.delete(slot);
+      konfliktSlots.add(slot);
+    }
   }
   for (const [slot, anzahl] of ausfallAnzahl) {
     if (!konfliktSlots.has(slot)) bereinigt.ausfaelleIgnoriert += anzahl;
@@ -580,83 +635,107 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
       bereinigt.fehlzeitenAusserhalbFenster++;
       continue;
     }
+    if (feiertage.has(datumNr)) {
+      bereinigt.fehlzeitenAnFeiertagIgnoriert++;
+      continue;
+    }
+    const beginnMin = zeitMin(roh?.beginn);
+    if (beginnMin === null) {
+      const pid = personFuer(roh, 'fehlzeit');
+      melde('fehlzeit_ungueltig', 'fehlzeit', { ...(pid ? { personId: pid } : {}) }, !pid, 'Beginn der Fehlzeit fehlt oder ist ungültig');
+      continue;
+    }
+    const beginn = zeitText(beginnMin);
+    const slot = `${datum}|${beginn}`;
+    if (konfliktSlots.has(slot)) continue;
+    const block = blockBySlot.get(slot);
+    const ausfall = !block && ausfallSlots.has(slot);
+    const fach = fachNorm(roh?.fach);
+    // Terminbezug und Fachbereich zuerst bestimmen; fachfremde Paare verlassen die Auswertung vor der Eintragsprüfung.
+    if (filterNorm) {
+      if (block) {
+        if (block.fach !== filterNorm && !(fach && fach === filterNorm)) continue;
+      } else if (ausfall) {
+        if (fach && fach !== filterNorm) continue;
+        if (!fach) {
+          const fachs = ausfallFach.get(slot) ?? new Set<string>();
+          if (fachs.size > 0 && ![...fachs].some((f) => f === filterNorm || f === '')) continue;
+        }
+      } else if (fach && fach !== filterNorm) {
+        continue;
+      }
+    }
     const personId = personFuer(roh, 'fehlzeit');
     if (!personId) continue;
     const status = roh?.status;
     if (status !== 'E' && status !== 'UE' && status !== 'offen') {
-      melde('fehlzeit_ungueltig', 'fehlzeit', { personId, datum }, false, 'Unbekannter Fehlzeitstatus');
-      continue;
-    }
-    const beginnMin = zeitMin(roh?.beginn);
-    const beginn = beginnMin === null ? '' : zeitText(beginnMin);
-    if (beginnMin === null) {
-      melde('fehlzeit_ungueltig', 'fehlzeit', { personId, datum }, false, 'Beginn der Fehlzeit fehlt oder ist ungültig');
-      continue;
-    }
-    if (roh?.stunden !== undefined && (!Number.isInteger(roh.stunden) || roh.stunden <= 0)) {
-      melde('fehlzeit_ungueltig', 'fehlzeit', { personId, datum, beginn }, false, 'Ungültige Stundenzahl der Fehlzeit');
-      continue;
-    }
-    const fach = fachNorm(roh?.fach);
-    const slot = `${datum}|${beginn}`;
-    if (konfliktSlots.has(slot)) continue;
-    const block = blockBySlot.get(slot);
-    if (!block) {
-      if (ausfallSlots.has(slot)) {
-        if (filterNorm) {
-          if (fach && fach !== filterNorm) continue;
-          const fachs = ausfallFach.get(slot) ?? new Set<string>();
-          if (!fach && fachs.size > 0 && ![...fachs].some((f) => f === filterNorm || f === '')) continue;
-        }
-        melde('fehlzeit_auf_ausfall', 'fehlzeit', { personId, datum, beginn }, false);
-        continue;
-      }
-      if (filterNorm && fach && fach !== filterNorm) continue;
-      melde('fehlzeit_ohne_block', 'fehlzeit', { personId, datum, beginn }, false);
-      continue;
-    }
-    // Erst Fachwiderspruch prüfen, dann den Fachfilter anwenden (auch fachlose Fehlzeiten werden vorher zugeordnet).
-    if (fach && block.fach && fach !== block.fach) {
-      const key = `${personId}|${slot}`;
-      konfliktKeys.add(key);
-      const alt = trefferByKey.get(key);
-      if (alt) alt.konflikt = true;
-      melde('fehlzeit_fach_abweichung', 'fehlzeit', { personId, datum, beginn }, false);
-      continue;
-    }
-    if (filterNorm && block.fach !== filterNorm) continue;
-    if (!inIntervallen(personId, datumNr)) {
-      melde('fehlzeit_ausserhalb_intervall', 'fehlzeit', { personId, datum, beginn }, false);
+      melde('fehlzeit_ungueltig', 'fehlzeit', { personId, datum, beginn }, false, 'Unbekannter Fehlzeitstatus');
       continue;
     }
     const key = `${personId}|${slot}`;
-    const stunden = roh?.stunden ?? block.stunden;
-    const vorigeStatus = statusByKey.get(key);
-    const statusKonflikt = vorigeStatus !== undefined && vorigeStatus !== status;
-    if (vorigeStatus === undefined) statusByKey.set(key, status);
-    const alt = trefferByKey.get(key);
-    if (statusKonflikt) {
+    if (roh?.stunden !== undefined && (!Number.isInteger(roh.stunden) || roh.stunden <= 0)) {
       konfliktKeys.add(key);
+      const alt = trefferByKey.get(key);
       if (alt) alt.konflikt = true;
-      melde('fehlzeit_widerspruch', 'fehlzeit', { personId, datum, beginn }, false);
-    }
-    if (roh?.stunden !== undefined && roh.stunden !== block.stunden) {
-      konfliktKeys.add(key);
-      if (alt) alt.konflikt = true;
-      melde('fehlzeit_stunden_abweichung', 'fehlzeit', { personId, datum, beginn }, false);
+      melde('fehlzeit_ungueltig', 'fehlzeit', { personId, datum, beginn }, false, 'Ungültige Stundenzahl der Fehlzeit');
       continue;
     }
-    if (alt) {
-      if (alt.status === status && alt.stunden === stunden) {
-        bereinigt.dublettenFehlzeiten++;
-      } else {
-        konfliktKeys.add(key);
-        alt.konflikt = true;
-        if (!statusKonflikt) melde('fehlzeit_widerspruch', 'fehlzeit', { personId, datum, beginn }, false);
+    if (block) {
+      if (!block.teilnehmer.includes(personId)) {
+        melde('fehlzeit_ohne_teilnahme', 'fehlzeit', { personId, datum, beginn }, false);
+        continue;
       }
+      if (fach && block.fach && fach !== block.fach) {
+        konfliktKeys.add(key);
+        const alt = trefferByKey.get(key);
+        if (alt) alt.konflikt = true;
+        melde('fehlzeit_fach_abweichung', 'fehlzeit', { personId, datum, beginn }, false);
+        continue;
+      }
+      if (filterNorm && block.fach !== filterNorm) continue;
+      if (!inIntervallen(personId, datumNr)) {
+        melde('fehlzeit_ausserhalb_intervall', 'fehlzeit', { personId, datum, beginn }, false);
+        continue;
+      }
+      const stunden = roh?.stunden ?? block.stunden;
+      const vorigeStatus = statusByKey.get(key);
+      const statusKonflikt = vorigeStatus !== undefined && vorigeStatus !== status;
+      if (vorigeStatus === undefined) statusByKey.set(key, status);
+      const alt = trefferByKey.get(key);
+      if (statusKonflikt) {
+        konfliktKeys.add(key);
+        if (alt) alt.konflikt = true;
+        melde('fehlzeit_widerspruch', 'fehlzeit', { personId, datum, beginn }, false);
+      }
+      if (roh?.stunden !== undefined && roh.stunden !== block.stunden) {
+        konfliktKeys.add(key);
+        if (alt) alt.konflikt = true;
+        melde('fehlzeit_stunden_abweichung', 'fehlzeit', { personId, datum, beginn }, false);
+        continue;
+      }
+      if (alt) {
+        const fachMenge = new Set([...alt.fachAngaben, ...(fach ? [fach] : [])]);
+        const fachKonflikt = fachMenge.size > 1;
+        if (alt.status === status && alt.stunden === stunden && !fachKonflikt) {
+          bereinigt.dublettenFehlzeiten++;
+          alt.fachAngaben = [...fachMenge];
+        } else {
+          konfliktKeys.add(key);
+          alt.konflikt = true;
+          if (!statusKonflikt) melde('fehlzeit_widerspruch', 'fehlzeit', { personId, datum, beginn }, false);
+          alt.fachAngaben = [...fachMenge];
+        }
+        continue;
+      }
+      trefferByKey.set(key, { personId, datum, beginn, stunden, status, fachAngaben: fach ? [fach] : [], slot, konflikt: konfliktKeys.has(key) });
       continue;
     }
-    trefferByKey.set(key, { personId, datum, beginn, stunden, status, fach: block.fach, slot, konflikt: konfliktKeys.has(key) });
+    if (ausfall) {
+      melde('fehlzeit_auf_ausfall', 'fehlzeit', { personId, datum, beginn }, false);
+      continue;
+    }
+    if (filterNorm && fach && fach !== filterNorm) continue;
+    melde('fehlzeit_ohne_block', 'fehlzeit', { personId, datum, beginn }, false);
   }
 
   // ----- Verspätungen: getrennt von Fehlzeiten -----
@@ -684,11 +763,12 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
     }
     const personId = personFuer(roh, 'verspaetung');
     if (!personId) continue;
-    const minuten = Number(roh?.minuten);
-    if (!Number.isFinite(minuten) || minuten < 0) {
+    const minutenRoh = roh?.minuten;
+    if (typeof minutenRoh !== 'number' || !Number.isFinite(minutenRoh) || minutenRoh < 0) {
       melde('verspaetung_ungueltig', 'verspaetung', { personId, datum }, false, 'Ungültige Verspätungsminuten');
       continue;
     }
+    const minuten = minutenRoh;
     if (roh?.beginn !== undefined && roh?.beginn !== '' && zeitMin(roh.beginn) === null) {
       melde('verspaetung_ungueltig', 'verspaetung', { personId, datum }, false, 'Ungültiger Beginn der Verspätung');
       continue;
@@ -716,7 +796,7 @@ export function berechneZugehoerigkeit(eingabe: ZugehoerigkeitEingabe): Zugehoer
   for (const [personId, p] of personenById) {
     const intervalle = intervalleByPerson.get(personId) ?? [];
     let personenstunden = 0;
-    for (const b of bloecke) if (inIntervallen(personId, b.datumNr)) personenstunden += b.stunden;
+    for (const b of bloecke) if (b.teilnehmer.includes(personId) && inIntervallen(personId, b.datumNr)) personenstunden += b.stunden;
     let eStunden = 0, ueStunden = 0, offenStunden = 0;
     for (const t of trefferByKey.values()) {
       if (t.personId !== personId || t.konflikt) continue;

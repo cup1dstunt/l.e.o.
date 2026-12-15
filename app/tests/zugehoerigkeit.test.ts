@@ -35,24 +35,43 @@ function rechne(eingabe: ZugehoerigkeitEingabe) {
   return ergebnis;
 }
 const person = (id: string, untisId?: number) => ({ id, ...(untisId !== undefined ? { untisId } : {}) });
-const block = (datum: string, beginn: string, stunden: number, fach = 'Englisch', extra: Record<string, unknown> = {}) => ({ datum, beginn, stunden, fach, ...extra });
-const fenster = (von: string, bis: string, fach?: string) => ({ von, bis, ...(fach ? { fach } : {}) });
-const basis = (over: Partial<ZugehoerigkeitEingabe> = {}): ZugehoerigkeitEingabe => ({
-  klasse: { id: 'K1', name: 'Testklasse 1' },
-  personen: [person('A', 101), person('B', 102)],
-  intervalle: [
-    { personId: 'A', von: '2026-11-02', bis: '2026-11-13' },
-    { personId: 'B', von: '2026-11-02', bis: '2026-11-13' }
-  ],
-  bloecke: [],
-  fehlzeiten: [],
-  verspaetungen: [],
-  fenster: fenster('2026-11-02', '2026-11-13'),
-  heute: '2026-11-14',
-  erfassung: 'vollstaendig',
-  blockbasis: 'vollstaendig',
-  ...over
+const zeitPlus = (beginn: string, stunden: number) => {
+  const [h, m] = beginn.split(':').map(Number);
+  const gesamt = h * 60 + m + stunden * 45;
+  return `${String(Math.floor(gesamt / 60) % 24).padStart(2, '0')}:${String(gesamt % 60).padStart(2, '0')}`;
+};
+const block = (datum: string, beginn: string, stunden: number, fach = 'Englisch', extra: Record<string, unknown> = {}) => ({
+  datum, beginn, ende: zeitPlus(beginn, stunden), stunden, fach, teilnehmer: undefined as unknown as string[], ...extra
 });
+const fenster = (von: string, bis: string, fach?: string) => ({ von, bis, ...(fach ? { fach } : {}) });
+const basis = (over: Partial<ZugehoerigkeitEingabe> = {}): ZugehoerigkeitEingabe => {
+  const roh = {
+    klasse: { id: 'K1', name: 'Testklasse 1' },
+    personen: [person('A', 101), person('B', 102)],
+    intervalle: [
+      { personId: 'A', von: '2026-11-02', bis: '2026-11-13' },
+      { personId: 'B', von: '2026-11-02', bis: '2026-11-13' }
+    ],
+    bloecke: [],
+    fehlzeiten: [],
+    verspaetungen: [],
+    fenster: fenster('2026-11-02', '2026-11-13'),
+    heute: '2026-11-14',
+    erfassung: 'vollstaendig',
+    blockbasis: 'vollstaendig',
+    ...over
+  } as ZugehoerigkeitEingabe;
+  const personIds = Array.isArray(roh.personen)
+    ? roh.personen.map((p) => p?.id).filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+  if (Array.isArray(roh.bloecke)) {
+    roh.bloecke = roh.bloecke.map((b) => ({
+      ...b,
+      teilnehmer: Array.isArray(b?.teilnehmer) ? b.teilnehmer : personIds
+    }));
+  }
+  return roh;
+};
 const fehl = (personId: string, datum: string, beginn: string, stunden: number, status: 'E' | 'UE' | 'offen', fach = 'Englisch', extra: Record<string, unknown> = {}) => ({
   personId, datum, beginn, stunden, status, fach, ...extra
 });
@@ -600,6 +619,163 @@ const fehl = (personId: string, datum: string, beginn: string, stunden: number, 
   hatCode('Doppelte Personen-ID: klassenweites Problem', doppelteId.datenprobleme, 'person_id_doppelt', 1);
   gleich('Doppelte Personen-ID: B sieht das klassenweite Problem', doppelteId.personen.find((p) => p.personId === 'B')?.datenprobleme.filter((p) => p.code === 'person_id_doppelt' && p.klassenweit).length, 1);
   gleich('Doppelte Personen-ID: beide Personen unklar', doppelteId.personen.map((p) => [p.personId, p.status, p.quote]), [['A', 'unklar', null], ['B', 'unklar', null]]);
+}
+
+// 14. Review-Fälle II: überlappende Blöcke, bestätigte Teilnahme, Ausfalltyp, Feiertagsfehlzeiten,
+// Fach-Scope, ungültige Stundenzahl, Fehlzeitenfächer, Verspätungsminuten.
+{
+  const ueberlappt = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 2), block('2026-11-02', '08:45', 1)],
+    heute: '2026-11-03'
+  }));
+  hatCode('Überlappende Blöcke: Widerspruch', ueberlappt.datenprobleme, 'block_widerspruch', 1);
+  gleich('Überlappende Blöcke: keine doppelt gezählte Basis und keine Quote', [ueberlappt.personen[0].personenstunden, ueberlappt.personen[0].status, ueberlappt.personen[0].quote, ueberlappt.klasse.quote], [0, 'unklar', null, null]);
+
+  const aneinander = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 2), block('2026-11-02', '09:30', 1)],
+    heute: '2026-11-03'
+  }));
+  gleich('Aneinandergrenzende Blöcke: zulässig', aneinander.personen[0].personenstunden, 3);
+
+  const ohneEnde = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Englisch', { ende: undefined as unknown as string })],
+    heute: '2026-11-03'
+  }));
+  hatCode('Block ohne eindeutiges Ende: ungültig', ohneEnde.datenprobleme, 'block_ungueltig', 1);
+  gleich('Block ohne eindeutiges Ende: keine Quote', [ohneEnde.klasse.status, ohneEnde.klasse.quote], ['unklar', null]);
+
+  const teilung = rechne(basis({
+    personen: [person('A'), person('B')],
+    intervalle: [
+      { personId: 'A', von: '2026-11-02', bis: '2026-11-02' },
+      { personId: 'B', von: '2026-11-02', bis: '2026-11-02' }
+    ],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Religion', { teilnehmer: ['A'] })],
+    fehlzeiten: [fehl('A', '2026-11-02', '08:00', 1, 'E', 'Religion')],
+    heute: '2026-11-03'
+  }));
+  const teilA = teilung.personen.find((p) => p.personId === 'A')!;
+  const teilB = teilung.personen.find((p) => p.personId === 'B')!;
+  gleich('Teilnahme je Block: nur A hat die Religionsstunde', [teilung.datenprobleme, teilA.personenstunden, teilA.fehlstunden, teilA.status, teilB.personenstunden, teilB.status], [[], 1, 1, 'gueltig', 0, 'leer']);
+  gleich('Teilnahme je Block: Klassenquote 1/1', [teilung.klasse.personenstunden, teilung.klasse.fehlstunden, teilung.klasse.status, teilung.klasse.quote], [1, 1, 'gueltig', 1]);
+
+  const ohneTeilnahmeBasis = basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1)],
+    heute: '2026-11-03'
+  });
+  const ohneTeilnahme = rechne({
+    ...ohneTeilnahmeBasis,
+    bloecke: [{ datum: '2026-11-02', beginn: '08:00', ende: '08:45', stunden: 1, fach: 'Englisch' }]
+  } as unknown as ZugehoerigkeitEingabe);
+  hatCode('Unbekannte Teilnahme: Datenproblem', ohneTeilnahme.datenprobleme, 'teilnahme_unklar', 1);
+  gleich('Unbekannte Teilnahme: keine Quote', [ohneTeilnahme.personen[0].status, ohneTeilnahme.personen[0].quote, ohneTeilnahme.klasse.status, ohneTeilnahme.klasse.quote], ['unklar', null, 'unklar', null]);
+
+  const unbekannterTeilnehmer = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Englisch', { teilnehmer: ['X'] })],
+    heute: '2026-11-03'
+  }));
+  hatCode('Unbekannter Teilnehmer: Datenproblem', unbekannterTeilnehmer.datenprobleme, 'block_teilnehmer_unbekannt', 1);
+  gleich('Unbekannter Teilnehmer: keine Quote', [unbekannterTeilnehmer.klasse.status, unbekannterTeilnehmer.klasse.quote], ['unklar', null]);
+
+  const ausfallString = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Englisch', { ausfall: 'true' as unknown as boolean })],
+    heute: '2026-11-03'
+  }));
+  hatCode('Ausfallwert als String: ungültig', ausfallString.datenprobleme, 'block_ungueltig', 1);
+  gleich('Ausfallwert als String: nicht als gehaltener Block gezählt', [ausfallString.personen[0].personenstunden, ausfallString.personen[0].status, ausfallString.personen[0].quote], [0, 'unklar', null]);
+
+  const feiertagFehl = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-03' }],
+    bloecke: [block('2026-11-03', '08:00', 1)],
+    fehlzeiten: [fehl('A', '2026-11-02', '08:00', 1, 'E')],
+    feiertage: ['2026-11-02'],
+    heute: '2026-11-04'
+  }));
+  gleich('Feiertagsfehlzeit: wird ignoriert und zählt nicht als Problem', [feiertagFehl.datenprobleme, feiertagFehl.personen[0].personenstunden, feiertagFehl.personen[0].fehlstunden, feiertagFehl.personen[0].status, feiertagFehl.personen[0].quote, feiertagFehl.bereinigt.fehlzeitenAnFeiertagIgnoriert], [[], 1, 0, 'gueltig', 0, 1]);
+
+  const fachfremdPaar = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-03' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Mathematik'), block('2026-11-03', '08:00', 1, 'Englisch')],
+    fehlzeiten: [fehl('A', '2026-11-02', '08:00', 1, 'E', 'Geschichte')],
+    fenster: fenster('2026-11-02', '2026-11-03', 'Englisch'),
+    heute: '2026-11-04'
+  }));
+  gleich('Fachfremdes Paar Mathematik/Geschichte: ignoriert bei Englischfilter', [fachfremdPaar.datenprobleme, fachfremdPaar.personen[0].personenstunden, fachfremdPaar.personen[0].status, fachfremdPaar.personen[0].quote], [[], 1, 'gueltig', 0]);
+
+  const fachfremdStatus = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-03' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Mathematik'), block('2026-11-03', '08:00', 1, 'Englisch')],
+    fehlzeiten: [{ personId: 'A', datum: '2026-11-02', beginn: '08:00', stunden: 1, status: 'kaputt', fach: 'Mathematik' } as unknown as ReturnType<typeof fehl>],
+    fenster: fenster('2026-11-02', '2026-11-03', 'Englisch'),
+    heute: '2026-11-04'
+  }));
+  gleich('Fachfremde Fehlzeit mit ungültigem Status: ignoriert vor der Statusprüfung', [fachfremdStatus.datenprobleme, fachfremdStatus.personen[0].status, fachfremdStatus.personen[0].quote], [[], 'gueltig', 0]);
+
+  const bezugEnglisch = rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1, 'Mathematik')],
+    fehlzeiten: [fehl('A', '2026-11-02', '08:00', 1, 'E', 'Englisch')],
+    fenster: fenster('2026-11-02', '2026-11-02', 'Englisch'),
+    heute: '2026-11-03'
+  }));
+  hatCode('Abweichung mit Bezug zum gewählten Fach: wird gemeldet', bezugEnglisch.datenprobleme, 'fehlzeit_fach_abweichung', 1);
+  gleich('Abweichung mit Bezug zum gewählten Fach: keine Quote', [bezugEnglisch.klasse.status, bezugEnglisch.klasse.quote], ['unklar', null]);
+
+  const stundenNull = (umgekehrt: boolean) => rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 2)],
+    fehlzeiten: umgekehrt
+      ? [fehl('A', '2026-11-02', '08:00', 0, 'E'), fehl('A', '2026-11-02', '08:00', 2, 'E')]
+      : [fehl('A', '2026-11-02', '08:00', 2, 'E'), fehl('A', '2026-11-02', '08:00', 0, 'E')],
+    heute: '2026-11-03'
+  }));
+  for (const [name, r] of [['Stunden 2/0', stundenNull(false)], ['Stunden 0/2', stundenNull(true)]] as const) {
+    hatCode(name + ': ungültige Stundenzahl', r.datenprobleme, 'fehlzeit_ungueltig', 1);
+    gleich(name + ': gesamter Personen-Termin gesperrt', [r.personen[0].fehlstunden, r.personen[0].eStunden, r.personen[0].status, r.personen[0].quote, r.klasse.quote], [0, 0, 'unklar', null, null]);
+  }
+
+  const fachWiderspruch = (umgekehrt: boolean) => rechne(basis({
+    personen: [person('A')],
+    intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+    bloecke: [block('2026-11-02', '08:00', 1, '')],
+    fehlzeiten: umgekehrt
+      ? [fehl('A', '2026-11-02', '08:00', 1, 'E', 'Mathematik'), fehl('A', '2026-11-02', '08:00', 1, 'E', 'Englisch')]
+      : [fehl('A', '2026-11-02', '08:00', 1, 'E', 'Englisch'), fehl('A', '2026-11-02', '08:00', 1, 'E', 'Mathematik')],
+    heute: '2026-11-03'
+  }));
+  for (const [name, r] of [['Fach E/M', fachWiderspruch(false)], ['Fach M/E', fachWiderspruch(true)]] as const) {
+    hatCode(name + ': Fehlzeitenfach-Widerspruch', r.datenprobleme, 'fehlzeit_widerspruch', 1);
+    gleich(name + ': keine belegbaren Fehlstunden', [r.personen[0].fehlstunden, r.personen[0].eStunden, r.personen[0].status, r.personen[0].quote, r.klasse.quote], [0, 0, 'unklar', null, null]);
+  }
+
+  for (const wert of [null, '', [], true]) {
+    const r = rechne(basis({
+      personen: [person('A')],
+      intervalle: [{ personId: 'A', von: '2026-11-02', bis: '2026-11-02' }],
+      bloecke: [block('2026-11-02', '08:00', 1)],
+      verspaetungen: [{ personId: 'A', datum: '2026-11-02', minuten: wert as unknown as number, fach: 'Englisch' }],
+      heute: '2026-11-03'
+    }));
+    hatCode(`Verspätungsminuten ${JSON.stringify(wert)}: ungültig`, r.datenprobleme, 'verspaetung_ungueltig', 1);
+    gleich(`Verspätungsminuten ${JSON.stringify(wert)}: nicht gezählt`, [r.personen[0].verspaetungen.anzahl, r.personen[0].verspaetungen.minuten, r.personen[0].status, r.personen[0].quote], [0, 0, 'unklar', null]);
+  }
 }
 
 console.log(`zugehoerigkeit: ${ok} ok, ${fehler} Fehler`);

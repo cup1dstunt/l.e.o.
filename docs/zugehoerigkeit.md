@@ -82,6 +82,12 @@ Klasse, Personen, bestätigten Zeitintervallen, Unterrichtsblöcken, Fehlzeiten,
 Auswertungsfenster, heutigem Tag, Erfassungsstand der Fehlzeiten (`erfassung`), Erfassungsstand der
 Blockbasis (`blockbasis`) und optional Feiertagen.
 
+Jeder Unterrichtsblock braucht neben Datum, Beginn und Stundenzahl ein ausdrückliches `ende` (tatsächliche
+Endzeit aus dem Stundenplan) sowie eine bestätigte Liste `teilnehmer` der teilnehmenden Personen-IDs. Das
+`ende` darf nicht aus den gerundeten Stundeneinheiten abgeleitet werden. Fehlt die Teilnehmerliste, ist die
+Teilnahme unklar (`teilnahme_unklar`) und der Block liefert keine Quote; unbekannte Personen in der Liste
+ergeben `block_teilnehmer_unbekannt`.
+
 Fehlende oder falsch geformte Listen werden nicht stillschweigend durch leere Listen ersetzt. `personen`,
 `intervalle`, `bloecke` und `fehlzeiten` müssen Listen sein; angegebene `feiertage` und `verspaetungen` müssen
 ebenfalls Listen sein. Jede Verletzung erzeugt ein Datenproblem und keine Quote.
@@ -96,13 +102,22 @@ ebenfalls Listen sein. Jede Verletzung erzeugt ein Datenproblem und keine Quote.
   Tage bleiben außen vor. Ist das Fenster leer oder liegt es in der Zukunft, ist die Basis leer.
 - Feiertage und ausgefallene Blöcke zählen nicht zum Nenner und nicht als passender Block für Fehlzeiten.
 - Ein Block zählt mit `stunden` positiven ganzen 45-Minuten-Einheiten; eine Doppelstunde ist `stunden: 2` und
-  wird nur einmal gezählt. Ein Block braucht `datum`, `beginn` (HH:MM, auf HH:MM normalisiert), `stunden` und
-  optional `fach`; `ausfall: true` schließt ihn aus. Wird derselbe Termin gleichzeitig als gehalten und als
-  ausgefallen gemeldet oder widersprechen sich Stundenzahl bzw. Fach am selben Termin, ist das ein
-  `block_widerspruch` und der Block zählt nicht. Alle Termine werden zuerst normalisiert und auf solche
-  Widersprüche geprüft, auch Termine anderer Fächer; erst danach greift ein Fachfilter. Ein Block mit gültigem
-  Datum außerhalb des wirksamen Fensters wird vor der Prüfung seiner übrigen Felder ignoriert, damit der
-  laufende Tag oder die Zukunft eine abgeschlossene Auswertung nicht verändert.
+  wird nur einmal gezählt. Ein Block braucht `datum`, `beginn` (HH:MM, auf HH:MM normalisiert), `ende` (HH:MM,
+  tatsächliche Endzeit, größer als `beginn`), `stunden`, `teilnehmer` und optional `fach`; `ausfall` muss ein
+  echtes Boolean sein, `ausfall: true` schließt den Block aus. Ein angegebener Nicht-Boolean-Ausfallwert ist
+  `block_ungueltig` und wird nicht als gehaltener Block behandelt. Wird derselbe Termin gleichzeitig als
+  gehalten und als ausgefallen gemeldet oder widersprechen sich Stundenzahl, Ende bzw. Fach am selben Termin,
+  ist das ein `block_widerspruch` und der Block zählt nicht. Blöcke mit unterschiedlichem Beginn, aber
+  überlappender Zeit am selben Tag (zum Beispiel 08:00–09:30 und 08:45–09:30) werden ebenfalls als
+  `block_widerspruch` erkannt und aus der belegbaren Basis ausgeschlossen. Alle Termine werden zuerst
+  normalisiert und auf solche Widersprüche geprüft, auch Termine anderer Fächer; erst danach greift ein
+  Fachfilter. Ein Block mit gültigem Datum außerhalb des wirksamen Fensters wird vor der Prüfung seiner
+  übrigen Felder ignoriert, damit der laufende Tag oder die Zukunft eine abgeschlossene Auswertung nicht
+  verändert.
+- Die Teilnahme wird je Person und Block bestätigt: Nur in `teilnehmer` genannte Personen erhalten die
+  Blockstunden im Nenner. Eine Blockstunde wird nicht mehr pauschal allen Klassenmitgliedern zugerechnet;
+  dadurch bleiben Wahlpflicht- und Teilungsgruppen korrekt. Ohne bestätigte Teilnehmerliste gibt es keine
+  präzise Quote.
 
 ### Zugehörigkeit
 
@@ -130,9 +145,15 @@ ebenfalls Listen sein. Jede Verletzung erzeugt ein Datenproblem und keine Quote.
   außerhalb der Intervalle wird als Datenproblem gemeldet und nicht in den Zähler aufgenommen. Als
   Fachwiderspruch gelten nur zwei vorhandene, unterschiedliche Fachangaben; ein Block ohne Fach ist ohne
   Fachfilter zulässig und wird nicht gegen das Fach der Fehlzeit gewertet. Eine fachlose Fehlzeit wird zuerst
-  ihrem Block zugeordnet; erst danach greift der Fachfilter. Auch bei aktivem Fachfilter wird eine Fehlzeit
-  mit abweichendem Fach am selben Termin wie der gehaltene Block als `fehlzeit_fach_abweichung` gemeldet und
-  nicht stillschweigend als 0 Prozent gewertet.
+  ihrem Block zugeordnet; erst danach greift der Fachfilter. Bei aktivem Fachfilter werden fachfremde Paare
+  (Block und Fehlzeit außerhalb des gewählten Fachs) vor der eintragsbezogenen Prüfung übersprungen; eine
+  Abweichung mit Bezug zum gewählten Fach, also eine Fehlzeit mit dem gefilterten Fach auf einem Block mit
+  anderem Fach, bleibt dagegen `fehlzeit_fach_abweichung`. Fehlt die Person in `teilnehmer` des Blocks, ist
+  das `fehlzeit_ohne_teilnahme`. Eine Fehlzeit mit ungültiger Stundenzahl sperrt den gesamten Personen-Termin
+  wie eine abweichende positive Stundenzahl, unabhängig von der Eingabereihenfolge. Bei einem Block ohne Fach
+  werden zwei Fehlzeiten derselben Person zum selben Termin mit gleichem Status und gleicher Stundenzahl, aber
+  unterschiedlichen vorhandenen Fachangaben als `fehlzeit_widerspruch` behandelt. Fehlzeiten an Feiertagen
+  werden vor der Personen- und Blockprüfung ignoriert und in `bereinigt.fehlzeitenAnFeiertagIgnoriert` gezählt.
 - **Status E, UE und offen** werden getrennt in `eStunden`, `ueStunden`, `offenStunden` geführt;
   `fehlstunden` ist ihre Summe.
 - **Verspätungen** werden getrennt als `{ anzahl, minuten }` je Person und Klasse geführt. Sie verändern
@@ -178,11 +199,16 @@ Wesentliche Codes:
 - Personen und IDs: `person_id_fehlt`, `person_id_doppelt`, `person_untis_id_ungueltig`,
   `person_untis_id_doppelt`, `person_id_widerspruch`, `person_unbekannt`, `person_fehlt`
 - Intervalle: `intervall_ungueltig`, `intervall_person_unbekannt`, `zugehoerigkeit_luecke`
-- Blöcke und Fach: `block_ungueltig`, `block_widerspruch`, `fach_unklar`
-- Fehlzeiten: `fehlzeit_ungueltig`, `fehlzeit_ohne_block`, `fehlzeit_auf_ausfall`,
+- Blöcke und Fach: `block_ungueltig`, `block_widerspruch`, `teilnahme_unklar`, `block_teilnehmer_unbekannt`, `fach_unklar`
+- Fehlzeiten: `fehlzeit_ungueltig`, `fehlzeit_ohne_block`, `fehlzeit_ohne_teilnahme`, `fehlzeit_auf_ausfall`,
   `fehlzeit_ausserhalb_intervall`, `fehlzeit_stunden_abweichung`, `fehlzeit_fach_abweichung`,
   `fehlzeit_widerspruch`, `fehlzeit_ueber_basis`
 - Verspätungen: `verspaetung_ungueltig`, `verspaetung_ausserhalb_intervall`, `verspaetung_fach_unklar`
+
+Die Verspätungsminuten werden nur als endliche Zahl akzeptiert; `null`, leere Zeichenketten, Listen oder
+Booleans werden nicht in 0 oder 1 umgewandelt, sondern als `verspaetung_ungueltig` gemeldet und nicht gezählt.
+Fehlzeiten an Feiertagen erhöhen weder Fehlstunden noch Datenprobleme; sie stehen zusätzlich in
+`bereinigt.fehlzeitenAnFeiertagIgnoriert`. Dieselbe getrennte Zählung gilt für Verspätungen an Feiertagen.
 
 Identische Dubletten bei Blöcken, Fehlzeiten und überlappenden Intervallen werden zusammengeführt und in
 `bereinigt` gezählt; sie sind kein Datenproblem. Widersprüchliche Dubletten (andere Stundenzahl, anderes Fach,
@@ -218,22 +244,28 @@ mit den belegbaren Personenstunden. Die handgerechnete Erwartung steht im Test `
    Unterbrechungen/Wiedereintritte bestätigen (oder aus einem verlässlichen Schulverwaltungsexport mit
    datierten Ein- und Austritten übernehmen). Der erste Klassenbucheintrag, der Tag des WebUntis-Imports und
    `kurs.eintritt` dürfen nicht automatisch als bestätigtes Intervall übernommen werden.
-2. **Vorhandene zuverlässige Daten:** Stundenblöcke und Ausfälle aus dem Klassenplan bzw. der bereits
-   vorhandenen `basis`/`getTimetable`-Daten, Feiertage/Ferien, Fehlzeiten mit Datum, Beginn, Stundenzahl, Fach
-   und Status sowie Verspätungen. Diese können unverändert an den Rechenkern übergeben werden.
+2. **Vorhandene zuverlässige Daten:** Stundenblöcke und Ausfälle aus dem Klassenplan bzw. aus
+   `getTimetable`-Daten inklusive tatsächlichem Ende und bestätigter Teilnehmerliste, Feiertage/Ferien,
+   Fehlzeiten mit Datum, Beginn, Stundenzahl, Fach und Status sowie Verspätungen. Die in `leitungBasis`
+   enthaltenen gerundeten Stundeneinheiten allein reichen für Ende und Teilnahme nicht aus.
 3. **Erfassungsstand bestätigen:** Die Lehrkraft oder der Import muss ausdrücklich sagen, ob die Fehlzeiten für
    das Fenster vollständig sind (`erfassung: 'vollstaendig'`) und ob die Blockbasis im wirksamen Fenster
    vollständig ist (`blockbasis: 'vollstaendig'`). Für die Blockbasis gilt das nur, wenn weder `planFehlt` noch
    `teilstand` noch eine unvollständige `basis` vorliegt und alle Blöcke des Fensters übergeben werden. Ohne
    diese Bestätigung lautet der Aufruf jeweils `teilstand` und liefert keine Quote.
-4. **Adapter, kein Eingriff in den Import:** Ein späterer Adapter bildet `LeitungKlasse`/`Kurs`, bestätigte
+4. **Blockzeiten und Teilnahme:** Der Adapter muss aus dem Stundenplan die tatsächliche Endzeit `ende` je Block
+   übernehmen; die in `leitungBasis` vorhandenen gerundeten Stundeneinheiten reichen dafür nicht. Zusätzlich
+   muss je Block die bestätigte Teilnehmerliste übergeben werden, mindestens für Wahlpflicht-, Teilungs- und
+   Religionsgruppen. Fehlt eine Bestätigung, wird der Block nicht in die belegbare Basis aufgenommen und die
+   Quote bleibt unklar.
+5. **Adapter, kein Eingriff in den Import:** Ein späterer Adapter bildet `LeitungKlasse`/`Kurs`, bestätigte
    Intervalle und die vorhandenen Fehlzeiten auf `ZugehoerigkeitEingabe` ab und ruft `berechneZugehoerigkeit`
    auf. Die sichtbare Quote und die bestehende Fehlzeitenanalyse bleiben zunächst unverändert; erst ein
    eigener Auftrag entscheidet über Anzeige, Datenfeld und Migration.
-5. **Anzeige:** Solange `status` `unklar` ist, keine Prozentzahl zeigen, sondern die Datenprobleme und die
+6. **Anzeige:** Solange `status` `unklar` ist, keine Prozentzahl zeigen, sondern die Datenprobleme und die
    belegbaren Zwischenwerte. Bei `leer` „keine belegbare Basis“ statt 0 Prozent anzeigen. Bei `gueltig`
    Zähler, Nenner, Zeitraum, Fach und Erfassungsstand gemeinsam nennen.
-6. **Keine Heuristik im Import:** Die abgeleitete Klassenliste aus dem Klassenbuch bleibt eine Schätzung für
+7. **Keine Heuristik im Import:** Die abgeleitete Klassenliste aus dem Klassenbuch bleibt eine Schätzung für
    die aktuelle Klassenleitung. Sie darf nicht in bestätigte Zugehörigkeitsintervalle umgedeutet werden.
 
 ## 5 Offene Grenzen
