@@ -268,6 +268,8 @@ export interface MitRunde {
   titel: string;
   folien: MitVorlage[]; // Quiz: Quizfragen (auch wahr/falsch), Reihenfolge, Zuordnen; Folge: Blitzfragen jeder Art
   fach?: string; // für Filter und Vorschlag im Stundenblatt (E229)
+  favorit?: boolean; // persönliche Markierung (E244), nur `true` wird gespeichert, geht nie in die Austauschdatei, Kopien starten ohne
+  schlagwoerter?: string[]; // persönliche Schlagwörter (E244), höchstens 10, ohne Doppelte (Groß/klein egal), gehen nie in die Austauschdatei
   lesetext?: string; // Leserennen
   aufgaben?: LeseAufgabe[]; // Leserennen
   sek?: number; // Quiz: Sekunden je Frage, 0 = ohne Zeit

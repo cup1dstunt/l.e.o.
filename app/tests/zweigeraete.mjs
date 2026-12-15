@@ -1,7 +1,7 @@
 // EF6 Teil 2: Abgleich mit zwei Geräten im echten Browser (PC und iPad) gegen den echten Abgleich-Dienst.
 // Prüft, dass beim gleichzeitigen und abwechselnden Arbeiten nichts verloren geht und nichts doppelt erscheint:
 // Noten, Anwesenheit, Verspätungen, mündliche Leistungen, Monatsnoten, Schnellnotizen, offline/online, Neuladen,
-// Planung (Stundenblatt-Felder, Nachrücken, Meine Reihen, E231).
+// Planung (Stundenblatt-Felder, Nachrücken, Meine Reihen, E231), Meine Sammlung (Favorit, Schlagwörter, E244).
 // Aufruf: npm run zweigeraete (baut eine Test-Version mit Testhaken nach build-test/ und startet dann dieses Skript)
 // Browser: LEO_CHROMIUM=/pfad/zu/chromium, sonst der von Playwright. Ausführlich: LEO_LAUT=1
 import http from 'node:http';
@@ -332,6 +332,24 @@ try {
   const zielPc = await lies(pc, (d, a) => d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel, { k: K.id, t1: T1 });
   gleich('14 dieselbe Stunde: beide Geräte gleich', await lies(ipad, (d, a) => d.kurse.find((x) => x.id === a.k).lernstoff[a.t1].ziel, { k: K.id, t1: T1 }), zielPc);
   console.log(`14 dieselbe Stunde auf beiden Geräten: es gilt „${zielPc}“`);
+
+  // ===== 15. Meine Sammlung (E244): Favorit und Schlagwörter werden zwischen den Geräten abgeglichen, Löschen hinterlässt nichts =====
+  const run = (id, titel) => ({ id, art: 'folge', titel, folien: [{ art: 'umfrage', text: 'Frage?', optionen: ['a', 'b'] }], erstellt: '2026-12-14T08:00:00.000Z', geaendert: '2026-12-14T08:00:00.000Z' });
+  await tun(pc, (d, a) => { d.einstellungen.mitRunden = [...(d.einstellungen.mitRunden ?? []), a.r1, a.r2, a.r3]; }, { r1: run('samm-1', 'Sammlung eins'), r2: run('samm-2', 'Sammlung zwei'), r3: run('samm-3', 'Sammlung drei') });
+  await angleichen(pc, ipad);
+  const markiert = (g) => lies(g, (d) => (d.einstellungen.mitRunden ?? []).filter((r) => r.id.startsWith('samm-')).map((r) => [r.id, r.favorit ?? null, r.schlagwoerter ?? null]));
+  await tun(ipad, (d) => { const l = d.einstellungen.mitRunden; l.find((r) => r.id === 'samm-1').favorit = true; l.find((r) => r.id === 'samm-1').schlagwoerter = ['B1', 'Outlining']; l.find((r) => r.id === 'samm-2').schlagwoerter = ['Marketing']; });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`15 Favorit und Schlagwörter ${g.name}`, await markiert(g), [['samm-1', true, ['B1', 'Outlining']], ['samm-2', null, ['Marketing']], ['samm-3', null, null]]);
+  // Kopie auf dem PC (Schlagwörter ja, Favorit nein), danach Löschen auf dem iPad. Nacheinander, denn die Einstellungen (mit der Sammlung)
+  // gleicht der Dienst als Ganzes ab: ändern zwei Geräte gleichzeitig, gilt das spätere (Grenze, siehe docs/SAMMLUNG.md).
+  await tun(pc, (d) => { const l = d.einstellungen.mitRunden; const q = l.find((r) => r.id === 'samm-1'); const k = { ...JSON.parse(JSON.stringify(q)), id: 'samm-4', titel: 'Sammlung eins (Kopie)' }; delete k.favorit; l.push(k); });
+  await angleichen(pc, ipad);
+  await tun(ipad, (d) => { d.einstellungen.mitRunden = d.einstellungen.mitRunden.filter((r) => r.id !== 'samm-2'); });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`15 Kopie und Löschen ${g.name}`, await markiert(g), [['samm-1', true, ['B1', 'Outlining']], ['samm-3', null, null], ['samm-4', null, ['B1', 'Outlining']]]);
+  await neuLaden(pc); await neuLaden(ipad);
+  for (const g of [pc, ipad]) gleich(`15 nach Neuladen ${g.name}`, await markiert(g), [['samm-1', true, ['B1', 'Outlining']], ['samm-3', null, null], ['samm-4', null, ['B1', 'Outlining']]]);
 
   // ===== Zum Schluss: beide Geräte gleich, auch nach Neuladen, und keine doppelten Kennungen =====
   await neuLaden(pc); await neuLaden(ipad);

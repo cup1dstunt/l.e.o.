@@ -24,6 +24,7 @@ Es gibt keinen Server, keinen Link, keine Cloud und keinen Kontowechsel. Die Obe
 | `kurs.lernstoff[…].fragen` | alte Kopien im Stundenblatt (E224) | nein, erst nach Umzug in die Sammlung |
 | `MitRunde.gelaufen` | Datum, Klasse, Anteil richtig je Einsatz | **nein** (Nutzung, Klassen) |
 | `MitRunde.erstellt` / `geaendert` | Zeitstempel | **nein**, beim Import neu gesetzt |
+| `MitRunde.favorit` / `schlagwoerter` | persönliche Markierungen der Sammlung (E244) | **nein**, gehen nie hinaus und werden aus Dateien nie gesetzt |
 | `MitRaum` (Raum, Code, Token, Namen, Antworten, Wettkampfstand) | läuft nur im Arbeitsspeicher des Diensts und am Lehrergerät | **nein** |
 | Projekte / Kanban (`ProjektGruppe`, Karten, Gruppenlink) | Arbeitsstände und Gruppen | **nein**, kein Format der Sammlung |
 | Galerieabgaben (`GalerieDatei`, Antworten) | Abgaben von Gruppen | **nein**, nur die Aufgabe der Galerie geht mit |
@@ -42,7 +43,7 @@ Gemeinsame Folge: Es gibt genau **drei Formate** in der Sammlung. Zusätzliche F
 | Level (Namen, Faktoren), Level je Frage, Risiko, Toleranz, Musterlösungen, Zeit je Folie | ✓ | – | – |
 | Lesetext (≤ 12 000), Aufgaben (≤ 30, Auswahl / Wort / wahr-falsch-nicht im Text) | – | ✓ | – |
 | Lesezeit (0–10 min), Teamgröße (0–6) | – | ✓ | – |
-| `id`, `erstellt`, `geaendert`, `gelaufen` | nie | nie | nie |
+| `id`, `erstellt`, `geaendert`, `gelaufen`, `favorit`, `schlagwoerter` | nie | nie | nie |
 
 Fragenarten einer Fragenfolge und ihre Inhaltsfelder: Umfrage, Mindmap, TPS, Interview, Peer, Werkstatt (Antworten bzw. Impulse); Quiz (Antworten, richtig);
 Schätzen (Zahl); Reihenfolge (Schritte in richtiger Folge); Zuordnen (Begriffe, Kategorien, Zuordnung); Ja/Nein, Skala, Ampel, Meinungslinie, Fragenbox, freie Antwort (nur Text);

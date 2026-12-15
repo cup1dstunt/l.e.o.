@@ -53,7 +53,9 @@ const LAUFZEIT = ['misch', 'wk'];
 /** Inhalt der Sammlungseinträge, der nie mitgeht, und wie er gemeldet wird. */
 const NUTZUNG: Record<string, string> = {
   id: '', erstellt: 'Zeitstempel (erstellt, geändert)', geaendert: 'Zeitstempel (erstellt, geändert)',
-  gelaufen: 'Einsatzverlauf (Datum, Klasse, Ergebnis)'
+  gelaufen: 'Einsatzverlauf (Datum, Klasse, Ergebnis)',
+  // Persönliche Markierungen der Sammlung (E244): bleiben bei der Lehrkraft, nie in der Datei, nie aus einer Datei
+  favorit: 'persönliche Markierung „Favorit“', schlagwoerter: 'persönliche Schlagwörter'
 };
 
 export const ARTEN_NAME: Record<Format, string> = { quiz: 'Quiz', lesen: 'Leserennen', folge: 'Fragenfolge' };
@@ -214,6 +216,7 @@ export function aktivitaetAus(roh: unknown, wo: string, c = new Ctx()): { a?: Ak
   for (const k of Object.keys(roh)) {
     if (eigen.includes(k)) continue;
     if (k === 'gelaufen') { const n = Array.isArray(roh.gelaufen) ? roh.gelaufen.length : 0; c.ignoriert.push(`${wo}: Einsatzverlauf (${n} Einsatz${n === 1 ? '' : 'e'} mit Datum, Klasse und Ergebnis)`); }
+    else if ((k === 'favorit' && roh.favorit !== true) || (k === 'schlagwoerter' && !(Array.isArray(roh.schlagwoerter) && roh.schlagwoerter.length))) continue; // nichts Persönliches gesetzt: keine Meldung
     else if (k in NUTZUNG) { if (NUTZUNG[k] && !c.ignoriert.some((x) => x === `${wo}: ${NUTZUNG[k]}`)) c.ignoriert.push(`${wo}: ${NUTZUNG[k]}`); }
     else c.ignoriert.push(`${wo}: Feld „${k.slice(0, 40)}“`);
   }
