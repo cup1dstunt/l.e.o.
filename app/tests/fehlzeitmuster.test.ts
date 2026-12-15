@@ -1,3 +1,5 @@
+import { fehltermine, prueftage } from '../src/lib/fehltermine.ts';
+import type { Kurs, Termin } from '../src/lib/typen.ts';
 import { klassenvergleich } from '../src/lib/klassenvergleich.ts';
 import { klassenstand } from '../src/lib/klassenzeiten.ts';
 import { fehlprofil, fehlmuster, zahlen } from '../src/lib/klassenleitung.ts';
@@ -376,6 +378,40 @@ gleich('Verspätungen ändern nichts', JSON.stringify(fehlzeitmuster(ohneVersp, 
   const c = klassenvergleich(klassenstand(k,zeiten,stand),stand)!;
   gleich('Zehn Stunden reichen',c.werte.get(101)?.davor.soll,10);
   gleich('Gleiche Wochen trotz späterem Eintritt',c.werte.get(101)?.zuletzt.soll,20);
+}
+{
+  const tage = ['2026-10-08','2026-10-09','2026-10-12','2026-10-13','2026-10-14','2026-10-15','2026-10-16','2026-11-02','2026-11-03'];
+  const plan = tage.flatMap(tagBloecke);
+  const fehl = (i:number) => tagBloecke(tage[i]).map(b=>({...b,untisId:101,status:'E' as const}));
+  const k = {...klasse(),basis:plan,gehalten:45,geplant:45,versp:[],
+    fehl:[...fehl(1),...fehl(2),fehl(3)[0],...fehl(6),...fehl(7),...fehl(8)]};
+  const stand='2026-11-03T10:00:00Z';
+  const frei=[{name:'Herbstferien',von:'2026-10-19',bis:'2026-10-31'}];
+  const kurs = {id:'A',klasse:k.name,leistungen:[{gruppe:'klausuren',datum:tage[3]},{gruppe:'sl',datum:tage[1]}]} as Kurs;
+  const termine = {art:'pruefung',datum:tage[3],kursIds:['A']} as Termin;
+  const pruef = prueftage(k,[kurs,{...kurs,id:'B',untis:{klasseId:99,fachId:1},leistungen:[{...kurs.leistungen[0],datum:tage[4]}]}],
+    [termine,{...termine,datum:tage[5],ausgeblendet:true},{...termine,datum:tage[1],kursIds:['B']},{...termine,datum:tage[4],kursIds:[]}]);
+  gleich('Nur zugeordnete Termine, Dubletten entfernt',[...pruef],[tage[3]]);
+  const r = fehltermine(k,stand,frei,pruef,101)!;
+  const [serie,ferien,am,um] = r.gruppen;
+  gleich('Wochenende verbindet, Teiltag und Ferien trennen',serie.ereignisse.get(101)?.map(e=>[e.von,e.bis,e.fehl]),[[tage[1],tage[2],10]]);
+  gleich('Ferienränder',ferien.ereignisse.get(101)?.map(e=>e.von),[tage[6],tage[7]]);
+  gleich('Teilweises Fehlen am Prüfungstag',[am.fehl,am.soll],[2,5]);
+  gleich('Vor und nach getrennt vom Prüfungstag',[um.gelegenheiten,um.fehl,um.soll],[2,5,10]);
+  gleich('Abrufstag ausgeschlossen',r.bis,tage[7]);
+  gleich('Klasse zählt Personenstunden',fehltermine(k,stand,frei,pruef)?.gruppen[2].soll,25);
+  gleich('Fehlender Plan',fehltermine({...k,planFehlt:true},stand,frei,pruef),null);
+  gleich('Teilstand unvollständig',fehltermine({...k,teilstand:true},stand,frei,pruef),null);
+  gleich('Kein Zeitstempel',fehltermine(k,'',frei,pruef),null);
+  gleich('Zwei Prüfungen mit gleichem Nachbartag',fehltermine(k,stand,frei,new Set([tage[2],tage[4]]),101)?.gruppen[3].ereignisse.get(101)?.find(e=>e.von===tage[3])?.bezug.length,2);
+  const konflikt=fehltermine(k,stand,[{...frei[0],von:tage[6]}],pruef)!;
+  gleich('Unterricht in den Ferien',[konflikt.widerspruch,konflikt.gruppen[1].gelegenheiten],[true,0]);
+  const zeiten = Object.fromEntries(schueler.map(s=>[s.untisId,[{von:k.von,bis:k.bis}]]));
+  zeiten[101]=[{von:k.von,bis:tage[1]},{von:tage[2],bis:k.bis}];
+  zeiten[102]=[{von:tage[4],bis:k.bis}];
+  const a=klassenstand({...k,basis:plan.map(b=>({...b,ende:b.beginn==='08:00'?'09:30':b.beginn==='10:00'?'10:45':'12:30'}))},zeiten,stand);
+  gleich('Wiedereintritt trennt die Serie',fehltermine(a,stand,frei,pruef,101)?.gruppen[0].ereignisse.size,0);
+  gleich('Prüfung vor Eintritt',fehltermine(a,stand,frei,pruef,102)?.gruppen[3].gelegenheiten,0);
 }
 console.log(`fehlzeitmuster: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);
