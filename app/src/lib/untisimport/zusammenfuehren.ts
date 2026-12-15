@@ -6,7 +6,7 @@ import { BEISPIEL_KURSE, istBeispielSchueler } from '../beispiel.ts';
 import { schluessel } from '../ablage.ts';
 import { kaSchluesselAngleichen } from '../bildungsgang.ts';
 import { leitungMischen } from '../klassenleitung.ts';
-import { profilAus, stammdatenEinlesen } from './bausteine.ts';
+import { profilAus, stammdatenEinlesen, tabelleLesen } from './bausteine.ts';
 import { type Paket, untisKey, pruefungenAlsTermine, tageZuordnen } from './abruf.ts';
 
 // ---------- Zusammenführen ----------
@@ -179,9 +179,14 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     } else {
       s.vorname = u.vorname; s.nachname = u.nachname; s.geschlecht = u.geschlecht;
     }
+    if (!s.geburt && u.geburt) s.geburt = u.geburt;
     sid.set(u.untisId, s.id);
   }
 
+  let stammdaten = 0;
+  for (const t of p.stammdaten) stammdaten += stammdatenEinlesen(d, t).zugeordnet;
+
+  const berichtKlassen = new Set(p.stammdaten.flatMap(t => tabelleLesen(t).map(z => z['klasse.name']).filter(Boolean)));
   // Klassen (Kurse)
   const kid = new Map<string, string>();
   let kurseNeu = 0, wiedergefunden = 0;
@@ -241,6 +246,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       if (k.raum) kurs.raum = k.raum;
       kaSchluesselAngleichen(kurs); // KA-Klasse ohne Noten: Schlüssel je Fach nachziehen (E213)
     }
+    if (kurs.untis && stammdaten) exportVermerken(kurs, berichtKlassen);
     kid.set(key, kurs.id);
     for (const i of ids) { const s = d.schueler.find((x) => x.id === i); if (s && !s.klasse) s.klasse = k.klasse; }
   }
@@ -294,8 +300,6 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   let pruefungen: AbgleichZahlen | undefined;
   if (p.pruefungen) pruefungen = quelleAbgleichen(d, 'untis', pruefungenAlsTermine(p.pruefungen, kid));
 
-  let stammdaten = 0;
-  for (const t of p.stammdaten) stammdaten += stammdatenEinlesen(d, t).zugeordnet;
 
   const jetzt = new Date().toISOString();
   const vollAbgerufen = p.klassenbuchAb ? d.einstellungen.untis?.vollAbgerufen : jetzt;
