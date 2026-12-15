@@ -213,7 +213,8 @@ export function aktivitaetAus(roh: unknown, wo: string, c = new Ctx()): { a?: Ak
   const eigen = ['art', 'titel', 'fach', 'folien', ...(quiz ? ['sek', 'tempo', 'knapp', 'stufen'] : lesen ? ['lesetext', 'aufgaben', 'lesezeit', 'team'] : [])];
   for (const k of Object.keys(roh)) {
     if (eigen.includes(k)) continue;
-    if (k in NUTZUNG) { if (NUTZUNG[k] && !c.ignoriert.some((x) => x === `${wo}: ${NUTZUNG[k]}`)) c.ignoriert.push(`${wo}: ${NUTZUNG[k]}`); if (k === 'gelaufen' && Array.isArray(roh.gelaufen)) c.ignoriert.push(`${wo}: ${roh.gelaufen.length} Einsätze im Verlauf`); }
+    if (k === 'gelaufen') { const n = Array.isArray(roh.gelaufen) ? roh.gelaufen.length : 0; c.ignoriert.push(`${wo}: Einsatzverlauf (${n} Einsatz${n === 1 ? '' : 'e'} mit Datum, Klasse und Ergebnis)`); }
+    else if (k in NUTZUNG) { if (NUTZUNG[k] && !c.ignoriert.some((x) => x === `${wo}: ${NUTZUNG[k]}`)) c.ignoriert.push(`${wo}: ${NUTZUNG[k]}`); }
     else c.ignoriert.push(`${wo}: Feld „${k.slice(0, 40)}“`);
   }
   const titel = text(c, wo, 'Der Titel', roh.titel, 120);

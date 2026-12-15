@@ -1,10 +1,18 @@
 # Aktivitäten als Datei teilen
 
-Stand 15.12.2026 · E241 (Format) · Code: `app/src/lib/teilen.ts`, Tests: `app/tests/teilen.test.ts`
+Stand 15.12.2026 · E241 (Format), E242 (Oberfläche) · Code: `app/src/lib/teilen.ts`, Tests: `app/tests/teilen.test.ts`
 
 Eine Lehrkraft wählt Aktivitäten aus „Interaktiver Unterricht › Meine Sammlung“, lädt sie als Datei herunter und schickt sie selbst weiter
 (Mail, IServ, USB-Stick). Die Kollegin öffnet die Datei in ihrem L.E.O., sieht eine Vorschau und bekommt eine bearbeitbare Kopie.
-Es gibt keinen Server, keinen Link, keine Cloud und keinen Kontowechsel. Die Oberfläche steht in PR 2 (E242).
+Es gibt keinen Server, keinen Link, keine Cloud und keinen Kontowechsel. Die Oberfläche (E242) steht im Dialog `app/src/lib/ui/TeilenDialog.svelte`, angeschlossen in `Sammlung.svelte`.
+
+## So teilst du eine Aktivität (für Lehrkräfte, fünf Sätze)
+
+1. Öffne „Planung › Interaktiver Unterricht“, such in „Meine Sammlung“ die Aktivität und tippe auf „Als Datei teilen“; weitere Aktivitäten kannst du im selben Fenster dazulegen.
+2. Lies kurz, was in der Datei steckt (auch die richtigen Antworten) und was nicht (keine Namen, Klassen, Noten, Antworten oder Verläufe), prüfe deine Texte und Bilder auf Namen und Nutzungsrechte und tippe auf „Datei herunterladen“.
+3. Schicke die Datei selbst weiter, zum Beispiel per Mail, über IServ oder auf einem Stick; L.E.O. lädt nichts hoch.
+4. Deine Kollegin tippt in ihrer Sammlung auf „Aus Datei importieren“, wählt die Datei und sieht zuerst eine Vorschau mit Titel, Format, Anzahl und einem Hinweis, wenn es die Aktivität oder den Titel schon gibt.
+5. Mit „In meine Sammlung übernehmen“ bekommt sie eine eigene Kopie, die sie sofort bearbeiten kann; mit „Abbrechen“ bleibt alles unverändert.
 
 ## Was die Prüfung der Speicherpfade ergeben hat
 
@@ -69,6 +77,14 @@ Mehrfachauswahl (Antworten, richtige); Punktebudget (3/5/10); Lückentext (Text 
 5. **Alles oder nichts.** Fehler in einer Frage, Aufgabe oder Aktivität lehnen die ganze Datei mit Fundstelle ab. Es wird nichts überschrieben: Importierte Aktivitäten sind immer neue Einträge; ein gleicher Titel bekommt ` (2)`, ` (3)` …
 6. **Lösungen sind enthalten.** Die Datei enthält richtige Antworten und Musterlösungen. Sie gehört an Kolleginnen, nicht an Klassen.
 7. **Rechte.** Selbst geschriebene Texte und Bilder vor dem Weitergeben auf Namen von Schülerinnen und Schülern und auf Nutzungsrechte prüfen. L.E.O. kann das nicht erkennen.
+
+## Oberfläche (E242)
+
+* „Als Datei teilen“ an jeder Aktivität der Sammlung, „Aus Datei importieren“ in der Kopfzeile von „Neu vorbereiten“ (auch bei leerer Sammlung). Beides sind einfache Knöpfe, kein Pflichtschritt der Planung.
+* Export: Auswahl (Einzelablauf zuerst, „Weitere Aktivitäten in dieselbe Datei legen“ für Mehrfachauswahl), Umfang, Hinweis auf enthaltene Lösungen, Liste „Nicht in der Datei“ mit dem, was in der Auswahl konkret weggelassen wurde, Hinweis auf Namen und Nutzungsrechte. Nicht teilbare Aktivitäten (z. B. ein Quiz ohne Fragen) werden mit Grund gemeldet.
+* Import: Datei wählen oder hineinziehen, Prüfung, Vorschau mit Auswahl je Aktivität, Konflikthinweis („schon in deiner Sammlung“, „Titel gleichen Namens“), Liste der nicht übernommenen Angaben. Erst „In meine Sammlung übernehmen“ schreibt etwas; bei genau einer Aktivität öffnet sich die Kopie im Editor.
+* Natives `<dialog>`: Escape bricht ab, der Hintergrund ist gesperrt, der Fokus kehrt zum Auslöser zurück. Lange Titel brechen um.
+* Browserabnahme: `npm run teilen` (zwei getrennte Browserkontexte als Profile A und B, Download, Öffnen, Fehlerfälle, Mehrfachauswahl).
 
 ## Grenzen
 
