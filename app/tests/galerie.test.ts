@@ -108,6 +108,12 @@ jpgDefekt('Rahmenhöhe null', (b) => {
 }, false);
 jpgDefekt('ohne EOI', (b) => b.slice(0, b.length - 2), false);
 jpgDefekt('EOI fehlt Mitte', (b) => b.slice(0, Math.max(4, b.findIndex((x, k) => x === 0xff && b[k + 1] === 0xda) + 10)), false);
+// Das Bild endet mit EOI. Alles danach ist ein Anhang (polyglotte Datei) und wird abgelehnt, wie bei PNG.
+const anhang = (b: Uint8Array, bytes: Uint8Array) => { const c = new Uint8Array(b.length + bytes.length); c.set(b); c.set(bytes, b.length); return c; };
+jpgDefekt('HTML-Anhang hinter EOI', (b) => anhang(b, new TextEncoder().encode('<!doctype html><script>alert(1)</script>')), false);
+jpgDefekt('ein Nullbyte hinter EOI', (b) => anhang(b, Uint8Array.of(0)), false);
+jpgDefekt('Füllbyte hinter EOI', (b) => anhang(b, Uint8Array.of(0xff)), false);
+jpgDefekt('zweites EOI', (b) => anhang(b, Uint8Array.of(0xff, 0xd9)), false);
 
 // ---------- Größengrenze ----------
 gleich('Übergröße PNG', appFormat(new Uint8Array(MAX_GALERIE_BYTES + 1), 'png'), false);
@@ -117,9 +123,27 @@ const pdfExakt = new Uint8Array(MAX_GALERIE_BYTES);
 pdfExakt.set(new TextEncoder().encode('%PDF-1.4\n'));
 pdfExakt.set(new TextEncoder().encode('\n%%EOF'), MAX_GALERIE_BYTES - 6);
 gleich('PDF exakte Grenze', [appFormat(pdfExakt, 'pdf'), schueler.galerieFormat(pdfExakt, 'pdf')], [true, true]);
-const jpgExakt = new Uint8Array(MAX_GALERIE_BYTES);
-jpgExakt.set(jpg);
+// 10 MiB exakt: gültige Kommentar-Segmente (COM) vor dem Bild. Aufgefüllt wird also im Bild, nicht
+// hinter EOI; ein Anhang hinter EOI ist abgelehnt.
+function jpgMitGroesse(ziel: number) {
+  const out = new Uint8Array(ziel);
+  out[0] = 0xff; out[1] = 0xd8;
+  let pos = 2, hinzu = ziel - jpg.length;
+  while (hinzu > 0) {
+    const nutz = Math.min(65533, hinzu - 4);       // COM: 2 Byte Marker, 2 Byte Länge, Nutzlast
+    if (nutz <= 0) throw new Error('Rest lässt sich nicht als Segment füllen');
+    const seg = new Uint8Array(nutz + 4);
+    seg[0] = 0xff; seg[1] = 0xfe;
+    seg[2] = (nutz + 2) >> 8; seg[3] = (nutz + 2) & 255;
+    out.set(seg, pos); pos += seg.length; hinzu -= seg.length;
+  }
+  out.set(jpg.subarray(2), pos);
+  return out;
+}
+const jpgExakt = jpgMitGroesse(MAX_GALERIE_BYTES);
+gleich('JPG Größe', jpgExakt.length, MAX_GALERIE_BYTES);
 gleich('JPG exakte Grenze', [appFormat(jpgExakt, 'jpg'), schueler.galerieFormat(jpgExakt, 'jpg')], [true, true]);
+gleich('JPG über Grenze', appFormat(jpgMitGroesse(MAX_GALERIE_BYTES + 1), 'jpg'), false);
 
 // PNG exakte Grenze: gültige Zusatz-Chunk vor IEND, Gesamtgröße genau 10 MiB.
 const crcTabelle = new Uint32Array(256);

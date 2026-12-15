@@ -129,7 +129,10 @@ function jpegOk(d) {
     if (pos >= len) return false;
     const marker = d[pos++];
     if (marker === 0x00 || marker === 0xd8) return false;
-    if (marker === 0xd9) return rahmen && scan && bilddaten > 0;
+    // Das Bild endet mit EOI. Weitere Bytes dahinter werden abgelehnt, sonst lässt sich ein
+    // beliebiger Anhang (HTML, ZIP, Skript) an ein gültiges Foto hängen. PNG prüft dasselbe
+    // (IEND muss am Dateiende liegen).
+    if (marker === 0xd9) return pos === len && rahmen && scan && bilddaten > 0;
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
     if (pos + 2 > len) return false;
     const segLen = (d[pos] << 8) | d[pos + 1];
@@ -159,7 +162,7 @@ function jpegOk(d) {
         const m = d[q];
         if (m === 0x00) { pos = q + 1; continue; }
         if (m >= 0xd0 && m <= 0xd7) { pos = q + 1; continue; }
-        if (m === 0xd9) return rahmen && scan && bilddaten > 0;
+        if (m === 0xd9) return q + 1 === len && rahmen && scan && bilddaten > 0;
         pos = q - 1;
         weiter = true;
         break;
