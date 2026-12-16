@@ -1,0 +1,125 @@
+OK     [ID-01] Gültiger Abruf liefert genau die eigene Klassenliste
+OK     [ID-01] Gültiger Abruf liefert erwartete Kurszahl
+OK     [ID-01] Alle gelieferten IDs sind positive ganze Zahlen
+FEHLER [ID-01] Reine dezimale Text-IDs werden als Zahlen übernommen | ist=["10051","10052","10061","10067","10071","10080","10081","10085","10095","10096","10100","10101","10110","10111","10112","10117","10121","10126","10127","10132","10136","10141","10142","10147","10156","10157","10162","10166","10171","10177","10186","10187","10192","10201","10207","10216","10222","10231","10237","10246"] | soll=[10051,10052,10056,10057,10061,10062,10066,10067,10071,10075,10076,10080,10081,10085,10086,10090,10091,10095,10096,10100,10101,10105,10106,10110,10111,10112,10116,10117,10121,10122,10126,10127,10131,10132,10136,10137,10141,10142,10146,10147,10151,10152,10156,10157,10161,10162,10166,10167,10171,10172,10176,10177,10181,10182,10186,10187,10191,10192,10196,10197,10201,10202,10206,10207,10211,10212,10216,10217,10221,10222,10226,10227,10231,10232,10236,10237,10241,10242,10246,10247]
+FEHLER [ID-01] Gemischte Zahlen- und Text-IDs ohne Dublette liefern denselben Bestand | ist=[10051,"10052",10056,10057,"10061",10062,10066,"10067",10071,10075,10080,10081,"10085",10086,10090,10095,10096,"10100",10101,10105,10110,10111,"10112",10116,10117,"10121",10122,10126,"10127",10131,10132,"10136",10137,10141,"10142",10146,10147,10152,10156,"10157",10161,10162,"10166",10167,10171,10176,10177,10182,10186,"10187",10191,10192,10197,10201,10206,10207,10212,10216,10221,10222,10227,10231,10236,10237,10242,10246] | soll=[10051,10052,10056,10057,10061,10062,10066,10067,10071,10075,10076,10080,10081,10085,10086,10090,10091,10095,10096,10100,10101,10105,10106,10110,10111,10112,10116,10117,10121,10122,10126,10127,10131,10132,10136,10137,10141,10142,10146,10147,10151,10152,10156,10157,10161,10162,10166,10167,10171,10172,10176,10177,10181,10182,10186,10187,10191,10192,10196,10197,10201,10202,10206,10207,10211,10212,10216,10217,10221,10222,10226,10227,10231,10232,10236,10237,10241,10242,10246,10247]
+OK     [ID-01] Gleiche Namen bei verschiedenen IDs bleiben getrennt (Zeno Graf)
+OK     [ID-01] Wiederholter Abruf liefert gleiche Personen, Kurse und Fehlzeiten
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (fehlt) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (fehlt)
+FEHLER [ID-02] Meldung ist verständlich und nennt Schülerliste (undefined) | ist=false | soll=true
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (leer) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (leer)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (null) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (null)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (null_nummer) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (null_nummer)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (negativ) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (negativ)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (kommazahl) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (kommazahl)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (unsicher) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (unsicher)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (leerzeichen) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (leerzeichen)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (fuehrende_null) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (fuehrende_null)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (exponent) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (exponent)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (boolean) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (boolean)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (liste) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (liste)
+FEHLER [ID-02] Abruf stoppt bei ungültiger ID (NaN) (undefined) | ist=false | soll=true
+OK     [ID-02] Abruf-Meldung ohne Personendaten (NaN)
+FEHLER [ID-02] Abruf stoppt bei fehlender ID in Zeile zuerst (undefined) | ist=false | soll=true
+FEHLER [ID-02] Abruf stoppt bei fehlender ID in Zeile mitte (undefined) | ist=false | soll=true
+FEHLER [ID-02] Abruf stoppt bei fehlender ID in Zeile zuletzt (undefined) | ist=false | soll=true
+OK     [ID-07] Ungültige ID einer fremden Klasse sperrt den eigenen Import nicht (Import lief durch)
+FEHLER [ID-06] Ungültige oder doppelte ID im Klassenbericht wird nicht still verworfen (doppelt) (kein Fehler, Bericht=false) | ist=false | soll=true
+FEHLER [ID-06] Ungültige oder doppelte ID im Klassenbericht wird nicht still verworfen (leer) (kein Fehler, Bericht=false) | ist=false | soll=true
+FEHLER [ID-03] Abruf stoppt bei doppelter ID (Zahl doppelt) (undefined) | ist=false | soll=true
+OK     [ID-03] Dubletten-Meldung ohne Personendaten (Zahl doppelt)
+FEHLER [ID-03] Abruf stoppt bei doppelter ID (Text doppelt) (undefined) | ist=false | soll=true
+OK     [ID-03] Dubletten-Meldung ohne Personendaten (Text doppelt)
+FEHLER [ID-03] Abruf stoppt bei doppelter ID (Zahl und Text doppelt) (undefined) | ist=false | soll=true
+OK     [ID-03] Dubletten-Meldung ohne Personendaten (Zahl und Text doppelt)
+FEHLER [ID-03] Abruf stoppt bei doppelter ID (beide Text doppelt) (undefined) | ist=false | soll=true
+OK     [ID-03] Dubletten-Meldung ohne Personendaten (beide Text doppelt)
+FEHLER [ID-03] Abruf stoppt bei doppelter ID (Reihenfolge umgedreht) (undefined) | ist=false | soll=true
+OK     [ID-03] Dubletten-Meldung ohne Personendaten (Reihenfolge umgedreht)
+OK     [ID-08] Kollidierender Schlüssel ordnet keine Fehlzeit einer der beiden Personen zu
+FEHLER [ID-04] Automatische Übernahme stoppt bei fehlender ID ohne Änderung | ist=[false,false,false] | soll=[true,true,true]
+OK     [ID-05] Manueller Bestätigungsdialog wird gefragt, wenn eine Warnung vorliegt (Dialoge=1)
+FEHLER [ID-05] Zustimmung im Dialog umgeht die ID-Prüfung nicht (undefined) | ist=false | soll=true
+OK     [ID-05] Dialogtext ohne Personendaten
+FEHLER [ID-05] Zustimmung im Dialog ändert den Bestand nicht | ist=false | soll=true
+OK     [ID-04] Ausgangsstand enthält Beispielklassen, Noten, Notizen, Geburtstage, Fehlzeiten und Zeitstempel
+FEHLER [ID-04] Direkte Übernahme stoppt (fehlend) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (fehlend)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (fehlend) | ist=false | soll=true
+FEHLER [ID-04] Beispielklassen und Gegenstände unverändert (fehlend) | ist=[0,0,29,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"77\",\"abgerufen\":\"2026-11-25T12:00:00.000Z\",\"vollAbgerufen\":\"2026-11-25T12:00:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[],\"tage\":[{\"datum\":\"2026-11-18\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026-11-19\",\"beginn\":\"08:00\",\"ende\":\"08:90\",\"titel\":\"BFS 26-1 Mathematik\",\"raum\":\"R201\",\"kursId\":\"uk11-11\"},{\"datum\":\"2026-11-23\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026... | soll=[2,4,66,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"Prf\",\"abgerufen\":\"2026-11-20T10:15:00.000Z\",\"vollAbgerufen\":\"2026-11-20T10:15:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[]}"]
+FEHLER [ID-04] Direkte Übernahme stoppt (leer) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (leer)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (leer) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (negativ) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (negativ)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (negativ) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (null) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (null)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (null) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (unsicher) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (unsicher)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (unsicher) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (kommazahl) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (kommazahl)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (kommazahl) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (text_statt_zahl) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (text_statt_zahl)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (text_statt_zahl) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (doppelt) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (doppelt)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (doppelt) | ist=false | soll=true
+FEHLER [ID-04] Beispielklassen und Gegenstände unverändert (doppelt) | ist=[0,0,30,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"77\",\"abgerufen\":\"2026-11-25T12:00:00.000Z\",\"vollAbgerufen\":\"2026-11-25T12:00:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[],\"tage\":[{\"datum\":\"2026-11-18\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026-11-19\",\"beginn\":\"08:00\",\"ende\":\"08:90\",\"titel\":\"BFS 26-1 Mathematik\",\"raum\":\"R201\",\"kursId\":\"uk11-11\"},{\"datum\":\"2026-11-23\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026... | soll=[2,4,66,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"Prf\",\"abgerufen\":\"2026-11-20T10:15:00.000Z\",\"vollAbgerufen\":\"2026-11-20T10:15:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[]}"]
+FEHLER [ID-04] Direkte Übernahme stoppt (doppelt_text) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (doppelt_text)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (doppelt_text) | ist=false | soll=true
+FEHLER [ID-04] Direkte Übernahme stoppt (lokal_doppelt) (undefined) | ist=false | soll=true
+OK     [ID-04] Direkte Übernahme ohne Personendaten (lokal_doppelt)
+FEHLER [ID-04] Direkte Übernahme lässt den gesamten Ausgangsstand unverändert (lokal_doppelt) | ist=false | soll=true
+FEHLER [ID-04] Beispielklassen und Gegenstände unverändert (lokal_doppelt) | ist=[0,0,30,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"77\",\"abgerufen\":\"2026-11-25T12:00:00.000Z\",\"vollAbgerufen\":\"2026-11-25T12:00:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[],\"tage\":[{\"datum\":\"2026-11-18\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026-11-19\",\"beginn\":\"08:00\",\"ende\":\"08:90\",\"titel\":\"BFS 26-1 Mathematik\",\"raum\":\"R201\",\"kursId\":\"uk11-11\"},{\"datum\":\"2026-11-23\",\"beginn\":\"08:00\",\"ende\":\"08:45\",\"titel\":\"BFS 26-1 Englisch\",\"raum\":\"R101\",\"kursId\":\"uk11-10\"},{\"datum\":\"2026... | soll=[2,4,66,"{\"schule\":\"testschule\",\"benutzer\":\"lehrkraft\",\"kuerzel\":\"Prf\",\"abgerufen\":\"2026-11-20T10:15:00.000Z\",\"vollAbgerufen\":\"2026-11-20T10:15:00.000Z\",\"halbjahrVon\":\"2026-08-24\",\"halbjahrBis\":\"2027-01-29\",\"ausfaelle\":[]}"]
+FEHLER [ID-04] Geprüfte Übernahme stoppt (fehlend) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (fehlend) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (leer) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (leer) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (negativ) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (negativ) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (null) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (null) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (unsicher) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (unsicher) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (kommazahl) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (kommazahl) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (text_statt_zahl) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (text_statt_zahl) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (doppelt) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (doppelt) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (doppelt_text) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (doppelt_text) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme stoppt (lokal_doppelt) (undefined) | ist=false | soll=true
+FEHLER [ID-04] Geprüfte Übernahme lässt den Ausgangsstand unverändert (lokal_doppelt) | ist=false | soll=true
+FEHLER [ID-04] Kein Schreibversuch auf eingefrorenem Bestand (fehlend) (Cannot assign to read only property 'kurse' of object '#<Object>') | ist=false | soll=true
+FEHLER [ID-04] Kein Schreibversuch auf eingefrorenem Bestand (doppelt) (Cannot assign to read only property 'kurse' of object '#<Object>') | ist=false | soll=true
+FEHLER [ID-04] Kein Schreibversuch auf eingefrorenem Bestand (lokal_doppelt) (Cannot assign to read only property 'kurse' of object '#<Object>') | ist=false | soll=true
+FEHLER [ID-04] Bereits belegte lokale Kennung u10051 stoppt die direkte Übernahme | ist=false | soll=true
+FEHLER [ID-04] Belegte lokale Kennung lässt den Ausgangsstand unverändert | ist=false | soll=true
+OK     [ID-04] Bereits vorhandene Person mit gleicher Kennung blockiert nicht und bleibt einfach
+FEHLER [ID-03] Reihenfolge der Paketzeilen ändert den Stopp nicht (invalid-zuerst) | ist=false | soll=true
+FEHLER [ID-03] Reihenfolge lässt den Bestand unverändert (invalid-zuerst) | ist=false | soll=true
+FEHLER [ID-03] Reihenfolge der Paketzeilen ändert den Stopp nicht (invalid-zuletzt) | ist=false | soll=true
+FEHLER [ID-03] Reihenfolge lässt den Bestand unverändert (invalid-zuletzt) | ist=false | soll=true
+FEHLER [ID-01] Wiederanlauf nach Abbruch liefert vollständigen Bestand | ist=[false,true,8,80,80] | soll=[true,true,8,80,80]
+OK     [ID-01] Wiederholter Import legt nichts doppelt an und erhält lokale Note und Notiz
+OK     [ID-06] Doppelter Berichtseintrag führt nicht still zu kleinerer Kursliste (Kursliste=20, erwartet=20)
+
+ID-Regression: 41 ok, 82 Fehler
