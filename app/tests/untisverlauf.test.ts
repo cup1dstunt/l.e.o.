@@ -327,6 +327,56 @@ try {
     return { kopieZustimmen, ergebnis };
   };
 
+  // Erst die angefragte Klasse auswählen, dann ihre Roh-IDs prüfen.
+  const mitBericht = (text: string) => holen(sitzung({ bericht: (id) =>
+    id === 1 ? text : berichtCsv('FOS 26-1') }) as any, () => {}, { bekannt: bekanntAus(dA) });
+  const bfs = berichtCsv('BFS 25-1');
+  for (const id of ['', '0', '-1', '1.5', '01001', '1001e0', '9007199254740993', '8888', '1003']) {
+    let meldung = '';
+    try { await mitBericht(bfs.replace('1001', id)); }
+    catch (e) { if (e instanceof Error) meldung = e.message; }
+    gleich('Klassenbericht stoppt bei ID ' + id, meldung.includes('Schüler-ID') && !/Alex|Gleich|BFS|[0-9]/.test(meldung), true);
+  }
+  for (const text of [bfs.replace('1001', '9999'), bfs.replace('Alex', 'Andere').replace('Gleich', 'Person')]) {
+    let fehler = '';
+    try { await mitBericht(text); } catch (e) { if (e instanceof Error) fehler = e.message; }
+    gleich('Widerspruch zwischen Bericht und Schülerliste', fehler.includes('Zuordnung') && !/9999|Alex|Gleich/.test(fehler), true);
+  }
+  for (const aenderung of [{ vorname: 'Neue', nachname: 'Person', geburt: '' }, { geburt: '2009-09-09' }]) {
+    const paket = structuredClone(pA);
+    Object.assign(paket.schueler.find(s => s.untisId === 1001)!, aenderung);
+    for (const schule of [opt.schule, 'andere-schule']) {
+      const kopie = structuredClone(dA);
+      let stopp = false;
+      try { geprueftUebernehmen(kopie, paket, { ...opt, schule }, () => true); }
+      catch (e) { stopp = e instanceof Error && e.message.includes('Zuordnung'); }
+      gleich('Identitätskonflikt trotz Zustimmung vor jeder Änderung gestoppt', stopp && JSON.stringify(kopie) === JSON.stringify(dA), true);
+    }
+  }
+  // Gleiche Person unter neuer Nummer: nicht neu anlegen oder Noten umhängen.
+  const wechsel = structuredClone(pA);
+  const neu = wechsel.schueler.find(s => s.untisId === 1001)!;
+  neu.untisId = 1501;
+  neu.vorname = ' ALEX ';
+  for (const k of wechsel.kurse) if (k.schueler.delete(1001)) k.schueler.add(1501);
+  for (const fragen of [undefined, () => true]) {
+    const kopie = structuredClone(dA);
+    let fehler = '';
+    try { geprueftUebernehmen(kopie, wechsel, opt, fragen); }
+    catch (e) { if (e instanceof Error) fehler = e.message; }
+    gleich('ID-Wechsel stoppt ohne Personendaten', fehler.includes('geänderte Schüler-ID') && !/\b(Alex|Gleich)\b|[0-9]/i.test(fehler), true);
+    gleich('ID-Wechsel lässt Bestand unverändert', JSON.stringify(kopie) === JSON.stringify(dA), true);
+  }
+  const anders = structuredClone(wechsel);
+  anders.schueler.find(s => s.untisId === 1501)!.geburt = '2008-07-14';
+  const getrennt = structuredClone(dA);
+  geprueftUebernehmen(getrennt, anders, opt, () => true);
+  gleich('Gleiche Namen mit anderem Geburtstag bleiben getrennt',
+    getrennt.schueler.filter(s => s.untisId === 1001 || s.untisId === 1501).length, 2);
+
+  const wieder = await mitBericht(bfs + '\n\tTest\tFremd\tAndere');
+  gleich('Gültiger Wiederanlauf trotz fremder Leer-ID', wieder.stammdaten.length, 2);
+
   // ---------- Leerer Bericht ----------
   uhr(2026, 11, 13, 14);
   const pLeer = await holen(sitzung({ bericht: () => '' }) as any, () => {}, { bekannt: bekanntAus(dA) });

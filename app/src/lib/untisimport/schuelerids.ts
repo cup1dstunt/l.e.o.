@@ -6,3 +6,23 @@ export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id 
     throw new Error('Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schülerliste prüfen.');
   gesehen.add(id);
 }
+
+type Person = { vorname: string; nachname: string; geburt?: string };
+const normName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
+
+// Eine einzelne Namensänderung ist möglich. Widersprechen sich beide
+// Namen oder zwei bekannte Geburtstage, reicht die gemeinsame ID nicht.
+export function pruefeZuordnung(a: Person, b: Person): void {
+  if ((a.geburt && b.geburt && a.geburt !== b.geburt) ||
+      (abweichend(a.vorname, b.vorname) && abweichend(a.nachname, b.nachname))) {
+    throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
+  }
+}
+
+// Nur als Warnsignal für einen möglichen ID-Wechsel, nie zur automatischen Zuordnung.
+export function wechselMerkmale(p: Person): string | undefined {
+  const vor = normName(p.vorname);
+  const nach = normName(p.nachname);
+  return vor && nach && p.geburt ? JSON.stringify([vor, nach, p.geburt]) : undefined;
+}

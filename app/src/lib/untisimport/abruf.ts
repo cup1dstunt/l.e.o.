@@ -1,4 +1,4 @@
-import { pruefeSchuelerId } from './schuelerids.ts';
+import { pruefeSchuelerId, pruefeZuordnung } from './schuelerids.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
 // WebUntis-Übernahme: Abruf der eigenen Stunden, Klassen, Fehlzeiten und Prüfungen
 import type { Daten, Fehlzeit, Kurs, Schueler, Termin, UntisTag } from '../typen.ts';
@@ -340,15 +340,19 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   // Deshalb über id, key, name und externKey nachschlagen. Der Rest der Schule wird danach verworfen.
   melde('Schüler der eigenen Klassen');
   // Vor jedem Index prüfen. Eine ausgelassene Zeile könnte wie ein Austritt wirken.
+  const dezimaleId = (roh: unknown) =>
+    typeof roh === 'string' && /^[1-9][0-9]*$/.test(roh) ? Number(roh) : roh;
   const gesehenIds = new Set<number>();
   const schuelerAlle = alsListe(await sz.r('getStudents')).map((s: any) => {
     const roh = s?.id;
-    const id = typeof roh === 'string' && /^[1-9][0-9]*$/.test(roh) ? Number(roh) : roh;
+    const id = dezimaleId(roh);
     pruefeSchuelerId(id, gesehenIds);
     return id === roh ? s : { ...s, id };
   });
   if (!schuelerAlle.length && (opt.bekannt?.size || inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
-  const geburtNachId = new Map(schuelerAlle.map(s => [Number(s.id), geburtsdatum(s)] as const));
+  const personNachId = new Map(schuelerAlle.map(s => [Number(s.id), {
+    vorname: String(s.foreName ?? ''), nachname: String(s.longName || s.name || ''), geburt: geburtsdatum(s)
+  }] as const));
   const finde = schuelerIndex(schuelerAlle, inMeinenStunden.map((x) => x.z.studentId));
 
   // Klassenleitungs-Einträge (28.11.2026): Das Klassenbuch nennt keine Klasse, `teacherIds` ist leer, eigene Zeilen
@@ -386,30 +390,43 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     const klasse = klassen.get(klasseId);
     if (!klasse) continue;
     melde(`Klassenliste und Geburtsdaten · ${klasse}`);
+    let t: unknown;
     try {
-      const t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${klasseId}&studentsForDate=true&context=klasseId`);
-      if (typeof t !== 'string') continue;
-      const zeilen = tabelleLesen(t).filter(z => klNormBericht(z['klasse.name'] || '') === klNormBericht(klasse));
-      if (!zeilen.length) continue;
-      const personen = listeAusBericht(zeilen, klasse);
-      const ids = personen.map(p => p.untisId).filter(Boolean);
-      if (personen.length !== zeilen.length || new Set(ids).size !== ids.length) continue;
-      berichte.set(klasseId, personen);
-      const passend = eigene.filter(k => (k.klassen ?? [k.klasseId]).includes(klasseId));
-      if (!passend.length || ids.length !== personen.length || ids.some(id => !geburtNachId.has(id))) continue;
-      for (const [key, k] of kurse) if (passend.includes(k)) {
-        const zugeordnet = liste.get(key) ?? new Set<number>();
-        for (const id of ids) {
-          k.schueler.add(id);
-          zugeordnet.add(id);
-        }
-        liste.set(key, zugeordnet);
+      t = await sz.rest(`reports.do?name=Student&format=csv&klasseId=${klasseId}&studentsForDate=true&context=klasseId`);
+    } catch { continue; } // Ohne Bericht bleiben Klassenbuch oder manueller Export.
+    if (typeof t !== 'string') continue;
+    const zeilen = tabelleLesen(t).filter(z => klNormBericht(z['klasse.name'] || '') === klNormBericht(klasse));
+    if (!zeilen.length) continue;
+    // Nur Zeilen der angefragten Klasse prüfen. Ein defekter Bericht darf
+    // nicht wie ein fehlender Bericht behandelt werden.
+    const berichtIds = new Set<number>();
+    for (const z of zeilen) {
+      const id = dezimaleId(z.id);
+      pruefeSchuelerId(id, berichtIds);
+      const person = personNachId.get(id);
+      if (!person)
+        throw new Error('Abgleich gestoppt. Eine Schüler-ID im Klassenbericht fehlt in der Schülerliste. Bitte beide Listen prüfen.');
+      pruefeZuordnung(person, {
+        vorname: z.foreName ?? '', nachname: z.longName || z.name || '', geburt: geburtsdatum(z)
+      });
+    }
+    const personen = listeAusBericht(zeilen, klasse);
+    if (personen.length !== zeilen.length) continue;
+    berichte.set(klasseId, personen);
+    const passend = eigene.filter(k => (k.klassen ?? [k.klasseId]).includes(klasseId));
+    if (!passend.length) continue;
+    for (const [key, k] of kurse) if (passend.includes(k)) {
+      const zugeordnet = liste.get(key) ?? new Set<number>();
+      for (const id of berichtIds) {
+        k.schueler.add(id);
+        zugeordnet.add(id);
       }
-      // Nur benötigte Spalten, niemals den gesamten Schulbericht ins Paket übernehmen.
-      const reihen = personen.map(p => [p.untisId, p.vorname, p.nachname, klasse, p.geburt, p.nta]
-        .map(w => String(w ?? '').replace(/[\t\r\n"]/g, ' ')).join('\t'));
-      stammdaten.push([spalten.join('\t'), ...reihen].join('\n'));
-    } catch { /* Kein Bericht verfügbar. Klassenbuch oder manueller Export. */ }
+      liste.set(key, zugeordnet);
+    }
+    // Nur benötigte Spalten, niemals den gesamten Schulbericht ins Paket übernehmen.
+    const reihen = personen.map(p => [p.untisId, p.vorname, p.nachname, klasse, p.geburt, p.nta]
+      .map(w => String(w ?? '').replace(/[\t\r\n"]/g, ' ')).join('\t'));
+    stammdaten.push([spalten.join('\t'), ...reihen].join('\n'));
   }
 
   // 2. Fehlzeiten: alle Zeilen in meinen Stunden von Schülern meiner Klassenliste (auch wenn jemand anderes eingetragen hat)
@@ -463,7 +480,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         (z) => artAusUntis(z.excuseStatus, typeof z.absenceReason === 'object' ? z.absenceReason?.name : z.absenceReason, z.absentTime),
         liste, schuelerAlle, l.sammler.gesamt);
       for (const s of a.schueler) {
-        const geb = geburtNachId.get(s.untisId);
+        const geb = personNachId.get(s.untisId)?.geburt;
         if (!s.geburt && geb) s.geburt = geb;
       }
       l.sammler.zeilen.length = 0;
