@@ -27,3 +27,5 @@ B1-31, B3-05/M/J und B3-11 bestehen zusätzlich. Bei gleicher ID stoppen zwei wi
 **B3-07 und B8-V4** bestehen seit der zusätzlichen Prüfung vor der Übernahme. Fehlt eine bisherige WebUntis-ID im Paket und erscheint eine neue mit gleichem normalisiertem Vor- und Nachnamen sowie gleichem bekannten Geburtstag, stoppt der Import vor jeder Änderung. Keine automatische Zusammenführung. Eine echte Namens- und Geburtstagsgleichheit kann den Import dadurch ebenfalls sperren. Bei fehlendem Geburtsdatum oder gleichzeitig geändertem Namen greift diese Erkennung nicht. Eine manuelle Auflösung in der App steht noch aus.
 
 Weiter offen sind insbesondere Dateiabgleich B4, unvollständige Antworten B5 und veraltete Pakete B6. B8 enthält zusätzliche Varianten dieser Risiken.
+
+Der Folgeauftrag für Hermes steht in [QA 2C](QA2C-DeepSeek.md).
