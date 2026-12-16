@@ -624,6 +624,33 @@ try {
       JSON.stringify(dOhnePersonen) === vorOhne
     ], [true, 0, true, null, null, true]);
 
+    // Vorhandene Stammdaten, etwa eine einzelne untisId, sind kein erfolgreicher bisheriger Vollabruf.
+    const dStamm = frisch();
+    dStamm.schueler[0].untisId = 98765;
+    const vorStamm = JSON.stringify(dStamm);
+    let fehlerStamm = '';
+    try { geprueftUebernehmen(dStamm, pOhne, opt, () => true); }
+    catch (e) { fehlerStamm = e instanceof Error ? e.message : String(e); }
+    gleich('D3 vorhandene Stammdaten-untisId umgeht die Erstabrufprüfung nicht', [
+      !!fehlerStamm, dStamm.einstellungen.untis?.vollAbgerufen ?? null, dStamm.einstellungen.untis?.abgerufen ?? null, JSON.stringify(dStamm) === vorStamm
+    ], [true, null, null, true]);
+
+    const dKursRest = frisch();
+    dKursRest.kurse[0].untis = { klasseId: 1, fachId: 10 };
+    const vorKursRest = JSON.stringify(dKursRest);
+    let fehlerKursRest = '';
+    try { geprueftUebernehmen(dKursRest, pOhne, opt, () => true); }
+    catch (e) { fehlerKursRest = e instanceof Error ? e.message : String(e); }
+    gleich('D3 vorhandene Kurskennung ohne Vollabruf umgeht die Erstabrufprüfung nicht', [!!fehlerKursRest, dKursRest.einstellungen.untis?.vollAbgerufen ?? null, JSON.stringify(dKursRest) === vorKursRest], [true, null, true]);
+
+    const dNurAbgerufen = frisch();
+    dNurAbgerufen.einstellungen.untis = { schule: 'testschule', benutzer: 'lehrkraft', kuerzel: 'Abc', abgerufen: '2026-11-24T11:00:00.000Z', halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: [] };
+    const vorNurAbgerufen = JSON.stringify(dNurAbgerufen);
+    let fehlerNurAbgerufen = '';
+    try { geprueftUebernehmen(dNurAbgerufen, pOhne, opt, () => true); }
+    catch (e) { fehlerNurAbgerufen = e instanceof Error ? e.message : String(e); }
+    gleich('D3 Zeitstempel ohne vollAbgerufen ist kein erfolgreicher Vollabruf', [!!fehlerNurAbgerufen, dNurAbgerufen.einstellungen.untis?.vollAbgerufen ?? null, JSON.stringify(dNurAbgerufen) === vorNurAbgerufen], [true, null, true]);
+
     // Nach dem unbrauchbaren Versuch gelingt ein plausibler vollständiger Abruf ohne Fehlzeiten.
     const dOk = frisch();
     const pOk = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
@@ -639,6 +666,16 @@ try {
     const pOk2 = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
     eOk = geprueftUebernehmen(dOk, pOk2, opt);
     gleich('D3 späterer vollständiger Abruf funktioniert erneut', [eOk.schueler > 0, !!dOk.einstellungen.untis?.vollAbgerufen], [true, true]);
+
+    // Ein erfolgreicher bisheriger Vollabruf ist vorhanden: dann greift die normale Verlustprüfung, nicht die Erstabrufprüfung.
+    const dBestand = structuredClone(dOk);
+    const vorBestand = JSON.stringify(dBestand);
+    let fehlerBestand = '';
+    try { geprueftUebernehmen(dBestand, pOhne, opt); }
+    catch (e) { fehlerBestand = e instanceof Error ? e.message : String(e); }
+    gleich('D3 erfolgreicher Vollabruf bleibt Bestand, pOhne löst normale Stopp-Prüfung aus', [
+      !!fehlerBestand, !fehlerBestand.includes('erste WebUntis-Abruch'), JSON.stringify(dBestand) === vorBestand, !!dBestand.einstellungen.untis?.vollAbgerufen
+    ], [true, true, true, true]);
   }
 } finally {
   (globalThis as any).Date = ECHTE_ZEIT;

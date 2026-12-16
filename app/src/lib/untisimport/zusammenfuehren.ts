@@ -42,7 +42,7 @@ export const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen
  */
 export function ersterAbrufFehlt(d: Daten, p: Paket): string | null {
   if (p.klassenbuchAb) return null;
-  const bestand = !!d.einstellungen.untis || d.kurse.some((k) => !!k.untis) || d.schueler.some((s) => s.untisId !== undefined);
+  const bestand = !!d.einstellungen.untis?.vollAbgerufen;
   if (bestand) return null;
   const personenDa = p.schueler.length > 0 || p.stammdaten.length > 0;
   // Reine Stammdatenübernahme ohne Stundenplan und ohne Kurse ist kein Vollabruf.
