@@ -8,6 +8,25 @@ Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es 
 
 ---
 
+## LEO Verbesserungen
+
+Vorläufiger Abgleich der letzten Nachricht aus „L.E.O. Verbesserungen“ (K) mit main `e6dc38a` (#197). Der frühere Gesprächsverlauf fehlt noch. Die folgenden Punkte sind Arbeitsstand, keine neuen Beschlüsse. Aus dieser Nachricht ergibt sich keine weitere Verwerfung.
+
+### Interaktiver Unterricht
+
+- **Beibehalten** – Die Kacheln und ihre Ordnung gefallen. [#184](https://github.com/cup1dstunt/l.e.o./pull/184) gruppiert 32 Formate in sechs Kategorien mit Suche und eigenem Ablaufeditor. Die Übersicht soll auch mit Hilfen übersichtlich bleiben.
+- **Geplant** – In `FolgeEditor.svelte` bei vorhandenen Schritten „+ Weiteres Format hinzufügen“ zunächst einklappen. Im leeren Ablauf die erste Auswahl sichtbar lassen. Mehrere Umfragefragen sind technisch schon über erneute Formatwahl möglich. Der direkte Weg aus „Umfrage erstellen“ soll sofort erkennbar sein. Vorschlag für die Prüfung: zweite Frage ohne Umweg ergänzen, speichern, erneut öffnen und beide nacheinander an der Tafel starten.
+- **Vorschlag** – Für jedes Format eine Hilfe direkt an der Kachel in `Sammlung.svelte`. Mit Galerie beginnen. Die Gruppe übermittelt ihr Ergebnis, die Lehrkraft gibt es frei, die Tafel zeigt die Ergebnisse nebeneinander. Kurzhinweise existieren bereits. Ein Fragezeichen könnte per Klick oder Antippen, zusätzlich per Maus und Tastatur, eine längere Erklärung öffnen. Als Alternative oder Ergänzung fachübergreifende Beispiele, etwa Lösungswege in Mathematik oder Werbeentwürfe in Wirtschaft.
+- **Zu klären** – Die Grenze von acht Lücken ist in `mitvorbereiten.ts` und `teilen.ts` festgelegt. Eine fachliche Begründung ist offen. Vor einer Änderung Eingabe, Dateiaustausch, Handy und Tafel mit acht und neun Lücken prüfen. Keine neue Obergrenze beschlossen.
+- **Prüfziel für alle Aktivitäten** – 16:9 bei 1920 × 1080 und 3840 × 2160 mit 100 % Skalierung und Browserzoom prüfen. Auf derselben Tafelfläche kann Text mit fester Pixelgröße in 4K halb so hoch erscheinen. Lesbarkeit aus der letzten Reihe, erreichbare Bedienelemente und vollständige Ergebnisansicht prüfen.
+- **MEDIAN teilweise umgesetzt** – Raster und Planungshilfen (E159/E160) sowie [druckbare Methodenkarten](METHODENKARTEN.md) ([#191](https://github.com/cup1dstunt/l.e.o./pull/191), E245) sind vorhanden. Für eine vollständige Aussage die [Materialübersicht](../material/median/README.md) je Methode mit Planung, Druck und Live-Formaten abgleichen. Eine Druckkarte allein belegt keine interaktive Umsetzung. Vorlagen bleiben optional und frei änderbar.
+
+### Klausurauswertung
+
+**Vorhanden** – E134/E156 und `app/src/lib/klausur.ts` unterscheiden anhand der bewerteten Arbeiten. Mehr als ein Drittel Ausfälle erfordert Genehmigung (FOS 0–4 NP, OSZ Note 5/6). Genau ein Drittel genügt dafür nicht. Bei 3 von 9 wird eingereicht, bei 4 von 9 ist die Genehmigung nötig.
+
+**Bedienung prüfen** – Unten in „Zum Einreichen beilegen“ gibt es bereits „Genehmigungsformular drucken“, auch ohne Genehmigungspflicht. In `app/src/routes/klausur/[id]/+page.svelte` wechselt der Klick nur den Vordruck. Gedruckt wird separat. Klären, ob stattdessen der direkte Aufruf der Druckansicht gemeint ist. Die automatische Auswahl erhalten.
+
 ## Mitmachen in der Live-Stunde
 
 | Vorschlag | Herkunft | Aufwand | Entwurf |
