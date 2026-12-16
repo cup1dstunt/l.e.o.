@@ -1,6 +1,6 @@
 // Prüft den Schülerimport aus dem Stammdaten-Export und die Schulmails aus IServ (E119), mit erfundenen Daten.
 // Aufruf: npm test
-import { spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
+import { dateienAnwenden, spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
 import { uebernehmen, type Paket } from '../src/lib/untisimport.ts';
 import type { Daten } from '../src/lib/typen.ts';
 
@@ -102,6 +102,41 @@ uebernehmen(d, paket, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus
 gleich('Nora einmal, mit WebUntis-Nummer', d.schueler.filter((x) => x.vorname === 'Nora').map((x) => [x.id, x.untisId]), [[nora.id, 77]]);
 gleich('Fehlzeit bei Nora', d.fehlzeiten.map((f) => f.schuelerId), [nora.id]);
 gleich('Beispiel-Entfernen lässt Export-Schüler', d.schueler.some((x) => x.vorname === 'Sam'), true);
+
+// Alle ausgewählten Dateien bilden einen Vorgang.
+{
+  const g = daten();
+  const vorschau = (datum: string) => stammdatenPruefen(g, 'Nachname;Vorname;Geburtsdatum;Klasse\nKaya;Elif;' + datum + ';FOS12a');
+  const a = vorschau('01.02.2007'), b = vorschau('03.04.2008');
+  const opt = { aufnehmen: { k1: [0] } };
+  const vorher = JSON.stringify(g);
+  gleich('Widersprüchliche Dateien stoppen', dateienAnwenden(g, [a, b].map(v => ({ v, opt }))), undefined);
+  gleich('Auch die erste Datei bleibt ohne Änderung', JSON.stringify(g) === vorher, true);
+  stammdatenAnwenden(g, a, opt);
+  gleich('Zweite alte Vorschau legt niemanden doppelt an', stammdatenAnwenden(g, b, opt).neu, 0);
+  stammdatenAnwenden(g, vorschau('03.04.2008'), opt);
+  const elifs = g.schueler.filter(s => s.vorname === 'Elif');
+  gleich('Neue Vorschau unterscheidet zwei Personen', elifs.length, 2);
+  const p = structuredClone(paket);
+  p.schueler[1] = { ...p.schueler[1], vorname: 'Elif', nachname: 'Kaya', geburt: '2008-04-03' };
+  const unklar = structuredClone(g);
+  unklar.schueler.find(s => s.id === elifs[0].id)!.geburt = '2008-04-03';
+  const vor = JSON.stringify(unklar);
+  let stopp = false;
+  try { uebernehmen(unklar, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' }); }
+  catch (e) { stopp = String(e).includes('Zuordnung'); }
+  gleich('Mehrdeutige Zuordnung stoppt vor jeder Änderung', stopp && JSON.stringify(unklar) === vor, true);
+  uebernehmen(g, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' });
+  gleich('Eindeutiger Geburtstag erhält lokale ID', g.schueler.find(s => s.untisId === 77)?.id, elifs[1].id);
+}
+{
+  const g = daten();
+  const v = stammdatenPruefen(g, 'id;foreName;longName;birthDate\n1;Anna;Muster;2008-01-01\n3;Ben;Beispiel;2007-02-02');
+  gleich('Zwei Treffer vor der Änderung', v.treffer.length, 2);
+  g.schueler[2].geburt = '2008-02-02';
+  const vor = JSON.stringify(g);
+  gleich('Veraltete Vorschau ohne Teilimport', stammdatenAnwenden(g, v).zugeordnet === 0 && JSON.stringify(g) === vor, true);
+}
 
 // R5: zwei gleichnamige Schüler in derselben Klasse, nur das Geburtsdatum unterscheidet sie
 {

@@ -6,7 +6,7 @@
   import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
-  import { FELDER, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
+  import { FELDER, stammdatenPruefen, dateienAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
@@ -129,11 +129,18 @@
   }
   function exportUebernehmen() {
     let z = 0, g = 0, m = 0, n = 0;
-    vorschauen.forEach((v, i) => {
+    if (app.d !== d) return;
+    const ergebnisse = dateienAnwenden(d, vorschauen.map((v, i) => {
       const aufnehmen = Object.fromEntries(v.neu.map((gr) => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]]));
-      const r = stammdatenAnwenden(d, v, { aufnehmen });
+      return { v, opt: { aufnehmen } };
+    }));
+    if (!ergebnisse) {
+      zeige('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+      return;
+    }
+    for (const r of ergebnisse) {
       z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu;
-    });
+    }
     const raus = falscheKlasseEntfernen(d); // Klasse laut Export passt nicht zur L.E.O.-Klasse
     speichern();
     texte = []; vorschauen = []; wahl = {};

@@ -86,6 +86,7 @@ export interface Zeile {
 }
 
 export interface Vorschau {
+  vorhandeneIds: string[]; // nur für die Lebensdauer der Vorschau
   zuordnung: Zuordnung;
   kopf: string[];
   gelesen: number;
@@ -162,7 +163,7 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
   const kopf = zeilen.length ? Object.keys(zeilen[0]) : [];
   const z = zuordnung ?? spaltenErkennen(kopf);
   const fehlt = FELDER.filter((f) => f.noetig && !z[f.feld]).map((f) => f.feld);
-  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, konflikte: 0, privatIgnoriert: 0, abgegangen: 0,
+  const v: Vorschau = { vorhandeneIds: d.schueler.map(s => s.id), zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, konflikte: 0, privatIgnoriert: 0, abgegangen: 0,
     quelle: z.lusd ? 'lusd' : z.id || kopf.some((k) => /^(longname|forename)$/i.test(kopfNorm(k))) ? 'untis' : 'liste' };
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
@@ -205,8 +206,50 @@ export interface Anwenden {
   aufnehmen?: Record<string, number[]>;
 }
 
+// Alle Treffer vor dem ersten Schreibzugriff prüfen. Eine neu geladene
+// Vorschau darf echte gleichnamige Personen weiterhin unterscheiden (R5).
+function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
+  const bekannt = new Set(v.vorhandeneIds);
+  const neu = d.schueler.filter(s => !bekannt.has(s.id));
+  for (const t of v.treffer) {
+    const s = d.schueler.find(x => x.id === t.schuelerId);
+    if (!s || !geburtPasst(s, t.zeile) || findeSchueler(d.schueler, t.zeile)?.id !== s.id) return false;
+  }
+  for (const g of v.neu) {
+    const wahl = opt.aufnehmen?.[g.kursId] ?? [];
+    if (wahl.length && !d.kurse.some(k => k.id === g.kursId && !k.archiviert)) return false;
+    for (const i of wahl) {
+      const z = g.zeilen[i];
+      if (!z || neu.some(s => !geburtPasst(s, z) && (
+        s.id === dateiId(z) || (z.lusd && z.lusd === s.lusd) ||
+        (z.untisId !== undefined && z.untisId === s.untisId) ||
+        (!z.lusd && klasseGleich(s.klasse ?? '', z.klasse) &&
+          nameNorm(s.nachname) === nameNorm(z.nachname) && nameNorm(s.vorname) === nameNorm(z.vorname))
+      ))) return false;
+    }
+  }
+  return true;
+}
+
+/** Auf Kopien der veränderlichen Importfelder vorprüfen. So kann auch die
+ * letzte Datei den gesamten Vorgang stoppen. Noten und Notizen bleiben unberührt. */
+export function dateienAnwenden(d: Daten, dateien: { v: Vorschau; opt: Anwenden }[]) {
+  const probe = { ...d, schueler: d.schueler.map(s => ({ ...s })),
+    kurse: d.kurse.map(k => ({ ...k, schueler: [...k.schueler] })) };
+  for (const { v, opt } of dateien) {
+    if (!nochAktuell(probe, v, opt)) return undefined;
+    anwenden(probe, v, opt);
+  }
+  return dateien.map(({ v, opt }) => anwenden(d, v, opt));
+}
+
 /** Vorschau übernehmen. Vorhandene Werte werden nur durch gefüllte Werte aus der Datei ersetzt, nie geleert. */
 export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): { zugeordnet: number; geburt: number; mail: number; neu: number } {
+  if (!nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
+  return anwenden(d, v, opt);
+}
+
+function anwenden(d: Daten, v: Vorschau, opt: Anwenden) {
   let geburt = 0, mail = 0, neu = 0;
   // LUSD-Klassennamen, die keiner eigenen Klasse entsprechen, ändern die Klasse eines schon bekannten Schülers nicht.
   // Sonst würde ein abweichend geschriebener Name ihn aus der WebUntis-Klasse nehmen (falscheKlasseEntfernen).

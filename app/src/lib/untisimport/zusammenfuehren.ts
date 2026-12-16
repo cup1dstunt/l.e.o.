@@ -195,8 +195,11 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     if (belegt.has('u' + id))
       throw new Error('Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.');
     const passt = ausDatei.filter(x => norm(x.nachname) === norm(person.nachname) && norm(x.vorname) === norm(person.vorname));
-    if (passt.length === 1) {
-      const kandidat = passt[0];
+    if (passt.length) {
+      const eindeutig = passt.length === 1 ? passt : passt.filter(x => person.geburt && x.geburt === person.geburt);
+      if (eindeutig.length !== 1 || (passt.length > 1 && passt.some(x => !x.geburt)))
+        throw new Error('Abgleich gestoppt. Mehrere gleichnamige Personen. Bitte die Zuordnung anhand der Geburtsdaten prüfen.');
+      const kandidat = eindeutig[0];
       pruefeZuordnung(kandidat, person);
       if (benutzt.has(kandidat.id))
         throw new Error('Abgleich gestoppt. Mehrere Treffer für dieselbe Person. Bitte die Zuordnung prüfen.');
