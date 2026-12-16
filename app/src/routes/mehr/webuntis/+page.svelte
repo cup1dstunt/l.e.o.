@@ -224,6 +224,7 @@
   let dateiNamen = $state<string[]>([]);
   let vorschauen = $state<Vorschau[]>([]);
   let wahl = $state<Record<string, Set<number>>>({}); // `${datei}|${kursId}` → aufzunehmende Zeilen
+  let kursWahl = $state<Record<string, boolean>>({}); // `${datei}|${kursId}|${schuelerId}` → bewusste Aufnahme
   type DateiKonfliktWahl = { aktion?: 'bestaetigen' | 'anderePerson' | 'ueberspringen'; kandidat?: string; felder: Feld[] };
   const KONFLIKT_FELDER: { f: Feld; titel: string }[] = [
     { f: 'vorname', titel: 'Vorname' }, { f: 'nachname', titel: 'Nachname' }, { f: 'geburt', titel: 'Geburtsdatum' },
@@ -303,7 +304,7 @@
       return m.blaetter[0] ? blattZeilen(m.blaetter[0]) : '';
     }));
     vorschauen = texte.map((t) => stammdatenPruefen(d, t));
-    wahl = {};
+    wahl = {}; kursWahl = {};
     vorschauen.forEach((v, i) => v.neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j)))));
     initKonfliktWahl();
     exportFehler = '';
@@ -312,6 +313,7 @@
   function spalteSetzen(i: number, feld: Feld, spalte: string) {
     const z = { ...vorschauen[i].zuordnung, [feld]: spalte || undefined };
     vorschauen[i] = stammdatenPruefen(d, texte[i], z);
+    kursWahl = {};
     vorschauen[i].neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j))));
     initKonfliktWahl();
     exportFehler = '';
@@ -324,11 +326,26 @@
     initKonfliktWahl();
     exportFehler = '';
   }
+  function toggleKursAufnahme(i: number, kursId: string, schuelerId: string) {
+    const key = `${i}|${kursId}|${schuelerId}`;
+    kursWahl = { ...kursWahl, [key]: !kursWahl[key] };
+    exportFehler = '';
+  }
   const auswahlDateien = $derived(vorschauen.map((v, i) => ({
     v, name: dateiNamen[i] ?? `Datei ${i + 1}`,
-    opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
+    opt: {
+      aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])),
+      kursAufnahme: (v.kursAngebote ?? []).filter((a) => kursWahl[`${i}|${a.kursId}|${a.schuelerId}`]).map((a) => `${a.kursId}|${a.schuelerId}`)
+    }
   })));
   const konflikt = $derived(lusdKonflikt(auswahlDateien));
+  const konfliktTitel = $derived(konflikt
+    ? (konflikt.art === 'lusd' ? 'Abweichende Angaben zur gleichen LUSD-Kennung' : 'Abweichende Angaben zu derselben Person')
+    : '');
+  function konfliktMeldung(): string {
+    if (!konflikt) return '';
+    return `${konfliktTitel}. Bitte die Dateien prüfen und erneut laden. Es wurde nichts übernommen.`;
+  }
   function dateiKonfliktEntscheidungen(): ZeilenEntscheidung[] {
     const out: ZeilenEntscheidung[] = [];
     for (const { datei, konflikt: konfliktNr, k } of alleDateiKonflikte) {
@@ -346,7 +363,8 @@
     if (!vorschauen.length || konflikt || konfliktUnvollstaendig) return [];
     const pruefung = stammApi.bestaetigenKonflikte?.(d, vorschauen, {
       entscheidungen: dateiKonfliktEntscheidungen(),
-      dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+      dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen),
+      dateiKursAufnahme: auswahlDateien.map((a) => a.opt.kursAufnahme)
     });
     return pruefung?.konflikte ?? [];
   }
@@ -372,7 +390,7 @@
       return;
     }
     if (konflikt) {
-      exportFehler = 'Abweichende Angaben zur gleichen LUSD-Kennung. Bitte die Dateien prüfen und erneut laden.';
+      exportFehler = konfliktMeldung();
       zeige(exportFehler);
       return;
     }
@@ -398,12 +416,13 @@
         }
         const r = bestaetigen(d, vorschauen, {
           entscheidungen,
-          dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+          dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen),
+          dateiKursAufnahme: auswahlDateien.map((a) => a.opt.kursAufnahme)
         });
         z = r.zugeordnet; g = r.geburt; m = r.mail; n = r.neu; best = r.bestaetigt; uebersprungen = r.uebersprungen;
       } else {
         const ergebnisse = dateienAnwenden(d, auswahlDateien);
-        if (!ergebnisse) throw new Error('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+        if (!ergebnisse) throw new Error('Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte die Datei erneut prüfen und neu einlesen. Es wurde nichts übernommen.');
         for (const r of ergebnisse) { z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu; }
       }
     } catch (err) {
@@ -413,12 +432,12 @@
     }
     const raus = falscheKlasseEntfernen(d); // Klasse laut Export passt nicht zur L.E.O.-Klasse
     speichern();
-    texte = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+    texte = []; dateiNamen = []; vorschauen = []; wahl = {}; kursWahl = {}; konfliktWahl = {}; exportFehler = '';
     zeige(`${z + best} zugeordnet, ${g} Geburtsdaten, ${m} Schulmails${n ? `, ${n} Schüler aufgenommen` : ''}${uebersprungen ? `, ${uebersprungen} Konfliktzeile${uebersprungen === 1 ? '' : 'n'} übersprungen` : ''}${raus ? `, ${raus} aus falscher Klasse genommen` : ''}`);
   }
-  const fehltAnzahl = $derived(vorschauen.reduce((a, v, i) => a + v.neu.reduce((b, gr) => b + (wahl[`${i}|${gr.kursId}`]?.size ?? 0), 0), 0));
+  const fehltAnzahl = $derived(vorschauen.reduce((a, v, i) => a + v.neu.reduce((b, gr) => b + (wahl[`${i}|${gr.kursId}`]?.size ?? 0), 0), 0) + Object.values(kursWahl).filter(Boolean).length);
   function exportVerwerfen() {
-    texte = []; dateiNamen = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+    texte = []; dateiNamen = []; vorschauen = []; wahl = {}; kursWahl = {}; konfliktWahl = {}; exportFehler = '';
   }
 
   // ---------- Schulmails aus IServ (S6) ----------
@@ -772,7 +791,7 @@
                 {/each}
               </div>
             {/if}
-            {#if !v.neu.length && !v.konflikte}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
+            {#if !v.neu.length && !v.konflikte && !(v.kursAngebote?.length)}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
             {#each v.neu as g (g.kursId)}
               {@const k = `${i}|${g.kursId}`}
               <p class="klein"><b>{g.kurs}:</b> {g.zeilen.length} {g.zeilen.length === 1 ? 'Schüler fehlt' : 'Schüler fehlen'} in L.E.O. Antippen nimmt jemanden heraus (z. B. andere Teilungsgruppe).</p>
@@ -782,20 +801,33 @@
                 {/each}
               </div>
             {/each}
+            {#if v.kursAngebote?.length}
+              <p class="klein"><b>Bestehende Person bewusst in einen fehlenden Kurs aufnehmen:</b> Antippen wählt den Kurs aus.</p>
+              <div class="chips zeile wrap">
+                {#each v.kursAngebote as a}
+                  {@const kkey = `${i}|${a.kursId}|${a.schuelerId}`}
+                  {@const s = d.schueler.find((x) => x.id === a.schuelerId)}
+                  <button class="pille klein" aria-pressed={!!kursWahl[kkey]} onclick={() => toggleKursAufnahme(i, a.kursId, a.schuelerId)}>{s ? `${s.vorname} ${s.nachname}` : a.schuelerId} → {a.kurs}</button>
+                {/each}
+              </div>
+            {/if}
           {/if}
         </div>
       {/each}
       {#if vorschauen.length}
         {#if konflikt}
           <div class="detail" role="alert">
-            <b class="warn">Abweichende Angaben zur gleichen LUSD-Kennung</b>
+            <b class="warn">{konfliktTitel}</b>
             <p class="klein">Alle Konflikte: {konflikt.dateien.length} Dateien betroffen. Eine widersprüchliche Dateiauswahl bleibt gesperrt, bis die Ursache geklärt ist.</p>
+            {#if konflikt.felder?.length}
+              <p class="klein"><b>Betroffene Felder:</b> {konflikt.felder.filter((f) => f !== 'untisId').map(dateiFeldTitel).join(', ')}</p>
+            {/if}
             {#each [konflikt.a, konflikt.b] as person, nr}
               {@const dateiNr = nr ? konflikt.zweite : konflikt.erste}
               <p class="klein">Datei {dateiNr + 1}{dateiNamen[dateiNr] ? ` (${dateiNamen[dateiNr]})` : ''} · {person.vorname} {person.nachname} · {person.klasse || 'ohne Klasse'}
                 {#if konflikt.a.geburt !== konflikt.b.geburt} · Geburtsdatum {person.geburt || 'fehlt'}{/if}
                 {#if konflikt.a.mail !== konflikt.b.mail} · Schulmail {person.mail || 'fehlt'}{/if}
-                {#if konflikt.a.nta !== konflikt.b.nta} · Nachteilsausgleich {person.nta ? 'angegeben' : 'fehlt'}{/if}
+                {#if konflikt.a.nta !== konflikt.b.nta || konflikt.a.ntaAusdruecklichNein !== konflikt.b.ntaAusdruecklichNein} · Nachteilsausgleich {person.nta ? 'angegeben' : person.ntaAusdruecklichNein ? 'ausdrücklich nein' : 'fehlt'}{/if}
                 {#if konflikt.a.geschlecht !== konflikt.b.geschlecht} · Geschlecht {person.geschlecht || 'fehlt'}{/if}
                 {#if (konflikt.a.abgang ?? '') !== (konflikt.b.abgang ?? '')} · Abgang {person.abgang || 'fehlt'}{/if}
                 {#if konflikt.a.untisId !== konflikt.b.untisId} · WebUntis-Nummer {person.untisId ?? 'fehlt'}{/if}
@@ -804,7 +836,7 @@
             {/each}
             <ul class="klein">
               {#each konflikt.alle as e}
-                <li>Datei {e.datei + 1}{e.name ? ` (${e.name})` : ''} · Zeile {e.zeileNr ?? '–'} · LUSD-Code {e.zeile.lusd ?? 'fehlt'} · {e.zeile.vorname} {e.zeile.nachname} · Klasse {e.zeile.klasse || 'fehlt'} · Geburtsdatum {e.zeile.geburt || 'fehlt'} · Schulmail {e.zeile.mail || 'fehlt'} · Nachteilsausgleich {e.zeile.nta ? 'angegeben' : 'fehlt'} · Geschlecht {e.zeile.geschlecht || 'fehlt'} · Abgang {e.zeile.abgang || 'fehlt'} · WebUntis-Nummer {e.zeile.untisId ?? 'fehlt'}</li>
+                <li>Datei {e.datei + 1}{e.name ? ` (${e.name})` : ''} · Zeile {e.zeileNr ?? '–'} · LUSD-Code {e.zeile.lusd ?? 'fehlt'} · {e.zeile.vorname} {e.zeile.nachname} · Klasse {e.zeile.klasse || 'fehlt'} · Geburtsdatum {e.zeile.geburt || 'fehlt'} · Schulmail {e.zeile.mail || 'fehlt'} · Nachteilsausgleich {e.zeile.nta ? 'angegeben' : e.zeile.ntaAusdruecklichNein ? 'ausdrücklich nein' : 'fehlt'} · Geschlecht {e.zeile.geschlecht || 'fehlt'} · Abgang {e.zeile.abgang || 'fehlt'} · WebUntis-Nummer {e.zeile.untisId ?? 'fehlt'}</li>
               {/each}
             </ul>
             <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
