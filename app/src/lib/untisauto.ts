@@ -4,6 +4,22 @@
 import type { Ergebnis } from './untisimport.ts';
 import type { Fehlzeit } from './typen.ts';
 
+// Alle drei Einstiegspunkte teilen sich diese Sperre im selben Tab.
+// Ein späterer Abruf darf nicht starten, solange der erste noch schreibt.
+const aktiv = new WeakSet<object>();
+export const ABGLEICH_LAEUFT = 'WebUntis wird gerade abgeglichen. Bitte warte, bis der Abgleich abgeschlossen ist.';
+
+export function starteUntisAbgleich<T>(daten: object, lauf: () => Promise<T>): Promise<T> | undefined {
+  if (aktiv.has(daten)) return undefined;
+  aktiv.add(daten);
+  return ausfuehren();
+
+  async function ausfuehren() {
+    try { return await lauf(); }
+    finally { aktiv.delete(daten); }
+  }
+}
+
 export const ABSTAND_MIN = 30; // Abruf höchstens alle 30 Minuten (WEBUNTIS_ANBINDUNG.md, Abschnitt 4)
 export const PAUSE_NACH_FEHLER_MIN = 10; // nach einem Fehler nicht gleich wieder versuchen
 

@@ -27,6 +27,14 @@ function neueLeistungen(id: string, von: string, bis: string): Leistung[] {
   ];
 }
 
+// Nur erfolgreiche Übernahmen zählen. Die lokale Sequenz gilt nicht über
+// Geräte oder Neuladen hinweg und gehört daher nicht in die gespeicherten Daten.
+const letzterErfolg = new WeakMap<Daten, number>();
+export function istVeraltet(d: Daten, p: Paket): boolean {
+  return p.sequenz !== undefined && p.sequenz < (letzterErfolg.get(d) ?? 0);
+}
+export const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
+
 export interface Ergebnis {
   kurseNeu: number;
   wiedergefunden?: number; // Klassen, deren WebUntis-Schlüssel sich geändert hat (zusammengelegt oder getrennt, R6)
@@ -153,6 +161,7 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
  * Abgänge werden nicht gelöscht. WebUntis-Fehlzeiten werden bei jedem Abgleich neu gesetzt.
  */
 export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }): Ergebnis {
+  if (istVeraltet(d, p)) throw new Error(VERALTET);
   // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
@@ -353,6 +362,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   const ohneBericht = [...new Set(p.kurse.filter(k => !klassenListe(k.klasse).every(t => geliefert.has(t))).map(k => k.klasse))];
   const geburtsdaten = d.schueler.filter(s => s.untisId !== undefined && sid.get(s.untisId) === s.id && s.geburt).length;
   const unsere = d.fehlzeiten.filter((f) => f.quelle === 'untis');
+  if (p.sequenz !== undefined) letzterErfolg.set(d, p.sequenz);
   return {
     geburtsdaten, ohneBericht, kurseNeu, wiedergefunden, umgezogen, aufgeraeumt, kurse: kid.size, schuelerNeu, schueler: sid.size,
     fehlzeiten: unsere.length, offen: unsere.filter((f) => f.status === 'offen').length,

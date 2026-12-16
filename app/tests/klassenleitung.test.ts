@@ -258,7 +258,8 @@ gleich('Bericht begrenzt', /Fremdklasse|privat@/.test(JSON.stringify(mitBericht.
 const standBericht = beispielDaten();
 const ausBericht = uebernehmen(standBericht, mitBericht, { beispielEntfernen: true, benutzer: 'ben', schule: 'x' });
 gleich('Hinterlegte Geburtstage und Berichte getrennt zählen', [ausBericht.geburtsdaten, ausBericht.ohneBericht], [1, []]);
-const folgeStand = uebernehmen(standBericht, pk, { beispielEntfernen: false, benutzer: 'ben', schule: 'x' });
+const folgePaket = await holen(sz, () => {}, { leitung: { hand: [], listen: {} } });
+const folgeStand = uebernehmen(standBericht, folgePaket, { beispielEntfernen: false, benutzer: 'ben', schule: 'x' });
 gleich('Ohne Bericht keine bestätigte Person entfernen', standBericht.kurse.some(k => k.schueler.includes('u7001')), true);
 gleich('Fehlender Bericht sichtbar', folgeStand.ohneBericht, ['2FOS25-1']);
 let abgebrochen = false;

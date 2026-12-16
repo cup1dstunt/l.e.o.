@@ -1,7 +1,7 @@
 // WebUntis-Verlaufstest (erfundene Daten, keine Anmeldung, kein Netzwerk): mehrwöchiger Schulbetrieb mit
 // Blockwochen- und FOS-Klasse, Vollabgleich, Kurzabgleich, Fehlern und Datenprüfung. Aufruf: npm test
 import { beispielDaten } from '../src/lib/beispiel.ts';
-import { bekanntAus, holen, KURZ_TAGE } from '../src/lib/untisimport.ts';
+import { bekanntAus, holen, KURZ_TAGE, uebernehmen } from '../src/lib/untisimport.ts';
 import { datencheck, geprueftUebernehmen, Pruefstopp } from '../src/lib/untisimport/datencheck.ts';
 import type { Daten } from '../src/lib/typen.ts';
 import type { Paket } from '../src/lib/untisimport/abruf.ts';
@@ -216,6 +216,48 @@ try {
   gleich('B: nichts Neues', [eB.kurseNeu, eB.schuelerNeu, eB.kurse, eB.schueler], [0, 0, 4, 7]);
   gleich('B: keine doppelten Fehlzeiten', d.fehlzeiten.filter((f) => f.quelle === 'untis').length, 6);
   gleich('B: Note und Sitzplan erhalten', [noteVorher() === noteA, sitzVorher() === sitzA], [true, true]);
+
+  // Drei Starts in derselben Sekunde. Auch ein späterer Abschluss des ersten
+  // Abrufs darf den Status aus dem dritten Abruf nicht zurücksetzen.
+  {
+    const abrufe = await Promise.all([0, 1, 2].map(() => holen(sitzung() as any, () => {}, leitungOpt())));
+    const werte = ['offen', 'E', 'UE'] as const;
+    abrufe.forEach((p, i) => { p.fehlzeiten[0].status = werte[i]; });
+    for (const reihe of ['012', '021', '102', '120', '201', '210']) {
+      const ziel = structuredClone(dA);
+      let letzter = -1;
+      for (const zeichen of reihe) {
+        const i = Number(zeichen);
+        const vorher = JSON.stringify(ziel);
+        let stopp = false;
+        try { geprueftUebernehmen(ziel, structuredClone(abrufe[i]), opt, () => true); }
+        catch (e) { if (!(e instanceof Pruefstopp)) throw e; stopp = true; }
+        gleich('Reihenfolge ' + reihe + ' Schritt ' + i, stopp, i < letzter);
+        if (stopp) gleich('Keine Teiländerung ' + reihe, JSON.stringify(ziel) === vorher, true);
+        letzter = Math.max(i, letzter);
+      }
+      const f = abrufe[2].fehlzeiten[0];
+      const sid = ziel.schueler.find(s => s.untisId === f.untisId)!.id;
+      gleich('Neuester Status ' + reihe, ziel.fehlzeiten.find(x => x.schuelerId === sid && x.datum === f.datum && x.beginn === f.beginn)?.status, 'UE');
+    }
+    const ziel = structuredClone(dA);
+    for (const status of ['UE', 'E', 'UE'] as const) {
+      const frisch = await holen(sitzung() as any, () => {}, leitungOpt());
+      const f = frisch.fehlzeiten[0];
+      f.status = status;
+      geprueftUebernehmen(ziel, frisch, opt, () => true);
+      const sid = ziel.schueler.find(s => s.untisId === f.untisId)!.id;
+      gleich('Neue Korrektur nach ' + status, ziel.fehlzeiten.find(x => x.schuelerId === sid && x.datum === f.datum && x.beginn === f.beginn)?.status, status);
+    }
+    const testDaten = structuredClone(dA);
+    const defekt = structuredClone(abrufe[2]);
+    defekt.schueler.push(defekt.schueler[0]);
+    try { uebernehmen(testDaten, defekt, opt); } catch (e) { if (!String(e).includes('mehrfach')) throw e; }
+    uebernehmen(testDaten, abrufe[1], opt);
+    let abgelehnt = false;
+    try { uebernehmen(testDaten, abrufe[0], opt); } catch (e) { abgelehnt = String(e).includes('neuerer'); }
+    gleich('Direkte Übernahme schützt letzten Erfolg', abgelehnt, true);
+  }
 
   // ---------- Phase C: kurzer Abgleich am 25.11.2026, alte Zeile bleibt ----------
   uhr(2026, 11, 25, 13);
