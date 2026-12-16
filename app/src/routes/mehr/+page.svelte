@@ -347,6 +347,9 @@
     <p class="klein leise">Für Rechner, die nicht deine sind (Lehrerzimmer, Vertretungsraum). Statt „Sperren“ steht dann „Abmelden“: L.E.O. schickt vorher alle Änderungen an den Server und löscht danach Daten, Stände, Dateien, Schlüssel und gemerkte Zugänge aus diesem Browser, auch beim automatischen Sperren. Gilt nur für dieses Gerät.</p>
     {#if fremd.an && !abgleich.verbunden}<p class="klein warn"><b>Ohne Abgleich</b> sind deine Daten danach nirgends mehr. Vorher eine Sicherung herunterladen oder den Abgleich einrichten.</p>{/if}
     <div class="zeile"><button class="knopf leise warn" disabled={fremd.laeuft} onclick={jetztLoeschen}>{loeschenSicher ? (abgleich.verbunden ? 'Wirklich abmelden und löschen?' : 'Wirklich alles löschen? Ohne Abgleich ist es weg') : 'Jetzt abmelden und alles von diesem Gerät löschen'}</button>{#if loeschenSicher}<button class="knopf leise" onclick={() => (loeschenSicher = false)}>Abbrechen</button>{/if}</div>
+    <h3>Feedback-Werkzeug (Entwicklung)</h3>
+    <label class="zeile schalter"><input type="checkbox" checked={!!d.einstellungen.feedbackDev} onchange={(e) => { d.einstellungen.feedbackDev = e.currentTarget.checked; speichern(); }} /> <span>Feedback-Knopf unten rechts einblenden (Strg+Umschalt+F)</span></label>
+    <p class="klein leise">Deutschsprachiges Feedbackfenster: Meldungen mit Chatverlauf, Diktat (nur lokale Spracherkennung), Screenshot mit Schwärzung, lokales Backlog und Ausgänge zu GitHub, Hermes/DeepSeek, Claude und Codex. Standardmäßig aus. Ein lokaler Schalter allein sendet nichts: GitHub und Übergabe brauchen das freigeschaltete Konto am Abgleich-Dienst; Claude und Codex sind reine Exporte. Nichts davon geht in Schülerakten, Notenexport oder den Abgleich.</p>
     <h3>Neu anfangen</h3>
     <div class="zeile">
       {#if !beispielSicher}

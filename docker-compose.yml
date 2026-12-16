@@ -15,6 +15,11 @@ services:
       # - ABGLEICH_GERAET_TAGE=180    # Geräte ohne Abgleich so viele Tage später automatisch abmelden, 0 = nie (T09b)
       # - ABGLEICH_KOPIEN_TAGE=14    # tägliche Kopie der Konten unter daten/kopien/, so viele Tage behalten, 0 = aus (EF5)
       # - ISERV_SERVER=osz-lus.de     # IServ der Schule (voreingestellt), nur für eine andere Schule ändern
+      # Entwickler-Feedback (docs/FEEDBACK.md): ohne Einrichtung bleiben GitHub und Übergabe gesperrt.
+      # - LEO_FEEDBACK_KONTEN=name1,name2   # freigeschaltete Abgleichkonten
+      # - LEO_FEEDBACK_GITHUB_REPO=owner/repo   # muss privat sein
+      # - LEO_FEEDBACK_GITHUB_TOKEN=...         # nur serverseitig, Schreibrecht für Issues
+      # - LEO_FEEDBACK_EMPFANG_TOKEN=...        # Testempfänger fuer Hermes/DeepSeek
     volumes:
       - ./daten:/daten   # verschlüsselte Abgleich-Daten
     restart: unless-stopped
