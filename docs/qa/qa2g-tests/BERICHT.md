@@ -116,4 +116,4 @@ Unverändert aus QA 2C: C01-01 (Vergleichslauf), C02-29 (gleiche Merkmale ohne A
 
 - Entwurfs-PR: https://github.com/cup1dstunt/l.e.o./pull/209 (gegen `main`, Entwurf, kein Merge).
 - Commits auf `qa2g/deepseek`: Regressionstests `34856e6`, Produktkorrekturen G1 bis G6 `4bb9198`, Nachweise `a5ddde7`; der letzte Dokumentations-Commit ergänzt diesen PR-Link.
-- Geprüfter Produktstand: `4bb9198` auf Basis `c644a0de8c1161cd0b9d04df8460a8eb3af77db8` (App-Baum `e2dd5da49873ab4f012914800318a3f7e33877b1`).
+- Basis-App-Baum: `e2dd5da49873ab4f012914800318a3f7e33877b1`. Patch-App-Baum auf `qa2g/deepseek` (`4bb9198`, Tests `34856e6`): `cc719f716111c07b2717bb8a98cc99b777792b98`. Geprüfter Produktstand: `4bb9198` auf Basis `c644a0de8c1161cd0b9d04df8460a8eb3af77db8`.
