@@ -337,6 +337,22 @@ try {
     catch (e) { if (e instanceof Error) meldung = e.message; }
     gleich('Klassenbericht stoppt bei ID ' + id, meldung.includes('Schüler-ID') && !/Alex|Gleich|BFS|[0-9]/.test(meldung), true);
   }
+  for (const text of [bfs.replace('1001', '9999'), bfs.replace('Alex', 'Andere').replace('Gleich', 'Person')]) {
+    let fehler = '';
+    try { await mitBericht(text); } catch (e) { if (e instanceof Error) fehler = e.message; }
+    gleich('Widerspruch zwischen Bericht und Schülerliste', fehler.includes('Zuordnung') && !/9999|Alex|Gleich/.test(fehler), true);
+  }
+  for (const aenderung of [{ vorname: 'Neue', nachname: 'Person', geburt: '' }, { geburt: '2009-09-09' }]) {
+    const paket = structuredClone(pA);
+    Object.assign(paket.schueler.find(s => s.untisId === 1001)!, aenderung);
+    for (const schule of [opt.schule, 'andere-schule']) {
+      const kopie = structuredClone(dA);
+      let stopp = false;
+      try { geprueftUebernehmen(kopie, paket, { ...opt, schule }, () => true); }
+      catch (e) { stopp = e instanceof Error && e.message.includes('Zuordnung'); }
+      gleich('Identitätskonflikt trotz Zustimmung vor jeder Änderung gestoppt', stopp && JSON.stringify(kopie) === JSON.stringify(dA), true);
+    }
+  }
   const wieder = await mitBericht(bfs + '\n\tTest\tFremd\tAndere');
   gleich('Gültiger Wiederanlauf trotz fremder Leer-ID', wieder.stammdaten.length, 2);
 

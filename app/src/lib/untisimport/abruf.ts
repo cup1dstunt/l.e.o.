@@ -1,4 +1,4 @@
-import { pruefeSchuelerId } from './schuelerids.ts';
+import { pruefeSchuelerId, pruefeZuordnung } from './schuelerids.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
 // WebUntis-Übernahme: Abruf der eigenen Stunden, Klassen, Fehlzeiten und Prüfungen
 import type { Daten, Fehlzeit, Kurs, Schueler, Termin, UntisTag } from '../typen.ts';
@@ -350,7 +350,9 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     return id === roh ? s : { ...s, id };
   });
   if (!schuelerAlle.length && (opt.bekannt?.size || inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
-  const geburtNachId = new Map(schuelerAlle.map(s => [Number(s.id), geburtsdatum(s)] as const));
+  const personNachId = new Map(schuelerAlle.map(s => [Number(s.id), {
+    vorname: String(s.foreName ?? ''), nachname: String(s.longName || s.name || ''), geburt: geburtsdatum(s)
+  }] as const));
   const finde = schuelerIndex(schuelerAlle, inMeinenStunden.map((x) => x.z.studentId));
 
   // Klassenleitungs-Einträge (28.11.2026): Das Klassenbuch nennt keine Klasse, `teacherIds` ist leer, eigene Zeilen
@@ -401,8 +403,12 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     for (const z of zeilen) {
       const id = dezimaleId(z.id);
       pruefeSchuelerId(id, berichtIds);
-      if (!geburtNachId.has(id))
+      const person = personNachId.get(id);
+      if (!person)
         throw new Error('Abgleich gestoppt. Eine Schüler-ID im Klassenbericht fehlt in der Schülerliste. Bitte beide Listen prüfen.');
+      pruefeZuordnung(person, {
+        vorname: z.foreName ?? '', nachname: z.longName || z.name || '', geburt: geburtsdatum(z)
+      });
     }
     const personen = listeAusBericht(zeilen, klasse);
     if (personen.length !== zeilen.length) continue;
@@ -474,7 +480,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
         (z) => artAusUntis(z.excuseStatus, typeof z.absenceReason === 'object' ? z.absenceReason?.name : z.absenceReason, z.absentTime),
         liste, schuelerAlle, l.sammler.gesamt);
       for (const s of a.schueler) {
-        const geb = geburtNachId.get(s.untisId);
+        const geb = personNachId.get(s.untisId)?.geburt;
         if (!s.geburt && geb) s.geburt = geb;
       }
       l.sammler.zeilen.length = 0;

@@ -1,4 +1,4 @@
-import { pruefeSchuelerId } from './schuelerids.ts';
+import { pruefeSchuelerId, pruefeZuordnung } from './schuelerids.ts';
 // WebUntis-Übernahme: Zusammenführen mit den L.E.O.-Daten
 import type { Daten, Kurs, Leistung, Schueler, Stunde, Verspaetung } from '../typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from '../kalender.ts';
@@ -156,10 +156,14 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
+  const nachId = new Map(p.schueler.map(u => [u.untisId, u]));
   const lokal = new Set<number>();
   const belegt = new Set(d.schueler.map(s => s.id));
   for (const s of d.schueler) {
-    if (s.untisId !== undefined) pruefeSchuelerId(s.untisId, lokal);
+    if (s.untisId === undefined) continue;
+    pruefeSchuelerId(s.untisId, lokal);
+    const neu = nachId.get(s.untisId);
+    if (neu) pruefeZuordnung(s, neu);
   }
   for (const id of eingang) {
     if (!lokal.has(id) && belegt.has('u' + id))
