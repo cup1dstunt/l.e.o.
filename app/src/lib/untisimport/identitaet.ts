@@ -2,10 +2,11 @@
 // Keine Personendaten in Fehlermeldungen; die Oberfläche darf Details zur Entscheidung anzeigen.
 import type { Daten, Schueler } from '../typen.ts';
 import type { Paket } from './abruf.ts';
-import { zuordnungWiderspruch } from './schuelerids.ts';
+import { zuordnungWiderspruch, pruefeSchuelerId } from './schuelerids.ts';
 import { nameSchluessel } from '../namensnorm.ts';
 import { tabelleLesen } from './bausteine.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
+import { pruefeZuordnungsplan, externeIdUntis, type ZuordnungsEintrag, type ZuordnungsKonflikt, type ZuordnungsPruefung } from '../zuordnungsplan.ts';
 
 export type IdentField = 'vorname' | 'nachname' | 'geburt' | 'geschlecht' | 'klasse' | 'nta';
 export type PersonZeile = Paket['schueler'][number];
@@ -156,11 +157,83 @@ function meldung(d: Daten, k: IdentitaetsKonflikt): string {
   return 'Abgleich gestoppt. Mehrdeutige oder geänderte WebUntis-Nummern passen zu denselben Personendaten. Bitte die Zuordnung in WebUntis prüfen und die Quelle bereinigen. Der bisherige Stand bleibt erhalten.';
 }
 
-/**
- * Konflikte gegen ausdrückliche Entscheidungen prüfen. Wirft vor jeder Änderung einen Error,
- * wenn etwas fehlt, mehrdeutig bleibt oder eine Kennung nicht frei ist.
- */
-export function identitaetsPlan(d: Daten, p: Paket, entscheidungen?: IdentitaetsEntscheidung[]): Map<number, IdentitaetsPlanEintrag> {
+function dateiTrefferFuer(d: Daten, p: Paket, plan: Map<number, IdentitaetsPlanEintrag>): Map<number, Schueler> {
+  const eingang = new Set<number>();
+  for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
+  const lokal = new Set<number>(d.schueler.filter((s) => s.untisId !== undefined).map((s) => s.untisId!));
+  const dateiTreffer = new Map<number, Schueler>();
+  const benutzt = new Set<string>();
+  const ausDatei = d.schueler.filter((x) => x.herkunft === 'datei' && (x.untisId === undefined || !eingang.has(x.untisId)));
+  for (const u of p.schueler) {
+    if (lokal.has(u.untisId)) continue;
+    const pl = plan.get(u.untisId);
+    if (pl?.neu || pl?.lokalId) continue;
+    const passt = ausDatei.filter((x) => nameSchluessel(x.nachname) === nameSchluessel(u.nachname) && nameSchluessel(x.vorname) === nameSchluessel(u.vorname));
+    if (passt.length) {
+      const eindeutig = passt.length === 1 ? passt : passt.filter((x) => u.geburt && x.geburt === u.geburt);
+      if (eindeutig.length !== 1 || (passt.length > 1 && passt.some((x) => !x.geburt)))
+        throw new Error('Abgleich gestoppt. Mehrere gleichnamige Personen. Bitte die Zuordnung anhand der Geburtsdaten prüfen.');
+      const kandidat = eindeutig[0];
+      if (zuordnungWiderspruch(kandidat, u))
+        throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
+      if (benutzt.has(kandidat.id))
+        throw new Error('Abgleich gestoppt. Mehrere Treffer für dieselbe Person. Bitte die Zuordnung prüfen.');
+      benutzt.add(kandidat.id);
+      dateiTreffer.set(u.untisId, kandidat);
+    }
+  }
+  return dateiTreffer;
+}
+
+function personFelder(u: PersonZeile): ZuordnungsEintrag['aenderungen'] {
+  return [
+    { feld: 'vorname', wert: String(u.vorname ?? '') },
+    { feld: 'nachname', wert: String(u.nachname ?? '') },
+    { feld: 'geburt', wert: String(u.geburt ?? '') },
+    ...(u.geschlecht ? [{ feld: 'geschlecht' as const, wert: String(u.geschlecht) }] : []),
+    ...(u.klasse ? [{ feld: 'klasse' as const, wert: String(u.klasse) }] : [])
+  ];
+}
+
+function identitaetsOps(d: Daten, p: Paket, plan: Map<number, IdentitaetsPlanEintrag>, dateiTreffer: Map<number, Schueler>): ZuordnungsEintrag[] {
+  const ops: ZuordnungsEintrag[] = [];
+  for (const u of p.schueler) {
+    const pl = plan.get(u.untisId);
+    const externeIds = [externeIdUntis(u.untisId)];
+    const quelle = `WebUntis-Zeile ${u.untisId}`;
+    if (pl?.neu) {
+      ops.push({ art: 'neu', lokalId: `u${u.untisId}`, externeIds, aenderungen: personFelder(u), automatisch: false, quelle });
+      continue;
+    }
+    if (pl?.lokalId) {
+      const felder = pl.felder ? new Set(pl.felder) : null;
+      const darf = (feld: IdentField) => !felder || felder.has(feld);
+      const aenderungen: ZuordnungsEintrag['aenderungen'] = [];
+      if (darf('vorname')) aenderungen.push({ feld: 'vorname', wert: String(u.vorname ?? '') });
+      if (darf('nachname')) aenderungen.push({ feld: 'nachname', wert: String(u.nachname ?? '') });
+      if (darf('geburt') && u.geburt) aenderungen.push({ feld: 'geburt', wert: String(u.geburt) });
+      if (darf('geschlecht') && u.geschlecht) aenderungen.push({ feld: 'geschlecht', wert: String(u.geschlecht) });
+      if (darf('klasse') && u.klasse) aenderungen.push({ feld: 'klasse', wert: String(u.klasse) });
+      ops.push({ art: 'bestehend', lokalId: pl.lokalId, externeIds, aenderungen, quelle });
+      continue;
+    }
+    const ziel = d.schueler.find((x) => x.untisId === u.untisId) ?? dateiTreffer.get(u.untisId);
+    if (ziel) {
+      const aenderungen: ZuordnungsEintrag['aenderungen'] = [
+        { feld: 'vorname', wert: String(u.vorname ?? '') },
+        { feld: 'nachname', wert: String(u.nachname ?? '') },
+        ...(u.geschlecht ? [{ feld: 'geschlecht' as const, wert: String(u.geschlecht) }] : []),
+        ...(!ziel.geburt && u.geburt ? [{ feld: 'geburt' as const, wert: String(u.geburt) }] : [])
+      ];
+      ops.push({ art: 'bestehend', lokalId: ziel.id, externeIds, aenderungen, automatisch: true, quelle });
+    } else {
+      ops.push({ art: 'neu', lokalId: `u${u.untisId}`, externeIds, aenderungen: personFelder(u), automatisch: true, quelle });
+    }
+  }
+  return ops;
+}
+
+function identitaetsPlanBauen(d: Daten, p: Paket, entscheidungen?: IdentitaetsEntscheidung[]): { plan: Map<number, IdentitaetsPlanEintrag>; konflikte: ZuordnungsKonflikt[] } {
   const eingang = eingangMitBericht(p);
   if (eingang.fehler) throw new Error(eingang.fehler);
   const konflikte = identitaetsKonflikte(d, p);
@@ -193,5 +266,34 @@ export function identitaetsPlan(d: Daten, p: Paket, entscheidungen?: Identitaets
     }
     throw new Error(meldung(d, k));
   }
+  const dateiTreffer = dateiTrefferFuer(d, p, plan);
+  const ops = identitaetsOps(d, p, plan, dateiTreffer);
+  const pruefung = pruefeZuordnungsplan(ops, {
+    lokaleIds: d.schueler.map((s) => s.id),
+    externeIds: d.schueler.flatMap((s) => [
+      ...(s.untisId !== undefined ? [externeIdUntis(s.untisId)] : []),
+      ...(s.lusd ? [`lusd:${s.lusd}`] : [])
+    ])
+  });
+  return { plan, konflikte: pruefung.konflikte };
+}
+
+/**
+ * Konflikte gegen ausdrückliche Entscheidungen prüfen. Wirft vor jeder Änderung einen Error,
+ * wenn etwas fehlt, mehrdeutig bleibt, eine Kennung nicht frei ist oder Zuordnungen sich widersprechen.
+ */
+export function identitaetsPlan(d: Daten, p: Paket, entscheidungen?: IdentitaetsEntscheidung[]): Map<number, IdentitaetsPlanEintrag> {
+  const { plan, konflikte } = identitaetsPlanBauen(d, p, entscheidungen);
+  if (konflikte.length) throw new Error(konflikte[0].text);
   return plan;
+}
+
+/** Vorprüfung für die Oberfläche: liefert dieselben gemeinsamen Konflikte, ohne zu werfen. */
+export function identitaetsPlanPruefung(d: Daten, p: Paket, entscheidungen?: IdentitaetsEntscheidung[]): ZuordnungsPruefung {
+  try {
+    const { konflikte } = identitaetsPlanBauen(d, p, entscheidungen);
+    return { ok: konflikte.length === 0, konflikte };
+  } catch {
+    return { ok: false, konflikte: [] };
+  }
 }

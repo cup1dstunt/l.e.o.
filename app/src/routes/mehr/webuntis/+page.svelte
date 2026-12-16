@@ -5,9 +5,11 @@
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
   import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile, type IdentitaetsKonflikt, type IdentitaetsEntscheidung, type IdentField } from '$lib/untisimport';
   import * as untisImport from '$lib/untisimport';
+  import type { ZuordnungsKonflikt } from '$lib/zuordnungsplan';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
   import { FELDER, stammdatenPruefen, dateienAnwenden, bestaetigen, personBestand, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld, type KonfliktZeile, type ZeilenEntscheidung } from '$lib/stammdaten';
+  import * as stammApi from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
@@ -95,6 +97,35 @@
     const w = untisWahl[k.untisId];
     return !w?.aktion || (w.aktion === 'bestaetigen' && k.lokalIds.length > 1 && !k.lokalIds.includes(w.lokalId ?? ''));
   }));
+  function untisEntscheidungenAktuell(): IdentitaetsEntscheidung[] {
+    return untisKonflikte.map((k) => {
+      const w = untisWahl[k.untisId];
+      return {
+        untisId: k.untisId, entscheidung: w.aktion!,
+        ...(w.lokalId ? { lokalId: w.lokalId } : {}),
+        ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+      };
+    });
+  }
+  function untisPlanKonflikteBerechnen(): ZuordnungsKonflikt[] {
+    if (!untisPaket || !untisKonflikte.length || untisWahlUnvollstaendig) return [];
+    const pruefung = untisImport.identitaetsPlanPruefung?.(d, untisPaket, untisEntscheidungenAktuell());
+    return pruefung?.konflikte ?? [];
+  }
+  const untisPlanKonflikte = $derived(untisPlanKonflikteBerechnen());
+  function feldTitel(f: string): string {
+    return IDENT_FELDER.find((x) => x.f === f)?.titel ?? f;
+  }
+  function untisPlanHinweis(k: ZuordnungsKonflikt): string {
+    const quellen = k.quellen?.length ? ` (${k.quellen.join(', ')})` : '';
+    if (k.art === 'mehrere_externe_ids')
+      return `Mehrere externe Kennungen sollen derselben bestehenden Person zugeordnet werden${quellen}. Bitte je Person nur eine Nummer bestätigen; weitere Nummern als andere Person anlegen oder den Import verwerfen.`;
+    if (k.art === 'feld_widerspruch')
+      return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(feldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder den Import verwerfen.`;
+    if (k.art === 'mehrfachneuanlage')
+      return `Mehrere neue Personen verwenden dieselbe Kennung${quellen}. Bitte die Zuordnung prüfen oder den Import verwerfen.`;
+    return `Eine Kennung ist bereits belegt oder wird doppelt verwendet${quellen}. Bitte die Zuordnung prüfen oder den Import verwerfen.`;
+  }
   function setUntisAktion(k: IdentitaetsKonflikt, aktion: WebUntisWahl['aktion']) {
     const alt = untisWahl[k.untisId] ?? { felder: IDENT_FELDER.map((f) => f.f) };
     untisWahl = { ...untisWahl, [k.untisId]: { ...alt, aktion, lokalId: alt.lokalId ?? (k.lokalIds.length === 1 ? k.lokalIds[0] : undefined) } };
@@ -119,14 +150,9 @@
     if (!untisPaket || !untisKonfliktOpt) return;
     if (untisWahlUnvollstaendig) { untisKonfliktFehler = 'Bitte für jede Person eine Entscheidung treffen oder den Import verwerfen. Es wurde nichts übernommen.'; return; }
     if (untisSnapshot() !== untisKandidatenStand) { untisKonfliktFehler = 'Die Konfliktvorschau ist veraltet. Bitte erneut abgleichen. Es wurde nichts übernommen.'; return; }
-    const entscheidungen: IdentitaetsEntscheidung[] = untisKonflikte.map((k) => {
-      const w = untisWahl[k.untisId];
-      return {
-        untisId: k.untisId, entscheidung: w.aktion!,
-        ...(w.lokalId ? { lokalId: w.lokalId } : {}),
-        ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
-      };
-    });
+    const planKonflikte = untisPlanKonflikteBerechnen();
+    if (planKonflikte.length) { untisKonfliktFehler = untisPlanHinweis(planKonflikte[0]) + ' Es wurde nichts übernommen.'; return; }
+    const entscheidungen = untisEntscheidungenAktuell();
     try {
       const e = geprueftUebernehmen(d, untisPaket, untisKonfliktOpt, (text) => window.confirm(text), entscheidungen);
       ergebnis = e;
@@ -303,6 +329,41 @@
     opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
   })));
   const konflikt = $derived(lusdKonflikt(auswahlDateien));
+  function dateiKonfliktEntscheidungen(): ZeilenEntscheidung[] {
+    const out: ZeilenEntscheidung[] = [];
+    for (const { datei, konflikt: konfliktNr, k } of alleDateiKonflikte) {
+      const w = konfliktWahl[`${datei}|${konfliktNr}`];
+      if (!w?.aktion) continue;
+      out.push({
+        datei, konflikt: konfliktNr, entscheidung: w.aktion,
+        ...(w.kandidat ? { kandidat: w.kandidat } : {}),
+        ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+      });
+    }
+    return out;
+  }
+  function dateiPlanKonflikteBerechnen(): ZuordnungsKonflikt[] {
+    if (!vorschauen.length || konflikt || konfliktUnvollstaendig) return [];
+    const pruefung = stammApi.bestaetigenKonflikte?.(d, vorschauen, {
+      entscheidungen: dateiKonfliktEntscheidungen(),
+      dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+    });
+    return pruefung?.konflikte ?? [];
+  }
+  const dateiPlanKonflikte = $derived(dateiPlanKonflikteBerechnen());
+  function dateiFeldTitel(f: string): string {
+    return KONFLIKT_FELDER.find((x) => x.f === f)?.titel ?? FELDER.find((x) => x.feld === f)?.titel ?? f;
+  }
+  function dateiPlanHinweis(k: ZuordnungsKonflikt): string {
+    const quellen = k.quellen?.length ? ` (${k.quellen.join(', ')})` : '';
+    if (k.art === 'feld_widerspruch')
+      return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(dateiFeldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder die andere Zeile überspringen.`;
+    if (k.art === 'mehrere_externe_ids')
+      return `Mehrere externe Kennungen sollen derselben Person zugeordnet werden${quellen}. Bitte je Person nur eine Kennung bestätigen.`;
+    if (k.art === 'mehrfachneuanlage')
+      return `Mehrere neue Personen verwenden dieselbe Kennung${quellen}. Bitte nur eine Zeile als neue Person anlegen.`;
+    return `Eine Kennung ist bereits belegt oder wird doppelt verwendet${quellen}. Bitte die Zuordnung prüfen.`;
+  }
   function exportUebernehmen() {
     if (app.d !== d) return;
     if (konfliktUnvollstaendig) {
@@ -312,6 +373,12 @@
     }
     if (konflikt) {
       exportFehler = 'Abweichende Angaben zur gleichen LUSD-Kennung. Bitte die Dateien prüfen und erneut laden.';
+      zeige(exportFehler);
+      return;
+    }
+    const planKonflikte = dateiPlanKonflikteBerechnen();
+    if (planKonflikte.length) {
+      exportFehler = dateiPlanHinweis(planKonflikte[0]) + ' Es wurde noch nichts übernommen.';
       zeige(exportFehler);
       return;
     }
@@ -474,6 +541,17 @@
     <section class="karte konflikt" role="group" aria-label="WebUntis Personen prüfen">
       <h2>Personen prüfen · Abgleich gestoppt</h2>
       <p>Die automatische Zuordnung hat <b>vor jeder Änderung</b> gestoppt. Prüfe Quelle und bestehende Person und entscheide für jede Zeile einzeln. Ohne Entscheidung wird nichts übernommen; „Verwerfen“ und Escape lassen den bisherigen Stand unverändert.</p>
+      {#if untisPlanKonflikte.length}
+        <div class="detail" role="alert">
+          <b class="warn">Vorprüfung: widersprüchliche Zuordnungen</b>
+          <ul class="klein">
+            {#each untisPlanKonflikte as pk}
+              <li>{untisPlanHinweis(pk)}</li>
+            {/each}
+          </ul>
+          <p class="klein">Bis zur Klärung wird nichts übernommen. Ändere die Entscheidungen oder verwirf den gesamten Import.</p>
+        </div>
+      {/if}
       {#if untisKonfliktFehler}<p class="klein warn" role="alert">{untisKonfliktFehler}</p>{/if}
       {#each untisKonflikte as k (k.untisId)}
         {@const w = untisWahl[k.untisId] ?? { aktion: undefined, lokalId: k.lokalIds.length === 1 ? k.lokalIds[0] : undefined, felder: IDENT_FELDER.map((f) => f.f) }}
@@ -717,6 +795,17 @@
               {/each}
             </ul>
             <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
+          </div>
+        {/if}
+        {#if dateiPlanKonflikte.length}
+          <div class="detail" role="alert">
+            <b class="warn">Vorprüfung: widersprüchliche Zuordnungen</b>
+            <ul class="klein">
+              {#each dateiPlanKonflikte as pk}
+                <li>{dateiPlanHinweis(pk)}</li>
+              {/each}
+            </ul>
+            <p class="klein">Bis zur Klärung wird nichts übernommen. Ändere die Entscheidungen, überspringe eine Zeile oder verwirf den Import.</p>
           </div>
         {/if}
         {#if exportFehler}<p class="klein warn" role="alert">{exportFehler}</p>{/if}

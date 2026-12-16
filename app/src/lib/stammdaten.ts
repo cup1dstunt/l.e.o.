@@ -12,6 +12,7 @@ import type { Daten, Kurs, Schueler } from './typen.ts';
 import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile, exportVermerken } from './untisimport.ts';
 import { DOMAIN, adressVorschlag } from './nachschreiben.ts';
 import { nameNorm, nameSchluessel } from './namensnorm.ts';
+import { pruefeZuordnungsplan, externeIdUntis, externeIdLusd, type ZuordnungsEintrag, type ZuordnungsKonflikt, type ZuordnungsPruefung } from './zuordnungsplan.ts';
 
 export { nameNorm, nameSchluessel };
 
@@ -376,6 +377,7 @@ export function lusdKonflikt(dateien: DateiAuswahl[]): LusdKonflikt | undefined 
  * letzte Datei den gesamten Vorgang stoppen. Noten und Notizen bleiben unberührt. */
 export function dateienAnwenden(d: Daten, dateien: DateiAuswahl[]) {
   if (lusdKonflikt(dateien)) return undefined;
+  if (!pruefeZuordnungsplan(automatischeDateiOps(d, dateien), planBestand(d)).ok) return undefined;
   const probe = { ...d, schueler: d.schueler.map(s => ({ ...s })),
     kurse: d.kurse.map(k => ({ ...k, schueler: [...k.schueler] })) };
   for (const { v, opt } of dateien) {
@@ -417,6 +419,118 @@ export interface BestaetigenErgebnis {
 const VERALTETE_VORSCHAU = 'Die Vorschau ist veraltet. Bitte die Datei erneut prüfen und die Entscheidung wiederholen. Es wurde nichts übernommen.';
 const KEINE_FREIE_KENNUNG = 'Andere Person anlegen ist nur mit freier, eindeutiger Kennung möglich. Diese Kennung gehört bereits zu einer Person. Bitte die Quelle prüfen.';
 
+function planBestand(d: Daten): { lokaleIds: string[]; externeIds: string[] } {
+  const externeIds: string[] = [];
+  for (const s of d.schueler) {
+    if (s.untisId !== undefined) externeIds.push(externeIdUntis(s.untisId));
+    if (s.lusd) externeIds.push(externeIdLusd(s.lusd));
+  }
+  return { lokaleIds: d.schueler.map((s) => s.id), externeIds };
+}
+
+function zeilenPrimaerExtern(z: Zeile): string | undefined {
+  if (z.lusd) return externeIdLusd(z.lusd);
+  if (z.untisId !== undefined) return externeIdUntis(z.untisId);
+  return undefined;
+}
+
+function zeilenAlleExterne(z: Zeile): string[] {
+  const out: string[] = [];
+  if (z.lusd) out.push(externeIdLusd(z.lusd));
+  if (z.untisId !== undefined) out.push(externeIdUntis(z.untisId));
+  return out;
+}
+
+function neuePersonFelder(z: Zeile): ZuordnungsEintrag['aenderungen'] {
+  const a: NonNullable<ZuordnungsEintrag['aenderungen']> = [
+    { feld: 'vorname', wert: z.vorname ?? '' },
+    { feld: 'nachname', wert: z.nachname ?? '' },
+    { feld: 'geburt', wert: z.geburt ?? '' },
+    { feld: 'geschlecht', wert: z.geschlecht ?? 'd' }
+  ];
+  if (z.mail) a.push({ feld: 'mail', wert: z.mail });
+  if (z.nta) a.push({ feld: 'nta', wert: z.nta });
+  if (z.klasse) a.push({ feld: 'klasse', wert: z.klasse });
+  if (z.lusd) a.push({ feld: 'lusd', wert: z.lusd });
+  return a;
+}
+
+function neueIdKonflikt(d: Daten, z: Zeile): string {
+  const ids = z.geburt ? [dateiId(z), dateiIdMitGeburt(z)] : [dateiId(z)];
+  let id = ids.find((i) => !d.schueler.some((x) => x.id === i));
+  if (!id) {
+    let n = 1;
+    while (d.schueler.some((x) => x.id === `${ids[0]}-${n}`)) n++;
+    id = `${ids[0]}-${n}`;
+  }
+  return id;
+}
+
+function neueIdAutomatisch(d: Daten, z: Zeile): string {
+  const ids = z.geburt ? [dateiId(z), dateiIdMitGeburt(z)] : [dateiId(z)];
+  return ids.find((i) => !d.schueler.some((x) => x.id === i)) ?? `${dateiId(z)}-${d.schueler.length}`;
+}
+
+function klasseUebernehmenIn(d: Daten, s: Schueler, z: Zeile): boolean {
+  const eigene = d.kurse.filter((k) => !k.archiviert).flatMap((k) => klassenVon(k));
+  return !z.lusd || !s.klasse || eigene.some((x) => klasseGleich(x, z.klasse));
+}
+
+function automatischeAenderungen(d: Daten, s: Schueler, z: Zeile): ZuordnungsEintrag['aenderungen'] {
+  const a: NonNullable<ZuordnungsEintrag['aenderungen']> = [];
+  if (z.geburt) a.push({ feld: 'geburt', wert: z.geburt });
+  if (z.mail) a.push({ feld: 'mail', wert: z.mail });
+  if (z.nta) a.push({ feld: 'nta', wert: z.nta });
+  if (z.klasse && klasseUebernehmenIn(d, s, z)) a.push({ feld: 'klasse', wert: z.klasse });
+  if (z.lusd && !s.lusd) a.push({ feld: 'lusd', wert: z.lusd });
+  if (z.geschlecht && s.untisId === undefined) a.push({ feld: 'geschlecht', wert: z.geschlecht });
+  return a;
+}
+
+function konfliktAenderungen(s: Schueler, z: Zeile, felder?: Feld[]): ZuordnungsEintrag['aenderungen'] {
+  const darf = (f: Feld) => !felder || felder.includes(f);
+  const a: NonNullable<ZuordnungsEintrag['aenderungen']> = [];
+  if (darf('vorname') && z.vorname) a.push({ feld: 'vorname', wert: z.vorname });
+  if (darf('nachname') && z.nachname) a.push({ feld: 'nachname', wert: z.nachname });
+  if (darf('geburt') && z.geburt) a.push({ feld: 'geburt', wert: z.geburt });
+  if (darf('mail') && z.mail) a.push({ feld: 'mail', wert: z.mail });
+  if (darf('nta') && z.nta) a.push({ feld: 'nta', wert: z.nta });
+  if (darf('geschlecht') && z.geschlecht) a.push({ feld: 'geschlecht', wert: z.geschlecht });
+  if (darf('klasse') && z.klasse) a.push({ feld: 'klasse', wert: z.klasse });
+  if (darf('lusd') && z.lusd && !s.lusd) a.push({ feld: 'lusd', wert: z.lusd });
+  return a;
+}
+
+function automatischeDateiOps(d: Daten, dateien: DateiAuswahl[]): ZuordnungsEintrag[] {
+  const ops: ZuordnungsEintrag[] = [];
+  for (const [datei, { v, opt }] of dateien.entries()) {
+    const dateiName = `Datei ${datei + 1}`;
+    for (const t of v.treffer) {
+      const s = d.schueler.find((x) => x.id === t.schuelerId);
+      if (!s) continue;
+      const extern = zeilenPrimaerExtern(t.zeile);
+      ops.push({
+        art: 'bestehend', lokalId: s.id, ...(extern ? { externeIds: [extern] } : {}),
+        aenderungen: automatischeAenderungen(d, s, t.zeile), automatisch: true,
+        quelle: `${dateiName}, Zeile ${t.zeileNr ?? '?'}`
+      });
+    }
+    for (const gruppe of v.neu) {
+      for (const i of opt.aufnehmen?.[gruppe.kursId] ?? []) {
+        const z = gruppe.zeilen[i];
+        if (!z) continue;
+        const zeileNr = gruppe.zeilenNr?.[i];
+        ops.push({
+          art: 'neu', lokalId: neueIdAutomatisch(d, z), externeIds: zeilenAlleExterne(z),
+          aenderungen: neuePersonFelder(z), automatisch: true,
+          quelle: `${dateiName}, Zeile ${zeileNr ?? '?'}`
+        });
+      }
+    }
+  }
+  return ops;
+}
+
 /** Einzelne Konfliktzeile bewusst einer bestehenden Person zuordnen, als andere Person neu anlegen oder auslassen. */
 function pruefeVorschauStand(d: Daten, v: Vorschau): boolean {
   for (const [id, snap] of Object.entries(v.kandidatenStand ?? {})) {
@@ -448,29 +562,25 @@ function entscheidungFuer(opt: BestaetigenOptionen, datei: number, konflikt: num
   return undefined;
 }
 
-/**
- * Vorschau mit Konfliktzeilen anwenden. Jede Konfliktzeile braucht eine Entscheidung:
- * bestätigen (Kandidat, optional nur ausgewählte Felder), anderePerson (nur freie Kennung) oder überspringen.
- * Alle Entscheidungen werden vor der ersten Änderung gegen den aktuellen Stand geprüft.
- */
-export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: BestaetigenOptionen = {}): BestaetigenErgebnis {
-  const ergebnis: BestaetigenErgebnis = { zugeordnet: 0, geburt: 0, mail: 0, neu: 0, bestaetigt: 0, uebersprungen: 0, verworfen: false };
-  if (opt.entscheidung === 'verwerfen') { ergebnis.verworfen = true; return ergebnis; }
+type BestaetigenPlan = {
+  v: Vorschau; opt: Anwenden;
+  konflikte: { index: number; k: KonfliktZeile; e: ZeilenEntscheidung; kandidat?: string; felder?: Feld[] }[];
+};
+
+/** Entscheidungen, Schnappschüsse und alle geplanten Zuordnungen gemeinsam prüfen, ohne zu schreiben. */
+function bestaetigenPlanen(d: Daten, quelle: Vorschau | Vorschau[], opt: BestaetigenOptionen): { plaene: BestaetigenPlan[]; pruefung: ZuordnungsPruefung } {
   const vorschauen = Array.isArray(quelle) ? quelle : [quelle];
   const auswahlFuerCheck: DateiAuswahl[] = vorschauen.map((v, datei) => ({
     v, opt: { aufnehmen: opt.dateiAufnehmen?.[datei] ?? opt.aufnehmen ?? {} }
   }));
   if (lusdKonflikt(auswahlFuerCheck))
     throw new Error('Die gewählten Dateien widersprechen sich bei einer LUSD-Kennung. Bitte die Dateien prüfen und lade sie erneut.');
-  const plaene: {
-    v: Vorschau; opt: Anwenden;
-    konflikte: { index: number; k: KonfliktZeile; e: ZeilenEntscheidung; kandidat?: string; felder?: Feld[] }[];
-  }[] = [];
+  const plaene: BestaetigenPlan[] = [];
   for (const [datei, v] of vorschauen.entries()) {
     const vOpt: Anwenden = { aufnehmen: opt.dateiAufnehmen?.[datei] ?? opt.aufnehmen ?? {} };
     if (!pruefeVorschauStand(d, v) || !nochAktuell(d, v, vOpt))
       throw new Error(VERALTETE_VORSCHAU);
-    const konflikte: (typeof plaene)[number]['konflikte'] = [];
+    const konflikte: BestaetigenPlan['konflikte'] = [];
     for (const [index, k] of (v.konfliktListe ?? []).entries()) {
       const e = entscheidungFuer(opt, datei, index);
       if (!e) throw new Error('Für die Konfliktzeile fehlt eine Entscheidung. Es wurde nichts übernommen.');
@@ -495,6 +605,75 @@ export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestae
     }
     plaene.push({ v, opt: vOpt, konflikte });
   }
+
+  const ops: ZuordnungsEintrag[] = [];
+  for (const [datei, plan] of plaene.entries()) {
+    const dateiName = `Datei ${datei + 1}`;
+    for (const c of plan.konflikte) {
+      if (c.e.entscheidung === 'ueberspringen') continue;
+      const zl = c.k.zeile;
+      const quelleText = `${dateiName}, Zeile ${c.k.zeileNr ?? '?'}`;
+      if (c.e.entscheidung === 'bestaetigen') {
+        const s = d.schueler.find((x) => x.id === c.kandidat);
+        if (!s) throw new Error(VERALTETE_VORSCHAU);
+        const extern = zeilenPrimaerExtern(zl);
+        ops.push({
+          art: 'bestehend', lokalId: c.kandidat, ...(extern ? { externeIds: [extern] } : {}),
+          aenderungen: konfliktAenderungen(s, zl, c.felder), quelle: quelleText
+        });
+      } else if (c.e.entscheidung === 'anderePerson') {
+        ops.push({
+          art: 'neu', lokalId: neueIdKonflikt(d, zl), externeIds: zeilenAlleExterne(zl),
+          aenderungen: neuePersonFelder(zl), quelle: quelleText
+        });
+      }
+    }
+    for (const t of plan.v.treffer) {
+      const s = d.schueler.find((x) => x.id === t.schuelerId);
+      if (!s) continue;
+      const extern = zeilenPrimaerExtern(t.zeile);
+      ops.push({
+        art: 'bestehend', lokalId: s.id, ...(extern ? { externeIds: [extern] } : {}),
+        aenderungen: automatischeAenderungen(d, s, t.zeile), automatisch: true,
+        quelle: `${dateiName}, Zeile ${t.zeileNr ?? '?'}`
+      });
+    }
+    for (const gruppe of plan.v.neu) {
+      for (const i of plan.opt.aufnehmen?.[gruppe.kursId] ?? []) {
+        const z = gruppe.zeilen[i];
+        if (!z) continue;
+        const zeileNr = gruppe.zeilenNr?.[i];
+        ops.push({
+          art: 'neu', lokalId: neueIdAutomatisch(d, z), externeIds: zeilenAlleExterne(z),
+          aenderungen: neuePersonFelder(z), automatisch: true,
+          quelle: `${dateiName}, Zeile ${zeileNr ?? '?'}`
+        });
+      }
+    }
+  }
+  return { plaene, pruefung: pruefeZuordnungsplan(ops, planBestand(d)) };
+}
+
+/** Vorprüfung für die Oberfläche: liefert die gemeinsamen Konflikte, ohne zu werfen. */
+export function bestaetigenKonflikte(d: Daten, quelle: Vorschau | Vorschau[], opt: BestaetigenOptionen = {}): ZuordnungsPruefung {
+  if (opt.entscheidung === 'verwerfen') return { ok: true, konflikte: [] };
+  try {
+    return bestaetigenPlanen(d, quelle, opt).pruefung;
+  } catch {
+    return { ok: false, konflikte: [] };
+  }
+}
+
+/**
+ * Vorschau mit Konfliktzeilen anwenden. Jede Konfliktzeile braucht eine Entscheidung:
+ * bestätigen (Kandidat, optional nur ausgewählte Felder), anderePerson (nur freie Kennung) oder überspringen.
+ * Alle Entscheidungen werden vor der ersten Änderung gegen den aktuellen Stand und gemeinsam geprüft.
+ */
+export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: BestaetigenOptionen = {}): BestaetigenErgebnis {
+  const ergebnis: BestaetigenErgebnis = { zugeordnet: 0, geburt: 0, mail: 0, neu: 0, bestaetigt: 0, uebersprungen: 0, verworfen: false };
+  if (opt.entscheidung === 'verwerfen') { ergebnis.verworfen = true; return ergebnis; }
+  const { plaene, pruefung } = bestaetigenPlanen(d, quelle, opt);
+  if (!pruefung.ok) throw new Error(pruefung.konflikte[0]?.text ?? 'Die Zuordnungen widersprechen sich. Es wurde nichts übernommen.');
 
   for (const plan of plaene) {
     for (const c of plan.konflikte) {

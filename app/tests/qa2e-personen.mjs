@@ -25,6 +25,7 @@ const pruefe = (name, ja, info = '') => { if (!ja) { fehlerAnzahl++; console.log
 try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   const seitenfehler = [];
+  let webuntisSzene = 'einzel';
   p.on('pageerror', (e) => seitenfehler.push(e.message.split('\n')[0]));
   p.on('dialog', (d) => d.accept());
   await p.route('**/*', async (route) => {
@@ -45,13 +46,23 @@ try {
         else if (m === 'getTimetable') {
           const daten = [7, 14, 21].map((n) => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); });
           result = daten.map((date, i) => ({ id: i + 1, date, startTime: 800, endTime: 900, kl: [{ id: 10, name: '2FOS 25-1' }], su: [{ id: 20, name: 'Englisch', longname: 'Englisch' }], te: [{ id: 1, name: 'L' }], ro: [], lstext: 'Englisch', lstype: 'ls' }));
-        } else if (m === 'getStudents') result = [{ id: 4001, foreName: 'Larissa', longName: 'Probe', name: 'Probe', gender: 'female', birthDate: 20080506 }];
+        } else if (m === 'getStudents') {
+          result = webuntisSzene === 'doppelt'
+            ? [
+              { id: 1501, foreName: 'Alex', longName: 'Gleich', name: 'Gleich', gender: 'male' },
+              { id: 1502, foreName: 'Alex', longName: 'Gleich', name: 'Gleich', gender: 'male' }
+            ]
+            : [{ id: 4001, foreName: 'Larissa', longName: 'Probe', name: 'Probe', gender: 'female', birthDate: 20080506 }];
+        }
         else if (m === 'logout') result = null;
         else { console.log('Mock WebUntis undefined Methode', m); result = []; }
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: body.id, result }) });
       }
       if (url.pathname.endsWith('/reports.do')) {
-        return route.fulfill({ status: 200, contentType: 'text/csv', body: 'id\tforeName\tlongName\tklasse.name\tbirthDate\tattribute.Nachteilsausgleich\n4001\tLarissa\tProbe\t2FOS 25-1\t2008-05-06\t' });
+        const csvText = webuntisSzene === 'doppelt'
+          ? 'id\tforeName\tlongName\tklasse.name\tbirthDate\tattribute.Nachteilsausgleich\n1501\tAlex\tGleich\t2FOS 25-1\t\t\n1502\tAlex\tGleich\t2FOS 25-1\t\t'
+          : 'id\tforeName\tlongName\tklasse.name\tbirthDate\tattribute.Nachteilsausgleich\n4001\tLarissa\tProbe\t2FOS 25-1\t2008-05-06\t';
+        return route.fulfill({ status: 200, contentType: 'text/csv', body: csvText });
       }
       return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     }
@@ -261,6 +272,42 @@ try {
   await p.waitForTimeout(100);
   pruefe('Escape verwirft offene Vorschau ohne Übernahme', await konfliktBox.count() === 0 && (await p.evaluate(() => window.__leo.app.d.schueler.some((s) => s.lusd === 'L-ESC'))) === false);
 
+  // ---------- 6b. Zwei Dateien bestätigen dieselbe Person widersprüchlich: Vorprüfung und verständlicher Hinweis ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const lara = d.schueler.find((x) => x.id === 'u4001');
+    lara.vorname = 'Lara'; lara.nachname = 'Probe'; lara.geburt = '2008-03-04';
+    L.speichern();
+  });
+  await sichern();
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  await dateiKarte.waitFor();
+  const konfliktKopf = 'id;foreName;longName;klasse.name;birthDate\n';
+  await upload(
+    csv('a.csv', konfliktKopf + '4001;Larissa;Probe;2FOS 25-1;2008-05-06'),
+    csv('b.csv', konfliktKopf + '4001;Lina;Probe;2FOS 25-1;2008-07-08')
+  );
+  const zweiBoxen = p.locator('.konflikt[role=group][aria-label="Person prüfen"]');
+  await zweiBoxen.first().waitFor();
+  pruefe('beide widersprüchlichen Dateivorschauen sichtbar', await zweiBoxen.count() === 2);
+  for (let i = 0; i < 2; i++) await zweiBoxen.nth(i).getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  const dateiPlanBox = dateiKarte.locator('.detail[role=alert]', { hasText: 'Vorprüfung: widersprüchliche Zuordnungen' });
+  await dateiPlanBox.waitFor();
+  const planText = await dateiPlanBox.innerText();
+  pruefe('Datei-Vorprüfung nennt Felder und Quellen verständlich', /Vorname/.test(planText) && /Geburtsdatum/.test(planText) && /Datei 1/.test(planText) && /Datei 2/.test(planText), planText.slice(0, 500));
+  const vorFilePlan = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await p.waitForTimeout(150);
+  const nachFilePlan = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  const fileFehler = await dateiKarte.locator('[role=alert]').filter({ hasText: 'unterschiedlich' }).last().innerText().catch(() => '');
+  pruefe('widersprüchliche Dateibestätigungen ändern nichts und werden erklärt', vorFilePlan === nachFilePlan && /unterschiedlich/.test(fileFehler), fileFehler.slice(0, 300));
+  await zweiBoxen.nth(1).getByRole('button', { name: 'Diese Zeile überspringen' }).click();
+  await dateiPlanBox.waitFor({ state: 'detached' });
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await zweiBoxen.first().waitFor({ state: 'detached' });
+  z = await zustand();
+  pruefe('nach Überspringen einer widersprüchlichen Datei wird nur die gewählte Änderung übernommen', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-05-06' && z.laraAnzahl === 1, JSON.stringify(z));
+
   // ---------- 7. E3 WebUntis-Abgleich mit simuliertem WebUntis: Konfliktansicht echt bedienen ----------
   await p.evaluate(() => {
     const L = window.__leo; const d = L.app.d;
@@ -319,6 +366,52 @@ try {
   await p.waitForFunction(() => window.__leo?.app?.d?.schueler?.length > 0, null, { timeout: 15000 });
   z = await zustand();
   pruefe('WebUntis-Bestätigung bleibt nach Neuladen erhalten', z.lara?.name === 'Larissa Probe' && z.lara?.geburt === '2008-05-06' && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0', JSON.stringify(z));
+
+  // ---------- 8. WebUntis: zwei neue Nummern beide derselben Person bestätigen stoppt vor jeder Änderung ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const k = d.kurse[0];
+    k.id = 'k-qa'; k.name = '2FOS 25-1 Englisch'; k.fach = 'Englisch'; k.klasse = '2FOS 25-1';
+    k.schueler = ['u1001']; k.leistungen = [{ id: 'qa-l1', name: 'Mündlich', art: 'Mündlich', gruppe: 'mitarbeit', gewicht: 1 }];
+    k.zellen = { 'qa-l1:u1001': { wert: 7 } }; k.endnoten = {};
+    k.sitzplan = { ...(k.sitzplan ?? {}), reihen: 4, spalten: 4, belegung: { '0': 'u1001' } };
+    d.schueler = [{ id: 'u1001', untisId: 1001, vorname: 'Alex', nachname: 'Gleich', geburt: '2008-01-11', geschlecht: 'w', mailDienst: 'alex.gleich@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true }];
+    d.notizen = [{ id: 'q-0-u1001', schuelerId: 'u1001', datum: '2026-11-13', text: 'bleibt bei derselben Person' }];
+    d.fehlzeiten = [{ id: 'f-u1001', kursId: 'k-qa', schuelerId: 'u1001', datum: '2026-11-10', beginn: '08:00', ende: '09:30', stunden: 2, grund: '', status: 'E', quelle: 'eigen' }];
+    d.verspaetungen = []; d.mitarbeit = [];
+    L.speichern();
+  });
+  await sichern();
+  webuntisSzene = 'doppelt';
+  await p.goto(BASIS + '/mehr/webuntis');
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  const form2 = p.locator('section.karte').first();
+  if (await form2.getByRole('button', { name: 'Passwort' }).count()) {
+    await form2.getByRole('button', { name: 'Passwort' }).click();
+    await form2.getByLabel(/Schule/).fill('osz-lus');
+    await form2.getByLabel(/Benutzername/).fill('lehrkraft');
+    await form2.getByLabel(/WebUntis-Passwort/).fill('Testpasswort');
+  }
+  await p.getByRole('button', { name: 'Jetzt abgleichen' }).click();
+  const doppelBoxen = p.locator('[data-untis-konflikt]');
+  await p.locator('[data-untis-konflikt="1501"]').waitFor({ timeout: 20000 });
+  pruefe('zwei WebUntis-Konflikte für dieselbe lokale Person sichtbar', await doppelBoxen.count() === 2 && await p.locator('[data-untis-konflikt="1502"]').count() === 1);
+  await p.locator('[data-untis-konflikt="1501"]').getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  await p.locator('[data-untis-konflikt="1502"]').getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  const untisPlanBox = p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).locator('.detail[role=alert]', { hasText: 'Vorprüfung: widersprüchliche Zuordnungen' });
+  await untisPlanBox.waitFor();
+  const untisPlanText = await untisPlanBox.innerText();
+  pruefe('WebUntis-Vorprüfung nennt beide Quellen und mehrere Kennungen', /Mehrere externe Kennungen/.test(untisPlanText) && /WebUntis-Zeile 1501/.test(untisPlanText) && /WebUntis-Zeile 1502/.test(untisPlanText), untisPlanText.slice(0, 500));
+  const vorWebDoppelt = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  await p.getByRole('button', { name: 'Mit Entscheidungen übernehmen' }).click();
+  await p.waitForTimeout(150);
+  const nachWebDoppelt = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  const webAlarm = await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).locator('[role=alert]').last().innerText();
+  pruefe('zwei bestätigte WebUntis-Nummern für dieselbe Person ändern nichts, letzte gewinnt nicht', vorWebDoppelt === nachWebDoppelt && /Mehrere externe Kennungen/.test(webAlarm), webAlarm.slice(0, 300));
+  z = await zustand();
+  pruefe('lokale Person behält alte WebUntis-Nummer und keine neue Person', await p.evaluate(() => { const dd = window.__leo.app.d; return dd.schueler.length === 1 && dd.schueler[0].untisId === 1001 && dd.schueler[0].vorname === 'Alex'; }));
+  await p.getByRole('button', { name: 'Gesamten Import verwerfen' }).click();
+  pruefe('Verwerfen nach WebUntis-Mehrfachkonflikt räumt nur die Ansicht', await doppelBoxen.count() === 0 && (await p.evaluate(() => JSON.stringify(window.__leo.app.d))) === vorWebDoppelt);
 
   pruefe('keine Seitenfehler', seitenfehler.length === 0, seitenfehler.join(' | '));
   console.log(`QA 2E Browser: ${fehlerAnzahl === 0 ? 'alle Prüfungen bestanden' : `${fehlerAnzahl} Fehler`}`);
