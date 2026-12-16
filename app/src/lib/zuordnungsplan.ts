@@ -47,7 +47,7 @@ export const externeIdUntis = (id: number | string) => `untis:${id}`;
 export const externeIdLusd = (lusd: string) => `lusd:${lusd.trim()}`;
 
 const TEXTE: Record<ZuordnungsKonfliktArt, string> = {
-  mehrere_externe_ids: 'Abgleich gestoppt. Mehrere externe Kennungen sollen derselben lokalen Person zugeordnet werden. Bitte die Zuordnung prüfen und die Quelle bereinigen. Es wurde nichts übernommen.',
+  mehrere_externe_ids: 'Abgleich gestoppt. Mehrere externe Kennungen desselben Quellsystems sollen derselben lokalen Person zugeordnet werden. Bitte die Zuordnung prüfen und die Quelle bereinigen. Es wurde nichts übernommen.',
   feld_widerspruch: 'Abgleich gestoppt. Zwei Quellen ändern dasselbe Feld einer Person unterschiedlich. Bitte die Quellen prüfen. Es wurde nichts übernommen.',
   kennung_belegt: 'Abgleich gestoppt. Eine Kennung ist bereits belegt oder wird doppelt verwendet. Bitte die Zuordnung prüfen. Es wurde nichts übernommen.',
   mehrfachneuanlage: 'Abgleich gestoppt. Mehrere neue Personen verwenden dieselbe Kennung. Bitte die Zuordnung prüfen. Es wurde nichts übernommen.'
@@ -59,6 +59,39 @@ function quelleVon(e: ZuordnungsEintrag, ersatz: string): string {
 
 function texteGleich(a: string, b: string): boolean {
   return a.trim() === b.trim();
+}
+
+function systemVon(extern: string): { system: string; wert: string } {
+  const trenner = extern.indexOf(':');
+  return trenner < 0 ? { system: '', wert: extern } : { system: extern.slice(0, trenner), wert: extern.slice(trenner + 1) };
+}
+
+/**
+ * Kennungen verschiedener Quellsysteme dürfen sich für dieselbe Person ergänzen (z. B. WebUntis-ID und LUSD-Code).
+ * Innerhalb desselben Quellsystems darf es dagegen nur eine Kennung geben; zwei verschiedene Werte sind ein Konflikt.
+ */
+function externeKonflikt(gruppe: ZuordnungsEintrag[], lokalId: string): ZuordnungsKonflikt | undefined {
+  const proSystem = new Map<string, { werte: Set<string>; quellen: Set<string> }>();
+  const alle = new Set<string>();
+  for (const [i, e] of gruppe.entries()) {
+    const quelle = quelleVon(e, `Quelle ${i + 1}`);
+    for (const extern of e.externeIds ?? []) {
+      if (!extern) continue;
+      alle.add(extern);
+      const { system, wert } = systemVon(extern);
+      if (!proSystem.has(system)) proSystem.set(system, { werte: new Set(), quellen: new Set() });
+      proSystem.get(system)!.werte.add(wert);
+      proSystem.get(system)!.quellen.add(quelle);
+    }
+  }
+  const widerspruch = [...proSystem.entries()].filter(([, v]) => v.werte.size > 1);
+  if (!widerspruch.length) return undefined;
+  const quellen = new Set<string>();
+  for (const [, v] of widerspruch) for (const q of v.quellen) quellen.add(q);
+  return {
+    art: 'mehrere_externe_ids', lokalId, externeIds: [...alle], quellen: [...quellen],
+    text: TEXTE.mehrere_externe_ids
+  };
 }
 
 /**
@@ -83,16 +116,10 @@ export function pruefeZuordnungsplan(eintraege: ZuordnungsEintrag[], bestand: Zu
     }
   }
 
-  // 1. Bestehende Personen: höchstens eine externe Kennung, keine widersprüchlichen Feldwerte.
+  // 1. Bestehende Personen: je Quellsystem höchstens eine Kennung, keine widersprüchlichen Feldwerte.
   for (const [lokalId, gruppe] of bestehend) {
-    const externe = [...new Set(gruppe.flatMap((e) => e.externeIds ?? []).filter(Boolean))];
-    if (externe.length > 1) {
-      konflikte.push({
-        art: 'mehrere_externe_ids', lokalId, externeIds: externe,
-        quellen: gruppe.map((e, i) => quelleVon(e, `Quelle ${i + 1}`)),
-        text: TEXTE.mehrere_externe_ids
-      });
-    }
+    const externKonflikt = externeKonflikt(gruppe, lokalId);
+    if (externKonflikt) konflikte.push(externKonflikt);
     const felder = new Map<ZuordnungsFeld, { wert: string; quellen: string[] }>();
     const feldKonflikt: ZuordnungsFeld[] = [];
     for (const e of gruppe) {
@@ -152,15 +179,9 @@ export function pruefeZuordnungsplan(eintraege: ZuordnungsEintrag[], bestand: Zu
       });
       continue;
     }
-    const identitaetsSaetze = new Set(gruppe.map((e) => [...new Set(e.externeIds ?? [])].filter(Boolean).sort().join('|')));
     const externe = [...new Set(gruppe.flatMap((e) => e.externeIds ?? []).filter(Boolean))];
-    if (identitaetsSaetze.size > 1) {
-      konflikte.push({
-        art: 'mehrere_externe_ids', lokalId, externeIds: externe,
-        quellen: gruppe.map((e, i) => quelleVon(e, `Quelle ${i + 1}`)),
-        text: TEXTE.mehrere_externe_ids
-      });
-    }
+    const externKonflikt = externeKonflikt(gruppe, lokalId);
+    if (externKonflikt) konflikte.push(externKonflikt);
     if (externe.some((x) => vorhandeneExtern.has(x) || bestehendExtern.has(x))) {
       konflikte.push({
         art: 'kennung_belegt', lokalId, externeIds: externe.filter((x) => vorhandeneExtern.has(x) || bestehendExtern.has(x)),

@@ -308,6 +308,53 @@ try {
   z = await zustand();
   pruefe('nach Überspringen einer widersprüchlichen Datei wird nur die gewählte Änderung übernommen', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-05-06' && z.laraAnzahl === 1, JSON.stringify(z));
 
+  // ---------- 6c. Gemeinsame Dateien über WebUntis-ID und LUSD: gleiche Person, kein falscher Konflikt ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const lara = d.schueler.find((x) => x.id === 'u4001');
+    lara.vorname = 'Lara'; lara.nachname = 'Probe'; lara.geburt = '2008-03-04';
+    lara.lusd = 'L-4001'; lara.mailDienst = 'lara.alt@osz-lus.de';
+    L.speichern();
+  });
+  await sichern();
+  const anzahlVor6c = await p.evaluate(() => window.__leo.app.d.schueler.length);
+  await upload(
+    csv('id.csv', 'id;foreName;longName;klasse.name;birthDate;Schulmail\n4001;Lara;Probe;2FOS 25-1;2008-03-04;lara.neu@osz-lus.de'),
+    csv('lusd.csv', 'Nachname;Vorname;Geburtsdatum;Klasse;Lusd;Schulmail\nProbe;Lara;04.03.2008;2FOS 25-1;L-4001;lara.neu@osz-lus.de')
+  );
+  await p.waitForTimeout(250);
+  const idLusdText = await dateiKarte.innerText();
+  pruefe('WebUntis-ID und LUSD gemeinsam: kein Konflikt, beide Treffer', await p.locator('.konflikt[role=group][aria-label="Person prüfen"]').count() === 0 && (idLusdText.match(/1 schon in L\.E\.O\./g) ?? []).length === 2, idLusdText.slice(0, 700));
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await p.waitForTimeout(300);
+  const nachIdLusd = await p.evaluate(() => { const d = window.__leo.app.d; const s = d.schueler.find((x) => x.id === 'u4001'); return { anzahl: d.schueler.length, name: `${s.vorname} ${s.nachname}`, mail: s.mailDienst, lusd: s.lusd, untisId: s.untisId, notiz: d.notizen.some((n) => n.id === 'q-3-u4001' && n.schuelerId === 'u4001') }; });
+  pruefe('gemeinsame Dateien aktualisieren dieselbe Person einmal', nachIdLusd.anzahl === anzahlVor6c && nachIdLusd.name === 'Lara Probe' && nachIdLusd.mail === 'lara.neu@osz-lus.de' && nachIdLusd.lusd === 'L-4001' && nachIdLusd.untisId === 4001 && nachIdLusd.notiz, JSON.stringify(nachIdLusd));
+
+  // ---------- 6d. Widersprüchliche Kennungen in einer Zeile: vor jeder Änderung stoppen ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    if (!d.schueler.some((x) => x.id === 'u4002')) {
+      d.schueler.push({ id: 'u4002', untisId: 4002, lusd: 'L-4002', vorname: 'Lina', nachname: 'Anders', geburt: '2009-05-05', geschlecht: 'w', mailDienst: 'lina.alt@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true });
+      d.kurse[0].schueler.push('u4002');
+    }
+    L.speichern();
+  });
+  await sichern();
+  await upload(csv('widerseitig.csv', 'id;LokalerCode;Vorname;Nachname;Klasse;Schulmail\n4002;L-4001;Lina;Anders;2FOS 25-1;lina.anders@osz-lus.de'));
+  await konfliktBox.waitFor();
+  const kennungsText = await konfliktBox.innerText();
+  pruefe('widersprüchliche Kennungen einer Zeile werden erklärt', /Widersprüchliche Kennungen in derselben Zeile/.test(kennungsText) && /LUSD-Code: L-4001/.test(kennungsText) && /WebUntis-Nummer: 4002/.test(kennungsText) && /u4001/.test(kennungsText) && /u4002/.test(kennungsText), kennungsText.slice(0, 600));
+  const vorKennung = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  await konfliktBox.locator('select').selectOption('u4001');
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await p.waitForTimeout(150);
+  const kennungsAlarm = await dateiKarte.locator('[role=alert]').filter({ hasText: 'Widersprüchliche Kennungen' }).last().innerText().catch(() => '');
+  const nachKennung = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  pruefe('widersprüchliche Kennungen ändern nichts und werden abgewiesen', /Widersprüchliche Kennungen in einer Zeile/.test(kennungsAlarm) && vorKennung === nachKennung, kennungsAlarm.slice(0, 300));
+  await dateiKarte.getByRole('button', { name: 'Verwerfen' }).click();
+  pruefe('Verwerfen nach Kennungskonflikt räumt die Ansicht', await konfliktBox.count() === 0);
+
   // ---------- 7. E3 WebUntis-Abgleich mit simuliertem WebUntis: Konfliktansicht echt bedienen ----------
   await p.evaluate(() => {
     const L = window.__leo; const d = L.app.d;

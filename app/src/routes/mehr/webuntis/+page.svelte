@@ -119,7 +119,7 @@
   function untisPlanHinweis(k: ZuordnungsKonflikt): string {
     const quellen = k.quellen?.length ? ` (${k.quellen.join(', ')})` : '';
     if (k.art === 'mehrere_externe_ids')
-      return `Mehrere externe Kennungen sollen derselben bestehenden Person zugeordnet werden${quellen}. Bitte je Person nur eine Nummer bestätigen; weitere Nummern als andere Person anlegen oder den Import verwerfen.`;
+      return `Mehrere externe Kennungen desselben Quellsystems sollen derselben bestehenden Person zugeordnet werden${quellen}. Bitte je Person nur eine Nummer bestätigen; weitere Nummern als andere Person anlegen oder den Import verwerfen.`;
     if (k.art === 'feld_widerspruch')
       return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(feldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder den Import verwerfen.`;
     if (k.art === 'mehrfachneuanlage')
@@ -359,7 +359,7 @@
     if (k.art === 'feld_widerspruch')
       return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(dateiFeldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder die andere Zeile überspringen.`;
     if (k.art === 'mehrere_externe_ids')
-      return `Mehrere externe Kennungen sollen derselben Person zugeordnet werden${quellen}. Bitte je Person nur eine Kennung bestätigen.`;
+      return `Mehrere externe Kennungen desselben Quellsystems sollen derselben Person zugeordnet werden${quellen}. Bitte je Person nur eine Kennung bestätigen.`;
     if (k.art === 'mehrfachneuanlage')
       return `Mehrere neue Personen verwenden dieselbe Kennung${quellen}. Bitte nur eine Zeile als neue Person anlegen.`;
     return `Eine Kennung ist bereits belegt oder wird doppelt verwendet${quellen}. Bitte die Zuordnung prüfen.`;
@@ -706,7 +706,15 @@
                         <b>Datei · Zeile {k.zeileNr}</b>
                         <p>{k.zeile.vorname} {k.zeile.nachname}</p>
                         <p class="klein">Geburtsdatum: {k.zeile.geburt || 'fehlt'}{k.zeile.klasse ? ` · Klasse: ${k.zeile.klasse}` : ''}</p>
-                        <p class="klein leise">{k.zeile.lusd ? `LUSD-Code: ${k.zeile.lusd}` : k.zeile.untisId !== undefined ? `WebUntis-Nummer: ${k.zeile.untisId}` : 'ohne Kennung'}</p>
+                        <p class="klein leise">
+                          {#if k.zeile.lusd}LUSD-Code: {k.zeile.lusd}{/if}
+                          {#if k.zeile.lusd && k.zeile.untisId !== undefined} · {/if}
+                          {#if k.zeile.untisId !== undefined}WebUntis-Nummer: {k.zeile.untisId}{/if}
+                          {#if !k.zeile.lusd && k.zeile.untisId === undefined}ohne Kennung{/if}
+                        </p>
+                        {#if k.grund === 'kennung'}
+                          <p class="klein warn">Widersprüchliche Kennungen in derselben Zeile: Die angegebenen Kennungen gehören zu verschiedenen Personen oder widersprechen der gespeicherten Kennung. Bitte die Quelle prüfen und die Zeile überspringen oder den Import verwerfen.</p>
+                        {/if}
                       </div>
                       {#each k.kandidaten as kid}
                         {@const s = d.schueler.find((x) => x.id === kid)}
@@ -716,6 +724,9 @@
                             <b>Bestehende Person</b>
                             <p>{name(s)} <span class="leise">({s.id})</span></p>
                             <p class="klein">Geburtsdatum: {s.geburt || 'fehlt'}{s.klasse ? ` · Klasse: ${s.klasse}` : ''}</p>
+                            {#if s.lusd || s.untisId !== undefined}
+                              <p class="klein leise">{s.lusd ? `LUSD-Code: ${s.lusd}` : ''}{s.lusd && s.untisId !== undefined ? ' · ' : ''}{s.untisId !== undefined ? `WebUntis-Nummer: ${s.untisId}` : ''}</p>
+                            {/if}
                             <p class="klein">Bestand: {bestand.noten} {bestand.noten === 1 ? 'Note' : 'Noten'} · {bestand.notizen} {bestand.notizen === 1 ? 'Notiz' : 'Notizen'} · {bestand.fehlzeiten} {bestand.fehlzeiten === 1 ? 'Fehlzeit' : 'Fehlzeiten'}</p>
                             {#if unterschiede(k.zeile, s).length}
                               <p class="klein warn">Abweichend: {unterschiede(k.zeile, s).join(' · ')}</p>
