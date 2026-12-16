@@ -8,3 +8,4 @@ export * from './untisimport/bausteine.ts';
 export * from './untisimport/abruf.ts';
 export * from './untisimport/gegencheck.ts';
 export * from './untisimport/zusammenfuehren.ts';
+export * from './untisimport/identitaet.ts';

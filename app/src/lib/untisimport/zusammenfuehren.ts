@@ -1,4 +1,4 @@
-import { pruefeSchuelerId, pruefeZuordnung, wechselMerkmale } from './schuelerids.ts';
+import { pruefeSchuelerId, zuordnungWiderspruch } from './schuelerids.ts';
 // WebUntis-Übernahme: Zusammenführen mit den L.E.O.-Daten
 import type { Daten, Kurs, Leistung, Schueler, Stunde, Verspaetung } from '../typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from '../kalender.ts';
@@ -7,10 +7,10 @@ import { BEISPIEL_KURSE, istBeispielSchueler } from '../beispiel.ts';
 import { schluessel } from '../ablage.ts';
 import { kaSchluesselAngleichen } from '../bildungsgang.ts';
 import { leitungMischen } from '../klassenleitung.ts';
-import { geburtsdatum } from './geburtsdatum.ts';
 import { profilAus, stammdatenEinlesen, tabelleLesen } from './bausteine.ts';
 import { nameSchluessel } from '../namensnorm.ts';
 import { type Paket, untisKey, pruefungenAlsTermine, tageZuordnen } from './abruf.ts';
+import { identitaetsPlan, type IdentField, type IdentitaetsEntscheidung } from './identitaet.ts';
 
 // ---------- Zusammenführen ----------
 
@@ -178,60 +178,36 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
  * Paket in die lokalen Daten übernehmen. Eigene Einträge (Noten, Mitarbeit, Notizen, Sitzplan, eigene Anwesenheit) bleiben.
  * Abgänge werden nicht gelöscht. WebUntis-Fehlzeiten werden bei jedem Abgleich neu gesetzt.
  */
-export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }): Ergebnis {
+export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }, entscheidungen?: IdentitaetsEntscheidung[]): Ergebnis {
   if (istVeraltet(d, p)) throw new Error(VERALTET);
   const ersterFehler = ersterAbrufFehlt(d, p);
   if (ersterFehler) throw new Error(ersterFehler);
   // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
-  const nachId = new Map(p.schueler.map(u => [u.untisId, u]));
-  // Im Klassenbericht kann ein Geburtstag stehen, der in getStudents fehlt.
-  const berichtGeburt = new Map<number, string>();
-  for (const t of p.stammdaten) for (const z of tabelleLesen(t)) {
-    const id = Number(z.id);
-    const geburt = geburtsdatum(z);
-    if (!geburt || !nachId.has(id)) continue;
-    const bisher = berichtGeburt.get(id) || nachId.get(id)?.geburt;
-    if (bisher && bisher !== geburt)
-      throw new Error('Abgleich gestoppt. Widersprüchliche Geburtsdaten. Bitte die Zuordnung in WebUntis prüfen.');
-    berichtGeburt.set(id, geburt);
-  }
-  for (const [id, geburt] of berichtGeburt) nachId.set(id, { ...nachId.get(id)!, geburt });
   const lokal = new Set<number>();
-  const fehlendePersonen = new Set<string>();
-  const belegt = new Set(d.schueler.map(s => s.id));
-  for (const s of d.schueler) {
-    if (s.untisId === undefined) continue;
-    pruefeSchuelerId(s.untisId, lokal);
-    const neu = nachId.get(s.untisId);
-    if (neu) pruefeZuordnung(s, neu);
-    else {
-      const merkmale = wechselMerkmale(s);
-      if (merkmale) fehlendePersonen.add(merkmale);
-    }
-  }
+  for (const s of d.schueler) if (s.untisId !== undefined) pruefeSchuelerId(s.untisId, lokal);
+  // Identitätskonflikte und Entscheidungen vollständig vor der ersten Änderung klären.
+  const plan = identitaetsPlan(d, p, entscheidungen);
   const dateiTreffer = new Map<number, Schueler>();
   const benutzt = new Set<string>();
   const ausDatei = d.schueler.filter(x => x.herkunft === 'datei' && (x.untisId === undefined || !eingang.has(x.untisId)));
-  for (const [id, person] of nachId) {
-    if (lokal.has(id)) continue;
-    const merkmale = wechselMerkmale(person);
-    if (merkmale && fehlendePersonen.has(merkmale))
-      throw new Error('Abgleich gestoppt. Möglicherweise geänderte Schüler-ID. Bitte die Zuordnung in WebUntis prüfen. Der bisherige Stand bleibt erhalten.');
-    if (belegt.has('u' + id))
-      throw new Error('Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.');
-    const passt = ausDatei.filter(x => nameSchluessel(x.nachname) === nameSchluessel(person.nachname) && nameSchluessel(x.vorname) === nameSchluessel(person.vorname));
+  for (const u of p.schueler) {
+    if (lokal.has(u.untisId)) continue;
+    const pl = plan.get(u.untisId);
+    if (pl?.neu || pl?.lokalId) continue;
+    const passt = ausDatei.filter(x => nameSchluessel(x.nachname) === nameSchluessel(u.nachname) && nameSchluessel(x.vorname) === nameSchluessel(u.vorname));
     if (passt.length) {
-      const eindeutig = passt.length === 1 ? passt : passt.filter(x => person.geburt && x.geburt === person.geburt);
+      const eindeutig = passt.length === 1 ? passt : passt.filter(x => u.geburt && x.geburt === u.geburt);
       if (eindeutig.length !== 1 || (passt.length > 1 && passt.some(x => !x.geburt)))
         throw new Error('Abgleich gestoppt. Mehrere gleichnamige Personen. Bitte die Zuordnung anhand der Geburtsdaten prüfen.');
       const kandidat = eindeutig[0];
-      pruefeZuordnung(kandidat, person);
+      if (zuordnungWiderspruch(kandidat, u))
+        throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
       if (benutzt.has(kandidat.id))
         throw new Error('Abgleich gestoppt. Mehrere Treffer für dieselbe Person. Bitte die Zuordnung prüfen.');
       benutzt.add(kandidat.id);
-      dateiTreffer.set(id, kandidat);
+      dateiTreffer.set(u.untisId, kandidat);
     }
   }
 
@@ -252,25 +228,64 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   // Schüler
   const sid = new Map<number, string>();
   let schuelerNeu = 0;
+  const geschuetzt = new Map<string, { alt: Partial<Schueler>; felder: Set<IdentField> }>();
+  for (const pl of plan.values()) {
+    if (!pl.lokalId || !pl.felder) continue;
+    const s = d.schueler.find((x) => x.id === pl.lokalId);
+    if (s) geschuetzt.set(s.id, {
+      alt: { vorname: s.vorname, nachname: s.nachname, geburt: s.geburt, geschlecht: s.geschlecht, nta: s.nta, klasse: s.klasse, klasseSicher: s.klasseSicher },
+      felder: new Set(pl.felder)
+    });
+  }
   for (const u of p.schueler) {
-    let s = d.schueler.find((x) => x.untisId === u.untisId);
-    if (!s) {
-      s = dateiTreffer.get(u.untisId);
-      if (s) s.untisId = u.untisId;
-    }
-    if (!s) {
-      s = { id: `u${u.untisId}`, untisId: u.untisId, vorname: u.vorname, nachname: u.nachname, geschlecht: u.geschlecht, geburt: '', mailDienst: '' };
+    const pl = plan.get(u.untisId);
+    let s: Schueler | undefined;
+    if (pl?.lokalId) {
+      s = d.schueler.find((x) => x.id === pl.lokalId);
+      if (s) {
+        const darf = (feld: IdentField) => !pl.felder || pl.felder.includes(feld);
+        if (darf('vorname')) s.vorname = u.vorname;
+        if (darf('nachname')) s.nachname = u.nachname;
+        if (darf('geschlecht')) s.geschlecht = u.geschlecht;
+        if (darf('geburt') && u.geburt) s.geburt = u.geburt;
+        if (darf('klasse') && u.klasse) { s.klasse = u.klasse; s.klasseSicher = true; }
+        if (s.untisId !== u.untisId) s.untisId = u.untisId;
+      }
+    } else if (pl?.neu) {
+      s = { id: `u${u.untisId}`, untisId: u.untisId, vorname: u.vorname, nachname: u.nachname, geschlecht: u.geschlecht, geburt: u.geburt ?? '', mailDienst: '' };
       d.schueler.push(s);
       schuelerNeu++;
     } else {
-      s.vorname = u.vorname; s.nachname = u.nachname; s.geschlecht = u.geschlecht;
+      s = d.schueler.find((x) => x.untisId === u.untisId);
+      if (!s) {
+        s = dateiTreffer.get(u.untisId);
+        if (s) s.untisId = u.untisId;
+      }
+      if (!s) {
+        s = { id: `u${u.untisId}`, untisId: u.untisId, vorname: u.vorname, nachname: u.nachname, geschlecht: u.geschlecht, geburt: '', mailDienst: '' };
+        d.schueler.push(s);
+        schuelerNeu++;
+      } else {
+        s.vorname = u.vorname; s.nachname = u.nachname; s.geschlecht = u.geschlecht;
+      }
+      if (!s.geburt && u.geburt) s.geburt = u.geburt;
     }
-    if (!s.geburt && u.geburt) s.geburt = u.geburt;
+    if (!s) continue;
     sid.set(u.untisId, s.id);
   }
 
   let stammdaten = 0;
   for (const t of p.stammdaten) stammdaten += stammdatenEinlesen(d, t).zugeordnet;
+  for (const [id, { alt, felder }] of geschuetzt) {
+    const s = d.schueler.find((x) => x.id === id);
+    if (!s) continue;
+    if (!felder.has('vorname')) s.vorname = alt.vorname!;
+    if (!felder.has('nachname')) s.nachname = alt.nachname!;
+    if (!felder.has('geburt')) s.geburt = alt.geburt!;
+    if (!felder.has('geschlecht')) s.geschlecht = alt.geschlecht!;
+    if (!felder.has('nta')) s.nta = alt.nta;
+    if (!felder.has('klasse')) { s.klasse = alt.klasse; s.klasseSicher = alt.klasseSicher; }
+  }
 
   const berichtKlassen = new Set(p.stammdaten.flatMap(t => tabelleLesen(t).map(z => z['klasse.name']).filter(Boolean)));
   // Klassen (Kurse)

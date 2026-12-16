@@ -414,8 +414,14 @@ try {
   const anders = structuredClone(wechsel);
   anders.schueler.find(s => s.untisId === 1501)!.geburt = '2008-07-14';
   const getrennt = structuredClone(dA);
-  geprueftUebernehmen(getrennt, anders, opt, () => true);
-  gleich('Gleiche Namen mit anderem Geburtstag bleiben getrennt',
+  const vorTrennung = JSON.stringify(getrennt);
+  let trennFehler = '';
+  try { geprueftUebernehmen(getrennt, anders, opt, () => true); }
+  catch (e) { trennFehler = e instanceof Error ? e.message : String(e); }
+  gleich('Gleiche Namen mit anderem Geburtstag stoppen automatisch vor jeder Änderung',
+    [trennFehler.includes('geänderte Schüler-ID'), JSON.stringify(getrennt) === vorTrennung], [true, true]);
+  geprueftUebernehmen(getrennt, anders, opt, () => true, [{ untisId: 1501, entscheidung: 'neu' }]);
+  gleich('Gleiche Namen mit anderem Geburtstag bleiben nach bewusster Entscheidung getrennt',
     getrennt.schueler.filter(s => s.untisId === 1001 || s.untisId === 1501).length, 2);
 
   const wieder = await mitBericht(bfs + '\n\tTest\tFremd\tAndere');

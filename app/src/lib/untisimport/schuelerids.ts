@@ -12,11 +12,14 @@ type Person = { vorname: string; nachname: string; geburt?: string };
 const normName = (s: string) => nameSchluessel(s);
 const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
 
+export const zuordnungWiderspruch = (a: Person, b: Person): boolean =>
+  !!((a.geburt && b.geburt && a.geburt !== b.geburt) ||
+    (abweichend(a.vorname, b.vorname) && (abweichend(a.nachname, b.nachname) || !!a.geburt !== !!b.geburt)));
+
 // Bei einem geänderten Vornamen und nur einem bekannten Geburtstag
 // fehlt die Gegenprobe für eine möglicherweise wiedervergebene ID.
 export function pruefeZuordnung(a: Person, b: Person): void {
-  if ((a.geburt && b.geburt && a.geburt !== b.geburt) ||
-      (abweichend(a.vorname, b.vorname) && (abweichend(a.nachname, b.nachname) || !!a.geburt !== !!b.geburt))) {
+  if (zuordnungWiderspruch(a, b)) {
     throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
   }
 }
