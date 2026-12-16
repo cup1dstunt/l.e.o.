@@ -1,0 +1,21 @@
+// Ablauf 6: leere Installation. Erststart, danach alle Hauptseiten: Leerzustände, Überlauf, Konsolenfehler.
+import { chromium, server, BILDER } from './lib.mjs';
+const { s, basis } = await server(); const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+await ctx.route(/\/(abgleich|WebUntis)\/|openholidaysapi/, (r) => r.fulfill({ status: 503, body: '{}' }));
+const p = await ctx.newPage(); const k = []; p.on('pageerror', (e) => k.push(e.message.split('\n')[0]));
+await p.goto(basis + '/'); await p.waitForTimeout(800);
+console.log('Erststart:', (await p.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 600));
+console.log('Buttons:', await p.getByRole('button').allInnerTexts());
+await p.screenshot({ path: '/tmp/sw/leer-0.png' });
+const neu = p.getByRole('button', { name: /Neu|anlegen|Los|starten/i }).first();
+console.log('Neu-Button:', await neu.innerText().catch(() => 'keiner'));
+await neu.click().catch(() => {}); await p.waitForTimeout(600);
+console.log('Schritt 2:', (await p.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 500));
+const pw = p.locator('input[type=password]');
+for (let i = 0; i < await pw.count(); i++) await pw.nth(i).fill('rundgang-1234');
+await p.getByRole('button', { name: /Weiter|Anlegen|Starten|Los/i }).first().click().catch(() => {}); await p.waitForTimeout(1500);
+await p.screenshot({ path: '/tmp/sw/leer-1.png' });
+console.log('Danach:', (await p.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 500));
+console.log(k);
+await b.close(); s.close();
