@@ -504,4 +504,4 @@ Keine Änderungen unter `app/`, keine neuen Abhängigkeiten, keine Lockfile- ode
 
 ## 11. PR-Link
 
-Der Entwurfs-PR gegen `main` wird nach dem Push dieses Branches angelegt; Link und Prüflauf stehen in der Antwort und im PR selbst.
+Entwurfs-PR gegen `main`: https://github.com/cup1dstunt/l.e.o./pull/196 (Branch `qa1/deepseek-daten`, kein Merge).
