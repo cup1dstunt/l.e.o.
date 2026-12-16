@@ -1,0 +1,328 @@
+// Browserabnahme QA 2E E3/E4: echte gebaute App, echte Bedienung, nur synthetische Daten.
+// Prüft Datei-Konfliktansicht (bestätigen, Felder, veraltete Vorschau, verwerfen, überspringen, Neuanlage,
+// erneuter Import, Neuladen) und den Konflikt dreier Dateien einschließlich Abwahl und erneuter Auswahl.
+// Aufruf: VITE_LEO_TESTHAKEN=1 LEO_AUSGABE=build-test vite build && node tests/qa2e-personen.mjs
+// (LEO_CHROMIUM=/pfad, LEO_BILDER=/ordner optional)
+import { existsSync, readFileSync, statSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.resolve(hier, '..', process.env.LEO_BUILD ?? 'build-test');
+const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-sicherung.json');
+const PW = 'rundgang-1234';
+const BILDER = process.env.LEO_BILDER;
+const BASIS = 'https://leo.test';
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error(`Erst Test-Build bauen (${BUILD})`); process.exit(1); }
+if (BILDER) mkdirSync(BILDER, { recursive: true });
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+let fehlerAnzahl = 0;
+const pruefe = (name, ja, info = '') => { if (!ja) { fehlerAnzahl++; console.log(`FEHLER ${name} ${info}`); } };
+try {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  const seitenfehler = [];
+  p.on('pageerror', (e) => seitenfehler.push(e.message.split('\n')[0]));
+  p.on('dialog', (d) => d.accept());
+  await p.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== BASIS || url.pathname.startsWith('/abgleich/') || url.pathname.startsWith('/ferien/') || url.hostname.includes('openholidays')) return route.fulfill({ status: 503, body: '{}' });
+    if (url.pathname.startsWith('/WebUntis/')) {
+      if (url.pathname.endsWith('/jsonrpc.do') || url.pathname.endsWith('/jsonrpc_intern.do')) {
+        const body = JSON.parse(route.request().postData() ?? '{}');
+        const m = body.method;
+        let result = [];
+        if (m === 'authenticate') result = { personType: 2, personId: 1 };
+        else if (m === 'getCurrentSchoolyear') {
+          const j = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+          result = { startDate: j * 10000 + 801, endDate: (j + 1) * 10000 + 731 };
+        } else if (m === 'getKlassen') result = [{ id: 10, name: '2FOS 25-1' }];
+        else if (m === 'getSubjects') result = [{ id: 20, name: 'Englisch', longName: 'Englisch' }];
+        else if (m === 'getRooms' || m === 'getHolidays' || m === 'getExamTypes' || m === 'getExams' || m === 'getClassregEvents' || m === 'getTimetableWithAbsences') result = [];
+        else if (m === 'getTimetable') {
+          const daten = [7, 14, 21].map((n) => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); });
+          result = daten.map((date, i) => ({ id: i + 1, date, startTime: 800, endTime: 900, kl: [{ id: 10, name: '2FOS 25-1' }], su: [{ id: 20, name: 'Englisch', longname: 'Englisch' }], te: [{ id: 1, name: 'L' }], ro: [], lstext: 'Englisch', lstype: 'ls' }));
+        } else if (m === 'getStudents') result = [{ id: 4001, foreName: 'Larissa', longName: 'Probe', name: 'Probe', gender: 'female', birthDate: 20080506 }];
+        else if (m === 'logout') result = null;
+        else { console.log('Mock WebUntis undefined Methode', m); result = []; }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: body.id, result }) });
+      }
+      if (url.pathname.endsWith('/reports.do')) {
+        return route.fulfill({ status: 200, contentType: 'text/csv', body: 'id\tforeName\tlongName\tklasse.name\tbirthDate\tattribute.Nachteilsausgleich\n4001\tLarissa\tProbe\t2FOS 25-1\t2008-05-06\t' });
+      }
+      return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    }
+    let name = decodeURIComponent(url.pathname).slice(1);
+    let datei = path.resolve(BUILD, name);
+    if (!datei.startsWith(BUILD + path.sep) || !existsSync(datei) || statSync(datei).isDirectory()) datei = path.join(BUILD, 'index.html');
+    return route.fulfill({ contentType: TYP[path.extname(datei)] ?? 'application/octet-stream', body: readFileSync(datei), headers: { 'cache-control': 'no-store' } });
+  });
+  const bild = async (n) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n), fullPage: true }); };
+  const sichern = () => p.evaluate(async () => { const L = window.__leo; L.speichern(); await L.sofortSichern(); });
+
+  // Einspielen der synthetischen Sicherung, entsperren.
+  await p.goto(BASIS + '/');
+  await p.getByText('Ich habe eine L.E.O.-Datei').click();
+  await p.locator('input[type=file]').setInputFiles(SICHERUNG);
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.locator('input[type=password]').nth(1).fill(PW);
+  await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  await p.getByRole('button', { name: 'Später' }).click({ timeout: 4000 }).catch(() => {});
+  await p.waitForFunction(() => window.__leo?.app?.d?.kurse?.length > 0, null, { timeout: 15000 });
+  pruefe('Testhaken in gebauter Test-App vorhanden', await p.evaluate(() => !!window.__leo?.app?.d));
+
+  // Synthetische QA-Welt in der echten App: Lara Probe mit Spur (Note, Notiz, Fehlzeit, Sitzplatz),
+  // zwei gleichnamige Lea Wagner mit gleichem Geburtstag, Ben Hoffmann.
+  await p.evaluate(() => {
+    const L = window.__leo;
+    const d = L.app.d;
+    const tpl = JSON.parse(JSON.stringify(d.kurse.find((k) => k.schueler?.length) ?? d.kurse[0]));
+    tpl.id = 'k-qa'; tpl.name = '2FOS 25-1 Englisch'; tpl.fach = 'Englisch'; tpl.klasse = '2FOS 25-1'; tpl.raum = '';
+    tpl.schueler = ['u4001', 'lea1', 'lea2', 'ben'];
+    tpl.leistungen = [{ id: 'qa-l1', name: 'Mündlich', art: 'Mündlich', gruppe: 'mitarbeit', gewicht: 1 }];
+    tpl.zellen = { 'qa-l1:u4001': { wert: 7 } }; tpl.endnoten = {};
+    tpl.sitzplan = { ...(tpl.sitzplan ?? {}), reihen: 4, spalten: 4, belegung: { '0': 'u4001' } };
+    d.kurse = [tpl];
+    d.schueler = [
+      { id: 'u4001', untisId: 4001, vorname: 'Lara', nachname: 'Probe', geburt: '2008-03-04', geschlecht: 'w', mailDienst: 'lara.probe@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true },
+      { id: 'lea1', vorname: 'Lea', nachname: 'Wagner', geburt: '2008-08-08', geschlecht: 'w', mailDienst: '', klasse: '2FOS 25-1', klasseSicher: true, herkunft: 'datei' },
+      { id: 'lea2', vorname: 'Lea', nachname: 'Wagner', geburt: '2008-08-08', geschlecht: 'w', mailDienst: '', klasse: '2FOS 25-1', klasseSicher: true, herkunft: 'datei' },
+      { id: 'ben', vorname: 'Ben', nachname: 'Hoffmann', geburt: '2005-04-10', geschlecht: 'm', mailDienst: 'ben.hoffmann@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true }
+    ];
+    d.notizen = [{ id: 'q-3-u4001', schuelerId: 'u4001', datum: '2026-11-13', text: 'bleibt bei derselben Person' }];
+    d.fehlzeiten = [{ id: 'f-u4001', kursId: 'k-qa', schuelerId: 'u4001', datum: '2026-11-10', beginn: '08:00', ende: '09:30', stunden: 2, grund: '', status: 'E', quelle: 'eigen' }];
+    d.verspaetungen = []; d.mitarbeit = [];
+    d.einstellungen.untisAuto = false;
+    L.speichern();
+  });
+  await sichern();
+
+  const csv = (name, inhalt) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(inhalt, 'utf8') });
+  const dateiKarte = p.locator('section.karte', { hasText: 'Klassenliste' });
+  const upload = async (...dateien) => {
+    await dateiKarte.locator('input[type=file]').setInputFiles(dateien);
+    await p.waitForTimeout(300);
+  };
+  const zustand = () => p.evaluate(() => {
+    const d = window.__leo.app.d;
+    const s = d.schueler.find((x) => x.id === 'u4001');
+    const k = d.kurse.find((x) => x.id === 'k-qa');
+    return {
+      anzahl: d.schueler.length,
+      lara: s ? { id: s.id, name: `${s.vorname} ${s.nachname}`, geburt: s.geburt, untisId: s.untisId ?? null, lusd: s.lusd ?? null } : null,
+      laraAnzahl: d.schueler.filter((x) => x.untisId === 4001).length,
+      notiz: d.notizen.some((n) => n.id === 'q-3-u4001' && n.schuelerId === 'u4001'),
+      note: k?.zellen?.['qa-l1:u4001']?.wert ?? null,
+      fehlzeit: d.fehlzeiten.some((f) => f.id === 'f-u4001' && f.schuelerId === 'u4001'),
+      sitzplatz: Object.entries(k?.sitzplan?.belegung ?? {}).find(([, id]) => id === 'u4001')?.[0] ?? null,
+      kursHatLara: k?.schueler?.includes('u4001') ?? false,
+      nora: d.schueler.filter((x) => x.vorname === 'Nora' && x.nachname === 'Neu').map((x) => x.id),
+      leaNeu: d.schueler.filter((x) => x.lusd === 'L-NEU').map((x) => x.id),
+      lea1: d.schueler.find((x) => x.id === 'lea1')?.vorname ?? null,
+      lea1Notizen: d.notizen.filter((n) => n.schuelerId === 'lea1').length
+    };
+  });
+
+  await p.goto(BASIS + '/mehr/webuntis');
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  await dateiKarte.waitFor();
+
+  // ---------- 1. Stale Vorschau und Verwerfen ----------
+  const larissaCsv = 'id;foreName;longName;klasse.name;birthDate\n4001;Larissa;Probe;2FOS 25-1;06.05.2008';
+  await upload(csv('larissa.csv', larissaCsv));
+  const konfliktBox = p.locator('.konflikt[role=group][aria-label="Person prüfen"]');
+  await konfliktBox.waitFor();
+  const text = await konfliktBox.innerText();
+  pruefe('Konfliktansicht zeigt Datei und bestehende Person', /Datei · Zeile 2/.test(text) && /Larissa Probe/.test(text) && /Lara Probe/.test(text));
+  pruefe('Konfliktansicht zeigt Bestand', /Bestand: 1 Note · 1 Notiz · 1 Fehlzeit/.test(text));
+  pruefe('Konfliktansicht zeigt Abweichungen', /Abweichend: Vorname: Lara → Larissa/.test(text) && /Geburtsdatum: 2008-03-04 → 2008-05-06/.test(text));
+  pruefe('Übernehmen ohne Entscheidung gesperrt', await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
+  await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  pruefe('Nach Entscheidung ist Übernehmen möglich', !(await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled()));
+  if (BILDER) await bild('1-datei-konflikt.png');
+  // Zwischenzeitliche Änderung macht die Vorschau ungültig.
+  await p.evaluate(() => { const L = window.__leo; L.app.d.schueler.find((x) => x.id === 'u4001').geburt = '2008-03-05'; L.speichern(); });
+  await sichern();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await dateiKarte.locator('[role=alert]').waitFor();
+  pruefe('veraltete Vorschau wird mit Meldung abgelehnt', /veraltet/i.test(await dateiKarte.locator('[role=alert]').innerText()));
+  let z = await zustand();
+  pruefe('nach stale Abbruch ist nichts geändert', z.lara?.name === 'Lara Probe' && z.lara.geburt === '2008-03-05' && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz, JSON.stringify(z));
+  await dateiKarte.getByRole('button', { name: 'Verwerfen' }).click();
+  pruefe('Verwerfen schließt die Konfliktansicht', await konfliktBox.count() === 0);
+
+  // Ausgangsstand wiederherstellen
+  await p.evaluate(() => { const L = window.__leo; L.app.d.schueler.find((x) => x.id === 'u4001').geburt = '2008-03-04'; L.speichern(); });
+  await sichern();
+
+  // ---------- 2. Bestätigen pro Feld: nur Vorname, Geburtsdatum bleibt; danach Neuladen ----------
+  await upload(csv('larissa.csv', larissaCsv));
+  await konfliktBox.waitFor();
+  await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  const geburtBox = konfliktBox.locator('label', { hasText: 'Geburtsdatum' }).locator('input[type=checkbox]');
+  await geburtBox.uncheck();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  z = await zustand();
+  pruefe('Bestätigen mit Feldauswahl ändert nur den Vornamen', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-03-04' && z.lara.id === 'u4001' && z.laraAnzahl === 1);
+  pruefe('Bestand bleibt bei derselben Person', z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0' && z.kursHatLara, JSON.stringify(z));
+  await sichern();
+  await p.reload();
+  await p.waitForFunction(() => window.__leo?.app?.d?.schueler?.length > 0, null, { timeout: 15000 });
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  z = await zustand();
+  pruefe('Neuladen behält bestätigte Person und Bestand', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-03-04' && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0', JSON.stringify(z));
+
+  // ---------- 3. Geburtsdatum separat korrigieren ----------
+  await dateiKarte.waitFor();
+  await upload(csv('larissa.csv', larissaCsv));
+  await konfliktBox.waitFor();
+  await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  z = await zustand();
+  pruefe('Geburtsdatum wird nach Bestätigung aktualisiert, Bestand bleibt', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-05-06' && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0', JSON.stringify(z));
+
+  // ---------- 4. Überspringen + gültige unabhängige Zeile ----------
+  const skipCsv = 'id;foreName;longName;klasse.name;birthDate\n4001;Larissa;Probe;2FOS 25-1;01.01.2009\n4100;Nora;Neu;2FOS 25-1;02.02.2008';
+  await upload(csv('skip.csv', skipCsv));
+  await konfliktBox.waitFor();
+  pruefe('gültige Zeile bleibt neben Konflikt sichtbar', /Nora Neu/.test(await dateiKarte.innerText()));
+  await konfliktBox.getByRole('button', { name: 'Diese Zeile überspringen' }).click();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  z = await zustand();
+  pruefe('Überspringen lässt Konfliktperson unverändert und übernimmt gültige Zeile', z.lara?.name === 'Larissa Probe' && z.lara.geburt === '2008-05-06' && z.laraAnzahl === 1 && z.nora.length === 1 && z.notiz && z.note === 7);
+
+  // ---------- 5. Neuanlage als andere Person + erneuter Import + Neuladen ----------
+  const leaCsv = 'Nachname;Vorname;Geburtsdatum;Klasse;Lusd\nWagner;Lea;08.08.2008;2FOS 25-1;L-NEU';
+  await upload(csv('lea.csv', leaCsv));
+  await konfliktBox.waitFor();
+  pruefe('mehrere Kandidaten werden angezeigt', (await konfliktBox.locator('.bestehend').count()) === 2, `${await konfliktBox.locator('.bestehend').count()} / ${(await konfliktBox.innerText()).slice(0, 500)}`);
+  await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  pruefe('Auswahl der konkreten Person erforderlich', await konfliktBox.locator('select').count() === 1 && await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
+  const neuKnopf = konfliktBox.getByRole('button', { name: 'Als andere Person anlegen' });
+  pruefe('Neuanlage mit freier Kennung möglich', !(await neuKnopf.isDisabled()));
+  await neuKnopf.click();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  z = await zustand();
+  const anzahlNachNeu = z.anzahl;
+  pruefe('andere Person erhält eigene lokale ID ohne Kopie', z.leaNeu.length === 1 && z.leaNeu[0] === 'l-L-NEU' && z.lea1 === 'Lea' && z.lea1Notizen === 0);
+  await upload(csv('lea.csv', leaCsv));
+  await p.waitForTimeout(300);
+  pruefe('erneuter Import erzeugt keinen neuen Konflikt', await konfliktBox.count() === 0 && /1 schon in L\.E\.O\./.test(await dateiKarte.innerText()));
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await p.waitForTimeout(400);
+  z = await zustand();
+  pruefe('erneuter Import erzeugt keine dritte Person', z.anzahl === anzahlNachNeu && z.leaNeu.length === 1);
+  await sichern();
+  await p.reload();
+  await p.waitForFunction(() => window.__leo?.app?.d?.schueler?.length > 0, null, { timeout: 15000 });
+  z = await zustand();
+  pruefe('Neuladen behält neue Person einfach', z.leaNeu.length === 1 && z.anzahl === anzahlNachNeu && z.lara?.name === 'Larissa Probe');
+
+  // ---------- 6. E4: drei Dateien mit gleicher LUSD-Kennung, alle Unterschiede sichtbar, Abwahl/Reselect ----------
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  await dateiKarte.waitFor();
+  const e4kopf = 'Nachname;Vorname;Geburtsdatum;Klasse;Lusd;Schulmail;Geschlecht;Abgang;id\n';
+  const drei = [
+    csv('a.csv', e4kopf + 'DreiW;Lea;05.06.2008;2FOS 25-1;L-DREI;lea.a@osz-lus.de;w;;'),
+    csv('b.csv', e4kopf + 'DreiW;Lea;05.06.2008;2FOS 25-1;L-DREI;lea.b@osz-lus.de;m;01.02.2027;'),
+    csv('c.csv', e4kopf + 'DreiW;Lea;05.06.2008;2FOS 25-1;L-DREI;lea.c@osz-lus.de;w;;7777')
+  ];
+  await upload(...drei);
+  const e4box = dateiKarte.locator('.detail[role=alert]', { hasText: 'Abweichende Angaben zur gleichen LUSD-Kennung' });
+  await e4box.waitFor();
+  const e4text = await e4box.innerText();
+  pruefe('drei Dateien und alle Unterschiede sichtbar', /Alle Konflikte: 3 Dateien betroffen/.test(e4text) && ['a.csv', 'b.csv', 'c.csv', 'lea.a@osz-lus.de', 'lea.b@osz-lus.de', 'lea.c@osz-lus.de', 'Geschlecht', 'Abgang', 'WebUntis-Nummer', 'Zeile 2'].every((x) => e4text.includes(x)), e4text.slice(0, 800));
+  pruefe('widersprüchliche Dateiauswahl bleibt gesperrt', await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
+  if (BILDER) await bild('2-drei-dateien-konflikt.png');
+  const chips = dateiKarte.getByRole('button', { name: 'Lea DreiW' });
+  pruefe('drei ausgewählte Zeilen', await chips.count() === 3);
+  await chips.nth(1).click();
+  await chips.nth(2).click();
+  await p.waitForTimeout(100);
+  pruefe('Abwahl lässt Konflikt verschwinden und Übernehmen zu', await e4box.count() === 0 && !(await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled()));
+  await chips.nth(1).click();
+  await e4box.waitFor();
+  pruefe('erneute Auswahl sperrt wieder', await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
+  await dateiKarte.getByRole('button', { name: 'Verwerfen' }).click();
+  pruefe('Verwerfen räumt Dateivorschauen ohne Übernahme', await e4box.count() === 0 && (await p.evaluate(() => window.__leo.app.d.schueler.some((s) => s.lusd === 'L-DREI'))) === false);
+
+  // Escape verwirft eine offene Dateivorschau sicher.
+  await upload(csv('escape.csv', 'Nachname;Vorname;Geburtsdatum;Klasse;Lusd\nWagner;Lea;08.08.2008;2FOS 25-1;L-ESC'));
+  await konfliktBox.waitFor();
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(100);
+  pruefe('Escape verwirft offene Vorschau ohne Übernahme', await konfliktBox.count() === 0 && (await p.evaluate(() => window.__leo.app.d.schueler.some((s) => s.lusd === 'L-ESC'))) === false);
+
+  // ---------- 7. E3 WebUntis-Abgleich mit simuliertem WebUntis: Konfliktansicht echt bedienen ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const k = d.kurse[0];
+    k.id = 'k-qa'; k.name = '2FOS 25-1 Englisch'; k.fach = 'Englisch'; k.klasse = '2FOS 25-1';
+    k.schueler = ['u4001', 'ben'];
+    k.leistungen = [{ id: 'qa-l1', name: 'Mündlich', art: 'Mündlich', gruppe: 'mitarbeit', gewicht: 1 }];
+    k.zellen = { 'qa-l1:u4001': { wert: 7 } }; k.endnoten = {};
+    k.sitzplan = { ...(k.sitzplan ?? {}), reihen: 4, spalten: 4, belegung: { '0': 'u4001' } };
+    d.schueler = [
+      { id: 'u4001', untisId: 4001, vorname: 'Lara', nachname: 'Probe', geburt: '2008-03-04', geschlecht: 'w', mailDienst: 'lara.probe@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true },
+      { id: 'ben', vorname: 'Ben', nachname: 'Hoffmann', geburt: '2005-04-10', geschlecht: 'm', mailDienst: 'ben.hoffmann@osz-lus.de', klasse: '2FOS 25-1', klasseSicher: true }
+    ];
+    d.notizen = [{ id: 'q-3-u4001', schuelerId: 'u4001', datum: '2026-11-13', text: 'bleibt bei derselben Person' }];
+    d.fehlzeiten = [{ id: 'f-u4001', kursId: 'k-qa', schuelerId: 'u4001', datum: '2026-11-10', beginn: '08:00', ende: '09:30', stunden: 2, grund: '', status: 'E', quelle: 'eigen' }];
+    d.verspaetungen = []; d.mitarbeit = [];
+    L.speichern();
+  });
+  await sichern();
+  await p.evaluate(async () => { try { localStorage.removeItem('leo-untis-zugang'); } catch {} await window.__leo.geheimSetzen('untis', null); });
+  await p.goto(BASIS + '/mehr/webuntis');
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  const form = p.locator('section.karte').first();
+  if (await form.getByRole('button', { name: 'Passwort' }).count()) {
+    await form.getByRole('button', { name: 'Passwort' }).click();
+    await form.getByLabel(/Schule/).fill('osz-lus');
+    await form.getByLabel(/Benutzername/).fill('lehrkraft');
+    await form.getByLabel(/WebUntis-Passwort/).fill('Testpasswort');
+  }
+  await p.getByRole('button', { name: 'Jetzt abgleichen' }).click();
+  const ubox = p.locator('[data-untis-konflikt]');
+  await ubox.waitFor({ timeout: 20000 });
+  const utext = await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).innerText();
+  pruefe('WebUntis-Konflikt zeigt Quelle, Person, Bestand und Unterschied', /WebUntis · eingehend/.test(utext) && /Larissa Probe/.test(utext) && /Lara Probe/.test(utext) && /Bestand: 1 Note · 1 Notiz · 1 Fehlzeit/.test(utext) && /Abweichend/.test(utext) && /WebUntis-Nummer: 4001/.test(utext), utext.slice(0, 700));
+  pruefe('WebUntis-Übernehmen ohne Entscheidung gesperrt', await p.getByRole('button', { name: 'Mit Entscheidungen übernehmen' }).isDisabled());
+  if (BILDER) await bild('3-webuntis-konflikt.png');
+  await p.getByRole('button', { name: 'Gesamten Import verwerfen' }).click();
+  pruefe('WebUntis-Konflikt verwerfen lässt alles unverändert', await ubox.count() === 0 && (await zustand()).lara?.name === 'Lara Probe');
+  await p.getByRole('button', { name: 'Jetzt abgleichen' }).click();
+  await ubox.waitFor({ timeout: 20000 });
+  await ubox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
+  // Zwischenzeitliche Änderung: WebUntis-Vorschau wird ungültig.
+  await p.evaluate(() => { const L = window.__leo; L.app.d.schueler.find((x) => x.id === 'u4001').geburt = '2008-03-05'; L.speichern(); });
+  await sichern();
+  await p.getByRole('button', { name: 'Mit Entscheidungen übernehmen' }).click();
+  await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).locator('[role=alert]').waitFor();
+  pruefe('WebUntis veraltete Vorschau wird abgelehnt', /veraltet/i.test(await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).locator('[role=alert]').innerText()) && (await zustand()).lara?.name === 'Lara Probe' && (await zustand()).lara?.geburt === '2008-03-05');
+  await p.evaluate(() => { const L = window.__leo; L.app.d.schueler.find((x) => x.id === 'u4001').geburt = '2008-03-04'; L.speichern(); });
+  await sichern();
+  await p.getByRole('button', { name: 'Mit Entscheidungen übernehmen' }).click();
+  await ubox.waitFor({ state: 'detached', timeout: 20000 });
+  z = await zustand();
+  pruefe('WebUntis-Bestätigung ändert Person und erhält allen Bestand', z.lara?.name === 'Larissa Probe' && z.lara?.geburt === '2008-05-06' && z.lara.id === 'u4001' && z.laraAnzahl === 1 && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0' && z.kursHatLara, JSON.stringify(z));
+  await sichern();
+  await p.reload();
+  await p.waitForFunction(() => window.__leo?.app?.d?.schueler?.length > 0, null, { timeout: 15000 });
+  z = await zustand();
+  pruefe('WebUntis-Bestätigung bleibt nach Neuladen erhalten', z.lara?.name === 'Larissa Probe' && z.lara?.geburt === '2008-05-06' && z.notiz && z.note === 7 && z.fehlzeit && z.sitzplatz === '0', JSON.stringify(z));
+
+  pruefe('keine Seitenfehler', seitenfehler.length === 0, seitenfehler.join(' | '));
+  console.log(`QA 2E Browser: ${fehlerAnzahl === 0 ? 'alle Prüfungen bestanden' : `${fehlerAnzahl} Fehler`}`);
+  if (fehlerAnzahl) process.exitCode = 1;
+} finally {
+  await browser.close();
+}

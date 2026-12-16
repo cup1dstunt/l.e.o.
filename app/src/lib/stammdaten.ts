@@ -457,6 +457,11 @@ export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestae
   const ergebnis: BestaetigenErgebnis = { zugeordnet: 0, geburt: 0, mail: 0, neu: 0, bestaetigt: 0, uebersprungen: 0, verworfen: false };
   if (opt.entscheidung === 'verwerfen') { ergebnis.verworfen = true; return ergebnis; }
   const vorschauen = Array.isArray(quelle) ? quelle : [quelle];
+  const auswahlFuerCheck: DateiAuswahl[] = vorschauen.map((v, datei) => ({
+    v, opt: { aufnehmen: opt.dateiAufnehmen?.[datei] ?? opt.aufnehmen ?? {} }
+  }));
+  if (lusdKonflikt(auswahlFuerCheck))
+    throw new Error('Die gewählten Dateien widersprechen sich bei einer LUSD-Kennung. Bitte die Dateien prüfen und lade sie erneut.');
   const plaene: {
     v: Vorschau; opt: Anwenden;
     konflikte: { index: number; k: KonfliktZeile; e: ZeilenEntscheidung; kandidat?: string; felder?: Feld[] }[];
