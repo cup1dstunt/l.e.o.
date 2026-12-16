@@ -11,7 +11,10 @@ import { klassenTeile, eigeneKlassen } from './zusammenfuehren.ts';
 
 // ---------- Abruf ----------
 
+// Reihenfolge der Starts in diesem Tab, unabhängig von Gerätezeit und Netzlaufzeit.
+let letzteSequenz = 0;
 export interface Paket {
+  sequenz?: number;
   prueftage?: string[];
   unklar?: number; // eigene Klassenbuchzeilen ohne eindeutige Person
   ohnePlan?: number; // Einträge mit eigener Kennung ohne passende Stunde
@@ -131,6 +134,7 @@ export function pruefungenAlsTermine(p: Pruefung[], kid: Map<string, string>): T
 
 /** Holt alles für die eigenen Stunden des laufenden Halbjahres. `melde` zeigt den Fortschritt. */
 export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenOpt = {}): Promise<Paket> {
+  const sequenz = ++letzteSequenz;
   const heute = new Date();
   const heuteN = untisDatumAus(heute);
 
@@ -525,7 +529,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   } catch { /* ohne Prüfungen weiter, alter Stand bleibt */ }
 
   return {
-    prueftage: [...prueftage], unklar, ohnePlan, kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
+    sequenz, prueftage: [...prueftage], unklar, ohnePlan, kuerzel, von: isoAusUntis(von), bis: isoAusUntis(bis),
     // Einzelne Vertretungsstunden in fremden Klassen sind keine eigenen Klassen: mindestens 3 Stunden im Halbjahr
     kurse: [...kurse.values()].filter((k) => k.anzahl >= 3),
     schueler, stunden: [...muster.values()], fehlzeiten, verspaetungen, ausfaelle, termine, ferien, pruefungen, stammdaten,

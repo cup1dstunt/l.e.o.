@@ -1,6 +1,6 @@
 // Prüft, wann der automatische WebUntis-Abgleich läuft und was die Hinweisleiste meldet (WU2).
 // Aufruf: npm test
-import { faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS } from '../src/lib/untisauto.ts';
+import { starteUntisAbgleich, faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS } from '../src/lib/untisauto.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -92,6 +92,35 @@ gleich('Meldung mit Wechsel', meldung({ ...v, status: alt }, { ...e, offen: 0 },
   gleich('kein Schlüssel, Stand alt: stark', [k.stufe, k.knopf, k.titel], ['stark', 'schluessel', 'Auf diesem Gerät kein WebUntis-Abgleich']);
   gleich('Stand alt, Schlüssel unbekannt: leise', untisWarnung({ ...lage, abgerufen: alt, schluesselHier: undefined }, j)!.stufe, 'leise');
   gleich('Auto aus: leise mit Hinweis', untisWarnung({ ...lage, abgerufen: alt, auto: false }, j)!.text.endsWith('Der automatische Abgleich ist aus.'), true);
+}
+
+// Kontrollierte Wartezeiten statt echter Netzaufrufe. Alle Startreihenfolgen
+// müssen schon vor der ersten Nebenwirkung des zweiten Laufs abbrechen.
+for (const erster of ['manuell', 'automatisch', 'Anmeldung']) {
+  const d = {};
+  const aufrufe: string[] = [];
+  let weiter!: () => void;
+  const warten = new Promise<void>(resolve => { weiter = resolve; });
+  const lauf = starteUntisAbgleich(d, async () => {
+    aufrufe.push(erster);
+    await warten;
+    return 'gespeichert';
+  });
+  for (const weg of ['manuell', 'automatisch', 'Anmeldung']) {
+    const zweiter = starteUntisAbgleich(d, async () => aufrufe.push(weg));
+    gleich(erster + ' sperrt ' + weg, zweiter === undefined, true);
+  }
+  gleich('Kein zweiter Zugriff', aufrufe, [erster]);
+  gleich('Anderer Datenbestand frei', await starteUntisAbgleich({}, async () => 1), 1);
+  weiter();
+  gleich('Ergebnis erhalten', await lauf, 'gespeichert');
+  gleich('Nach Erfolg frei', await starteUntisAbgleich(d, async () => 2), 2);
+  for (const fehler of [async () => { await warten; throw new Error('Netz'); }, () => { throw new Error('Netz'); }]) {
+    let grund = '';
+    try { await starteUntisAbgleich(d, fehler); } catch (e) { grund = (e as Error).message; }
+    gleich('Fehler weitergegeben', grund, 'Netz');
+    gleich('Nach Fehler frei', await starteUntisAbgleich(d, async () => 3), 3);
+  }
 }
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);

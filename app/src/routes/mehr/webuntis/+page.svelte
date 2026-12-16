@@ -12,7 +12,7 @@
   import { schulAdresse } from '$lib/nachschreiben';
   import { app, zeige, speichern, geheimHolen, geheimSetzen, leerStarten, abgleich as abgleichStatus } from '$lib/speicher.svelte';
   import { untisZugangLesen, untisZugangMerken, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
-  import { ABSTAND_MIN } from '$lib/untisauto';
+  import { ABSTAND_MIN, ABGLEICH_LAEUFT, starteUntisAbgleich } from '$lib/untisauto';
   import { BEISPIEL_KURSE } from '$lib/beispiel';
 
   const d = app.d!;
@@ -73,6 +73,13 @@
 
   async function abgleichen(e: Event) {
     e.preventDefault();
+    if (app.d !== d) return;
+    const lauf = starteUntisAbgleich(d, manuellAbgleichen);
+    if (!lauf) { zeige(ABGLEICH_LAEUFT); return; }
+    await lauf;
+  }
+
+  async function manuellAbgleichen() {
     if (!pruefen()) return;
     const zugang = { schule, benutzer, art, geheim };
     const entfernen = beispielDa && beispielEntfernen;

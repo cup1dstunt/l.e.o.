@@ -1,7 +1,7 @@
 import type { Daten } from '../typen.ts';
 import { untisKey, type Paket } from './abruf.ts';
 import { tabelleLesen } from './bausteine.ts';
-import { klassenTeile, uebernehmen } from './zusammenfuehren.ts';
+import { istVeraltet, VERALTET, klassenTeile, uebernehmen } from './zusammenfuehren.ts';
 
 const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, '');
 const platz = (x: {key:string; datum:string; beginn:string}) => [x.key, x.datum, x.beginn].join('|');
@@ -107,6 +107,7 @@ export class Pruefstopp extends Error {}
 
 // Alle drei Browser-Einstiege verwenden dieselbe Schranke. Ohne Dialog keine Freigabe.
 export function geprueftUebernehmen(d: Daten, p: Paket, opt: Parameters<typeof uebernehmen>[2], fragen?: (text:string) => boolean) {
+  if (istVeraltet(d, p)) throw new Pruefstopp(VERALTET);
   const check = datencheck(d,p);
   const stand = d.einstellungen.untis;
   if (stand && (norm(stand.schule) !== norm(opt.schule) || norm(stand.benutzer) !== norm(opt.benutzer)))

@@ -7,7 +7,7 @@ import { uhr } from './abgleich';
 import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
 import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
-import { faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
+import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
 const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E214)
@@ -85,6 +85,7 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
   const d = app.d;
   if (!d) return;
   if (untisAuto.schluesselHier === undefined) await untisSchluesselPruefen();
+  if (app.d !== d) return;
   const z = untisZugangLesen();
   if (!z.schule || !z.benutzer) return;
   const lage = {
@@ -98,6 +99,11 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
     angehalten: anhalten(untisAuto.art) && !!haltLesen()
   };
   if (!faellig(lage)) return;
+  await starteUntisAbgleich(d, () => automatischAbgleichen(d, z));
+}
+
+async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zugang>) {
+  if (!z.schule || !z.benutzer) return;
   untisAuto.laeuft = true;
   try {
     const geheim = await geheimHolen('untis');
@@ -140,6 +146,12 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
 export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void = () => {}) {
   const d = app.d;
   if (!d) throw new Error('Nicht entsperrt.');
+  const lauf = starteUntisAbgleich(d, () => anmeldenUndLaden(d, z, merken, beispielEntfernen, schritt));
+  if (!lauf) throw new Error(ABGLEICH_LAEUFT);
+  return lauf;
+}
+
+async function anmeldenUndLaden(d: NonNullable<typeof app.d>, z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void) {
   untisZugangMerken(z);
   await geheimSetzen('untis', merken ? z.geheim : null);
   untisAuto.schluesselHier = merken;
