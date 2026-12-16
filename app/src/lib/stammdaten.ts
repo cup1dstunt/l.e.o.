@@ -11,6 +11,9 @@
 import type { Daten, Kurs, Schueler } from './typen.ts';
 import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile, exportVermerken } from './untisimport.ts';
 import { DOMAIN, adressVorschlag } from './nachschreiben.ts';
+import { nameNorm, nameSchluessel } from './namensnorm.ts';
+
+export { nameNorm, nameSchluessel };
 
 export type Feld = 'nachname' | 'vorname' | 'geburt' | 'geschlecht' | 'klasse' | 'mail' | 'nta' | 'id' | 'lusd' | 'abgang';
 
@@ -61,14 +64,7 @@ export function spaltenErkennen(kopf: string[]): Zuordnung {
   return z;
 }
 
-/** Namen für den Vergleich: klein, Umlaute umschrieben, Akzente weg, Bindestriche wie Leerzeichen. */
-export const nameNorm = (x: string) =>
-  (x ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐'’]/g, ' ').replace(/\s+/g, ' ').trim();
-
 const klassenVon = (k: Kurs) => klassenTeile(k.klasse);
-/** Klassen vergleichen ohne Leerzeichen: LUSD schreibt „KBM25-2“, WebUntis mitunter „KBM 25-2“. */
-// Gleiche Regel wie klNorm in untisimport.ts (klein, ohne Leerzeichen), damit falscheKlasseEntfernen dasselbe sieht.
 export const klasseGleich = (a: string, b: string) => !!a && !!b && a.toLowerCase().replace(/\s+/g, '') === b.toLowerCase().replace(/\s+/g, '');
 const istSchulmail = (m: string) => new RegExp(`@${DOMAIN.replace(/\./g, '\\.')}$`, 'i').test(m.trim());
 
@@ -138,11 +134,11 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
     if (s) return frei(s) ? s : undefined;
   }
   if (z.untisId !== undefined) {
-    const s = alle.find((x) => x.untisId === z.untisId && nameNorm(x.nachname) === nameNorm(z.nachname));
+    const s = alle.find((x) => x.untisId === z.untisId && nameSchluessel(x.nachname) === nameSchluessel(z.nachname));
     if (s) return frei(s) ? s : undefined;
   }
   // Ein anderer LUSD-Code heißt: anderer Schüler, auch bei gleichem Namen
-  let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
+  let gleich = alle.filter((x) => nameSchluessel(x.nachname) === nameSchluessel(z.nachname) && nameSchluessel(x.vorname) === nameSchluessel(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
   if (!z.nachname.trim() && !z.lusd) return undefined; // nur Vorname: zu unsicher
   if (gleich.length <= 1) return gleich[0];
   const inKlasse = gleich.filter((x) => klasseGleich(x.klasse ?? '', z.klasse));
@@ -224,7 +220,7 @@ function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
         s.id === dateiId(z) || (z.lusd && z.lusd === s.lusd) ||
         (z.untisId !== undefined && z.untisId === s.untisId) ||
         (!(z.lusd && s.lusd && z.lusd !== s.lusd) && klasseGleich(s.klasse ?? '', z.klasse) &&
-          nameNorm(s.nachname) === nameNorm(z.nachname) && nameNorm(s.vorname) === nameNorm(z.vorname))
+          nameSchluessel(s.nachname) === nameSchluessel(z.nachname) && nameSchluessel(s.vorname) === nameSchluessel(z.vorname))
       ))) return false;
     }
   }

@@ -1,4 +1,5 @@
 // Keine Namen oder Kennungen in Fehlermeldungen für den automatischen Abgleich.
+import { nameSchluessel } from '../namensnorm.ts';
 export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id is number {
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0)
     throw new Error('Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die Schülerliste prüfen.');
@@ -8,7 +9,7 @@ export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id 
 }
 
 type Person = { vorname: string; nachname: string; geburt?: string };
-const normName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+const normName = (s: string) => nameSchluessel(s);
 const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
 
 // Bei einem geänderten Vornamen und nur einem bekannten Geburtstag

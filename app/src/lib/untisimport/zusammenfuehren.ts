@@ -9,6 +9,7 @@ import { kaSchluesselAngleichen } from '../bildungsgang.ts';
 import { leitungMischen } from '../klassenleitung.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
 import { profilAus, stammdatenEinlesen, tabelleLesen } from './bausteine.ts';
+import { nameSchluessel } from '../namensnorm.ts';
 import { type Paket, untisKey, pruefungenAlsTermine, tageZuordnen } from './abruf.ts';
 
 // ---------- Zusammenführen ----------
@@ -212,7 +213,6 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   }
   const dateiTreffer = new Map<number, Schueler>();
   const benutzt = new Set<string>();
-  const norm = (x: string) => x.trim().toLowerCase();
   const ausDatei = d.schueler.filter(x => x.herkunft === 'datei' && (x.untisId === undefined || !eingang.has(x.untisId)));
   for (const [id, person] of nachId) {
     if (lokal.has(id)) continue;
@@ -221,7 +221,7 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       throw new Error('Abgleich gestoppt. Möglicherweise geänderte Schüler-ID. Bitte die Zuordnung in WebUntis prüfen. Der bisherige Stand bleibt erhalten.');
     if (belegt.has('u' + id))
       throw new Error('Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.');
-    const passt = ausDatei.filter(x => norm(x.nachname) === norm(person.nachname) && norm(x.vorname) === norm(person.vorname));
+    const passt = ausDatei.filter(x => nameSchluessel(x.nachname) === nameSchluessel(person.nachname) && nameSchluessel(x.vorname) === nameSchluessel(person.vorname));
     if (passt.length) {
       const eindeutig = passt.length === 1 ? passt : passt.filter(x => person.geburt && x.geburt === person.geburt);
       if (eindeutig.length !== 1 || (passt.length > 1 && passt.some(x => !x.geburt)))
