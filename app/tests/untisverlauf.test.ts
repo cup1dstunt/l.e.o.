@@ -317,8 +317,8 @@ try {
     : berichtCsv('FOS 26-1', [1002, 1005, 1007, 1008]);
   const pD = await holen(sitzung({ buch: buchD(), bericht: berichtD }) as any, () => {}, { ...leitungOpt(), bekannt: bekanntAus(d) });
   const checkD = datencheck(d, pD);
-  gleich('D: Klassenwechsel erkannt, Verluste werden angezeigt', [checkD.wechsel, checkD.warnungen.some((w) => w.includes('2 von 6 bisherigen Fehlzeiteinträgen fehlen')), checkD.warnungen.some((w) => w.includes('Klassenleitung BFS 25-1 · 2 von 5 Fehlzeiteinträgen fehlen'))], [[{ weg: 'BFS 25-1 → FOS 26-1', anzahl: 1 }], true, true]);
-  const eD = geprueftUebernehmen(d, pD, opt, () => true);
+  gleich('D: Klassenwechsel erkannt, keine Warnung', [checkD.warnungen, checkD.wechsel], [[], [{ weg: 'BFS 25-1 → FOS 26-1', anzahl: 1 }]]);
+  const eD = geprueftUebernehmen(d, pD, opt);
   gleich('D: Ergebnis zählt vier Fehlzeiten', [eD.fehlzeiten, eD.offen, eD.verspaetungen], [4, 0, 2]);
   const leitungD = d.einstellungen.leitung?.klassen[0];
   gleich('D: Klassenleitung ohne gewechselte Person', [leitungD?.schueler.map((s) => s.untisId).sort(), leitungD?.fehl.some((f) => f.untisId === 1005)], [[1001, 1003, 1004], false]);

@@ -85,6 +85,18 @@ export function datencheck(d: Daten, p: Paket) {
   if (gleicheZeit && verlust(alteKurse.length, fehlendeKurse.length))
     warnungen.push(`${fehlendeKurse.length} von ${alteKurse.length} Kursen fehlen oder haben eine andere Kennung.`);
   const altKeyAlle = new Map(d.kurse.filter(k => k.untis).map(k => [k.id, untisKey(k.untis!)]));
+  const neuRoster = new Map<string, Set<number>>();
+  for (const k of p.kurse) {
+    const teile = klassenTeile(k.klasse).map(norm).filter(Boolean);
+    // Nur ein vollständiger Klassenbericht belegt, wer zur Klasse gehört; sonst nicht auf die Liste verlassen.
+    if (!teile.length || !teile.every((t) => listen.has(t))) continue;
+    const roster = new Set<number>(Array.from(k.schueler));
+    if (roster.size > 0) neuRoster.set(untisKey(k), roster);
+  }
+  const ausRoster = (ak: string, uid: number | undefined) => {
+    const roster = neuRoster.get(ak);
+    return !!roster && roster.size > 0 && uid !== undefined && !roster.has(uid);
+  };
   const kursName = (key: string) => {
     const k = d.kurse.find(x => x.untis && untisKey(x.untis) === key)
       ?? p.kurse.find(x => untisKey(x) === key);
@@ -108,7 +120,10 @@ export function datencheck(d: Daten, p: Paket) {
   }
   const jetztFehlTag = new Set<string>();
   for (const f of p.fehlzeiten) if (kurse.has(f.key)) jetztFehlTag.add([f.key, f.untisId, f.datum].join('|'));
-  const vorherListe = d.fehlzeiten.filter(f => f.quelle === 'untis' && imErsetzt(f.datum));
+  const vorherListe = d.fehlzeiten.filter((f) => {
+    const ak = altKeyAlle.get(f.kursId) ?? `?${f.kursId}`;
+    return f.quelle === 'untis' && imErsetzt(f.datum) && !ausRoster(ak, personen.get(f.schuelerId)?.untisId);
+  });
   const altBenutzt = new Map<string, number>();
   const fehlDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
   let weg = 0;
@@ -135,7 +150,10 @@ export function datencheck(d: Daten, p: Paket) {
     const rest = fehlDetails.size > 4 ? `; weitere ${fehlDetails.size - 4} Kurse` : '';
     warnungen.push(`${weg} von ${vorherListe.length} bisherigen Fehlzeiteinträgen fehlen im Abruf. Betroffen: ${teile.join('; ')}${rest}.`);
   }
-  const vorherSpaetListe = d.verspaetungen.filter(v => v.quelle === 'untis' && imErsetzt(v.datum));
+  const vorherSpaetListe = d.verspaetungen.filter((v) => {
+    const ak = altKeyAlle.get(v.kursId) ?? `?${v.kursId}`;
+    return v.quelle === 'untis' && imErsetzt(v.datum) && !ausRoster(ak, personen.get(v.schuelerId)?.untisId);
+  });
   const verspBenutzt = new Map<string, number>();
   const verspDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
   let verspWeg = 0;
@@ -196,16 +214,18 @@ export function datencheck(d: Daten, p: Paket) {
     if (k.planFehlt || !k.basis) { planLuecken++; continue; }
     const altK = d.einstellungen.leitung?.klassen.find(a => a.klasseId === k.klasseId && a.von === k.von && a.bis === k.bis);
     if (!altK) continue;
-    const davor = altK.fehl.filter(f => imErsetzt(f.datum));
+    const leitRoster = new Set(k.schueler.map((s) => s.untisId));
+    const ausLeit = (uid: number) => leitRoster.size > 0 && uid > 0 && !leitRoster.has(uid);
+    const davor = altK.fehl.filter(f => imErsetzt(f.datum) && !ausLeit(f.untisId));
     const kennung = (f: typeof davor[number]) => [f.datum, f.beginn, f.untisId].join('|');
     const fehlen = fehlendeTreffer(davor.map(kennung), zaehle(k.fehl.map(kennung)));
     if (fehlen) warnungen.push(`Klassenleitung ${k.name} · ${fehlen} von ${davor.length} Fehlzeiteinträgen fehlen.`);
-    const davorVersp = (altK.versp ?? []).filter(v => imErsetzt(v.datum));
+    const davorVersp = (altK.versp ?? []).filter(v => imErsetzt(v.datum) && !ausLeit(v.untisId));
     const vKennung = (v: typeof davorVersp[number]) => [v.datum, v.beginn, v.untisId].join('|');
     const vFehlen = fehlendeTreffer(davorVersp.map(vKennung), zaehle(k.versp.map(vKennung)));
     if (vFehlen) warnungen.push(`Klassenleitung ${k.name} · ${vFehlen} von ${davorVersp.length} Verspätungen fehlen.`);
     if (Array.isArray(k.eintraege) && altK.eintraege?.length) {
-      const davorE = altK.eintraege.filter(e => imErsetzt(e.datum));
+      const davorE = altK.eintraege.filter(e => imErsetzt(e.datum) && !ausLeit(e.untisId));
       const eKennung = (e: typeof davorE[number]) => [e.datum, e.untisId, e.art ?? '', e.fach ?? '', e.text].join('|');
       const eFehlen = fehlendeTreffer(davorE.map(eKennung), zaehle(k.eintraege.map(eKennung)));
       if (eFehlen) warnungen.push(`Klassenleitung ${k.name} · ${eFehlen} von ${davorE.length} Klassenbucheinträgen fehlen.`);

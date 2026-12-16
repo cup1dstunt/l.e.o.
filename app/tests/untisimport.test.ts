@@ -642,6 +642,18 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     gleich('D1 Leerantwort: Nein bewahrt Stand, Ja übernimmt', [r.neinStoppOk, r.neinUnveraendert, r.jaFehler === null, r.ja.fehlzeiten.filter((f: any) => f.quelle === 'untis').length], [true, true, true, 0]);
     gleich('D1 Leerantwort: Zustimmung fragt und speichert Warnung', [r.frageNein.includes('16 von 16 bisherigen Fehlzeiteinträgen fehlen'), r.frageJa.includes('16 von 16 bisherigen Fehlzeiteinträgen fehlen'), r.ja.einstellungen.untis.datencheck.warnungen.some((w: string) => w.includes('bisherigen Fehlzeiteinträgen fehlen'))], [true, true, true]);
   }
+  {
+    const d = basisD1();
+    const alt = Array.from({ length: 16 }, (_, i) => fz(i % 2 ? 's1' : 's0', tage(i)));
+    d.fehlzeiten = alt;
+    const p = paketD1(d, { fehlzeiten: alt.slice(1).map((x: any) => pFz('1-10', x.schuelerId === 's0' ? 101 : 102, x.datum)) });
+    const ja = structuredClone(d);
+    geprueftUebernehmen(ja, p, O, () => true);
+    const vor = ja.fehlzeiten.filter((f: any) => f.quelle === 'untis').length;
+    geprueftUebernehmen(ja, p, O, () => true);
+    const nach = ja.fehlzeiten.filter((f: any) => f.quelle === 'untis');
+    gleich('D1 nach Erfolg erneut abrufen: keine Duplikate', [vor, nach.length, new Set(nach.map((f: any) => f.id)).size], [15, 15, 15]);
+  }
 
   // Gleiche Gesamtzahl: Verlust in Kurs A, Zugang in Kurs B
   {
@@ -691,6 +703,21 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     gleich('D1 archivierter Kurs: fehlender Eintrag zählt und wird genannt', [c.weg, c.warnungen.some((w: string) => w.includes('Alte Klasse Englisch'))], [1, true]);
     const r = pruefeD1(d, p);
     gleich('D1 archivierter Kurs: Stopp bewahrt ihn', [r.autoStopp, r.autoUnveraendert, r.auto.fehlzeiten.some((f: any) => f.id === 'uf-alt')], [true, true, true]);
+  }
+
+  // Klassenwechsel: Wer den Kurs verlassen hat, zählt nicht als Verlust; verbliebene Einträge schon
+  {
+    const d = basisD1();
+    d.fehlzeiten = [fz('s0', tage(0)), fz('s1', tage(1))];
+    const bericht = ['id\tklasse.name', '101\t2FOS 25-1'].join('\n');
+    const pOk = paketD1(d, { fehlzeiten: [pFz('1-10', 101, tage(0))], stammdaten: [bericht] });
+    pOk.kurse[0].schueler = new Set([101]);
+    const cOk = datencheck(d, pOk);
+    gleich('D1 Klassenwechsel: ausgetretene Person ohne Verlustwarnung', [cOk.vorher, cOk.weg, cOk.warnungen], [1, 0, []]);
+    const pWeg = paketD1(d, { fehlzeiten: [], stammdaten: [bericht] });
+    pWeg.kurse[0].schueler = new Set([101]);
+    const cWeg = datencheck(d, pWeg);
+    gleich('D1 Klassenwechsel: Verlust der verbliebenen Person zählt', [cWeg.vorher, cWeg.weg, cWeg.warnungen.some((w: string) => w.includes('1 von 1 bisherigen Fehlzeiteinträgen fehlen'))], [1, 1, true]);
   }
 
   // Gegenproben: Reihenfolge, Statuswechsel, korrigierte Minuten und Summen je Person
@@ -857,6 +884,12 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     gleich('D2 leerer Plan: Warnung für alle Termine', datencheck(d, p).warnungen.some((w: string) => w.includes('5 von 5 bisherigen Unterrichtsterminen fehlen')), true);
     const r = pruefeD2(d, p);
     gleich('D2 leerer Plan: Automatik und Nein bewahren, Ja leert den Plan', [r.autoStopp, r.autoUnveraendert, r.neinStoppOk, r.neinUnveraendert, r.jaFehler === null, JSON.stringify(r.ja.kurse[0].untisStunden)], [true, true, true, true, true, JSON.stringify([])]);
+    const kurzPlan = daten.slice(0, 4).map((x) => term('1-10', x));
+    const pKurz = paketD2(d, kurzPlan);
+    const ja = structuredClone(d);
+    geprueftUebernehmen(ja, pKurz, O, () => true);
+    geprueftUebernehmen(ja, pKurz, O, () => true);
+    gleich('D2 nach Zustimmung erneut abrufen: Plan ohne Duplikate', [ja.kurse[0].untisStunden.length, new Set(ja.kurse[0].untisStunden).size], [4, 4]);
   }
 
   // Gemeldete Änderungen: Ausfall, Vertretung, Raumwechsel, Ferien, Blockstunde, Doppelsteckung

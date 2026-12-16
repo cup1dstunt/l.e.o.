@@ -44,8 +44,10 @@ export function ersterAbrufFehlt(d: Daten, p: Paket): string | null {
   if (p.klassenbuchAb) return null;
   const bestand = !!d.einstellungen.untis || d.kurse.some((k) => !!k.untis) || d.schueler.some((s) => s.untisId !== undefined);
   if (bestand) return null;
-  const planDa = p.kurse.length > 0 && (p.termine === undefined || p.termine.length > 0);
   const personenDa = p.schueler.length > 0 || p.stammdaten.length > 0;
+  // Reine Stammdatenübernahme ohne Stundenplan und ohne Kurse ist kein Vollabruf.
+  if (!Array.isArray(p.termine) && p.kurse.length === 0 && personenDa) return null;
+  const planDa = p.kurse.length > 0 && (!Array.isArray(p.termine) || p.termine.length > 0);
   if (planDa && personenDa) return null;
   return 'Abgleich gestoppt. Der erste WebUntis-Abruf enthält keinen nutzbaren Stundenplan mit Personen und Klassenliste. Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis erneut abgleichen.';
 }
