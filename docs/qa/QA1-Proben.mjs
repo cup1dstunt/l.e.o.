@@ -77,3 +77,17 @@ for(let i=0;i<12;i++){
 ms.sort((a,b)=>a-b);
 console.log('Lastprobe 30 Personen, 600 Blöcke,',gross.fehl.length,'Fehlereignisse. Median und Maximum in ms',
   ((ms[4]+ms[5])/2).toFixed(1),ms[9].toFixed(1));
+
+// QA-04 / CL-07: derselbe Datenstand mit genau einer zusätzlichen Zeile.
+const standVergleich = '2027-01-26T09:00:00Z';
+for (const [fall, zusatz] of [
+  ['Kontrolle', []],
+  ['identisch', [{...gross.fehl[0]}]],
+  ['anderer Status', [{...gross.fehl[0],status:'offen'}]]
+]) {
+  const klasse = klassenstand({...gross,fehl:[...gross.fehl,...zusatz]},alle,standVergleich);
+  const id = gross.fehl[0].untisId;
+  const tabelle = zahlen(klasse);
+  console.log('QA-04 / CL-07',fall,'Vergleich, Tabellenzeilen, Profilquote',
+    klassenvergleich(klasse,standVergleich)?.anzahl ?? null,tabelle.length,fehlprofil(klasse,id).gesamt?.quote);
+}

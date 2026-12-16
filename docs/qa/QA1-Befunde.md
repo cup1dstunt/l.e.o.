@@ -6,7 +6,7 @@
 
 Vor dem Einsatz mit sensiblen Daten am Beamer und vor paralleler Bearbeitung von Gesprächen auf mehreren Geräten zuerst QA-01 und QA-02 absichern. QA-03 betrifft die Zuverlässigkeit einer zentralen Kennzahl. Die erste Runde enthält weder Korrekturen am Produkt noch eine Freigabe.
 
-Die beiden Prüfaufträge [Claude](QA1-Claude.md) und [DeepSeek](QA1-DeepSeek.md) sind vorbereitet. Der [Abgleich mit DeepSeek](QA1-Review-DeepSeek.md) liegt vor. Claudes Ergebnisse stehen noch aus.
+Die beiden Prüfaufträge [Claude](QA1-Claude.md) und [DeepSeek](QA1-DeepSeek.md) sind vorbereitet. Der [Abgleich mit DeepSeek](QA1-Review-DeepSeek.md) liegt vor. Die [Gegenprüfung von Claude und gemeinsame Priorisierung](QA1-Prioritaeten.md) fasst die offenen Punkte zusammen.
 
 ## QA-01 · P0 · Erweiterter Sichtschutz lässt personenbezogene Einzelheiten sichtbar
 
@@ -76,5 +76,5 @@ Die Ausgabe dokumentiert Zustände und ist kein automatischer Freigabetest. Die 
 ## Noch offen
 
 1. Im vollständigen Build Sichtschutz und Zweigerätekonflikt nachstellen. Bis dahin mit realen Daten keine Klassenleitung projizieren und Gespräche sowie Zeiträume nur auf einem Gerät bearbeiten.
-2. Ergebnisse der beiden Agenten anhand gleicher Datenstände abgleichen, Doppelmeldungen zusammenführen und Korrekturen nach Datei und Zuständigkeit aufteilen.
+2. Die [ausstehenden Unterrichtsabläufe](QA1-Prioritaeten.md) mit synthetischen Daten nachprüfen und die Ergebnisse ergänzen.
 3. In QA 2 erst Regressionstests, dann getrennte Korrekturen. In QA 3 den kompletten Browserlauf, Gerätewechsel, Wiederherstellung, Update und Performance mit gefüllter Klassenleitung erneut prüfen. Eine echte iPad-Prüfung, vollständige Datenschutzprüfung und ein lokaler Vergleich mit Schul-WebUntis stehen aus. Keine echten Schülerdaten ins Repository übertragen.
