@@ -6,7 +6,7 @@
   import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
-  import { FELDER, stammdatenPruefen, dateienAnwenden, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
+  import { FELDER, stammdatenPruefen, dateienAnwenden, bestaetigen, personBestand, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld, type KonfliktZeile, type ZeilenEntscheidung } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
@@ -109,6 +109,64 @@
   let texte = $state<(string | Record<string, string>[])[]>([]); // CSV-Text oder Zeilen aus .xlsx (LUSD, D12)
   let vorschauen = $state<Vorschau[]>([]);
   let wahl = $state<Record<string, Set<number>>>({}); // `${datei}|${kursId}` → aufzunehmende Zeilen
+  type DateiKonfliktWahl = { aktion?: 'bestaetigen' | 'anderePerson' | 'ueberspringen'; kandidat?: string; felder: Feld[] };
+  const KONFLIKT_FELDER: { f: Feld; titel: string }[] = [
+    { f: 'vorname', titel: 'Vorname' }, { f: 'nachname', titel: 'Nachname' }, { f: 'geburt', titel: 'Geburtsdatum' },
+    { f: 'klasse', titel: 'Klasse' }, { f: 'mail', titel: 'Schulmail' }, { f: 'nta', titel: 'Nachteilsausgleich' },
+    { f: 'geschlecht', titel: 'Geschlecht' }
+  ];
+  let konfliktWahl = $state<Record<string, DateiKonfliktWahl>>({});
+  let exportFehler = $state('');
+  function initKonfliktWahl() {
+    const neu: Record<string, DateiKonfliktWahl> = {};
+    vorschauen.forEach((v, datei) => {
+      (v.konfliktListe ?? []).forEach((k, konflikt) => {
+        neu[`${datei}|${konflikt}`] = {
+          aktion: undefined,
+          kandidat: k.kandidaten.length === 1 ? k.kandidaten[0] : undefined,
+          felder: KONFLIKT_FELDER.map((f) => f.f)
+        };
+      });
+    });
+    konfliktWahl = neu;
+  }
+  const alleDateiKonflikte = $derived(vorschauen.flatMap((v, datei) => (v.konfliktListe ?? []).map((k, konflikt) => ({ v, datei, konflikt, k }))));
+  const konfliktUnvollstaendig = $derived(alleDateiKonflikte.some(({ datei, konflikt, k }) => {
+    const w = konfliktWahl[`${datei}|${konflikt}`];
+    return !w?.aktion || (w.aktion === 'bestaetigen' && k.kandidaten.length > 1 && !k.kandidaten.includes(w.kandidat ?? ''));
+  }));
+  function setKonfliktAktion(datei: number, konflikt: number, aktion: DateiKonfliktWahl['aktion'], k: KonfliktZeile) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, aktion, kandidat: alt.kandidat ?? (k.kandidaten.length === 1 ? k.kandidaten[0] : undefined) } };
+    exportFehler = '';
+  }
+  function setKonfliktKandidat(datei: number, konflikt: number, id: string) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, kandidat: id } };
+  }
+  function toggleKonfliktFeld(datei: number, konflikt: number, feld: Feld, an: boolean) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    const felder = an ? [...new Set([...alt.felder, feld])] : alt.felder.filter((f) => f !== feld);
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, felder } };
+  }
+  function freieKennung(k: KonfliktZeile) {
+    return !(k.zeile.lusd && d.schueler.some((s) => s.lusd === k.zeile.lusd)) &&
+      !(k.zeile.untisId !== undefined && d.schueler.some((s) => s.untisId === k.zeile.untisId));
+  }
+  function unterschiede(z: any, s: Schueler): string[] {
+    const out: string[] = [];
+    if (z.vorname && s.vorname !== z.vorname) out.push(`Vorname: ${s.vorname} → ${z.vorname}`);
+    if (z.nachname && s.nachname !== z.nachname) out.push(`Nachname: ${s.nachname} → ${z.nachname}`);
+    if (z.geburt && s.geburt !== z.geburt) out.push(`Geburtsdatum: ${s.geburt || 'fehlt'} → ${z.geburt}`);
+    if (z.klasse && (s.klasse ?? '') !== z.klasse) out.push(`Klasse: ${s.klasse || 'fehlt'} → ${z.klasse}`);
+    if (z.mail && s.mailDienst !== z.mail) out.push(`Schulmail: ${s.mailDienst || 'fehlt'} → ${z.mail}`);
+    if (z.nta && s.nta !== z.nta) out.push(`Nachteilsausgleich: ${s.nta || 'fehlt'} → ${z.nta}`);
+    if (z.lusd && s.lusd !== z.lusd) out.push(`LUSD-Code: ${s.lusd || 'fehlt'} → ${z.lusd}`);
+    return out;
+  }
   async function exportLesen(e: Event) {
     const feld = e.currentTarget as HTMLInputElement; // nach await ist currentTarget leer
     const dateien = [...(feld.files ?? [])];
@@ -122,12 +180,16 @@
     vorschauen = texte.map((t) => stammdatenPruefen(d, t));
     wahl = {};
     vorschauen.forEach((v, i) => v.neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j)))));
+    initKonfliktWahl();
+    exportFehler = '';
     feld.value = '';
   }
   function spalteSetzen(i: number, feld: Feld, spalte: string) {
     const z = { ...vorschauen[i].zuordnung, [feld]: spalte || undefined };
     vorschauen[i] = stammdatenPruefen(d, texte[i], z);
     vorschauen[i].neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j))));
+    initKonfliktWahl();
+    exportFehler = '';
   }
   function umschalten(k: string, j: number) {
     const s = new Set(wahl[k] ?? []);
@@ -139,22 +201,55 @@
   })));
   const konflikt = $derived(lusdKonflikt(auswahlDateien));
   function exportUebernehmen() {
-    let z = 0, g = 0, m = 0, n = 0;
     if (app.d !== d) return;
-    const ergebnisse = dateienAnwenden(d, auswahlDateien);
-    if (!ergebnisse) {
-      zeige('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+    if (konfliktUnvollstaendig) {
+      exportFehler = 'Bitte für jede Konfliktzeile eine Entscheidung treffen. Es wurde nichts übernommen.';
+      zeige(exportFehler);
       return;
     }
-    for (const r of ergebnisse) {
-      z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu;
+    if (konflikt) {
+      exportFehler = 'Abweichende Angaben zur gleichen LUSD-Kennung. Bitte die Dateien prüfen und erneut laden.';
+      zeige(exportFehler);
+      return;
+    }
+    exportFehler = '';
+    let z = 0, g = 0, m = 0, n = 0, best = 0, uebersprungen = 0;
+    try {
+      if (alleDateiKonflikte.length) {
+        const entscheidungen: ZeilenEntscheidung[] = [];
+        for (const { datei, konflikt: konfliktNr, k } of alleDateiKonflikte) {
+          const w = konfliktWahl[`${datei}|${konfliktNr}`];
+          if (!w?.aktion) throw new Error('Für die Konfliktzeile fehlt eine Entscheidung.');
+          entscheidungen.push({
+            datei, konflikt: konfliktNr, entscheidung: w.aktion,
+            ...(w.kandidat ? { kandidat: w.kandidat } : {}),
+            ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+          });
+        }
+        const r = bestaetigen(d, vorschauen, {
+          entscheidungen,
+          dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+        });
+        z = r.zugeordnet; g = r.geburt; m = r.mail; n = r.neu; best = r.bestaetigt; uebersprungen = r.uebersprungen;
+      } else {
+        const ergebnisse = dateienAnwenden(d, auswahlDateien);
+        if (!ergebnisse) throw new Error('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+        for (const r of ergebnisse) { z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu; }
+      }
+    } catch (err) {
+      exportFehler = err instanceof Error ? err.message : String(err);
+      zeige(exportFehler);
+      return;
     }
     const raus = falscheKlasseEntfernen(d); // Klasse laut Export passt nicht zur L.E.O.-Klasse
     speichern();
-    texte = []; vorschauen = []; wahl = {};
-    zeige(`${z} zugeordnet, ${g} Geburtsdaten, ${m} Schulmails${n ? `, ${n} Schüler aufgenommen` : ''}${raus ? `, ${raus} aus falscher Klasse genommen` : ''}`);
+    texte = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+    zeige(`${z + best} zugeordnet, ${g} Geburtsdaten, ${m} Schulmails${n ? `, ${n} Schüler aufgenommen` : ''}${uebersprungen ? `, ${uebersprungen} Konfliktzeile${uebersprungen === 1 ? '' : 'n'} übersprungen` : ''}${raus ? `, ${raus} aus falscher Klasse genommen` : ''}`);
   }
   const fehltAnzahl = $derived(vorschauen.reduce((a, v, i) => a + v.neu.reduce((b, gr) => b + (wahl[`${i}|${gr.kursId}`]?.size ?? 0), 0), 0));
+  function exportVerwerfen() {
+    texte = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+  }
 
   // ---------- Schulmails aus IServ (S6) ----------
   let mailText = $state('');
@@ -335,8 +430,71 @@
             <p class="klein warn">Bitte die Spalten für Vor- und Nachname wählen.</p>
           {:else}
             <p class="klein">{v.treffer.length} schon in L.E.O. (werden ergänzt){v.ignoriert ? ` · ${v.ignoriert} aus anderen Klassen (ignoriert)` : ''}{v.privatIgnoriert ? ` · ${v.privatIgnoriert} ${v.privatIgnoriert === 1 ? 'private Mailadresse' : 'private Mailadressen'} (ignoriert)` : ''}{v.abgegangen ? ` · ${v.abgegangen} in deinen Klassen mit Abgangsdatum (nicht aufgenommen)` : ''}</p>
-            {#if v.konflikte}
-              <p class="klein warn">Abweichendes Geburtsdatum bei gleicher Kennung. Übersprungene Zeilen: {v.konflikte}. Bitte die Angaben in der Datei prüfen.</p>
+            {#if v.konfliktListe?.length}
+              <div class="detail konflikt" role="group" aria-label="Person prüfen">
+                <h4>Person prüfen · {v.konfliktListe.length} {v.konfliktListe.length === 1 ? 'Konfliktzeile' : 'Konfliktzeilen'}</h4>
+                <p class="klein leise">Diese Zeilen passen nicht eindeutig zu einer Person. Bitte jede Zeile einzeln einer bestehenden Person zuordnen, als andere Person anlegen oder überspringen. Erst nach deiner Entscheidung wird übernommen.</p>
+                {#each v.konfliktListe as k, j}
+                  {@const key = `${i}|${j}`}
+                  {@const w = konfliktWahl[key] ?? { aktion: undefined, kandidat: k.kandidaten.length === 1 ? k.kandidaten[0] : undefined, felder: KONFLIKT_FELDER.map((f) => f.f) }}
+                  <div class="konfliktzeile" data-konflikt={`${i}-${j}`}>
+                    <div class="vergleich">
+                      <div>
+                        <b>Datei · Zeile {k.zeileNr}</b>
+                        <p>{k.zeile.vorname} {k.zeile.nachname}</p>
+                        <p class="klein">Geburtsdatum: {k.zeile.geburt || 'fehlt'}{k.zeile.klasse ? ` · Klasse: ${k.zeile.klasse}` : ''}</p>
+                        <p class="klein leise">{k.zeile.lusd ? `LUSD-Code: ${k.zeile.lusd}` : k.zeile.untisId !== undefined ? `WebUntis-Nummer: ${k.zeile.untisId}` : 'ohne Kennung'}</p>
+                      </div>
+                      {#each k.kandidaten as kid}
+                        {@const s = d.schueler.find((x) => x.id === kid)}
+                        {#if s}
+                          {@const bestand = personBestand(d, s.id)}
+                          <div class="bestehend">
+                            <b>Bestehende Person</b>
+                            <p>{name(s)} <span class="leise">({s.id})</span></p>
+                            <p class="klein">Geburtsdatum: {s.geburt || 'fehlt'}{s.klasse ? ` · Klasse: ${s.klasse}` : ''}</p>
+                            <p class="klein">Bestand: {bestand.noten} {bestand.noten === 1 ? 'Note' : 'Noten'} · {bestand.notizen} {bestand.notizen === 1 ? 'Notiz' : 'Notizen'} · {bestand.fehlzeiten} {bestand.fehlzeiten === 1 ? 'Fehlzeit' : 'Fehlzeiten'}</p>
+                            {#if unterschiede(k.zeile, s).length}
+                              <p class="klein warn">Abweichend: {unterschiede(k.zeile, s).join(' · ')}</p>
+                            {/if}
+                          </div>
+                        {/if}
+                      {/each}
+                    </div>
+                    <div class="zeile wrap" role="group" aria-label={`Entscheidung für Zeile ${k.zeileNr}`}>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'bestaetigen'} disabled={!k.kandidaten.length} onclick={() => setKonfliktAktion(i, j, 'bestaetigen', k)}>Als dieselbe Person bestätigen</button>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'anderePerson'} disabled={!freieKennung(k)} title={!freieKennung(k) ? 'Kennung ist bereits einer Person zugeordnet' : ''} onclick={() => setKonfliktAktion(i, j, 'anderePerson', k)}>Als andere Person anlegen</button>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'ueberspringen'} onclick={() => setKonfliktAktion(i, j, 'ueberspringen', k)}>Diese Zeile überspringen</button>
+                    </div>
+                    {#if w.aktion === 'bestaetigen'}
+                      {#if k.kandidaten.length > 1}
+                        <label class="feld klein">Bestehende Person auswählen
+                          <select value={w.kandidat ?? ''} onchange={(e) => setKonfliktKandidat(i, j, (e.currentTarget as HTMLSelectElement).value)}>
+                            <option value="">– bitte wählen –</option>
+                            {#each k.kandidaten as kid}
+                              {@const s = d.schueler.find((x) => x.id === kid)}
+                              <option value={kid}>{s ? `${name(s)} · ${s.geburt || 'ohne Geburtsdatum'} · ${s.klasse || 'ohne Klasse'}` : kid}</option>
+                            {/each}
+                          </select>
+                        </label>
+                      {/if}
+                      <div class="zeile wrap klein" aria-label="Welche Felder übernehmen">
+                        <span>Übernehmen:</span>
+                        {#each KONFLIKT_FELDER as f}
+                          <label class="zeile"><input type="checkbox" checked={w.felder.includes(f.f)} onchange={(e) => toggleKonfliktFeld(i, j, f.f, (e.currentTarget as HTMLInputElement).checked)} /> {f.titel}</label>
+                        {/each}
+                      </div>
+                      <p class="klein leise">Bindet an die bestehende Personen-ID. Noten, Notizen und Fehlzeiten bleiben bei dieser Person.</p>
+                    {:else if w.aktion === 'anderePerson'}
+                      <p class="klein">Legt eine neue Person an. Die bestehende Person bleibt mit allen Noten und Notizen unverändert.{#if !freieKennung(k)} <span class="warn">Die Kennung ist bereits vergeben; bitte die Quelle prüfen.</span>{/if}</p>
+                    {:else if w.aktion === 'ueberspringen'}
+                      <p class="klein">Diese Zeile wird nicht übernommen. Alle anderen Zeilen können weiter übernommen werden.</p>
+                    {:else}
+                      <p class="klein leise">Noch keine Entscheidung für diese Zeile.</p>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
             {/if}
             {#if !v.neu.length && !v.konflikte}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
             {#each v.neu as g (g.kursId)}
@@ -365,9 +523,13 @@
             <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
           </div>
         {/if}
+        {#if exportFehler}<p class="klein warn" role="alert">{exportFehler}</p>{/if}
+        {#if konfliktUnvollstaendig && alleDateiKonflikte.length}
+          <p class="klein leise">Bitte oben für jede Konfliktzeile eine Entscheidung wählen. Bis dahin wird nichts übernommen.</p>
+        {/if}
         <div class="zeile wrap">
-          <button class="knopf haupt" onclick={exportUebernehmen} disabled={!!konflikt || vorschauen.every((v) => v.fehlt.length)}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
-          <button class="knopf leise" onclick={() => { texte = []; vorschauen = []; }}>Verwerfen</button>
+          <button class="knopf haupt" onclick={exportUebernehmen} disabled={!!konflikt || vorschauen.every((v) => v.fehlt.length) || konfliktUnvollstaendig}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
+          <button class="knopf leise" onclick={exportVerwerfen}>Verwerfen</button>
         </div>
       {/if}
     </section>
@@ -475,6 +637,13 @@
 
 <style>
   .bestaetigen { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .konflikt h4 { margin: 12px 0 4px; }
+  .konfliktzeile { margin-top: 12px; padding: 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); display: flex; flex-direction: column; gap: 8px; }
+  .vergleich { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .vergleich > div { padding: 8px 10px; border-radius: var(--leo-r-s, 8px); background: var(--leo-flaeche-leise); }
+  .vergleich p { margin: 3px 0; }
+  .vergleich .bestehend { border-left: 3px solid var(--leo-akzent); }
+  .konfliktzeile select { max-width: 100%; }
   .bestaetigen label { gap: 10px; min-height: var(--leo-ziel-touch); cursor: pointer; }
   .bestaetigen input { width: 20px; height: 20px; flex: none; }
   .seite { padding: 24px 32px; max-width: 900px; display: flex; flex-direction: column; gap: 16px; }
