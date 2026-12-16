@@ -609,53 +609,99 @@ export function lusdKonflikt(dateien: DateiAuswahl[]): LusdKonflikt | undefined 
 
 // Alle Treffer vor dem ersten Schreibzugriff prüfen. Eine neu geladene
 // Vorschau darf echte gleichnamige Personen weiterhin unterscheiden (R5).
-function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
+function passendeNeuePersonen(d: Daten, v: Vorschau, z: Zeile): Schueler[] {
   const bekannt = new Set(v.vorhandeneIds);
-  const neu = d.schueler.filter(s => !bekannt.has(s.id));
+  return d.schueler.filter((s) => !bekannt.has(s.id) && (
+    s.id === dateiId(z) || s.id === (z.geburt ? dateiIdMitGeburt(z) : '') ||
+    (!!z.lusd && z.lusd === s.lusd) ||
+    (z.untisId !== undefined && z.untisId === s.untisId) ||
+    (!(z.lusd && s.lusd && z.lusd !== s.lusd) &&
+     !(z.untisId !== undefined && s.untisId !== undefined && z.untisId !== s.untisId) &&
+     klasseGleich(s.klasse ?? '', z.klasse) &&
+     nameSchluessel(s.nachname) === nameSchluessel(z.nachname) &&
+     nameSchluessel(s.vorname) === nameSchluessel(z.vorname))
+  ));
+}
+
+function kompatibleFelder(s: Schueler, z: Zeile): boolean {
+  if (z.vorname && nameSchluessel(z.vorname) !== nameSchluessel(s.vorname)) return false;
+  if (z.nachname && nameSchluessel(z.nachname) !== nameSchluessel(s.nachname)) return false;
+  if (z.geburt && z.geburt !== s.geburt) return false;
+  if (z.geschlecht && z.geschlecht !== s.geschlecht) return false;
+  if (z.mail && z.mail.trim().toLowerCase() !== (s.mailDienst ?? '').trim().toLowerCase()) return false;
+  if (z.nta && z.nta !== (s.nta ?? '')) return false;
+  if (z.ntaAusdruecklichNein && (s.nta ?? '')) return false;
+  if (z.klasse && !klasseGleich(z.klasse, s.klasse ?? '')) return false;
+  return true;
+}
+
+/**
+ * Eine alte Vorschauzeile mit freier LUSD-Kennung darf eine zwischenzeitlich per WebUntis
+ * angelegte Person nur dann als kompatible Zuordnung treffen, wenn die Identität samt
+ * Geburtstag und Klasse übereinstimmt, keine Felder still geändert würden und entweder
+ * alle gewählten Kurse die Person bereits enthalten oder die Person noch in keinem Kurs ist.
+ * Der zweite Fall ist die historische C16-08-Kompatibilität: WebUntis hat die Person ohne
+ * Kursdaten angelegt; die Datei darf ihre geplanten Kurse ergänzen, aber keine Feldwerte
+ * und keine LUSD-Bindung still nachtragen.
+ */
+function zwischenzeitlichKompatibel(d: Daten, v: Vorschau, z: Zeile, kursIds: string[]): Schueler | undefined {
+  if (!z.lusd || z.untisId !== undefined) return undefined;
+  const passende = passendeNeuePersonen(d, v, z);
+  if (passende.length !== 1) return undefined;
+  const s = passende[0];
+  if (s.lusd !== undefined && s.lusd !== z.lusd) return undefined;
+  if (!kompatibleFelder(s, z)) return undefined;
+  if (!s.geburt || s.geburt !== z.geburt) return undefined;
+  if (!z.klasse || !klasseGleich(s.klasse ?? '', z.klasse)) return undefined;
+  if (findeSchueler(d.schueler, z)?.id !== s.id) return undefined;
+  const alleKurseEnthalten = kursIds.length > 0 && kursIds.every((kursId) => {
+    const kurs = d.kurse.find((k) => k.id === kursId && !k.archiviert);
+    return !!kurs && kurs.schueler.includes(s.id);
+  });
+  const keineMitgliedschaft = d.kurse.every((k) => !k.schueler.includes(s.id));
+  if (!alleKurseEnthalten && !keineMitgliedschaft) return undefined;
+  return s;
+}
+
+function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
   for (const t of v.treffer) {
-    const s = d.schueler.find(x => x.id === t.schuelerId);
+    const s = d.schueler.find((x) => x.id === t.schuelerId);
     if (!s || !geburtPasst(s, t.zeile) || findeSchueler(d.schueler, t.zeile)?.id !== s.id) return false;
   }
+  // Dieselbe neue Zeile kann in mehreren Kursgruppen ausgewählt sein; die Kursbedingung
+  // muss über alle gewählten Kurse gemeinsam geprüft werden, nicht je Gruppe einzeln.
+  const gewaehlt = new Map<string, { zeile: Zeile; kursIds: string[] }>();
   for (const g of v.neu) {
     const wahl = opt.aufnehmen?.[g.kursId] ?? [];
-    if (wahl.length && !d.kurse.some(k => k.id === g.kursId && !k.archiviert)) return false;
+    if (!wahl.length) continue;
+    if (!d.kurse.some((k) => k.id === g.kursId && !k.archiviert)) return false;
     for (const i of wahl) {
       const z = g.zeilen[i];
       if (!z) continue;
-      const passende = neu.filter((s) =>
-        s.id === dateiId(z) || s.id === (z.geburt ? dateiIdMitGeburt(z) : '') ||
-        (!!z.lusd && z.lusd === s.lusd) ||
-        (z.untisId !== undefined && z.untisId === s.untisId) ||
-        (!(z.lusd && s.lusd && z.lusd !== s.lusd) &&
-         !(z.untisId !== undefined && s.untisId !== undefined && z.untisId !== s.untisId) &&
-         klasseGleich(s.klasse ?? '', z.klasse) &&
-         nameSchluessel(s.nachname) === nameSchluessel(z.nachname) && nameSchluessel(s.vorname) === nameSchluessel(z.vorname))
-      );
-      if (passende.length) {
-        // Eine frisch angelegte gleiche Person macht die alte Vorschau ungültig. Nur der
-        // bestehende QA-2C-Fall einer Datei mit LUSD-Code, deren gewählte Kurse die Person
-        // bereits enthalten, darf als kompatible Zuordnung ohne neue Mitgliedschaft durchgehen.
-        const s = passende[0];
-        const kompatibel = passende.length === 1 && !!z.lusd && z.untisId === undefined &&
-          (s.lusd === undefined || s.lusd === z.lusd) &&
-          findeSchueler(d.schueler, z)?.id === s.id &&
-          !!s.geburt && s.geburt === z.geburt &&
-          nameSchluessel(s.nachname) === nameSchluessel(z.nachname) &&
-          nameSchluessel(s.vorname) === nameSchluessel(z.vorname);
-        if (!kompatibel) return false;
+      const kurs = d.kurse.find((k) => k.id === g.kursId && !k.archiviert);
+      if (!kurs || !z.klasse || !klassenVon(kurs).some((x) => klasseGleich(x, z.klasse))) return false;
+      const key = `${g.zeilenNr?.[i] ?? ''}|${JSON.stringify(z)}`;
+      let eintrag = gewaehlt.get(key);
+      if (!eintrag) {
+        eintrag = { zeile: z, kursIds: [] };
+        gewaehlt.set(key, eintrag);
       }
+      if (!eintrag.kursIds.includes(g.kursId)) eintrag.kursIds.push(g.kursId);
     }
+  }
+  for (const { zeile, kursIds } of gewaehlt.values()) {
+    const passende = passendeNeuePersonen(d, v, zeile);
+    if (passende.length && !zwischenzeitlichKompatibel(d, v, zeile, kursIds)) return false;
   }
   for (const key of opt.kursAufnahme ?? []) {
     const [kursId, schuelerId] = key.split('|');
     if (!kursId || !schuelerId) return false;
-    if (!d.kurse.some((k) => k.id === kursId && !k.archiviert && k.schueler.includes(schuelerId))) {
-      if (!d.kurse.some((k) => k.id === kursId && !k.archiviert)) return false;
-      if (!d.schueler.some((s) => s.id === schuelerId)) return false;
-    }
-    if (!(v.kursAngebote ?? []).some((a) => a.kursId === kursId && a.schuelerId === schuelerId)) {
-      if (!d.kurse.some((k) => k.id === kursId && !k.archiviert) || !d.schueler.some((s) => s.id === schuelerId)) return false;
-    }
+    if (!(v.kursAngebote ?? []).some((a) => a.kursId === kursId && a.schuelerId === schuelerId)) return false;
+    const kurs = d.kurse.find((k) => k.id === kursId && !k.archiviert);
+    const s = d.schueler.find((x) => x.id === schuelerId);
+    if (!kurs || !s) return false;
+    if (!s.klasse || !klassenVon(kurs).some((x) => klasseGleich(x, s.klasse!))) return false;
+    if (kurs.schueler.includes(schuelerId)) return false;
   }
   return true;
 }
@@ -804,6 +850,7 @@ type PlanQuelle = {
   quelleText: string;
   istTreffer?: boolean;
   istBestaetigt?: boolean;
+  nurKurse?: boolean;
   automatisch: boolean;
 };
 
@@ -872,10 +919,10 @@ function planeGruppen(d: Daten, quellen: PlanQuelle[]): { gruppen: PlanGruppe[];
       const s = d.schueler.find((x) => x.id === g.lokalId);
       if (!s) continue;
       for (const q of g.quellen) {
-        const externe = externeFuerBestaetigung(d, q.zeile, g.lokalId);
+        const externe = q.nurKurse ? [] : externeFuerBestaetigung(d, q.zeile, g.lokalId);
         ops.push({
           art: 'bestehend', lokalId: g.lokalId, ...(externe.length ? { externeIds: externe } : {}),
-          aenderungen: q.istBestaetigt ? konfliktAenderungen(d, s, q.zeile, q.felder) : automatischeAenderungen(d, s, q.zeile),
+          aenderungen: q.nurKurse ? [] : q.istBestaetigt ? konfliktAenderungen(d, s, q.zeile, q.felder) : automatischeAenderungen(d, s, q.zeile),
           ...(q.automatisch ? { automatisch: true } : {}), quelle: q.quelleText
         });
       }
@@ -918,6 +965,7 @@ function wendePlanAn(d: Daten, gruppen: PlanGruppe[], dateien: DateiAuswahl[]): 
             if (kurs && !kurs.schueler.includes(s.id)) kurs.schueler.push(s.id);
           }
         }
+        if (q.nurKurse) continue;
         if (q.istTreffer) ergebnisse[q.datei].zugeordnet++;
         if (q.istBestaetigt) {
           const felder = q.felder ? new Set(q.felder) : null;
@@ -992,9 +1040,9 @@ function quellenAusDateien(dateien: DateiAuswahl[], d: Daten): PlanQuelle[] {
     } else {
       const v = dateien[e.datei]?.v;
       const bekannt = new Set(v?.vorhandeneIds ?? []);
-      const zwischenzeitlich = findeSchueler(d.schueler, e.zeile);
+      const zwischenzeitlich = v ? zwischenzeitlichKompatibel(d, v, e.zeile, e.kursIds) : undefined;
       if (zwischenzeitlich && !bekannt.has(zwischenzeitlich.id)) {
-        quellen.push({ datei: e.datei, ...(e.name ? { name: e.name } : {}), zeile: e.zeile, ...(e.zeileNr !== undefined ? { zeileNr: e.zeileNr } : {}), bestehend: zwischenzeitlich.id, kursIds: e.kursIds, quelleText, automatisch: true });
+        quellen.push({ datei: e.datei, ...(e.name ? { name: e.name } : {}), zeile: e.zeile, ...(e.zeileNr !== undefined ? { zeileNr: e.zeileNr } : {}), bestehend: zwischenzeitlich.id, kursIds: e.kursIds, quelleText, automatisch: false, nurKurse: true });
       } else {
         quellen.push({ datei: e.datei, ...(e.name ? { name: e.name } : {}), zeile: e.zeile, ...(e.zeileNr !== undefined ? { zeileNr: e.zeileNr } : {}), kursIds: e.kursIds, quelleText, automatisch: true });
       }
@@ -1006,7 +1054,7 @@ function quellenAusDateien(dateien: DateiAuswahl[], d: Daten): PlanQuelle[] {
 export function dateienAnwenden(d: Daten, dateien: DateiAuswahl[]) {
   if (lusdKonflikt(dateien)) return undefined;
   if (dateien.some(({ v }) => (v.konfliktListe ?? []).some((k) => k.grund === 'kennung' || k.grund === 'identitaet'))) return undefined;
-  for (const { v, opt } of dateien) if (!nochAktuell(d, v, opt)) return undefined;
+  for (const { v, opt } of dateien) if (vorschauVeraltet(d, v, opt)) return undefined;
   const quellen = quellenAusDateien(dateien, d);
   for (const q of quellen) if (q.bestehend && !d.schueler.some((s) => s.id === q.bestehend)) return undefined;
   const { gruppen, pruefung } = planeGruppen(d, quellen);
@@ -1067,7 +1115,7 @@ function bestaetigenPlanen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestaet
   const dateiKursAufnahme: string[][] = [];
   for (const [datei, v] of vorschauen.entries()) {
     const vOpt: Anwenden = { aufnehmen: opt.dateiAufnehmen?.[datei] ?? opt.aufnehmen ?? {}, ...(opt.dateiKursAufnahme?.[datei] ? { kursAufnahme: opt.dateiKursAufnahme[datei] } : {}) };
-    if (!pruefeVorschauStand(d, v) || !nochAktuell(d, v, vOpt))
+    if (vorschauVeraltet(d, v, vOpt))
       throw new Error(VERALTETE_VORSCHAU);
     dateiKursAufnahme[datei] = vOpt.kursAufnahme ?? [];
     for (const [index, k] of (v.konfliktListe ?? []).entries()) {
@@ -1105,6 +1153,14 @@ function bestaetigenPlanen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestaet
       for (const i of vOpt.aufnehmen?.[gruppe.kursId] ?? []) {
         const z = gruppe.zeilen[i];
         if (!z) continue;
+        const bekannt = new Set(v.vorhandeneIds);
+        const zwischen = findeSchueler(d.schueler, z);
+        if (zwischen && !bekannt.has(zwischen.id)) {
+          const schon = quellen.find((q) => q.datei === datei && q.bestehend === zwischen.id && q.nurKurse && (q.zeileNr ?? undefined) === (gruppe.zeilenNr?.[i] ?? undefined) && JSON.stringify(q.zeile) === JSON.stringify(z));
+          if (schon) { if (!schon.kursIds.includes(gruppe.kursId)) schon.kursIds.push(gruppe.kursId); continue; }
+          quellen.push({ datei, zeile: z, zeileNr: gruppe.zeilenNr?.[i], bestehend: zwischen.id, kursIds: [gruppe.kursId], quelleText: `Datei ${datei + 1}, Zeile ${gruppe.zeilenNr?.[i] ?? '?'}`, automatisch: false, nurKurse: true });
+          continue;
+        }
         const schon = quellen.find((q) => q.datei === datei && (q.zeileNr ?? undefined) === (gruppe.zeilenNr?.[i] ?? undefined) && JSON.stringify(q.zeile) === JSON.stringify(z) && !q.bestehend && !q.neuManuell);
         if (schon) { if (!schon.kursIds.includes(gruppe.kursId)) schon.kursIds.push(gruppe.kursId); continue; }
         quellen.push({ datei, zeile: z, zeileNr: gruppe.zeilenNr?.[i], kursIds: [gruppe.kursId], quelleText: `Datei ${datei + 1}, Zeile ${gruppe.zeilenNr?.[i] ?? '?'}`, automatisch: true });
