@@ -83,6 +83,7 @@ if (fallId && gruppen.length === 1 && !fallId.toUpperCase().startsWith(gruppen[0
 const ausgabeRoh = arg('ausgabe');
 const ausgabe = ausgabeRoh ? resolve(ausgabeRoh) : mkdtempSync(join(tmpdir(), 'qa2c-lauf-'));
 mkdirSync(ausgabe, { recursive: true });
+process.env.QA2C_AUSGABE = ausgabe;
 
 let stand = 'unbekannt';
 try { stand = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: resolve(import.meta.dirname, '../../..'), encoding: 'utf8' }).trim(); } catch { /* ohne git */ }

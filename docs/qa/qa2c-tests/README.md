@@ -23,7 +23,7 @@ TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts
 
 **Exit-Codes:** 0 = alle Prüfungen bestanden; 1 = fachliche Fehler oder fachlich offene Fälle; 2 = Aufruffehler, unvollständiger Lauf oder Infrastrukturfehler. Nach Einzelfehlern laufen die übrigen Fälle und Gruppen weiter.
 
-Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json` und `faelle-kompakt.json`. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele.
+Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json`, `faelle-kompakt.json` und für C10 `varianten-paare.jsonl` mit Seed, Reihenfolge, Eingabedifferenz und Parametern je Paar. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele.
 
 ## Prüfsatz aus #202 (C01)
 
@@ -49,7 +49,7 @@ Der Quellpfad wird nur gelesen und in ein temporäres Verzeichnis kopiert; dort 
 - `C09` Längsschnitt: 500 Personen, 30 Klassen, zwei Schuljahre, vier Halbjahre, Wechsel/Austritt/Rückkehr/Volljährigkeit/Zeitumstellungen, 160 Verläufe mit Erstimport, Änderung, Wiederholung und Referenzvergleich.
 - `C10` Varianten: mindestens 3.000 Parameterkombinationen aus C02–C08 über drei feste Seeds, je Gruppe mindestens 100 Fehler/Gegenprobe-Paare, Seed/Reihenfolge/Eingabedifferenz aufgezeichnet.
 - `C11` Aussagekraft: absichtlich verfälschte Ergebnisse (Notentausch, fehlende Notiz, verschobene Fehlzeit, falscher Zeitstempel, unerwarteter Fehler statt Stopp) müssen erkannt werden; vollständiger Zustand vor/nach Stopps inklusive Einstellungen, Beispielklassen und Sitzplan.
-- `C12` Übergabe an Codex: fünf minimale ausführbare Regressionstests, App-Testort, Fundstelle, Änderungsvorschlag mit Nebenwirkungen sowie kurze deutsche Meldungen und sichere nächste Bedienschritte.
+- `C12` Übergabe an Codex: fünf minimale ausführbare Regressionstests, App-Testort, Fundstelle, Änderungsvorschlag mit Nebenwirkungen sowie kurze deutsche Meldungen und sichere nächste Bedienschritte; Details in `C12-UEBERGABE.md`.
 
 ## Hinweise zur Reproduktion
 

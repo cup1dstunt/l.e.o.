@@ -1,6 +1,7 @@
 {
   "stand": {
     "branch": "qa2c/deepseek",
+    "head": "274008bd9310e9f9900063f7962f60a0a9ad450e",
     "produktbasis": {
       "pr": "#201",
       "sha": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8",
@@ -12,25 +13,39 @@
     },
     "pruefsatz202": {
       "sha": "49b526e170f666465313793a20447490bdcb8ce7",
-      "quelle": "tmp docs/qa/qa2b-tests"
+      "quelle": "docs/qa/qa2b-tests (nur temporäre Kopie, nicht eingecheckt)"
     },
-    "appBaumGleich": true
+    "appBaumGleich": true,
+    "gepruefterAppBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98"
   },
   "umgebung": {
     "node": "v24.21.0",
     "tz": "Europe/Berlin",
-    "plattform": "Linux"
-  },
-  "seeds": {
-    "standard": 20261217,
-    "etappe1": 20261216,
-    "etappe2": 20261217,
-    "geplant_C09_C10": [
+    "plattform": "Linux",
+    "seedsFixiert": [
       20261216,
       20261217,
       20261218
     ]
   },
+  "seeds": {
+    "standard": 20261216,
+    "etappe1": 20261216,
+    "etappe2": 20261217,
+    "etappe3": 20261216,
+    "varianten": {
+      "20261216": 502,
+      "20261217": 502,
+      "20261218": 501
+    }
+  },
+  "counts": {
+    "bestanden": 78,
+    "Fehler": 51,
+    "fachlich offen": 5,
+    "blockiert": 0
+  },
+  "dauerMs": 15848,
   "gruppen": {
     "C01": {
       "counts": {
@@ -39,7 +54,7 @@
         "fachlich offen": 0,
         "blockiert": 0
       },
-      "dauerMs": 6597,
+      "dauerMs": 6566,
       "faelle": 7
     },
     "C02": {
@@ -49,7 +64,7 @@
         "fachlich offen": 1,
         "blockiert": 0
       },
-      "dauerMs": 52,
+      "dauerMs": 50,
       "faelle": 30
     },
     "C03": {
@@ -59,7 +74,7 @@
         "fachlich offen": 0,
         "blockiert": 0
       },
-      "dauerMs": 97,
+      "dauerMs": 94,
       "faelle": 14
     },
     "C04": {
@@ -69,7 +84,7 @@
         "fachlich offen": 2,
         "blockiert": 0
       },
-      "dauerMs": 56,
+      "dauerMs": 55,
       "faelle": 8
     },
     "C05": {
@@ -79,7 +94,7 @@
         "fachlich offen": 1,
         "blockiert": 0
       },
-      "dauerMs": 324,
+      "dauerMs": 318,
       "faelle": 21
     },
     "C06": {
@@ -89,7 +104,7 @@
         "fachlich offen": 0,
         "blockiert": 0
       },
-      "dauerMs": 87,
+      "dauerMs": 86,
       "faelle": 17
     },
     "C07": {
@@ -109,291 +124,653 @@
         "fachlich offen": 1,
         "blockiert": 0
       },
-      "dauerMs": 302,
+      "dauerMs": 266,
       "faelle": 4
+    },
+    "C09": {
+      "counts": {
+        "bestanden": 2,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 2710,
+      "faelle": 2
+    },
+    "C10": {
+      "counts": {
+        "bestanden": 2,
+        "Fehler": 6,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 5631,
+      "faelle": 8
+    },
+    "C11": {
+      "counts": {
+        "bestanden": 8,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 35,
+      "faelle": 8
+    },
+    "C12": {
+      "counts": {
+        "bestanden": 2,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 12,
+      "faelle": 7
     }
   },
-  "counts": {
-    "bestanden": 64,
-    "Fehler": 40,
-    "fachlich offen": 5,
-    "blockiert": 0
+  "c09": {
+    "verlaeufe": 160,
+    "ausgeloest": 496,
+    "abgeschlossen": 480,
+    "abgebrochen": 16,
+    "abweichungen": 0,
+    "dauerMs": 2708,
+    "gruppen": [
+      {
+        "halbjahr": "2025/26 H1",
+        "verläufe": 40,
+        "ausgeloest": 124,
+        "abgeschlossen": 120,
+        "abgebrochen": 4,
+        "abweichungen": 0,
+        "dauerMs": 598,
+        "heapDeltaMB": 4.18,
+        "szenarien": {
+          "klasse": 10,
+          "austritt": 10,
+          "rueckkehr": 10,
+          "korrektur": 10
+        },
+        "uhren": [
+          "2025-10-26T02:30:00+02:00",
+          "2025-10-26T02:30:00+01:00",
+          "2026-01-30T12:00:00+01:00"
+        ]
+      },
+      {
+        "halbjahr": "2025/26 H2",
+        "verläufe": 40,
+        "ausgeloest": 124,
+        "abgeschlossen": 120,
+        "abgebrochen": 4,
+        "abweichungen": 0,
+        "dauerMs": 520,
+        "heapDeltaMB": 13.46,
+        "szenarien": {
+          "klasse": 10,
+          "austritt": 10,
+          "rueckkehr": 10,
+          "korrektur": 10
+        },
+        "uhren": [
+          "2026-03-29T03:30:00+02:00",
+          "2026-05-06T10:00:00+02:00",
+          "2026-07-03T12:00:00+02:00"
+        ]
+      },
+      {
+        "halbjahr": "2026/27 H1",
+        "verläufe": 40,
+        "ausgeloest": 124,
+        "abgeschlossen": 120,
+        "abgebrochen": 4,
+        "abweichungen": 0,
+        "dauerMs": 789,
+        "heapDeltaMB": -2.88,
+        "szenarien": {
+          "klasse": 10,
+          "austritt": 10,
+          "rueckkehr": 10,
+          "korrektur": 10
+        },
+        "uhren": [
+          "2026-10-25T02:30:00+02:00",
+          "2026-10-25T02:30:00+01:00",
+          "2026-11-25T13:00:00+01:00",
+          "2027-01-29T12:00:00+01:00"
+        ]
+      },
+      {
+        "halbjahr": "2026/27 H2",
+        "verläufe": 40,
+        "ausgeloest": 124,
+        "abgeschlossen": 120,
+        "abgebrochen": 4,
+        "abweichungen": 0,
+        "dauerMs": 798,
+        "heapDeltaMB": 16.45,
+        "szenarien": {
+          "klasse": 10,
+          "austritt": 10,
+          "rueckkehr": 10,
+          "korrektur": 10
+        },
+        "uhren": [
+          "2027-03-28T03:30:00+02:00",
+          "2027-05-05T10:00:00+02:00",
+          "2027-07-02T12:00:00+02:00"
+        ]
+      }
+    ],
+    "abdeckung": {
+      "personen": 500,
+      "klassen": 30,
+      "klassenNamen": 30,
+      "halbjahre": 4,
+      "schuljahre": [
+        1,
+        2
+      ],
+      "klassenwechsel": 232,
+      "austritte": 79,
+      "rueckkehr": 268,
+      "volljaehrigAm20270129": 258,
+      "fruehjahrsUmstellungen": 2,
+      "herbstUmstellungen": 4,
+      "uhren": 13
+    }
   },
-  "dauerMs": 7540,
+  "c10": {
+    "paareGesamt": 1505,
+    "kombinationenEinzigartig": 3010,
+    "seeds": {
+      "20261216": 502,
+      "20261217": 502,
+      "20261218": 501
+    },
+    "defektFehlerGesamt": 964,
+    "gegenFehlerGesamt": 0,
+    "gruppen": {
+      "C02": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 72,
+          "20261217": 72,
+          "20261218": 71
+        },
+        "defektFehler": 117,
+        "gegenFehler": 0
+      },
+      "C03": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 71,
+          "20261217": 72,
+          "20261218": 72
+        },
+        "defektFehler": 215,
+        "gegenFehler": 0
+      },
+      "C04": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 72,
+          "20261217": 71,
+          "20261218": 72
+        },
+        "defektFehler": 42,
+        "gegenFehler": 0
+      },
+      "C05": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 72,
+          "20261217": 72,
+          "20261218": 71
+        },
+        "defektFehler": 160,
+        "gegenFehler": 0
+      },
+      "C06": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 71,
+          "20261217": 72,
+          "20261218": 72
+        },
+        "defektFehler": 215,
+        "gegenFehler": 0
+      },
+      "C07": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 72,
+          "20261217": 71,
+          "20261218": 72
+        },
+        "defektFehler": 215,
+        "gegenFehler": 0
+      },
+      "C08": {
+        "paare": 215,
+        "kombinationen": 430,
+        "seeds": {
+          "20261216": 72,
+          "20261217": 72,
+          "20261218": 71
+        },
+        "defektFehler": 0,
+        "gegenFehler": 0
+      }
+    },
+    "protokollLokal": "varianten-paare.jsonl"
+  },
+  "appPruefungen": {
+    "npmTest": "Exit 0",
+    "npmRunCheck": "Exit 0 (0 errors, 0 warnings)"
+  },
   "abweichungen": [
     {
       "id": "C02-02",
       "status": "Fehler",
       "titel": "Alte ID fehlt, neue ID mit fehltem Geburtstag",
-      "minimal": "Geburtstag=fehlt: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2"
+      "minimal": "Geburtstag=fehlt: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2",
+      "auswirkung": "Neue ID für dieselbe Person wird als neue Person angelegt; Person doppelt vorhanden."
     },
     {
       "id": "C02-03",
       "status": "Fehler",
       "titel": "Alte ID fehlt, neue ID mit widerspruchem Geburtstag",
-      "minimal": "Geburtstag=widerspruch: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2"
+      "minimal": "Geburtstag=widerspruch: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2",
+      "auswirkung": "Neue ID für dieselbe Person wird als neue Person angelegt; Person doppelt vorhanden."
     },
     {
       "id": "C02-04",
       "status": "Fehler",
       "titel": "Alte und neue ID gleichzeitig, neue Zeile mit vollem Geburtstag",
-      "minimal": "beide IDs, Geburtstag=voll: doppelte Namen=2, neueIds=[1501]"
+      "minimal": "beide IDs, Geburtstag=voll: doppelte Namen=2, neueIds=[1501]",
+      "auswirkung": "Dieselbe Person liegt unter zwei WebUntis-IDs doppelt vor (Doppelanlage)."
     },
     {
       "id": "C02-05",
       "status": "Fehler",
       "titel": "Alte und neue ID gleichzeitig, neue Zeile mit fehltem Geburtstag",
-      "minimal": "beide IDs, Geburtstag=fehlt: doppelte Namen=2, neueIds=[1501]"
+      "minimal": "beide IDs, Geburtstag=fehlt: doppelte Namen=2, neueIds=[1501]",
+      "auswirkung": "Dieselbe Person liegt unter zwei WebUntis-IDs doppelt vor (Doppelanlage)."
     },
     {
       "id": "C02-06",
       "status": "Fehler",
       "titel": "Alte und neue ID gleichzeitig, neue Zeile mit widerspruchem Geburtstag",
-      "minimal": "beide IDs, Geburtstag=widerspruch: doppelte Namen=2, neueIds=[1501]"
+      "minimal": "beide IDs, Geburtstag=widerspruch: doppelte Namen=2, neueIds=[1501]",
+      "auswirkung": "Dieselbe Person liegt unter zwei WebUntis-IDs doppelt vor (Doppelanlage)."
     },
     {
       "id": "C02-10",
       "status": "Fehler",
       "titel": "Lokale andere Person mit Nummer 1501 und fehlendem Geburtstag im Paket",
-      "minimal": "lokal-1501 (2010-10-10) wird zu Alex Gleich, ohne Geburtstag im Paket"
+      "minimal": "lokal-1501 (2010-10-10) wird zu Alex Gleich, ohne Geburtstag im Paket",
+      "auswirkung": "Ohne Geburtstag im neuen Paket wird die andere lokale Person still umbenannt und erhält die fremde Identität."
     },
     {
       "id": "C02-12",
       "status": "Fehler",
       "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, fehlter Geburtstag",
-      "minimal": "Geburtstag=fehlt: 1001 fehlt, 1501 und 1502 neu, namensgleich=3"
+      "minimal": "Geburtstag=fehlt: 1001 fehlt, 1501 und 1502 neu, namensgleich=3",
+      "auswirkung": "Mehrere Kandidaten werden ohne Rückfrage als neue Doppelpersonen angelegt."
     },
     {
       "id": "C02-13",
       "status": "Fehler",
       "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, widersprucher Geburtstag",
-      "minimal": "Geburtstag=widerspruch: 1001 fehlt, 1501 und 1502 neu, namensgleich=3"
+      "minimal": "Geburtstag=widerspruch: 1001 fehlt, 1501 und 1502 neu, namensgleich=3",
+      "auswirkung": "Mehrere Kandidaten werden ohne Rückfrage als neue Doppelpersonen angelegt."
     },
     {
       "id": "C02-18",
       "status": "Fehler",
       "titel": "Kurzabgleich mit neuer ID und fehltem Geburtstag",
-      "minimal": "Kurzabgleich, Geburtstag=fehlt: doppelte=2"
+      "minimal": "Kurzabgleich, Geburtstag=fehlt: doppelte=2",
+      "auswirkung": "Kurzabgleich legt für dieselbe Person eine weitere Person an."
     },
     {
       "id": "C02-19",
       "status": "Fehler",
       "titel": "Kurzabgleich mit neuer ID und widerspruchem Geburtstag",
-      "minimal": "Kurzabgleich, Geburtstag=widerspruch: doppelte=2"
+      "minimal": "Kurzabgleich, Geburtstag=widerspruch: doppelte=2",
+      "auswirkung": "Kurzabgleich legt für dieselbe Person eine weitere Person an."
     },
     {
       "id": "C02-21",
       "status": "Fehler",
       "titel": "Schulwechsel mit Zustimmung, neue ID, fehlter Geburtstag",
-      "minimal": "Schulwechsel, Geburtstag=fehlt, doppelte=2"
+      "minimal": "Schulwechsel, Geburtstag=fehlt, doppelte=2",
+      "auswirkung": "Zustimmung zum Schulwechsel übernimmt zusätzlich eine ungeprüfte neue Identität."
     },
     {
       "id": "C02-22",
       "status": "Fehler",
       "titel": "Schulwechsel mit Zustimmung, neue ID, widersprucher Geburtstag",
-      "minimal": "Schulwechsel, Geburtstag=widerspruch, doppelte=2"
+      "minimal": "Schulwechsel, Geburtstag=widerspruch, doppelte=2",
+      "auswirkung": "Zustimmung zum Schulwechsel übernimmt zusätzlich eine ungeprüfte neue Identität."
     },
     {
       "id": "C02-30",
       "status": "fachlich offen",
       "titel": "Entscheidungsvorlage mehrdeutige Personenzuordnung: dieselbe Antwort, zwei Ursachen",
-      "minimal": "Alt-ID 1001 fehlt; neue ID 1501 mit identischem Namen und Geburtstag; beide Ursachen erzeugen dasselbe Paket."
+      "minimal": "Alt-ID 1001 fehlt; neue ID 1501 mit identischem Namen und Geburtstag; beide Ursachen erzeugen dasselbe Paket.",
+      "auswirkung": "Unentscheidbar ohne Zusatzinformation; die App stoppt sicher, aber ohne Auflösungsweg bleibt sowohl eine echte zweite Person als auch eine korrekte ID-Umstellung gesperrt."
     },
     {
       "id": "C02-29",
       "status": "Fehler",
       "titel": "Echte zweite Person mit gleichen Merkmalen: dauerhafte Sperre ohne Auflösung",
-      "minimal": "Alt-ID 1001 fehlt, neue Person 1501 hat zufällig Name und Geburtstag von 1001; drei Importe hintereinander stoppen."
+      "minimal": "Alt-ID 1001 fehlt, neue Person 1501 hat zufällig Name und Geburtstag von 1001; drei Importe hintereinander stoppen.",
+      "auswirkung": "Unnötige Sperre: gleiche Merkmale (Name und Geburtstag) blockieren den Import auch bei nachweislich anderer Person; keine manuelle Auflösung in der App."
     },
     {
       "id": "C03-09",
       "status": "Fehler",
       "titel": "WebUntis zuerst, Datei mit widersprüchlichem Geburtsdatum überschreibt nicht still",
-      "minimal": "WebUntis: id 4001, Geburt 2008-02-03; Datei: gleicher Name, Geburt 2009-12-12 -> Treffer=1, Geburt danach 2009-12-12."
+      "minimal": "WebUntis: id 4001, Geburt 2008-02-03; Datei: gleicher Name, Geburt 2009-12-12 -> Treffer=1, Geburt danach 2009-12-12.",
+      "auswirkung": "Ein bestätigter Geburtstag wird ohne sichtbare Entscheidung durch ein widersprüchliches Dateidatum ersetzt."
     },
     {
       "id": "C03-10",
       "status": "Fehler",
       "titel": "Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum überschreibt nicht still",
-      "minimal": "Datei: Zoë Müller-Lüdenscheidt, 2008-02-03; WebUntis: id 4001, gleicher Name, 2009-12-12 -> Geburt danach 2009-12-12."
+      "minimal": "Datei: Zoë Müller-Lüdenscheidt, 2008-02-03; WebUntis: id 4001, gleicher Name, 2009-12-12 -> Geburt danach 2009-12-12.",
+      "auswirkung": "Abweichendes WebUntis-Geburtsdatum ersetzt still das aus der Datei bestätigte Datum."
     },
     {
       "id": "C03-11",
       "status": "Fehler",
       "titel": "Umlaut- und Bindestrich-Schreibweise zwischen Datei und WebUntis",
-      "minimal": "Datei: Zoë Müller-Lüdenscheidt; WebUntis: id 4001, Zoe Mueller-Luedenscheidt -> 2 Personen."
+      "minimal": "Datei: Zoë Müller-Lüdenscheidt; WebUntis: id 4001, Zoe Mueller-Luedenscheidt -> 2 Personen.",
+      "auswirkung": "Die WebUntis-Zuordnung vergleicht nur klein und getrimmt, nicht namensnormalisiert; daraus entsteht eine Doppelperson."
     },
     {
       "id": "C03-12",
       "status": "Fehler",
       "titel": "B8-V8: 25 Varianten widersprüchliches Geburtsdatum WebUntis zuerst",
-      "minimal": "{'id': 6000, 'vor': '2008-02-02', 'nach': '2009-12-12', 'matched': 1, 'vorschauGeburt': '2009-12-12'}"
+      "minimal": "{'id': 6000, 'vor': '2008-02-02', 'nach': '2009-12-12', 'matched': 1, 'vorschauGeburt': '2009-12-12'}",
+      "auswirkung": "Jede widersprüchliche Datei überschreibt den WebUntis-Geburtstag (125/125 in B8-V8)."
     },
     {
       "id": "C04-01",
       "status": "Fehler",
       "titel": "Gleiche Identität mit Umlauten, Umschriften, Unicode, Bindestrich, Mehrfachnamen",
-      "minimal": "[{'name': 'NFC vs NFD (zusammengesetzt/zerlegt)', 'treffer': 0, 'neu': 1, 'nachAnzahl': 2, 'doppelt': 1, 'ids': [{'id': 'p1', 'name': 'Zoë Müller', 'untisId': None}, {'id': 'x-2fos_25_1-muller-zoe', 'name': 'Zoë Müller"
+      "minimal": "[{'name': 'NFC vs NFD (zusammengesetzt/zerlegt)', 'treffer': 0, 'neu': 1, 'nachAnzahl': 2, 'doppelt': 1, 'ids': [{'id': 'p1', 'name': 'Zoë Müller', 'untisId': None}, {'id': 'x-2fos_25_1-muller-zoe', 'name': 'Zoë Müller",
+      "auswirkung": "Verpasste Treffer erzeugen eine zweite Person für dieselbe Identität (Doppelanlage)."
     },
     {
       "id": "C04-04",
       "status": "fachlich offen",
       "titel": "Gleicher Name und Geburtstag, Datei nennt nur eine andere Klasse: offene Fachfrage",
-      "minimal": "Eine Person Lea Wagner (2008-08-08) in 2FOS 25-1; Datei nennt dieselbe Kombination in KBM 25-2."
+      "minimal": "Eine Person Lea Wagner (2008-08-08) in 2FOS 25-1; Datei nennt dieselbe Kombination in KBM 25-2.",
+      "auswirkung": "Die App nimmt dieselbe Person an und verschiebt die Klasse; bei einer anderen gleichnamigen Person wäre das eine falsche Zusammenführung. Ohne Klassenliste/ID nicht entscheidbar."
     },
     {
       "id": "C04-06",
       "status": "fachlich offen",
       "titel": "Gleichzeitiger Wechsel beider Namen mit gleicher ID: unnötige Sperre?",
-      "minimal": ""
+      "auswirkung": "Unnötige Sperre bei legitimer gleichzeitiger Umbenennung; kein Datenverlust, keine falsche Zuordnung."
     },
     {
       "id": "C05-01",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 16 Zeilen, 1 fehlt am Anfang (6,25 %)",
-      "minimal": "16 Zeilen, 1 fehlen (start); danach 15 statt 16"
+      "minimal": "16 Zeilen, 1 fehlen (start); danach 15 statt 16",
+      "auswirkung": "Stiller Verlust von 1 von 16 Fehlzeiten (6 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-02",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 16 Zeilen, 2 fehlen in der Mitte (12,5 %)",
-      "minimal": "16 Zeilen, 2 fehlen (mitte); danach 14 statt 16"
+      "minimal": "16 Zeilen, 2 fehlen (mitte); danach 14 statt 16",
+      "auswirkung": "Stiller Verlust von 2 von 16 Fehlzeiten (13 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-03",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 16 Zeilen, 3 fehlen am Ende (18,75 %)",
-      "minimal": "16 Zeilen, 3 fehlen (ende); danach 13 statt 16"
+      "minimal": "16 Zeilen, 3 fehlen (ende); danach 13 statt 16",
+      "auswirkung": "Stiller Verlust von 3 von 16 Fehlzeiten (19 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-06",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 12 Zeilen, 1 fehlt am Anfang (8,3 %)",
-      "minimal": "12 Zeilen, 1 fehlen (start); danach 11 statt 12"
+      "minimal": "12 Zeilen, 1 fehlen (start); danach 11 statt 12",
+      "auswirkung": "Stiller Verlust von 1 von 12 Fehlzeiten (8 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-07",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 12 Zeilen, 2 fehlen in der Mitte (16,7 %)",
-      "minimal": "12 Zeilen, 2 fehlen (mitte); danach 10 statt 12"
+      "minimal": "12 Zeilen, 2 fehlen (mitte); danach 10 statt 12",
+      "auswirkung": "Stiller Verlust von 2 von 12 Fehlzeiten (17 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-10",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 8 Zeilen, 1 fehlt am Anfang (12,5 %)",
-      "minimal": "8 Zeilen, 1 fehlen (start); danach 7 statt 8"
+      "minimal": "8 Zeilen, 1 fehlen (start); danach 7 statt 8",
+      "auswirkung": "Stiller Verlust von 1 von 8 Fehlzeiten (13 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-11",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 8 Zeilen, 2 fehlen in der Mitte (genau 25 %, unter 3 Zeilen)",
-      "minimal": "8 Zeilen, 2 fehlen (mitte); danach 6 statt 8"
+      "minimal": "8 Zeilen, 2 fehlen (mitte); danach 6 statt 8",
+      "auswirkung": "Stiller Verlust von 2 von 8 Fehlzeiten (25 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-13",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 4 Zeilen, 1 fehlt am Anfang (genau 25 %, unter 3 Zeilen)",
-      "minimal": "4 Zeilen, 1 fehlen (start); danach 3 statt 4"
+      "minimal": "4 Zeilen, 1 fehlen (start); danach 3 statt 4",
+      "auswirkung": "Stiller Verlust von 1 von 4 Fehlzeiten (25 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-14",
       "status": "Fehler",
       "titel": "Klassenbuchkürzung: 4 Zeilen, 2 fehlen in der Mitte (über 25 %)",
-      "minimal": "4 Zeilen, 2 fehlen (mitte); danach 2 statt 4"
+      "minimal": "4 Zeilen, 2 fehlen (mitte); danach 2 statt 4",
+      "auswirkung": "Stiller Verlust von 2 von 4 Fehlzeiten (50 %); keine Warnung und kein Stopp."
     },
     {
       "id": "C05-16",
       "status": "Fehler",
       "titel": "Gleiche Gesamtzahl: Verlust in Kurs A, Zugang in Kurs B",
-      "minimal": "Kurs A (Klasse 16): 8 Zeilen, 2 weg; Kurs B (Klasse 17): 8 + 2 neue; Gesamt bleibt 16, alte Zeilen 14/16 erhalten."
+      "minimal": "Kurs A (Klasse 16): 8 Zeilen, 2 weg; Kurs B (Klasse 17): 8 + 2 neue; Gesamt bleibt 16, alte Zeilen 14/16 erhalten.",
+      "auswirkung": "2 von 8 Zeilen verschwinden still in Kurs A; 2 neue in Kurs B verdecken den Verlust über die gleiche Gesamtzahl."
     },
     {
       "id": "C05-21",
       "status": "Fehler",
       "titel": "Kurzabgleich: 2 von 8 Zeilen im Zeitfenster fehlen, ältere bleiben unberührt",
-      "minimal": "Kurzabgleich ab 2026-11-01, 8 Zeilen im Fenster, 2 entfernt (<3 und <25%)."
+      "minimal": "Kurzabgleich ab 2026-11-01, 8 Zeilen im Fenster, 2 entfernt (<3 und <25%).",
+      "auswirkung": "Im kurzen Zeitfenster verschwinden 2 von 8 Zeilen ohne Hinweis; ältere Einträge bleiben nur scheinbar erhalten."
     },
     {
       "id": "C05-99",
       "status": "fachlich offen",
       "titel": "Entscheidungsvorlage B5-99: echte Löschung vs. gekürzte Antwort nicht unterscheidbar",
-      "minimal": "16 Zeilen importiert, neue Antwort enthält 15 identische Zeilen; Löschung und Verlust erzeugen dieselben Bytes."
+      "minimal": "16 Zeilen importiert, neue Antwort enthält 15 identische Zeilen; Löschung und Verlust erzeugen dieselben Bytes.",
+      "auswirkung": "Fachlich offen: Die sichere Reaktion kann nur warnen, fragen oder den alten Stand halten; die Daten allein entscheiden den Fall nicht."
     },
     {
       "id": "C06-02",
       "status": "Fehler",
       "titel": "Plan um 1 Zeile am Ende gekürzt wird nicht still übernommen",
-      "minimal": "1 Zeile(n) ende entfernt; keine Warnung, geplant 18 -> 17"
+      "minimal": "1 Zeile(n) ende entfernt; keine Warnung, geplant 18 -> 17",
+      "auswirkung": "Plan wird ohne Warnung um 1 Zeilen gekürzt; geplante Stunden sinken von 18 auf 17."
     },
     {
       "id": "C06-03",
       "status": "Fehler",
       "titel": "Plan um 2 Zeilen am Anfang gekürzt wird nicht still übernommen",
-      "minimal": "2 Zeile(n) start entfernt; keine Warnung, geplant 18 -> 17"
+      "minimal": "2 Zeile(n) start entfernt; keine Warnung, geplant 18 -> 17",
+      "auswirkung": "Plan wird ohne Warnung um 2 Zeilen gekürzt; geplante Stunden sinken von 18 auf 17."
     },
     {
       "id": "C06-04",
       "status": "Fehler",
       "titel": "Plan um 3 Zeilen aus der Mitte gekürzt wird nicht still übernommen",
-      "minimal": "3 Zeile(n) mitte entfernt; keine Warnung, geplant 18 -> 15"
+      "minimal": "3 Zeile(n) mitte entfernt; keine Warnung, geplant 18 -> 15",
+      "auswirkung": "Plan wird ohne Warnung um 3 Zeilen gekürzt; geplante Stunden sinken von 18 auf 15."
     },
     {
       "id": "C06-08",
       "status": "Fehler",
       "titel": "Erster Abruf mit leerem Plan und leerem Klassenbuch bucht keinen Erfolg",
-      "minimal": "Erster Abruf, Plan [], Klassenbuch [], keine Schüler -> Paket wird angenommen, vollAbgerufen gesetzt."
+      "minimal": "Erster Abruf, Plan [], Klassenbuch [], keine Schüler -> Paket wird angenommen, vollAbgerufen gesetzt.",
+      "auswirkung": "Leerer Erstimport setzt vollAbgerufen und täuscht einen erfolgreichen Abgleich vor."
     },
     {
       "id": "C06-09",
       "status": "Fehler",
       "titel": "Erste Synchronisation mit gültigem Plan, aber ohne Schüler/Liste bucht keinen Erfolg",
-      "minimal": "Plan gültig, getStudents [], Bericht null -> Paket mit 0 Schülern wird angenommen, vollAbgerufen gesetzt."
+      "minimal": "Plan gültig, getStudents [], Bericht null -> Paket mit 0 Schülern wird angenommen, vollAbgerufen gesetzt.",
+      "auswirkung": "Kurse ohne Schüler werden als erfolgreicher Erstimport gebucht."
     },
     {
       "id": "C07-01",
       "status": "Fehler",
       "titel": "Zwei parallele Abrufe: neuerer Datenstand geht bei umgekehrtem Abschluss verloren",
-      "minimal": "alt(offen, Start 12:00) nach neu(UE, Start 12:10) angewendet -> Status offen statt UE"
+      "minimal": "alt(offen, Start 12:00) nach neu(UE, Start 12:10) angewendet -> Status offen statt UE",
+      "auswirkung": "Ein verspätet eintreffendes älteres Paket überschreibt den neueren Fehlzeitenstatus; Paket trägt keinen Datenstand und keinen Zeitstempel."
     },
     {
       "id": "C07-02",
       "status": "Fehler",
       "titel": "Drei parallele Abrufe: alle sechs Abschlussreihenfolgen",
-      "minimal": "['alt > neu > mid: E statt UE']"
+      "minimal": "['alt > neu > mid: E statt UE']",
+      "auswirkung": "Der zuletzt abgeschlossene Abruf gewinnt unabhängig vom Datenstand; 4 von 6 Reihenfolgen setzen einen neueren Status zurück."
     },
     {
       "id": "C07-03",
       "status": "Fehler",
       "titel": "Manuell und automatisch: gleicher Rückschritt bei verspätetem Paket",
-      "minimal": ""
+      "auswirkung": "Auch der manuelle Weg bestätigt kein Warnsignal; beide Wege übernehmen das ältere Paket still."
     },
     {
       "id": "C07-04",
       "status": "Fehler",
       "titel": "Kurz- und Vollabgleich: veralteter Vollabgleich überschreibt neuere Korrektur im Kurzfenster",
-      "minimal": "Kurz neu (UE) anwenden, danach Voll alt (offen, ohne klassenbuchAb) -> Status offen."
+      "minimal": "Kurz neu (UE) anwenden, danach Voll alt (offen, ohne klassenbuchAb) -> Status offen.",
+      "auswirkung": "Ein veralteter Vollabgleich setzt den im Kurzabgleich korrigierten Status (UE) auf offen zurück."
     },
     {
       "id": "C07-05",
       "status": "Fehler",
       "titel": "Gleiche Zeitstempel: verspätetes Paket mit gleichem Startzeitpunkt setzt Status zurück",
-      "minimal": "Beide Pakete Start 12:00; neu (UE) dann alt (offen) angewendet -> offen."
+      "minimal": "Beide Pakete Start 12:00; neu (UE) dann alt (offen) angewendet -> offen.",
+      "auswirkung": "Gleiche Zeitstempel werden nicht als Konflikt erkannt; der zuletzt übernommene ältere Stand gewinnt."
     },
     {
       "id": "C07-06",
       "status": "Fehler",
       "titel": "Uhrabweichung: letzter Erfolg und Status gehen zeitlich zurück",
-      "minimal": "Neu um 13:00 anwenden, alt um 12:00 anwenden -> abgerufen 12:00, Status offen."
+      "minimal": "Neu um 13:00 anwenden, alt um 12:00 anwenden -> abgerufen 12:00, Status offen.",
+      "auswirkung": "Eine rückwärts laufende oder versetzte Uhr lässt den Zeitstempel des letzten Erfolgs zurückgehen und öffnet alte Pakete."
     },
     {
       "id": "C08-04",
       "status": "fachlich offen",
       "titel": "B7-01 und B8-V7 gemeinsam: fremde Defektzeile ist Verfügbarkeitsfrage",
-      "minimal": "Eine fremde Schülerzeile ohne id in getStudents -> beide Importwege stoppen mit Schüler-ID-Meldung, Bestand unverändert."
+      "minimal": "Eine fremde Schülerzeile ohne id in getStudents -> beide Importwege stoppen mit Schüler-ID-Meldung, Bestand unverändert.",
+      "auswirkung": "Verfügbarkeit: der gesamte Import wird durch eine fremde defekte Zeile gesperrt; kein Datenverlust."
+    },
+    {
+      "id": "C10-C02",
+      "status": "Fehler",
+      "titel": "Varianten C02: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 0, 'seed': 20261216, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': 'Geburtstag=widerspruch, Szenarium=altFehlt, neueId=1501', 'defektInfo': {'gestoppt': False, 'text': '', 'namensgleich': 2, 'unveraend",
+      "auswirkung": "117 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C10-C03",
+      "status": "Fehler",
+      "titel": "Varianten C03: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 0, 'seed': 20261217, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': 'Geburtsdatum Datei 2008-05-22 statt 2008-02-01, id=5000', 'defektInfo': {'geburt': '2008-05-22', 'anzahl': 1, 'id': 'u5000'}, 'gegenI",
+      "auswirkung": "215 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C10-C04",
+      "status": "Fehler",
+      "titel": "Varianten C04: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 7, 'seed': 20261216, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': 'Schreibweise Müller/Zoë -> Müller/Zoë', 'defektInfo': {'treffer': 0, 'neu': 1, 'anzahl': 2, 'angewendet': {'zugeordnet': 0, 'geburt",
+      "auswirkung": "42 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C10-C05",
+      "status": "Fehler",
+      "titel": "Varianten C05: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 0, 'seed': 20261216, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': '3 von 16 Zeilen fehlen (ende); Gegenprobe Status offen->E', 'defektInfo': {'warnings': [], 'stopp': False, 'vor': 16, 'nach': 13}, 'g",
+      "auswirkung": "160 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C10-C06",
+      "status": "Fehler",
+      "titel": "Varianten C06: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 0, 'seed': 20261217, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': 'Plan 1 Zeilen ende entfernt; Gegenprobe Zusatzstunde 2026-08-25', 'defektInfo': {'warnings': [], 'stopp': False, 'vorGeplant': 18, 'n",
+      "auswirkung": "215 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C10-C07",
+      "status": "Fehler",
+      "titel": "Varianten C07: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "minimal": "[{'idx': 0, 'seed': 20261218, 'defektOk': False, 'gegenOk': True, 'eingabeDifferenz': 'Zielzeile 0, Datenstand E->UE, Abschlussreihenfolge umgekehrt', 'defektInfo': {'status': 'E', 'erwartet': 'UE', 'feld': 'fehlzeiten.s",
+      "auswirkung": "215 von 215 Fehlerfällen weichen vom Soll ab; 0 Gegenproben fehlerhaft."
+    },
+    {
+      "id": "C12-01",
+      "status": "Fehler",
+      "titel": "Regression 1: widersprüchliches Datei-Geburtsdatum überschreibt bestätigten Wert nicht",
+      "minimal": "u4001 Geburt 2008-02-03 + Datei id 4001 Geburt 2009-12-12 -> nachher 2009-12-12.",
+      "auswirkung": "Datenverlust/falsche Person: bestätigtes Geburtsdatum wird durch widersprüchliche Datei ersetzt."
+    },
+    {
+      "id": "C12-02",
+      "status": "Fehler",
+      "titel": "Regression 2: ID-Wechsel ohne Geburtstag erzeugt keine Doppelperson",
+      "minimal": "Alt-ID 1001 fehlt, neue ID 1501 ohne Geburtstag, gleicher Name -> Duplikat.",
+      "auswirkung": "Doppelanlage: dieselbe Person liegt unter zwei IDs doppelt vor; Identität gespalten."
+    },
+    {
+      "id": "C12-03",
+      "status": "Fehler",
+      "titel": "Regression 3: gekürzte Klassenbuchantwort verliert keine Fehlzeiten still",
+      "minimal": "12 Zeilen importiert, Antwort mit 10 Zeilen -> 10 Zeilen gespeichert, keine Warnung.",
+      "auswirkung": "Datenverlust: 2 von 12 Zeilen verschwinden ohne Hinweis, weil unter 25 Prozent und unter 3 Zeilen."
+    },
+    {
+      "id": "C12-04",
+      "status": "Fehler",
+      "titel": "Regression 4: veraltetes Paket setzt neueren Fehlzeitenstatus nicht zurück",
+      "minimal": "Neu (UE) anwenden, danach alt (offen) -> Status offen.",
+      "auswirkung": "Datenverlust: verspätetes älteres Paket überschreibt die neuere Korrektur; keine Stand-Prüfung."
+    },
+    {
+      "id": "C12-05",
+      "status": "Fehler",
+      "titel": "Regression 5: Umlaut-/Bindestrich-Schreibweise erzeugt keine Doppelperson",
+      "minimal": "Datei Zoë Müller-Lüdenscheidt, WebUntis id 4001 Zoe Mueller-Luedenscheidt -> 2 Personen.",
+      "auswirkung": "Doppelanlage: Datei- und WebUntis-Schreibweise werden nicht namensnormalisiert verglichen."
     }
   ],
   "grenzen": [
-    "Etappe 3 (C09-C12) folgt.",
-    "Nur synthetische Daten und lokale Sitzungssimulation."
+    "Alle Daten synthetisch, lokale Sitzungssimulation, keine echten WebUntis-Antworten oder Geräte.",
+    "C10-Paarprotokolle vollständig nur lokal; im Repo kompakte Übersicht und minimale Beispiele.",
+    "B5-99, mehrdeutige Personenzuordnung, Klassenwechsel ohne ID und fremde Defektzeile sind offene Fachfragen.",
+    "C12-Regressionen sind auf der Produktbasis erwartungsgemäß rot."
   ]
 }
