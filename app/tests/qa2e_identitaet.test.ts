@@ -154,5 +154,54 @@ for (const art of ['fehlt', 'widerspruch'] as const) {
   gleich('nur bestätigter Vorname ändert sich, Geburtsdatum bleibt', [s.vorname, s.nachname, s.geburt, spur(d)], ['Larissa', 'Gleich', '2008-01-11', ['u1001', 'Larissa Gleich', true, true]]);
 }
 
+// 7. Einseitig fehlendes Geburtsdatum und Geburtsdatums-Korrektur: Automatik stoppt, Bestätigung ändert nur das gewählte Feld.
+{
+  const d = welt();
+  const p = paket([{ id: 1001, vorname: 'Alexander', nachname: 'Gleich' }]);
+  const k = identitaetsKonflikte(d, p);
+  gleich('einseitig fehlender Geburtstag mit geändertem Vornamen wird als Konflikt angeboten', [k.length, k[0]?.art, k[0]?.lokalIds], [1, 'widerspruch', ['u1001']]);
+  let text = '';
+  try { uebernehmen(d, p, OPT); } catch (e) { text = e instanceof Error ? e.message : String(e); }
+  gleich('ohne Entscheidung stoppt die einseitige Vornamensänderung', [!!text, d.schueler.find((s) => s.id === 'u1001')?.vorname], [true, 'Alex']);
+  uebernehmen(d, p, OPT, [{ untisId: 1001, entscheidung: 'bestaetigen', felder: ['vorname'] }]);
+  const s1 = d.schueler.find((s) => s.id === 'u1001')!;
+  gleich('bestätigter Vorname ändert nur den Vornamen, Geburtstag und Spur bleiben', [s1.vorname, s1.geburt, spur(d)], ['Alexander', '2008-01-11', ['u1001', 'Alexander Gleich', true, true]]);
+}
+{
+  const d = welt();
+  const p = paket([{ id: 1001, vorname: 'Alex', nachname: 'Gleich', geburt: '2011-12-12' }]);
+  uebernehmen(d, p, OPT, [{ untisId: 1001, entscheidung: 'bestaetigen', felder: ['geburt'] }]);
+  const s1 = d.schueler.find((s) => s.id === 'u1001')!;
+  gleich('bestätigte Geburtsdatums-Korrektur ändert nur das Geburtsdatum', [s1.geburt, s1.vorname, spur(d)], ['2011-12-12', 'Alex', ['u1001', 'Alex Gleich', true, true]]);
+}
+
+// 8. Fehlerhafte letzte Zeile erzeugt keinen Teilimport der gültigen ersten Zeile.
+{
+  const d = welt();
+  const vor = JSON.stringify(d);
+  let text = '';
+  try {
+    uebernehmen(d, paket([
+      { id: 2000, vorname: 'Nora', nachname: 'Neu', geburt: '2008-02-02' },
+      { id: 1501, vorname: 'Alex', nachname: 'Gleich', geburt: '2008-01-11' }
+    ]), OPT);
+  } catch (e) { text = e instanceof Error ? e.message : String(e); }
+  gleich('fehlerhafte letzte Zeile: kein Teilimport der gültigen ersten Zeile', [!!text, JSON.stringify(d) === vor, d.schueler.some((s) => s.untisId === 2000), d.schueler.length], [true, true, false, 1]);
+}
+
+// 9. Umgekehrte Reihenfolge zweier neuer IDs mit gleichen Merkmalen stoppt ebenfalls vollständig.
+{
+  const d = welt();
+  const vor = JSON.stringify(d);
+  let text = '';
+  try {
+    uebernehmen(d, paket([
+      { id: 1502, vorname: 'Alex', nachname: 'Gleich' },
+      { id: 1501, vorname: 'Alex', nachname: 'Gleich' }
+    ]), OPT);
+  } catch (e) { text = e instanceof Error ? e.message : String(e); }
+  gleich('zwei neue IDs in umgekehrter Reihenfolge: Stopp ohne Änderung', [!!text, JSON.stringify(d) === vor, d.schueler.length], [true, true, 1]);
+}
+
 console.log(`QA 2E Identität: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

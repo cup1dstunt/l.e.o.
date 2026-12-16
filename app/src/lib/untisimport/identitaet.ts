@@ -144,6 +144,11 @@ function meldung(d: Daten, k: IdentitaetsKonflikt): string {
     return 'Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.';
   if (k.art === 'mehrdeutig' && k.lokalIds.length > 1)
     return 'Abgleich gestoppt. Mehrere gleichnamige Personen. Bitte die Zuordnung anhand der Geburtsdaten prüfen.';
+  if (k.art === 'mehrdeutig' && k.lokalIds.length === 1) {
+    const s = d.schueler.find((x) => x.id === k.lokalIds[0]);
+    if (s?.herkunft === 'datei' && s.geburt && k.geburt && s.geburt !== k.geburt)
+      return 'Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.';
+  }
   if (k.art === 'mehrfach')
     return 'Abgleich gestoppt. Mehrere WebUntis-Nummern passen zu denselben Personendaten. Bitte die Nummern in WebUntis prüfen und die Quelle bereinigen. Der bisherige Stand bleibt erhalten.';
   if (k.art === 'id_wechsel')
