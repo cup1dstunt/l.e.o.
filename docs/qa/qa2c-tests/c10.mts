@@ -438,15 +438,30 @@ async function genC07(idx: number, rnd: () => number, seed: number): Promise<Paa
   const buch = kleineBuch(8);
   const row = buch[rowIdx];
   const paare: [BuchZeile['art'], BuchZeile['art']][] = [['offen', 'UE'], ['E', 'UE'], ['offen', 'E'], ['UE', 'E']];
-  const [altArt, neuArt] = paare[Math.floor(rnd() * paare.length)];
-  const pAlt = await pkgKlein(rowIdx, altArt);
-  const pNeu = await pkgKlein(rowIdx, neuArt);
+  let [altArt, neuArt] = paare[Math.floor(rnd() * paare.length)];
+  let pAlt = await pkgKlein(rowIdx, altArt);
+  let pNeu = await pkgKlein(rowIdx, neuArt);
+  // Bei vorhandener Sequenznummer die tatsächlich ältere/neuere Rolle bestimmen,
+  // weil der Paket-Cache Reihenfolgen über verschiedene Indizes teilt.
+  if (pAlt.sequenz !== undefined && pNeu.sequenz !== undefined && pAlt.sequenz > pNeu.sequenz) {
+    [pAlt, pNeu] = [pNeu, pAlt];
+    [altArt, neuArt] = [neuArt, altArt];
+  }
   const dDef = structuredClone(d0);
-  uhr('2026-11-13T13:00:00+01:00'); geprueftUebernehmen(dDef, structuredClone(pNeu), OPT);
-  uhr('2026-11-13T13:01:00+01:00'); geprueftUebernehmen(dDef, structuredClone(pAlt), OPT);
+  let neuFehler = '';
+  try { uhr('2026-11-13T13:00:00+01:00'); geprueftUebernehmen(dDef, structuredClone(pNeu), OPT); }
+  catch (e) { neuFehler = e instanceof Error ? `${e.constructor.name}: ${e.message}` : String(e); }
+  const vorAlt = zustand(dDef);
+  let altStopp = false; let altFehler = '';
+  try { uhr('2026-11-13T13:01:00+01:00'); geprueftUebernehmen(dDef, structuredClone(pAlt), OPT); }
+  catch (e) { altFehler = e instanceof Error ? e.message : String(e); altStopp = e instanceof Pruefstopp; if (!altStopp) neuFehler = neuFehler || altFehler; }
   const defStatus = statusZiel7(dDef, row);
   const erwartet = neuArt === 'offen' ? 'offen' : neuArt;
-  const defektOk = defStatus === erwartet;
+  const defZustandGleich = zustand(dDef) === vorAlt;
+  // Auf dem Abrufbranch muss das ältere Paket als Pruefstopp abgewiesen werden und
+  // dennoch der neuere Status samt unverändertem Zustand bestehen. Auf den alten
+  // Ständen wird es ohne Stopp übernommen und setzt den Status zurück.
+  const defektOk = !neuFehler && defStatus === erwartet && (!altStopp || defZustandGleich);
   const dG = structuredClone(d0);
   uhr('2026-11-13T13:00:00+01:00'); geprueftUebernehmen(dG, structuredClone(pAlt), OPT);
   uhr('2026-11-13T13:01:00+01:00'); geprueftUebernehmen(dG, structuredClone(pNeu), OPT);
@@ -458,7 +473,7 @@ async function genC07(idx: number, rnd: () => number, seed: number): Promise<Paa
     parameterGegen: { fall: 'C07', idx, rowIdx, altArt, neuArt, seed, order: 'alt<neu' },
     reihenfolge: 'Abruf neu (UE) zuerst, alt (offen/E) danach',
     eingabeDifferenz: `Zielzeile ${rowIdx}, Datenstand ${altArt}->${neuArt}, Abschlussreihenfolge umgekehrt`,
-    defektInfo: { status: defStatus, erwartet, feld: 'fehlzeiten.status' },
+    defektInfo: { status: defStatus, erwartet, feld: 'fehlzeiten.status', altStopp, altFehler: kuerze(altFehler, 140), zustandGleich: defZustandGleich, neuFehler: kuerze(neuFehler, 120) },
     gegenInfo: { status: gegStatus, erwartet }
   };
 }

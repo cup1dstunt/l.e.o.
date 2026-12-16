@@ -10,7 +10,8 @@ import {
 } from './hilfen.mts';
 import type { Welt, BuchZeile } from './welt.mts';
 import { holen } from '../../../app/src/lib/untisimport/abruf.ts';
-import { geprueftUebernehmen } from '../../../app/src/lib/untisimport/datencheck.ts';
+import { geprueftUebernehmen, Pruefstopp } from '../../../app/src/lib/untisimport/datencheck.ts';
+import { uebernehmen } from '../../../app/src/lib/untisimport/zusammenfuehren.ts';
 import { minimalC07 } from './c07-minimal.mts';
 
 type Art = 'offen' | 'E' | 'UE';
@@ -79,7 +80,7 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     ];
     const dFalsch = structuredClone(basisD);
     uhr('2026-11-13T13:00:00+01:00'); uebernimm(dFalsch, pNeu);
-    uhr('2026-11-13T13:01:00+01:00'); uebernimm(dFalsch, pAlt);
+    uhr('2026-11-13T13:01:00+01:00'); const fAlt = uebernimm(dFalsch, pAlt);
     const statusFalsch = statusZiel(dFalsch);
     const dRichtig = structuredClone(basisD);
     uhr('2026-11-13T13:00:00+01:00'); uebernimm(dRichtig, pAlt);
@@ -89,7 +90,7 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     return {
       ok,
       soll: 'Der fachlich neuere Datenstand (UE) bleibt auch bei umgekehrter Abschlussreihenfolge erhalten; Gegenprobe richtige Reihenfolge bleibt UE',
-      ist: { basisStatus, meta, statusNachUmgekehrterReihenfolge: statusFalsch, statusNachRichtigerReihenfolge: statusRichtig, betroffenesFeld: 'fehlzeiten[schueler 1001, ' + ZIEL.datum + ' ' + ZIEL.beginn + '].status' },
+      ist: { basisStatus, meta, statusNachUmgekehrterReihenfolge: statusFalsch, alterVersuchFehler: kuerze(fAlt, 180), statusNachRichtigerReihenfolge: statusRichtig, betroffenesFeld: 'fehlzeiten[schueler 1001, ' + ZIEL.datum + ' ' + ZIEL.beginn + '].status' },
       auswirkung: ok ? undefined : 'Ein verspätet eintreffendes älteres Paket überschreibt den neueren Fehlzeitenstatus; Paket trägt keinen Datenstand und keinen Zeitstempel.',
       minimal: `alt(offen, Start 12:00) nach neu(UE, Start 12:10) angewendet -> Status ${statusFalsch} statt UE`
     };
@@ -147,7 +148,7 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     const pNeu = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
     const dAuto = structuredClone(basisD);
     uhr(BASIS_CLOCK); uebernimm(dAuto, pNeu);
-    uebernimm(dAuto, pAlt);
+    const fAutoAlt = uebernimm(dAuto, pAlt);
     const dManuell = structuredClone(basisD);
     uhr(BASIS_CLOCK); uebernimm(dManuell, pNeu);
     const fehlerManuell = uebernimm(dManuell, pAlt, OPT, () => true);
@@ -155,7 +156,7 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     return {
       ok,
       soll: 'Beide Wege (automatisch und manuell bestätigt) behalten den neueren Stand',
-      ist: { automatisch: statusZiel(dAuto), manuellBestaetigt: statusZiel(dManuell), manuellFehler: kuerze(fehlerManuell, 100), feld: 'fehlzeiten[1001,' + ZIEL.datum + '].status' },
+      ist: { automatisch: statusZiel(dAuto), automatischFehler: kuerze(fAutoAlt, 100), manuellBestaetigt: statusZiel(dManuell), manuellFehler: kuerze(fehlerManuell, 100), feld: 'fehlzeiten[1001,' + ZIEL.datum + '].status' },
       auswirkung: ok ? undefined : 'Auch der manuelle Weg bestätigt kein Warnsignal; beide Wege übernehmen das ältere Paket still.'
     };
   });
@@ -169,8 +170,8 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     uebernimm(d, pKurzNeu);
     const zwischen = { status: statusZiel(d), kurzFlag: pKurzNeu.klassenbuchAb ?? null };
     uhr('2026-11-13T13:01:00+01:00');
-    uebernimm(d, pVollAlt);
-    const nach = { status: statusZiel(d), kurzFlagImStand: d.einstellungen.untis?.klassenbuchAb ?? null };
+    const fVollAlt = uebernimm(d, pVollAlt);
+    const nach = { status: statusZiel(d), kurzFlagImStand: d.einstellungen.untis?.klassenbuchAb ?? null, alterVersuchFehler: kuerze(fVollAlt, 180) };
     const d2 = structuredClone(basisD);
     uhr('2026-11-13T13:00:00+01:00'); uebernimm(d2, pVollAlt);
     uhr('2026-11-13T13:01:00+01:00'); uebernimm(d2, pKurzNeu);
@@ -190,11 +191,11 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     const pNeu = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:00:00+01:00');
     const d = structuredClone(basisD);
     uhr(BASIS_CLOCK); uebernimm(d, pNeu);
-    uebernimm(d, pAlt);
+    const fAlt = uebernimm(d, pAlt);
     return {
       ok: statusZiel(d) === 'UE',
       soll: 'Auch bei gleichem Startzeitpunkt bleibt der fachlich neuere Stand erhalten oder es wird gestoppt',
-      ist: { status: statusZiel(d), startAlt: '12:00', startNeu: '12:00', feld: 'fehlzeiten[1001,' + ZIEL.datum + '].status' },
+      ist: { status: statusZiel(d), alterVersuchFehler: kuerze(fAlt, 180), startAlt: '12:00', startNeu: '12:00', feld: 'fehlzeiten[1001,' + ZIEL.datum + '].status' },
       auswirkung: 'Gleiche Zeitstempel werden nicht als Konflikt erkannt; der zuletzt übernommene ältere Stand gewinnt.',
       minimal: 'Beide Pakete Start 12:00; neu (UE) dann alt (offen) angewendet -> offen.'
     };
@@ -209,13 +210,13 @@ export async function laufeC07(s: FallSammler): Promise<void> {
     uebernimm(d, pNeu);
     const vorAbgerufen = d.einstellungen.untis?.abgerufen;
     uhr('2026-11-13T12:00:00+01:00');
-    uebernimm(d, pAlt);
+    const fAlt = uebernimm(d, pAlt);
     const nachAbgerufen = d.einstellungen.untis?.abgerufen;
     const rueckwaerts = Date.parse(nachAbgerufen) < Date.parse(vorAbgerufen);
     return {
       ok: statusZiel(d) === 'UE' && !rueckwaerts,
       soll: 'Status bleibt UE; abgerufen geht bei einer Uhr zurück nicht rückwärts',
-      ist: { status: statusZiel(d), vorAbgerufen, nachAbgerufen, zeitRueckwaerts: rueckwaerts, feld: 'einstellungen.untis.abgerufen' },
+      ist: { status: statusZiel(d), alterVersuchFehler: kuerze(fAlt, 180), vorAbgerufen, nachAbgerufen, zeitRueckwaerts: rueckwaerts, feld: 'einstellungen.untis.abgerufen' },
       auswirkung: 'Eine rückwärts laufende oder versetzte Uhr lässt den Zeitstempel des letzten Erfolgs zurückgehen und öffnet alte Pakete.',
       minimal: 'Neu um 13:00 anwenden, alt um 12:00 anwenden -> abgerufen 12:00, Status offen.'
     };
@@ -241,24 +242,44 @@ export async function laufeC07(s: FallSammler): Promise<void> {
   });
 
   // 8. Zulässige neuere Korrekturen in beide Richtungen
-  await s.fallAsync('C07-08', 'Zulässige neuere Korrekturen in beide Richtungen (E->UE und UE->E)', async () => {
+  await s.fallAsync('C07-08', 'Zulässige neuere Korrekturen in beide Richtungen (E->UE und UE->E) mit frischem Folgepaket', async () => {
+    const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
     const pE = await holeEinfach(weltMitArt('E'), '2026-11-13T12:00:00+01:00');
-    const pUE = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
     const d1 = structuredClone(basisD);
-    uhr(BASIS_CLOCK); uebernimm(d1, pE);
+    uhr(BASIS_CLOCK); const f1a = uebernimm(d1, pE);
     const vor1 = statusZiel(d1);
-    uebernimm(d1, pUE);
+    const pUE = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
+    const f1b = uebernimm(d1, pUE);
     const nach1 = statusZiel(d1);
+    // Rückweg: UE zuerst, dann ein NEU abgerufenes E-Paket (neue Sequenznummer).
     const d2 = structuredClone(basisD);
-    uhr(BASIS_CLOCK); uebernimm(d2, pUE);
+    const pUEAlt = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:00:00+01:00');
+    uhr(BASIS_CLOCK); const f2a = uebernimm(d2, pUEAlt);
     const vor2 = statusZiel(d2);
-    uebernimm(d2, pE);
+    const pENeu = await holeEinfach(weltMitArt('E'), '2026-11-13T12:10:00+01:00');
+    const f2b = uebernimm(d2, pENeu);
     const nach2 = statusZiel(d2);
+    // Gefährliche Wiederverwendung des alten E-Pakets als Folgeabruf (gleicher Testaufbau).
+    const d3 = structuredClone(basisD);
+    uhr(BASIS_CLOCK); uebernimm(d3, pE);
+    uebernimm(d3, pUE);
+    const vorAlt = zustand(d3);
+    const abgerufenAlt = d3.einstellungen.untis?.abgerufen ?? null;
+    let alterFehler = ''; let alterArt = '';
+    try { geprueftUebernehmen(d3, structuredClone(pE), OPT); }
+    catch (e) { alterFehler = e instanceof Error ? e.message : String(e); alterArt = e instanceof Error ? e.constructor.name : typeof e; }
+    const altAbgewiesen = alterFehler === VERALTET && alterArt === 'Pruefstopp' && zustand(d3) === vorAlt &&
+      statusZiel(d3) === 'UE' && (d3.einstellungen.untis?.abgerufen ?? null) === abgerufenAlt;
     return {
-      ok: vor1 === 'E' && nach1 === 'UE' && vor2 === 'UE' && nach2 === 'E',
-      soll: 'Beide Korrekturrichtungen werden in richtiger Reihenfolge übernommen',
-      ist: { verlauf1: `${vor1} -> ${nach1}`, verlauf2: `${vor2} -> ${nach2}` },
-      gegenprobe: 'umgekehrte Reihenfolge wird in C07-01 bis C07-06 geprüft'
+      ok: !f1a && !f1b && !f2a && !f2b && vor1 === 'E' && nach1 === 'UE' && vor2 === 'UE' && nach2 === 'E' && altAbgewiesen,
+      soll: 'Legitime neuere Korrekturen werden in beiden Richtungen mit frischem Folgepaket übernommen (E->UE, UE->neues E). Das alte E-Paket aus einem früheren Abruf wird als Folgeabruf mit Pruefstopp und Meldung „' + VERALTET + '“ abgewiesen; Zustand und Zeitstempel bleiben unverändert.',
+      ist: {
+        verlauf1: `${vor1} -> ${nach1}`, fehler1: kuerze(`${f1a} ${f1b}`.trim(), 160),
+        verlauf2: `${vor2} -> ${nach2}`, fehler2: kuerze(`${f2a} ${f2b}`.trim(), 160),
+        altesEAlsFolgeabruf: { gestoppt: !!alterFehler, fehler: kuerze(alterFehler, 180), fehlerArt: alterArt || null, altAbgewiesen, statusNachVersuch: statusZiel(d3), zustandGleich: zustand(d3) === vorAlt }
+      },
+      gegenprobe: 'umgekehrte Reihenfolge wird in C07-01 bis C07-06 geprüft; alte Paketwiederverwendung separat in C07-11',
+      auswirkung: altAbgewiesen ? undefined : 'Ein älteres Paket kann als Folgeabruf den bereits übernommenen neueren Stand zurücksetzen.'
     };
   });
 
@@ -269,23 +290,25 @@ export async function laufeC07(s: FallSammler): Promise<void> {
       ok: r.ok,
       soll: r.soll,
       ist: r.ist,
-      auswirkung: r.ok ? undefined : 'Älteres Paket setzt neueren Fehlzeitenstatus zurück; der minimale Test ist einzeln reproduzierbar und bleibt bis zur Korrektur rot.',
+      auswirkung: r.ok ? undefined : 'Älteres Paket wird nicht als Pruefstopp abgewiesen oder Zustand/Zeitstempel ändern sich; der minimale Test ist einzeln reproduzierbar.',
       minimal: r.minimal
     };
   });
 
-  // 10. Welche Zeit-/Versionsinformation trägt das Paket? (Entscheidungsgrundlage fehlt)
-  await s.fallAsync('C07-10', 'Paket trägt keine Zeit- oder Versionsinformation für die Reihenfolgeentscheidung', async () => {
+  // 10. Welche Zeit-, Versions- und Reihenfolgeinformation trägt das Paket?
+  await s.fallAsync('C07-10', 'Paket trägt laufende Sequenznummer, aber keinen Abrufzeitpunkt und keine Serverversion', async () => {
     const p: any = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
     const felder = Object.keys(p).sort();
-    const kandidaten = ['abrufStart', 'abrufEnde', 'abgerufen', 'zeitstempel', 'erstellt', 'datenstand', 'version', 'revision', 'stand', 'sequenz', 'paketId', 'requestId', 'startTime', 'endTime'];
-    const gefunden = kandidaten.filter((k) => k in p);
+    const zeitKandidaten = ['abrufStart', 'abrufEnde', 'abgerufen', 'zeitstempel', 'erstellt', 'datenstand', 'version', 'revision', 'stand', 'paketId', 'requestId', 'startTime', 'endTime'];
+    const zeitOderVersion = zeitKandidaten.filter((k) => k in p);
+    const sequenzVorhanden = typeof p.sequenz === 'number' && Number.isFinite(p.sequenz) && p.sequenz > 0;
     return {
-      ok: gefunden.length > 0,
-      soll: 'Das Paket enthält mindestens eine belastbare Zeit- oder Versionsangabe (Abrufstart/-ende, Datenstand, Sequenz/Paket-ID), damit eine Übernahme älterer Pakete entschieden werden kann',
+      ok: sequenzVorhanden,
+      soll: 'Das Paket trägt mindestens eine Reihenfolgeinformation für die Entscheidung (auf dem Abrufbranch eine laufende Nummer sequenz). Abrufstart/-ende, Paket-ID und Server-Datenstand/Version werden getrennt als vorhanden oder fehlend ausgewiesen.',
       ist: {
-        gefunden,
-        fehlend: kandidaten.filter((k) => !(k in p)),
+        sequenz: p.sequenz ?? null, sequenzVorhanden,
+        zeitOderVersionGefunden: zeitOderVersion,
+        zeitOderVersionFehlend: zeitKandidaten.filter((k) => !(k in p)),
         vorhandeneFelder: felder,
         vorhandenAberKeinEntscheidungswert: {
           von: p.von ?? null, bis: p.bis ?? null, klassenbuchAb: p.klassenbuchAb ?? null,
@@ -294,8 +317,86 @@ export async function laufeC07(s: FallSammler): Promise<void> {
         },
         lokalerZeitpunkt: 'd.einstellungen.untis.abgerufen wird erst bei der Übernahme auf die lokale Uhrzeit gesetzt, nicht beim Abruf erfasst.'
       },
-      auswirkung: 'Ohne Abrufzeitpunkt, Paket-ID oder Datenstand kann die Übernahme nicht erkennen, welches von zwei Paketen fachlich neuer ist; die lokale Übernahmezeit ist dafür nicht geeignet.',
+      auswirkung: sequenzVorhanden
+        ? 'Die Reihenfolge ist nur lokal über die laufende Nummer geschützt; Abrufzeitpunkt und Server-Datenstand fehlen weiterhin, deshalb kein Schutz über Tabs, Geräte, Neustart oder gegen Server-Aktualität.'
+        : 'Ohne Sequenz, Abrufzeitpunkt, Paket-ID oder Datenstand kann die Übernahme nicht erkennen, welches von zwei Paketen fachlich neuer ist; die lokale Übernahmezeit ist dafür nicht geeignet.',
       minimal: 'Paketfelder: ' + felder.join(', ')
+    };
+  });
+
+  // 11. Altes Paket als Folgeabruf: geprüfte Übernahme muss stoppen, Zustand bleibt.
+  await s.fallAsync('C07-11', 'Altes Paket als Folgeabruf wird abgewiesen, Zustand und Zeitstempel bleiben gleich', async () => {
+    const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
+    const pAlt = await holeEinfach(weltMitArt('offen'), '2026-11-13T12:00:00+01:00');
+    const pNeu = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
+    const d = structuredClone(basisD);
+    uhr('2026-11-13T13:00:00+01:00'); uebernimm(d, pNeu);
+    const vor = zustand(d);
+    const abgerufenVor = d.einstellungen.untis?.abgerufen ?? null;
+    const vollVor = d.einstellungen.untis?.vollAbgerufen ?? null;
+    let fehler = ''; let art = '';
+    const gefangen: unknown[] = [];
+    try { geprueftUebernehmen(d, structuredClone(pAlt), OPT); }
+    catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+      art = e instanceof Error ? e.constructor.name : typeof e;
+      gefangen.push(e);
+    }
+    const pruefstopp = gefangen[0] instanceof Pruefstopp;
+    const ok = pruefstopp && fehler === VERALTET && zustand(d) === vor && statusZiel(d) === 'UE' &&
+      (d.einstellungen.untis?.abgerufen ?? null) === abgerufenVor &&
+      (d.einstellungen.untis?.vollAbgerufen ?? null) === vollVor;
+    return {
+      ok,
+      soll: `Ein bereits überholtes Paket wird bei der geprüften Übernahme als Pruefstopp mit „${VERALTET}“ abgewiesen; vollständiger Zustand einschließlich abgerufen/vollAbgerufen bleibt unverändert.`,
+      ist: {
+        gestoppt: !!fehler, fehler: kuerze(fehler, 200), fehlerArt: art || null, pruefstopp,
+        status: statusZiel(d), zustandGleich: zustand(d) === vor,
+        abgerufenVor, abgerufenNach: d.einstellungen.untis?.abgerufen ?? null,
+        vollAbgerufenVor: vollVor, vollAbgerufenNach: d.einstellungen.untis?.vollAbgerufen ?? null
+      },
+      auswirkung: ok ? undefined : 'Ein altes Paket wird nicht als Pruefstopp abgewiesen oder ändert Zustand/Zeitstempel.',
+      minimal: 'Paket neu(UE) übernehmen, danach Paket alt(offen) aus einem früheren Abruf.'
+    };
+  });
+
+  // 12. Direkte und geprüfte Übernahme; Paket ohne Sequenz bleibt kompatibel.
+  await s.fallAsync('C07-12', 'Direkte und geprüfte Übernahme weisen altes Paket ab; Paket ohne Sequenz bleibt kompatibel', async () => {
+    const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
+    const pAlt = await holeEinfach(weltMitArt('offen'), '2026-11-13T12:00:00+01:00');
+    const pNeu = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
+    const d = structuredClone(basisD);
+    uhr('2026-11-13T13:00:00+01:00'); uebernimm(d, pNeu);
+    const vor = zustand(d);
+    const direkt: { fehler: string; art: string; unveraendert: boolean } = { fehler: '', art: '', unveraendert: false };
+    try { uebernehmen(d, structuredClone(pAlt), OPT); }
+    catch (e) { direkt.fehler = e instanceof Error ? e.message : String(e); direkt.art = e instanceof Error ? e.constructor.name : typeof e; }
+    direkt.unveraendert = zustand(d) === vor;
+    const d2 = structuredClone(basisD);
+    uhr('2026-11-13T13:00:00+01:00'); uebernimm(d2, pNeu);
+    const vor2 = zustand(d2);
+    const pAltGeprueft = structuredClone(pAlt);
+    let geprueftFehler = ''; let geprueftArt = '';
+    try { geprueftUebernehmen(d2, pAltGeprueft, OPT); }
+    catch (e) { geprueftFehler = e instanceof Error ? e.message : String(e); geprueftArt = e instanceof Error ? e.constructor.name : typeof e; }
+    const ohneSequenz: any = structuredClone(pAlt);
+    delete ohneSequenz.sequenz;
+    const d3 = structuredClone(basisD);
+    uhr('2026-11-13T13:00:00+01:00'); uebernimm(d3, pNeu);
+    uhr('2026-11-13T13:02:00+01:00');
+    let kompatibelFehler = '';
+    try { geprueftUebernehmen(d3, ohneSequenz, OPT); }
+    catch (e) { kompatibelFehler = e instanceof Error ? e.message : String(e); }
+    const kompatibelOk = !kompatibelFehler && statusZiel(d3) === 'offen';
+    return {
+      ok: direkt.fehler === VERALTET && direkt.art === 'Error' && direkt.unveraendert &&
+        geprueftFehler === VERALTET && geprueftArt === 'Pruefstopp' && zustand(d2) === vor2 && kompatibelOk,
+      soll: 'Direkte Übernahme weist das alte Paket mit Error und Meldung ab, geprüfte Übernahme mit Pruefstopp und gleicher Meldung; Zustand bleibt jeweils gleich. Ein manuell gebautes Paket ohne Sequenz bleibt kompatibel und wird übernommen.',
+      ist: {
+        direkt, geprueft: { fehler: kuerze(geprueftFehler, 180), fehlerArt: geprueftArt || null, unveraendert: zustand(d2) === vor2 },
+        ohneSequenz: { fehler: kuerze(kompatibelFehler, 160), statusNachher: statusZiel(d3), kompatibelOk }
+      },
+      gegenprobe: 'Paket mit Sequenz wird abgewiesen; Paket ohne Sequenz (alte manuelle Bauart) bleibt zulässig'
     };
   });
 }

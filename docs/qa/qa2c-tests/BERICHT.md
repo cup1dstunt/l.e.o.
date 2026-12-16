@@ -1,134 +1,136 @@
-# QA 2C: Kurzbericht (Stand Nachprüfung)
+# QA 2C: Kurzbericht (Stand Abrufreihenfolge-Nachprüfung)
 
-**Zusammenfassung (Anschlussauftrag QA 2C, C01 bis C13).** Der Prüfsatz wurde auf zwei getrennten Arbeitskopien gerechnet: Basis `7331d2a4f02c83f5194b64b99f18215d274d20b3` (identisch mit `c101231`, App-Baum `b9e863ab17162936cc8a894cacd843bbf2a80f98`) und Patch `codex/qa2c-identitaet` (`defc6ffe004357057b80f28070bbdc80397aa3f6`, App-Baum `354c36c409050ddb3471ef1fe1a0c122dce0e03d`). Der 120er-Satz aus #202 (`49b526e`) reproduziert auf der Basis die historischen Sollwerte **89 bestanden, 29 Fehler, 2 fachlich offen**; auf dem Patch sind es **90 bestanden, 28 Fehler, 2 fachlich offen**. Auf dem Patch behoben: **B4-06, B8-V8**; neue Regression im 120er-Satz: **B4-10** (legitime Datei-Korrektur des Geburtsdatums bei gleicher Kennung wird still als Konflikt blockiert), unverändert bleiben 27 Fehler, 88 bestandene und 2 offene Fälle. Der erweiterte Prüfsatz umfasst 13 Gruppen, **154 Fälle**, 3.010 Variantenkombinationen, 160 Längsschnittverläufe, 5 Mutationsarten und 18 neue Gegenproben in C13. Ergebnis des vollständigen Laufs (Seed `20261216`, Node `v26.12.1`, `TZ=Europe/Berlin`): **Basis 87 bestanden / 61 Fehler / 6 fachlich offen / 0 blockiert** (16,1 s), **Patch 94 bestanden / 54 Fehler / 6 fachlich offen / 0 blockiert** (22,9 s). Neue Gegenproben zeigen weiterhin falsche Übernahmen und Doppelanlagen (gleichzeitige Dateien, mehrere gleichnamige Dateipersonen, Teilimport bei zwischenzeitlich geänderter Vorschau) sowie unnötige Sperren (geänderter Vorname mit einseitig bekanntem Geburtstag, Datei-Geburtsdatums-Korrektur). Der Patch verbessert LUSD-Konflikte, den Schutz vor stiller Vorschau-Überschreibung und die Atomarität bei fehlerhaftem letzten WebUntis-Datensatz. Keine Produktänderung, kein Merge.
+Auftrag: `docs/qa/QA2C-Abrufreihenfolge.md` auf Branch `codex/qa2c-abgleich`, sechs Punkte einschließlich Zusammenspiel von PR #204 und PR #205. Dieser Bericht beschreibt den Prüfstand zu PR #203 (Entwurf, keine Produktänderung, kein Merge). Die frühere Identitätsnachprüfung steht unverändert in `BERICHT-IDENTITAET.md`.
 
-## Vergleich je Fall: Basis 7331d2a gegen Patch codex/qa2c-identitaet
+## Stände und Gesamtergebnis (173 Fälle)
 
-C01 rechnet die Basis in einer separaten Arbeitskopie und hält die historischen Sollwerte der Referenz `ergebnisse/c01-referenz.json` fest; für den Patch wird keine Fehlerzahl vorgegeben. Vollständiger Fallvergleich in `ergebnisse/vergleich-basis-patch.json` (154 Fälle sowie 120er-C01-Liste), kompakte Kennzahlen in `ergebnisse/uebersicht.json`.
+| Stand | Commit | App-Baum | bestanden | Fehler | fachlich offen | blockiert |
+|---|---|---|---:|---:|---:|---:|
+| Basis `main` | `7331d2a4f02c83f5194b64b99f18215d274d20b3` | `b9e863ab17162936cc8a894cacd843bbf2a80f98` | 92 | 74 | 7 | 0 |
+| PR #204 `codex/qa2c-identitaet` | `defc6ffe004357057b80f28070bbdc80397aa3f6` | `354c36c409050ddb3471ef1fe1a0c122dce0e03d` | 99 | 65 | 9 | 0 |
+| PR #205 `codex/qa2c-abgleich` | `06bd68d5e18ea54c7a9eba03fbb723ad7ef4e0c6` | `b8c18e5398e0cc5950a6677c52a8c9a21e18b16a` | 113 | 53 | 7 | 0 |
+| lokal kombiniert `deepseek/qa2c-kombi` | `35a422bbbaea73860097e1397edc444e5bc072cf` | `ad4357bf1a58869a18a0784b8155fe7922e4da1b` | 120 | 44 | 9 | 0 |
 
-| 120er-Satz aus #202 | bestanden | Fehler | fachlich offen |
-|---|---:|---:|---:|
-| Basis 7331d2a (Referenz, bestätigt) | 89 | 29 | 2 |
-| Patch codex/qa2c-identitaet | 90 | 28 | 2 |
+Alle Läufe: `TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe alle --seed 20261216 --ausgabe <dir>`, Node `v26.12.1`, 17 bis 24 Sekunden je Stand. Der kombinierte Stand ist nur ein lokaler Merge von #205 und #204 zur Prüfung des Zusammenspiels und wurde nicht gepusht. Vollständiger Fallvergleich und App-Bäume in `ergebnisse/abruf-vergleich.json`.
 
-- **Auf dem Patch behoben (120er):** B4-06, B8-V8.
-- **Neue Regression (120er):** B4-10. Datei mit id 4001 und korrigiertem Geburtsdatum 2008-05-06 gegen bekannte Person 2008-05-05: Basis zeigt Treffer und übernimmt die Korrektur, Patch zählt die Zeile als Konflikt (1) und überspringt sie still.
-- **Unverändert (120er):** 88 bestanden, 27 Fehler, 2 offen.
+**Wichtigstes Zusammenspiel:** #205 zweigt von `main` ab und enthält #204 nicht; #204 enthält #205 nicht. Auf #205 sind deshalb alle Identitätsbefunde der Basis wieder offen (C13-09, C13-16, C13-19, C13-20 sowie die bekannten falschen Übernahmen), auf #204 alle Abruf- und Sperrbefunde. Erst der lokale Merge behebt beide Gruppen: 120 bestanden, 44 Fehler, 9 offen; die verbleibenden 44 Fehler sind die bekannten Befunde aus C02, C03, C04, C05, C06, C10 und C13, die keiner der beiden PRs adressiert.
 
-Gesamtprüfsatz, alle geänderten Fälle zwischen Basis und Patch (13 der 154 Fälle; C01-01 ist die Folge des Vergleichs selbst):
+| Gruppe | Fälle | Basis best./Fehler/offen | #204 | #205 | kombiniert |
+|---|---:|---:|---:|---:|---:|
+| C01 Ausgangslage | 7 | 7/0/0 | 6/1/0 | 7/0/0 | 6/1/0 |
+| C02 ID-Wechsel | 30 | 16/13/1 | 17/12/1 | 16/13/1 | 17/12/1 |
+| C03 Datei/WebUntis | 14 | 10/4/0 | 13/1/0 | 10/4/0 | 13/1/0 |
+| C04 Namen/Zuordnung | 8 | 5/1/2 | 5/1/2 | 5/1/2 | 5/1/2 |
+| C05 Klassenbuch/Fehlzeiten | 21 | 9/11/1 | 9/11/1 | 9/11/1 | 9/11/1 |
+| C06 Plan/Erstsynchronisation | 17 | 12/5/0 | 12/5/0 | 12/5/0 | 12/5/0 |
+| C07 Reihenfolge/Sequenz | 12 | 1/11/0 | 1/11/0 | 12/0/0 | 12/0/0 |
+| C08 Fehler/Wiederanlauf | 4 | 3/0/1 | 3/0/1 | 3/0/1 | 3/0/1 |
+| C09 Längsschnitt | 2 | 2/0/0 | 2/0/0 | 2/0/0 | 2/0/0 |
+| C10 Varianten | 8 | 2/6/0 | 3/5/0 | 3/5/0 | 4/4/0 |
+| C11 Aussagekraft | 8 | 8/0/0 | 8/0/0 | 8/0/0 | 8/0/0 |
+| C12 Übergabe | 7 | 2/5/0 | 3/4/0 | 3/4/0 | 4/3/0 |
+| C13 Nachprüfung Identität | 20 | 9/10/1 | 11/6/3 | 9/10/1 | 11/6/3 |
+| C14 Abrufreihenfolge | 6 | 1/4/1 | 1/4/1 | 5/0/1 | 5/0/1 |
+| C15 Einstiegspunkte/Sperren | 9 | 5/4/0 | 5/4/0 | 9/0/0 | 9/0/0 |
 
-| Fall | Basis | Patch | Art |
-|---|---|---|---|
-| C01-01 | bestanden | Fehler | Folge der neuen Regression B4-10 im 120er-Satz |
-| C02-10 | Fehler | bestanden | behoben (Nummernkonflikt stoppt mit Error-Meldung) |
-| C03-09 | Fehler | bestanden | behoben (Datei-Konflikt wird als Konflikt gemeldet) |
-| C03-10 | Fehler | bestanden | behoben (Stoppmeldung und Zustandsgleichheit statt Überschreiben) |
-| C03-12 | Fehler | bestanden | behoben (25 Varianten ohne stilles Überschreiben) |
-| C10-C03 | Fehler | bestanden | behoben (215 Konfliktpaare mit Meldung und Zustandsgleichheit, Gegenproben 215/215) |
-| C12-01 | Fehler | bestanden | behoben (Regressionstest widersprüchliches Datei-Geburtsdatum) |
-| C13-04 | Fehler | bestanden | behoben (geänderter Geburtstag wird nicht still überschrieben) |
-| C13-05 | Fehler | bestanden | behoben (LUSD-Konflikt abgelehnt) |
-| C13-07 | Fehler | bestanden | behoben (fremder Name bei bekannter LUSD-Kennung stoppt) |
-| C13-09 | bestanden | Fehler | neue Regression: unnötige Sperre bei geändertem Vornamen und einseitigem Geburtstag |
-| C13-16 | bestanden | Fehler | neue Regression: legitime Datei-Geburtsdatums-Korrektur blockiert (gleiche Ursache wie B4-10) |
-| C13-18 | Fehler | bestanden | behoben (fehlerhafter letzter WebUntis-Datensatz löst keinen Teilimport aus) |
+## Punkt 1 und 2: C07, alte und neue Testbedingung
 
-C13-02, C13-03, C13-12 und C13-13 scheitern auf Basis und Patch (falsche Übernahmen/Doppelanlagen/Teilimport, siehe C13-Tabelle). C13-17 ist auf beiden Ständen fachlich offen (sicherer Stopp, manuelle Auflösung fehlt).
+Der unveränderte C07-Satz aus PR #203 wurde auf #205 zuerst ausgeführt: **8 bestanden, 2 Fehler** (C07-08, C07-09). Details und die alten/neuen Bedingungen je Fall stehen in `C07-NACHPRUEFUNG.md`.
 
-## Lauf und Abdeckung (154 Fälle)
+- **C07-08 alt:** Im Rückweg UE(12:10) übernehmen und danach dasselbe ältere E-Paket (12:00) erneut anwenden und `UE -> E` erwarten. #205 weist das ältere Paket korrekt mit `Pruefstopp` ab, der Status bleibt UE; der alte Test wertete das als Fehler. **Neu:** Für die legitime Korrektur nach UE wird ein frisch abgerufenes E-Paket (höhere Sequenz) verwendet; die Wiederverwendung des alten E-Pakets wird getrennt als `Pruefstopp` mit Zustands- und Zeitstempelgleichheit belegt (C07-08 Teilprüfung und C07-11).
+- **C07-09 / `c07-minimal.mts` alt:** Nur Zielstatus prüfen, Ausnahme galt als unerwarteter Fehler. **Neu:** Erwartet wird ausdrücklich `Pruefstopp` mit exakter Meldung „Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.“, Status UE und vollständige Zustandsgleichheit einschließlich `einstellungen.untis.abgerufen` und `vollAbgerufen`. Andere Ausnahmen als `Pruefstopp` zählen als Fehler. Einzelbefehl: `TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts`. Auf Basis und #204 Exit 1, auf #205 und kombiniert Exit 0.
+- **C07-10 alt:** Suchte irgendein Zeit-, Versions- oder Reihenfolgefeld und war auf #205 grün, obwohl die Überschrift „keine Zeit- oder Versionsinformation“ falsch war. **Neu:** Prüft `sequenz` als laufende Nummer und weist Abrufstart/-ende, Paket-ID und Server-Datenstand weiterhin als fehlend aus.
+- **Neue Fälle:** C07-11 (altes Paket als Folgeabruf mit `Pruefstopp`, Zustand und Zeitstempel gleich) und C07-12 (direkte Übernahme wirft `Error`, geprüfte `Pruefstopp`, Paket ohne `sequenz` bleibt kompatibel).
+- **Frühere Tests mit altem Paket als Folgeabruf, einzeln:** C07-01, C07-02 (alle sechs Reihenfolgen), C07-03, C07-04, C07-05, C07-06, C07-08, C07-11, C07-12, C10-C07 (215/215 Fehlerfälle auf Basis und #204, 0/215 auf #205 und kombiniert) und C12-04. C12-04 fing den neuen `Pruefstopp` zunächst nicht ab; die Bedingung ist jetzt auf erwarteten `Pruefstopp` mit Zustands- und Zeitstempelgleichheit umgestellt.
 
-| Gruppe | Fälle | Basis best./Fehler/offen | Patch best./Fehler/offen | Dauer Basis / Patch |
-|---|---:|---:|---:|---:|
-| C01 Ausgangslage | 7 | 7 / 0 / 0 | 6 / 1 / 0 | 6.559 / 13.166 ms |
-| C02 ID-Wechsel | 30 | 16 / 13 / 1 | 17 / 12 / 1 | 58 / 48 ms |
-| C03 Datei/WebUntis | 14 | 10 / 4 / 0 | 13 / 1 / 0 | 97 / 96 ms |
-| C04 Namen/Zuordnung | 8 | 5 / 1 / 2 | 5 / 1 / 2 | 60 / 56 ms |
-| C05 Klassenbuch/Fehlzeiten | 21 | 9 / 11 / 1 | 9 / 11 / 1 | 319 / 328 ms |
-| C06 Plan/Erstsynchronisation | 17 | 12 / 5 / 0 | 12 / 5 / 0 | 83 / 84 ms |
-| C07 Reihenfolge | 10 | 2 / 8 / 0 | 2 / 8 / 0 | 27 / 27 ms |
-| C08 Fehler/Wiederanlauf | 4 | 3 / 0 / 1 | 3 / 0 / 1 | 257 / 279 ms |
-| C09 Längsschnitt | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2.763 / 2.817 ms |
-| C10 Varianten | 8 | 2 / 6 / 0 | 3 / 5 / 0 | 5.728 / 5.912 ms |
-| C11 Aussagekraft | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 33 / 31 ms |
-| C12 Übergabe | 7 | 2 / 5 / 0 | 3 / 4 / 0 | 16 / 13 ms |
-| C13 Nachprüfung Identität | 18 | 9 / 8 / 1 | 11 / 6 / 1 | 52 / 59 ms |
-| **Gesamt** | **154** | **87 / 61 / 6** | **94 / 54 / 6** | **16.054 / 22.917 ms** |
+Ergebnis C07: auf #205 und kombiniert 12/12 bestanden; auf Basis und #204 1/12 (nur C07-07).
 
-C09 unverändert: 160 Verläufe, 496 ausgelöste, 480 abgeschlossene, 16 absichtlich abgebrochene und reparierte Vollimporte, 0 Referenzabweichungen, Welt mit 500 Personen, 30 Klassen, 232 Klassenwechseln, 79 Austritten, 268 Rückkehrern, 258 Volljährigen am 29.01.2027 und beiden Berliner Zeitumstellungen. C10: 1.505 Paare, 3.010 einzigartige Kombinationen über die Seeds 20261216/17/18; Basis 6 Gruppen mit Fehlerfällen, Patch 5 Gruppen (C10-C03 jetzt bestanden); 0 fehlerhafte Gegenproben in C10-C03, vollständige Paarprotokolle nur lokal (`varianten-paare.jsonl`). C11: alle fünf Verfälschungen erkannt, Zustand nach Stopps vollständig unverändert. C12: fünf Regressionstests, jetzt 3 bestanden / 4 Fehler auf dem Patch (vorher 2/5; C12-01 behoben).
+## Punkt 3: Reale Einstiegspunkte und Sperren (C15)
 
-## Punkt 2: Konfliktprüfungen C02-10, C03-10, C10-C03
+C15-01 prüft ausdrücklich nur die Hilfsfunktion `starteUntisAbgleich` aus `untisauto.ts`: neun Paarungen, Freigabe nach Erfolg und Fehler, fremder Datenbestand bleibt frei. C15-02 bis C15-09 prüfen die **tatsächlichen Aufrufwege** über `aufrufwege.mts`: die echten Funktionen aus `untisauto.svelte.ts` und dem `<script>` der WebUntis-Seite werden in temporäre Module geladen, nur die Importe werden durch synthetische Doubles (Anmeldung, Abruf, Speicherung, Abmeldung, Rückfrage) ersetzt; Promises werden kontrolliert gehalten. Gezählt werden je Lauf Anmeldung, Abruf, Speicherung und Abmeldung.
 
-- **C02-10** prüft jetzt zusätzlich Note (Wert 7 bei `u1001`), Notiz (`q-0-u1001` bei `u1001`), Geburtstag 2010-10-10 und Name der lokalen Person `lokal-1501`, die konkrete Fehlerart (`Error`, nicht `Pruefstopp`) und die exakte Meldung „Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.“ sowie volle Zustandsgleichheit und Datenschutz der Meldung. Basis: Fehler (stille Umbenennung, `Alex Gleich`); Patch: bestanden.
-- **C03-10** prüft den Konflikt Datei zuerst, danach WebUntis mit abweichendem Geburtsdatum: erwartete Zuordnungsmeldung (Error, exakte Zeichenkette), vollständige Zustandsgleichheit, unveränderte Person ohne WebUntis-Nummer. Die gültige Gegenprobe (gleiches Geburtsdatum) läuft immer separat in einem eigenen Zustand und prüft Zuordnung ohne Doppelperson. Eine unerwartete Ausnahme zählt als Fehler, nicht als bestandener Stopp. Basis: Fehler (überschreibt still, `untisId` wird gesetzt); Patch: bestanden (Meldung, Zustand gleich, Gegenprobe bestanden).
-- **C10-C03** prüft in beiden Reihenfolgen beim Konflikt die erwartete Meldung bzw. den Vorschau-Konflikt (`konflikte = 1`, kein Treffer, keine Neuanlage), volle Zustandsgleichheit und führt die gültige Gegenprobe mit gleichem Geburtsdatum immer separat aus; unerwartete Ausnahmen werden als Fehler gewertet. Ergebnis über 215 Paare und drei Seeds: Basis 215/215 Fehlerfälle, 0 Gegenprobenfehler; Patch 0/215 Fehlerfälle, 0 Gegenprobenfehler.
+| Fall | Inhalt | Basis | #204 | #205 | kombiniert |
+|---|---|---|---|---|---|
+| C15-01 | nur Hilfsfunktion: 9 Paarungen, Fehlerfreigabe, fremder Bestand | Fehler (Funktion fehlt) | Fehler | bestanden | bestanden |
+| C15-02 | tatsächliche Einstiegspunkte: alle 9 Paarungen mit gehaltenem Abruf | Fehler: 8 von 9 Paarungen starten parallel, Zähler 2/2 | Fehler | bestanden: 9/9, je Lauf 1/1/0/0 während, danach 1/1/1/1 | bestanden |
+| C15-03 | Doppelklick auf „Jetzt abgleichen“ | Fehler: 2 Läufe | Fehler | bestanden: Meldung `ABGLEICH_LAEUFT`, 1 Lauf | bestanden |
+| C15-04 | Seitenwechsel, neue Seiteninstanz mit gleichem Datenbestand | Fehler: zweite Seite läuft parallel | Fehler | bestanden: gesperrt, alter Lauf schließt mit 1/1/1/1 ab | bestanden |
+| C15-05 | Abmeldung während des Abrufs (`app.d = null`) | bestanden: kein Speichern, Abmeldung der Sitzung 1 | bestanden | bestanden | bestanden |
+| C15-06 | Entsperren mit neuem Datenbestand | bestanden | bestanden | bestanden | bestanden |
+| C15-07 | Netzfehler bei Anmeldung und Abruf, je Weg, danach Wiederanlauf | bestanden | bestanden | bestanden | bestanden |
+| C15-08 | abgelehnte Rückfrage (`Pruefstopp`), Abmeldung, Wiederanlauf | bestanden | bestanden | bestanden | bestanden |
+| C15-09 | Wiederanlauf/Neustart, neuer Modulstand, Grenze der Sperre | bestanden | bestanden | bestanden | bestanden |
 
-## Punkt 3: Neue Gegenproben C13 (18 Fälle)
+Zählerbeispiel C15-02 auf #205: während des gehaltenen Abrufs Anmeldung 1, Abruf 1, Speicherung 0, Abmeldung 0; zweiter Weg blockiert (manuell mit Meldung, Anmeldung mit `Error`, Automatik still); nach Freigabe Anmeldung 1, Abruf 1, Speicherung 1, Abmeldung 1, Übernahme 1. C15-05 bis C15-09 bestehen schon auf Basis und #204, weil die `app.d`-Prüfungen und Fehlerpfade älter sind; die gemeinsame Sperre ist die neue Leistung aus #205.
 
-| Fall | Gegenprobe | Basis | Patch | Befund |
-|---|---|---|---|---|
-| C13-01 | Gleichzeitige Dateien, gleiche Person gleicher Geburtstag | bestanden | bestanden | eine Person, ein Kurseintrag |
-| C13-02 | Gleichzeitige Dateien, gleiche Person widersprüchliches Geburtsdatum | Fehler | Fehler | falsche Übernahme: zwei Personen (2008-03-04 und 2009-05-06), kein Konflikt |
-| C13-03 | Zwischenzeitlich geänderte Vorschau, letzter Datensatz widersprüchlich | Fehler | Fehler | Teilimport: erste Zeile (Mail) wird angewendet, letzte still übersprungen bzw. auf Basis überschrieben |
-| C13-04 | Zwischenzeitlich geänderter Geburtstag | Fehler | bestanden | Patch überschreibt den neuen Geburtstag nicht; Basis überschreibt still |
-| C13-05 | LUSD-Code mit widersprüchlichem Geburtsdatum | Fehler | bestanden | Patch meldet Konflikt (1), Zustand gleich; Basis überschreibt |
-| C13-06 | LUSD-Code, legitime Klassen-/Mail-Korrektur | bestanden | bestanden | dieselbe Person, Notiz und Note bleiben |
-| C13-07 | LUSD-Code A mit Name/Geburtstag von Person B | Fehler | bestanden | Patch: Konflikt, Zustand gleich; Basis überschreibt Person A |
-| C13-08 | Geänderter Vorname, gleiche ID, Geburtstag beidseitig gleich | bestanden | bestanden | legitime Umbenennung, Spuren bleiben |
-| C13-09 | Geänderter Vorname, Geburtstag nur einseitig bekannt | bestanden | Fehler | **unnötige Sperre auf dem Patch** (beide Richtungen stoppen mit „Widersprüchliche Personendaten“) |
-| C13-10 | Fehlendes Geburtsdatum einseitig/beidseitig, gleicher Name | bestanden | bestanden | Zuordnung erlaubt, Datum bleibt bzw. wird ergänzt |
-| C13-11 | Geänderter Vorname mit widersprüchlichem Geburtstag | bestanden | bestanden | Stopp vor jeder Änderung, Spuren bleiben |
-| C13-12 | Zwei gleichnamige Dateipersonen, verschiedener Geburtstag | Fehler | Fehler | **Doppelanlage:** dritte Person `u4001` statt Zuordnung zur passenden Dateiperson |
-| C13-13 | Zwei gleichnamige Dateipersonen, gleicher Geburtstag | Fehler | Fehler | **Doppelanlage:** dritte Person statt Stopp bei Mehrdeutigkeit |
-| C13-14 | Legitime Nachnamenskorrektur, gleiche ID, gleicher Geburtstag | bestanden | bestanden | übernommen, Spuren bleiben |
-| C13-15 | Datei ergänzt fehlendes Geburtsdatum ohne Kennung | bestanden | bestanden | Treffer statt Neuanlage |
-| C13-16 | Datei-Geburtsdatums-Korrektur bei gleicher ID | bestanden | Fehler | **unnötige Sperre auf dem Patch** (Konflikt 1 statt Korrektur, gleiche Ursache wie B4-10) |
-| C13-17 | WebUntis-Geburtsdatums-Korrektur bei gleicher ID | fachlich offen | fachlich offen | sicherer Stopp, aber keine manuelle Auflösung: Entscheidung offen |
-| C13-18 | Fehlerhafter letzter Datensatz im WebUntis-Paket | Fehler | bestanden | Patch stoppt vor jeder Änderung (kein Teilimport von Ben Neu); Basis legt Ben an und überschreibt Lara |
+**Fehlende Browserabdeckung (ausdrücklich):** kein Svelte-Build, kein echter Browserklick, kein echtes WebUntis, kein `localStorage`-/IndexedDB-Reload und kein zweiter Tab. Die Sperre ist eine WeakSet im Modul und schützt nicht über Neuladen, Tabs oder Geräte; das ist aus dem Quelltext abgeleitet und in C15-09 als Grenze gemessen, nicht im Browser nachgewiesen.
 
-Zusammenfassung C13: **Falsche Übernahmen/Doppelanlagen** bleiben auf dem Patch bei C13-02, C13-12, C13-13 und als Teilimport bei C13-03; **unnötige Sperren** kommen auf dem Patch bei C13-09 und C13-16 hinzu; **offen** bleibt C13-17. Der Patch verbessert C13-04, C13-05, C13-07 und C13-18; die übrigen gültigen Gegenproben bestehen auf beiden Ständen.
+## Punkt 4: Sequenz, gleiche Zeitstempel, rückwärts laufende Uhr (C14)
 
-## Punkt 4: C07 Aufrufwege, Reihenfolgen, Metadaten
+| Fall | Inhalt | Basis | #204 | #205 | kombiniert |
+|---|---|---|---|---|---|
+| C14-01 | drei Pakete, gleicher Abruf-Zeitstempel, rückwärts laufende Uhr, alle sechs Abschlussreihenfolgen | Fehler: nur 2 von 6 enden mit UE | Fehler | bestanden: 6/6 UE, ältere Versuche `Pruefstopp`, Zustand gleich | bestanden |
+| C14-02 | `abgerufen`-Zeitstempel bei rückwärts laufender Uhr | fachlich offen | offen | offen | offen |
+| C14-03 | Kurz-/Vollabgleich, verworfenes älteres Vollpaket, späteres neues Vollpaket | Fehler: altes Vollpaket wird nicht abgewiesen | Fehler | bestanden | bestanden |
+| C14-04 | unabhängige Datenbestände d1/d2 | Fehler | Fehler | bestanden | bestanden |
+| C14-05 | fehlgeschlagener neuerer Abruf blockiert älteres Paket nicht | bestanden | bestanden | bestanden | bestanden |
+| C14-06 | direkte/geprüfte Übernahme, Paket ohne Sequenz | Fehler | Fehler | bestanden | bestanden |
 
-Details in `C07-NACHPRUEFUNG.md`. Kurz:
+**Antwort auf die Frage:** Nein, ein verworfenes Vollpaket nach einem Kurzabruf verhindert eine spätere vollständige Aktualisierung nicht. In C14-03 wird zuerst der Kurzabruf angenommen, das danach eintreffende ältere Vollpaket mit `Pruefstopp` abgewiesen; `vollAbgerufen` bleibt dabei unverändert. Ein danach neu abgerufenes Vollpaket mit höherer Sequenz wird angenommen und aktualisiert den vollständigen Stand (`vollAbgerufen` ändert sich). Nur erfolgreiche Übernahmen setzen die Sequenzschwelle; eine abgelehnte Rückfrage oder ein ungültiges neueres Paket blockiert ein älteres Paket nicht (C14-05).
 
-- **Erreichbare Aufrufwege:** manueller Abruf (WebUntis-Seite, Knopf während des Laufs deaktiviert), automatischer Abruf (`untisAutoVersuchen`, 30-Minuten-Takt, `untisAuto.laeuft` schützt nur gegen sich selbst) und Anmeldung (Anmeldungen-Seite, eigener Zustand). Manueller und automatischer Abruf prüfen sich nicht gegenseitig; **zwei parallele Abrufe auf demselben `d` sind damit nachweislich möglich**. Drei parallele Abrufe brauchen das Überlappen der drei Einstiege, etwa manueller Abruf läuft beim Navigieren zur Anmeldungen-Seite weiter und die Automatik ist fällig; das ist code-seitig möglich, aber kein regulärer Browserablauf.
-- **Sechs Abschlussreihenfolgen C07-02:** alle sechs sind als simulierte Paketübergaben mit gesteuerten Promises geprüft. Basis und Patch gleich: 2 korrekt (`alt > mid > neu`, `mid > alt > neu`), 4 Rückschritte (`alt > neu > mid`, `mid > neu > alt`, `neu > alt > mid`, `neu > mid > alt`). C07-01, C07-03 und C07-04 bilden erreichbare Konstellationen mit zwei parallelen Abrufen ab; C07-02 bleibt eine Simulation dreier paralleler Pakete.
-- **Zeit-/Versionsinformation:** Das `Paket` enthält keine Abrufstart-/Abrufende-Zeit, keine Paket-ID/Sequenz, keinen Server-Datenstand und keine Version. Vorhanden sind nur Zeiträume (`von`, `bis`, `tageVon`, `tageBis`, `klassenbuchAb`, `prueftage`, `gegencheck`), die keine Frische belegen. Lokal wird `d.einstellungen.untis.abgerufen` erst bei der Übernahme auf die aktuelle Uhr gesetzt und nicht mit dem Paket verglichen. C07-10 prüft das und schlägt auf beiden Ständen fehl.
-- **Minimaler Test:** `c07-minimal.mts` bzw. Fall `C07-09`: ein Zielstatus, zwei nacheinander abgerufene Pakete (alt `offen` 12:00, neu `UE` 12:10), Übernahme neu dann alt, Soll `UE`, Ist auf Basis und Patch `offen`. Einzelbefehl in `C07-NACHPRUEFUNG.md`.
+**Offenes Risiko C14-02:** `sequenz` schützt den Datenstand, aber `einstellungen.untis.abgerufen` wird weiterhin bei der Übernahme aus der lokalen Uhr gesetzt. Werden zwei Pakete mit steigender Sequenz bei rückwärts laufender Uhr angenommen (C14-02: E um 13:00, UE um 12:58), springt `abgerufen` von 12:00Z auf 11:58Z zurück. C07-06 prüft nur den abgewiesenen alten Fall und ist grün. Ob ein monotoner Zeitstempel nötig ist, bleibt eine offene Entscheidung; kein Datenverlust, aber die Automatiksteuerung (`faellig`) kann dadurch früher wieder fällig werden.
 
-## Ursachen und offene Punkte
+## Punkt 5: C13-09 und C13-16 auf #204, Bestätigung pro Person
 
-| Priorität | Kategorie | Betroffene Stände/Fälle | Soll | Ist / kleinster Auslöser | Gegenprobe | Fundstelle | Reproduktion |
-|---|---|---|---|---|---|---|---|
-| hoch | Datenverlust / falsche Zuordnung | Basis; Patch behoben für C03-09/10/12, C10-C03, C12-01; C03-11 bleibt | Geburtstagswiderspruch verhindert Treffer oder erhält bestätigtes Datum | Basis: Datei mit gleicher ID/Name und anderem Datum überschreibt (25/25 Varianten); Patch: Konflikt/Vorschau-Stopp statt Überschreiben | gleiche Geburtstage treffen korrekt (C03-12, C10-C03) | `stammdaten.ts` `findeSchueler`, `stammdatenAnwenden`; `bausteine.ts` `stammdatenEinlesen`; `zusammenfuehren.ts` | `--gruppe C03 --fall C03-10`; `--gruppe C10 --fall C10-C03` |
-| hoch | falsche Zuordnung / Doppelanlage | Basis und Patch; C02-02/03/05/06/12/13/18/19/21/22, C02-29, C10-C02, C12-02 | ID-Wechsel stoppt oder ordnet über stabilen Anker sicher zu; keine Doppelperson | Fehlender/abweichender Geburtstag erzeugt `u1501` neben `u1001`; Nummernkonflikt (C02-10) auf Patch behoben; mehrdeutige/echte zweite Person bleibt gesperrt | Namensänderung mit gleicher ID bleibt erfolgreich (C02-14/15/16, C04-05); C02-10 stoppt jetzt korrekt | `schuelerids.ts` `wechselMerkmale`, `pruefeZuordnung`; `zusammenfuehren.ts` `uebernehmen` | `--gruppe C02 --fall C02-02`; `--gruppe C02 --fall C02-10`; `--gruppe C12 --fall C12-02` |
-| hoch | Datenverlust / Teilimport | Basis und Patch; C13-03, C13-02, C13-12, C13-13 | Stale Vorschau/mehrdeutige Dateipersonen stoppen vor jeder Änderung; keine dritte Person | C13-03: erste Zeile wird übernommen, letzte widersprüchliche still übersprungen; C13-02 zwei Personen; C13-12/13 dritte Person `u4001` | C13-18 zeigt korrekte Atomarität für WebUntis-Paket auf Patch; C13-01 gültige gleichzeitige Dateien bestehen | `stammdaten.ts` `stammdatenAnwenden` (Treffer-Schleife mit `continue`), `zusammenfuehren.ts` `ausDatei` (nur `passt.length === 1`) | `--gruppe C13 --fall C13-03`; `--gruppe C13 --fall C13-12` |
-| hoch | unnötige Sperre | Basis und Patch; C13-09, C13-16, C04-06; Patch zusätzlich B4-10 | Legitime Korrekturen (Vorname, Geburtsdatum) ohne Widerspruch nicht sperren; Auflösung bei echter Mehrdeutigkeit | Patch blockt geänderten Vornamen mit einseitigem Geburtstag (C13-09) und Datei-Geburtsdatums-Korrektur bei gleicher ID (C13-16/B4-10); keine manuelle Auflösung | C13-08/14 legitime Namensänderungen bestehen; C13-11 beidseitiger Geburtstagswiderspruch stoppt korrekt | `schuelerids.ts` `pruefeZuordnung` (neue Bedingung `!!a.geburt !== !!b.geburt`); `stammdaten.ts` Konfliktfilter `konflikte` | `--gruppe C13 --fall C13-09`; `--gruppe C13 --fall C13-16` |
-| hoch | Datenverlust | Basis und Patch; C05-01/02/03/06/07/10/11/13/14/16/21, C10-C05 (160/215), C12-03 | Jede auffällige Verkürzung warnt/stoppt oder erhält den Bestand | 1/16, 2/16, 3/16, 1/4, 2/8 verlieren still; gleiche Gesamtzahl mit Zugang in Kurs B verdeckt Verlust in Kurs A | Statuskorrektur E/UE ohne Warnung (C05-17, C05-19); leere Antwort stoppt (C05-20) | `datencheck.ts` `verlust` (`weg >= 3 && weg/alt >= 0.25`) | `--gruppe C05 --fall C05-16`; `--gruppe C12 --fall C12-03` |
-| hoch | Datenverlust / falscher Erfolg | Basis und Patch; C06-02/03/04/08/09, C10-C06 (215/215) | Gekürzter Plan warnt/stoppt; leerer Erstimport bucht keinen Erfolg | 1/2/3 Planzeilen entfernt ohne Warnung; leerer Erstimport setzt `vollAbgerufen` | Ferien, Blockwoche, Ausfall, Vertretung, Raumwechsel, Doppelsteckung, Abruffenster bestehen (C06-10 bis C06-16) | `datencheck.ts` keine Plan-/Terminprüfung; `zusammenfuehren.ts` `vollAbgerufen` | `--gruppe C06 --fall C06-02`; `--gruppe C06 --fall C06-08` |
-| hoch | Datenverlust | Basis und Patch; C07-01 bis C07-06, C10-C07 (215/215), C12-04 | Fachlich neuerer Datenstand bleibt erhalten; älteres Paket wird abgelehnt | 4 von 6 Abschlussreihenfolgen setzen UE auf E/offen zurück; manuell/automatisch, kurz/voll, gleicher Zeitstempel, Uhr rückwärts; Feld `fehlzeiten[1001,2026-09-07].status` | richtige Reihenfolge und beide Korrekturrichtungen E↔UE bestehen (C07-07/08); C07-09 minimaler Test | `abruf.ts` `Paket` ohne Zeit-/Versionsfeld; `zusammenfuehren.ts` `uebernehmen` | `--gruppe C07 --fall C07-09`; `--gruppe C07 --fall C07-02` |
-| mittel | Doppelanlage / Normalisierung | Basis und Patch; C04-01, C03-11, C10-C04 (42/215), C12-05 | Gleiche Identität mit abweichender Schreibweise trifft eine Person | NFC/NFD und Umlaut ohne Diakritikum: 2/10 Paare verpasst; Umlaut+Bindestrich erzeugt `u4001` neben Dateiperson | Zwillinge/namensgleich getrennt über Geburtstag/Klasse (C04-02/03/07) | `stammdaten.ts` `nameNorm`; `zusammenfuehren.ts` Dateizuordnung | `--gruppe C04 --fall C04-01`; `--gruppe C12 --fall C12-05` |
-| mittel | Testfehler / Diagnose | Basis und Patch; C03-13 (`fantasie.test.ts`) | GH-Diagnose 17/17 | Test setzt einheitlich 01.02.2007; 16 bekannte Geburten weichen ab, 1 Treffer | konservative `geburtPasst`-Ablehnung, nicht der untisId-Kurzschluss | `app/tests/fantasie.test.ts`, `stammdaten.ts` `geburtPasst` | `--gruppe C03 --fall C03-13` |
-| offen | Fachfrage | Basis und Patch; B5-99/C05-99, C02-30, C04-04, C04-06, C08-04, C13-17 | Echte Löschung vs. Kürzung, mehrdeutige Person, Klassenwechsel ohne ID, fremde Defektzeile, manuelle Geburtsdatums-Auflösung unterscheidbar | Jeweils äußerlich identische Antworten bzw. fehlende Mitgliedschaftsquelle oder Auflösungsfunktion; App kann nicht sicher entscheiden | C13-17 zeigt sicheren Stopp ohne Datenverlust, aber ohne Auflösungsweg | `datencheck.ts`, `schuelerids.ts`, `stammdaten.ts`, `abruf.ts` `getStudents` | `--gruppe C05 --fall C05-99`; `--gruppe C02 --fall C02-30`; `--gruppe C13 --fall C13-17` |
+Separat auf #204 (`defc6ff`):
 
-## Entscheidungsvorlagen
+- **C13-09:** Beide Richtungen (Geburtstag nur lokal bzw. nur in WebUntis) stoppen mit `Error` und der Meldung „Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.“, Zustand unverändert, Note und Notiz bleiben bei der bestehenden Person. Das ist eine unnötige Sperre der legitimen Vornamenskorrektur, deshalb ist C13-09 auf #204 `Fehler` (Soll: Korrektur möglich).
+- **C13-16:** Datei-Geburtsdatum 2008-05-06 bei gleicher ID 4001 gegen lokal 2008-03-04: Vorschau 0 Treffer, 1 Konflikt, 0 Neuanlagen, Zustand unverändert, Geburt bleibt 2008-03-04, Note/Notiz bleiben. Ebenfalls unnötige Sperre; C13-16 auf #204 `Fehler`.
 
-- **B5-99 (C05-99):** Zwei äußerlich identische Antworten (echte Löschung vs. gekürzte Lieferung) erzeugen dieselben Bytes. Fehlende Information: Zeilenanzahl, Version/Stand der Quelle, Prüfsumme, Vollständigkeitskennzeichen, Abrufzeitraum-Abdeckung. **Beibehalten** schützt vor Verlust, verhindert berechtigte Löschung; **Rückfrage** zeigt Zeitraum/Anzahl, klärt Ursache nicht; **erneuter Abruf** behebt Netzfehler, nicht wiederholte Kürzung. Entscheidung offen.
-- **Mehrdeutige Person (C02-30):** Alt-ID fehlt, neue ID mit gleichem Namen und Geburtstag = ID-Wechsel oder echte zweite Person. Antworten identisch, App stoppt beide. Fehlende Information: LUSD/stabile ID, Geburtsort/weitere Merkmale, bestätigter Schulwechsel, manuelle Zuordnung. **Beibehalten** sperrt beide; **Rückfrage** braucht Auflösungsfunktion; **erneuter Abruf** entscheidet nichts. Offen.
-- **Klassenwechsel ohne ID (C04-04):** Gleicher Name und Geburtstag in anderer Klasse wird als dieselbe Person verschoben; ob Klassenwechsel oder gleichnamige Person, ist ohne Klassenliste/ID nicht entscheidbar. Offen.
-- **Fremde Defektzeile (C08-04/B7-01/B8-V7):** Schulweite Sperre durch eine defekte Zeile außerhalb eigener Klassen. Verfügbarkeit eingeschränkt, kein Datenverlust, Datenintegrität erhalten; keine Filterung empfohlen, solange die Zugehörigkeit aus `getStudents` nicht sicher ableitbar ist. Offen.
-- **Geburtsdatums-Korrektur (C13-17):** Bekannte abweichende Geburtsdaten zwischen Datei/WebUntis und L.E.O. werden auf dem Patch gestoppt. Das schützt vor Verwechslung, blockiert aber legitime Korrekturen (C13-16, B4-10) und hat keine manuelle Auflösung. Entscheidung offen.
+Die neuen Paare C13-19 (zu C13-09) und C13-20 (zu C13-16) führen je zwei Welten mit **identischen sichtbaren Eingabefeldern** aus: legitime Korrektur gegen gefährliche Verwechslung. Die App antwortet in beiden Welten identisch (`identischeAntwort = true`). Auf Basis und #205 werden beide automatisch freigegeben (`Fehler`, Umbenennung bzw. Geburtsdatum 2008-05-06); auf #204 und kombiniert sind beide `fachlich offen`: sicherer Stopp mit erhaltenen Noten/Notizen, aber ohne explizite Bestätigung pro Person.
 
-## App-Prüfungen und Stände
+**Keine fachliche Freigabe aus Namensgleichheit:** Gleicher Name, gleiche ID oder gleicher Nachname beweisen keine Identität. Die ausführliche Skizze einer expliziten Bestätigung pro Person (Anzeige der bestehenden Person mit Anzahl Noten/Notizen/Fehlzeiten, drei Entscheidungen: dieselbe Person aktualisieren / andere Person neu anlegen / nichts übernehmen, Bindung an die interne ID, keine Sammelbestätigung, Protokoll ohne Personendaten) steht in `C13-BESTAETIGUNG.md`. Sie ist ein Vorschlag, nicht umgesetzt.
 
-- `cd app && npm test`: **Exit 0** auf Basis und auf dem Patch (Node `v26.12.1`, alle Testdateien grün). `npm run check` wurde in den Arbeitskopien nicht erneut ausgeführt, weil `node_modules` dort fehlt; der Produktcode wurde nicht verändert.
-- Keine Produktänderung durch diesen PR; nur `docs/qa/qa2c-tests/`.
-- Geprüfte Stände: Basis `7331d2a4f02c83f5194b64b99f18215d274d20b3` (App-Baum `b9e863ab17162936cc8a894cacd843bbf2a80f98`, identisch mit `c101231`/PR #201), Patch `codex/qa2c-identitaet` `defc6ffe004357057b80f28070bbdc80397aa3f6` (App-Baum `354c36c409050ddb3471ef1fe1a0c122dce0e03d`), Prüfsatz #202 `49b526e170f666465313793a20447490bdcb8ce7` (nur temporär bereitgestellt). Getrennte Arbeitskopien: `/opt/data/workspace/leo-qa2c-base` und `/opt/data/workspace/leo-qa2c-patch`.
+## Punkt 6: Differenzen zum Ausgangsstand nach Ursache
 
-## Urteil
+Ausgangsstand für den Vergleich ist der Stand vor diesem Auftrag (154 Fälle, C01 bis C13): Basis 87/61/6, #204 94/54/6. Jetzt 173 Fälle (+19): C07-11/12, C13-19/20, C14 (6), C15 (9). Auf der Basis ergibt das +5 bestandene (92), +13 Fehler (74), +1 offen (7); auf #204 +5 bestandene (99), +11 Fehler (65), +3 offen (9). Ursachen getrennt:
 
-**Basis:** nicht einsatzreif; die bekannten Befunde aus C01 bis C08 bleiben reproduziert (stilles Überschreiben von Geburtsdaten, Doppelanlagen, unvollständige Antworten, Reihenfolge-Rückschritte). **Patch:** verbessert Konfliktstopps bei Geburtsdatum/LUSD, verhindert stilles Überschreiben bei stale Vorschau und macht die WebUntis-Übernahme bei fehlerhaftem letzten Datensatz atomar. Er behebt die übrigen Ursachen nicht und erzeugt neue unnötige Sperren bei legitimen Korrekturen (C13-09, C13-16/B4-10); C13-02, C13-03, C13-12 und C13-13 bleiben falsche Übernahmen/Doppelanlagen, C13-17 bleibt offen. **Gesamtimport:** nicht einsatzreif; echte WebUntis-Antworten und Geräte bleiben separat zu prüfen. Kein Merge.
+| Ursache | Betroffene Fälle | Wirkung |
+|---|---|---|
+| PR #205 Abrufreihenfolge, Sperre, Sequenz | C07-01 bis C07-06, C07-08 bis C07-12, C10-C07, C12-04, C14-01, C14-03, C14-04, C14-06, C15-01 bis C15-04 | auf #205 von Fehler zu bestanden; Basis und #204 unverändert; im kombinierten Stand zusätzlich zu #204 |
+| PR #204 Identitätskonflikte | C01-01, C02-10, C03-09, C03-10, C03-12, C10-C03, C12-01, C13-04, C13-05, C13-07, C13-09, C13-16, C13-18, C13-19, C13-20 | auf #204 und kombiniert; auf #205 nicht enthalten, dort gelten wieder die Basiswerte |
+| Neue Fälle und Testbedingungen | C07-08, C07-09, C07-10, C10-C07, C12-04 angepasst; 19 neue Fälle | Testfehler der alten Bedingungen behoben, neue Abdeckung für Sperre, Sequenz und Bestätigung |
+| Offenes Risiko | C14-02 | `abgerufen` bei rückwärts laufender Uhr rückwärts; auf allen Ständen offen |
+| Unveränderte alte Befunde | 138 Fälle mit gleichem Status auf allen vier Ständen | bekannte falsche Übernahmen, Doppelanlagen, unvollständige Antworten, Teilimporte, unberechtigte Sperren aus C02 bis C13 |
 
-## Verbleibende Grenzen
+Einzelbefunde der unveränderten Fälle: C02 (ID-Wechsel, fehlende/widersprüchliche Geburtsdaten), C03 (Datei-/WebUntis-Reihenfolge, Geburtstagswiderspruch), C04 (Schreibweisen/Zuordnung), C05 (gekürzte Klassenbuchantworten), C06 (gekürzte Pläne), C10-C02/C04/C05/C06, C13-02/C13-03/C13-12/C13-13 (falsche Übernahmen/Doppelanlagen/Teilimport) und C13-17 (offen). Die vollständige Tabelle steht in `BERICHT-IDENTITAET.md` und `ergebnisse/abruf-vergleich.json`.
 
-Alles synthetisch, lokale Sitzungssimulation, keine echten Schul- oder Schülerdaten, keine Netzaufrufe, keine neuen Abhängigkeiten. C10 speichert vollständige Paarprotokolle nur lokal (`varianten-paare.jsonl`); im Repo liegen kompakte Übersicht und minimale Beispiele. Die Mutationskontrolle prüft den Prüfer selbst, nicht die echte WebUntis-Quelle. Offene Fachfragen sind ausdrücklich nicht entschieden. C07-02 ist eine simulierte Paketübergabe, kein Browser-Nachweis dreier paralleler Abrufe; die Aufrufweg-Analyse steht in `C07-NACHPRUEFUNG.md`.
+## Befehle (einzeln wiederholbar)
+
+```sh
+# vollständiger Lauf je Stand (Basis, #204, #205, lokaler Merge)
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe alle --seed 20261216 --ausgabe /tmp/qa2c-lauf
+
+# C07 (12 Fälle) und Minimaltest
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C07 --seed 20261216 --ausgabe /tmp/qa2c-c07
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts
+
+# C10-Varianten und C13 einzeln
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C10 --seed 20261216 --ausgabe /tmp/qa2c-c10
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C13 --fall C13-09 --seed 20261216
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C13 --fall C13-16 --seed 20261216
+
+# C14 und C15
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C14 --seed 20261216 --ausgabe /tmp/qa2c-c14
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C15 --seed 20261216 --ausgabe /tmp/qa2c-c15
+```
+
+App-Tests (keine neuen Abhängigkeiten): auf #205 und kombiniert jeweils Exit 0 für `tests/untisauto.test.ts` (86), `tests/untisverlauf.test.ts` (145), `tests/stammdaten.test.ts` (56 bzw. 61), `tests/untisimport.test.ts` (157) und `tests/untis.test.ts` (17) mit `node --experimental-strip-types tests/<name>.test.ts`.
+
+## Offene Risiken und Grenzen
+
+1. **C14-02:** `abgerufen` kann bei rückwärts laufender Uhr rückwärts springen (offen, kein Datenverlust, beeinflusst die Fälligkeit der Automatik).
+2. **Kein Schutz über Tabs, Neuladen oder Geräte:** `sequenz` und `letzterErfolg` leben im Modul bzw. in einer WeakMap; nach Neuladen beginnt die Nummer bei 1, die Sperre ist leer. C15-09 misst diese Grenze; kein Browser-Nachweis.
+3. **Keine Serverfrische:** `sequenz` ordnet nur Abrufbeginn im selben Modulleben; Abrufzeit, Paket-ID und Server-Datenstand fehlen weiterhin. Ein älterer Abruf kann inhaltlich neuer sein als ein später gestarteter.
+4. **Keine Browserprüfung:** C15 nutzt einen Quelltext-Harness mit echten Modulen und synthetischen Doubles, aber keinen Svelte-Build und keinen echten Klickpfad; C07-02 bleibt eine simulierte Paketübergabe dreier Pakete.
+5. **Keine Produktänderung, kein Merge:** Der Patch bleibt ein Prüfsatz unter `docs/qa/qa2c-tests/`. Die fachliche Entscheidung zu Bestätigung pro Person (C13-19/C13-20) und zur Auflösung von C13-17 ist offen; #204 und #205 sind getrennt zu reviewen und erst nach Entscheidung zu integrieren.

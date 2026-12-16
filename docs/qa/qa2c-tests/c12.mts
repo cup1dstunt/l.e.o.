@@ -133,15 +133,22 @@ export async function laufeC12(s: FallSammler): Promise<void> {
     const d = structuredClone(d0);
     uhr('2026-11-13T13:00:00+01:00');
     geprueftUebernehmen(d, structuredClone(pNeu), OPT);
+    const vor = zustand(d);
+    const abgerufenVor = d.einstellungen.untis?.abgerufen ?? null;
     uhr('2026-11-13T13:01:00+01:00');
-    geprueftUebernehmen(d, structuredClone(pAlt), OPT);
+    let stopp = false; let stoppArt = ''; let stoppText = '';
+    try { geprueftUebernehmen(d, structuredClone(pAlt), OPT); }
+    catch (e) { stopp = true; stoppText = e instanceof Error ? e.message : String(e); stoppArt = e instanceof Error ? e.constructor.name : typeof e; }
     const s = d.schueler.find((x: any) => x.untisId === Number(row.studentId));
     const f = d.fehlzeiten.find((x: any) => x.quelle === 'untis' && x.schuelerId === s?.id && x.datum === row.datum && x.beginn === beginn);
+    const unveraendert = zustand(d) === vor;
+    const alterStopp = stopp && stoppArt === 'Pruefstopp' && stoppText === 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
+    const ok = f?.status === 'UE' && unveraendert && (alterStopp || !stopp);
     return {
-      ok: f?.status === 'UE',
-      soll: 'Der fachlich neuere Status UE bleibt auch nach später eintreffendem älterem Paket erhalten (oder älteres Paket wird abgelehnt)',
-      ist: { status: f?.status ?? null, erwartet: 'UE', feld: `fehlzeiten[${row.studentId},${row.datum}].status` },
-      auswirkung: 'Datenverlust: verspätetes älteres Paket überschreibt die neuere Korrektur; keine Stand-Prüfung.',
+      ok,
+      soll: 'Der fachlich neuere Status UE bleibt auch nach später eintreffendem älterem Paket erhalten; auf dem Abrufbranch wird das alte Paket als Pruefstopp mit der Meldung „Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.“ abgewiesen, Zustand und Zeitstempel bleiben gleich.',
+      ist: { status: f?.status ?? null, erwartet: 'UE', gestoppt: stopp, stoppArt: stoppArt || null, stoppText: kuerze(stoppText, 180), alterStopp, zustandGleich: unveraendert, abgerufenVor, abgerufenNach: d.einstellungen.untis?.abgerufen ?? null, feld: `fehlzeiten[${row.studentId},${row.datum}].status` },
+      auswirkung: unveraendert && f?.status === 'UE' ? undefined : 'Datenverlust: verspätetes älteres Paket überschreibt die neuere Korrektur; keine Stand-Prüfung.',
       minimal: 'Neu (UE) anwenden, danach alt (offen) -> Status offen.'
     };
   });

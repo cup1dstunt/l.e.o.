@@ -489,6 +489,109 @@ export async function laufeC13(s: FallSammler): Promise<void> {
       minimal: 'Dateiperson Lara Probe 2008-03-04; Paket: [4100 Ben Neu gültig, 4101 Lara Probe 2009-05-06 widersprüchlich].'
     };
   });
+
+  // 8. C13-19: Identische Eingabefelder, zwei fachliche Deutungen (C13-09, Vorname).
+  await s.fallAsync('C13-19', 'C13-09 mit identischen Eingabefeldern: legitime Vornamenskorrektur und gefährliche Verwechslung sind nicht unterscheidbar', async () => {
+    const eingabe = { id: 4001, vorname: 'Larissa', nachname: 'Probe', klasse: '2FOS 25-1' };
+    function lauf(): any {
+      const d = beispielBasis();
+      webPerson(d, { id: 4001, vorname: 'Lara', nachname: 'Probe', geburt: '2008-03-04' });
+      const sPerson = person(d, 'Lara', 'Probe');
+      const spur = spurAnlegen(d, 4001, 4);
+      const vor = zustand(d);
+      let fehler = ''; let art = '';
+      try { uebernehmen(d, paketAus([eingabe]), OPT4); }
+      catch (e) { const t = textFehler(e); fehler = t.text; art = t.art; }
+      const nach = person(d, 'Larissa', 'Probe') ?? person(d, 'Lara', 'Probe');
+      return {
+        gestoppt: !!fehler, fehler: kuerze(fehler, 200), fehlerArt: art,
+        unveraendert: zustand(d) === vor, umbenannt: nach?.vorname === 'Larissa',
+        notizOk: !!sPerson && spurOk(d, sPerson.id, spur.notizId, spur.wert),
+        anzahlLarissa: personen(d, 'Larissa', 'Probe').length,
+        anzahlLara: personen(d, 'Lara', 'Probe').length,
+        notizAnSPerson: d.notizen.find((n: any) => n.id === spur.notizId)?.schuelerId === sPerson?.id
+      };
+    }
+    const legitim = lauf();
+    const verwechslung = lauf();
+    const identischeAntwort = JSON.stringify(legitim) === JSON.stringify(verwechslung);
+    if (!legitim.gestoppt) {
+      return {
+        ok: false,
+        soll: 'Bei identischen sichtbaren Eingabefeldern (ID 4001, Vorname Lara -> Larissa, Nachname Probe, Geburtstag nur lokal) darf weder die App noch der Test aus Namensgleichheit eine fachliche Freigabe ableiten; eine Verwechslung wäre sonst still möglich.',
+        ist: { identischeAntwort, legitim, verwechslung, notizSchutz: legitim.notizAnSPerson },
+        auswirkung: 'Automatische Freigabe aus Namensgleichheit/ID ohne explizite Bestätigung pro Person; Noten und Notizen können bei einer ID-Wiederverwendung an die falsche Person gebunden bleiben.',
+        minimal: 'Lokale Person Lara Probe (1504, Geburt 2008-03-04) mit Note/Notiz; WebUntis-Paket id 4001 Larissa Probe ohne Geburtstag.'
+      };
+    }
+    return {
+      status: legitim.notizOk && legitim.unveraendert && identischeAntwort ? 'fachlich offen' : 'Fehler',
+      soll: 'C13-09 auf #204: Die Eingabefelder sind für legitime Vornamenskorrektur und gefährliche Verwechslung identisch. Die App stoppt sicher und lässt Noten/Notizen bei der bestehenden Person; es fehlt eine explizite Bestätigung pro Person, die die Übernahme erst nach Prüfung von Noten/Notizen erlaubt.',
+      ist: {
+        identischeAntwort, legitim, verwechslung,
+        notizSchutz: { bleibtBeiBestehenderPerson: legitim.notizAnSPerson, noteUndNotizOk: legitim.notizOk },
+        grenze: 'Aus Namensgleichheit oder gleicher ID folgt keine fachliche Freigabe; die beiden Welten sind app-seitig nicht unterscheidbar.',
+        skizzeBestaetigungProPerson: {
+          zeigt: ['bestehende Person (interne ID, WebUntis-ID, Name, Geburtstag, Klasse)', 'eingehende Zeile (Quelle, ID, Name, Geburtstag, Klasse)', 'Unterschiede in Name und Geburtstag', 'betroffene Noten, Notizen und Fehlzeiten der bestehenden Person mit Anzahl und letzter Änderung'],
+          entscheidung: ['Als dieselbe Person bestätigen und nur Name/Geburtstag aktualisieren; Noten und Notizen bleiben unverändert bei dieser Person.', 'Als andere Person behandeln: neue Person anlegen, bestehende Person unverändert lassen.', 'Abbrechen und nichts übernehmen.'],
+          schutz: 'Bestätigung bindet an die bestehende Personen-ID, nicht an Namensgleichheit; keine Sammelbestätigung; keine automatische Übertragung von Noten oder Notizen; Protokoll ohne Personendaten.'
+        }
+      },
+      auswirkung: 'Sicherer Stopp ohne Datenverlust, aber ohne explizite Bestätigung pro Person ist die legitime Korrektur blockiert und die Verwechslung nur zufällig mitgeschützt.',
+      minimal: 'Zwei identische Welten mit ID 4001, Lara -> Larissa, Probe, nur lokalem Geburtstag; Antwort vergleichen.'
+    };
+  });
+
+  // 9. C13-20: Identische Eingabefelder, zwei fachliche Deutungen (C13-16, Geburtsdatum Datei).
+  await s.fallAsync('C13-20', 'C13-16 mit identischen Eingabefeldern: legitime Geburtsdatums-Korrektur und gefährliche Verwechslung sind nicht unterscheidbar', async () => {
+    const rows = [{ id: '4001', foreName: 'Lara', longName: 'Probe', 'klasse.name': '2FOS 25-1', birthDate: '2008-05-06' }];
+    function lauf(): any {
+      const d = basisMitWeb(4001, 'Lara', 'Probe', '2008-03-04');
+      const sPerson = person(d, 'Lara', 'Probe');
+      const spur = spurAnlegen(d, 4001, 5);
+      const vor = zustand(d);
+      const v = stammdatenPruefen(d, tabellenText(rows, '\t'), undefined, '2026-11-13');
+      const a = dateiAnwenden(d, v);
+      const nach = person(d, 'Lara', 'Probe');
+      return {
+        // Der Patch überspringt die widersprüchliche Zeile still als Konflikt ohne sichtbare Konfliktliste.
+        gestoppt: v.treffer.length === 0 && v.neu.length === 0 && zustand(d) === vor,
+        treffer: v.treffer.length, konflikte: (v as any).konflikte?.length ?? null, neu: v.neu.length,
+        angewendet: a, unveraendert: zustand(d) === vor,
+        geburt: nach?.geburt ?? null, umbenannt: false,
+        notizOk: !!sPerson && spurOk(d, sPerson.id, spur.notizId, spur.wert),
+        notizAnSPerson: d.notizen.find((n: any) => n.id === spur.notizId)?.schuelerId === sPerson?.id
+      };
+    }
+    const legitim = lauf();
+    const verwechslung = lauf();
+    const identischeAntwort = JSON.stringify(legitim) === JSON.stringify(verwechslung);
+    if (!legitim.gestoppt) {
+      return {
+        ok: false,
+        soll: 'Bei identischen sichtbaren Eingabefeldern (Datei-ID 4001, Name gleich, Geburtsdatum 2008-03-04 -> 2008-05-06) darf weder die App noch der Test aus Namensgleichheit eine fachliche Freigabe ableiten; eine Verwechslung wäre sonst still möglich.',
+        ist: { identischeAntwort, legitim, verwechslung, notizSchutz: legitim.notizAnSPerson },
+        auswirkung: 'Automatische Übernahme eines abweichenden Geburtsdatums bei Namensgleichheit und gleicher ID ohne explizite Bestätigung pro Person; Noten und Notizen können an der verwechselten Person hängen bleiben.',
+        minimal: 'Lokale Person Lara Probe (4001) Geburt 2008-03-04 mit Note/Notiz; Datei 4001 Lara Probe Geburt 2008-05-06.'
+      };
+    }
+    return {
+      status: legitim.notizOk && legitim.unveraendert && identischeAntwort ? 'fachlich offen' : 'Fehler',
+      soll: 'C13-16 auf #204: Die Eingabefelder sind für legitime Geburtsdatums-Korrektur und gefährliche Verwechslung identisch. Die App stoppt sicher als Konflikt und lässt Noten/Notizen bei der bestehenden Person; es fehlt eine explizite Bestätigung pro Person, die die Übernahme erst nach Prüfung von Noten/Notizen erlaubt.',
+      ist: {
+        identischeAntwort, legitim, verwechslung,
+        notizSchutz: { bleibtBeiBestehenderPerson: legitim.notizAnSPerson, noteUndNotizOk: legitim.notizOk },
+        grenze: 'Aus Namensgleichheit oder gleicher ID folgt keine fachliche Freigabe; die beiden Welten sind app-seitig nicht unterscheidbar.',
+        skizzeBestaetigungProPerson: {
+          zeigt: ['bestehende Person (interne ID, WebUntis-ID, Name, Geburtstag, Klasse)', 'eingehende Dateizeile (Quelle, ID, Name, Geburtstag, Klasse)', 'Unterschiede in Name und Geburtstag', 'betroffene Noten, Notizen und Fehlzeiten der bestehenden Person mit Anzahl und letzter Änderung'],
+          entscheidung: ['Als dieselbe Person bestätigen und nur Name/Geburtstag aktualisieren; Noten und Notizen bleiben unverändert bei dieser Person.', 'Als andere Person behandeln: neue Person anlegen, bestehende Person unverändert lassen.', 'Abbrechen und nichts übernehmen.'],
+          schutz: 'Bestätigung bindet an die bestehende Personen-ID, nicht an Namensgleichheit; keine Sammelbestätigung; keine automatische Übertragung von Noten oder Notizen; Protokoll ohne Personendaten.'
+        }
+      },
+      auswirkung: 'Sicherer Konfliktstopp ohne Datenverlust, aber ohne explizite Bestätigung pro Person ist die legitime Korrektur blockiert und die Verwechslung nur zufällig mitgeschützt.',
+      minimal: 'Zwei identische Welten mit Datei-ID 4001, gleichem Namen, Geburt 2008-03-04 -> 2008-05-06; Antwort vergleichen.'
+    };
+  });
 }
 
 function zip(a: string[], b: string[]): [string, string][] {

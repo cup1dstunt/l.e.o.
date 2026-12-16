@@ -1,8 +1,17 @@
 # QA 2C: Unabhängiger Prüfsatz für WebUntis- und Dateiimporte
 
-Grundlage: `docs/qa/QA2C-DeepSeek.md` (Branch `codex/qa2b-webuntis`) und `docs/qa/QA2C-Nachpruefung.md` (Branch `codex/qa2c-identitaet`).
+Grundlage: `docs/qa/QA2C-DeepSeek.md` (Branch `codex/qa2b-webuntis`), `docs/qa/QA2C-Nachpruefung.md` (Branch `codex/qa2c-identitaet`) und `docs/qa/QA2C-Abrufreihenfolge.md` (Branch `codex/qa2c-abgleich`).
 
-Vergleichsstände der Nachprüfung: **Basis** `7331d2a4f02c83f5194b64b99f18215d274d20b3` (c101231, App-Baum `b9e863ab17162936cc8a894cacd843bbf2a80f98`) und **Patch** `codex/qa2c-identitaet` (`defc6ffe004357057b80f28070bbdc80397aa3f6`, App-Baum `354c36c409050ddb3471ef1fe1a0c122dce0e03d`). C01 rechnet beide getrennt: die historischen Sollwerte (89 bestanden / 29 Fehler / 2 fachlich offen) gelten für die Basis; auf dem Patch werden behobene Fälle und neue Regressionen getrennt ausgewiesen, ohne Fehlerzahl vorzugeben. Der Prüfsatz aus #202 (`49b526e`) wird nur in temporären Kopien bereitgestellt und nicht in dieses Verzeichnis kopiert.
+Vergleichsstände der Abrufreihenfolge-Nachprüfung (jeweils Commit und App-Baum):
+
+| Stand | Commit | App-Baum | Hinweis |
+|---|---|---|---|
+| Basis `main` | `7331d2a4f02c83f5194b64b99f18215d274d20b3` | `b9e863ab17162936cc8a894cacd843bbf2a80f98` | ohne #204 und ohne #205 |
+| PR #204 `codex/qa2c-identitaet` | `defc6ffe004357057b80f28070bbdc80397aa3f6` | `354c36c409050ddb3471ef1fe1a0c122dce0e03d` | nur Identitätskonflikte |
+| PR #205 `codex/qa2c-abgleich` | `06bd68d5e18ea54c7a9eba03fbb723ad7ef4e0c6` | `b8c18e5398e0cc5950a6677c52a8c9a21e18b16a` | nur Abrufreihenfolge, Sperren, Sequenz |
+| lokal kombiniert `deepseek/qa2c-kombi` | `35a422bbbaea73860097e1397edc444e5bc072cf` | `ad4357bf1a58869a18a0784b8155fe7922e4da1b` | lokaler Merge #205 + #204, nicht veröffentlicht |
+
+C01 rechnet Basis und Patch getrennt: die historischen Sollwerte (89 bestanden / 29 Fehler / 2 fachlich offen) gelten für die Basis; auf dem Patch werden behobene Fälle und neue Regressionen getrennt ausgewiesen, ohne Fehlerzahl vorzugeben. Der Prüfsatz aus #202 (`49b526e`) wird nur in temporären Kopien bereitgestellt und nicht in dieses Verzeichnis kopiert.
 
 Es werden ausschließlich erfundene Daten, lokale Sitzungssimulation und eine feste Uhr verwendet. Keine echten Schul- oder Schülerdaten, keine Netzaufrufe, keine neuen Abhängigkeiten. Node 24 (Läufe der Nachprüfung: Node v26.12.1), `TZ=Europe/Berlin`.
 
@@ -22,11 +31,11 @@ TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts
 TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C13 --seed 20261216
 ```
 
-`--gruppe` akzeptiert `C01` bis `C13`, eine kommagetrennte Liste oder `alle`. `--fall` führt genau eine Fall-ID aus und leitet die Gruppe aus ihrem Präfix ab. `--seed` setzt den Seed (Standard `20261216`). `--ausgabe` ist ein temporäres Ausgabeverzeichnis; ohne Angabe wird eines unter `/tmp` angelegt. Unbekannte oder leere Gruppen/Fall-IDs werden als Aufruffehler mit Exit 2 gemeldet.
+`--gruppe` akzeptiert `C01` bis `C15`, eine kommagetrennte Liste oder `alle`. `--fall` führt genau eine Fall-ID aus und leitet die Gruppe aus ihrem Präfix ab. `--seed` setzt den Seed (Standard `20261216`). `--ausgabe` ist ein temporäres Ausgabeverzeichnis; ohne Angabe wird eines unter `/tmp` angelegt. Unbekannte oder leere Gruppen/Fall-IDs werden als Aufruffehler mit Exit 2 gemeldet.
 
 **Exit-Codes:** 0 = alle Prüfungen bestanden; 1 = fachliche Fehler oder fachlich offene Fälle; 2 = Aufruffehler, unvollständiger Lauf oder Infrastrukturfehler. Nach Einzelfehlern laufen die übrigen Fälle und Gruppen weiter.
 
-Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json`, `faelle-kompakt.json` und für C10 `varianten-paare.jsonl` mit Seed, Reihenfolge, Eingabedifferenz und Parametern je Paar. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele.
+Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json`, `faelle-kompakt.json` und für C10 `varianten-paare.jsonl` mit Seed, Reihenfolge, Eingabedifferenz und Parametern je Paar. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele. Für die Abrufreihenfolge-Nachprüfung: `ergebnisse/abruf-vergleich.json` (Fallstatus je Fall und Stand) und `ergebnisse/abruf-uebersicht.json` (Kennzahlen, Stände, Ursachen).
 
 ## Prüfsatz aus #202 (C01)
 
@@ -47,13 +56,15 @@ Der Quellpfad wird nur gelesen und in ein temporäres Verzeichnis kopiert; dort 
 - `C04` Falschzuordnungen und verpasste Treffer: Umlaute, Umschriften, Unicode, Bindestriche, Mehrfachnamen, Leerzeichen, Umbenennung, Zwillinge, gleiche Namen in verschiedenen Klassen.
 - `C05` Klassenbuch und Fehlzeiten: Kürzungen 1/2/3 Zeilen und 25-Prozent-Grenzen, Kurse, Zeitfenster, Status, Minuten, Verspätungen, manuelle Einträge.
 - `C06` Stundenplan und Erstsynchronisation: leere, gekürzte, fehlende, abgebrochene Antworten; Ferien, Blockwochen, Ausfall, Vertretung, Raumwechsel, Doppelsteckung, Abruffenster; geplante/gehaltene Stunden und Fehlquoten.
-- `C07` Reihenfolge: zwei/drei parallele Abrufe, alle sechs Abschlussreihenfolgen, manuell/automatisch, kurz/voll, gleiche Zeitstempel, Uhrabweichung, lokaler Eingriff. C07-09 ist der minimale Regressionstest (`c07-minimal.mts`), C07-10 prüft, welche Zeit-/Versionsinformation das Paket trägt. Aufrufwege, Erreichbarkeit und Metadaten in `C07-NACHPRUEFUNG.md`.
+- `C07` Reihenfolge und Sequenz (12 Fälle): zwei/drei parallele Abrufe, alle sechs Abschlussreihenfolgen, manuell/automatisch, kurz/voll, gleiche Zeitstempel, Uhrabweichung, lokaler Eingriff. C07-08 nutzt für die legitime Korrektur nach UE ein frisch abgerufenes E-Paket; C07-09 (`c07-minimal.mts`) und C07-11 weisen das alte Paket als `Pruefstopp` mit vollständiger Zustands- und Zeitstempelgleichheit nach; C07-10 prüft `sequenz` und fehlende Abrufzeit/Serverversion; C07-12 prüft direkte und geprüfte Übernahme sowie Kompatibilität ohne Sequenz. Aufrufwege, alte/neue Bedingungen und Metadaten in `C07-NACHPRUEFUNG.md`.
 - `C08` Fehler und Wiederanlauf: Abbruch an jeder Abrufgrenze, Erstimport/bestehender Bestand, Tagesautomatik, Abfragezahlen, Wiederholungen, manuelle Wiederaufnahme, fremde Defektzeile als Verfügbarkeitsfrage.
 - `C09` Längsschnitt: 500 Personen, 30 Klassen, zwei Schuljahre, vier Halbjahre, Wechsel/Austritt/Rückkehr/Volljährigkeit/Zeitumstellungen, 160 Verläufe mit Erstimport, Änderung, Wiederholung und Referenzvergleich.
 - `C10` Varianten: mindestens 3.000 Parameterkombinationen aus C02 bis C08 über drei feste Seeds, je Gruppe mindestens 100 Fehler/Gegenprobe-Paare, Seed/Reihenfolge/Eingabedifferenz aufgezeichnet. C10-C03 prüft beim Konflikt die erwartete Zuordnungsmeldung, vollständige Zustandsgleichheit und führt die gültige Gegenprobe immer separat aus; andere Ausnahmen gelten als Fehler.
 - `C11` Aussagekraft: absichtlich verfälschte Ergebnisse (Notentausch, fehlende Notiz, verschobene Fehlzeit, falscher Zeitstempel, unerwarteter Fehler statt Stopp) müssen erkannt werden; vollständiger Zustand vor/nach Stopps inklusive Einstellungen, Beispielklassen und Sitzplan.
-- `C12` Übergabe an Codex: fünf minimale ausführbare Regressionstests, App-Testort, Fundstelle, Änderungsvorschlag mit Nebenwirkungen sowie kurze deutsche Meldungen und sichere nächste Bedienschritte; Details in `C12-UEBERGABE.md`.
-- `C13` Nachprüfung Identität (18 Gegenproben): gleichzeitige Dateien, zwischenzeitlich geänderte Vorschau (inklusive Teilimport-Prüfung beim fehlerhaften letzten Datensatz), LUSD-Code, geänderter Vorname, fehlendes Geburtsdatum auf einer oder beiden Seiten, mehrere gleichnamige Dateipersonen, legitime Korrekturen. Unberechtigte Sperren und falsche Übernahmen werden getrennt ausgewiesen; Details in `BERICHT.md`.
+- `C12` Übergabe an Codex: fünf minimale ausführbare Regressionstests, App-Testort, Fundstelle, Änderungsvorschlag mit Nebenwirkungen sowie kurze deutsche Meldungen und sichere nächste Bedienschritte; Details in `C12-UEBERGABE.md`. C12-04 erwartet auf dem Abrufbranch den `Pruefstopp` für das ältere Paket und vollständige Zustandsgleichheit.
+- `C13` Nachprüfung Identität (20 Gegenproben): gleichzeitige Dateien, zwischenzeitlich geänderte Vorschau (inklusive Teilimport-Prüfung beim fehlerhaften letzten Datensatz), LUSD-Code, geänderter Vorname, fehlendes Geburtsdatum auf einer oder beiden Seiten, mehrere gleichnamige Dateipersonen, legitime Korrekturen. C13-19 und C13-20 stellen C13-09 und C13-16 mit identischen Eingabefeldern als legitime Korrektur und gefährliche Verwechslung gegenüber; die Bestätigung pro Person ist in `C13-BESTAETIGUNG.md` skizziert. Unberechtigte Sperren und falsche Übernahmen werden getrennt ausgewiesen; Details in `BERICHT.md`.
+- `C14` Abrufreihenfolge und Sequenz (6 Fälle): gleicher Zeitstempel und rückwärts laufende Uhr über alle sechs Abschlussreihenfolgen für drei Pakete, `abgerufen`-Zeitstempel (offenes Risiko), Kurz-/Vollabgleich mit verworfenem Vollpaket, unabhängige Datenbestände, fehlgeschlagener neuerer Abruf, direkte und geprüfte Übernahme sowie Paket ohne Sequenz.
+- `C15` Einstiegspunkte und Sperren (9 Fälle): C15-01 prüft nur die Hilfsfunktion `starteUntisAbgleich`; C15-02 bis C15-09 prüfen die tatsächlichen Aufrufwege über den Quelltext-Harness `aufrufwege.mts` (echte Handler/Module, synthetische Doubles, kontrolliert gehaltene Promises): alle neun Paarungen, Doppelklick, Seitenwechsel, Abmeldung, Entsperren, Netzfehler bei Anmeldung/Abruf, abgelehnte Rückfrage, Wiederanlauf und Neustart. Zähler je Lauf: Anmeldung, Abruf, Speicherung, Abmeldung. Kein Browser, keine echte Svelte-Kompilierung.
 
 ## Minimaler C07-Test
 
@@ -61,7 +72,7 @@ Der Quellpfad wird nur gelesen und in ein temporäres Verzeichnis kopiert; dort 
 TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts
 ```
 
-Exit 0 = neuerer Fehlzeitenstatus bleibt erhalten (behoben), Exit 1 = älteres Paket setzt ihn zurück.
+Exit 0 = älteres Paket wird als `Pruefstopp` mit exakter Meldung abgewiesen, Status `UE` und vollständiger Zustand einschließlich Zeitstempeln bleiben gleich (auf #205 und kombiniert); Exit 1 = kein Stopp, falsche Ausnahme oder abweichender Zustand (Basis und #204).
 
 ## Hinweise zur Reproduktion
 

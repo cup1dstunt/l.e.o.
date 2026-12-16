@@ -1,60 +1,82 @@
-# QA 2C · Nachprüfung C07: Aufrufwege, Reihenfolgen und Metadaten
+# QA 2C · Nachprüfung C07: Abrufreihenfolge, Sperren und Metadaten
 
-Diese Notiz ergänzt die Fälle C07-01 bis C07-10. Sie trennt **simulierte Paketübergaben** von **über die App erreichbaren parallelen Abrufen** und hält fest, welche Zeit- oder Versionsinformation für eine Reihenfolgeentscheidung überhaupt vorliegt. Geprüfte Stände: Basis `7331d2a` (App `b9e863ab…`) und Patch `defc6ff` (App `354c36c4…`); C07 ist auf beiden gleich.
+Diese Notiz dokumentiert den C07-Nachprüfungsstand zum Anschlussauftrag `docs/qa/QA2C-Abrufreihenfolge.md` (Branch `codex/qa2c-abgleich`). Geprüfte Stände (jeweils `HEAD` und App-Baum):
 
-## Tatsächliche Abrufwege in der App
-
-| Weg | Fundstelle | Schutz gegen gleichzeitige Abrufe | Übergabe an die Daten |
+| Stand | Commit | App-Baum | Bedeutung |
 |---|---|---|---|
-| Manuell „Jetzt abgleichen“ | `app/src/routes/mehr/webuntis/+page.svelte`, `abgleichen()` | `abgleich = true` vor dem ersten `await`; Knopf `disabled={abgleich \|\| laeuft}`. Keine Wächterprüfung am Funktionsanfang. | `holen(...)`; danach `if (app.d !== d) return;` und `geprueftUebernehmen(d, paket, …)` |
-| Automatisch | `app/src/lib/untisauto.svelte.ts`, `untisAutoVersuchen()`; Auslöser in `+layout.svelte` (Intervall 60 s, `visibilitychange`, `online`, Entsperren, `leo-zugaenge`) | `faellig(lage)` prüft `untisAuto.laeuft`; `laeuft = true` wird vor dem nächsten `await` gesetzt. Kein Wissen über einen laufenden manuellen Abruf. | `holen(...)`; danach `app.d`-Vergleich und `geprueftUebernehmen(ziel, paket, …)` |
-| Anmeldung „WebUntis und IServ“ | `app/src/routes/mehr/anmeldungen/+page.svelte`, `untisLos()` → `untisAnmeldenUndAbgleichen()` | eigener `untisLaeuft`-Zustand nur für diese Seite; kein gemeinsamer Schutz mit Automatik oder WebUntis-Seite. | `holen(...)`; danach `app.d`-Vergleich und `geprueftUebernehmen(d, paket, …)` |
+| Basis `main` | `7331d2a4f02c83f5194b64b99f18215d274d20b3` | `b9e863ab17162936cc8a894cacd843bbf2a80f98` | Ausgangsstand, ohne #204 und ohne #205 |
+| PR #204 `codex/qa2c-identitaet` | `defc6ffe004357057b80f28070bbdc80397aa3f6` | `354c36c409050ddb3471ef1fe1a0c122dce0e03d` | nur Identitätskonflikte |
+| PR #205 `codex/qa2c-abgleich` | `06bd68d5e18ea54c7a9eba03fbb723ad7ef4e0c6` | `b8c18e5398e0cc5950a6677c52a8c9a21e18b16a` | nur Abrufreihenfolge, Sperren und Sequenz |
+| lokal kombiniert `deepseek/qa2c-kombi` | `35a422bbbaea73860097e1397edc444e5bc072cf` | `ad4357bf1a58869a18a0784b8155fe7922e4da1b` | lokaler Merge #205 + #204, nicht veröffentlicht |
 
-Wichtige Folgerungen:
+## 1. Unveränderter C07-Satz auf #205 (acht von zehn grün)
 
-- **Zwei gleichzeitige Abrufe auf demselben `d` sind nachweislich möglich:** Manueller Abruf auf der WebUntis-Seite und automatischer Abruf im Hintergrund haben getrennte Sperren und prüfen sich nicht gegenseitig. Der automatische Abruf kann während eines laufenden manuellen Abrufs starten; umgekehrt kann der manuelle Abruf starten, während die Automatik läuft (der Knopf ist nur an `abgleich`/`laeuft` der Seite gebunden, nicht an `untisAuto.laeuft`).
-- **Ein automatischer Abruf mit sich selbst** ist über `untisAuto.laeuft` synchron ausgeschlossen, sobald `faellig` passiert wurde; die optionale Wartezeit vorher (`untisSchluesselPruefen`) endet vor dem Setzen von `laeuft`, sodass der erste fortlaufende Aufruf `laeuft = true` setzt, bevor der zweite `faellig` prüft.
-- **Drei gleichzeitige Abrufe** benötigen ein Überlappen der drei Einstiege, z. B. manueller Abruf auf der WebUntis-Seite läuft weiter, während zur Anmeldungen-Seite navigiert und dort ein zweiter Abruf gestartet wird, und die Automatik ist gleichzeitig fällig. Der manuelle Promise wird beim Komponentenwechsel nicht abgebrochen und prüft nur `app.d`. Das ist code-seitig möglich, aber kein regulärer Alltagsablauf und kein Browser-Nachweis. Mehrere Tabs/Geräte haben je eigene `app.d`-Kopien und laufen über den Geräte-Abgleich (`abgleich.ts`, Stand/Revision) zusammen, nicht über denselben Paket-Handoff.
-- **Kurz und voll:** Der manuelle Weg ruft `holen` ohne `ab` (voll); die Automatik wählt mit `abgleichArt(vollAbgerufen)` einmal am Tag voll, sonst kurz (`ab: tageZurueck(KURZ_TAGE)`). Beide Varianten können parallel laufen (manuell voll + Automatik kurz oder umgekehrt).
+Der C07-Satz aus PR #203 (`bd4272e`, Fälle C07-01 bis C07-10) wurde vor jeder Anpassung auf `06bd68d` ausgeführt:
 
-## Die sechs Abschlussreihenfolgen aus C07-02
+```sh
+TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C07 --seed 20261216 --ausgabe /tmp/qa2c-c07-vorher
+```
 
-C07-02 startet drei `holen`-Promises mit kontrollierten Gates (Abrufstart 12:00 `alt`/offen, 12:05 `mid`/E, 12:10 `neu`/UE) und übergibt die fertigen Pakete in allen sechs Permutationen an `geprueftUebernehmen`. Das sind **simulierte Paketübergaben** an dasselbe `d`; die App selbst übergibt Pakete nur am Ende eines Abrufs an `app.d`, ohne Zwischenlager oder Sortierung.
+Ergebnis: **8 bestanden, 2 Fehler** (C07-08, C07-09). C07-10 war grün, weil das Paket auf #205 das Feld `sequenz` trägt; die alte Testbedingung suchte irgendein Zeit-, Versions- oder Reihenfolgefeld und die alte Überschrift behauptete weiterhin, das Paket trage keine Zeit- oder Versionsinformation.
 
-| # | Abschlussreihenfolge | Ergebnis im Test (Basis = Patch) | Erreichbarkeit über App-Wege |
+| Fall | Alte Testbedingung (PR #203) | Befund auf #205 | Neue Testbedingung (dieser Stand) |
 |---|---|---|---|
-| 1 | `alt > mid > neu` | UE bleibt erhalten (korrekt) | 3 parallele Abrufe nur mit Überlappung aller drei Einstiege; als 2-Abruf-Analogie (alt/manuell + neu/auto, alt zuerst) ohne Navigation erreichbar |
-| 2 | `alt > neu > mid` | E statt UE (Rückschritt) | 3 parallele Abrufe nur mit Überlappung; `mid` müsste trotz späterem Start nach `neu` fertig werden (hängender Abruf) |
-| 3 | `mid > alt > neu` | UE bleibt erhalten (korrekt) | 3 parallele Abrufe nur mit Überlappung; `alt` (12:00) müsste sehr lange hängen |
-| 4 | `mid > neu > alt` | offen statt UE (Rückschritt) | 3 parallele Abrufe nur mit Überlappung; 2-Abruf-Analogie mit manuell/auto möglich, wenn der ältere Abruf zuletzt fertig wird |
-| 5 | `neu > alt > mid` | E statt UE (Rückschritt) | 3 parallele Abrufe nur mit Überlappung; 2-Abruf-Analogie `neu` vor `alt` ist der Kern von C07-01 (manuell + auto, neuer zuerst fertig) |
-| 6 | `neu > mid > alt` | offen statt UE (Rückschritt) | 3 parallele Abrufe nur mit Überlappung; 2-Abruf-Analogie wie #5 |
+| C07-08 | E(12:00) und UE(12:10) abrufen; im Rückweg UE(12:10) übernehmen, danach dasselbe ältere E-Paket erneut als Folgeabruf erwarten (`UE -> E`) | Fehler, weil #205 das ältere E-Paket mit `Pruefstopp` abweist; Status bleibt `UE` statt `E` | Für die legitime Korrektur UE zuerst anwenden und danach ein **neu abgerufenes** E-Paket (höhere Sequenz) abrufen und anwenden (`UE -> E`). Die Wiederverwendung des alten E-Pakets wird unabhängig davon als `Pruefstopp` mit Zustands- und Zeitstempelgleichheit belegt (im Fall und in C07-11). |
+| C07-09 / `c07-minimal.mts` | Altes Paket anwenden und nur den Zielstatus prüfen; eine Ausnahme galt als unerwarteter Fehler | Fehler: der korrekte `Pruefstopp` wurde als unerwartete Ausnahme gewertet | Erwartet ausdrücklich `Pruefstopp` mit der Meldung „Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.“, Status `UE` sowie vollständige Zustandsgleichheit einschließlich `einstellungen.untis.abgerufen` und `vollAbgerufen`. Andere Ausnahmen oder fehlender Stopp zählen als Fehler. |
+| C07-10 | Irgendein Zeit-, Versions- oder Reihenfolgefeld im Paket | Grün, obwohl die Überschrift „keine Zeit- oder Versionsinformation“ falsch war | Prüft `sequenz` als laufende Nummer und weist Abrufstart/-ende, Paket-ID und Server-Datenstand/Version getrennt als weiterhin fehlend aus. |
 
-Fazit zur Aussagekraft: **C07-01, C07-03 und C07-04 bilden nachweislich erreichbare Konstellationen ab** (zwei Einstiege parallel, manuell/automatisch, kurz/voll). **C07-02 bleibt eine simulierte Paketübergabe**; die Überlappung von drei Abrufen ist code-seitig über die drei Einstiege konstruierbar, wurde aber nicht in einem Browser mit echten Netzantworten ausgeführt. Für die nächste Korrektur reicht der Einzelfall C07-09 bzw. `c07-minimal.mts`, weil dort bereits zwei nacheinander abgerufene Pakete den Rückschritt zeigen.
+Ergebnis nach Anpassung auf #205: **C07-01 bis C07-12, 12 bestanden, 0 Fehler**; auf Basis und #204 bleiben C07-01 bis C07-06 und C07-08 bis C07-12 rot, nur C07-07 ist dort grün.
 
-## Vorhandene und fehlende Zeit-/Versionsinformation
+## 2. Älteres Paket als Folgeabruf: alte und neue Bedingung je Fall
 
-| Information | Wo vorhanden? | Entscheidungswert für „welches Paket ist neuer?“ |
+Frühere Tests verwenden ein bereits abgerufenes älteres Paket als Folgeabruf. Auf #205 werden diese Versuche abgewiesen. Die Fälle belegen das jetzt einzeln:
+
+| Fall | Wiederverwendetes altes Paket | Alter Stand (Basis/#204) | #205 / kombiniert |
+|---|---|---|---|
+| C07-01 | `alt` (offen, 12:00) nach `neu` (UE, 12:10) | Fehler: Status wird offen | bestanden: Pruefstopp, Status UE; `alterVersuchFehler` protokolliert |
+| C07-02 | alle sechs Reihenfolgen mit drei Paketen; jedes ältere nach einem neueren | Fehler: 4 von 6 Rückschritte | bestanden: 6 von 6 Status UE, ältere Versuche mit Pruefstopp |
+| C07-03 | `alt` nach `neu`, automatisch und manuell bestätigt | Fehler: beide überschreiben | bestanden: beide stoppen als Pruefstopp |
+| C07-04 | volles `alt` nach kurzem `neu` | Fehler: volles Paket überschreibt Kurzkorrektur | bestanden: Pruefstopp, Kurzkorrektur bleibt |
+| C07-05 | `alt` nach `neu` bei gleichem Zeitstempel 12:00 | Fehler: Status wird offen | bestanden: Pruefstopp, Status UE |
+| C07-06 | `alt` nach `neu` bei rückwärts laufender Uhr | Fehler: Status und `abgerufen` gehen zurück | bestanden: Pruefstopp, Status UE und `abgerufen` bleiben |
+| C07-08 | altes E-Paket nach UE (separate Teilprüfung im Fall) | Fehler | bestanden: Pruefstopp, Zustand und Zeitstempel bleiben |
+| C07-11 | `alt` (offen) nach `neu` (UE), separates Prüfstück | Fehler | bestanden: Pruefstopp mit exakter Meldung, Zustand und Zeitstempel gleich |
+| C07-12 | direktes `uebernehmen` und `geprueftUebernehmen` mit altem Paket | Fehler | bestanden: Error bzw. Pruefstopp; Paket ohne `sequenz` bleibt kompatibel |
+| C10-C07 | 215 Varianten: älteres Paket nach neuerem, Gegenprobe umgekehrt | Fehler: 215/215 Fehlerfälle | bestanden: 0/215 Fehlerfälle, 0/215 Gegenprobenfehler |
+| C12-04 | `alt` (offen) nach `neu` (UE) | Fehler: Status wird offen | bestanden: Pruefstopp, Zustand und Zeitstempel gleich |
+
+`C12-04` fing den neuen `Pruefstopp` zunächst nicht ab und galt deshalb auf #205 als unerwartete Ausnahme; die Testbedingung ist jetzt auf den erwarteten Stopp mit vollständiger Zustandsgleichheit umgestellt.
+
+## 3. Neue Mechanik in #205
+
+- **Sequenznummer:** `holen` vergibt beim Abrufbeginn eine modulweit laufende Nummer `sequenz` (`letzteSequenz`, ab 1) und legt sie in das Paket. Sie ist unabhängig von der Geräteuhr und vom Abschlusszeitpunkt.
+- **Erfolgsgrenze je Datenbestand:** `geprueftUebernehmen` und `uebernehmen` merken sich in einer WeakMap je `Daten`-Objekt die Sequenz der letzten **erfolgreichen** Übernahme. Ein Paket mit `sequenz < letzterErfolg` wird abgewiesen; gleiche Sequenz ist zulässig; Pakete ohne `sequenz` bleiben kompatibel (manuelle Paketbauart).
+- **Meldungen:** direkte Übernahme wirft `Error`, geprüfte Übernahme `Pruefstopp`, jeweils mit „Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.“ Die Prüfung erfolgt vor jeder Datenänderung; Zustand, `abgerufen` und `vollAbgerufen` bleiben unverändert.
+- **Nur erfolgreiche Übernahmen zählen:** Eine abgelehnte Rückfrage oder ein ungültiges neueres Paket setzt die Sequenzgrenze nicht; ein danach übernommenes älteres Paket ist weiter zulässig (C14-05).
+- **Gemeinsame Sperre:** `starteUntisAbgleich(daten, lauf)` in `untisauto.ts` hält eine WeakSet-Sperre je `Daten`-Objekt. Die WebUntis-Seite (`abgleichen`, `manuellAbgleichen`), die Automatik (`untisAutoVersuchen`) und die Anmeldungen-Seite (`untisAnmeldenUndAbgleichen`) verwenden dieselbe Funktion. Ein zweiter Lauf auf demselben Datenbestand wird abgewiesen: manuell sichtbar mit „WebUntis wird gerade abgeglichen. Bitte warte, bis der Abgleich abgeschlossen ist.“, Anmeldung mit `Error`, Automatik still. Nach Erfolg und Fehler wird freigegeben. Die Sperre ist nur im Arbeitsspeicher je Tab/Modulinstanz; sie schützt nicht über Neuladen, Tabs oder Geräte hinweg (C15-04, C15-09).
+- **Unabhängige Datenbestände:** Schwelle und Sperre gelten je `Daten`-Objekt, nicht global (C14-04, C15-06).
+- **Kurz und Voll:** `vollAbgerufen` wird weiterhin nur bei erfolgreicher voller Übernahme gesetzt. Ein älteres, abgewiesenes Vollpaket verändert `vollAbgerufen` nicht; ein späteres neues Vollpaket mit höherer Sequenz wird angenommen. Ein verworfenes Vollpaket nach einem Kurzabruf verhindert die spätere vollständige Aktualisierung nicht (C14-03).
+
+## 4. Vorhandene und fehlende Information im Paket
+
+| Information | Stand #205 | Entscheidungswert |
 |---|---|---|
-| Abrufstart / Abrufende | **fehlt** im `Paket` (`holen` verwendet `new Date()` nur intern für Tagesfenster; kein Feld im Rückgabeobjekt) | fehlt |
-| Paket-ID, Sequenz, Request-Kennung | **fehlt** | fehlt |
-| Server-Datenstand / Version / Prüfsumme von WebUntis | **fehlt** | fehlt |
-| `von`, `bis` | `Paket`-Felder (Schuljahresgrenzen) | nur Zeitraum, nicht Frische |
-| `klassenbuchAb` | optional im Paket (Kurzabgleich-Fenster) | nur Fensterart, kein Zeitpunkt; ein späterer Vollabgleich kann älter sein als ein früherer Kurzabgleich |
-| `tageVon`, `tageBis`, `prueftage` | im Paket | Tagesfenster aus Abrufzeit, kein Datenstand |
-| `d.einstellungen.untis.abgerufen` | lokal, wird in `uebernehmen` erst **bei der Übernahme** auf `new Date().toISOString()` gesetzt | misst Übernahmezeit, nicht Abrufzeit; wird beim Vergleich nicht gegen das Paket geprüft |
-| `vollAbgerufen` | lokal, letzter voller Abruf | nur Steuerung kurz/voll, kein Paketvergleich |
-| `untisAuto.versucht` / `letzterFehler` | lokal, nach Versuch | nur UI/Backoff, nicht in Übernahmeentscheidung |
-| Abgleich-Dienst (`abgleich.ts`) | `geaendert`/`rev` für Geräte-Sync | gilt nur für Gerätedaten, nicht für das WebUntis-Paket |
+| `sequenz` | neu, laufende lokale Nummer je Abrufbeginn | ordnet Pakete desselben Modullebens nach Abrufbeginn; nicht über Neustart, Tab oder Gerät |
+| Abrufstart / Abrufende | weiterhin **fehlt** | fehlt für fachliche Frische |
+| Paket-ID / Request-ID | weiterhin **fehlt** | fehlt |
+| Server-Datenstand / Version / Prüfsumme | weiterhin **fehlt** | fehlt; ein älterer Abruf kann inhaltlich neuer sein als ein später gestarteter |
+| `von`, `bis`, `tageVon`, `tageBis`, `klassenbuchAb`, `prueftage` | vorhanden | Zeitraum/Fenster, kein Datenstand |
+| `einstellungen.untis.abgerufen` | lokal bei Übernahme gesetzt | Übernahmezeit, nicht Abrufzeit; bei rückwärts laufender Uhr kann sie bei angenommenen neueren Paketen rückwärts gehen (C14-02, offen) |
+| `vollAbgerufen` | lokal, nur erfolgreiche volle Übernahme | Steuerung kurz/voll, kein Paketvergleich |
 
-Damit fehlt jede Information, mit der `uebernehmen` ein älteres Paket erkennen könnte. Der neue Test C07-10 prüft genau das (erwartet mindestens ein Zeit-/Versionsfeld; aktuell keines gefunden, `ok = false`). Der Patch ändert daran nichts.
+## 5. Erreichbarkeit und Grenzen
 
-## Minimaler Regressionstest für die nächste Korrektur
-
-`docs/qa/qa2c-tests/c07-minimal.mts` (auch als Fall `C07-09` im Prüfsatz):
+- Die sechs Abschlussreihenfolgen in C07-02 sind weiterhin **simulierte Paketübergaben** an dasselbe `d`; sie belegen die Reihenfolgeentscheidung, nicht einen Browserablauf. Die tatsächlichen Einstiegspunkte werden in C15 mit einem Quelltext-Harness (echte Handler und Module, synthetische Doubles für Anmeldung, Abruf, Speichern, Abmeldung und Rückfrage, kontrolliert gehaltene Promises) geprüft. C15-01 testet nur die Hilfsfunktion `starteUntisAbgleich`, C15-02 bis C15-09 die tatsächlichen Aufrufwege und Zähler.
+- Fehlende Browserabdeckung: kein Svelte-Build, kein Klickpfad in einem echten Browser, kein echtes WebUntis, keine Prüfung von `localStorage`/IndexedDB über einen Reload oder zweiten Tab. Die Aussagen zu "kein Neuladen-/Tab-Schutz" beruhen auf dem Quelltext (WeakSet im Modul) und C15-09, nicht auf einem Browser-Nachweis.
+- Einzelbefehl minimaler Test (auf #205 und kombiniert Exit 0, auf Basis und #204 Exit 1):
 
 ```sh
 TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts
 ```
 
-Der Test legt einen Grundstand an, holt zwei Pakete (alt `offen` mit Uhr 12:00, neu `UE` mit Uhr 12:10), übernimmt `neu` und danach `alt` in denselben Stand und prüft genau ein Feld: `fehlzeiten[1001, 2026-09-07 08:00].status`. Soll `UE`, Ist auf Basis und Patch `offen`; Exit 1, solange das ältere Paket den neueren Status zurücksetzt. Nach der Korrektur muss `uebernehmen` bzw. das Paket den Abrufzeitpunkt/Datenstand tragen und den älteren Stand ablehnen oder erkennen; der Test benötigt dafür keine neue Testinfrastruktur.
+Soll auf #205: Das alte Paket `offen` (Abruf 12:00) wird nach dem neuen Paket `UE` (Abruf 12:10) als `Pruefstopp` mit exakter Meldung abgewiesen; Status `UE`, vollständiger Zustand und Zeitstempel bleiben gleich. Andere Ausnahmen als `Pruefstopp` und fehlender Stopp sind Fehler.

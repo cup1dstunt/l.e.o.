@@ -1,17 +1,20 @@
 // QA 2C · C07: Reproduzierbarer minimaler Test für die nächste Korrektur.
 // Ein einziger Zielstatus, zwei nacheinander abgerufene Pakete (alt 12:00,
-// neu 12:10), neue zuerst und alt danach angewendet. Erwartet: der fachlich
-// neuere Status UE bleibt erhalten; das ältere Paket darf ihn nicht zurücksetzen.
+// neu 12:10), neue zuerst und alt danach angewendet. Erwartet: das ältere
+// Paket wird als Pruefstopp abgewiesen, der neuere Status UE bleibt erhalten,
+// und der vollständige Zustand einschließlich der Zeitstempel bleibt gleich.
+// Andere Ausnahmen zählen als Fehler.
 // Eigener Aufruf:
 //   TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts
 // Exit 0 = korrekt (behoben), Exit 1 = Fehler reproduziert.
 import { pathToFileURL } from 'node:url';
-import { uhr, kleinWelt, kleineBuch, leereDaten, OPT, machSitzung, holeUndUebernimm } from './hilfen.mts';
+import { uhr, kleinWelt, kleineBuch, leereDaten, OPT, machSitzung, holeUndUebernimm, zustand, fehlerArt } from './hilfen.mts';
 import type { Welt, BuchZeile } from './welt.mts';
 import { holen } from '../../../app/src/lib/untisimport/abruf.ts';
-import { geprueftUebernehmen } from '../../../app/src/lib/untisimport/datencheck.ts';
+import { geprueftUebernehmen, Pruefstopp } from '../../../app/src/lib/untisimport/datencheck.ts';
 
 const BASIS_CLOCK = '2026-11-13T13:00:00+01:00';
+const VERALTET_ERWARTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
 
 function weltMitArt(art: BuchZeile['art']): Welt {
   const buch = kleineBuch(8).map((z, i): BuchZeile => i === 0 ? { ...z, art } : z);
@@ -33,6 +36,7 @@ async function paket(welt: Welt, clock: string): Promise<any> {
 }
 
 export async function minimalC07(): Promise<{ ok: boolean; soll: string; ist: any; minimal: string; reproduktion: string }> {
+  const reproduktion = 'TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts';
   uhr(BASIS_CLOCK);
   const d = leereDaten();
   const r0 = await holeUndUebernimm(kleinWelt(), d, OPT);
@@ -42,34 +46,61 @@ export async function minimalC07(): Promise<{ ok: boolean; soll: string; ist: an
       soll: 'Grundstand für den minimalen C07-Test anlegen',
       ist: { holenFehler: r0.holenFehler ?? null, uebernahmeFehler: r0.uebernahmeFehler ?? null },
       minimal: 'Baseline fehlgeschlagen',
-      reproduktion: 'TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts'
+      reproduktion
     };
   }
   const paketAlt = await paket(weltMitArt('offen'), '2026-11-13T12:00:00+01:00');
   const paketNeu = await paket(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
   const dNeuZuerst = structuredClone(d);
   uhr('2026-11-13T13:00:00+01:00');
-  geprueftUebernehmen(dNeuZuerst, structuredClone(paketNeu), OPT);
+  let neuFehler = '';
+  let neuArt: string | null = null;
+  try { geprueftUebernehmen(dNeuZuerst, structuredClone(paketNeu), OPT); }
+  catch (e) { neuFehler = e instanceof Error ? e.message : String(e); neuArt = fehlerArt(e); }
+  const statusNachNeu = statusZiel(dNeuZuerst) ?? null;
+  const vor = zustand(dNeuZuerst);
+  const abgerufenVor = dNeuZuerst.einstellungen.untis?.abgerufen ?? null;
+  const vollAbgerufenVor = dNeuZuerst.einstellungen.untis?.vollAbgerufen ?? null;
   uhr('2026-11-13T13:01:00+01:00');
-  geprueftUebernehmen(dNeuZuerst, structuredClone(paketAlt), OPT);
-  const status = statusZiel(dNeuZuerst);
+  let alterFehler: unknown = null;
+  let alterText = '';
+  let alterArt: string | null = null;
+  try { geprueftUebernehmen(dNeuZuerst, structuredClone(paketAlt), OPT); }
+  catch (e) { alterFehler = e; alterText = e instanceof Error ? e.message : String(e); alterArt = fehlerArt(e); }
+  const pruefstoppErkannt = alterFehler instanceof Pruefstopp;
+  const meldungOk = pruefstoppErkannt && alterText === VERALTET_ERWARTET;
+  const zustandGleich = zustand(dNeuZuerst) === vor;
+  const abgerufenNach = dNeuZuerst.einstellungen.untis?.abgerufen ?? null;
+  const vollAbgerufenNach = dNeuZuerst.einstellungen.untis?.vollAbgerufen ?? null;
+  const zeitstempelGleich = abgerufenNach === abgerufenVor && vollAbgerufenNach === vollAbgerufenVor;
+  const status = statusZiel(dNeuZuerst) ?? null;
+  const ok = !neuFehler && statusNachNeu === 'UE' && meldungOk && zustandGleich && zeitstempelGleich && status === 'UE';
   return {
-    ok: status === 'UE',
-    soll: `Fachlich neuerer Stand (UE, Abruf 12:10) bleibt erhalten, auch wenn das ältere Paket (offen, Abruf 12:00) danach übernommen wird; betroffenes Feld: fehlzeiten[1001, ${ZIEL.datum} ${ZIEL.beginn}].status`,
+    ok,
+    soll: `Paket neu(UE, Abruf 12:10) wird übernommen; Paket alt(offen, Abruf 12:00) wird danach als Pruefstopp mit der Meldung „${VERALTET_ERWARTET}“ abgewiesen. Status UE bleibt, vollständiger Zustand einschließlich abgerufen/vollAbgerufen bleibt gleich.`,
     ist: {
-      statusNachNeuemDannAltem: status ?? null,
+      neuUebernahme: { fehler: neuFehler || null, fehlerArt: neuArt, status: statusNachNeu },
+      alterVersuch: {
+        gestoppt: !!alterText, pruefstoppErkannt, fehler: alterText || null, fehlerArt: alterArt,
+        meldungOk, zustandGleich, zeitstempelGleich,
+        vorAbgerufen: abgerufenVor, nachAbgerufen: abgerufenNach,
+        vorVollAbgerufen: vollAbgerufenVor, nachVollAbgerufen: vollAbgerufenNach
+      },
+      statusNachNeuemDannAltem: status,
       erwartet: 'UE',
       basisStatus: statusZiel(d) ?? null,
       feld: `fehlzeiten[1001, ${ZIEL.datum} ${ZIEL.beginn}].status`
     },
-    minimal: `Paket alt(offen, 12:00) nach Paket neu(UE, 12:10) angewendet -> Status ${status ?? 'fehlt'} statt UE`,
-    reproduktion: 'TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/c07-minimal.mts'
+    minimal: ok
+      ? `Paket alt(offen, 12:00) nach Paket neu(UE, 12:10) wurde als Pruefstopp abgewiesen; Status UE und Zeitstempel unverändert.`
+      : `Paket alt(offen, 12:00) nach Paket neu(UE, 12:10): gestoppt=${!!alterText}, Status ${status ?? 'fehlt'} statt UE, Zustand gleich=${zustandGleich}.`,
+    reproduktion
   };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const r = await minimalC07();
   console.log(JSON.stringify(r, null, 2));
-  console.log(r.ok ? 'OK: neuerer Status bleibt erhalten.' : 'FEHLER: älteres Paket setzt neueren Status zurück.');
+  console.log(r.ok ? 'OK: älteres Paket wird als Pruefstopp abgewiesen, Zustand und Zeitstempel bleiben gleich.' : 'FEHLER: älteres Paket setzt neueren Status zurück oder wird nicht als Pruefstopp abgewiesen.');
   process.exitCode = r.ok ? 0 : 1;
 }
