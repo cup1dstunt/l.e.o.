@@ -1,0 +1,204 @@
+{
+  "stand": {
+    "branch": "qa2c/deepseek",
+    "head": "7331d2a4f02c83f5194b64b99f18215d274d20b3",
+    "produktbasis": {
+      "pr": "#201",
+      "sha": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8",
+      "appBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98"
+    },
+    "main": {
+      "sha": "7331d2a4f02c83f5194b64b99f18215d274d20b3",
+      "appBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98"
+    },
+    "pruefsatz202": {
+      "sha": "49b526e170f666465313793a20447490bdcb8ce7",
+      "quelle": "docs/qa/qa2b-tests (nur temporär)"
+    },
+    "appBaumGleich": true
+  },
+  "umgebung": {
+    "node": "v24.21.0",
+    "tz": "Europe/Berlin",
+    "plattform": "Linux",
+    "seed": 20261216
+  },
+  "seeds": {
+    "standard": 20261216
+  },
+  "gruppen": {
+    "C01": {
+      "counts": {
+        "bestanden": 7,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 6666,
+      "faelle": 7
+    },
+    "C02": {
+      "counts": {
+        "bestanden": 16,
+        "Fehler": 13,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 51,
+      "faelle": 29
+    },
+    "C03": {
+      "counts": {
+        "bestanden": 10,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 104,
+      "faelle": 14
+    },
+    "C04": {
+      "counts": {
+        "bestanden": 5,
+        "Fehler": 1,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMs": 57,
+      "faelle": 8
+    }
+  },
+  "counts": {
+    "bestanden": 38,
+    "Fehler": 18,
+    "fachlich offen": 2,
+    "blockiert": 0
+  },
+  "dauerMs": 6878,
+  "abweichungen": [
+    {
+      "id": "C02-02",
+      "status": "Fehler",
+      "titel": "Alte ID fehlt, neue ID mit fehltem Geburtstag",
+      "minimal": "Geburtstag=fehlt: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2"
+    },
+    {
+      "id": "C02-03",
+      "status": "Fehler",
+      "titel": "Alte ID fehlt, neue ID mit widerspruchem Geburtstag",
+      "minimal": "Geburtstag=widerspruch: Alt-ID 1001 fehlt, Neu-ID 1501 angelegt; doppelte Namen=2"
+    },
+    {
+      "id": "C02-04",
+      "status": "Fehler",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit vollem Geburtstag",
+      "minimal": "beide IDs, Geburtstag=voll: doppelte Namen=2, neueIds=[1501]"
+    },
+    {
+      "id": "C02-05",
+      "status": "Fehler",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit fehltem Geburtstag",
+      "minimal": "beide IDs, Geburtstag=fehlt: doppelte Namen=2, neueIds=[1501]"
+    },
+    {
+      "id": "C02-06",
+      "status": "Fehler",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit widerspruchem Geburtstag",
+      "minimal": "beide IDs, Geburtstag=widerspruch: doppelte Namen=2, neueIds=[1501]"
+    },
+    {
+      "id": "C02-10",
+      "status": "Fehler",
+      "titel": "Lokale andere Person mit Nummer 1501 und fehlendem Geburtstag im Paket",
+      "minimal": "lokal-1501 (2010-10-10) wird zu Alex Gleich, ohne Geburtstag im Paket"
+    },
+    {
+      "id": "C02-12",
+      "status": "Fehler",
+      "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, fehlter Geburtstag",
+      "minimal": "Geburtstag=fehlt: 1001 fehlt, 1501 und 1502 neu, namensgleich=3"
+    },
+    {
+      "id": "C02-13",
+      "status": "Fehler",
+      "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, widersprucher Geburtstag",
+      "minimal": "Geburtstag=widerspruch: 1001 fehlt, 1501 und 1502 neu, namensgleich=3"
+    },
+    {
+      "id": "C02-18",
+      "status": "Fehler",
+      "titel": "Kurzabgleich mit neuer ID und fehltem Geburtstag",
+      "minimal": "Kurzabgleich, Geburtstag=fehlt: doppelte=2"
+    },
+    {
+      "id": "C02-19",
+      "status": "Fehler",
+      "titel": "Kurzabgleich mit neuer ID und widerspruchem Geburtstag",
+      "minimal": "Kurzabgleich, Geburtstag=widerspruch: doppelte=2"
+    },
+    {
+      "id": "C02-21",
+      "status": "Fehler",
+      "titel": "Schulwechsel mit Zustimmung, neue ID, fehlter Geburtstag",
+      "minimal": "Schulwechsel, Geburtstag=fehlt, doppelte=2"
+    },
+    {
+      "id": "C02-22",
+      "status": "Fehler",
+      "titel": "Schulwechsel mit Zustimmung, neue ID, widersprucher Geburtstag",
+      "minimal": "Schulwechsel, Geburtstag=widerspruch, doppelte=2"
+    },
+    {
+      "id": "C02-29",
+      "status": "Fehler",
+      "titel": "Echte zweite Person mit gleichen Merkmalen: dauerhafte Sperre ohne Auflösung",
+      "minimal": "Alt-ID 1001 fehlt, neue Person 1501 hat zufällig Name und Geburtstag von 1001; drei Importe hintereinander stoppen."
+    },
+    {
+      "id": "C03-09",
+      "status": "Fehler",
+      "titel": "WebUntis zuerst, Datei mit widersprüchlichem Geburtsdatum überschreibt nicht still",
+      "minimal": "WebUntis: id 4001, Geburt 2008-02-03; Datei: gleicher Name, Geburt 2009-12-12 -> Treffer=1, Geburt danach 2009-12-12."
+    },
+    {
+      "id": "C03-10",
+      "status": "Fehler",
+      "titel": "Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum überschreibt nicht still",
+      "minimal": "Datei: Zoë Müller-Lüdenscheidt, 2008-02-03; WebUntis: id 4001, gleicher Name, 2009-12-12 -> Geburt danach 2009-12-12."
+    },
+    {
+      "id": "C03-11",
+      "status": "Fehler",
+      "titel": "Umlaut- und Bindestrich-Schreibweise zwischen Datei und WebUntis",
+      "minimal": "Datei: Zoë Müller-Lüdenscheidt; WebUntis: id 4001, Zoe Mueller-Luedenscheidt -> 2 Personen."
+    },
+    {
+      "id": "C03-12",
+      "status": "Fehler",
+      "titel": "B8-V8: 25 Varianten widersprüchliches Geburtsdatum WebUntis zuerst",
+      "minimal": "{'id': 6000, 'vor': '2008-02-02', 'nach': '2009-12-12', 'matched': 1, 'vorschauGeburt': '2009-12-12'}"
+    },
+    {
+      "id": "C04-01",
+      "status": "Fehler",
+      "titel": "Gleiche Identität mit Umlauten, Umschriften, Unicode, Bindestrich, Mehrfachnamen",
+      "minimal": "[{'name': 'NFC vs NFD (zusammengesetzt/zerlegt)', 'treffer': 0, 'neu': 1, 'nachAnzahl': 2, 'doppelt': 1, 'ids': [{'id': 'p1', 'name': 'Zoë Müller', 'untisId': None}, {'id': 'x-2fos_25_1-muller-zoe', 'name': 'Zoë Müller', 'untisId': None}]}, {'name': 'Umlaut -> ohne Diakritikum', 'treffer': 0, 'neu"
+    },
+    {
+      "id": "C04-04",
+      "status": "fachlich offen",
+      "titel": "Gleicher Name und Geburtstag, Datei nennt nur eine andere Klasse: offene Fachfrage",
+      "minimal": "Eine Person Lea Wagner (2008-08-08) in 2FOS 25-1; Datei nennt dieselbe Kombination in KBM 25-2."
+    },
+    {
+      "id": "C04-06",
+      "status": "fachlich offen",
+      "titel": "Gleichzeitiger Wechsel beider Namen mit gleicher ID: unnötige Sperre?",
+      "minimal": ""
+    }
+  ],
+  "grenzen": [
+    "Etappe 1 (C01-C04) umgesetzt; C05-C12 folgen.",
+    "Nur synthetische Daten und lokale Sitzungssimulation."
+  ]
+}
