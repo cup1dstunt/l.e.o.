@@ -267,7 +267,7 @@ for (const reihenfolge of [['A', 'B'], ['B', 'A']] as const) {
     { name: 'WebUntis-ID A + LUSD B, ohne Geburtstag', ids: { id: '4001', lusd: 'L-4002' }, geburt: '', soll: 'konflikt', grund: 'kennung', kandidaten: ['u4001', 'u4002'] },
     { name: 'unbekannte WebUntis-ID + LUSD A widerspricht gespeicherter ID', ids: { id: '9999', lusd: 'L-4001' }, geburt: '', soll: 'konflikt', grund: 'kennung', kandidaten: ['u4001'] },
     { name: 'WebUntis-ID A + unbekannter LUSD widerspricht gespeichertem LUSD', ids: { id: '4001', lusd: 'L-9999' }, geburt: '', soll: 'konflikt', grund: 'kennung', kandidaten: ['u4001'] },
-    { name: 'vorhandene WebUntis-ID mit fremdem Namen endet nicht als Neuanlage', ids: { id: '4001' }, geburt: '', soll: 'konflikt', grund: 'kennung', kandidaten: ['u4001'], vorname: 'Fremd', nachname: 'Name' }
+    { name: 'vorhandene WebUntis-ID mit fremdem Namen endet nicht als Neuanlage', ids: { id: '4001' }, geburt: '', soll: 'konflikt', grund: 'identitaet', kandidaten: ['u4001'], vorname: 'Fremd', nachname: 'Name' }
   ];
   for (const f of faelle) {
     const d = weltZweiMitKennungen();

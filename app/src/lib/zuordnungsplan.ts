@@ -149,7 +149,27 @@ export function pruefeZuordnungsplan(eintraege: ZuordnungsEintrag[], bestand: Zu
     }
   }
 
-  // 2. Neue Personen: eindeutige lokale IDs und externe Kennungen, auch gegen den Bestand und
+  // 2. Dieselbe externe Kennung darf nicht zwei verschiedene bestehende Personen erhalten.
+  const externeBestehend = new Map<string, Set<string>>();
+  for (const e of eintraege) {
+    if (e.art !== 'bestehend' || !e.lokalId) continue;
+    for (const x of e.externeIds ?? []) {
+      if (!x) continue;
+      if (!externeBestehend.has(x)) externeBestehend.set(x, new Set());
+      externeBestehend.get(x)!.add(e.lokalId);
+    }
+  }
+  for (const [extern, ziele] of externeBestehend) {
+    if (ziele.size <= 1) continue;
+    const gruppe = eintraege.filter((e) => e.art === 'bestehend' && (e.externeIds ?? []).includes(extern));
+    konflikte.push({
+      art: 'kennung_belegt', externeIds: [extern],
+      quellen: gruppe.map((e, i) => quelleVon(e, `Quelle ${i + 1}`)),
+      text: TEXTE.kennung_belegt
+    });
+  }
+
+  // 3. Neue Personen: eindeutige lokale IDs und externe Kennungen, auch gegen den Bestand und
   // bestehende Zuordnungen. Automatische identische Duplikate derselben neuen Person sind erlaubt.
   const bestehendLokal = new Set(bestehend.keys());
   const bestehendExtern = new Set<string>();

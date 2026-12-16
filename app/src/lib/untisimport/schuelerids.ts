@@ -10,11 +10,21 @@ export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id 
 
 type Person = { vorname: string; nachname: string; geburt?: string };
 const normName = (s: string) => nameSchluessel(s);
-const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
+const abweichend = (a: string, b: string) => !!(a && b && normName(a) !== normName(b));
 
-export const zuordnungWiderspruch = (a: Person, b: Person): boolean =>
-  !!((a.geburt && b.geburt && a.geburt !== b.geburt) ||
-    (abweichend(a.vorname, b.vorname) && (abweichend(a.nachname, b.nachname) || !!a.geburt !== !!b.geburt)));
+/**
+ * Identitätsmerkmale widersprechen sich: Ein bekanntes abweichendes Geburtsdatum oder ein
+ * geänderter Name ohne beidseitig gleiches Geburtsdatum. Nur ein einzelner geänderter
+ * Namensbestandteil mit gleichem, bekanntem Geburtsdatum ist eine legitime Korrektur.
+ */
+export const zuordnungWiderspruch = (a: Person, b: Person): boolean => {
+  if (a.geburt && b.geburt && a.geburt !== b.geburt) return true;
+  const vornameAbweichend = abweichend(a.vorname, b.vorname);
+  const nachnameAbweichend = abweichend(a.nachname, b.nachname);
+  if (!vornameAbweichend && !nachnameAbweichend) return false;
+  if (vornameAbweichend && nachnameAbweichend) return true;
+  return !(a.geburt && b.geburt && a.geburt === b.geburt);
+};
 
 // Bei einem geänderten Vornamen und nur einem bekannten Geburtstag
 // fehlt die Gegenprobe für eine möglicherweise wiedervergebene ID.

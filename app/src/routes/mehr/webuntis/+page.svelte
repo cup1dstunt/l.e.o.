@@ -714,6 +714,8 @@
                         </p>
                         {#if k.grund === 'kennung'}
                           <p class="klein warn">Widersprüchliche Kennungen in derselben Zeile: Die angegebenen Kennungen gehören zu verschiedenen Personen oder widersprechen der gespeicherten Kennung. Bitte die Quelle prüfen und die Zeile überspringen oder den Import verwerfen.</p>
+                        {:else if k.grund === 'identitaet'}
+                          <p class="klein warn">Widersprüchliche Identitätsmerkmale: Kennung, Name und Geburtsdatum passen nicht eindeutig zusammen. Bitte die bestehende Person prüfen und nur die zutreffenden Felder bestätigen oder die Zeile überspringen.</p>
                         {/if}
                       </div>
                       {#each k.kandidaten as kid}

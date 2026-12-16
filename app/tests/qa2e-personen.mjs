@@ -354,6 +354,52 @@ try {
   pruefe('widersprüchliche Kennungen ändern nichts und werden abgewiesen', /Widersprüchliche Kennungen in einer Zeile/.test(kennungsAlarm) && vorKennung === nachKennung, kennungsAlarm.slice(0, 300));
   await dateiKarte.getByRole('button', { name: 'Verwerfen' }).click();
   pruefe('Verwerfen nach Kennungskonflikt räumt die Ansicht', await konfliktBox.count() === 0);
+  await p.waitForTimeout(3300);
+
+  // ---------- 6e. Identitätskonflikt: gleiche Nachnamen, anderer Vorname, kein Geburtstag ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const lara = d.schueler.find((x) => x.id === 'u4001');
+    lara.vorname = 'Lara'; lara.nachname = 'Probe'; lara.geburt = '2008-03-04'; lara.lusd = 'L-4001'; lara.untisId = 4001;
+    const lina = d.schueler.find((x) => x.id === 'u4002');
+    lina.vorname = 'Lina'; lina.nachname = 'Probe'; lina.geburt = '2007-03-04'; lina.lusd = 'L-4002'; lina.untisId = 4002;
+    L.speichern();
+  });
+  await sichern();
+  await p.reload();
+  await p.getByRole('heading', { name: 'WebUntis' }).first().waitFor();
+  await dateiKarte.waitFor();
+  await upload(csv('identitaet.csv', 'id;Vorname;Nachname;Klasse;Geburtsdatum;Schulmail\n4001;Lina;Probe;2FOS 25-1;;lina.probe@osz-lus.de'));
+  await konfliktBox.waitFor();
+  if (BILDER) await konfliktBox.screenshot({ path: path.join(BILDER, 'konflikt-identitaet.png') });
+  const identText = await konfliktBox.innerText();
+  pruefe('Identitätskonflikt wird mit beiden Personen und Hinweis erklärt', /Widersprüchliche Identitätsmerkmale/.test(identText) && /Lara Probe/.test(identText) && /Lina Probe/.test(identText) && /u4001/.test(identText) && /u4002/.test(identText), identText.slice(0, 700));
+  const vorIdent = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  await konfliktBox.getByRole('button', { name: 'Diese Zeile überspringen' }).click();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  const nachIdent = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  pruefe('Identitätskonflikt ohne Bestätigung ändert nichts', vorIdent === nachIdent);
+
+  // ---------- 6f. Kennung gehört einer anderen Person, Namenssuche fällt auf Person ohne WebUntis-ID ----------
+  await p.evaluate(() => {
+    const L = window.__leo; const d = L.app.d;
+    const x = d.schueler.find((s) => s.id === 'u4001');
+    x.vorname = 'Lara'; x.nachname = 'Anders'; x.geburt = '2008-03-04'; x.lusd = 'L-4001'; x.untisId = 4001;
+    const y = d.schueler.find((s) => s.id === 'u4002');
+    y.vorname = 'Lina'; y.nachname = 'Probe'; y.geburt = '2007-03-04'; delete y.lusd; delete y.untisId;
+    L.speichern();
+  });
+  await sichern();
+  await upload(csv('fallback.csv', 'id;Vorname;Nachname;Klasse;Geburtsdatum;Schulmail\n4001;Lina;Probe;2FOS 25-1;;lina.probe@osz-lus.de'));
+  await konfliktBox.waitFor();
+  const fallbackText = await konfliktBox.innerText();
+  const vorFallback = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  await konfliktBox.getByRole('button', { name: 'Diese Zeile überspringen' }).click();
+  await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).click();
+  await konfliktBox.waitFor({ state: 'detached' });
+  const nachFallback = await p.evaluate(() => JSON.stringify(window.__leo.app.d));
+  pruefe('fremde Kennung mit Namenssuche auf Person ohne WebUntis-ID: Konflikt ohne Änderung', /Widersprüchliche Identitätsmerkmale/.test(fallbackText) && /Lara Anders/.test(fallbackText) && /Lina Probe/.test(fallbackText) && vorFallback === nachFallback, fallbackText.slice(0, 700));
 
   // ---------- 7. E3 WebUntis-Abgleich mit simuliertem WebUntis: Konfliktansicht echt bedienen ----------
   await p.evaluate(() => {

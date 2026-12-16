@@ -13,6 +13,7 @@ import { tabelleLesen, datumLesen, geschlechtAus, klassenTeile, exportVermerken 
 import { DOMAIN, adressVorschlag } from './nachschreiben.ts';
 import { nameNorm, nameSchluessel } from './namensnorm.ts';
 import { pruefeZuordnungsplan, externeIdUntis, externeIdLusd, type ZuordnungsEintrag, type ZuordnungsKonflikt, type ZuordnungsPruefung } from './zuordnungsplan.ts';
+import { zuordnungWiderspruch as identitaetsWiderspruch } from './untisimport/schuelerids.ts';
 
 export { nameNorm, nameSchluessel };
 
@@ -85,7 +86,7 @@ export interface Zeile {
 export interface KonfliktZeile {
   zeile: Zeile;
   kandidaten: string[];
-  grund: 'geburt' | 'kennung' | 'mehrdeutig';
+  grund: 'geburt' | 'kennung' | 'mehrdeutig' | 'identitaet';
   zeileNr: number;
 }
 
@@ -142,6 +143,19 @@ function direkteKennungsIds(alle: Schueler[], z: Zeile): string[] {
   return [...treffer.keys()];
 }
 
+function namensKandidatenIds(alle: Schueler[], z: Zeile): string[] {
+  if (!z.vorname.trim() || !z.nachname.trim()) return [];
+  return alle.filter((x) =>
+    nameSchluessel(x.vorname) === nameSchluessel(z.vorname) &&
+    nameSchluessel(x.nachname) === nameSchluessel(z.nachname)
+  ).map((x) => x.id);
+}
+
+function namenAbweichend(s: Schueler, z: Zeile): boolean {
+  return nameSchluessel(s.vorname) !== nameSchluessel(z.vorname) ||
+    nameSchluessel(s.nachname) !== nameSchluessel(z.nachname);
+}
+
 /**
  * Widersprüchliche Kennungen in einer Zeile: WebUntis-ID und LUSD dürfen auf dieselbe Person zeigen,
  * aber nicht auf verschiedene Personen oder einer gespeicherten Kennung desselben Quellsystems widersprechen.
@@ -184,14 +198,13 @@ export function kandidatenFinden(alle: Schueler[], z: Zeile, vergeben?: Map<stri
     const g = vergeben?.get(x.id);
     return g === undefined || (!!g && !!z.geburt && g === z.geburt) || (!g && !z.geburt);
   };
-  // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E200)
-  if (z.lusd) {
-    const liste = alle.filter((x) => x.lusd === z.lusd);
-    if (liste.length) return liste.filter(frei);
-  }
-  if (z.untisId !== undefined) {
-    const liste = alle.filter((x) => x.untisId === z.untisId && nameSchluessel(x.nachname) === nameSchluessel(z.nachname));
-    if (liste.length) return liste.filter(frei);
+  const direkte = direkteKennungsIds(alle, z);
+  if (direkte.length > 1) return [];
+  if (direkte.length === 1) {
+    const s = alle.find((x) => x.id === direkte[0]);
+    if (!s || identitaetsWiderspruch(s, z)) return [];
+    if (namenAbweichend(s, z) && namensKandidatenIds(alle, z).some((id) => id !== s.id)) return [];
+    return frei(s) ? [s] : [];
   }
   // Ein anderer LUSD-Code heißt: anderer Schüler, auch bei gleichem Namen
   const gleich = alle.filter((x) => nameSchluessel(x.nachname) === nameSchluessel(z.nachname) && nameSchluessel(x.vorname) === nameSchluessel(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
@@ -246,8 +259,25 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
       (zl.lusd && x.lusd === zl.lusd) || (zl.untisId !== undefined && x.untisId === zl.untisId)) : [];
     if (kennung.length && kennung.some(x =>
       !geburtPasst(x, zl) || (vergeben.get(x.id) && vergeben.get(x.id) !== zl.geburt))) {
-      konflikt(zl, 'geburt', kennung.map(x => x.id), zeileNr);
+      const ids = [...new Set([...kennung.map(x => x.id), ...namensKandidatenIds(d.schueler, zl)])];
+      konflikt(zl, 'geburt', ids, zeileNr);
       continue;
+    }
+    // Kennung und Name (oder Geburtstag) passen nicht eindeutig zusammen: manuelle Klärung nötig.
+    const direkte = direkteKennungsIds(d.schueler, zl);
+    const direkt = direkte.length === 1 ? d.schueler.find((x) => x.id === direkte[0]) : undefined;
+    if (direkt && identitaetsWiderspruch(direkt, zl)) {
+      const ids = [...new Set([direkt.id, ...namensKandidatenIds(d.schueler, zl)])];
+      konflikt(zl, 'identitaet', ids, zeileNr);
+      continue;
+    }
+    // Die Kennung gehört zu einer Person, der Name exakt zu einer anderen bestehenden Person.
+    if (direkt && namenAbweichend(direkt, zl)) {
+      const ids = [...new Set([direkt.id, ...namensKandidatenIds(d.schueler, zl)])];
+      if (ids.length > 1) {
+        konflikt(zl, 'identitaet', ids, zeileNr);
+        continue;
+      }
     }
     const kandidaten = kandidatenFinden(d.schueler, zl, vergeben);
     if (kandidaten.length > 1) {
@@ -256,13 +286,18 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
     }
     if (!kandidaten.length) {
       // Eine vorhandene Kennung darf trotz abweichendem Namen nicht in einer Neuanlage enden.
-      const direkte = direkteKennungsIds(d.schueler, zl);
-      if (direkte.length) {
-        konflikt(zl, 'kennung', direkte, zeileNr);
+      const direkteNoch = direkteKennungsIds(d.schueler, zl);
+      if (direkteNoch.length) {
+        konflikt(zl, 'kennung', direkteNoch, zeileNr);
         continue;
       }
     }
     const s = kandidaten[0];
+    if (s && identitaetsWiderspruch(s, zl)) {
+      const ids = [...new Set([s.id, ...namensKandidatenIds(d.schueler, zl)])];
+      konflikt(zl, 'identitaet', ids, zeileNr);
+      continue;
+    }
     if (s && kennungsWiderspruchMitPerson(s, zl)) {
       konflikt(zl, 'kennung', [s.id], zeileNr);
       continue;
@@ -431,7 +466,7 @@ export function lusdKonflikt(dateien: DateiAuswahl[]): LusdKonflikt | undefined 
  * letzte Datei den gesamten Vorgang stoppen. Noten und Notizen bleiben unberührt. */
 export function dateienAnwenden(d: Daten, dateien: DateiAuswahl[]) {
   if (lusdKonflikt(dateien)) return undefined;
-  if (dateien.some(({ v }) => (v.konfliktListe ?? []).some((k) => k.grund === 'kennung'))) return undefined;
+  if (dateien.some(({ v }) => (v.konfliktListe ?? []).some((k) => k.grund === 'kennung' || k.grund === 'identitaet'))) return undefined;
   if (!pruefeZuordnungsplan(automatischeDateiOps(d, dateien), planBestand(d)).ok) return undefined;
   const probe = { ...d, schueler: d.schueler.map(s => ({ ...s })),
     kurse: d.kurse.map(k => ({ ...k, schueler: [...k.schueler] })) };
@@ -490,6 +525,20 @@ function zeilenAlleExterne(z: Zeile): string[] {
   return out;
 }
 
+/** Bestätigung für ein bestehendes Ziel: keine fremde belegte Kennung auf das Ziel übertragen. */
+function externeFuerBestaetigung(d: Daten, z: Zeile, zielId: string): string[] {
+  const out: string[] = [];
+  if (z.lusd) {
+    const besitzer = d.schueler.find((x) => x.lusd === z.lusd);
+    if (!besitzer || besitzer.id === zielId) out.push(externeIdLusd(z.lusd));
+  }
+  if (z.untisId !== undefined) {
+    const besitzer = d.schueler.find((x) => x.untisId === z.untisId);
+    if (!besitzer || besitzer.id === zielId) out.push(externeIdUntis(z.untisId));
+  }
+  return out;
+}
+
 function neuePersonFelder(z: Zeile): ZuordnungsEintrag['aenderungen'] {
   const a: NonNullable<ZuordnungsEintrag['aenderungen']> = [
     { feld: 'vorname', wert: z.vorname ?? '' },
@@ -536,8 +585,9 @@ function automatischeAenderungen(d: Daten, s: Schueler, z: Zeile): ZuordnungsEin
   return a;
 }
 
-function konfliktAenderungen(s: Schueler, z: Zeile, felder?: Feld[]): ZuordnungsEintrag['aenderungen'] {
+function konfliktAenderungen(d: Daten, s: Schueler, z: Zeile, felder?: Feld[]): ZuordnungsEintrag['aenderungen'] {
   const darf = (f: Feld) => !felder || felder.includes(f);
+  const lusdFrei = !!z.lusd && !d.schueler.some((x) => x.id !== s.id && x.lusd === z.lusd);
   const a: NonNullable<ZuordnungsEintrag['aenderungen']> = [];
   if (darf('vorname') && z.vorname) a.push({ feld: 'vorname', wert: z.vorname });
   if (darf('nachname') && z.nachname) a.push({ feld: 'nachname', wert: z.nachname });
@@ -546,7 +596,7 @@ function konfliktAenderungen(s: Schueler, z: Zeile, felder?: Feld[]): Zuordnungs
   if (darf('nta') && z.nta) a.push({ feld: 'nta', wert: z.nta });
   if (darf('geschlecht') && z.geschlecht) a.push({ feld: 'geschlecht', wert: z.geschlecht });
   if (darf('klasse') && z.klasse) a.push({ feld: 'klasse', wert: z.klasse });
-  if (darf('lusd') && z.lusd && !s.lusd) a.push({ feld: 'lusd', wert: z.lusd });
+  if (darf('lusd') && z.lusd && !s.lusd && lusdFrei) a.push({ feld: 'lusd', wert: z.lusd });
   return a;
 }
 
@@ -665,12 +715,14 @@ function bestaetigenPlanen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestaet
       const zl = c.k.zeile;
       const quelleText = `${dateiName}, Zeile ${c.k.zeileNr ?? '?'}`;
       if (c.e.entscheidung === 'bestaetigen') {
-        const s = d.schueler.find((x) => x.id === c.kandidat);
+        const zielId = c.kandidat;
+        if (!zielId) throw new Error(VERALTETE_VORSCHAU);
+        const s = d.schueler.find((x) => x.id === zielId);
         if (!s) throw new Error(VERALTETE_VORSCHAU);
-        const externe = zeilenAlleExterne(zl);
+        const externe = externeFuerBestaetigung(d, zl, zielId);
         ops.push({
-          art: 'bestehend', lokalId: c.kandidat, ...(externe.length ? { externeIds: externe } : {}),
-          aenderungen: konfliktAenderungen(s, zl, c.felder), quelle: quelleText
+          art: 'bestehend', lokalId: zielId, ...(externe.length ? { externeIds: externe } : {}),
+          aenderungen: konfliktAenderungen(d, s, zl, c.felder), quelle: quelleText
         });
       } else if (c.e.entscheidung === 'anderePerson') {
         ops.push({
@@ -742,7 +794,7 @@ export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestae
         if (darf('nta') && zl.nta) s.nta = zl.nta;
         if (darf('geschlecht') && zl.geschlecht) s.geschlecht = zl.geschlecht;
         if (darf('klasse') && zl.klasse) { s.klasse = zl.klasse; s.klasseSicher = true; }
-        if (darf('lusd') && zl.lusd && !s.lusd) s.lusd = zl.lusd;
+        if (darf('lusd') && zl.lusd && !s.lusd && !d.schueler.some((x) => x.id !== s.id && x.lusd === zl.lusd)) s.lusd = zl.lusd;
         ergebnis.bestaetigt++;
       } else if (c.e.entscheidung === 'anderePerson') {
         const ids = zl.geburt ? [dateiId(zl), dateiIdMitGeburt(zl)] : [dateiId(zl)];
@@ -778,7 +830,7 @@ export function bestaetigen(d: Daten, quelle: Vorschau | Vorschau[], opt: Bestae
 }
 
 export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): { zugeordnet: number; geburt: number; mail: number; neu: number } {
-  if (lusdKonflikt([{ v, opt }]) || (v.konfliktListe ?? []).some((k) => k.grund === 'kennung') || !nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
+  if (lusdKonflikt([{ v, opt }]) || (v.konfliktListe ?? []).some((k) => k.grund === 'kennung' || k.grund === 'identitaet') || !nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
   return anwenden(d, v, opt);
 }
 
