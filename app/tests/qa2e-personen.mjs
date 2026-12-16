@@ -143,7 +143,7 @@ try {
   pruefe('Übernehmen ohne Entscheidung gesperrt', await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
   await konfliktBox.getByRole('button', { name: 'Als dieselbe Person bestätigen' }).click();
   pruefe('Nach Entscheidung ist Übernehmen möglich', !(await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled()));
-  if (BILDER) await bild('1-datei-konflikt.png');
+  if (BILDER) { await bild('1-datei-konflikt.png'); await konfliktBox.screenshot({ path: path.join(BILDER, 'konflikt-datei.png') }); }
   // Zwischenzeitliche Änderung macht die Vorschau ungültig.
   await p.evaluate(() => { const L = window.__leo; L.app.d.schueler.find((x) => x.id === 'u4001').geburt = '2008-03-05'; L.speichern(); });
   await sichern();
@@ -241,7 +241,7 @@ try {
   const e4text = await e4box.innerText();
   pruefe('drei Dateien und alle Unterschiede sichtbar', /Alle Konflikte: 3 Dateien betroffen/.test(e4text) && ['a.csv', 'b.csv', 'c.csv', 'lea.a@osz-lus.de', 'lea.b@osz-lus.de', 'lea.c@osz-lus.de', 'Geschlecht', 'Abgang', 'WebUntis-Nummer', 'Zeile 2'].every((x) => e4text.includes(x)), e4text.slice(0, 800));
   pruefe('widersprüchliche Dateiauswahl bleibt gesperrt', await dateiKarte.getByRole('button', { name: /^Übernehmen/ }).isDisabled());
-  if (BILDER) await bild('2-drei-dateien-konflikt.png');
+  if (BILDER) { await bild('2-drei-dateien-konflikt.png'); await e4box.screenshot({ path: path.join(BILDER, 'konflikt-drei-dateien.png') }); }
   const chips = dateiKarte.getByRole('button', { name: 'Lea DreiW' });
   pruefe('drei ausgewählte Zeilen', await chips.count() === 3);
   await chips.nth(1).click();
@@ -296,7 +296,7 @@ try {
   const utext = await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).innerText();
   pruefe('WebUntis-Konflikt zeigt Quelle, Person, Bestand und Unterschied', /WebUntis · eingehend/.test(utext) && /Larissa Probe/.test(utext) && /Lara Probe/.test(utext) && /Bestand: 1 Note · 1 Notiz · 1 Fehlzeit/.test(utext) && /Abweichend/.test(utext) && /WebUntis-Nummer: 4001/.test(utext), utext.slice(0, 700));
   pruefe('WebUntis-Übernehmen ohne Entscheidung gesperrt', await p.getByRole('button', { name: 'Mit Entscheidungen übernehmen' }).isDisabled());
-  if (BILDER) await bild('3-webuntis-konflikt.png');
+  if (BILDER) { await bild('3-webuntis-konflikt.png'); await p.locator('section.karte', { hasText: 'Personen prüfen · Abgleich gestoppt' }).screenshot({ path: path.join(BILDER, 'konflikt-webuntis.png') }); }
   await p.getByRole('button', { name: 'Gesamten Import verwerfen' }).click();
   pruefe('WebUntis-Konflikt verwerfen lässt alles unverändert', await ubox.count() === 0 && (await zustand()).lara?.name === 'Lara Probe');
   await p.getByRole('button', { name: 'Jetzt abgleichen' }).click();
