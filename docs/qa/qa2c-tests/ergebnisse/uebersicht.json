@@ -1,0 +1,791 @@
+{
+  "stand": {
+    "branch": "qa2c/deepseek",
+    "vergleich": {
+      "basis": {
+        "sha": "7331d2a4f02c83f5194b64b99f18215d274d20b3",
+        "appBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98",
+        "herkunft": "origin/main; identisch mit c101231 (#201)",
+        "arbeitskopie": "getrennt (git worktree /opt/data/workspace/leo-qa2c-base)"
+      },
+      "patch": {
+        "sha": "defc6ffe004357057b80f28070bbdc80397aa3f6",
+        "appBaum": "354c36c409050ddb3471ef1fe1a0c122dce0e03d",
+        "herkunft": "origin/codex/qa2c-identitaet",
+        "arbeitskopie": "getrennt (git worktree /opt/data/workspace/leo-qa2c-patch)"
+      }
+    },
+    "pruefsatz202": {
+      "sha": "49b526e170f666465313793a20447490bdcb8ce7",
+      "quelle": "docs/qa/qa2b-tests (nur temporäre Kopie, nicht eingecheckt)"
+    },
+    "produktbasis": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8"
+  },
+  "umgebung": {
+    "node": "v26.12.1",
+    "tz": "Europe/Berlin",
+    "plattform": "Linux",
+    "seedsFixiert": [
+      20261216,
+      20261217,
+      20261218
+    ]
+  },
+  "seeds": {
+    "standard": 20261216,
+    "etappe1": 20261216,
+    "etappe2": 20261217,
+    "etappe3": 20261216,
+    "varianten": {
+      "20261216": 502,
+      "20261217": 502,
+      "20261218": 501
+    }
+  },
+  "faelleGesamt": 154,
+  "basis": {
+    "counts": {
+      "bestanden": 87,
+      "Fehler": 61,
+      "fachlich offen": 6,
+      "blockiert": 0
+    },
+    "dauerMs": 16054,
+    "gruppen": {
+      "C01": {
+        "faelle": 7,
+        "basis": {
+          "bestanden": 7,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 6,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 6559,
+        "dauerMsPatch": 13166
+      },
+      "C02": {
+        "faelle": 30,
+        "basis": {
+          "bestanden": 16,
+          "Fehler": 13,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 17,
+          "Fehler": 12,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 58,
+        "dauerMsPatch": 48
+      },
+      "C03": {
+        "faelle": 14,
+        "basis": {
+          "bestanden": 10,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 13,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 97,
+        "dauerMsPatch": 96
+      },
+      "C04": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 60,
+        "dauerMsPatch": 56
+      },
+      "C05": {
+        "faelle": 21,
+        "basis": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 319,
+        "dauerMsPatch": 328
+      },
+      "C06": {
+        "faelle": 17,
+        "basis": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 83,
+        "dauerMsPatch": 84
+      },
+      "C07": {
+        "faelle": 10,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 8,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 2,
+          "Fehler": 8,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 27,
+        "dauerMsPatch": 27
+      },
+      "C08": {
+        "faelle": 4,
+        "basis": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 257,
+        "dauerMsPatch": 279
+      },
+      "C09": {
+        "faelle": 2,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 2763,
+        "dauerMsPatch": 2817
+      },
+      "C10": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 6,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 5728,
+        "dauerMsPatch": 5912
+      },
+      "C11": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 33,
+        "dauerMsPatch": 31
+      },
+      "C12": {
+        "faelle": 7,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 16,
+        "dauerMsPatch": 13
+      },
+      "C13": {
+        "faelle": 18,
+        "basis": {
+          "bestanden": 9,
+          "Fehler": 8,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 11,
+          "Fehler": 6,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 52,
+        "dauerMsPatch": 59
+      }
+    }
+  },
+  "patch": {
+    "counts": {
+      "bestanden": 94,
+      "Fehler": 54,
+      "fachlich offen": 6,
+      "blockiert": 0
+    },
+    "dauerMs": 22917,
+    "gruppen": {
+      "C01": {
+        "faelle": 7,
+        "basis": {
+          "bestanden": 7,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 6,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 6559,
+        "dauerMsPatch": 13166
+      },
+      "C02": {
+        "faelle": 30,
+        "basis": {
+          "bestanden": 16,
+          "Fehler": 13,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 17,
+          "Fehler": 12,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 58,
+        "dauerMsPatch": 48
+      },
+      "C03": {
+        "faelle": 14,
+        "basis": {
+          "bestanden": 10,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 13,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 97,
+        "dauerMsPatch": 96
+      },
+      "C04": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 60,
+        "dauerMsPatch": 56
+      },
+      "C05": {
+        "faelle": 21,
+        "basis": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 319,
+        "dauerMsPatch": 328
+      },
+      "C06": {
+        "faelle": 17,
+        "basis": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 83,
+        "dauerMsPatch": 84
+      },
+      "C07": {
+        "faelle": 10,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 8,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 2,
+          "Fehler": 8,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 27,
+        "dauerMsPatch": 27
+      },
+      "C08": {
+        "faelle": 4,
+        "basis": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 257,
+        "dauerMsPatch": 279
+      },
+      "C09": {
+        "faelle": 2,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 2763,
+        "dauerMsPatch": 2817
+      },
+      "C10": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 6,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 5728,
+        "dauerMsPatch": 5912
+      },
+      "C11": {
+        "faelle": 8,
+        "basis": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 33,
+        "dauerMsPatch": 31
+      },
+      "C12": {
+        "faelle": 7,
+        "basis": {
+          "bestanden": 2,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 3,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 16,
+        "dauerMsPatch": 13
+      },
+      "C13": {
+        "faelle": 18,
+        "basis": {
+          "bestanden": 9,
+          "Fehler": 8,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "patch": {
+          "bestanden": 11,
+          "Fehler": 6,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "dauerMsBasis": 52,
+        "dauerMsPatch": 59
+      }
+    }
+  },
+  "gruppen": {
+    "C01": {
+      "faelle": 7,
+      "basis": {
+        "bestanden": 7,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 6,
+        "Fehler": 1,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 6559,
+      "dauerMsPatch": 13166
+    },
+    "C02": {
+      "faelle": 30,
+      "basis": {
+        "bestanden": 16,
+        "Fehler": 13,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 17,
+        "Fehler": 12,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 58,
+      "dauerMsPatch": 48
+    },
+    "C03": {
+      "faelle": 14,
+      "basis": {
+        "bestanden": 10,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 13,
+        "Fehler": 1,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 97,
+      "dauerMsPatch": 96
+    },
+    "C04": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 5,
+        "Fehler": 1,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 5,
+        "Fehler": 1,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 60,
+      "dauerMsPatch": 56
+    },
+    "C05": {
+      "faelle": 21,
+      "basis": {
+        "bestanden": 9,
+        "Fehler": 11,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 9,
+        "Fehler": 11,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 319,
+      "dauerMsPatch": 328
+    },
+    "C06": {
+      "faelle": 17,
+      "basis": {
+        "bestanden": 12,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 12,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 83,
+      "dauerMsPatch": 84
+    },
+    "C07": {
+      "faelle": 10,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 8,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 2,
+        "Fehler": 8,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 27,
+      "dauerMsPatch": 27
+    },
+    "C08": {
+      "faelle": 4,
+      "basis": {
+        "bestanden": 3,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 257,
+      "dauerMsPatch": 279
+    },
+    "C09": {
+      "faelle": 2,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 2,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 2763,
+      "dauerMsPatch": 2817
+    },
+    "C10": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 6,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 5728,
+      "dauerMsPatch": 5912
+    },
+    "C11": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 8,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 8,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 33,
+      "dauerMsPatch": 31
+    },
+    "C12": {
+      "faelle": 7,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 16,
+      "dauerMsPatch": 13
+    },
+    "C13": {
+      "faelle": 18,
+      "basis": {
+        "bestanden": 9,
+        "Fehler": 8,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 11,
+        "Fehler": 6,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 52,
+      "dauerMsPatch": 59
+    }
+  },
+  "c01_120": {
+    "basisCounts": {
+      "bestanden": 89,
+      "Fehler": 29,
+      "fachlich offen": 2,
+      "blockiert": 0
+    },
+    "patchCounts": {
+      "bestanden": 90,
+      "Fehler": 28,
+      "fachlich offen": 2,
+      "blockiert": 0
+    },
+    "behoben": [
+      "B4-06",
+      "B8-V8"
+    ],
+    "neueRegressionen": [
+      "B4-10"
+    ],
+    "weitereAbweichungen": [],
+    "unveraendertFehler": 27,
+    "unveraendertOffen": [
+      "B5-99",
+      "B7-01"
+    ],
+    "unveraendertBestanden": 88
+  },
+  "aenderungenGesamt": 13,
+  "offeneFaelle": [
+    "C02-30",
+    "C04-04",
+    "C04-06",
+    "C05-99",
+    "C08-04",
+    "C13-17"
+  ],
+  "dateien": [
+    "README.md",
+    "BERICHT.md",
+    "C07-NACHPRUEFUNG.md",
+    "C12-UEBERGABE.md",
+    "ergebnisse/uebersicht.json",
+    "ergebnisse/vergleich-basis-patch.json",
+    "ergebnisse/c01-referenz.json"
+  ],
+  "appPruefungen": {
+    "npm_test_basis": "Exit 0",
+    "npm_test_patch": "Exit 0",
+    "hinweis": "Node v26.12.1; svelte-check nicht ausgeführt, da node_modules in den Arbeitskopien fehlt."
+  },
+  "befundKurz": [
+    "Basis 7331d2a (120er #202): 89 bestanden / 29 Fehler / 2 fachlich offen; Referenz eingehalten.",
+    "Patch codex/qa2c-identitaet (120er): 90 bestanden / 28 Fehler / 2 fachlich offen; behoben B4-06, B8-V8; neue Regression B4-10 (legitime Geburtsdatums-Korrektur per Datei wird als Konflikt blockiert).",
+    "Gesamtprüfsatz Nachprüfung (154 Fälle): Basis 87 bestanden / 61 Fehler / 6 fachlich offen; Patch 94 bestanden / 54 Fehler / 6 fachlich offen.",
+    "C13: neue Gegenproben zeigen falsche Übernahmen/Doppelanlagen bei gleichzeitigen Dateien (C13-02), mehreren gleichnamigen Dateipersonen (C13-12/13) und Teilimport bei zwischenzeitlich geänderter Vorschau (C13-03); unnötige Sperren bei geändertem Vornamen mit einseitigem Geburtstag (C13-09) und Datei-Geburtsdatums-Korrektur (C13-16/B4-10); Patch verbessert LUSD-Konflikte (C13-05/07), Vorschau-Schutz (C13-04) und Atomarität bei fehlerhaftem letzten WebUntis-Datensatz (C13-18).",
+    "C07: zwei parallele Abrufe (manuell+automatisch) sind nachweislich möglich; drei parallele nur mit Überlappung der drei Einstiege; sechs Reihenfolgen in C07-02 bleiben simulierte Paketübergaben. Paket trägt keine Zeit-/Versionsinformation; minimaler Test c07-minimal.mts."
+  ]
+}

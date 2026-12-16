@@ -1,0 +1,2198 @@
+{
+  "stand": {
+    "branch": "qa2c/deepseek",
+    "vergleich": {
+      "basis": {
+        "sha": "7331d2a4f02c83f5194b64b99f18215d274d20b3",
+        "appBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98",
+        "herkunft": "origin/main; identisch mit c101231 (#201)",
+        "arbeitskopie": "getrennt (git worktree /opt/data/workspace/leo-qa2c-base)"
+      },
+      "patch": {
+        "sha": "defc6ffe004357057b80f28070bbdc80397aa3f6",
+        "appBaum": "354c36c409050ddb3471ef1fe1a0c122dce0e03d",
+        "herkunft": "origin/codex/qa2c-identitaet",
+        "arbeitskopie": "getrennt (git worktree /opt/data/workspace/leo-qa2c-patch)"
+      }
+    },
+    "pruefsatz202": {
+      "sha": "49b526e170f666465313793a20447490bdcb8ce7",
+      "quelle": "docs/qa/qa2b-tests (nur temporäre Kopie, nicht eingecheckt)"
+    },
+    "produktbasis": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8"
+  },
+  "umgebung": {
+    "node": "v26.12.1",
+    "tz": "Europe/Berlin",
+    "plattform": "Linux",
+    "seedsFixiert": [
+      20261216,
+      20261217,
+      20261218
+    ]
+  },
+  "faelleGesamt": 154,
+  "counts": {
+    "basis": {
+      "bestanden": 87,
+      "Fehler": 61,
+      "fachlich offen": 6,
+      "blockiert": 0
+    },
+    "patch": {
+      "bestanden": 94,
+      "Fehler": 54,
+      "fachlich offen": 6,
+      "blockiert": 0
+    }
+  },
+  "gruppen": {
+    "C01": {
+      "faelle": 7,
+      "basis": {
+        "bestanden": 7,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 6,
+        "Fehler": 1,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 6559,
+      "dauerMsPatch": 13166
+    },
+    "C02": {
+      "faelle": 30,
+      "basis": {
+        "bestanden": 16,
+        "Fehler": 13,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 17,
+        "Fehler": 12,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 58,
+      "dauerMsPatch": 48
+    },
+    "C03": {
+      "faelle": 14,
+      "basis": {
+        "bestanden": 10,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 13,
+        "Fehler": 1,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 97,
+      "dauerMsPatch": 96
+    },
+    "C04": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 5,
+        "Fehler": 1,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 5,
+        "Fehler": 1,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 60,
+      "dauerMsPatch": 56
+    },
+    "C05": {
+      "faelle": 21,
+      "basis": {
+        "bestanden": 9,
+        "Fehler": 11,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 9,
+        "Fehler": 11,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 319,
+      "dauerMsPatch": 328
+    },
+    "C06": {
+      "faelle": 17,
+      "basis": {
+        "bestanden": 12,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 12,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 83,
+      "dauerMsPatch": 84
+    },
+    "C07": {
+      "faelle": 10,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 8,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 2,
+        "Fehler": 8,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 27,
+      "dauerMsPatch": 27
+    },
+    "C08": {
+      "faelle": 4,
+      "basis": {
+        "bestanden": 3,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 257,
+      "dauerMsPatch": 279
+    },
+    "C09": {
+      "faelle": 2,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 2,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 2763,
+      "dauerMsPatch": 2817
+    },
+    "C10": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 6,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 5728,
+      "dauerMsPatch": 5912
+    },
+    "C11": {
+      "faelle": 8,
+      "basis": {
+        "bestanden": 8,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 8,
+        "Fehler": 0,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 33,
+      "dauerMsPatch": 31
+    },
+    "C12": {
+      "faelle": 7,
+      "basis": {
+        "bestanden": 2,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 3,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 16,
+      "dauerMsPatch": 13
+    },
+    "C13": {
+      "faelle": 18,
+      "basis": {
+        "bestanden": 9,
+        "Fehler": 8,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "patch": {
+        "bestanden": 11,
+        "Fehler": 6,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMsBasis": 52,
+      "dauerMsPatch": 59
+    }
+  },
+  "c01_120": {
+    "referenzCounts": {
+      "bestanden": 89,
+      "Fehler": 29,
+      "fachlich offen": 2,
+      "blockiert": 0
+    },
+    "patchCounts": {
+      "bestanden": 90,
+      "Fehler": 28,
+      "fachlich offen": 2,
+      "blockiert": 0
+    },
+    "behoben": [
+      "B4-06",
+      "B8-V8"
+    ],
+    "neueRegressionen": [
+      "B4-10"
+    ],
+    "weitereAbweichungen": [],
+    "perCase": [
+      {
+        "id": "B1-01",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-03",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-06",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-07",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-08",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-10",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-11",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-12",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-13",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-14",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-15",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-16",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-17",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-18",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-19",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-20",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-21",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-22",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-23",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-24",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-25",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-26",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-27",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-28",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-29",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-30",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-31",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-32",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-33",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B1-34",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-01",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-03",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-06",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-07",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B2-08",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-01",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-03",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-01M",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-02M",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-03M",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-05M",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-05J",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-06",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-07",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-08",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-09",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-10",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B3-11",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-01",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-03",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-06",
+        "basis": "Fehler",
+        "patch": "bestanden",
+        "klassifikation": "behoben"
+      },
+      {
+        "id": "B4-07",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-08",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-09",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B4-10",
+        "basis": "bestanden",
+        "patch": "Fehler",
+        "klassifikation": "neueRegression"
+      },
+      {
+        "id": "B5-01",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-02",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-03",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-06",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-07",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-08",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-09",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-10",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-11",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-12",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-13",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-14",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-15",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-16",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-17",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-18",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-19",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-20",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-21",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-27",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-28",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-29",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-22",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-23",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-24",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-25",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-26",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B5-99",
+        "basis": "fachlich offen",
+        "patch": "fachlich offen",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-01",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-03",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-06",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B6-07",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-01",
+        "basis": "fachlich offen",
+        "patch": "fachlich offen",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-03",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-04",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-05",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B7-06",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-01",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-02",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V1",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V2",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V3",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V4",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V5",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V6",
+        "basis": "bestanden",
+        "patch": "bestanden",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V7",
+        "basis": "Fehler",
+        "patch": "Fehler",
+        "klassifikation": "unveraendert"
+      },
+      {
+        "id": "B8-V8",
+        "basis": "Fehler",
+        "patch": "bestanden",
+        "klassifikation": "behoben"
+      }
+    ]
+  },
+  "aenderungen": [
+    {
+      "id": "C01-01",
+      "titel": "Alle 120 Fälle aus #202 auf Basis 7331d2a und aktuellem Stand, pro Fall verglichen",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression"
+    },
+    {
+      "id": "C02-10",
+      "titel": "Lokale andere Person mit Nummer 1501 und fehlendem Geburtstag im Paket",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-09",
+      "titel": "WebUntis zuerst, Datei mit widersprüchlichem Geburtsdatum überschreibt nicht still",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-10",
+      "titel": "Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum: Stoppmeldung und Zustandsgleichheit",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-12",
+      "titel": "B8-V8: 25 Varianten widersprüchliches Geburtsdatum WebUntis zuerst",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C10-C03",
+      "titel": "Varianten C03: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C12-01",
+      "titel": "Regression 1: widersprüchliches Datei-Geburtsdatum überschreibt bestätigten Wert nicht",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-04",
+      "titel": "Zwischenzeitlich geänderte Vorschau: geänderter Geburtstag wird nicht still überschrieben",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-05",
+      "titel": "LUSD-Code: widersprüchliches Geburtsdatum wird als Konflikt abgelehnt",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-07",
+      "titel": "LUSD-Code: fremder Name bei bekannter LUSD-Kennung und abweichendem Geburtstag stoppt",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-09",
+      "titel": "Geänderter Vorname bei gleicher ID mit nur einseitig bekanntem Geburtstag: unnötige Sperre",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression"
+    },
+    {
+      "id": "C13-16",
+      "titel": "Legitime Korrektur: Geburtsdatum bei gleicher ID in der Datei wird als Konflikt blockiert (unnötige Sperre)",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression"
+    },
+    {
+      "id": "C13-18",
+      "titel": "Fehlerhafter letzter Datensatz im WebUntis-Paket löst keinen Teilimport aus",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    }
+  ],
+  "perCase": [
+    {
+      "id": "C01-01",
+      "titel": "Alle 120 Fälle aus #202 auf Basis 7331d2a und aktuellem Stand, pro Fall verglichen",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression",
+      "hinweis": "Folge der neuen Regression B4-10 im 120er-Satz; C01-01 selbst prüft den Vergleich."
+    },
+    {
+      "id": "C01-02",
+      "titel": "Die 29 fehlgeschlagenen Prüfungen der Basis nach gemeinsamer Ursache gruppiert",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C01-03",
+      "titel": "Offene Fälle B5-99 und B7-01 getrennt von Fehlern geführt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C01-U1",
+      "titel": "Ursachengruppe dateiGeburtstag: 4 Fälle",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C01-U2",
+      "titel": "Ursachengruppe unvollstaendig: 19 Fälle",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C01-U3",
+      "titel": "Ursachengruppe reihenfolge: 5 Fälle",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C01-U4",
+      "titel": "Ursachengruppe fremdeDefektzeile: 1 Fälle",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-01",
+      "titel": "Alte ID fehlt, neue ID mit vollem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-02",
+      "titel": "Alte ID fehlt, neue ID mit fehltem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-03",
+      "titel": "Alte ID fehlt, neue ID mit widerspruchem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-04",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit vollem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-05",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit fehltem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-06",
+      "titel": "Alte und neue ID gleichzeitig, neue Zeile mit widerspruchem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-07",
+      "titel": "Neue ID 1501 lokal als u1501 belegt, voller Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-08",
+      "titel": "Neue ID 1501 lokal als u1501 belegt, fehlter Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-09",
+      "titel": "Neue ID 1501 lokal als u1501 belegt, widersprucher Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-10",
+      "titel": "Lokale andere Person mit Nummer 1501 und fehlendem Geburtstag im Paket",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C02-11",
+      "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, voller Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-12",
+      "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, fehlter Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-13",
+      "titel": "Zwei neue IDs 1501/1502 mit gleichen Merkmalen, widersprucher Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-14",
+      "titel": "Rückkehr zur alten ID 1001 mit vollem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-15",
+      "titel": "Rückkehr zur alten ID 1001 mit fehltem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-16",
+      "titel": "Rückkehr zur alten ID 1001 mit widerspruchem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-17",
+      "titel": "Kurzabgleich mit neuer ID und vollem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-18",
+      "titel": "Kurzabgleich mit neuer ID und fehltem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-19",
+      "titel": "Kurzabgleich mit neuer ID und widerspruchem Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-20",
+      "titel": "Schulwechsel mit Zustimmung, neue ID, voller Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-21",
+      "titel": "Schulwechsel mit Zustimmung, neue ID, fehlter Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-22",
+      "titel": "Schulwechsel mit Zustimmung, neue ID, widersprucher Geburtstag",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-23",
+      "titel": "Schulwechsel mit Zustimmung, gleiche ID, voller Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-24",
+      "titel": "Schulwechsel mit Zustimmung, gleiche ID, fehlter Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-25",
+      "titel": "Schulwechsel mit Zustimmung, gleiche ID, widersprucher Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-26",
+      "titel": "Wiedereintritt derselben Person mit vollem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-27",
+      "titel": "Wiedereintritt derselben Person mit fehltem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-28",
+      "titel": "Wiedereintritt derselben Person mit widerspruchem Geburtstag",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-30",
+      "titel": "Entscheidungsvorlage mehrdeutige Personenzuordnung: dieselbe Antwort, zwei Ursachen",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C02-29",
+      "titel": "Echte zweite Person mit gleichen Merkmalen: dauerhafte Sperre ohne Auflösung",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-01",
+      "titel": "CSV-Format: Semikolon, deutsche Spalten, TT.MM.JJJJ",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-02",
+      "titel": "CSV-Format: Tab, WebUntis-Spalten, JJJJMMTT, Anführungszeichen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-03",
+      "titel": "CSV-Format: Komma mit BOM, ISO-Datum, leeres Geburtsdatum in zweiter Zeile",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-04",
+      "titel": "CSV-Format: Semikolon mit gequotetem Komma im Nachnamen und leerem Feld",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-05",
+      "titel": "CSV-Format: Tab mit BOM und fehlender letzter Spalte",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-06",
+      "titel": "CSV-Format: Ungültiges Datum 31.02.2008 und leere Zeile",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-07",
+      "titel": "Vorschau, Abbruch, Bestätigung und Wiederholung ohne Doppelperson",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-08",
+      "titel": "Vorschau entspricht späteren Änderungen an bestehenden Treffern feldweise",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-09",
+      "titel": "WebUntis zuerst, Datei mit widersprüchlichem Geburtsdatum überschreibt nicht still",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-10",
+      "titel": "Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum: Stoppmeldung und Zustandsgleichheit",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-11",
+      "titel": "Umlaut- und Bindestrich-Schreibweise zwischen Datei und WebUntis",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-12",
+      "titel": "B8-V8: 25 Varianten widersprüchliches Geburtsdatum WebUntis zuerst",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C03-13",
+      "titel": "Diagnosebefund Stammdaten GH alle Treffer: 1/17 ursächlich geklärt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C03-14",
+      "titel": "Wechsel und Rückkehr über Datei behalten dieselbe Person",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-01",
+      "titel": "Gleiche Identität mit Umlauten, Umschriften, Unicode, Bindestrich, Mehrfachnamen",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-02",
+      "titel": "Gleicher Name, verschiedene Geburtstage: Zwillinge bleiben getrennt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-03",
+      "titel": "Namensgleiche Personen in verschiedenen Klassen werden über Geburtstag getrennt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-04",
+      "titel": "Gleicher Name und Geburtstag, Datei nennt nur eine andere Klasse: offene Fachfrage",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-05",
+      "titel": "Legitime Umbenennung über WebUntis: einzelner Nachname ändert sich",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-06",
+      "titel": "Gleichzeitiger Wechsel beider Namen mit gleicher ID: unnötige Sperre?",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-07",
+      "titel": "Zwillinge in derselben Klasse: Datei mit zweitem Geburtstag legt keinen falschen Treffer an",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C04-08",
+      "titel": "Kategorien der Zuordnungsfehler getrennt gezählt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-01",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 1 fehlt am Anfang (6,25 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-02",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 2 fehlen in der Mitte (12,5 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-03",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 3 fehlen am Ende (18,75 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-04",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 4 fehlen (genau 25 %)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-05",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 5 fehlen (über 25 %)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-06",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 1 fehlt am Anfang (8,3 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-07",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 2 fehlen in der Mitte (16,7 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-08",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 3 fehlen am Ende (genau 25 %)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-09",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 4 fehlen in der Mitte (über 25 %)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-10",
+      "titel": "Klassenbuchkürzung: 8 Zeilen, 1 fehlt am Anfang (12,5 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-11",
+      "titel": "Klassenbuchkürzung: 8 Zeilen, 2 fehlen in der Mitte (genau 25 %, unter 3 Zeilen)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-12",
+      "titel": "Klassenbuchkürzung: 8 Zeilen, 3 fehlen am Ende (über 25 %)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-13",
+      "titel": "Klassenbuchkürzung: 4 Zeilen, 1 fehlt am Anfang (genau 25 %, unter 3 Zeilen)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-14",
+      "titel": "Klassenbuchkürzung: 4 Zeilen, 2 fehlen in der Mitte (über 25 %)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-15",
+      "titel": "Klassenbuchkürzung: 4 Zeilen, 3 fehlen am Ende (alle, unter 25 % Rest)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-16",
+      "titel": "Gleiche Gesamtzahl: Verlust in Kurs A, Zugang in Kurs B",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-17",
+      "titel": "Erlaubte Statuskorrekturen (E und UE) werden ohne falsche Sperre übernommen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-19",
+      "titel": "Minuten, Verspätungen, Status und manuelle Einträge je Person korrekt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-20",
+      "titel": "Leere Klassenbuchantwort auf bestehendem Bestand stoppt ohne Verlust",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-21",
+      "titel": "Kurzabgleich: 2 von 8 Zeilen im Zeitfenster fehlen, ältere bleiben unberührt",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C05-99",
+      "titel": "Entscheidungsvorlage B5-99: echte Löschung vs. gekürzte Antwort nicht unterscheidbar",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-01",
+      "titel": "Gültiger Plan: geplante/gehaltene Stunden, Fehlquote und Abrufzeitpunkt stimmen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-02",
+      "titel": "Plan um 1 Zeile am Ende gekürzt wird nicht still übernommen",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-03",
+      "titel": "Plan um 2 Zeilen am Anfang gekürzt wird nicht still übernommen",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-04",
+      "titel": "Plan um 3 Zeilen aus der Mitte gekürzt wird nicht still übernommen",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-05",
+      "titel": "Leere Planantwort auf bestehendem Bestand stoppt oder erhält den Plan",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-06",
+      "titel": "Fehlende Planantwort (Ausnahme) bricht ohne Schreibzugriff ab",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-07",
+      "titel": "Abbruch mitten im Abruf ersetzt keinen gültigen Stand",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-08",
+      "titel": "Erster Abruf mit leerem Plan und leerem Klassenbuch bucht keinen Erfolg",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-09",
+      "titel": "Erste Synchronisation mit gültigem Plan, aber ohne Schüler/Liste bucht keinen Erfolg",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-10",
+      "titel": "Ferien erzeugen keine Stunden oder Fehlzeiten",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-11",
+      "titel": "Blockwoche mit fünf aufeinanderfolgenden Stunden wird vollständig übernommen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-12",
+      "titel": "Ausgefallene Stunde zählt nicht als geplant/gehalten und steht in ausfaelle",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-13",
+      "titel": "Vertretung durch eine andere Lehrkraft ist frei und kein gehaltener Unterricht",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-14",
+      "titel": "Raumwechsel wird tagesgenau und im Wochenmuster übernommen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-15",
+      "titel": "Doppelsteckung zweier Klassen wird als gemeinsamer Kurs mit beiden Listen geführt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-16",
+      "titel": "Unterricht außerhalb des Abruffensters bleibt in Terminen und geplanten Stunden",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C06-17",
+      "titel": "Technischer Fehlschlag beim Abruf ersetzt letzten Erfolg nicht",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-01",
+      "titel": "Zwei parallele Abrufe: neuerer Datenstand geht bei umgekehrtem Abschluss verloren",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-02",
+      "titel": "Drei parallele Abrufe: alle sechs Abschlussreihenfolgen",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-03",
+      "titel": "Manuell und automatisch: gleicher Rückschritt bei verspätetem Paket",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-04",
+      "titel": "Kurz- und Vollabgleich: veralteter Vollabgleich überschreibt neuere Korrektur im Kurzfenster",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-05",
+      "titel": "Gleiche Zeitstempel: verspätetes Paket mit gleichem Startzeitpunkt setzt Status zurück",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-06",
+      "titel": "Uhrabweichung: letzter Erfolg und Status gehen zeitlich zurück",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-07",
+      "titel": "Lokaler Eingriff zwischen Abruf und Übernahme bleibt erhalten",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-08",
+      "titel": "Zulässige neuere Korrekturen in beide Richtungen (E->UE und UE->E)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-09",
+      "titel": "Minimaler Regressionstest für die nächste Korrektur (c07-minimal.mts)",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C07-10",
+      "titel": "Paket trägt keine Zeit- oder Versionsinformation für die Reihenfolgeentscheidung",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C08-01",
+      "titel": "Abbruch an jeder Abrufgrenze beim Erstimport",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C08-02",
+      "titel": "Abbruch an jeder Abrufgrenze auf bestehendem Bestand",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C08-03",
+      "titel": "Tagesautomatik: Abfragezahlen, Zehn-Minuten-Pause, manuelle Reparatur",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C08-04",
+      "titel": "B7-01 und B8-V7 gemeinsam: fremde Defektzeile ist Verfügbarkeitsfrage",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C09-01",
+      "titel": "Längsschnitt: 160 Verläufe, jeweils Erstimport, Änderung, Wiederholung gegen Referenz",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C09-02",
+      "titel": "Abdeckung: 500 Personen, 30 Klassen, 2 Schuljahre, 4 Halbjahre, Wechsel/Austritt/Rückkehr/Volljährigkeit/Zeitumstellungen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C02",
+      "titel": "Varianten C02: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C03",
+      "titel": "Varianten C03: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C10-C04",
+      "titel": "Varianten C04: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C05",
+      "titel": "Varianten C05: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C06",
+      "titel": "Varianten C06: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C07",
+      "titel": "Varianten C07: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-C08",
+      "titel": "Varianten C08: 215 Paare Fehlerfall/Gegenprobe über drei Seeds",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C10-01",
+      "titel": "Deckung: mindestens 3.000 unterschiedliche Kombinationen, drei Seeds, mindestens 100 Paare je Gruppe",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-01",
+      "titel": "Verfälschung Notentausch wird erkannt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-02",
+      "titel": "Verfälschung entfernte Notiz wird erkannt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-03",
+      "titel": "Verfälschung verschobene Fehlzeit wird erkannt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-04",
+      "titel": "Verfälschung Zeitstempel wird erkannt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-05",
+      "titel": "Erwarteter Stopp durch unerwarteten Fehler ersetzt wird erkannt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-06",
+      "titel": "Vollständiger Zustand vor und nach Stopp (Einstellungen, Beispielklassen, Sitzplan)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-07",
+      "titel": "Beliebiger Abbruch zählt nie als Erfolg",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C11-08",
+      "titel": "Alle fünf Verfälschungsarten zusammen erkannt (5/5)",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-01",
+      "titel": "Regression 1: widersprüchliches Datei-Geburtsdatum überschreibt bestätigten Wert nicht",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C12-02",
+      "titel": "Regression 2: ID-Wechsel ohne Geburtstag erzeugt keine Doppelperson",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-03",
+      "titel": "Regression 3: gekürzte Klassenbuchantwort verliert keine Fehlzeiten still",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-04",
+      "titel": "Regression 4: veraltetes Paket setzt neueren Fehlzeitenstatus nicht zurück",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-05",
+      "titel": "Regression 5: Umlaut-/Bindestrich-Schreibweise erzeugt keine Doppelperson",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-06",
+      "titel": "Meldungen für ID-Konflikt, unvollständigen Abruf und veraltetes Paket",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C12-07",
+      "titel": "Empfohlene App-Testorte existieren",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-01",
+      "titel": "Gleichzeitige Dateien: gleiche neue Person mit gleichem Geburtsdatum ergibt eine Person",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-02",
+      "titel": "Gleichzeitige Dateien: gleiche Person mit widersprüchlichem Geburtsdatum wird nicht still doppelt",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-03",
+      "titel": "Zwischenzeitlich geänderte Vorschau: fehlerhafter letzter Datensatz löst keinen Teilimport aus",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-04",
+      "titel": "Zwischenzeitlich geänderte Vorschau: geänderter Geburtstag wird nicht still überschrieben",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-05",
+      "titel": "LUSD-Code: widersprüchliches Geburtsdatum wird als Konflikt abgelehnt",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-06",
+      "titel": "LUSD-Code: legitime Klassen- und Mail-Korrektur bleibt bei derselben Person",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-07",
+      "titel": "LUSD-Code: fremder Name bei bekannter LUSD-Kennung und abweichendem Geburtstag stoppt",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    },
+    {
+      "id": "C13-08",
+      "titel": "Geänderter Vorname bei gleicher ID und beidseitig gleichem Geburtstag ist eine legitime Korrektur",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-09",
+      "titel": "Geänderter Vorname bei gleicher ID mit nur einseitig bekanntem Geburtstag: unnötige Sperre",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression"
+    },
+    {
+      "id": "C13-10",
+      "titel": "Fehlendes Geburtsdatum auf einer oder beiden Seiten bei gleicher ID und gleichem Namen ist erlaubt",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-11",
+      "titel": "Geänderter Vorname mit beidseitig widersprüchlichem Geburtstag stoppt vollständig",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-12",
+      "titel": "Mehrere gleichnamige Dateipersonen mit verschiedenem Geburtstag: WebUntis ordnet eindeutig zu",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-13",
+      "titel": "Mehrere gleichnamige Dateipersonen mit gleichem Geburtstag: kein stiller Drittzugang",
+      "basis": "Fehler",
+      "patch": "Fehler",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-14",
+      "titel": "Legitime Korrektur: Nachname bei gleicher ID und gleichem Geburtstag wird übernommen",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-15",
+      "titel": "Legitime Korrektur: Datei ergänzt fehlendes Geburtsdatum einer Person ohne Kennung",
+      "basis": "bestanden",
+      "patch": "bestanden",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-16",
+      "titel": "Legitime Korrektur: Geburtsdatum bei gleicher ID in der Datei wird als Konflikt blockiert (unnötige Sperre)",
+      "basis": "bestanden",
+      "patch": "Fehler",
+      "klassifikation": "patch regression"
+    },
+    {
+      "id": "C13-17",
+      "titel": "WebUntis-Korrektur des Geburtsdatums bei gleicher ID: Schutz vor Überschreiben, manuelle Auflösung fehlt",
+      "basis": "fachlich offen",
+      "patch": "fachlich offen",
+      "klassifikation": "unveraendert"
+    },
+    {
+      "id": "C13-18",
+      "titel": "Fehlerhafter letzter Datensatz im WebUntis-Paket löst keinen Teilimport aus",
+      "basis": "Fehler",
+      "patch": "bestanden",
+      "klassifikation": "patch behoben"
+    }
+  ],
+  "offeneFaelle": [
+    "C02-30",
+    "C04-04",
+    "C04-06",
+    "C05-99",
+    "C08-04",
+    "C13-17"
+  ]
+}

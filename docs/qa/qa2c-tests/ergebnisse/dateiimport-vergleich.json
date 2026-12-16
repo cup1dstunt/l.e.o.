@@ -1,0 +1,1964 @@
+{
+  "auftrag": "Anschlussauftrag für Hermes nach der Prüfung der Abrufreihenfolge in docs/qa/QA2C-Nachpruefung.md auf Branch codex/qa2c-identitaet (Commit 7ede65a)",
+  "pr": "#203",
+  "seed": 20261216,
+  "node": "v26.12.1",
+  "tz": "Europe/Berlin",
+  "fallzahl": 189,
+  "gruppen": 17,
+  "befehle": {
+    "voll": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe alle --seed 20261216 --ausgabe <dir>",
+    "c13": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C13 --seed 20261216 --ausgabe <dir>",
+    "c16": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C16 --seed 20261216 --ausgabe <dir>",
+    "c16_minimal": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C16 --fall C16-12 --seed 20261216",
+    "c17": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe C17 --seed 20261216 --ausgabe <dir>"
+  },
+  "staende": {
+    "pr204_defc6ff": {
+      "label": "PR #204 früherer Kopf",
+      "branch": "codex/qa2c-identitaet",
+      "commit": "defc6ffe004357057b80f28070bbdc80397aa3f6",
+      "appBaum": "354c36c409050ddb3471ef1fe1a0c122dce0e03d",
+      "lokal": false,
+      "counts": {
+        "bestanden": 100,
+        "Fehler": 76,
+        "fachlich offen": 13,
+        "blockiert": 0
+      },
+      "dauerMs": 24372,
+      "gruppen": {
+        "C01": {
+          "counts": {
+            "bestanden": 6,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 13570,
+          "faelle": 7
+        },
+        "C02": {
+          "counts": {
+            "bestanden": 17,
+            "Fehler": 12,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 50,
+          "faelle": 30
+        },
+        "C03": {
+          "counts": {
+            "bestanden": 13,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 99,
+          "faelle": 14
+        },
+        "C04": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 1,
+            "fachlich offen": 2,
+            "blockiert": 0
+          },
+          "dauerMs": 55,
+          "faelle": 8
+        },
+        "C05": {
+          "counts": {
+            "bestanden": 9,
+            "Fehler": 11,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 325,
+          "faelle": 21
+        },
+        "C06": {
+          "counts": {
+            "bestanden": 12,
+            "Fehler": 5,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 91,
+          "faelle": 17
+        },
+        "C07": {
+          "counts": {
+            "bestanden": 1,
+            "Fehler": 11,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 35,
+          "faelle": 12
+        },
+        "C08": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 0,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 267,
+          "faelle": 4
+        },
+        "C09": {
+          "counts": {
+            "bestanden": 2,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 2868,
+          "faelle": 2
+        },
+        "C10": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 5,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 5932,
+          "faelle": 8
+        },
+        "C11": {
+          "counts": {
+            "bestanden": 8,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 31,
+          "faelle": 8
+        },
+        "C12": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 4,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 13,
+          "faelle": 7
+        },
+        "C13": {
+          "counts": {
+            "bestanden": 11,
+            "Fehler": 6,
+            "fachlich offen": 3,
+            "blockiert": 0
+          },
+          "dauerMs": 73,
+          "faelle": 20
+        },
+        "C14": {
+          "counts": {
+            "bestanden": 1,
+            "Fehler": 4,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 18,
+          "faelle": 6
+        },
+        "C15": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 4,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 901,
+          "faelle": 9
+        },
+        "C16": {
+          "counts": {
+            "bestanden": 1,
+            "Fehler": 11,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 32,
+          "faelle": 12
+        },
+        "C17": {
+          "counts": {
+            "bestanden": 0,
+            "Fehler": 0,
+            "fachlich offen": 4,
+            "blockiert": 0
+          },
+          "dauerMs": 10,
+          "faelle": 4
+        }
+      }
+    },
+    "pr204_7ede65a": {
+      "label": "PR #204 neuer Kopf",
+      "branch": "codex/qa2c-identitaet",
+      "commit": "7ede65a1a02a99560776a3cca37568fe39e2d06a",
+      "appBaum": "28a217223995d14c3f3c7e075f1d918303050c51",
+      "lokal": false,
+      "counts": {
+        "bestanden": 113,
+        "Fehler": 62,
+        "fachlich offen": 14,
+        "blockiert": 0
+      },
+      "dauerMs": 24216,
+      "gruppen": {
+        "C01": {
+          "counts": {
+            "bestanden": 6,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 13262,
+          "faelle": 7
+        },
+        "C02": {
+          "counts": {
+            "bestanden": 17,
+            "Fehler": 12,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 50,
+          "faelle": 30
+        },
+        "C03": {
+          "counts": {
+            "bestanden": 13,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 96,
+          "faelle": 14
+        },
+        "C04": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 1,
+            "fachlich offen": 2,
+            "blockiert": 0
+          },
+          "dauerMs": 55,
+          "faelle": 8
+        },
+        "C05": {
+          "counts": {
+            "bestanden": 9,
+            "Fehler": 11,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 355,
+          "faelle": 21
+        },
+        "C06": {
+          "counts": {
+            "bestanden": 12,
+            "Fehler": 5,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 85,
+          "faelle": 17
+        },
+        "C07": {
+          "counts": {
+            "bestanden": 1,
+            "Fehler": 11,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 34,
+          "faelle": 12
+        },
+        "C08": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 0,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 273,
+          "faelle": 4
+        },
+        "C09": {
+          "counts": {
+            "bestanden": 2,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 2850,
+          "faelle": 2
+        },
+        "C10": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 5,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 5983,
+          "faelle": 8
+        },
+        "C11": {
+          "counts": {
+            "bestanden": 8,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 31,
+          "faelle": 8
+        },
+        "C12": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 4,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 14,
+          "faelle": 7
+        },
+        "C13": {
+          "counts": {
+            "bestanden": 15,
+            "Fehler": 2,
+            "fachlich offen": 3,
+            "blockiert": 0
+          },
+          "dauerMs": 67,
+          "faelle": 20
+        },
+        "C14": {
+          "counts": {
+            "bestanden": 1,
+            "Fehler": 4,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 18,
+          "faelle": 6
+        },
+        "C15": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 4,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 943,
+          "faelle": 9
+        },
+        "C16": {
+          "counts": {
+            "bestanden": 10,
+            "Fehler": 1,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 80,
+          "faelle": 12
+        },
+        "C17": {
+          "counts": {
+            "bestanden": 0,
+            "Fehler": 0,
+            "fachlich offen": 4,
+            "blockiert": 0
+          },
+          "dauerMs": 19,
+          "faelle": 4
+        }
+      }
+    },
+    "lokal_7ede65a_plus_205": {
+      "label": "lokal kombiniert 7ede65a + #205",
+      "branch": "deepseek/qa2c-kombi2",
+      "commit": "0089876b6ddde8df3bcbc71ea9d49b20216d9e8c",
+      "appBaum": "7e73a487f35aeffe3d37238bea6d1d2ac0ddce37",
+      "lokal": true,
+      "hinweis": "lokaler Merge von 7ede65a und #205 (06bd68d), nicht veröffentlicht",
+      "counts": {
+        "bestanden": 134,
+        "Fehler": 41,
+        "fachlich offen": 14,
+        "blockiert": 0
+      },
+      "dauerMs": 23956,
+      "gruppen": {
+        "C01": {
+          "counts": {
+            "bestanden": 6,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 13097,
+          "faelle": 7
+        },
+        "C02": {
+          "counts": {
+            "bestanden": 17,
+            "Fehler": 12,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 47,
+          "faelle": 30
+        },
+        "C03": {
+          "counts": {
+            "bestanden": 13,
+            "Fehler": 1,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 95,
+          "faelle": 14
+        },
+        "C04": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 1,
+            "fachlich offen": 2,
+            "blockiert": 0
+          },
+          "dauerMs": 56,
+          "faelle": 8
+        },
+        "C05": {
+          "counts": {
+            "bestanden": 9,
+            "Fehler": 11,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 326,
+          "faelle": 21
+        },
+        "C06": {
+          "counts": {
+            "bestanden": 12,
+            "Fehler": 5,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 92,
+          "faelle": 17
+        },
+        "C07": {
+          "counts": {
+            "bestanden": 12,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 31,
+          "faelle": 12
+        },
+        "C08": {
+          "counts": {
+            "bestanden": 3,
+            "Fehler": 0,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 271,
+          "faelle": 4
+        },
+        "C09": {
+          "counts": {
+            "bestanden": 2,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 2854,
+          "faelle": 2
+        },
+        "C10": {
+          "counts": {
+            "bestanden": 4,
+            "Fehler": 4,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 5875,
+          "faelle": 8
+        },
+        "C11": {
+          "counts": {
+            "bestanden": 8,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 30,
+          "faelle": 8
+        },
+        "C12": {
+          "counts": {
+            "bestanden": 4,
+            "Fehler": 3,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 14,
+          "faelle": 7
+        },
+        "C13": {
+          "counts": {
+            "bestanden": 15,
+            "Fehler": 2,
+            "fachlich offen": 3,
+            "blockiert": 0
+          },
+          "dauerMs": 67,
+          "faelle": 20
+        },
+        "C14": {
+          "counts": {
+            "bestanden": 5,
+            "Fehler": 0,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 16,
+          "faelle": 6
+        },
+        "C15": {
+          "counts": {
+            "bestanden": 9,
+            "Fehler": 0,
+            "fachlich offen": 0,
+            "blockiert": 0
+          },
+          "dauerMs": 980,
+          "faelle": 9
+        },
+        "C16": {
+          "counts": {
+            "bestanden": 10,
+            "Fehler": 1,
+            "fachlich offen": 1,
+            "blockiert": 0
+          },
+          "dauerMs": 90,
+          "faelle": 12
+        },
+        "C17": {
+          "counts": {
+            "bestanden": 0,
+            "Fehler": 0,
+            "fachlich offen": 4,
+            "blockiert": 0
+          },
+          "dauerMs": 14,
+          "faelle": 4
+        }
+      }
+    }
+  },
+  "fallstatus": {
+    "C01-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C01-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C01-03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C01-U1": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C01-U2": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C01-U3": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C01-U4": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-05": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-09": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-10": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-11": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-12": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-13": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-14": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-15": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-16": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-17": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-18": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-19": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-20": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-21": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-22": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C02-23": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-24": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-25": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-26": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-27": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-28": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C02-30": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C02-29": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C03-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-04": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-09": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-10": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-11": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C03-12": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-13": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C03-14": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C04-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C04-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C04-03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C04-04": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C04-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C04-06": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C04-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C04-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-04": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-07": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-09": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-10": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-11": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-12": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-13": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-14": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-15": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-16": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-17": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-19": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-20": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C05-21": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C05-99": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C06-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C06-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C06-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C06-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-08": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C06-09": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C06-10": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-11": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-12": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-13": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-14": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-15": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-16": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C06-17": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-05": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-08": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-09": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-10": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-11": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C07-12": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C08-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C08-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C08-03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C08-04": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C09-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C09-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C10-C02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C10-C03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C10-C04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C10-C05": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C10-C06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C10-C07": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C10-C08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C10-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-02": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-03": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-04": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C11-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C12-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C12-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C12-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C12-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C12-05": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C12-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C12-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-01": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-04": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-09": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C13-10": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-11": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-12": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-13": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-14": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-15": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-16": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C13-17": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C13-18": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-19": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C13-20": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C14-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C14-02": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C14-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C14-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C14-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C14-06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-05": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-06": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-07": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-08": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C15-09": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-01": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-04": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C16-05": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-06": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-07": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-08": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-12": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "Fehler",
+      "lokal_7ede65a_plus_205": "Fehler"
+    },
+    "C16-09": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-10": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C16-11": {
+      "pr204_defc6ff": "bestanden",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C17-01": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C17-02": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C17-03": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    },
+    "C17-04": {
+      "pr204_defc6ff": "fachlich offen",
+      "pr204_7ede65a": "fachlich offen",
+      "lokal_7ede65a_plus_205": "fachlich offen"
+    }
+  },
+  "c13_unveraendert": {
+    "C13-02": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-03": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-12": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    },
+    "C13-13": {
+      "pr204_defc6ff": "Fehler",
+      "pr204_7ede65a": "bestanden",
+      "lokal_7ede65a_plus_205": "bestanden"
+    }
+  },
+  "befunde": {
+    "neu_C16_12": {
+      "status": {
+        "pr204_defc6ff": "Fehler",
+        "pr204_7ede65a": "Fehler",
+        "lokal_7ede65a_plus_205": "Fehler"
+      },
+      "titel": "Zwischenzeitlicher WebUntis-Abgleich mit LUSD in der Datei erzeugt Doppelperson statt Abbruch",
+      "minimal": "WebUntis-Paket Nora Sync id 9001 Geburt 2009-12-12 anwenden; Vorschau Nora Sync Geburt 2008-01-01 mit Lusd L-SYNC an dateienAnwenden; erwartet undefined, ist Ergebnis neu=1 mit Personen u9001 und l-L-SYNC.",
+      "ursache": "nochAktuell prüft die Namens-/Klassenbedingung nur bei !z.lusd; bei gesetzter LUSD-Kennung werden weder die zwischenzeitlich per WebUntis angelegte gleichnamige Person ohne LUSD noch deren abweichender Geburtstag erkannt; findeSchueler legt eine neue Person an.",
+      "klasse": "Datenverlust / Doppelperson durch veraltete Vorschau"
+    },
+    "offen_C16_04": {
+      "status": {
+        "pr204_defc6ff": "Fehler",
+        "pr204_7ede65a": "fachlich offen",
+        "lokal_7ede65a_plus_205": "fachlich offen"
+      },
+      "titel": "Gleiche neue LUSD-Kennung in zwei Vorschauen: erste Datei bestimmt Werte, Reihenfolgeabhängigkeit",
+      "ist": "Je Reihenfolge genau eine Person l-L-SAME und ein Kurseintrag, neu=1; A>B ergibt Mail lea.alt, B>A lea.neu; zweite Datei liefert mail=0, neu=0."
+    },
+    "offen_C17": {
+      "titel": "Bestätigung pro Person fehlt (Bestätigen, Überspringen, Verwerfen, Änderung nach Bestätigung)",
+      "faelle": [
+        "C17-01",
+        "C17-02",
+        "C17-03",
+        "C17-04"
+      ],
+      "status": {
+        "C17-01": {
+          "pr204_defc6ff": "fachlich offen",
+          "pr204_7ede65a": "fachlich offen",
+          "lokal_7ede65a_plus_205": "fachlich offen"
+        },
+        "C17-02": {
+          "pr204_defc6ff": "fachlich offen",
+          "pr204_7ede65a": "fachlich offen",
+          "lokal_7ede65a_plus_205": "fachlich offen"
+        },
+        "C17-03": {
+          "pr204_defc6ff": "fachlich offen",
+          "pr204_7ede65a": "fachlich offen",
+          "lokal_7ede65a_plus_205": "fachlich offen"
+        },
+        "C17-04": {
+          "pr204_defc6ff": "fachlich offen",
+          "pr204_7ede65a": "fachlich offen",
+          "lokal_7ede65a_plus_205": "fachlich offen"
+        }
+      },
+      "hinweis": "Ausführbare Sollfälle; keine Bestätigungs-API/UI; keine Simulation als bestandener App-Test."
+    },
+    "weiter_offen_C13": {
+      "C13-09": {
+        "pr204_defc6ff": "Fehler",
+        "pr204_7ede65a": "Fehler",
+        "lokal_7ede65a_plus_205": "Fehler"
+      },
+      "C13-16": {
+        "pr204_defc6ff": "Fehler",
+        "pr204_7ede65a": "Fehler",
+        "lokal_7ede65a_plus_205": "Fehler"
+      },
+      "C13-17": {
+        "pr204_defc6ff": "fachlich offen",
+        "pr204_7ede65a": "fachlich offen",
+        "lokal_7ede65a_plus_205": "fachlich offen"
+      },
+      "C13-19": {
+        "pr204_defc6ff": "fachlich offen",
+        "pr204_7ede65a": "fachlich offen",
+        "lokal_7ede65a_plus_205": "fachlich offen"
+      },
+      "C13-20": {
+        "pr204_defc6ff": "fachlich offen",
+        "pr204_7ede65a": "fachlich offen",
+        "lokal_7ede65a_plus_205": "fachlich offen"
+      }
+    }
+  },
+  "differenzen": {
+    "defc6ff_zu_7ede65a": [
+      {
+        "id": "C13-02",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C13-03",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C13-12",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C13-13",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-01",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-02",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-03",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-04",
+        "vorher": "Fehler",
+        "nachher": "fachlich offen"
+      },
+      {
+        "id": "C16-05",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-06",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-07",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-08",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-09",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C16-10",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      }
+    ],
+    "7ede65a_zu_kombi2": [
+      {
+        "id": "C07-01",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-02",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-03",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-04",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-05",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-06",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-08",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-09",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-10",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-11",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C07-12",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C10-C07",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C12-04",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C14-01",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C14-03",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C14-04",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C14-06",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C15-01",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C15-02",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C15-03",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      },
+      {
+        "id": "C15-04",
+        "vorher": "Fehler",
+        "nachher": "bestanden"
+      }
+    ],
+    "unveraendert": [
+      "C01-01",
+      "C01-02",
+      "C01-03",
+      "C01-U1",
+      "C01-U2",
+      "C01-U3",
+      "C01-U4",
+      "C02-01",
+      "C02-02",
+      "C02-03",
+      "C02-04",
+      "C02-05",
+      "C02-06",
+      "C02-07",
+      "C02-08",
+      "C02-09",
+      "C02-10",
+      "C02-11",
+      "C02-12",
+      "C02-13",
+      "C02-14",
+      "C02-15",
+      "C02-16",
+      "C02-17",
+      "C02-18",
+      "C02-19",
+      "C02-20",
+      "C02-21",
+      "C02-22",
+      "C02-23",
+      "C02-24",
+      "C02-25",
+      "C02-26",
+      "C02-27",
+      "C02-28",
+      "C02-30",
+      "C02-29",
+      "C03-01",
+      "C03-02",
+      "C03-03",
+      "C03-04",
+      "C03-05",
+      "C03-06",
+      "C03-07",
+      "C03-08",
+      "C03-09",
+      "C03-10",
+      "C03-11",
+      "C03-12",
+      "C03-13",
+      "C03-14",
+      "C04-01",
+      "C04-02",
+      "C04-03",
+      "C04-04",
+      "C04-05",
+      "C04-06",
+      "C04-07",
+      "C04-08",
+      "C05-01",
+      "C05-02",
+      "C05-03",
+      "C05-04",
+      "C05-05",
+      "C05-06",
+      "C05-07",
+      "C05-08",
+      "C05-09",
+      "C05-10",
+      "C05-11",
+      "C05-12",
+      "C05-13",
+      "C05-14",
+      "C05-15",
+      "C05-16",
+      "C05-17",
+      "C05-19",
+      "C05-20",
+      "C05-21",
+      "C05-99",
+      "C06-01",
+      "C06-02",
+      "C06-03",
+      "C06-04",
+      "C06-05",
+      "C06-06",
+      "C06-07",
+      "C06-08",
+      "C06-09",
+      "C06-10",
+      "C06-11",
+      "C06-12",
+      "C06-13",
+      "C06-14",
+      "C06-15",
+      "C06-16",
+      "C06-17",
+      "C07-07",
+      "C08-01",
+      "C08-02",
+      "C08-03",
+      "C08-04",
+      "C09-01",
+      "C09-02",
+      "C10-C02",
+      "C10-C03",
+      "C10-C04",
+      "C10-C05",
+      "C10-C06",
+      "C10-C08",
+      "C10-01",
+      "C11-01",
+      "C11-02",
+      "C11-03",
+      "C11-04",
+      "C11-05",
+      "C11-06",
+      "C11-07",
+      "C11-08",
+      "C12-01",
+      "C12-02",
+      "C12-03",
+      "C12-05",
+      "C12-06",
+      "C12-07",
+      "C13-01",
+      "C13-04",
+      "C13-05",
+      "C13-06",
+      "C13-07",
+      "C13-08",
+      "C13-09",
+      "C13-10",
+      "C13-11",
+      "C13-14",
+      "C13-15",
+      "C13-16",
+      "C13-17",
+      "C13-18",
+      "C13-19",
+      "C13-20",
+      "C14-02",
+      "C14-05",
+      "C15-05",
+      "C15-06",
+      "C15-07",
+      "C15-08",
+      "C15-09",
+      "C16-12",
+      "C16-11",
+      "C17-01",
+      "C17-02",
+      "C17-03",
+      "C17-04"
+    ]
+  }
+}
