@@ -327,6 +327,19 @@ try {
     return { kopieZustimmen, ergebnis };
   };
 
+  // Erst die angefragte Klasse auswählen, dann ihre Roh-IDs prüfen.
+  const mitBericht = (text: string) => holen(sitzung({ bericht: (id) =>
+    id === 1 ? text : berichtCsv('FOS 26-1') }) as any, () => {}, { bekannt: bekanntAus(dA) });
+  const bfs = berichtCsv('BFS 25-1');
+  for (const id of ['', '0', '-1', '1.5', '01001', '1001e0', '9007199254740993', '8888', '1003']) {
+    let meldung = '';
+    try { await mitBericht(bfs.replace('1001', id)); }
+    catch (e) { if (e instanceof Error) meldung = e.message; }
+    gleich('Klassenbericht stoppt bei ID ' + id, meldung.includes('Schüler-ID') && !/Alex|Gleich|BFS|[0-9]/.test(meldung), true);
+  }
+  const wieder = await mitBericht(bfs + '\n\tTest\tFremd\tAndere');
+  gleich('Gültiger Wiederanlauf trotz fremder Leer-ID', wieder.stammdaten.length, 2);
+
   // ---------- Leerer Bericht ----------
   uhr(2026, 11, 13, 14);
   const pLeer = await holen(sitzung({ bericht: () => '' }) as any, () => {}, { bekannt: bekanntAus(dA) });

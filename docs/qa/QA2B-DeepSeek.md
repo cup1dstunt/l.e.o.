@@ -26,3 +26,8 @@ Arbeite in cup1dstunt/l.e.o. auf einem eigenen Branch qa2b/deepseek ab aktuellem
 - Pro Fall maschinenlesbar ID, Stand, Soll, Ist, Status und Reproduktionsbefehl. Status bestanden, Fehler, fachlich offen oder blockiert. Zufallsfälle auf den kleinsten Auslöser reduzieren. Keine großen Rohprotokolle einchecken.
 - Kurzer Bericht mit neuen, fortbestehenden und behobenen Fehlern, getrennt nach Patch und Gesamtimport. Für jeden neuen Fehler Fundstelle, Auswirkung, Gegenprobe und einen direkt übernehmbaren Testvorschlag. Je ein Urteil zur Übernahme des Patches und zur Einsatzreife.
 - Bei Zeitgrenze zuerst B1–B4 veröffentlichen, Rest und Fortschritt im selben PR dokumentieren. Keine Behebung im Test verstecken.
+
+## Zwei konkrete Gegenproben für den Einstieg
+
+- In app/tests/fixtures/untisverlauf.ts gehört 9999 zu einer existierenden fremden Person. Ersetze in der BFS-Berichtszeile nur 1001 durch 9999 und verfolge Namen, Klasse, lokale Note und Geburtstag bis nach der Übernahme. Vergleiche mit der wirklich unbekannten 8888 und einem berechtigten Klassenwechsel. Die reine ID-Prüfung beweist keine Identität.
+- QA 2A ruft in id-regression.mts beim letzten ID-06 und in Claudes Probe C2 bereits vor dem Fehlerfang holen auf. Fange in den neuen Proben Abruf und Übernahme getrennt ab. Nur den erwarteten fachlichen Stopp mit unverändertem Zustand akzeptieren. Unerwartete Ausnahmen als Testfehler zählen.
