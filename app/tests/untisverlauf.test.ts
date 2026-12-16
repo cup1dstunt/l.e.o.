@@ -353,6 +353,27 @@ try {
       gleich('Identitätskonflikt trotz Zustimmung vor jeder Änderung gestoppt', stopp && JSON.stringify(kopie) === JSON.stringify(dA), true);
     }
   }
+  // Gleiche Person unter neuer Nummer: nicht neu anlegen oder Noten umhängen.
+  const wechsel = structuredClone(pA);
+  const neu = wechsel.schueler.find(s => s.untisId === 1001)!;
+  neu.untisId = 1501;
+  neu.vorname = ' ALEX ';
+  for (const k of wechsel.kurse) if (k.schueler.delete(1001)) k.schueler.add(1501);
+  for (const fragen of [undefined, () => true]) {
+    const kopie = structuredClone(dA);
+    let fehler = '';
+    try { geprueftUebernehmen(kopie, wechsel, opt, fragen); }
+    catch (e) { if (e instanceof Error) fehler = e.message; }
+    gleich('ID-Wechsel stoppt ohne Personendaten', fehler.includes('geänderte Schüler-ID') && !/\b(Alex|Gleich)\b|[0-9]/i.test(fehler), true);
+    gleich('ID-Wechsel lässt Bestand unverändert', JSON.stringify(kopie) === JSON.stringify(dA), true);
+  }
+  const anders = structuredClone(wechsel);
+  anders.schueler.find(s => s.untisId === 1501)!.geburt = '2008-07-14';
+  const getrennt = structuredClone(dA);
+  geprueftUebernehmen(getrennt, anders, opt, () => true);
+  gleich('Gleiche Namen mit anderem Geburtstag bleiben getrennt',
+    getrennt.schueler.filter(s => s.untisId === 1001 || s.untisId === 1501).length, 2);
+
   const wieder = await mitBericht(bfs + '\n\tTest\tFremd\tAndere');
   gleich('Gültiger Wiederanlauf trotz fremder Leer-ID', wieder.stammdaten.length, 2);
 

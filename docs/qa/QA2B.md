@@ -9,7 +9,7 @@ Basis [#198](https://github.com/cup1dstunt/l.e.o./pull/198), [Claude-Review](QA2
 
 Vor Übernahme unabhängige Befunde mit den App-Tests abgleichen. Ein bestandener Teiltest gibt den Gesamtimport nicht für den Schulbetrieb frei. Echte WebUntis-Antworten und Geräte bleiben separat zu prüfen.
 
-## Nachprüfung von PR #202 (596c199)
+## Nachprüfung von PR #202 (49b526e)
 
 Mit Node 24.22.3, TZ Europe/Berlin, Seed 20261216 und allen acht Gruppen ergaben sich bei 120 Prüfungen folgende Werte. Varianten zählen gruppiert, mehrere Prüfungen können denselben Fehler betreffen.
 
@@ -17,10 +17,13 @@ Mit Node 24.22.3, TZ Europe/Berlin, Seed 20261216 und allen acht Gruppen ergaben
 |---|---:|---:|---:|
 | main 43e9e1f | 61 | 57 | 2 |
 | Erster ID-Patch 0052bc7 | 81 | 37 | 2 |
-| Mit Prüfung widersprüchlicher Personendaten | 86 | 32 | 2 |
+| Personendaten 60d9c18 | 87 | 31 | 2 |
+| Zusätzlich Schutz bei möglichem ID-Wechsel | 89 | 29 | 2 |
 
 B1-31, B3-05/M/J und B3-11 bestehen zusätzlich. Bei gleicher ID stoppen zwei widersprüchliche bekannte Geburtstage oder ein gleichzeitiger Wechsel beider bekannten Namen den Abruf bzw. die Übernahme vor dem Schreiben. Das gilt auch bei Zustimmung zum Schulwechsel. Ein einzelner Namenswechsel bleibt möglich. Diese Regel kann legitime gleichzeitige Änderungen blockieren und erkennt keine unterschiedlichen Personen mit gleichen Merkmalen. Die Klassenzugehörigkeit allein beweist keinen Identitätswechsel.
 
-**Nacharbeit für DeepSeek in PR #202** – B3-06 zählt einen korrekten Stopp mit erhaltener Note bei der ursprünglichen Person als Fehler. Vor dem Aufruf lokalen Zustand sichern. Bei erwartetem Zuordnungsfehler vollständige Gleichheit nachweisen, bei Erfolg die neue Person auf übernommene Noten und Notizen prüfen. Unerwartete Ausnahmen als Fehler werten. Dasselbe für B3-05/M/J absichern. Bei B1-31 die tatsächlich erhaltene Note und den Geburtstag prüfen. Alle Stände mit unverändertem Seed erneut vergleichen.
+**Nachprüfung abgeschlossen.** Für alle drei historischen Stände stimmen die 120 Fallbewertungen jeweils mit PR #202 überein. B3-06 prüft nun den unveränderten Bestand nach einem Zuordnungsstopp. Die frühere Wertung 86/32 war ein Fehler der Testbedingung. B1-31 überprüft auch die ursprüngliche Note, die Notiz und den Geburtstag.
 
-Weiter offen sind insbesondere der ID-Wechsel B3-07, Dateiabgleich B4, unvollständige Antworten B5 und veraltete Pakete B6. B8 enthält zusätzliche Varianten dieser Risiken.
+**B3-07 und B8-V4** bestehen seit der zusätzlichen Prüfung vor der Übernahme. Fehlt eine bisherige WebUntis-ID im Paket und erscheint eine neue mit gleichem normalisiertem Vor- und Nachnamen sowie gleichem bekannten Geburtstag, stoppt der Import vor jeder Änderung. Keine automatische Zusammenführung. Eine echte Namens- und Geburtstagsgleichheit kann den Import dadurch ebenfalls sperren. Bei fehlendem Geburtsdatum oder gleichzeitig geändertem Namen greift diese Erkennung nicht. Eine manuelle Auflösung in der App steht noch aus.
+
+Weiter offen sind insbesondere Dateiabgleich B4, unvollständige Antworten B5 und veraltete Pakete B6. B8 enthält zusätzliche Varianten dieser Risiken.

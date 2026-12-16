@@ -19,3 +19,10 @@ export function pruefeZuordnung(a: Person, b: Person): void {
     throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
   }
 }
+
+// Nur als Warnsignal für einen möglichen ID-Wechsel, nie zur automatischen Zuordnung.
+export function wechselMerkmale(p: Person): string | undefined {
+  const vor = normName(p.vorname);
+  const nach = normName(p.nachname);
+  return vor && nach && p.geburt ? JSON.stringify([vor, nach, p.geburt]) : undefined;
+}
