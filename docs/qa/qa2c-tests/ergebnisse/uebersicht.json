@@ -1,7 +1,7 @@
 {
   "stand": {
     "branch": "qa2c/deepseek",
-    "head": "274008bd9310e9f9900063f7962f60a0a9ad450e",
+    "head": "49d5fc479e2c218e08888d237fefe3bc452550e9",
     "produktbasis": {
       "pr": "#201",
       "sha": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8",
@@ -16,7 +16,8 @@
       "quelle": "docs/qa/qa2b-tests (nur temporäre Kopie, nicht eingecheckt)"
     },
     "appBaumGleich": true,
-    "gepruefterAppBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98"
+    "gepruefterAppBaum": "b9e863ab17162936cc8a894cacd843bbf2a80f98",
+    "gepruefterStand": "49d5fc479e2c218e08888d237fefe3bc452550e9"
   },
   "umgebung": {
     "node": "v24.21.0",
