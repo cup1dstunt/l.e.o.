@@ -1,0 +1,36 @@
+{
+  "seed": 20261216,
+  "node": "v24.21.0",
+  "tz": "Europe/Berlin",
+  "staende": {
+    "43e9e1f": {
+      "sha": "43e9e1f6496f8bf0c8602998af93b7984afc57b3",
+      "counts": {
+        "bestanden": 61,
+        "Fehler": 57,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMs": 6313
+    },
+    "0052bc7": {
+      "sha": "0052bc782390e540d522543563b975e408ddc65a",
+      "counts": {
+        "bestanden": 81,
+        "Fehler": 37,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMs": 6227
+    }
+  },
+  "b8": {
+    "ablaeufe": 100,
+    "vollimporte": 200,
+    "varianten": 2000,
+    "variantenkategorien": 8
+  },
+  "befehle": [
+    "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2b-tests/einstieg.mts --gruppe alle --json ergebnisse/faelle.jsonl --summary ergebnisse/uebersicht.json"
+  ]
+}
