@@ -127,6 +127,12 @@ export async function neueAufrufUmgebung(opt: { d?: any } = {}): Promise<AufrufU
   const produkt = await import(pathToFileURL(join(APP, 'lib/untisimport/datencheck.ts')).href);
   const Pruefstopp = produkt.Pruefstopp;
   const produktAuto = await import(pathToFileURL(join(APP, 'lib/untisauto.ts')).href);
+  // Stammdatenmodul des jeweiligen Prüfstands als Namespace laden: neue Exporte
+  // (lusdKonflikt, dateienAnwenden) werden durchgereicht, ältere Stände haben sie nicht.
+  let stamm: any = {};
+  try {
+    stamm = await import(pathToFileURL(join(APP, 'lib/stammdaten.ts')).href);
+  } catch { /* Stub-Fallbacks unten */ }
   async function anmelden(_z: any) {
     zaehler.anmeldung++;
     if (steuerung.halteAnmeldung) await steuerung.halteAnmeldung;
@@ -164,8 +170,13 @@ export async function neueAufrufUmgebung(opt: { d?: any } = {}): Promise<AufrufU
     UntisCheck: undefined, Seitenkopf: undefined, verbindungstest: async () => {}, bericht: () => '',
     falscheKlasseEntfernen: () => 0, tagPruefen: async () => [], tagBericht: () => '',
     istZip: () => false, istOle: () => false, textDekodieren: () => '', mappeAusDatei: () => ({ fehler: '' }), blattZeilen: () => '',
-    FELDER: [], stammdatenPruefen: () => ({}), stammdatenAnwenden: () => ({}), schulmailsEinlesen: () => ({}),
-    mailStand: () => ({}), name: () => '', isoDatum: () => '', schulAdresse: () => ({ adresse: '' })
+    FELDER: stamm.FELDER ?? [], stammdatenPruefen: stamm.stammdatenPruefen ?? (() => ({})),
+    stammdatenAnwenden: stamm.stammdatenAnwenden ?? (() => ({})),
+    dateienAnwenden: stamm.dateienAnwenden ?? (() => undefined),
+    lusdKonflikt: stamm.lusdKonflikt ?? (() => undefined),
+    schulmailsEinlesen: stamm.schulmailsEinlesen ?? (() => ({})),
+    mailStand: stamm.mailStand ?? (() => ({})),
+    name: () => '', isoDatum: () => '', schulAdresse: () => ({ adresse: '' })
   };
   const autoMod = await ladeModul(join(APP, 'lib/untisauto.svelte.ts'), deps);
   autoMod.untisAuto.schluesselHier = true;

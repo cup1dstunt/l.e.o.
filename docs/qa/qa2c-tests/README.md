@@ -1,14 +1,22 @@
 # QA 2C: Unabhängiger Prüfsatz für WebUntis- und Dateiimporte
 
-Grundlage: `docs/qa/QA2C-DeepSeek.md` (Branch `codex/qa2b-webuntis`), `docs/qa/QA2C-Nachpruefung.md` (Branch `codex/qa2c-identitaet`, aktueller Kopf `7ede65a`) und `docs/qa/QA2C-Abrufreihenfolge.md` (Branch `codex/qa2c-abgleich`).
+Grundlage: `docs/qa/QA2C-DeepSeek.md` (Branch `codex/qa2b-webuntis`), `docs/qa/QA2C-Nachpruefung.md` (Branch `codex/qa2c-identitaet`, aktueller Kopf `0d622d8`) und `docs/qa/QA2C-Abrufreihenfolge.md` (Branch `codex/qa2c-abgleich`).
 
-Vergleichsstände der Dateiimport-Nachprüfung (aktueller Kopf #204 `7ede65a`, früherer Kopf `defc6ff`, lokale Kombination mit #205):
+Vergleichsstände der C16-Nachprüfung (197 Fälle, Stand `0d622d8`):
+
+| Stand | Commit | App-Baum | Hinweis |
+|---|---|---|---|
+| #204 vorher `7ede65a` | `7ede65a1a02a99560776a3cca37568fe39e2d06a` | `28a217223995d14c3f3c7e075f1d918303050c51` | ohne lusdKonflikt |
+| #204 Kopf `0d622d8` | `0d622d82300bf99ccd6ea2267c1938df69839277` | `7aca50d37e1f8dbad3fe2283244c4c427288982b` | LUSD-Konflikte, Doppelanlage verhindert |
+| lokal kombiniert `0d622d8` + #205 | `d8ac0fcd7a7b499b8be24c70371a66d9402b953a` | `04ba67446b3572ea4075d126a048947c15e2196f` | nur lokal, nicht veröffentlicht |
+
+Frühere Vergleichsstände der Dateiimport-Nachprüfung (`7ede65a`, weiterhin in `ergebnisse/dateiimport-vergleich.json`):
 
 | Stand | Commit | App-Baum | Hinweis |
 |---|---|---|---|
 | #204 früher `defc6ff` | `defc6ffe004357057b80f28070bbdc80397aa3f6` | `354c36c409050ddb3471ef1fe1a0c122dce0e03d` | ohne dateienAnwenden |
-| #204 Kopf `7ede65a` | `7ede65a1a02a99560776a3cca37568fe39e2d06a` | `28a217223995d14c3f3c7e075f1d918303050c51` | Dateiimporte gemeinsam vorprüfen |
-| lokal kombiniert `7ede65a` + #205 | `0089876b6ddde8df3bcbc71ea9d49b20216d9e8c` | `7e73a487f35aeffe3d37238bea6d1d2ac0ddce37` | nur lokal, nicht veröffentlicht |
+| #204 `7ede65a` | `7ede65a1a02a99560776a3cca37568fe39e2d06a` | `28a217223995d14c3f3c7e075f1d918303050c51` | Dateiimporte gemeinsam vorprüfen |
+| lokal kombiniert `7ede65a` + #205 | `0089876b6ddde8df3bcbc71ea9d49b20216d9e8c` | `7e73a487f35aeffe3d37238bea6d1d2ac0ddce37` | nicht veröffentlicht |
 
 Frühere Vergleichsstände der Abrufreihenfolge-Nachprüfung (weiterhin in `ergebnisse/abruf-vergleich.json`):
 
@@ -43,7 +51,7 @@ TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts
 
 **Exit-Codes:** 0 = alle Prüfungen bestanden; 1 = fachliche Fehler oder fachlich offene Fälle; 2 = Aufruffehler, unvollständiger Lauf oder Infrastrukturfehler. Nach Einzelfehlern laufen die übrigen Fälle und Gruppen weiter.
 
-Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json`, `faelle-kompakt.json` und für C10 `varianten-paare.jsonl` mit Seed, Reihenfolge, Eingabedifferenz und Parametern je Paar. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele. Für die Abrufreihenfolge-Nachprüfung: `ergebnisse/abruf-vergleich.json` (Fallstatus je Fall und Stand) und `ergebnisse/abruf-uebersicht.json` (Kennzahlen, Stände, Ursachen); für die Dateiimport-Nachprüfung: `ergebnisse/dateiimport-vergleich.json` und `ergebnisse/dateiimport-uebersicht.json`.
+Ausgaben: je Gruppe `faelle-<GRUPPE>.jsonl` (vollständiges lokales Protokoll), `uebersicht-lauf.json`, `faelle-kompakt.json` und für C10 `varianten-paare.jsonl` mit Seed, Reihenfolge, Eingabedifferenz und Parametern je Paar. Große JSONL-Protokolle bleiben lokal; im Repo liegen nur kompakte Übersichten und minimale Beispiele. Für die Abrufreihenfolge-Nachprüfung: `ergebnisse/abruf-vergleich.json` (Fallstatus je Fall und Stand) und `ergebnisse/abruf-uebersicht.json` (Kennzahlen, Stände, Ursachen); für die C16-Nachprüfung: `ergebnisse/c16-vergleich.json`, `ergebnisse/c16-uebersicht.json` und `ergebnisse/c16-baseline-unveraendert.json`; für die frühere Dateiimport-Nachprüfung: `ergebnisse/dateiimport-vergleich.json` und `ergebnisse/dateiimport-uebersicht.json`.
 
 ## Prüfsatz aus #202 (C01)
 
@@ -72,8 +80,8 @@ Der Quellpfad wird nur gelesen und in ein temporäres Verzeichnis kopiert; dort 
 - `C12` Übergabe an Codex: fünf minimale ausführbare Regressionstests, App-Testort, Fundstelle, Änderungsvorschlag mit Nebenwirkungen sowie kurze deutsche Meldungen und sichere nächste Bedienschritte; Details in `C12-UEBERGABE.md`. C12-04 erwartet auf dem Abrufbranch den `Pruefstopp` für das ältere Paket und vollständige Zustandsgleichheit.
 - `C13` Nachprüfung Identität (20 Gegenproben): gleichzeitige Dateien, zwischenzeitlich geänderte Vorschau (inklusive Teilimport-Prüfung beim fehlerhaften letzten Datensatz), LUSD-Code, geänderter Vorname, fehlendes Geburtsdatum auf einer oder beiden Seiten, mehrere gleichnamige Dateipersonen, legitime Korrekturen. C13-19 und C13-20 stellen C13-09 und C13-16 mit identischen Eingabefeldern als legitime Korrektur und gefährliche Verwechslung gegenüber; die Bestätigung pro Person ist in `C13-BESTAETIGUNG.md` skizziert. Unberechtigte Sperren und falsche Übernahmen werden getrennt ausgewiesen; Details in `BERICHT.md`.
 - `C14` Abrufreihenfolge und Sequenz (6 Fälle): gleicher Zeitstempel und rückwärts laufende Uhr über alle sechs Abschlussreihenfolgen für drei Pakete, `abgerufen`-Zeitstempel (offenes Risiko), Kurz-/Vollabgleich mit verworfenem Vollpaket, unabhängige Datenbestände, fehlgeschlagener neuerer Abruf, direkte und geprüfte Übernahme sowie Paket ohne Sequenz.
-- `C15` Einstiegspunkte und Sperren (9 Fälle): C15-01 prüft nur die Hilfsfunktion `starteUntisAbgleich`; C15-02 bis C15-09 prüfen die tatsächlichen Aufrufwege über den Quelltext-Harness `aufrufwege.mts` (echte Handler/Module, synthetische Doubles, kontrolliert gehaltene Promises): alle neun Paarungen, Doppelklick, Seitenwechsel, Abmeldung, Entsperren, Netzfehler bei Anmeldung/Abruf, abgelehnte Rückfrage, Wiederanlauf und Neustart. Zähler je Lauf: Anmeldung, Abruf, Speicherung, Abmeldung. Kein Browser, keine echte Svelte-Kompilierung.
-- `C16` Gemeinsamer Dateiimport (12 Fälle): prüft `dateienAnwenden` mit gültiger und ungültiger letzter Datei (E-Mail, Nachteilsausgleich, Klasse, Exportmarkierung), gültige Gegenprobe mit zwei Dateien, zwei und drei Vorschauen in allen Reihenfolgen mit Kurswahlen, neuer LUSD/gleicher LUSD, fehlendem Geburtstag, später korrigierter Kennung, archiviertem Kurs und zwischenzeitlichem WebUntis-Abgleich; außerdem gleichnamige Dateipersonen mit eindeutigen/doppelten/unbekannten/abweichenden Geburtstagen und zwei WebUntis-Nummern für dieselbe Dateiperson. C16-12 ist der minimale neue Fehler (LUSD plus WebUntis-Zwischenabgleich), C16-04 fachlich offen (Reihenfolgeabhängigkeit). Details in `C16-DATEIIMPORT.md`.
+- `C15` Einstiegspunkte und Sperren (9 Fälle): C15-01 prüft nur die Hilfsfunktion `starteUntisAbgleich`; C15-02 bis C15-09 prüfen die tatsächlichen Aufrufwege über den Quelltext-Harness `aufrufwege.mts` (echte Handler/Module, synthetische Doubles, kontrolliert gehaltene Promises): alle neun Paarungen, Doppelklick, Seitenwechsel, Abmeldung, Entsperren, Netzfehler bei Anmeldung/Abruf, abgelehnte Rückfrage, Wiederanlauf und Neustart. Der Harness lädt `stammdaten.ts` als Namespace des jeweiligen Prüfstands und reicht vorhandene Exporte (u. a. `lusdKonflikt`, `dateienAnwenden`) durch; ältere Stände ohne Exporte erhalten Stubs. Die Seitenprüfungen laufen ohne Browser und ohne Svelte-Kompilierung.
+- `C16` Gemeinsamer Dateiimport und LUSD-Konflikte (20 Fälle): prüft `dateienAnwenden` und `stammdatenAnwenden` mit gültiger/ungültiger letzter Datei, gültiger Gegenprobe mit zwei Dateien, zwei und drei Vorschauen in allen Reihenfolgen, Kurswahlen, gleicher/verschiedener/einseitiger LUSD-Kennung, fehlendem Geburtstag, später korrigierter Kennung, archiviertem Kurs, zwischenzeitlichem WebUntis-Abgleich (C16-12 in beiden Importwegen, Gegenproben C16-15), gleichnamigen Dateipersonen und zwei WebUntis-Nummern. C16-04 ist getrennt in identische Zeilen (C16-04) und widersprüchliche Zeilen (C16-13), Abwahl (C16-14), vorhandene Treffer/fehlende Werte (C16-16), mehrere Kurse/drei Dateien (C16-17) sowie Hinweis/unnötige Sperren (C16-18 bis C16-20). C16-18 ist ein UI-Befund (Geschlecht/Abgang/untisId nicht sichtbar), C16-19/C16-20 sind fachlich offen. Details in `C16-DATEIIMPORT.md`; realer Browserlauf getrennt in `BROWSER-C16.md`.
 - `C17` Entscheidungstabelle Bestätigung pro Person (4 Fälle): ausführbare Sollfälle für Bestätigen, Überspringen, Verwerfen und Änderung nach der Bestätigung; ohne Bestätigungsbedienung auf allen Ständen `fachlich offen`, keine Simulation als App-Test. Details in `C13-BESTAETIGUNG.md`.
 
 ## Minimaler C07-Test

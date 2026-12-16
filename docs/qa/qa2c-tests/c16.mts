@@ -16,6 +16,17 @@ async function dateienAnwendenFn(): Promise<any> {
   const m: any = await import('../../../app/src/lib/stammdaten.ts');
   return m.dateienAnwenden;
 }
+async function lusdKonfliktFn(): Promise<any> {
+  const m: any = await import('../../../app/src/lib/stammdaten.ts');
+  return m.lusdKonflikt;
+}
+function mitZweitemKurs(d: any): any {
+  const k = structuredClone(d.kurse.find((x: any) => x.id === 'k-fos'));
+  k.id = 'k-fos2'; k.name = '2FOS 25-1 Zweitkurs'; k.schueler = []; k.zellen = {};
+  k.leistungen = k.leistungen.map((l: any) => ({ ...l, id: String(l.id).replace(/^k-fos/, 'k-fos2') }));
+  d.kurse.push(k);
+  return k;
+}
 function kursExport(d: any): any {
   d.kurse.forEach((k: any, i: number) => { k.untis = k.untis ?? { klasseId: i + 1, fachId: i + 1 }; });
   return d;
@@ -214,35 +225,39 @@ export async function laufeC16(s: FallSammler): Promise<void> {
     };
   });
 
-  // 4. Zwei Vorschauen mit gleicher LUSD-Kennung, neue Person wird nur einmal angelegt.
-  await s.fallAsync('C16-04', 'Zwei Vorschauen mit gleicher LUSD-Kennung: eine neue Person, beide Reihenfolgen', async () => {
+  // 4. C16-04 identische Zeilen: genau eine Person und ein Kurseintrag, beide Reihenfolgen.
+  await s.fallAsync('C16-04', 'C16-04 identische Zeilen mit gleicher LUSD-Kennung: genau eine Person und ein Kurseintrag, beide Reihenfolgen', async () => {
     const dateienAnwenden = await dateienAnwendenFn();
-    if (typeof dateienAnwenden !== 'function') return { ok: false, soll: 'Gleiche LUSD-Kennung legt nur eine Person an', ist: { verfuegbar: false }, minimal: 'dateienAnwenden fehlt.' };
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof dateienAnwenden !== 'function') return { ok: false, soll: 'C16-04 identische Zeilen mit gleicher LUSD-Kennung ergeben genau eine Person und einen Kurseintrag', ist: { verfuegbar: false, lusdKonfliktVerfuegbar: typeof lusdKonflikt === 'function' }, minimal: 'dateienAnwenden fehlt.' };
     const faelle: any[] = [];
     let alle = true;
     for (const reihenfolge of [['A', 'B'], ['B', 'A']] as const) {
       const d = beispielBasis();
-      const vA = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: 'lea.alt@osz-lus.de' }]);
-      const vB = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: 'lea.neu@osz-lus.de', Nachteilsausgleich: 'Zeitverlängerung 25 %' }]);
+      const zeile = { Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: 'lea@osz-lus.de', Nachteilsausgleich: 'Zeitverlängerung 25 %' };
+      const vA = pruefe(d, [zeile]);
+      const vB = pruefe(d, [zeile]);
       const wA = waehle(vA, { 'k-fos': [0] });
       const wB = waehle(vB, { 'k-fos': [0] });
+      const kv = typeof lusdKonflikt === 'function' ? lusdKonflikt([wA, wB]) : null;
+      const kvOk = typeof lusdKonflikt !== 'function' || kv === undefined;
       const r = dateienAnwenden(d, reihenfolge.map((id) => id === 'A' ? wA : wB));
       const p = personen(d, 'Lea', 'Lusd');
-      const zSum = (r ?? []).reduce((acc: any, x: any) => acc + x.neu, 0);
-      const erwarteteMail = reihenfolge[0] === 'A' ? 'lea.alt@osz-lus.de' : 'lea.neu@osz-lus.de';
-      const kernOk = Array.isArray(r) && p.length === 1 && p[0].id === 'l-L-SAME' && p[0].lusd === 'L-SAME' &&
-        zSum === 1 && bestand(d, 'k-fos').includes('Lea Lusd') &&
-        bestand(d, 'k-fos').filter((x: string) => x === 'Lea Lusd').length === 1;
-      const reihenfolgeAbhaengig = p[0]?.mailDienst !== undefined && p[0].mailDienst !== 'lea.neu@osz-lus.de';
-      if (!kernOk) alle = false;
-      faelle.push({ reihenfolge: reihenfolge.join('>'), ergebnisse: r ?? null, anzahl: p.length, ids: p.map((x: any) => x.id), mail: p[0]?.mailDienst ?? null, nta: p[0]?.nta ?? null, erwarteteMailErsteDatei: erwarteteMail, reihenfolgeAbhaengig, zSum, bestandFos: bestand(d, 'k-fos'), ok: kernOk });
+      const zSum = (r ?? []).reduce((acc: any, x: any) => ({ zugeordnet: acc.zugeordnet + x.zugeordnet, geburt: acc.geburt + x.geburt, mail: acc.mail + x.mail, neu: acc.neu + x.neu }), { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 });
+      const bestandFos = bestand(d, 'k-fos');
+      const ok = kvOk && Array.isArray(r) && r.length === 2 && p.length === 1 && p[0].id === 'l-L-SAME' &&
+        p[0].lusd === 'L-SAME' && p[0].mailDienst === 'lea@osz-lus.de' && p[0].nta === 'Zeitverlängerung 25 %' &&
+        p[0].geburt === '2008-06-05' && zSum.neu === 1 && zSum.geburt === 1 && zSum.mail === 1 &&
+        bestandFos.filter((x: string) => x === 'Lea Lusd').length === 1;
+      if (!ok) alle = false;
+      faelle.push({ reihenfolge: reihenfolge.join('>'), lusdKonfliktVerfuegbar: typeof lusdKonflikt === 'function', lusdKonflikt: kv === null ? null : (kv ?? null), ergebnisse: r ?? null, zSum, anzahl: p.length, ids: p.map((x: any) => x.id), mail: p[0]?.mailDienst ?? null, nta: p[0]?.nta ?? null, bestandFos, ok });
     }
     return {
-      status: alle ? 'fachlich offen' : 'Fehler',
-      soll: 'Zwei gleichzeitig geladene Vorschauen mit derselben neuen LUSD-Kennung legen in beiden Reihenfolgen genau eine Person (l-L-SAME) an, nehmen sie einmal in 2FOS auf und zählen zusammen neu = 1. Soll offenlegen: Die erste Datei legt die Werte fest; die zweite Datei mit gleicher LUSD-Kennung wird an der bestehenden Person nicht als Aktualisierung angerechnet, die sichtbare Mail hängt damit von der Reihenfolge ab.',
-      ist: { faelle, alle, kernOk: alle, befund: 'Reihenfolge bestimmt sichtbare Werte; zweite Datei wird nicht auf die bestehende Person angewendet (Ergebnis mail=0, neu=0).' },
-      auswirkung: alle ? 'Fachlich offen: gemeinsame LUSD-Kennung verhindert eine Doppelperson, aber unterschiedliche Werte in zwei gleichzeitig geladenen Dateien werden nicht zusammengeführt; die erste Datei gewinnt ohne Hinweis.' : 'Gleiche LUSD-Kennung erzeugt Doppelperson, Doppelkurs oder falsche Zähler.',
-      minimal: 'Lea Lusd L-SAME in File A (alt) und File B (neu), beide 2FOS, beide Reihenfolgen.'
+      ok: alle,
+      soll: 'C16-04 identische Zeilen: Zwei gleichzeitig geladene Vorschauen mit identischer LUSD-Kennung L-SAME und identischen Feldern (Name, Klasse, Geburtstag, Schulmail, Nachteilsausgleich) ergeben in beiden Reihenfolgen genau eine Person l-L-SAME, genau einen Kurseintrag in 2FOS und zusammen neu = 1, Geburtstag = 1, Mail = 1; lusdKonflikt ist leer.',
+      ist: { faelle, alle },
+      auswirkung: alle ? undefined : 'Identische Zeilen werden gesperrt, doppelt angelegt oder falsch gezählt.',
+      minimal: 'Lea Lusd L-SAME, 2008-06-05, Mail lea@osz-lus.de, NTA Zeitverlängerung, in zwei identischen Dateien A und B, beide Reihenfolgen.'
     };
   });
 
@@ -405,24 +420,62 @@ export async function laufeC16(s: FallSammler): Promise<void> {
     };
   });
 
-  // 12. Kleinster Fall WebUntis-Zwischenabgleich mit LUSD in der Datei: zweite Person statt Abbruch.
-  await s.fallAsync('C16-12', 'Zwischenzeitlicher WebUntis-Abgleich mit LUSD in der Datei: abweichender Geburtstag erzeugt Doppelperson statt Abbruch', async () => {
+  // 12. C16-12: WebUntis-Zwischenabgleich mit LUSD in der Datei, beide Importwege, Spur und Kurs.
+  await s.fallAsync('C16-12', 'C16-12 beide Importwege: WebUntis-Zwischenabgleich mit LUSD in der Datei stoppt vor jeder Änderung, Noten/Notizen/Kurs bleiben', async () => {
     const dateienAnwenden = await dateienAnwendenFn();
-    if (typeof dateienAnwenden !== 'function') return { ok: false, soll: 'Kleinster Fall LUSD plus WebUntis-Zwischenabgleich wird geprüft', ist: { verfuegbar: false }, minimal: 'dateienAnwenden fehlt.' };
-    const d = beispielBasis();
-    const vNeu = pruefe(d, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '01.01.2008', Klasse: '2FOS 25-1', Lusd: 'L-SYNC' }]);
-    uebernehmen(d, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2009-12-12', klasse: '2FOS 25-1' }]), OPT4);
-    const vor = zustand(d);
-    const r = dateienAnwenden(d, [waehle(vNeu, { 'k-fos': [0] })]);
-    const unveraendert = zustand(d) === vor;
-    const anzahl = personen(d, 'Nora', 'Sync').length;
-    const ok = r === undefined && unveraendert && anzahl === 1;
+    if (typeof dateienAnwenden !== 'function') return { ok: false, soll: 'C16-12 beide Importwege (dateienAnwenden und stammdatenAnwenden) stoppen bei veralteter Vorschau mit LUSD', ist: { verfuegbar: false }, minimal: 'dateienAnwenden fehlt.' };
+    const bauen = () => {
+      const d = beispielBasis();
+      const vNeu = pruefe(d, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '01.01.2008', Klasse: '2FOS 25-1', Lusd: 'L-SYNC' }]);
+      uebernehmen(d, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2009-12-12', klasse: '2FOS 25-1' }]), OPT4);
+      const s = d.schueler.find((x: any) => x.untisId === 9001);
+      const k = d.kurse.find((x: any) => x.id === 'k-fos');
+      if (s && !k.schueler.includes(s.id)) k.schueler.push(s.id);
+      const spur = spurFuer(d, s.id);
+      return { d, vNeu, s, spur };
+    };
+    // Weg 1: dateienAnwenden (gemeinsame Seitenfunktion).
+    const w1 = bauen();
+    const vor1 = zustand(w1.d);
+    const notizenVor = w1.d.notizen.length;
+    const r1 = dateienAnwenden(w1.d, [waehle(w1.vNeu, { 'k-fos': [0] })]);
+    const nach1 = w1.d.schueler.find((x: any) => x.untisId === 9001);
+    const p1 = personen(w1.d, 'Nora', 'Sync');
+    const weg1 = {
+      ergebnis: r1 === undefined ? 'undefined (Abbruch)' : kuerze(r1, 200),
+      unveraendert: zustand(w1.d) === vor1,
+      anzahl: p1.length, ids: p1.map((x: any) => ({ id: x.id, untisId: x.untisId ?? null, geburt: x.geburt, lusd: x.lusd ?? null })),
+      spurOk: spurOk(w1.d, w1.s.id, w1.spur), notizenGleich: w1.d.notizen.length === notizenVor,
+      bestandFos: bestand(w1.d, 'k-fos'), kursIds: [...w1.d.kurse.find((x: any) => x.id === 'k-fos').schueler]
+    };
+    // Weg 2: stammdatenAnwenden (Einzeldatei).
+    const w2 = bauen();
+    const vor2 = zustand(w2.d);
+    const notizenVor2 = w2.d.notizen.length;
+    const r2 = stammdatenAnwenden(w2.d, w2.vNeu, { aufnehmen: { 'k-fos': [0] } });
+    const p2 = personen(w2.d, 'Nora', 'Sync');
+    const weg2 = {
+      zaehler: r2,
+      nullZaehler: r2.zugeordnet === 0 && r2.geburt === 0 && r2.mail === 0 && r2.neu === 0,
+      unveraendert: zustand(w2.d) === vor2,
+      anzahl: p2.length, ids: p2.map((x: any) => ({ id: x.id, untisId: x.untisId ?? null, geburt: x.geburt, lusd: x.lusd ?? null })),
+      spurOk: spurOk(w2.d, w2.s.id, w2.spur), notizenGleich: w2.d.notizen.length === notizenVor2,
+      bestandFos: bestand(w2.d, 'k-fos'), kursIds: [...w2.d.kurse.find((x: any) => x.id === 'k-fos').schueler]
+    };
+    const ok = weg1.ergebnis === 'undefined (Abbruch)' && weg1.unveraendert && weg1.anzahl === 1 &&
+      weg1.ids[0]?.id === w1.s.id && weg1.ids[0]?.untisId === 9001 && weg1.ids[0]?.lusd === null &&
+      weg1.spurOk && weg1.notizenGleich && weg1.bestandFos.filter((x: string) => x === 'Nora Sync').length === 1 &&
+      weg1.kursIds.filter((id: string) => id === w1.s.id).length === 1 &&
+      weg2.nullZaehler && weg2.unveraendert && weg2.anzahl === 1 &&
+      weg2.ids[0]?.id === w2.s.id && weg2.ids[0]?.untisId === 9001 && weg2.ids[0]?.lusd === null &&
+      weg2.spurOk && weg2.notizenGleich && weg2.bestandFos.filter((x: string) => x === 'Nora Sync').length === 1 &&
+      weg2.kursIds.filter((id: string) => id === w2.s.id).length === 1;
     return {
       ok,
-      soll: 'Kleinster Fall: Vorschau mit LUSD L-SYNC (Nora Sync, Geburt 2008-01-01) und zwischenzeitlicher WebUntis-Abgleich derselben Person (id 9001, Geburt 2009-12-12) müssen abbrechen: dateienAnwenden undefined, Zustand gleich, genau eine Nora Sync.',
-      ist: { vorschau: { neu: vNeu.neu.length, zeilen: vNeu.neu[0]?.zeilen.map((z: any) => ({ name: z.vorname + ' ' + z.nachname, geburt: z.geburt, lusd: z.lusd })) }, ergebnis: r === undefined ? 'undefined (Abbruch)' : kuerze(r, 180), unveraendert, anzahlNora: anzahl, personen: personen(d, 'Nora', 'Sync').map((x: any) => ({ id: x.id, untisId: x.untisId ?? null, geburt: x.geburt, lusd: x.lusd ?? null })) },
-      auswirkung: ok ? undefined : 'Falsche Übernahme: Die Datei mit eigener LUSD-Kennung umgeht die Konfliktprüfung, legt eine zweite Nora Sync an und nimmt sie in den Kurs auf.',
-      minimal: 'WebUntis-Paket Nora Sync 2009-12-12 anwenden; Vorschau Nora Sync 2008-01-01 mit Lusd L-SYNC an dateienAnwenden; erwartet Abbruch, ist zweite Person.'
+      soll: 'C16-12 in beiden Importwegen: Vorschau mit LUSD L-SYNC (Nora Sync, Geburt 2008-01-01) und zwischenzeitlicher WebUntis-Abgleich (id 9001, Geburt 2009-12-12). dateienAnwenden liefert undefined, stammdatenAnwenden Nullzähler; Zustand, Noten und Notizen der bestehenden Person u9001 sowie die Kurszugehörigkeit (genau einmal in 2FOS) bleiben unverändert, keine zweite Person l-L-SYNC.',
+      ist: { vorschau: { neu: w1.vNeu.neu.length, zeilen: w1.vNeu.neu[0]?.zeilen.map((z: any) => ({ name: z.vorname + ' ' + z.nachname, geburt: z.geburt, lusd: z.lusd })) }, weg1DateienAnwenden: weg1, weg2StammdatenAnwenden: weg2 },
+      auswirkung: ok ? undefined : 'Die LUSD-Kennung in der Datei umgeht die Konfliktprüfung in mindestens einem Importweg; Doppelperson oder Zustandsänderung.',
+      minimal: 'WebUntis-Paket Nora Sync id 9001 Geburt 2009-12-12 anwenden; Vorschau Nora Sync Geburt 2008-01-01 mit Lusd L-SYNC über dateienAnwenden und stammdatenAnwenden; Noten/Notiz an u9001, Kurs 2FOS.'
     };
   });
 
@@ -532,6 +585,424 @@ export async function laufeC16(s: FallSammler): Promise<void> {
       ist: { faelle, alle },
       auswirkung: alle ? undefined : 'Teilimport: erste WebUntis-Nummer wird übernommen, zweite bricht ab; oder lokale Spur geht verloren.',
       minimal: 'Eine lokale Lara Einzel mit Note/Notiz; WebUntis 4001 und 4002 gleicher Name/Geburtstag in beiden Reihenfolgen.'
+    };
+  });
+
+  // 13. C16-04 widersprüchliche Zeilen: unterschiedliche Mail oder NTA stoppen vor jeder Änderung.
+  await s.fallAsync('C16-13', 'C16-04 widersprüchliche Zeilen: unterschiedliche Schulmail oder Nachteilsausgleich stoppen in beiden Reihenfolgen vor jeder Änderung', async () => {
+    const dateienAnwenden = await dateienAnwendenFn();
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof dateienAnwenden !== 'function' || typeof lusdKonflikt !== 'function') {
+      return { ok: false, soll: 'C16-04 widersprüchliche Mail/NTA stoppen vor jeder Änderung', ist: { dateienAnwenden: typeof dateienAnwenden === 'function', lusdKonflikt: typeof lusdKonflikt === 'function' }, minimal: 'lusdKonflikt oder dateienAnwenden fehlt.' };
+    }
+    const varianten = [
+      { name: 'mail', aMail: 'lea.alt@osz-lus.de', bMail: 'lea.neu@osz-lus.de', aNta: '', bNta: '' },
+      { name: 'nta', aMail: 'lea@osz-lus.de', bMail: 'lea@osz-lus.de', aNta: '', bNta: 'Zeitverlängerung 25 %' }
+    ];
+    const orders = [['A', 'B'], ['B', 'A'], ['G', 'A', 'B'], ['A', 'B', 'G']];
+    const faelle: any[] = [];
+    let alle = true;
+    for (const variante of varianten) {
+      for (const order of orders) {
+        const d = beispielBasis();
+        const vA = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: variante.aMail, Nachteilsausgleich: variante.aNta }]);
+        const vB = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: variante.bMail, Nachteilsausgleich: variante.bNta }]);
+        const vG = pruefe(d, [{ Nachname: 'Demir', Vorname: 'Aylin', Geburtsdatum: '15.01.2006', Klasse: '2FOS 25-1', Schulmail: 'aylin.neu@osz-lus.de' }]);
+        const wahl: any = { A: waehle(vA, { 'k-fos': [0] }), B: waehle(vB, { 'k-fos': [0] }), G: { v: vG, opt: { aufnehmen: {} } } };
+        const pakete = order.map((id) => wahl[id]);
+        const kv = lusdKonflikt(pakete);
+        const vor = zustand(d);
+        const r = dateienAnwenden(d, pakete);
+        const unveraendert = zustand(d) === vor;
+        const aylin = d.schueler.find((x: any) => x.id === 's0');
+        const feld = variante.name === 'mail' ? 'mail' : 'nta';
+        const kvOk = !!kv && kv.a && kv.b && kv.a.lusd === 'L-SAME' && kv.b.lusd === 'L-SAME' &&
+          kv.erste !== undefined && kv.zweite !== undefined && kv.a[feld] !== kv.b[feld];
+        const ok = kvOk && r === undefined && unveraendert && personen(d, 'Lea', 'Lusd').length === 0 &&
+          aylin?.mailDienst === 'aylin.demir@schule.example' && bestand(d, 'k-fos').every((x: string) => !x.includes('Lea Lusd')) &&
+          d.notizen.length === beispielBasis().notizen.length;
+        if (!ok) alle = false;
+        faelle.push({ variante: variante.name, reihenfolge: order.join('>'), konflikt: kv ? { erste: kv.erste, zweite: kv.zweite, a: { mail: kv.a.mail, nta: kv.a.nta }, b: { mail: kv.b.mail, nta: kv.b.nta } } : null, ergebnis: r === undefined ? 'undefined (Abbruch)' : kuerze(r, 160), unveraendert, anzahlLea: personen(d, 'Lea', 'Lusd').length, aylinMail: aylin?.mailDienst ?? null, zaehler: { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 }, ok });
+      }
+    }
+    return {
+      ok: alle,
+      soll: 'C16-04 widersprüchliche Zeilen: Bei gleicher LUSD-Kennung L-SAME und unterschiedlicher Schulmail oder unterschiedlichem Nachteilsausgleich erkennt lusdKonflikt den Unterschied und dateienAnwenden bricht in beiden Reihenfolgen sowie mit gültiger dritter Datei vor jeder Änderung ab (undefined, kein Lea, keine Aylin-Änderung, Zähler 0, Daten/Notizen gleich).',
+      ist: { faelle, alle },
+      auswirkung: alle ? undefined : 'Widersprüchliche Zeilen werden angewendet oder Fehler kommt erst nach einer Änderung; Dateireihenfolge entscheidet.',
+      minimal: 'Lea Lusd L-SAME, Mail alt vs neu (bzw. NTA fehlt vs Zeitverlängerung), plus gültige Aylin-Datei; alle Reihenfolgen.'
+    };
+  });
+
+  // 14. C16-04 Abwahl: genau die gewählte Quelle einschließlich Zählern.
+  await s.fallAsync('C16-14', 'C16-04 Abwahl: genau die gewählte Quelle wird angewendet, Zähler und Kursbestand stimmen', async () => {
+    const dateienAnwenden = await dateienAnwendenFn();
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof dateienAnwenden !== 'function' || typeof lusdKonflikt !== 'function') {
+      return { ok: false, soll: 'C16-04 Abwahl wendet genau die gewählte Quelle an', ist: { dateienAnwenden: typeof dateienAnwenden === 'function', lusdKonflikt: typeof lusdKonflikt === 'function' }, minimal: 'lusdKonflikt oder dateienAnwenden fehlt.' };
+    }
+    const faelle: any[] = [];
+    let alle = true;
+    for (const quelle of ['A', 'B'] as const) {
+      for (const order of [['A', 'B'], ['B', 'A']] as const) {
+        const d = beispielBasis();
+        const vA = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: 'lea.alt@osz-lus.de', Nachteilsausgleich: '' }]);
+        const vB = pruefe(d, [{ Nachname: 'Lusd', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SAME', Schulmail: 'lea.neu@osz-lus.de', Nachteilsausgleich: 'Zeitverlängerung 25 %' }]);
+        const wA = waehle(vA, { 'k-fos': [0] });
+        const wB = waehle(vB, { 'k-fos': [0] });
+        const pakete: Record<string, any> = {
+          A: quelle === 'A' ? wA : { v: wA.v, opt: { aufnehmen: {} } },
+          B: quelle === 'B' ? wB : { v: wB.v, opt: { aufnehmen: {} } }
+        };
+        const bestellt = order.map((id) => pakete[id]);
+        const kv = lusdKonflikt(bestellt);
+        const r = dateienAnwenden(d, bestellt);
+        const p = personen(d, 'Lea', 'Lusd');
+        const erwarteteMail = quelle === 'A' ? 'lea.alt@osz-lus.de' : 'lea.neu@osz-lus.de';
+        const erwarteteNta = quelle === 'B' ? 'Zeitverlängerung 25 %' : '';
+        const zaehlerJeDatei = (r ?? []).map((x: any, i: number) => ({ datei: order[i], ...x }));
+        const summe = (r ?? []).reduce((acc: any, x: any) => ({ zugeordnet: acc.zugeordnet + x.zugeordnet, geburt: acc.geburt + x.geburt, mail: acc.mail + x.mail, neu: acc.neu + x.neu }), { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 });
+        const gewaehlt = zaehlerJeDatei.find((x: any) => x.datei === quelle);
+        const nichtGewaehlt = zaehlerJeDatei.find((x: any) => x.datei !== quelle);
+        const ok = kv === undefined && Array.isArray(r) && r.length === 2 && p.length === 1 && p[0].id === 'l-L-SAME' &&
+          p[0].mailDienst === erwarteteMail && (p[0].nta ?? '') === erwarteteNta &&
+          summe.neu === 1 && summe.geburt === 1 && summe.mail === 1 &&
+          gewaehlt && gewaehlt.neu === 1 && gewaehlt.geburt === 1 && gewaehlt.mail === 1 &&
+          nichtGewaehlt && nichtGewaehlt.neu === 0 && nichtGewaehlt.geburt === 0 && nichtGewaehlt.mail === 0 && nichtGewaehlt.zugeordnet === 0 &&
+          bestand(d, 'k-fos').filter((x: string) => x === 'Lea Lusd').length === 1;
+        if (!ok) alle = false;
+        faelle.push({ quelle, reihenfolge: order.join('>'), lusdKonflikt: kv ?? null, zaehlerJeDatei, summe, anzahl: p.length, mail: p[0]?.mailDienst ?? null, nta: p[0]?.nta ?? null, bestandFos: bestand(d, 'k-fos'), ok });
+      }
+    }
+    return {
+      ok: alle,
+      soll: 'C16-04 Abwahl: Wird von zwei widersprüchlichen Lea-Zeilen (L-SAME, Mail alt vs neu, NTA fehlt vs angegeben) eine Datei abgewählt, ist lusdKonflikt leer; dateienAnwenden wendet genau die gewählte Quelle an (Mail/NTA), legt eine Person l-L-SAME und einen Kurseintrag an. Nur die gewählte Datei zählt neu=1, Geburtstag=1, Mail=1; die nicht gewählte Datei liefert überall 0.',
+      ist: { faelle, alle },
+      auswirkung: alle ? undefined : 'Abwahl ignoriert, falsche Quelle angewendet oder Zähler der nicht gewählten Datei nicht null.',
+      minimal: 'Zwei Lea-Dateien L-SAME (A Mail alt, B Mail neu+NTA); je nur A oder nur B ausgewählt, beide Reihenfolgen.'
+    };
+  });
+
+  // 15. C16-12 Gegenproben: zwei verschiedene LUSD, einseitige Kennung, frische Vorschau.
+  await s.fallAsync('C16-15', 'C16-12 Gegenproben: zwei verschiedene LUSD-Kennungen getrennt, einseitige Kennung und frische Vorschau sicher', async () => {
+    const dateienAnwenden = await dateienAnwendenFn();
+    if (typeof dateienAnwenden !== 'function') return { ok: false, soll: 'C16-12 Gegenproben', ist: { verfuegbar: false }, minimal: 'dateienAnwenden fehlt.' };
+    // a) Zwei verschiedene LUSD-Kennungen bleiben getrennt (gleicher Name, Geburtstag, Klasse).
+    const dA = beispielBasis();
+    uebernehmen(dA, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2008-01-01', klasse: '2FOS 25-1' }]), OPT4);
+    const sA = dA.schueler.find((x: any) => x.untisId === 9001);
+    const kA = dA.kurse.find((x: any) => x.id === 'k-fos');
+    if (!kA.schueler.includes(sA.id)) kA.schueler.push(sA.id);
+    sA.lusd = 'L-WEB'; const spurA = spurFuer(dA, sA.id);
+    const vA = pruefe(dA, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '01.01.2008', Klasse: '2FOS 25-1', Lusd: 'L-FILE', Schulmail: 'nora.file@osz-lus.de' }]);
+    const rA = dateienAnwenden(dA, [waehle(vA, { 'k-fos': [0] })]);
+    const pA = personen(dA, 'Nora', 'Sync');
+    const dateiPersonA = pA.find((x: any) => x.lusd === 'L-FILE');
+    const bestandA = bestand(dA, 'k-fos');
+    const aOk = Array.isArray(rA) && rA.length === 1 && rA[0].neu === 1 && pA.length === 2 && !!dateiPersonA &&
+      dateiPersonA.id === 'l-L-FILE' && sA.lusd === 'L-WEB' && spurOk(dA, sA.id, spurA) &&
+      bestandA.filter((x: string) => x === 'Nora Sync').length === 2 && vA.neu.length === 1;
+    // b) Einseitig: bestehende Person ohne LUSD, Datei mit LUSD, gleicher Geburtstag -> sicher dieselbe Person.
+    const dC = beispielBasis();
+    uebernehmen(dC, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2008-01-01', klasse: '2FOS 25-1' }]), OPT4);
+    const sC = dC.schueler.find((x: any) => x.untisId === 9001);
+    const kC = dC.kurse.find((x: any) => x.id === 'k-fos');
+    if (!kC.schueler.includes(sC.id)) kC.schueler.push(sC.id);
+    const spurC = spurFuer(dC, sC.id);
+    const vC = pruefe(dC, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '01.01.2008', Klasse: '2FOS 25-1', Lusd: 'L-SYNC' }]);
+    const rC = dateienAnwenden(dC, [{ v: vC, opt: { aufnehmen: {} } }]);
+    const pC = personen(dC, 'Nora', 'Sync');
+    const cOk = vC.treffer.length === 1 && vC.neu.length === 0 && Array.isArray(rC) && pC.length === 1 &&
+      pC[0].id === sC.id && pC[0].lusd === 'L-SYNC' && spurOk(dC, sC.id, spurC) &&
+      bestand(dC, 'k-fos').filter((x: string) => x === 'Nora Sync').length === 1 && rC[0].neu === 0 && rC[0].zugeordnet === 1;
+    // c) Einseitig umgekehrt: bestehende Person mit LUSD, Datei ohne LUSD, gleicher Geburtstag.
+    const dD = beispielBasis();
+    uebernehmen(dD, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2008-01-01', klasse: '2FOS 25-1' }]), OPT4);
+    const sD = dD.schueler.find((x: any) => x.untisId === 9001);
+    const kD = dD.kurse.find((x: any) => x.id === 'k-fos');
+    if (!kD.schueler.includes(sD.id)) kD.schueler.push(sD.id);
+    sD.lusd = 'L-WEB'; const spurD = spurFuer(dD, sD.id);
+    const vD = pruefe(dD, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '01.01.2008', Klasse: '2FOS 25-1', Schulmail: 'nora.neu@osz-lus.de' }]);
+    const rD = stammdatenAnwenden(dD, vD, { aufnehmen: {} });
+    const pD = personen(dD, 'Nora', 'Sync');
+    const dOk = vD.treffer.length === 1 && vD.neu.length === 0 && pD.length === 1 && pD[0].id === sD.id &&
+      pD[0].lusd === 'L-WEB' && pD[0].mailDienst === 'nora.neu@osz-lus.de' && spurOk(dD, sD.id, spurD) &&
+      bestand(dD, 'k-fos').filter((x: string) => x === 'Nora Sync').length === 1 &&
+      rD.zugeordnet === 1 && rD.mail === 1 && rD.neu === 0;
+    // d) Frische Vorschau nach dem WebUntis-Abgleich (beide Importwege).
+    const bauenFrisch = () => {
+      const d = beispielBasis();
+      uebernehmen(d, paketAus([{ id: 9001, vorname: 'Nora', nachname: 'Sync', geburt: '2009-12-12', klasse: '2FOS 25-1' }]), OPT4);
+      const s = d.schueler.find((x: any) => x.untisId === 9001);
+      const k = d.kurse.find((x: any) => x.id === 'k-fos');
+      if (!k.schueler.includes(s.id)) k.schueler.push(s.id);
+      const spur = spurFuer(d, s.id);
+      const v = pruefe(d, [{ Nachname: 'Sync', Vorname: 'Nora', Geburtsdatum: '12.12.2009', Klasse: '2FOS 25-1', Lusd: 'L-SYNC' }]);
+      return { d, s, spur, v };
+    };
+    const e1 = bauenFrisch();
+    const rE1 = dateienAnwenden(e1.d, [{ v: e1.v, opt: { aufnehmen: {} } }]);
+    const pE1 = personen(e1.d, 'Nora', 'Sync');
+    const e2 = bauenFrisch();
+    const rE2 = stammdatenAnwenden(e2.d, e2.v, { aufnehmen: {} });
+    const pE2 = personen(e2.d, 'Nora', 'Sync');
+    const frischOk = e1.v.treffer.length === 1 && e1.v.neu.length === 0 && Array.isArray(rE1) &&
+      pE1.length === 1 && pE1[0].id === e1.s.id && pE1[0].lusd === 'L-SYNC' && spurOk(e1.d, e1.s.id, e1.spur) &&
+      bestand(e1.d, 'k-fos').filter((x: string) => x === 'Nora Sync').length === 1 && rE1[0].neu === 0 && rE1[0].zugeordnet === 1 &&
+      e2.v.treffer.length === 1 && e2.v.neu.length === 0 && pE2.length === 1 && pE2[0].id === e2.s.id && pE2[0].lusd === 'L-SYNC' &&
+      spurOk(e2.d, e2.s.id, e2.spur) && bestand(e2.d, 'k-fos').filter((x: string) => x === 'Nora Sync').length === 1 &&
+      rE2.zugeordnet === 1 && rE2.neu === 0;
+    const ok = aOk && cOk && dOk && frischOk;
+    return {
+      ok,
+      soll: 'C16-12 Gegenproben: (a) zwei verschiedene LUSD-Kennungen L-WEB und L-FILE bleiben bei gleichem Namen/Geburtstag getrennt; (b) bestehende Person ohne LUSD + Datei mit LUSD gleicher Geburtstag ergibt eine Person (L-SYNC), kein Duplikat; (c) bestehende Person mit LUSD + Datei ohne LUSD gleicher Geburtstag ergibt eine Person, LUSD bleibt; (d) frische Vorschau nach WebUntis-Abgleich (Geburt 12.12.2009, L-SYNC) trifft u9001 über beide Importwege, setzt LUSD, keine Doppelperson; Noten/Notizen/Kurs bleiben je einmal.',
+      ist: {
+        zweiVerschiedeneLusd: { vorschauNeu: vA.neu.length, ergebnis: rA ?? null, anzahl: pA.length, ids: pA.map((x: any) => ({ id: x.id, lusd: x.lusd ?? null })), spurOk: spurOk(dA, sA.id, spurA), bestandFos: bestandA, ok: aOk },
+        nurDateiLusdGleicherGeburtstag: { treffer: vC.treffer.length, neu: vC.neu.length, ergebnis: rC ?? null, anzahl: pC.length, ids: pC.map((x: any) => ({ id: x.id, lusd: x.lusd ?? null })), spurOk: spurOk(dC, sC.id, spurC), ok: cOk },
+        nurBestandLusd: { treffer: vD.treffer.length, neu: vD.neu.length, zaehler: rD, anzahl: pD.length, lusdNach: pD[0]?.lusd ?? null, spurOk: spurOk(dD, sD.id, spurD), ok: dOk },
+        frischeVorschau: { dateienAnwenden: rE1 ?? null, stammdatenAnwenden: rE2, anzahl: [pE1.length, pE2.length], ids: [pE1.map((x: any) => ({ id: x.id, lusd: x.lusd ?? null })), pE2.map((x: any) => ({ id: x.id, lusd: x.lusd ?? null }))], spurOk: [spurOk(e1.d, e1.s.id, e1.spur), spurOk(e2.d, e2.s.id, e2.spur)], ok: frischOk }
+      },
+      auswirkung: ok ? undefined : 'Gegenprobe scheitert: falsche Trennung, Doppelperson oder LUSD-/Spurverlust.',
+      minimal: 'Nora Sync: (a) L-WEB + L-FILE, (b) ohne + L-SYNC, (c) L-WEB + ohne, (d) frische Vorschau nach u9001 mit Geburt 2009-12-12.'
+    };
+  });
+
+  // 16. Vorhandene Treffer, fehlende Werte, identische Zeilen bei vorhandenen Treffern.
+  await s.fallAsync('C16-16', 'C16-04 vorhandene Treffer und fehlende Werte: Treffer-Konflikte stoppen, identische Treffer und fehlende Felder bleiben eindeutig', async () => {
+    const dateienAnwenden = await dateienAnwendenFn();
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof dateienAnwenden !== 'function' || typeof lusdKonflikt !== 'function') {
+      return { ok: false, soll: 'Vorhandene Treffer und fehlende Werte prüfen', ist: { dateienAnwenden: typeof dateienAnwenden === 'function', lusdKonflikt: typeof lusdKonflikt === 'function' }, minimal: 'lusdKonflikt oder dateienAnwenden fehlt.' };
+    }
+    const bauen = () => {
+      const d = beispielBasis();
+      const v0 = pruefe(d, [{ Nachname: 'Exist', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-EXIST', Schulmail: 'lea.alt@osz-lus.de' }]);
+      stammdatenAnwenden(d, v0, { aufnehmen: { 'k-fos': [0] } });
+      const p = person(d, 'Lea', 'Exist');
+      const spur = spurFuer(d, p.id);
+      return { d, p, spur };
+    };
+    const faelle: any[] = [];
+    let alle = true;
+    // a) Zwei vorhandene Treffer mit unterschiedlicher Mail (und mit fehlender vs gefüllter Mail) stoppen.
+    for (const variante of ['mail', 'fehlt'] as const) {
+      for (const order of [['A', 'B'], ['B', 'A']] as const) {
+        const w = bauen();
+        const aMail = variante === 'mail' ? 'lea.neu1@osz-lus.de' : '';
+        const bMail = variante === 'mail' ? 'lea.neu2@osz-lus.de' : 'lea.neu@osz-lus.de';
+        const vA = pruefe(w.d, [{ Nachname: 'Exist', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-EXIST', Schulmail: aMail }]);
+        const vB = pruefe(w.d, [{ Nachname: 'Exist', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-EXIST', Schulmail: bMail }]);
+        const kv = lusdKonflikt(order.map((id) => ({ v: id === 'A' ? vA : vB, opt: { aufnehmen: {} } })));
+        const vor = zustand(w.d);
+        const r = dateienAnwenden(w.d, order.map((id) => ({ v: id === 'A' ? vA : vB, opt: { aufnehmen: {} } })));
+        const p = person(w.d, 'Lea', 'Exist');
+        const ok = vA.treffer.length === 1 && vB.treffer.length === 1 && !!kv && kv.a.lusd === 'L-EXIST' && kv.b.lusd === 'L-EXIST' &&
+          kv.a.mail !== kv.b.mail && r === undefined && zustand(w.d) === vor && p.mailDienst === 'lea.alt@osz-lus.de' &&
+          spurOk(w.d, w.p.id, w.spur) && personen(w.d, 'Lea', 'Exist').length === 1;
+        if (!ok) alle = false;
+        faelle.push({ teil: 'treffer-' + variante, reihenfolge: order.join('>'), treffer: [vA.treffer.length, vB.treffer.length], konflikt: kv ? { aMail: kv.a.mail, bMail: kv.b.mail } : null, ergebnis: r === undefined ? 'undefined (Abbruch)' : kuerze(r, 160), mailNach: p.mailDienst, spurOk: spurOk(w.d, w.p.id, w.spur), ok });
+      }
+    }
+    // b) Zwei identische vorhandene Treffer: eine Person, beide Zuordnungen, Mail einmal aktualisiert.
+    for (const order of [['A', 'B'], ['B', 'A']] as const) {
+      const w = bauen();
+      const row = { Nachname: 'Exist', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-EXIST', Schulmail: 'lea.neu@osz-lus.de' };
+      const vA = pruefe(w.d, [row]); const vB = pruefe(w.d, [row]);
+      const pakete = order.map((id) => ({ v: id === 'A' ? vA : vB, opt: { aufnehmen: {} } }));
+      const kv = lusdKonflikt(pakete);
+      const r = dateienAnwenden(w.d, pakete);
+      const p = person(w.d, 'Lea', 'Exist');
+      const summe = (r ?? []).reduce((acc: any, x: any) => ({ zugeordnet: acc.zugeordnet + x.zugeordnet, mail: acc.mail + x.mail, neu: acc.neu + x.neu }), { zugeordnet: 0, mail: 0, neu: 0 });
+      const ok = vA.treffer.length === 1 && vB.treffer.length === 1 && kv === undefined && Array.isArray(r) && r.length === 2 &&
+        p.mailDienst === 'lea.neu@osz-lus.de' && summe.zugeordnet === 2 && summe.mail === 1 && summe.neu === 0 &&
+        spurOk(w.d, w.p.id, w.spur) && personen(w.d, 'Lea', 'Exist').length === 1 &&
+        bestand(w.d, 'k-fos').filter((x: string) => x === 'Lea Exist').length === 1;
+      if (!ok) alle = false;
+      faelle.push({ teil: 'treffer-identisch', reihenfolge: order.join('>'), konflikt: kv ?? null, ergebnisse: r ?? null, summe, mailNach: p.mailDienst, spurOk: spurOk(w.d, w.p.id, w.spur), ok });
+    }
+    // c) Identische neue Zeilen mit fehlenden Werten (kein Geburtstag, keine Mail, kein NTA) ergeben eine Person.
+    {
+      const d = beispielBasis();
+      const row = { Nachname: 'Ohne', Vorname: 'Mia', Geburtsdatum: '', Klasse: '2FOS 25-1', Lusd: 'L-OHNE', Schulmail: '', Nachteilsausgleich: '' };
+      const vA = pruefe(d, [row]); const vB = pruefe(d, [row]);
+      const wA = waehle(vA, { 'k-fos': [0] }); const wB = waehle(vB, { 'k-fos': [0] });
+      const kv = lusdKonflikt([wA, wB]);
+      const r = dateienAnwenden(d, [wA, wB]);
+      const p = person(d, 'Mia', 'Ohne');
+      const summe = (r ?? []).reduce((acc: any, x: any) => ({ zugeordnet: acc.zugeordnet + x.zugeordnet, geburt: acc.geburt + x.geburt, mail: acc.mail + x.mail, neu: acc.neu + x.neu }), { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 });
+      const ok = kv === undefined && Array.isArray(r) && p && p.id === 'l-L-OHNE' && (p.geburt ?? '') === '' &&
+        (p.mailDienst ?? '') === '' && (p.nta ?? '') === '' && summe.neu === 1 && summe.geburt === 0 && summe.mail === 0 &&
+        bestand(d, 'k-fos').filter((x: string) => x === 'Mia Ohne').length === 1;
+      if (!ok) alle = false;
+      faelle.push({ teil: 'fehlende-werte-identisch', konflikt: kv ?? null, ergebnisse: r ?? null, summe, person: p ? { id: p.id, geburt: p.geburt ?? null, mail: p.mailDienst ?? null, nta: p.nta ?? null } : null, bestandFos: bestand(d, 'k-fos'), ok });
+    }
+    return {
+      ok: alle,
+      soll: 'Vorhandene Treffer und fehlende Werte: Zwei vorhandene Treffer mit unterschiedlicher Mail oder fehlend vs gefüllter Mail stoppen vor jeder Änderung (Note/Notiz/Mail bleiben). Zwei identische vorhandene Treffer ergeben zwei Zuordnungen, eine Mail-Aktualisierung, eine Person. Zwei identische neue Zeilen ohne Geburtstag/Mail/NTA ergeben eine Person und einen Kurseintrag.',
+      ist: { faelle, alle },
+      auswirkung: alle ? undefined : 'Treffer-Konflikt wird nicht erkannt oder identische/fehlende Zeilen erzeugen Doppelperson bzw. falsche Zähler.',
+      minimal: 'Bestehende Lea Exist L-EXIST; zwei Treffer mit Mail alt/neu bzw. fehlt/neu; identische Treffer Mail neu; Mia Ohne L-OHNE ohne Geburtstag/Mail/NTA doppelt.'
+    };
+  });
+
+  // 17. Mehrere Kurse, drei Dateien, nicht ausgewählte Zeilen.
+  await s.fallAsync('C16-17', 'C16-04 mehrere Kurse, drei Dateien und nicht ausgewählte Zeilen: Konflikt stoppt, Abwahl wendet gewählte Quelle in beiden Kursen an', async () => {
+    const dateienAnwenden = await dateienAnwendenFn();
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof dateienAnwenden !== 'function' || typeof lusdKonflikt !== 'function') {
+      return { ok: false, soll: 'Mehrere Kurse, drei Dateien und nicht ausgewählte Zeilen prüfen', ist: { dateienAnwenden: typeof dateienAnwenden === 'function', lusdKonflikt: typeof lusdKonflikt === 'function' }, minimal: 'lusdKonflikt oder dateienAnwenden fehlt.' };
+    }
+    const perms = [['A', 'B', 'C'], ['A', 'C', 'B'], ['B', 'A', 'C'], ['B', 'C', 'A'], ['C', 'A', 'B'], ['C', 'B', 'A']];
+    const konfliktFaelle: any[] = [];
+    let alle = true;
+    for (const perm of perms) {
+      const d = beispielBasis(); mitZweitemKurs(d);
+      const zeileA = { Nachname: 'Mehr', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-MEHR', Schulmail: 'lea@osz-lus.de' };
+      const zeileC = { ...zeileA, Schulmail: 'lea.c@osz-lus.de' };
+      const vA = pruefe(d, [zeileA]); const vB = pruefe(d, [zeileA]); const vC = pruefe(d, [zeileC]);
+      const wA = waehle(vA, { 'k-fos': [0], 'k-fos2': [0] });
+      const wB = waehle(vB, { 'k-fos': [0], 'k-fos2': [0] });
+      const wC = waehle(vC, { 'k-fos': [0], 'k-fos2': [0] });
+      const pakete: any = { A: wA, B: wB, C: wC };
+      const bestellt = perm.map((id) => pakete[id]);
+      const kv = lusdKonflikt(bestellt);
+      const vor = zustand(d);
+      const r = dateienAnwenden(d, bestellt);
+      const ok = vA.neu.length === 2 && vC.neu.length === 2 && !!kv && r === undefined && zustand(d) === vor &&
+        personen(d, 'Lea', 'Mehr').length === 0 && bestand(d, 'k-fos').every((x: string) => !x.includes('Lea Mehr')) &&
+        bestand(d, 'k-fos2').every((x: string) => !x.includes('Lea Mehr'));
+      if (!ok) alle = false;
+      konfliktFaelle.push({ reihenfolge: perm.join('>'), neuGruppen: [vA.neu.length, vC.neu.length], konflikt: kv ? { erste: kv.erste, zweite: kv.zweite, aMail: kv.a.mail, bMail: kv.b.mail } : null, ergebnis: r === undefined ? 'undefined (Abbruch)' : kuerze(r, 160), anzahl: personen(d, 'Lea', 'Mehr').length, bestandFos: bestand(d, 'k-fos'), bestandZweit: bestand(d, 'k-fos2'), ok });
+    }
+    // C abgewählt, A und B identisch ausgewählt: beide Kurse, eine Person.
+    const deselektFaelle: any[] = [];
+    for (const order of [['A', 'B', 'C'], ['B', 'A', 'C']]) {
+      const d = beispielBasis(); mitZweitemKurs(d);
+      const zeileA = { Nachname: 'Mehr', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-MEHR', Schulmail: 'lea@osz-lus.de' };
+      const zeileC = { ...zeileA, Schulmail: 'lea.c@osz-lus.de' };
+      const vA = pruefe(d, [zeileA]); const vB = pruefe(d, [zeileA]); const vC = pruefe(d, [zeileC]);
+      const wA = waehle(vA, { 'k-fos': [0], 'k-fos2': [0] });
+      const wB = waehle(vB, { 'k-fos': [0], 'k-fos2': [0] });
+      const wC = { v: vC, opt: { aufnehmen: {} } };
+      const pakete: any = { A: wA, B: wB, C: wC };
+      const bestellt = order.map((id) => pakete[id]);
+      const kv = lusdKonflikt(bestellt);
+      const r = dateienAnwenden(d, bestellt);
+      const p = personen(d, 'Lea', 'Mehr');
+      const summe = (r ?? []).reduce((acc: any, x: any) => ({ neu: acc.neu + x.neu, geburt: acc.geburt + x.geburt, mail: acc.mail + x.mail }), { neu: 0, geburt: 0, mail: 0 });
+      const rC = (r ?? [])[order.indexOf('C')];
+      const ok = kv === undefined && Array.isArray(r) && p.length === 1 && p[0].id === 'l-L-MEHR' &&
+        p[0].mailDienst === 'lea@osz-lus.de' && bestand(d, 'k-fos').filter((x: string) => x === 'Lea Mehr').length === 1 &&
+        bestand(d, 'k-fos2').filter((x: string) => x === 'Lea Mehr').length === 1 &&
+        summe.neu === 1 && summe.geburt === 1 && summe.mail === 1 && rC && rC.neu === 0 && rC.geburt === 0 && rC.mail === 0 && rC.zugeordnet === 0;
+      if (!ok) alle = false;
+      deselektFaelle.push({ reihenfolge: order.join('>'), lusdKonflikt: kv ?? null, ergebnisse: r ?? null, summe, anzahl: p.length, mail: p[0]?.mailDienst ?? null, bestandFos: bestand(d, 'k-fos'), bestandZweit: bestand(d, 'k-fos2'), ok });
+    }
+    // Drei identische Dateien, zwei Kurse.
+    const dId = beispielBasis(); mitZweitemKurs(dId);
+    const zeile = { Nachname: 'DreiK', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-DREIK', Schulmail: 'lea@osz-lus.de' };
+    const pv = [pruefe(dId, [zeile]), pruefe(dId, [zeile]), pruefe(dId, [zeile])];
+    const pw = pv.map((v) => waehle(v, { 'k-fos': [0], 'k-fos2': [0] }));
+    const rId = dateienAnwenden(dId, pw);
+    const pId = personen(dId, 'Lea', 'DreiK');
+    const bestandIdFos = bestand(dId, 'k-fos'); const bestandIdZweit = bestand(dId, 'k-fos2');
+    const idOk = Array.isArray(rId) && pId.length === 1 && pId[0].id === 'l-L-DREIK' &&
+      bestandIdFos.filter((x: string) => x === 'Lea DreiK').length === 1 && bestandIdZweit.filter((x: string) => x === 'Lea DreiK').length === 1 &&
+      rId.reduce((a: number, x: any) => a + x.neu, 0) === 1;
+    if (!idOk) alle = false;
+    return {
+      ok: alle,
+      soll: 'Mehrere Kurse (2FOS 25-1 in k-fos und k-fos2), drei Dateien und nicht ausgewählte Zeilen: Widerspruch zwischen A/B (identisch) und C (andere Mail) stoppt in allen sechs Reihenfolgen vor jeder Änderung. Nach Abwahl von C werden A und B identisch angewendet: eine Person l-L-MEHR, je ein Eintrag in beiden Kursen, Zähler neu=1, Geburtstag=1, Mail=1, C-Zähler 0. Drei identische Dateien in beiden Kursen ergeben eine Person und je einen Eintrag.',
+      ist: { konfliktFaelle, deselektFaelle, dreiIdentisch: { ergebnisse: rId ?? null, anzahl: pId.length, bestandFos: bestandIdFos, bestandZweit: bestandIdZweit, ok: idOk }, alle },
+      auswirkung: alle ? undefined : 'Mehrere Kurse/Drei Dateien/Auswahl führen zu Sperre, Teilimport, Doppelperson oder falschen Kurs-/Zählerwerten.',
+      minimal: 'Zwei Kurse mit Klasse 2FOS 25-1; drei Lea-Dateien L-MEHR (A/B Mail lea@, C Mail lea.c@), alle beide Kurse gewählt; C abwählen.'
+    };
+  });
+
+  // 18. Hinweis auf LUSD-Konflikt: sichtbare Unterschiede und Verständlichkeit (Quelltextprüfung, kein Browser).
+  await s.fallAsync('C16-18', 'C16-18 Hinweis auf LUSD-Konflikt: Geburtsdatum, Mail und NTA werden erklärt, Geschlecht/Abgang/ID-Unterschiede nicht sichtbar', async () => {
+    const lusdKonflikt = await lusdKonfliktFn();
+    const dateienAnwenden = await dateienAnwendenFn();
+    if (typeof lusdKonflikt !== 'function' || typeof dateienAnwenden !== 'function') return { ok: false, soll: 'Hinweis auf LUSD-Konflikt prüfen', ist: { lusdKonflikt: typeof lusdKonflikt === 'function', dateienAnwenden: typeof dateienAnwenden === 'function' }, minimal: 'lusdKonflikt fehlt.' };
+    const d = beispielBasis();
+    const vA = pruefe(d, [{ Nachname: 'Konflikt', Vorname: 'Kim', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-K', Schulmail: 'kim@osz-lus.de', Geschlecht: 'w' }]);
+    const vB = pruefe(d, [{ Nachname: 'Konflikt', Vorname: 'Kim', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-K', Schulmail: 'kim@osz-lus.de', Geschlecht: 'm' }]);
+    const wA = waehle(vA, { 'k-fos': [0] }); const wB = waehle(vB, { 'k-fos': [0] });
+    const kv = lusdKonflikt([wA, wB]);
+    const r = dateienAnwenden(d, [wA, wB]);
+    const seite = readFileSync(resolve(import.meta.dirname, '../../../app/src/routes/mehr/webuntis/+page.svelte'), 'utf8');
+    const start = seite.indexOf('Abweichende Angaben zur gleichen LUSD-Kennung');
+    const ende = seite.indexOf('Wähle die unzutreffende Zeile', start);
+    const block = start >= 0 && ende > start ? seite.slice(start, ende) : '';
+    const zeigt = {
+      dateinummern: /konflikt\.erste/.test(block) && /konflikt\.zweite/.test(block),
+      nameKlasse: /person\.vorname/.test(block) && /person\.nachname/.test(block) && /person\.klasse/.test(block),
+      geburt: /konflikt\.a\.geburt/.test(block) && /Geburtsdatum/.test(block) && /fehlt/.test(block),
+      mail: /konflikt\.a\.mail/.test(block) && /Schulmail/.test(block),
+      nta: /konflikt\.a\.nta/.test(block) && /Nachteilsausgleich/.test(block),
+      geschlecht: /geschlecht/i.test(block),
+      abgang: /abgang/i.test(block),
+      untisId: /untisId|WebUntis-Nummer|WebUntis-ID/i.test(block),
+      dreiDateien: /konflikt\.dritte|\bdateien\b.*forEach|alle Konflikte/i.test(block)
+    };
+    const anzeigeVollstaendig = zeigt.geschlecht && zeigt.abgang && zeigt.untisId;
+    const ok = !kv || (kv.a.geschlecht !== kv.b.geschlecht && anzeigeVollstaendig);
+    return {
+      ok,
+      soll: 'Der Konflikt-Hinweis muss verständlich sein und alle Unterschiede erkennbar machen: Dateinummern, Name/Klasse, Geburtsdatum (fehlt), Schulmail (fehlt), Nachteilsausgleich (angegeben/fehlt) und auch Abweichungen bei Geschlecht, Abgang oder WebUntis-Nummer, die lusdKonflikt als Konflikt wertet. Drei und mehr Dateien müssen mit allen Unterschieden sichtbar werden.',
+      ist: {
+        konflikt: kv ? { erste: kv.erste, zweite: kv.zweite, aGeschlecht: kv.a.geschlecht ?? null, bGeschlecht: kv.b.geschlecht ?? null, aMail: kv.a.mail, bMail: kv.b.mail } : null,
+        ergebnis: r === undefined ? 'undefined (Abbruch)' : kuerze(r, 160),
+        seite: { blockGefunden: !!block, zeigt, anzeigeVollstaendig, browserAbdeckung: 'separat realer Browserlauf (docs/qa/qa2c-tests/BROWSER-C16.md), dieser Test ist Quelltextprüfung' },
+        positive: 'Text nennt Datei 1/2, Namen, Klasse, Geburtsdatum mit „fehlt“, Schulmail mit „fehlt“, Nachteilsausgleich „angegeben/fehlt“ und Handlungsanweisung; Übernehmen-Knopf ist bei !!konflikt deaktiviert.',
+        luecke: 'lusdKonflikt wertet auch geschlecht, abgang und untisId als Unterschied; der Hinweis zeigt diese Felder nicht. Bei gleichem sichtbaren Namen/Klasse/Geburtstag/Mail/NTA sehen beide Zeilen gleich aus, der Grund der Sperre ist nicht erkennbar.'
+      },
+      auswirkung: 'Der Hinweis ist für Geburtstag/Mail/NTA verständlich, erklärt aber nicht alle Unterschiede; bei Geschlecht/Abgang/ID-Unterschied ist die Sperre für die Bedienperson nicht nachvollziehbar.',
+      minimal: 'Zwei Dateien Kim Konflikt L-K, sonst identisch, nur Geschlecht w vs m; lusdKonflikt stoppt, Hinweis nennt Geschlecht nicht.'
+    };
+  });
+
+  // 19. Mögliche unnötige Sperre bei gleicher Klasse in anderer Schreibweise (fachlich offen).
+  await s.fallAsync('C16-19', 'C16-19 mögliche unnötige Sperre: gleiche Klasse in anderer Groß-/Kleinschreibung blockiert identische LUSD-Zeilen', async () => {
+    const lusdKonflikt = await lusdKonfliktFn();
+    const dateienAnwenden = await dateienAnwendenFn();
+    if (typeof lusdKonflikt !== 'function' || typeof dateienAnwenden !== 'function') return { ok: false, soll: 'Mögliche unnötige Sperre prüfen', ist: { lusdKonflikt: typeof lusdKonflikt === 'function' }, minimal: 'lusdKonflikt fehlt.' };
+    const d = beispielBasis();
+    const vA = pruefe(d, [{ Nachname: 'Schreib', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-SCHR', Schulmail: 'lea@osz-lus.de' }]);
+    const vB = pruefe(d, [{ Nachname: 'Schreib', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2fos 25-1', Lusd: 'L-SCHR', Schulmail: 'lea@osz-lus.de' }]);
+    const wA = waehle(vA, { 'k-fos': [0] }); const wB = waehle(vB, { 'k-fos': [0] });
+    const kv = lusdKonflikt([wA, wB]);
+    const vor = zustand(d);
+    const r = dateienAnwenden(d, [wA, wB]);
+    const gesperrt = !!kv && r === undefined && zustand(d) === vor;
+    return {
+      status: gesperrt ? 'fachlich offen' : 'bestanden',
+      soll: 'Prüfen, ob gleiche Klasse in anderer Schreibweise (2FOS 25-1 vs 2fos 25-1) bei sonst identischer Person und LUSD-Kennung unnötig gesperrt wird. klasseGleich behandelt beide Schreibweisen als dieselbe Klasse; lusdKonflikt vergleicht den String strikt.',
+      ist: { vorschauKlassen: [vA.neu[0]?.zeilen[0]?.klasse ?? null, vB.neu[0]?.zeilen[0]?.klasse ?? null], konflikt: kv ? { erste: kv.erste, zweite: kv.zweite, aKlasse: kv.a.klasse, bKlasse: kv.b.klasse } : null, ergebnis: r === undefined ? 'undefined (Sperre)' : kuerze(r, 160), gesperrt, personen: personen(d, 'Lea', 'Schreib').length },
+      auswirkung: gesperrt ? 'Mögliche unnötige Sperre: Beide Zeilen würden dieselbe Klasse und dieselbe Person treffen; nur die Schreibweise der Klasse unterscheidet sich, L.E.O. behandelt Klassen aber gleich. Vom Nutzer abwählbar, fachlich zu klären.' : undefined,
+      minimal: 'Zwei Lea Schreib L-SCHR, Klasse 2FOS 25-1 vs 2fos 25-1, sonst identisch.'
+    };
+  });
+
+  // 20. Drei Dateien mit drei verschiedenen Werten: Hinweis zeigt nur das erste Paar.
+  await s.fallAsync('C16-20', 'C16-20 drei widersprüchliche Dateien: lusdKonflikt liefert nur das erste Paar, dritte Abweichung bleibt im Hinweis unsichtbar', async () => {
+    const lusdKonflikt = await lusdKonfliktFn();
+    if (typeof lusdKonflikt !== 'function') return { ok: false, soll: 'Hinweis bei drei widersprüchlichen Dateien prüfen', ist: { lusdKonflikt: false }, minimal: 'lusdKonflikt fehlt.' };
+    const d = beispielBasis();
+    const mails = ['lea.a@osz-lus.de', 'lea.b@osz-lus.de', 'lea.c@osz-lus.de'];
+    const dateien = mails.map((mail) => {
+      const v = pruefe(d, [{ Nachname: 'DreiW', Vorname: 'Lea', Geburtsdatum: '05.06.2008', Klasse: '2FOS 25-1', Lusd: 'L-3W', Schulmail: mail }]);
+      return waehle(v, { 'k-fos': [0] });
+    });
+    const kv = lusdKonflikt(dateien);
+    const ersteAlle = mails.map((m, i) => ({ datei: i + 1, mail: m }));
+    const sichtbar = kv ? [kv.erste + 1, kv.zweite + 1] : [];
+    return {
+      status: kv && sichtbar.length < mails.length ? 'fachlich offen' : 'bestanden',
+      soll: 'Bei drei Dateien mit derselben LUSD-Kennung und drei verschiedenen Schulmails muss der Hinweis alle drei Unterschiede erkennbar machen (oder klar auf weitere Konflikte hinweisen), nicht nur Datei 1 und Datei 2.',
+      ist: { erwarteteDateien: ersteAlle, konflikt: kv ? { erste: kv.erste, zweite: kv.zweite, aMail: kv.a.mail, bMail: kv.b.mail } : null, sichtbareDateienImHinweis: sichtbar, dritteMail: mails[2], dritteSichtbar: sichtbar.includes(3), hinweis: 'Die Seite gibt nur [konflikt.a, konflikt.b] aus; nach Abwahl einer Datei erscheint das nächste Paar erst durch Neuberechnung. Alle drei Unterschiede sind nicht gleichzeitig sichtbar.' },
+      auswirkung: 'Bei mehr als zwei widersprüchlichen Dateien zeigt der Hinweis zunächst nur zwei Dateien; die dritte Abweichung wird erst nach Abwahl sichtbar. Verständlichkeit eingeschränkt, fachlich/UX zu klären.',
+      minimal: 'Drei Lea DreiW L-3W, Mails lea.a@/lea.b@/lea.c@; lusdKonflikt liefert nur Datei 1 und 2.'
     };
   });
 }

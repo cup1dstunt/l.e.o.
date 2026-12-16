@@ -1,0 +1,422 @@
+{
+  "hinweis": "Ergebnisse des unveränderten Prüfsatzes aus PR #203 Commit 271ce84, 189 Fälle, Seed 20261216, Node v26.12.1, TZ Europe/Berlin. Auf 0d622d8/kombiniert fehlen im alten Harness lusdKonflikt/dateienAnwenden; C15-Seitenprüfungen melden deshalb lusdKonflikt is not a function. C16-04 scheitert am alten widersprüchlichen Sollbild (automatische Anlage), C16-12 besteht jetzt.",
+  "staende": {
+    "PR204 7ede65a": {
+      "commit": "7ede65a1a02a99560776a3cca37568fe39e2d06a",
+      "appBaum": "28a217223995d14c3f3c7e075f1d918303050c51",
+      "counts": {
+        "bestanden": 113,
+        "Fehler": 62,
+        "fachlich offen": 14,
+        "blockiert": 0
+      },
+      "gruppen": {
+        "C01": {
+          "bestanden": 6,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C02": {
+          "bestanden": 17,
+          "Fehler": 12,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C03": {
+          "bestanden": 13,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C04": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "C05": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C06": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C07": {
+          "bestanden": 1,
+          "Fehler": 11,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C08": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C09": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C10": {
+          "bestanden": 3,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C11": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C12": {
+          "bestanden": 3,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C13": {
+          "bestanden": 15,
+          "Fehler": 2,
+          "fachlich offen": 3,
+          "blockiert": 0
+        },
+        "C14": {
+          "bestanden": 1,
+          "Fehler": 4,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C15": {
+          "bestanden": 5,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C16": {
+          "bestanden": 10,
+          "Fehler": 1,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C17": {
+          "bestanden": 0,
+          "Fehler": 0,
+          "fachlich offen": 4,
+          "blockiert": 0
+        }
+      },
+      "c15": {
+        "C15-01": "Fehler",
+        "C15-02": "Fehler",
+        "C15-03": "Fehler",
+        "C15-04": "Fehler",
+        "C15-05": "bestanden",
+        "C15-06": "bestanden",
+        "C15-07": "bestanden",
+        "C15-08": "bestanden",
+        "C15-09": "bestanden"
+      },
+      "c16": {
+        "C16-01": "bestanden",
+        "C16-02": "bestanden",
+        "C16-03": "bestanden",
+        "C16-04": "fachlich offen",
+        "C16-05": "bestanden",
+        "C16-06": "bestanden",
+        "C16-07": "bestanden",
+        "C16-08": "bestanden",
+        "C16-12": "Fehler",
+        "C16-09": "bestanden",
+        "C16-10": "bestanden",
+        "C16-11": "bestanden"
+      }
+    },
+    "PR204 0d622d8": {
+      "commit": "0d622d82300bf99ccd6ea2267c1938df69839277",
+      "appBaum": "7aca50d37e1f8dbad3fe2283244c4c427288982b",
+      "counts": {
+        "bestanden": 109,
+        "Fehler": 67,
+        "fachlich offen": 13,
+        "blockiert": 0
+      },
+      "gruppen": {
+        "C01": {
+          "bestanden": 6,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C02": {
+          "bestanden": 17,
+          "Fehler": 12,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C03": {
+          "bestanden": 13,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C04": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "C05": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C06": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C07": {
+          "bestanden": 1,
+          "Fehler": 11,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C08": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C09": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C10": {
+          "bestanden": 3,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C11": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C12": {
+          "bestanden": 3,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C13": {
+          "bestanden": 15,
+          "Fehler": 2,
+          "fachlich offen": 3,
+          "blockiert": 0
+        },
+        "C14": {
+          "bestanden": 1,
+          "Fehler": 4,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C15": {
+          "bestanden": 0,
+          "Fehler": 9,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C16": {
+          "bestanden": 11,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C17": {
+          "bestanden": 0,
+          "Fehler": 0,
+          "fachlich offen": 4,
+          "blockiert": 0
+        }
+      },
+      "c15": {
+        "C15-01": "Fehler",
+        "C15-02": "Fehler",
+        "C15-03": "Fehler",
+        "C15-04": "Fehler",
+        "C15-05": "Fehler",
+        "C15-06": "Fehler",
+        "C15-07": "Fehler",
+        "C15-08": "Fehler",
+        "C15-09": "Fehler"
+      },
+      "c16": {
+        "C16-01": "bestanden",
+        "C16-02": "bestanden",
+        "C16-03": "bestanden",
+        "C16-04": "Fehler",
+        "C16-05": "bestanden",
+        "C16-06": "bestanden",
+        "C16-07": "bestanden",
+        "C16-08": "bestanden",
+        "C16-12": "bestanden",
+        "C16-09": "bestanden",
+        "C16-10": "bestanden",
+        "C16-11": "bestanden"
+      }
+    },
+    "lokal 0d622d8 + #205": {
+      "commit": "d8ac0fcd7a7b499b8be24c70371a66d9402b953a",
+      "appBaum": "04ba67446b3572ea4075d126a048947c15e2196f",
+      "counts": {
+        "bestanden": 127,
+        "Fehler": 49,
+        "fachlich offen": 13,
+        "blockiert": 0
+      },
+      "gruppen": {
+        "C01": {
+          "bestanden": 6,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C02": {
+          "bestanden": 17,
+          "Fehler": 12,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C03": {
+          "bestanden": 13,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C04": {
+          "bestanden": 5,
+          "Fehler": 1,
+          "fachlich offen": 2,
+          "blockiert": 0
+        },
+        "C05": {
+          "bestanden": 9,
+          "Fehler": 11,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C06": {
+          "bestanden": 12,
+          "Fehler": 5,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C07": {
+          "bestanden": 12,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C08": {
+          "bestanden": 3,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C09": {
+          "bestanden": 2,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C10": {
+          "bestanden": 4,
+          "Fehler": 4,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C11": {
+          "bestanden": 8,
+          "Fehler": 0,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C12": {
+          "bestanden": 4,
+          "Fehler": 3,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C13": {
+          "bestanden": 15,
+          "Fehler": 2,
+          "fachlich offen": 3,
+          "blockiert": 0
+        },
+        "C14": {
+          "bestanden": 5,
+          "Fehler": 0,
+          "fachlich offen": 1,
+          "blockiert": 0
+        },
+        "C15": {
+          "bestanden": 1,
+          "Fehler": 8,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C16": {
+          "bestanden": 11,
+          "Fehler": 1,
+          "fachlich offen": 0,
+          "blockiert": 0
+        },
+        "C17": {
+          "bestanden": 0,
+          "Fehler": 0,
+          "fachlich offen": 4,
+          "blockiert": 0
+        }
+      },
+      "c15": {
+        "C15-01": "bestanden",
+        "C15-02": "Fehler",
+        "C15-03": "Fehler",
+        "C15-04": "Fehler",
+        "C15-05": "Fehler",
+        "C15-06": "Fehler",
+        "C15-07": "Fehler",
+        "C15-08": "Fehler",
+        "C15-09": "Fehler"
+      },
+      "c16": {
+        "C16-01": "bestanden",
+        "C16-02": "bestanden",
+        "C16-03": "bestanden",
+        "C16-04": "Fehler",
+        "C16-05": "bestanden",
+        "C16-06": "bestanden",
+        "C16-07": "bestanden",
+        "C16-08": "bestanden",
+        "C16-12": "bestanden",
+        "C16-09": "bestanden",
+        "C16-10": "bestanden",
+        "C16-11": "bestanden"
+      }
+    }
+  }
+}
