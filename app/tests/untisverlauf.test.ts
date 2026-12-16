@@ -274,9 +274,10 @@ try {
   ];
   const pC = await holen(sitzung({ buch: buchC() }) as any, () => {}, { ...leitungOpt(), bekannt: bekanntAus(d), ab: abKurz });
   const checkC = datencheck(d, pC);
-  gleich('C: Kurzfenster und keine Warnung', [pC.klassenbuchAb, checkC.kurz, checkC.ab, checkC.warnungen], [abKurz, true, abKurz, []]);
+  gleich('C: Kurzfenster erkennt die fehlende Zeile', [pC.klassenbuchAb, checkC.kurz, checkC.ab, checkC.warnungen.some((w) => w.includes('1 von 5 bisherigen Fehlzeiteinträgen fehlen'))], [abKurz, true, abKurz, true]);
   gleich('C: Kurzabruf liefert die alte Zeile nicht mit', pC.fehlzeiten.some((f) => f.datum === '2026-09-15'), false);
-  const eC = geprueftUebernehmen(d, pC, opt);
+  const eC = geprueftUebernehmen(d, pC, opt, () => true);
+  gleich('C: Warnung bei Zustimmung gespeichert', d.einstellungen.untis?.datencheck?.warnungen.some((w) => w.includes('1 von 5 bisherigen Fehlzeiteinträgen fehlen')), true);
   gleich('C: Ergebnis zählt die verbliebenen Einträge', [eC.fehlzeiten, eC.offen, eC.verspaetungen], [6, 2, 2]);
   const leitungC = d.einstellungen.leitung?.klassen[0];
   gleich('C: Klassenleitung behält alte Zeile und neue Zeile', [leitungC?.fehl.some((f) => f.datum === '2026-09-15'), leitungC?.fehl.some((f) => f.datum === '2026-11-18')], [true, true]);
@@ -315,8 +316,8 @@ try {
     : berichtCsv('FOS 26-1', [1002, 1005, 1007, 1008]);
   const pD = await holen(sitzung({ buch: buchD(), bericht: berichtD }) as any, () => {}, { ...leitungOpt(), bekannt: bekanntAus(d) });
   const checkD = datencheck(d, pD);
-  gleich('D: Klassenwechsel erkannt, keine Warnung', [checkD.warnungen, checkD.wechsel], [[], [{ weg: 'BFS 25-1 → FOS 26-1', anzahl: 1 }]]);
-  const eD = geprueftUebernehmen(d, pD, opt);
+  gleich('D: Klassenwechsel erkannt, Verluste werden angezeigt', [checkD.wechsel, checkD.warnungen.some((w) => w.includes('2 von 6 bisherigen Fehlzeiteinträgen fehlen')), checkD.warnungen.some((w) => w.includes('Klassenleitung BFS 25-1 · 2 von 5 Fehlzeiteinträgen fehlen'))], [[{ weg: 'BFS 25-1 → FOS 26-1', anzahl: 1 }], true, true]);
+  const eD = geprueftUebernehmen(d, pD, opt, () => true);
   gleich('D: Ergebnis zählt vier Fehlzeiten', [eD.fehlzeiten, eD.offen, eD.verspaetungen], [4, 0, 2]);
   const leitungD = d.einstellungen.leitung?.klassen[0];
   gleich('D: Klassenleitung ohne gewechselte Person', [leitungD?.schueler.map((s) => s.untisId).sort(), leitungD?.fehl.some((f) => f.untisId === 1005)], [[1001, 1003, 1004], false]);
@@ -479,7 +480,7 @@ try {
   const pDoppelt = await holen(sitzung({ schueler: schuelerDoppelt }) as any, () => {}, { bekannt: bekanntAus(dA) });
   const doppeltWarnung = '3 von 6 bisherigen Fehlzeiteinträgen fehlen im Abruf.';
   const cDoppelt = datencheck(dA, pDoppelt);
-  gleich('Doppelte Schlüssel: unklare Zeilen und Warnung', [pDoppelt.unklar, cDoppelt.warnungen.includes(doppeltWarnung)], [4, true]);
+  gleich('Doppelte Schlüssel: unklare Zeilen und Warnung', [pDoppelt.unklar, cDoppelt.warnungen.some((w) => w.includes(doppeltWarnung))], [4, true]);
   gleich('Doppelte Schlüssel: keine falsche Zuordnung', pDoppelt.fehlzeiten.some((f) => f.datum === '2026-11-03' || f.datum === '2026-11-04' && f.beginn === '10:00' && f.key === '1-12'), false);
   const doppelt = pruefeWarnung('Doppelte Schlüssel', pDoppelt, dA, doppeltWarnung);
   gleich('Doppelte Schlüssel: Zustimmung behält die getrennten Listen', [
@@ -523,7 +524,7 @@ try {
     gleich('Abbruch bei ' + methode + ': kein Schreibzugriff', [String((abbruch as Error)?.message ?? '').includes('Simulierter Abbruch'), angewendet, JSON.stringify(kopie) === vorher], [true, 0, true]);
   }
 
-  // ---------- Warnschwellen direkt darunter und genau darauf ----------
+  // ---------- Warnschranken: bei Fehlzeiten und Verspätungen zählt jeder fehlende Eintrag ----------
   const altFehl = (anzahl: number, weg: number) => {
     const basis = structuredClone(dA);
     const p = structuredClone(pA);
@@ -534,14 +535,15 @@ try {
     p.fehlzeiten = daten.slice(0, anzahl - weg).map((datum) => ({ key: '2-11', untisId: 1008, datum, beginn: '10:00', stunden: 2, status: 'E' as const, grund: '' }));
     return datencheck(basis, p).warnungen.some((w) => w.includes('bisherigen Fehlzeiteinträgen fehlen'));
   };
-  gleich('Schwelle Fehlzeiten: 12 mit 2 weg = keine Warnung', altFehl(12, 2), false);
-  gleich('Schwelle Fehlzeiten: 12 mit 3 weg = genau 25 Prozent', altFehl(12, 3), true);
-  gleich('Schwelle Fehlzeiten: 8 mit 2 weg = keine Warnung', altFehl(8, 2), false);
-  gleich('Schwelle Fehlzeiten: 8 mit 3 weg = Warnung', altFehl(8, 3), true);
-  gleich('Schwelle Fehlzeiten: 3 mit 2 weg = keine Warnung', altFehl(3, 2), false);
-  gleich('Schwelle Fehlzeiten: 3 mit 3 weg = alle fehlen', altFehl(3, 3), true);
+  gleich('Fehlzeiten: 16 mit 1 weg = Warnung', altFehl(16, 1), true);
+  gleich('Fehlzeiten: 16 mit 3 weg = Warnung', altFehl(16, 3), true);
+  gleich('Fehlzeiten: 8 mit 2 weg = genau 25 Prozent = Warnung', altFehl(8, 2), true);
+  gleich('Fehlzeiten: 8 mit 3 weg = Warnung', altFehl(8, 3), true);
+  gleich('Fehlzeiten: 3 mit 2 weg = Warnung', altFehl(3, 2), true);
+  gleich('Fehlzeiten: 3 mit 3 weg = alle fehlen', altFehl(3, 3), true);
+  gleich('Fehlzeiten: 12 mit 0 weg = keine Warnung', altFehl(12, 0), false);
 
-  const altSpaet = (anzahl: number, neu: number) => {
+  const altSpaet = (anzahl: number, weg: number) => {
     const basis = structuredClone(dA);
     const p = structuredClone(pA);
     const kurs = kursVon(basis, 'FOS 26-1', 'Englisch');
@@ -550,13 +552,13 @@ try {
     basis.fehlzeiten = [];
     basis.verspaetungen = daten.map((datum, i) => ({ id: `alt-v-${i}`, kursId: kurs.id, schuelerId: st.id, datum, ankunft: '08:12', minuten: 12, quelle: 'untis' as const }));
     p.fehlzeiten = [];
-    p.verspaetungen = daten.slice(0, neu).map((datum) => ({ key: '2-10', untisId: 1007, datum, ankunft: '08:12', minuten: 12 }));
-    return datencheck(basis, p).warnungen.some((w) => w.includes('Verspätungen im Zeitraum sinken'));
+    p.verspaetungen = daten.slice(0, anzahl - weg).map((datum) => ({ key: '2-10', untisId: 1007, datum, ankunft: '08:12', minuten: 12 }));
+    return datencheck(basis, p).warnungen.some((w) => w.includes('bisherigen Verspätungen fehlen'));
   };
-  gleich('Schwelle Verspätungen: 12 auf 10 = keine Warnung', altSpaet(12, 10), false);
-  gleich('Schwelle Verspätungen: 12 auf 9 = genau 25 Prozent', altSpaet(12, 9), true);
-  gleich('Schwelle Verspätungen: 8 auf 6 = keine Warnung', altSpaet(8, 6), false);
-  gleich('Schwelle Verspätungen: 8 auf 5 = Warnung', altSpaet(8, 5), true);
+  gleich('Verspätungen: 12 mit 1 weg = Warnung', altSpaet(12, 1), true);
+  gleich('Verspätungen: 12 mit 3 weg = genau 25 Prozent = Warnung', altSpaet(12, 3), true);
+  gleich('Verspätungen: 8 mit 2 weg = Warnung', altSpaet(8, 2), true);
+  gleich('Verspätungen: 8 mit 0 weg = keine Warnung', altSpaet(8, 0), false);
 
   const berichtTeil = (ids: number[]) => {
     const p = structuredClone(pA);
