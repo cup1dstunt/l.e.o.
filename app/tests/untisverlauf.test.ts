@@ -3,6 +3,7 @@
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { bekanntAus, holen, KURZ_TAGE, uebernehmen } from '../src/lib/untisimport.ts';
 import { datencheck, geprueftUebernehmen, Pruefstopp } from '../src/lib/untisimport/datencheck.ts';
+import { abgleichArt } from '../src/lib/untisauto.ts';
 import type { Daten } from '../src/lib/typen.ts';
 import type { Paket } from '../src/lib/untisimport/abruf.ts';
 import { SCHULJAHR, LEHRER, KLASSEN, FAECHER, RAEUME, SCHUELER, BUCH_A, BERICHTSPALTEN, stundenplan, berichtCsv, type FixtureStunde, type FixtureBuch, type FixtureSchueler } from './fixtures/untisverlauf.ts';
@@ -274,9 +275,10 @@ try {
   ];
   const pC = await holen(sitzung({ buch: buchC() }) as any, () => {}, { ...leitungOpt(), bekannt: bekanntAus(d), ab: abKurz });
   const checkC = datencheck(d, pC);
-  gleich('C: Kurzfenster und keine Warnung', [pC.klassenbuchAb, checkC.kurz, checkC.ab, checkC.warnungen], [abKurz, true, abKurz, []]);
+  gleich('C: Kurzfenster erkennt die fehlende Zeile', [pC.klassenbuchAb, checkC.kurz, checkC.ab, checkC.warnungen.some((w) => w.includes('1 von 5 bisherigen Fehlzeiteinträgen fehlen'))], [abKurz, true, abKurz, true]);
   gleich('C: Kurzabruf liefert die alte Zeile nicht mit', pC.fehlzeiten.some((f) => f.datum === '2026-09-15'), false);
-  const eC = geprueftUebernehmen(d, pC, opt);
+  const eC = geprueftUebernehmen(d, pC, opt, () => true);
+  gleich('C: Warnung bei Zustimmung gespeichert', d.einstellungen.untis?.datencheck?.warnungen.some((w) => w.includes('1 von 5 bisherigen Fehlzeiteinträgen fehlen')), true);
   gleich('C: Ergebnis zählt die verbliebenen Einträge', [eC.fehlzeiten, eC.offen, eC.verspaetungen], [6, 2, 2]);
   const leitungC = d.einstellungen.leitung?.klassen[0];
   gleich('C: Klassenleitung behält alte Zeile und neue Zeile', [leitungC?.fehl.some((f) => f.datum === '2026-09-15'), leitungC?.fehl.some((f) => f.datum === '2026-11-18')], [true, true]);
@@ -479,7 +481,7 @@ try {
   const pDoppelt = await holen(sitzung({ schueler: schuelerDoppelt }) as any, () => {}, { bekannt: bekanntAus(dA) });
   const doppeltWarnung = '3 von 6 bisherigen Fehlzeiteinträgen fehlen im Abruf.';
   const cDoppelt = datencheck(dA, pDoppelt);
-  gleich('Doppelte Schlüssel: unklare Zeilen und Warnung', [pDoppelt.unklar, cDoppelt.warnungen.includes(doppeltWarnung)], [4, true]);
+  gleich('Doppelte Schlüssel: unklare Zeilen und Warnung', [pDoppelt.unklar, cDoppelt.warnungen.some((w) => w.includes(doppeltWarnung))], [4, true]);
   gleich('Doppelte Schlüssel: keine falsche Zuordnung', pDoppelt.fehlzeiten.some((f) => f.datum === '2026-11-03' || f.datum === '2026-11-04' && f.beginn === '10:00' && f.key === '1-12'), false);
   const doppelt = pruefeWarnung('Doppelte Schlüssel', pDoppelt, dA, doppeltWarnung);
   gleich('Doppelte Schlüssel: Zustimmung behält die getrennten Listen', [
@@ -523,7 +525,7 @@ try {
     gleich('Abbruch bei ' + methode + ': kein Schreibzugriff', [String((abbruch as Error)?.message ?? '').includes('Simulierter Abbruch'), angewendet, JSON.stringify(kopie) === vorher], [true, 0, true]);
   }
 
-  // ---------- Warnschwellen direkt darunter und genau darauf ----------
+  // ---------- Warnschranken: bei Fehlzeiten und Verspätungen zählt jeder fehlende Eintrag ----------
   const altFehl = (anzahl: number, weg: number) => {
     const basis = structuredClone(dA);
     const p = structuredClone(pA);
@@ -534,14 +536,15 @@ try {
     p.fehlzeiten = daten.slice(0, anzahl - weg).map((datum) => ({ key: '2-11', untisId: 1008, datum, beginn: '10:00', stunden: 2, status: 'E' as const, grund: '' }));
     return datencheck(basis, p).warnungen.some((w) => w.includes('bisherigen Fehlzeiteinträgen fehlen'));
   };
-  gleich('Schwelle Fehlzeiten: 12 mit 2 weg = keine Warnung', altFehl(12, 2), false);
-  gleich('Schwelle Fehlzeiten: 12 mit 3 weg = genau 25 Prozent', altFehl(12, 3), true);
-  gleich('Schwelle Fehlzeiten: 8 mit 2 weg = keine Warnung', altFehl(8, 2), false);
-  gleich('Schwelle Fehlzeiten: 8 mit 3 weg = Warnung', altFehl(8, 3), true);
-  gleich('Schwelle Fehlzeiten: 3 mit 2 weg = keine Warnung', altFehl(3, 2), false);
-  gleich('Schwelle Fehlzeiten: 3 mit 3 weg = alle fehlen', altFehl(3, 3), true);
+  gleich('Fehlzeiten: 16 mit 1 weg = Warnung', altFehl(16, 1), true);
+  gleich('Fehlzeiten: 16 mit 3 weg = Warnung', altFehl(16, 3), true);
+  gleich('Fehlzeiten: 8 mit 2 weg = genau 25 Prozent = Warnung', altFehl(8, 2), true);
+  gleich('Fehlzeiten: 8 mit 3 weg = Warnung', altFehl(8, 3), true);
+  gleich('Fehlzeiten: 3 mit 2 weg = Warnung', altFehl(3, 2), true);
+  gleich('Fehlzeiten: 3 mit 3 weg = alle fehlen', altFehl(3, 3), true);
+  gleich('Fehlzeiten: 12 mit 0 weg = keine Warnung', altFehl(12, 0), false);
 
-  const altSpaet = (anzahl: number, neu: number) => {
+  const altSpaet = (anzahl: number, weg: number) => {
     const basis = structuredClone(dA);
     const p = structuredClone(pA);
     const kurs = kursVon(basis, 'FOS 26-1', 'Englisch');
@@ -550,13 +553,13 @@ try {
     basis.fehlzeiten = [];
     basis.verspaetungen = daten.map((datum, i) => ({ id: `alt-v-${i}`, kursId: kurs.id, schuelerId: st.id, datum, ankunft: '08:12', minuten: 12, quelle: 'untis' as const }));
     p.fehlzeiten = [];
-    p.verspaetungen = daten.slice(0, neu).map((datum) => ({ key: '2-10', untisId: 1007, datum, ankunft: '08:12', minuten: 12 }));
-    return datencheck(basis, p).warnungen.some((w) => w.includes('Verspätungen im Zeitraum sinken'));
+    p.verspaetungen = daten.slice(0, anzahl - weg).map((datum) => ({ key: '2-10', untisId: 1007, datum, ankunft: '08:12', minuten: 12 }));
+    return datencheck(basis, p).warnungen.some((w) => w.includes('bisherigen Verspätungen fehlen'));
   };
-  gleich('Schwelle Verspätungen: 12 auf 10 = keine Warnung', altSpaet(12, 10), false);
-  gleich('Schwelle Verspätungen: 12 auf 9 = genau 25 Prozent', altSpaet(12, 9), true);
-  gleich('Schwelle Verspätungen: 8 auf 6 = keine Warnung', altSpaet(8, 6), false);
-  gleich('Schwelle Verspätungen: 8 auf 5 = Warnung', altSpaet(8, 5), true);
+  gleich('Verspätungen: 12 mit 1 weg = Warnung', altSpaet(12, 1), true);
+  gleich('Verspätungen: 12 mit 3 weg = genau 25 Prozent = Warnung', altSpaet(12, 3), true);
+  gleich('Verspätungen: 8 mit 2 weg = Warnung', altSpaet(8, 2), true);
+  gleich('Verspätungen: 8 mit 0 weg = keine Warnung', altSpaet(8, 0), false);
 
   const berichtTeil = (ids: number[]) => {
     const p = structuredClone(pA);
@@ -578,6 +581,102 @@ try {
   gleich('Schulzeitraum gespeichert, Noten und Sitzplan bleiben', [
     dNeu.einstellungen.untis?.halbjahrVon, dNeu.einstellungen.untis?.halbjahrBis, notenSitz(dNeu)
   ], ['2026-08-24', '2027-07-15', noteSitzA]);
+  // ---------- QA 2D D3: kein falscher Erfolg beim ersten Abruf ----------
+  {
+    uhr(2026, 11, 25, 12);
+    const frisch = () => beispielDaten(new ECHTE_ZEIT(2026, 10, 25, 12));
+    const dLeer = frisch();
+    const vorLeer = JSON.stringify(dLeer);
+    let pLeer: Paket | undefined;
+    let holenFehler = '';
+    try { pLeer = await holen(sitzung({ plan: [], buch: [] }) as any, () => {}, {}); }
+    catch (e) { holenFehler = e instanceof Error ? e.message : String(e); }
+    let uebernahmeFehler = '';
+    if (pLeer) {
+      try { geprueftUebernehmen(dLeer, pLeer, opt); }
+      catch (e) { uebernahmeFehler = e instanceof Error ? e.message : String(e); }
+    }
+    gleich('D3 leerer Erstabruf: kein Erfolg, kein Zeitstempel, kein Schreibzugriff', [
+      !!holenFehler || !!uebernahmeFehler,
+      dLeer.einstellungen.untis?.vollAbgerufen ?? null,
+      dLeer.einstellungen.untis?.abgerufen ?? null,
+      JSON.stringify(dLeer) === vorLeer,
+      abgleichArt(dLeer.einstellungen.untis?.vollAbgerufen) === 'voll'
+    ], [true, null, null, true, true]);
+    if (pLeer) {
+      const dJa = frisch();
+      const vorJa = JSON.stringify(dJa);
+      let fehlerJa = '';
+      try { geprueftUebernehmen(dJa, pLeer, opt, () => true); }
+      catch (e) { fehlerJa = e instanceof Error ? e.message : String(e); }
+      gleich('D3 leerer Erstabruf: allgemeine Zustimmung schaltet ihn nicht frei', [!!fehlerJa, !dJa.einstellungen.untis?.vollAbgerufen, JSON.stringify(dJa) === vorJa], [true, true, true]);
+    }
+
+    const dOhnePersonen = frisch();
+    const vorOhne = JSON.stringify(dOhnePersonen);
+    const pOhne = await holen(sitzung({ plan: stundenplan(), buch: [], schueler: [], bericht: () => null }) as any, () => {}, {});
+    let fehlerOhne = '';
+    try { geprueftUebernehmen(dOhnePersonen, pOhne, opt, () => true); }
+    catch (e) { fehlerOhne = e instanceof Error ? e.message : String(e); }
+    gleich('D3 Plan ohne Personen und Klassenliste: kein Erfolg trotz Zustimmung', [
+      !!fehlerOhne, (pOhne.schueler?.length ?? 0) + (pOhne.stammdaten?.length ?? 0), (pOhne.termine?.length ?? 0) > 0,
+      dOhnePersonen.einstellungen.untis?.vollAbgerufen ?? null, dOhnePersonen.einstellungen.untis?.abgerufen ?? null,
+      JSON.stringify(dOhnePersonen) === vorOhne
+    ], [true, 0, true, null, null, true]);
+
+    // Vorhandene Stammdaten, etwa eine einzelne untisId, sind kein erfolgreicher bisheriger Vollabruf.
+    const dStamm = frisch();
+    dStamm.schueler[0].untisId = 98765;
+    const vorStamm = JSON.stringify(dStamm);
+    let fehlerStamm = '';
+    try { geprueftUebernehmen(dStamm, pOhne, opt, () => true); }
+    catch (e) { fehlerStamm = e instanceof Error ? e.message : String(e); }
+    gleich('D3 vorhandene Stammdaten-untisId umgeht die Erstabrufprüfung nicht', [
+      !!fehlerStamm, dStamm.einstellungen.untis?.vollAbgerufen ?? null, dStamm.einstellungen.untis?.abgerufen ?? null, JSON.stringify(dStamm) === vorStamm
+    ], [true, null, null, true]);
+
+    const dKursRest = frisch();
+    dKursRest.kurse[0].untis = { klasseId: 1, fachId: 10 };
+    const vorKursRest = JSON.stringify(dKursRest);
+    let fehlerKursRest = '';
+    try { geprueftUebernehmen(dKursRest, pOhne, opt, () => true); }
+    catch (e) { fehlerKursRest = e instanceof Error ? e.message : String(e); }
+    gleich('D3 vorhandene Kurskennung ohne Vollabruf umgeht die Erstabrufprüfung nicht', [!!fehlerKursRest, dKursRest.einstellungen.untis?.vollAbgerufen ?? null, JSON.stringify(dKursRest) === vorKursRest], [true, null, true]);
+
+    const dNurAbgerufen = frisch();
+    dNurAbgerufen.einstellungen.untis = { schule: 'testschule', benutzer: 'lehrkraft', kuerzel: 'Abc', abgerufen: '2026-11-24T11:00:00.000Z', halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: [] };
+    const vorNurAbgerufen = JSON.stringify(dNurAbgerufen);
+    let fehlerNurAbgerufen = '';
+    try { geprueftUebernehmen(dNurAbgerufen, pOhne, opt, () => true); }
+    catch (e) { fehlerNurAbgerufen = e instanceof Error ? e.message : String(e); }
+    gleich('D3 Zeitstempel ohne vollAbgerufen ist kein erfolgreicher Vollabruf', [!!fehlerNurAbgerufen, dNurAbgerufen.einstellungen.untis?.vollAbgerufen ?? null, JSON.stringify(dNurAbgerufen) === vorNurAbgerufen], [true, null, true]);
+
+    // Nach dem unbrauchbaren Versuch gelingt ein plausibler vollständiger Abruf ohne Fehlzeiten.
+    const dOk = frisch();
+    const pOk = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
+    let fehlerOk = '';
+    let eOk: any;
+    try { eOk = geprueftUebernehmen(dOk, pOk, opt); }
+    catch (e) { fehlerOk = e instanceof Error ? e.message : String(e); }
+    const zeitOk = new ECHTE_ZEIT(2026, 10, 25, 12).toISOString();
+    gleich('D3 plausibler Abruf ohne Fehlzeiten bucht Erfolg und Zeitstempel', [
+      fehlerOk, eOk?.kurse > 0, eOk?.schueler > 0, eOk?.fehlzeiten, dOk.einstellungen.untis?.abgerufen, dOk.einstellungen.untis?.vollAbgerufen,
+      abgleichArt(dOk.einstellungen.untis?.vollAbgerufen, new ECHTE_ZEIT(2026, 10, 25, 13)) === 'kurz'
+    ], ['', true, true, 0, zeitOk, zeitOk, true]);
+    const pOk2 = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
+    eOk = geprueftUebernehmen(dOk, pOk2, opt);
+    gleich('D3 späterer vollständiger Abruf funktioniert erneut', [eOk.schueler > 0, !!dOk.einstellungen.untis?.vollAbgerufen], [true, true]);
+
+    // Ein erfolgreicher bisheriger Vollabruf ist vorhanden: dann greift die normale Verlustprüfung, nicht die Erstabrufprüfung.
+    const dBestand = structuredClone(dOk);
+    const vorBestand = JSON.stringify(dBestand);
+    let fehlerBestand = '';
+    try { geprueftUebernehmen(dBestand, pOhne, opt); }
+    catch (e) { fehlerBestand = e instanceof Error ? e.message : String(e); }
+    gleich('D3 erfolgreicher Vollabruf bleibt Bestand, pOhne löst normale Stopp-Prüfung aus', [
+      !!fehlerBestand, !fehlerBestand.includes('erste WebUntis-Abruch'), JSON.stringify(dBestand) === vorBestand, !!dBestand.einstellungen.untis?.vollAbgerufen
+    ], [true, true, true, true]);
+  }
 } finally {
   (globalThis as any).Date = ECHTE_ZEIT;
 }

@@ -36,6 +36,22 @@ export function istVeraltet(d: Daten, p: Paket): boolean {
 }
 export const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
 
+/**
+ * Der erste Vollabruf darf keinen Erfolg buchen, wenn weder Stundenplan noch Personen/Klassenliste da sind.
+ * Ein technischer Fehler oder unbrauchbarer Erstabruf lässt sich nicht durch eine allgemeine Zustimmung freischalten.
+ */
+export function ersterAbrufFehlt(d: Daten, p: Paket): string | null {
+  if (p.klassenbuchAb) return null;
+  const bestand = !!d.einstellungen.untis?.vollAbgerufen;
+  if (bestand) return null;
+  const personenDa = p.schueler.length > 0 || p.stammdaten.length > 0;
+  // Reine Stammdatenübernahme ohne Stundenplan und ohne Kurse ist kein Vollabruf.
+  if (!Array.isArray(p.termine) && p.kurse.length === 0 && personenDa) return null;
+  const planDa = p.kurse.length > 0 && (!Array.isArray(p.termine) || p.termine.length > 0);
+  if (planDa && personenDa) return null;
+  return 'Abgleich gestoppt. Der erste WebUntis-Abruf enthält keinen nutzbaren Stundenplan mit Personen und Klassenliste. Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis erneut abgleichen.';
+}
+
 export interface Ergebnis {
   kurseNeu: number;
   wiedergefunden?: number; // Klassen, deren WebUntis-Schlüssel sich geändert hat (zusammengelegt oder getrennt, R6)
@@ -163,6 +179,8 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
  */
 export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }): Ergebnis {
   if (istVeraltet(d, p)) throw new Error(VERALTET);
+  const ersterFehler = ersterAbrufFehlt(d, p);
+  if (ersterFehler) throw new Error(ersterFehler);
   // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
@@ -328,6 +346,10 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     jeKurs.get(kursId)!.add(`${t.datum}|${t.beginn}|${t.ende}`);
   }
   for (const [kursId, z] of jeKurs) { const k = d.kurse.find((x) => x.id === kursId); if (k) k.untisStunden = [...z].sort(); }
+  // Ein leerer oder gekürzter Plan ersetzt bei ausdrücklicher Zustimmung auch alte Termine der Klasse.
+  if (Array.isArray(p.termine)) for (const k of d.kurse) {
+    if (k.untis && !k.archiviert && !jeKurs.has(k.id)) k.untisStunden = [];
+  }
   if (p.ferien?.length) d.einstellungen.ferien = p.ferien;
 
   // Stundenplan (Wochenmuster)
