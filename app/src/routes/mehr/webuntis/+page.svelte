@@ -6,7 +6,7 @@
   import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
-  import { FELDER, stammdatenPruefen, dateienAnwenden, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
+  import { FELDER, stammdatenPruefen, dateienAnwenden, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
@@ -127,13 +127,14 @@
     if (s.has(j)) s.delete(j); else s.add(j);
     wahl = { ...wahl, [k]: s };
   }
+  const auswahlDateien = $derived(vorschauen.map((v, i) => ({
+    v, opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
+  })));
+  const konflikt = $derived(lusdKonflikt(auswahlDateien));
   function exportUebernehmen() {
     let z = 0, g = 0, m = 0, n = 0;
     if (app.d !== d) return;
-    const ergebnisse = dateienAnwenden(d, vorschauen.map((v, i) => {
-      const aufnehmen = Object.fromEntries(v.neu.map((gr) => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]]));
-      return { v, opt: { aufnehmen } };
-    }));
+    const ergebnisse = dateienAnwenden(d, auswahlDateien);
     if (!ergebnisse) {
       zeige('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
       return;
@@ -344,8 +345,21 @@
         </div>
       {/each}
       {#if vorschauen.length}
+        {#if konflikt}
+          <div class="detail" role="alert">
+            <b class="warn">Abweichende Angaben zur gleichen LUSD-Kennung</b>
+            {#each [konflikt.a, konflikt.b] as person, nr}
+              <p class="klein">Datei {(nr ? konflikt.zweite : konflikt.erste) + 1} · {person.vorname} {person.nachname} · {person.klasse}
+                {#if konflikt.a.geburt !== konflikt.b.geburt} · Geburtsdatum {person.geburt || 'fehlt'}{/if}
+                {#if konflikt.a.mail !== konflikt.b.mail} · Schulmail {person.mail || 'fehlt'}{/if}
+                {#if konflikt.a.nta !== konflikt.b.nta} · Nachteilsausgleich {person.nta ? 'angegeben' : 'fehlt'}{/if}
+              </p>
+            {/each}
+            <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
+          </div>
+        {/if}
         <div class="zeile wrap">
-          <button class="knopf haupt" onclick={exportUebernehmen} disabled={vorschauen.every((v) => v.fehlt.length)}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
+          <button class="knopf haupt" onclick={exportUebernehmen} disabled={!!konflikt || vorschauen.every((v) => v.fehlt.length)}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
           <button class="knopf leise" onclick={() => { texte = []; vorschauen = []; }}>Verwerfen</button>
         </div>
       {/if}

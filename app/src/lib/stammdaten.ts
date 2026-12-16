@@ -223,7 +223,7 @@ function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
       if (!z || neu.some(s => !geburtPasst(s, z) && (
         s.id === dateiId(z) || (z.lusd && z.lusd === s.lusd) ||
         (z.untisId !== undefined && z.untisId === s.untisId) ||
-        (!z.lusd && klasseGleich(s.klasse ?? '', z.klasse) &&
+        (!(z.lusd && s.lusd && z.lusd !== s.lusd) && klasseGleich(s.klasse ?? '', z.klasse) &&
           nameNorm(s.nachname) === nameNorm(z.nachname) && nameNorm(s.vorname) === nameNorm(z.vorname))
       ))) return false;
     }
@@ -231,9 +231,32 @@ function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
   return true;
 }
 
+type DateiAuswahl = { v: Vorschau; opt: Anwenden };
+
+/** Eine LUSD-Kennung kann in mehreren Kursen auftreten. Widersprechen
+ * sich die ausgewählten Zeilen, darf die Dateireihenfolge nicht entscheiden. */
+export function lusdKonflikt(dateien: DateiAuswahl[]) {
+  const gesehen = new Map<string, { zeile: Zeile; datei: number }>();
+  const felder = ['vorname', 'nachname', 'klasse', 'geburt', 'geschlecht', 'mail', 'nta', 'untisId', 'abgang'] as const;
+  for (const [i, { v, opt }] of dateien.entries()) {
+    const zeilen = v.treffer.map(t => t.zeile);
+    for (const g of v.neu) {
+      for (const j of opt.aufnehmen?.[g.kursId] ?? []) zeilen.push(g.zeilen[j]);
+    }
+    for (const z of zeilen) {
+      if (!z?.lusd) continue;
+      const alt = gesehen.get(z.lusd);
+      if (!alt) gesehen.set(z.lusd, { zeile: z, datei: i });
+      else if (felder.some(f => alt.zeile[f] !== z[f]))
+        return { erste: alt.datei, zweite: i, a: alt.zeile, b: z };
+    }
+  }
+}
+
 /** Auf Kopien der veränderlichen Importfelder vorprüfen. So kann auch die
  * letzte Datei den gesamten Vorgang stoppen. Noten und Notizen bleiben unberührt. */
-export function dateienAnwenden(d: Daten, dateien: { v: Vorschau; opt: Anwenden }[]) {
+export function dateienAnwenden(d: Daten, dateien: DateiAuswahl[]) {
+  if (lusdKonflikt(dateien)) return undefined;
   const probe = { ...d, schueler: d.schueler.map(s => ({ ...s })),
     kurse: d.kurse.map(k => ({ ...k, schueler: [...k.schueler] })) };
   for (const { v, opt } of dateien) {
@@ -245,7 +268,7 @@ export function dateienAnwenden(d: Daten, dateien: { v: Vorschau; opt: Anwenden 
 
 /** Vorschau übernehmen. Vorhandene Werte werden nur durch gefüllte Werte aus der Datei ersetzt, nie geleert. */
 export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): { zugeordnet: number; geburt: number; mail: number; neu: number } {
-  if (!nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
+  if (lusdKonflikt([{ v, opt }]) || !nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
   return anwenden(d, v, opt);
 }
 

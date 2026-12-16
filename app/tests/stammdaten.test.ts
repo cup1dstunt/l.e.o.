@@ -138,6 +138,41 @@ gleich('Beispiel-Entfernen lässt Export-Schüler', d.schueler.some((x) => x.vor
   gleich('Veraltete Vorschau ohne Teilimport', stammdatenAnwenden(g, v).zugeordnet === 0 && JSON.stringify(g) === vor, true);
 }
 
+// Alte LUSD-Vorschau nach WebUntis-Abgleich: Eine Kennung nur auf der
+// Dateiseite beweist nicht, dass die Person mit gleichem Namen eine andere ist.
+{
+  const g = daten();
+  const v = stammdatenPruefen(g, [{ Vorname: 'Nora', Nachname: 'Neu', Klasse: 'FOS12a', Geburtsdatum: '01.01.2008', Lusd: 'L-SYNC' }]);
+  const p = structuredClone(paket);
+  p.schueler[1].geburt = '2009-12-12';
+  p.stammdaten = ['id;foreName;longName;klasse.name;birthDate\n77;Nora;Neu;FOS12a;2009-12-12'];
+  uebernehmen(g, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' });
+  const vor = JSON.stringify(g);
+  const opt = { aufnehmen: { k1: [0] } };
+  gleich('LUSD nach WebUntis stoppt', dateienAnwenden(g, [{ v, opt }]) === undefined, true);
+  gleich('Keine Doppelanlage oder Kursänderung', JSON.stringify(g) === vor, true);
+  gleich('Auch Einzelimport stoppt', stammdatenAnwenden(g, v, opt).neu, 0);
+}
+{
+  const g = daten();
+  const datei = (mail: string, lusd = 'L1') => ({
+    v: stammdatenPruefen(g, [{ Vorname: 'Lea', Nachname: 'Test', Klasse: 'FOS12a', Geburtsdatum: '01.02.2008', Lusd: lusd, Schulmail: mail }]),
+    opt: { aufnehmen: { k1: [0] } }
+  });
+  const a = datei('a@osz-lus.de'), b = datei('b@osz-lus.de');
+  for (const paar of [[a, b], [b, a]]) {
+    const kopie = structuredClone(g);
+    gleich('Widersprüchliche Schulmail stoppt unabhängig von Reihenfolge', dateienAnwenden(kopie, paar) === undefined, true);
+    gleich('Dateien unverändert verworfen', JSON.stringify(kopie) === JSON.stringify(g), true);
+  }
+  const ohneB = { ...b, opt: { aufnehmen: { k1: [] } } };
+  const auswahl = structuredClone(g);
+  dateienAnwenden(auswahl, [ohneB, a]);
+  gleich('Nur gewählte Zeile zählt', auswahl.schueler.find(s => s.lusd === 'L1')?.mailDienst, 'a@osz-lus.de');
+  gleich('Identische Zeilen nur einmal', dateienAnwenden(structuredClone(g), [a, a])?.map(x => x.neu), [1, 0]);
+  gleich('Verschiedene LUSD-Kennungen bleiben getrennt', dateienAnwenden(g, [a, datei('b@osz-lus.de', 'L2')])?.map(x => x.neu), [1, 1]);
+}
+
 // R5: zwei gleichnamige Schüler in derselben Klasse, nur das Geburtsdatum unterscheidet sie
 {
   const g = daten();

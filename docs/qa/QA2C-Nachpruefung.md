@@ -36,3 +36,22 @@ Im eigenen PR #203 nur unter `docs/qa/qa2c-tests/` weiterarbeiten, keine Produkt
 3. Variiere gleichnamige Dateipersonen, Eingangsreihenfolge und Geburtstage (eindeutig, doppelt, unbekannt, abweichend). Vorhandene Noten und Notizen müssen ihrer lokalen Person zugeordnet bleiben. Prüfe auch zwei WebUntis-Nummern, die dieselbe Dateiperson beanspruchen.
 4. Überführe die Bestätigungsskizze aus C13 in eine kleine Entscheidungstabelle mit ausführbaren Sollfällen für Bestätigen, Überspringen, Verwerfen und Änderungen nach der Bestätigung. Solange die Bedienung fehlt, als fachlich offen ausweisen. Keine Bestätigung simulieren und als bestandenen App-Test zählen.
 5. Alle Gruppen erneut ausführen. Neue Abweichungen und echte Regressionen zuerst mit kleinstem Beispiel melden. Vollständigen Bericht im eigenen PR aktualisieren.
+
+## LUSD nach einem zwischenzeitlichen WebUntis-Abgleich
+
+Prüfsatz #203 bei `271ce84`, 189 Fälle, Seed 20261216. Auf `7ede65a` und in der Kombination mit #205 sind die vier Korrekturen C13-02/03/12/13 bestätigt. Die verbleibenden Fälle C16-12 und C16-04 betreffen unterschiedliche Situationen.
+
+- **C16-12** – Wenn WebUntis nach der Vorschau eine gleichnamige Person derselben Klasse mit anderem Geburtstag anlegt, muss die Vorschau neu geprüft werden. Eine LUSD-Kennung nur in der Datei reicht zur Unterscheidung nicht aus. Zwei nachweislich verschiedene LUSD-Kennungen bleiben getrennt.
+- **C16-04** – Bei widersprüchlichen ausgewählten Zeilen derselben LUSD-Kennung bleibt die Übernahme gesperrt. Die Vorschau zeigt beide betroffenen Dateinummern. Neue Zeilen können abgewählt werden. Bei bereits zugeordneten Treffern müssen die Quelldateien geprüft und neu geladen werden. Identische Zeilen erzeugen nur einen Datensatz. Das ist eine vorläufige Sicherheitsentscheidung. Auch eine fehlende Angabe gegenüber einem gefüllten Feld kann den Konflikt auslösen.
+- **C17** bleibt offen. Die Auswahl der Quelldatei ist keine Bestätigung, dass geänderte Identitätsmerkmale zu einer bereits bewerteten Person gehören.
+
+### Anschlussauftrag für Hermes zu C16
+
+Arbeite im eigenen PR #203 nur in docs/qa/qa2c-tests/ mit synthetischen Daten. Kein Merge, keine Produktänderungen. Vergleiche `7ede65a` mit dem aktuellen Kopf von #204 und dessen lokaler Kombination mit #205. Halte die Ergebnisse des unveränderten Prüfsatzes zuerst fest.
+
+1. C16-12 in beiden Importwegen einschließlich unverändertem Zustand, Noten, Notizen und Kurszugehörigkeit prüfen. Ergänze Gegenproben mit zwei verschiedenen LUSD-Kennungen, nur einseitig vorhandener Kennung und frischer Vorschau.
+2. Trenne C16-04 in identische und widersprüchliche Zeilen. Identische Zeilen müssen genau eine Person und einen Kurseintrag ergeben. Bei unterschiedlicher Mail oder unterschiedlichem Nachteilsausgleich muss die Übernahme vor jeder Änderung stoppen. Beide Reihenfolgen prüfen, keine beliebige Ausnahme akzeptieren. Nach Abwahl genau die gewählte Quelle einschließlich Zählern prüfen.
+3. Variiere vorhandene Treffer, mehrere Kurse, drei Dateien, fehlende Werte und nicht ausgewählte Zeilen. Unnötige Sperren gesondert ausweisen. Prüfe, ob Hinweise verständlich und alle Unterschiede erkennbar sind. Reale Browserabdeckung und reine Funktionsprüfungen getrennt ausweisen.
+4. Alle Gruppen erneut ausführen und Abweichungen je Ursache im PR aktualisieren. C17-Sollfälle bis zur tatsächlichen Bestätigung pro Person offen halten.
+
+**Hinweis zum Testaufbau** – In `aufrufwege.mts` fehlen in `deps` die neuen Funktionen `lusdKonflikt` und `dateienAnwenden`. Der unveränderte Satz meldet bei der Seiteninitialisierung „lusdKonflikt is not a function“. Lade das Stammdatenmodul als Namespace des jeweiligen Prüfstands und reiche seine Exporte in den Harness durch. Auf älteren Ständen fehlen einzelne Exporte, daher keine bedingungslosen benannten Importe für alle Stände. Mit den echten Funktionen bestehen lokal die neun C15-Prüfungen im kombinierten Stand. Beim neuen C16-04 zwischen sicherem Abbruch und fehlerhafter Doppelanlage unterscheiden. Der bisherige Test verlangt auch bei widersprüchlicher Schulmail eine automatische Anlage.
