@@ -104,44 +104,71 @@ export function datencheck(d: Daten, p: Paket) {
   };
   // Ersetzt wird alles ab klassenbuchAb (kurzer Abgleich) bzw. der ganze Bestand (voller Abgleich).
   const imErsetzt = (datum: string) => !p.klassenbuchAb || datum >= p.klassenbuchAb;
-  const jetzt = new Map<string, number>();
+  const zeitInMinuten = (s: string | undefined) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(s ?? '');
+    return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  };
+  /** Beginn des Unterrichtstermins aus Ankunft und Verspätungsminuten zurückrechnen. */
+  const beginnVonVersp = (v: { ankunft?: string; minuten?: number }) => {
+    const a = zeitInMinuten(v.ankunft);
+    const m = Number(v.minuten);
+    if (Number.isFinite(a) && Number.isFinite(m) && m >= 0) {
+      const b = a - m;
+      if (b >= 0 && b < 24 * 60) return `${String(Math.floor(b / 60)).padStart(2, '0')}:${String(b % 60).padStart(2, '0')}`;
+    }
+    return v.ankunft ?? '';
+  };
+  const slot = (ak: string, uid: number | undefined, datum: string, beginn: string) => [ak, uid, datum, beginn].join('|');
+  const neuFehl = new Map<string, number>();
   for (const f of p.fehlzeiten) {
     if (!kurse.has(f.key)) continue;
-    const k = [f.key, f.untisId, f.datum, f.beginn].join('|');
-    jetzt.set(k, (jetzt.get(k) ?? 0) + 1);
+    const k = slot(f.key, f.untisId, f.datum, f.beginn ?? '');
+    neuFehl.set(k, (neuFehl.get(k) ?? 0) + 1);
   }
-  const jetztSpaetTag = new Set<string>();
-  const jetztSpaet = new Map<string, number>();
+  const neuVersp = new Map<string, number>();
   for (const v of p.verspaetungen) {
     if (!kurse.has(v.key)) continue;
-    const k = [v.key, v.untisId, v.datum].join('|');
-    jetztSpaet.set(k, (jetztSpaet.get(k) ?? 0) + 1);
-    jetztSpaetTag.add(k);
+    const k = slot(v.key, v.untisId, v.datum, beginnVonVersp(v));
+    neuVersp.set(k, (neuVersp.get(k) ?? 0) + 1);
   }
-  const jetztFehlTag = new Set<string>();
-  for (const f of p.fehlzeiten) if (kurse.has(f.key)) jetztFehlTag.add([f.key, f.untisId, f.datum].join('|'));
+  const nimm = (map: Map<string, number>, k: string) => {
+    const n = map.get(k) ?? 0;
+    if (!n) return false;
+    if (n === 1) map.delete(k); else map.set(k, n - 1);
+    return true;
+  };
   const vorherListe = d.fehlzeiten.filter((f) => {
     const ak = altKeyAlle.get(f.kursId) ?? `?${f.kursId}`;
     return f.quelle === 'untis' && imErsetzt(f.datum) && !ausRoster(ak, personen.get(f.schuelerId)?.untisId);
   });
-  const altBenutzt = new Map<string, number>();
-  const fehlDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
-  let weg = 0;
-  for (const f of vorherListe) {
+  const vorherSpaetListe = d.verspaetungen.filter((v) => {
+    const ak = altKeyAlle.get(v.kursId) ?? `?${v.kursId}`;
+    return v.quelle === 'untis' && imErsetzt(v.datum) && !ausRoster(ak, personen.get(v.schuelerId)?.untisId);
+  });
+  const altFehl = vorherListe.map((f) => {
     const ak = altKeyAlle.get(f.kursId) ?? `?${f.kursId}`;
     const uid = personen.get(f.schuelerId)?.untisId;
-    const k = [ak, uid, f.datum, f.beginn].join('|');
-    const hi = altBenutzt.get(k) ?? 0;
-    if (hi < (jetzt.get(k) ?? 0)) { altBenutzt.set(k, hi + 1); continue; }
-    // Eine Fehlzeit kann in eine Verspätung umgebucht worden sein: gleicher Termin, andere Art.
-    const tag = [ak, uid, f.datum].join('|');
-    if (!(jetzt.get(k) ?? 0) && jetztSpaetTag.has(tag)) continue;
-    weg++;
+    return { f, ak, uid, k: slot(ak, uid, f.datum, f.beginn ?? '') };
+  });
+  const altVersp = vorherSpaetListe.map((v) => {
+    const ak = altKeyAlle.get(v.kursId) ?? `?${v.kursId}`;
+    const uid = personen.get(v.schuelerId)?.untisId;
+    return { v, ak, uid, k: slot(ak, uid, v.datum, beginnVonVersp(v)) };
+  });
+  // Erst gleiche Art am selben Unterrichtstermin abgleichen, damit vorhandene Einträge keine Umbuchung vortäuschen.
+  const offenFehl = altFehl.filter((x) => !nimm(neuFehl, x.k));
+  const offenVersp = altVersp.filter((x) => !nimm(neuVersp, x.k));
+  // Echte Umbuchung nur am selben Termin: Fehlzeit zu Verspätung und umgekehrt.
+  const wegFehl = offenFehl.filter((x) => !nimm(neuVersp, x.k));
+  const wegVersp = offenVersp.filter((x) => !nimm(neuFehl, x.k));
+  const fehlDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
+  for (const { f, ak } of wegFehl) {
     let det = fehlDetails.get(ak);
     if (!det) { det = { anzahl: 0, daten: new Set() }; fehlDetails.set(ak, det); }
     det.anzahl++;
     det.daten.add(`${f.datum} ${f.beginn ?? ''}`.trim());
   }
+  const weg = wegFehl.length;
   if (gleicheZeit && weg > 0) {
     const teile = [...fehlDetails].slice(0, 4).map(([ak, x]) => {
       const daten = [...x.daten].sort();
@@ -150,27 +177,14 @@ export function datencheck(d: Daten, p: Paket) {
     const rest = fehlDetails.size > 4 ? `; weitere ${fehlDetails.size - 4} Kurse` : '';
     warnungen.push(`${weg} von ${vorherListe.length} bisherigen Fehlzeiteinträgen fehlen im Abruf. Betroffen: ${teile.join('; ')}${rest}.`);
   }
-  const vorherSpaetListe = d.verspaetungen.filter((v) => {
-    const ak = altKeyAlle.get(v.kursId) ?? `?${v.kursId}`;
-    return v.quelle === 'untis' && imErsetzt(v.datum) && !ausRoster(ak, personen.get(v.schuelerId)?.untisId);
-  });
-  const verspBenutzt = new Map<string, number>();
   const verspDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
-  let verspWeg = 0;
-  for (const v of vorherSpaetListe) {
-    const ak = altKeyAlle.get(v.kursId) ?? `?${v.kursId}`;
-    const uid = personen.get(v.schuelerId)?.untisId;
-    const k = [ak, uid, v.datum].join('|');
-    const hi = verspBenutzt.get(k) ?? 0;
-    if (hi < (jetztSpaet.get(k) ?? 0)) { verspBenutzt.set(k, hi + 1); continue; }
-    // Eine Verspätung kann zu einer Fehlzeit korrigiert worden sein: gleicher Termin, andere Art.
-    if (jetztFehlTag.has(k)) continue;
-    verspWeg++;
+  for (const { v, ak } of wegVersp) {
     let det = verspDetails.get(ak);
     if (!det) { det = { anzahl: 0, daten: new Set() }; verspDetails.set(ak, det); }
     det.anzahl++;
-    det.daten.add(v.datum);
+    det.daten.add(`${v.datum} ${beginnVonVersp(v)}`.trim());
   }
+  const verspWeg = wegVersp.length;
   if (gleicheZeit && verspWeg > 0) {
     const teile = [...verspDetails].slice(0, 4).map(([ak, x]) => `${kursName(ak)}: ${x.anzahl} (${[...x.daten].sort().slice(0, 2).join(', ')})`);
     warnungen.push(`${verspWeg} von ${vorherSpaetListe.length} bisherigen Verspätungen fehlen im Abruf. Betroffen: ${teile.join('; ')}.`);

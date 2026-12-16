@@ -581,7 +581,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     d.kurse[1].untis = { klasseId: 2, fachId: 10 }; d.kurse[1].schueler = ['s0'];
     d.einstellungen.untis = {
       schule: 'testschule', benutzer: 'lehrkraft', kuerzel: 'L', abgerufen: '2026-11-18T09:00:00.000Z',
-      halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: []
+      vollAbgerufen: '2026-11-18T09:00:00.000Z', halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: []
     };
     return d;
   };
@@ -751,6 +751,88 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     ], [true, 'UE', 12, 2, 1, 2, 1]);
   }
 
+  // Umbuchungen nur am selben Unterrichtstermin; bestehende Einträge verdecken keinen Verlust
+  {
+    const tag0 = tage(0);
+    const v = (datum: string, ankunft: string, minuten: number) => ({ key: '1-10', untisId: 101, datum, ankunft, minuten });
+
+    const dFehlt = basisD1();
+    dFehlt.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    dFehlt.verspaetungen = [{ id: 'v-10', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '10:05', minuten: 5, quelle: 'untis' as const }];
+    const pMitVersp = paketD1(dFehlt, { verspaetungen: [v(tag0, '10:05', 5)] });
+    const cFehlt = datencheck(dFehlt, pMitVersp);
+    gleich('D1 bestehende Verspätung verdeckt fehlende Fehlzeit am selben Tag nicht', [cFehlt.warnungen.some((w: string) => w.includes('1 von 1 bisherigen Fehlzeiteinträgen fehlen')), cFehlt.warnungen.some((w: string) => w.includes('Verspätungen fehlen'))], [true, false]);
+    const rFehlt = pruefeD1(dFehlt, pMitVersp);
+    gleich('D1 bestehende Verspätung: Automatik stoppt unverändert', [rFehlt.autoStopp, rFehlt.autoUnveraendert], [true, true]);
+
+    const dFalscheStunde = basisD1();
+    dFalscheStunde.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    const cFalscheStunde = datencheck(dFalscheStunde, paketD1(dFalscheStunde, { verspaetungen: [v(tag0, '10:10', 10)] }));
+    gleich('D1 Fehlzeit-Umbuchung auf einen anderen Termin zählt nicht als Umbuchung', cFalscheStunde.warnungen.some((w: string) => w.includes('Fehlzeiteinträgen fehlen')), true);
+
+    const dVersp = basisD1();
+    dVersp.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '10:00' })];
+    dVersp.verspaetungen = [{ id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:05', minuten: 5, quelle: 'untis' as const }];
+    const pMitFehl = paketD1(dVersp, { fehlzeiten: [pFz('1-10', 101, tag0, { beginn: '10:00' })] });
+    const cVersp = datencheck(dVersp, pMitFehl);
+    gleich('D1 bestehende Fehlzeit verdeckt fehlende Verspätung am selben Tag nicht', [cVersp.warnungen.some((w: string) => w.includes('1 von 1 bisherigen Verspätungen fehlen')), cVersp.warnungen.some((w: string) => w.includes('Fehlzeiteinträgen fehlen'))], [true, false]);
+
+    const dVerspAndere = basisD1();
+    dVerspAndere.verspaetungen = [{ id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:05', minuten: 5, quelle: 'untis' as const }];
+    gleich('D1 Verspätung am anderen Termin desselben Tages zählt als Verlust', datencheck(dVerspAndere, paketD1(dVerspAndere, { verspaetungen: [v(tag0, '10:05', 5)] })).warnungen.some((w: string) => w.includes('Verspätungen fehlen')), true);
+
+    // Bereits vorhandene Einträge dürfen keine Umbuchung vortäuschen (gleicher Tag und gleicher Termin)
+    const dBeideF = basisD1();
+    dBeideF.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    dBeideF.verspaetungen = [{ id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:05', minuten: 5, quelle: 'untis' as const }];
+    const cBeideF = datencheck(dBeideF, paketD1(dBeideF, { verspaetungen: [v(tag0, '08:05', 5)] }));
+    gleich('D1 vorhandene Verspätung täuscht keine Fehlzeit-Umbuchung vor', [cBeideF.warnungen.some((w: string) => w.includes('1 von 1 bisherigen Fehlzeiteinträgen fehlen')), cBeideF.warnungen.some((w: string) => w.includes('Verspätungen fehlen'))], [true, false]);
+
+    const dBeideV = basisD1();
+    dBeideV.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    dBeideV.verspaetungen = [{ id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:05', minuten: 5, quelle: 'untis' as const }];
+    const cBeideV = datencheck(dBeideV, paketD1(dBeideV, { fehlzeiten: [pFz('1-10', 101, tag0, { beginn: '08:00' })] }));
+    gleich('D1 vorhandene Fehlzeit täuscht keine Verspätungs-Umbuchung vor', [cBeideV.warnungen.some((w: string) => w.includes('1 von 1 bisherigen Verspätungen fehlen')), cBeideV.warnungen.some((w: string) => w.includes('Fehlzeiteinträgen fehlen'))], [true, false]);
+
+    // Echte Umbuchungen am selben Termin
+    const dFzuV = basisD1();
+    dFzuV.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    const pFzuV = paketD1(dFzuV, { verspaetungen: [v(tag0, '08:10', 10)] });
+    const cFzuV = datencheck(dFzuV, pFzuV);
+    const rFzuV = pruefeD1(dFzuV, pFzuV);
+    gleich('D1 echte Umbuchung Fehlzeit zu Verspätung am selben Termin', [cFzuV.warnungen, rFzuV.jaFehler === null, rFzuV.ja.fehlzeiten.filter((f: any) => f.quelle === 'untis').length, rFzuV.ja.verspaetungen.filter((x: any) => x.quelle === 'untis').length], [[], true, 0, 1]);
+
+    const dVzuF = basisD1();
+    dVzuF.verspaetungen = [{ id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:10', minuten: 10, quelle: 'untis' as const }];
+    const pVzuF = paketD1(dVzuF, { fehlzeiten: [pFz('1-10', 101, tag0, { beginn: '08:00' })] });
+    const cVzuF = datencheck(dVzuF, pVzuF);
+    const rVzuF = pruefeD1(dVzuF, pVzuF);
+    gleich('D1 echte Umbuchung Verspätung zu Fehlzeit am selben Termin', [cVzuF.warnungen, rVzuF.jaFehler === null, rVzuF.ja.fehlzeiten.filter((f: any) => f.quelle === 'untis').length, rVzuF.ja.verspaetungen.filter((x: any) => x.quelle === 'untis').length], [[], true, 1, 0]);
+
+    // Mehrfacheinträge und mehrere Termine am selben Tag
+    const dMehr = basisD1();
+    dMehr.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' }), fz('s0', tag0, '1-10', { beginn: '10:00' })];
+    const cMehr = datencheck(dMehr, paketD1(dMehr, { fehlzeiten: [pFz('1-10', 101, tag0, { beginn: '08:00' })] }));
+    gleich('D1 mehrere Termine am selben Tag: nur der fehlende zählt', [cMehr.warnungen.some((w: string) => w.includes('1 von 2 bisherigen Fehlzeiteinträgen fehlen')), cMehr.warnungen.some((w: string) => w.includes('10:00'))], [true, true]);
+
+    const dDup = basisD1();
+    dDup.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' }), { ...fz('s0', tag0, '1-10', { beginn: '08:00' }), id: 'uf-doppelt' }];
+    const cDup = datencheck(dDup, paketD1(dDup, { fehlzeiten: [pFz('1-10', 101, tag0, { beginn: '08:00' })] }));
+    gleich('D1 Mehrfacheintrag am selben Termin: eine fehlende Zeile zählt', cDup.warnungen.some((w: string) => w.includes('1 von 2 bisherigen Fehlzeiteinträgen fehlen')), true);
+
+    const dZweiV = basisD1();
+    dZweiV.verspaetungen = [
+      { id: 'v-08', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '08:05', minuten: 5, quelle: 'untis' as const },
+      { id: 'v-10', kursId: 'k-fos', schuelerId: 's0', datum: tag0, ankunft: '10:05', minuten: 5, quelle: 'untis' as const }
+    ];
+    const cZweiV = datencheck(dZweiV, paketD1(dZweiV, { verspaetungen: [v(tag0, '08:05', 5)] }));
+    gleich('D1 zwei Verspätungen am selben Tag: die fehlende am anderen Termin zählt', [cZweiV.warnungen.some((w: string) => w.includes('1 von 2 bisherigen Verspätungen fehlen')), cZweiV.warnungen.some((w: string) => w.includes('10:00'))], [true, true]);
+
+    const dLangeVersp = basisD1();
+    dLangeVersp.fehlzeiten = [fz('s0', tag0, '1-10', { beginn: '08:00' })];
+    gleich('D1 echte Umbuchung mit langer Verspätung über die Stundengrenze', datencheck(dLangeVersp, paketD1(dLangeVersp, { verspaetungen: [v(tag0, '09:30', 90)] })).warnungen, []);
+  }
+
   // Verspätungen: jeder fehlende Eintrag zählt, Mehrfacheinträge werden gezählt
   {
     const d = basisD1();
@@ -813,7 +895,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     d.kurse[1].untis = { klasseId: 2, fachId: 10 }; d.kurse[1].schueler = ['s0'];
     d.einstellungen.untis = {
       schule: 'testschule', benutzer: 'lehrkraft', kuerzel: 'L', abgerufen: '2026-11-18T09:00:00.000Z',
-      halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: []
+      vollAbgerufen: '2026-11-18T09:00:00.000Z', halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: []
     };
     return d;
   };
