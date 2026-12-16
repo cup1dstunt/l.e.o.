@@ -107,6 +107,7 @@
   // Erst Vorschau, dann übernehmen. Die Dateien bleiben nur im Arbeitsspeicher, bis „Übernehmen“ getippt ist.
   let exportDatei = $state<HTMLInputElement>();
   let texte = $state<(string | Record<string, string>[])[]>([]); // CSV-Text oder Zeilen aus .xlsx (LUSD, D12)
+  let dateiNamen = $state<string[]>([]);
   let vorschauen = $state<Vorschau[]>([]);
   let wahl = $state<Record<string, Set<number>>>({}); // `${datei}|${kursId}` → aufzunehmende Zeilen
   type DateiKonfliktWahl = { aktion?: 'bestaetigen' | 'anderePerson' | 'ueberspringen'; kandidat?: string; felder: Feld[] };
@@ -170,6 +171,7 @@
   async function exportLesen(e: Event) {
     const feld = e.currentTarget as HTMLInputElement; // nach await ist currentTarget leer
     const dateien = [...(feld.files ?? [])];
+    dateiNamen = dateien.map((f) => f.name);
     texte = await Promise.all(dateien.map(async (f) => {
       const b = new Uint8Array(await f.arrayBuffer());
       if (!istZip(b) && !istOle(b) && !/\.xlsx?$/i.test(f.name)) return textDekodieren(b);
@@ -197,7 +199,8 @@
     wahl = { ...wahl, [k]: s };
   }
   const auswahlDateien = $derived(vorschauen.map((v, i) => ({
-    v, opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
+    v, name: dateiNamen[i] ?? `Datei ${i + 1}`,
+    opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
   })));
   const konflikt = $derived(lusdKonflikt(auswahlDateien));
   function exportUebernehmen() {
@@ -248,7 +251,7 @@
   }
   const fehltAnzahl = $derived(vorschauen.reduce((a, v, i) => a + v.neu.reduce((b, gr) => b + (wahl[`${i}|${gr.kursId}`]?.size ?? 0), 0), 0));
   function exportVerwerfen() {
-    texte = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+    texte = []; dateiNamen = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
   }
 
   // ---------- Schulmails aus IServ (S6) ----------
@@ -513,13 +516,24 @@
         {#if konflikt}
           <div class="detail" role="alert">
             <b class="warn">Abweichende Angaben zur gleichen LUSD-Kennung</b>
+            <p class="klein">Alle Konflikte: {konflikt.dateien.length} Dateien betroffen. Eine widersprüchliche Dateiauswahl bleibt gesperrt, bis die Ursache geklärt ist.</p>
             {#each [konflikt.a, konflikt.b] as person, nr}
-              <p class="klein">Datei {(nr ? konflikt.zweite : konflikt.erste) + 1} · {person.vorname} {person.nachname} · {person.klasse}
+              {@const dateiNr = nr ? konflikt.zweite : konflikt.erste}
+              <p class="klein">Datei {dateiNr + 1}{dateiNamen[dateiNr] ? ` (${dateiNamen[dateiNr]})` : ''} · {person.vorname} {person.nachname} · {person.klasse || 'ohne Klasse'}
                 {#if konflikt.a.geburt !== konflikt.b.geburt} · Geburtsdatum {person.geburt || 'fehlt'}{/if}
                 {#if konflikt.a.mail !== konflikt.b.mail} · Schulmail {person.mail || 'fehlt'}{/if}
                 {#if konflikt.a.nta !== konflikt.b.nta} · Nachteilsausgleich {person.nta ? 'angegeben' : 'fehlt'}{/if}
+                {#if konflikt.a.geschlecht !== konflikt.b.geschlecht} · Geschlecht {person.geschlecht || 'fehlt'}{/if}
+                {#if (konflikt.a.abgang ?? '') !== (konflikt.b.abgang ?? '')} · Abgang {person.abgang || 'fehlt'}{/if}
+                {#if konflikt.a.untisId !== konflikt.b.untisId} · WebUntis-Nummer {person.untisId ?? 'fehlt'}{/if}
+                {#if konflikt.a.klasse !== konflikt.b.klasse} · Klasse {person.klasse || 'fehlt'}{/if}
               </p>
             {/each}
+            <ul class="klein">
+              {#each konflikt.alle as e}
+                <li>Datei {e.datei + 1}{e.name ? ` (${e.name})` : ''} · Zeile {e.zeileNr ?? '–'} · LUSD-Code {e.zeile.lusd ?? 'fehlt'} · {e.zeile.vorname} {e.zeile.nachname} · Klasse {e.zeile.klasse || 'fehlt'} · Geburtsdatum {e.zeile.geburt || 'fehlt'} · Schulmail {e.zeile.mail || 'fehlt'} · Nachteilsausgleich {e.zeile.nta ? 'angegeben' : 'fehlt'} · Geschlecht {e.zeile.geschlecht || 'fehlt'} · Abgang {e.zeile.abgang || 'fehlt'} · WebUntis-Nummer {e.zeile.untisId ?? 'fehlt'}</li>
+              {/each}
+            </ul>
             <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
           </div>
         {/if}

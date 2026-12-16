@@ -94,8 +94,8 @@ export interface Vorschau {
   kopf: string[];
   gelesen: number;
   fehlt: Feld[]; // nötige Spalten, die nicht erkannt wurden
-  treffer: { schuelerId: string; zeile: Zeile }[]; // schon in L.E.O.
-  neu: { kursId: string; kurs: string; zeilen: Zeile[] }[]; // in einer eigenen Klasse, aber noch nicht in L.E.O.
+  treffer: { schuelerId: string; zeile: Zeile; zeileNr?: number }[]; // schon in L.E.O.
+  neu: { kursId: string; kurs: string; zeilen: Zeile[]; zeilenNr?: number[] }[]; // in einer eigenen Klasse, aber noch nicht in L.E.O.
   ignoriert: number; // andere Klassen, nicht gespeichert
   konflikte: number; // widersprüchliche Angaben zu derselben Person
   konfliktListe: KonfliktZeile[]; // konkrete Konfliktzeilen für die Entscheidung pro Person
@@ -184,6 +184,7 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
   const neuJeKurs = new Map<string, Zeile[]>();
+  const neuNrJeKurs = new Map<string, number[]>();
   const vergeben = new Map<string, string>(); // Schüler-Id → Geburtsdatum der Zeile, die ihn schon hat (R5)
   const kandidatenIds = new Set<string>();
   const merke = (ids: string[]) => { for (const id of ids) kandidatenIds.add(id); };
@@ -211,17 +212,18 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
       continue;
     }
     const s = kandidaten[0];
-    if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl }); merke([s.id]); continue; }
+    if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl, zeileNr }); merke([s.id]); continue; }
     // Neu nur, wenn die Klasse zu einer eigenen Klasse gehört
     const kurse = zl.klasse ? d.kurse.filter((k) => !k.archiviert && klassenVon(k).some((x) => klasseGleich(x, zl.klasse))) : [];
     if (!kurse.length) { v.ignoriert++; continue; }
     if (zl.abgang && zl.abgang <= heute) { v.abgegangen++; continue; } // hat die Schule verlassen: nicht neu aufnehmen
     for (const k of kurse) {
-      if (!neuJeKurs.has(k.id)) neuJeKurs.set(k.id, []);
+      if (!neuJeKurs.has(k.id)) { neuJeKurs.set(k.id, []); neuNrJeKurs.set(k.id, []); }
       neuJeKurs.get(k.id)!.push(zl);
+      neuNrJeKurs.get(k.id)!.push(zeileNr);
     }
   }
-  v.neu = [...neuJeKurs].map(([kursId, zeilen]) => ({ kursId, kurs: d.kurse.find((k) => k.id === kursId)!.name, zeilen }));
+  v.neu = [...neuJeKurs].map(([kursId, zeilen]) => ({ kursId, kurs: d.kurse.find((k) => k.id === kursId)!.name, zeilen, zeilenNr: neuNrJeKurs.get(kursId) ?? [] }));
   for (const id of kandidatenIds) {
     const s = d.schueler.find((x) => x.id === id);
     if (s) v.kandidatenStand[id] = standVon(s);
@@ -291,26 +293,83 @@ function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
   return true;
 }
 
-type DateiAuswahl = { v: Vorschau; opt: Anwenden };
+export type DateiAuswahl = { v: Vorschau; opt: Anwenden; name?: string };
 
-/** Eine LUSD-Kennung kann in mehreren Kursen auftreten. Widersprechen
- * sich die ausgewählten Zeilen, darf die Dateireihenfolge nicht entscheiden. */
-export function lusdKonflikt(dateien: DateiAuswahl[]) {
-  const gesehen = new Map<string, { zeile: Zeile; datei: number }>();
-  const felder = ['vorname', 'nachname', 'klasse', 'geburt', 'geschlecht', 'mail', 'nta', 'untisId', 'abgang'] as const;
-  for (const [i, { v, opt }] of dateien.entries()) {
-    const zeilen = v.treffer.map(t => t.zeile);
+export interface LusdKonfliktEintrag {
+  datei: number;
+  name?: string;
+  zeile: Zeile;
+  zeileNr?: number;
+}
+
+export interface LusdKonflikt {
+  erste: number;
+  zweite: number;
+  a: Zeile;
+  b: Zeile;
+  felder: string[];
+  alle: LusdKonfliktEintrag[];
+  dateien: number[];
+}
+
+const LUSD_FELDER = ['vorname', 'nachname', 'klasse', 'geburt', 'geschlecht', 'mail', 'nta', 'untisId', 'abgang'] as const;
+type LusdFeld = typeof LUSD_FELDER[number];
+
+function lusdFeldGleich(a: Zeile, b: Zeile, f: LusdFeld): boolean {
+  if (f === 'vorname' || f === 'nachname') return nameSchluessel(a[f] ?? '') === nameSchluessel(b[f] ?? '');
+  if (f === 'klasse') {
+    const ka = a.klasse ?? '', kb = b.klasse ?? '';
+    return ka === kb || (!!ka && !!kb && klasseGleich(ka, kb));
+  }
+  return (a[f] ?? '') === (b[f] ?? '');
+}
+
+/** Eine LUSD-Kennung kann in mehreren Kursen oder Dateien auftreten. Widersprechen
+ * sich ausgewählte Zeilen, werden alle betroffenen Dateien und Felder gemeldet. */
+export function lusdKonflikt(dateien: DateiAuswahl[]): LusdKonflikt | undefined {
+  const gruppen = new Map<string, LusdKonfliktEintrag[]>();
+  for (const [i, { v, opt, name }] of dateien.entries()) {
+    const eintraege: LusdKonfliktEintrag[] = v.treffer.map((t) => ({ datei: i, ...(name ? { name } : {}), zeile: t.zeile, ...(t.zeileNr !== undefined ? { zeileNr: t.zeileNr } : {}) }));
     for (const g of v.neu) {
-      for (const j of opt.aufnehmen?.[g.kursId] ?? []) zeilen.push(g.zeilen[j]);
+      for (const j of opt.aufnehmen?.[g.kursId] ?? []) {
+        const zeile = g.zeilen[j];
+        if (!zeile) continue;
+        const zeileNr = g.zeilenNr?.[j];
+        eintraege.push({ datei: i, ...(name ? { name } : {}), zeile, ...(zeileNr !== undefined ? { zeileNr } : {}) });
+      }
     }
-    for (const z of zeilen) {
-      if (!z?.lusd) continue;
-      const alt = gesehen.get(z.lusd);
-      if (!alt) gesehen.set(z.lusd, { zeile: z, datei: i });
-      else if (felder.some(f => alt.zeile[f] !== z[f]))
-        return { erste: alt.datei, zweite: i, a: alt.zeile, b: z };
+    for (const e of eintraege) {
+      if (!e.zeile?.lusd) continue;
+      if (!gruppen.has(e.zeile.lusd)) gruppen.set(e.zeile.lusd, []);
+      gruppen.get(e.zeile.lusd)!.push(e);
     }
   }
+  let konflikt: LusdKonflikt | undefined;
+  for (const [lusd, eintraege] of gruppen) {
+    if (eintraege.length < 2) continue;
+    let erstesPaar: { i: number; j: number; felder: string[] } | undefined;
+    for (let i = 0; i < eintraege.length && !erstesPaar; i++) {
+      for (let j = i + 1; j < eintraege.length; j++) {
+        const felder = LUSD_FELDER.filter((f) => !lusdFeldGleich(eintraege[i].zeile, eintraege[j].zeile, f));
+        if (felder.length) { erstesPaar = { i, j, felder }; break; }
+      }
+    }
+    if (!erstesPaar) continue;
+    const alle = [...eintraege];
+    const dateienListe = [...new Set(alle.map((e) => e.datei))];
+    if (!konflikt) {
+      konflikt = {
+        erste: alle[erstesPaar.i].datei, zweite: alle[erstesPaar.j].datei,
+        a: alle[erstesPaar.i].zeile, b: alle[erstesPaar.j].zeile,
+        felder: erstesPaar.felder, alle, dateien: dateienListe
+      };
+    } else {
+      // Weitere widersprüchliche Kennungen vollständig mitführen.
+      for (const e of alle) if (!konflikt.alle.some((x) => x.datei === e.datei && x.zeile === e.zeile)) konflikt.alle.push(e);
+      for (const d of dateienListe) if (!konflikt.dateien.includes(d)) konflikt.dateien.push(d);
+    }
+  }
+  return konflikt;
 }
 
 /** Auf Kopien der veränderlichen Importfelder vorprüfen. So kann auch die
