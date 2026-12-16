@@ -1,0 +1,17 @@
+import { chromium, server, startMitDaten, klassenleitungDaten } from './lib.mjs';
+const { s, basis } = await server(); const b = await chromium.launch();
+const { p } = await startMitDaten(b, basis, { width: 1920, height: 1080 }, klassenleitungDaten(28, true));
+await p.goto(basis + '/klassenleitung'); await p.waitForTimeout(900);
+await p.locator('.zeile-klick').nth(3).click();
+await p.getByRole('button', { name: 'Gesprächsbericht', exact: true }).click();
+const d = p.getByRole('dialog', { name: 'Gesprächsbericht' });
+await d.getByLabel('Wiedervorlage').fill(new Date().toISOString().slice(0, 10));
+await d.getByText('Gespräch speichern').click(); await p.waitForTimeout(500);
+await p.goto(basis + '/'); await p.waitForTimeout(1000);
+await p.getByText(/Alle zeigen/).click().catch(() => {}); await p.waitForTimeout(400);
+const t = await p.locator('main').innerText();
+console.log('Heute nach "Alle zeigen" enthält Wiedervorlage/Fällig/Bartholom:', /Wiedervorlage|Fällig|Bartholom/.test(t));
+console.log(t.split('\n').filter((l) => /Gespräch|Wiedervorl|Fällig/.test(l)));
+await p.goto(basis + '/klassenleitung'); await p.waitForTimeout(900);
+await p.screenshot({ path: '/tmp/sw/wv-klassenleitung.png', clip: { x: 92, y: 380, width: 1400, height: 300 } });
+await b.close(); s.close();

@@ -1,0 +1,21 @@
+// Ablauf 2: Stundenblatt öffnen, Fähigkeit anhängen, Methode planen (ohne Phasen), Karten drucken (Vorschau). Zählt Klicks.
+import { chromium, server, start } from './lib.mjs';
+const [w, h, touch, tag] = [+process.argv[2] || 1920, +process.argv[3] || 1080, process.argv[4] === 'touch', process.argv[5] || 'm'];
+const { s, basis } = await server(); const b = await chromium.launch();
+const { p } = await start(b, basis, { width: w, height: h }, { touch, dsf: touch ? 2 : 1, ctx: { locale: 'de-DE', timezoneId: 'Europe/Berlin' } });
+let k = 0; const klick = async (l, m) => { await l.first().click(); k++; await p.waitForTimeout(500); console.log(`[${k}] ${m}`); };
+const shot = (n) => p.screenshot({ path: `/tmp/sw/${tag}-${n}.png` });
+const liste = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map((e) => (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\n+/g, ' ').slice(0, 34)).slice(0, 45), sel);
+await p.goto(basis + '/planung?reiter=woche'); await p.waitForTimeout(1000); await shot('0-woche');
+await klick(p.locator('button.st'), 'Stundenzeile in Planung > Woche (erste)'); await shot('1-stundenblatt');
+console.log('Stundenblatt sichtbar:', (await p.locator('dialog[open],[role=dialog],main').last().innerText()).replace(/\n+/g, ' | ').slice(0, 1200));
+const methode = p.locator('details', { hasText: /Methode/ }).first();
+await klick(p.locator('summary', { hasText: /Methode/ }), 'Aufklapper Methode'); await shot('2-methode');
+console.log('Methoden-Kacheln:', await p.locator('button.kachel').allInnerTexts().then((a) => a.map((x) => x.replace(/\n/g, ' / ')).slice(0, 14)));
+await klick(p.locator('button.kachel', { hasText: 'Stationenlernen' }), 'Kachel Stationenlernen'); await shot('3-stationen');
+const mplan = p.locator('details', { hasText: /Methodenplan|Planung der Methode/ }).first();
+console.log('Nach Wahl, Aufklapper:', await p.locator('summary').allInnerTexts().then((a) => a.map((x) => x.replace(/\n/g, ' ').slice(0, 40)).slice(0, 14)));
+await klick(p.locator('[data-test=karten-oeffnen]'), 'Karten drucken (Vorschau)').catch(() => console.log('Karten-Knopf zunächst verdeckt: Aufklapper nötig'));
+await shot('4-karten');
+console.log('Konsole:', p.konsole);
+await b.close(); s.close();
