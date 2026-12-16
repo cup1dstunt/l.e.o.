@@ -1,0 +1,70 @@
+# App: <Arbeitskopie patch>/app
+# Node v22.23.5, TZ Europe/Berlin
+
+A1   | gültig manuell: ok (Schüler 25, Fehlzeiten 15) | nach Neuladen automatisch: ok (Schüler 25, Fehlzeiten 15) | nochmals manuell: ok (Schüler 25, Fehlzeiten 15)
+A2   | Schüler-Kennungen nach Wiederholung gleich: true (Soll true)
+B1   | Doppelte ID zweier fremder Personen (keine eigene Klasse)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+B2   | ID fehlt, Zeile gehört keiner eigenen Klasse und hat einen eigenen Schlüssel
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B3   | ID als Zahl und als Text doppelt (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+B4   | führende Null im Text (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B5   | Leerzeichen im Text (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B6   | ID 9004.0 (in JSON identisch zu 9004, gültig)
+       automatisch → ok (Schüler 25, Fehlzeiten 15)
+       manuell+Ja  → ok (Schüler 25, Fehlzeiten 15)
+B7   | negative ID (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B8   | ID null (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B9   | ID jenseits sicherer Ganzzahl (fremd)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B10  | fehlende ID, vom Klassenbuch über den Schlüssel referenziert (eigene Klasse) → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+B11  | ID einer eigenen Person doppelt → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+B12  | alle IDs als Dezimaltext → Paket gleich wie mit Zahlen: true; ok (Schüler 25, Fehlzeiten 15)
+C1   | unreferenzierte defekte Fremdzeilen weggelassen → Paket identisch zum Paket ohne sie: true; lokale Personen berührt: false (Soll true/false)
+C2   | Auslassung beider Zeilen mit ID 1005 (eigene Person): Paketschüler=18 (statt 25), Kursplätze 75→75, aufgeräumt=0, WebUntis-Fehlzeiten=14 (statt 15), Warnungen=[] → bei referenzierter Zeile geht Information verloren, ohne dass jemand es merkt
+D1   | lokal zwei Personen mit derselben untisId (z. B. Dublette nach Zwei-Geräte-Abgleich)
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+       3 Wiederholungen → Stopp Stopp Stopp 
+D2   | lokale untisId als Text
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       3 Wiederholungen → Stopp Stopp Stopp 
+D3   | lokale untisId null
+       automatisch → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die “, Stand unverändert=true
+       3 Wiederholungen → Stopp Stopp Stopp 
+D4   | lokale Person trägt Kennung u1001 ohne untisId, WebUntis liefert 1001 (Kennungskollision)
+       automatisch → Error: „Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte di“, Stand unverändert=true
+       manuell+Ja  → Error: „Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte di“, Stand unverändert=true
+       3 Wiederholungen → Stopp Stopp Stopp 
+D5   | uebernehmen() direkt mit doppeltem Paketeintrag → Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte; Stand unverändert=true
+D6   | uebernehmen() mit Fehlzeit zu unbekannter untisId → angenommen (verwaist wird still verworfen? Fehlzeiten vorher 14, nachher 14)
+D7   | Datei-Person (Gerät A, Namensabgleich) + u1001 (Gerät B) nach Vereinigung: Personen mit untisId 1001 = x-bfs26-1-gleich-alex / u1001 → nächster Import: Error: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte die Schül“, Stand unverändert=true
+E1   | Schule gewechselt, gleiche Kennung 1001 → andere Person: automatisch → Pruefstopp: „Bisheriger Stand beibehalten. Schule oder Benutzerkonto hat sich geänd“, Stand unverändert=true
+       manuell+Ja → ok (Schüler 25, Fehlzeiten 15); lokale Person 1001 heißt jetzt „Fremd Person“, Geburt 2008-01-15 (alte Zellen/Noten bleiben an derselben lokalen Kennung u1001)
+E2   | Dateiperson Mia Ohne (Geburt 1999-01-01) und WebUntis-Mia Ohne (Geburt 2008-02-20) → ok (Schüler 25, Fehlzeiten 15); zusammengeführt: untisId=1002, Geburt bleibt 2008-02-20, Warnung des Datenchecks: 0 Stück
+F1   | Klassenbuch um letzte 3 Zeile(n) gekürzt → angenommen, WebUntis-Fehlzeiten 15→14; Buchzeilen gesamt 23
+F2   | Klassenbuch um letzte 5 Zeile(n) gekürzt → angenommen, WebUntis-Fehlzeiten 15→13; Buchzeilen gesamt 23
+F3   | Klassenbuch um letzte 8 Zeile(n) gekürzt → angenommen, WebUntis-Fehlzeiten 15→12; Buchzeilen gesamt 23
+F4   | Klassenbuch um letzte 12 Zeile(n) gekürzt → Pruefstopp (Bisheriger Stand beibehalten. 6 von 15 bisherigen Fehlzeiteinträgen fehlen im Ab), WebUntis-Fehlzeiten 15→15; Buchzeilen gesamt 23
+G1   | ein fehlgeschlagener Lauf holt: getCurrentSchoolyear×1 getKlassen×1 getSubjects×1 getRooms×1 getHolidays×1 rest×4 getTimetable×2 getTimetableWithAbsences×7 getStudents×1
+       fällig 5 min nach Fehler: false, 11 min: true; Fehlerart der Meldung: sonst → angehalten=false
+J1   | Altbestand mit Dublette + Schulwechsel, manuell: Dialoge gezeigt=1 (Lehrkraft bestätigt „trotzdem übernehmen“), danach: „Abgleich gestoppt. Eine Schüler-ID kommt mehrfach vor. Bitte“
+J2   | dasselbe automatisch → Pruefstopp: „Bisheriger Stand beibehalten. Schule oder Benutzerkonto hat …“ (der ID-Fehler bleibt verdeckt, bis der Schulwechsel geklärt ist)
+H1   | 43 Fehlermeldungen aus allen Läufen, davon mit Name, Ziffernfolge ≥4 oder Klassenkürzel: 0
+
+33 Fälle ausgegeben
