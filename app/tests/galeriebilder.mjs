@@ -113,6 +113,11 @@ try {
   const stundeText = (await stundeKnopf.innerText()).trim();
   await stundeKnopf.click();
   await kachel.getByText(/geplant /).waitFor();
+  // Auf den abgeschlossenen Speichervorgang warten: Der Test löste das harte Neuladen im Nachmessen
+  // 162 ms nach dem Klick aus, also vor dem 300-ms-Speichertakt. Der unawaited pagehide-Speichervorgang
+  // konnte beim Neuladen abbrechen; der Test prüfte bisher nur den sofortigen UI-Text „geplant“.
+  await p.locator('.stand[aria-label*="Die letzte Eingabe"]').waitFor({ timeout: 1500 }).catch(() => {});
+  await p.locator('.stand[aria-label^="Alles ist auf diesem Gerät gespeichert"]').waitFor({ timeout: 15000 });
   await p.getByRole('navigation', { name: 'Ansicht' }).getByRole('button', { name: /^Woche/ }).click();
   const raster = p.locator('.raster');
   await raster.waitFor();
