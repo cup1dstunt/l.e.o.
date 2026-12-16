@@ -346,6 +346,39 @@ export async function laufeC02(s: FallSammler): Promise<void> {
     });
   }
 
+  // 10b. Entscheidungsvorlage mehrdeutige Personenzuordnung
+  await s.fallAsync('C02-30', 'Entscheidungsvorlage mehrdeutige Personenzuordnung: dieselbe Antwort, zwei Ursachen', async () => {
+    const d1 = datenKopie();
+    const d2 = datenKopie();
+    const vor1 = zustand(d1);
+    const vor2 = zustand(d2);
+    const rows = rows0.filter((r) => Number(r.id) !== 1001);
+    rows.push(neueRow(row1001, 1501, 'voll', origGeburt));
+    const rA = await holeUndUebernimm(weltMit(rows), d1, OPT);
+    const rB = await holeUndUebernimm(weltMit(rows), d2, OPT);
+    const textA = `${rA.holenFehler ?? ''} ${rA.uebernahmeFehler ?? ''}`.trim();
+    const textB = `${rB.holenFehler ?? ''} ${rB.uebernahmeFehler ?? ''}`.trim();
+    const antwortGleich = JSON.stringify(rA.paket?.schueler ?? null) === JSON.stringify(rB.paket?.schueler ?? null) &&
+      JSON.stringify(rA.paket?.stammdaten ?? null) === JSON.stringify(rB.paket?.stammdaten ?? null) &&
+      textA === textB;
+    return {
+      status: 'fachlich offen',
+      soll: 'Zwei äußerlich identische Antworten (ID-Wechsel derselben Person vs. echte zweite Person mit gleichen Merkmalen) sind aus den Paketdaten nicht unterscheidbar; nur ein Identitätsanker oder eine manuelle Entscheidung kann sie trennen',
+      ist: {
+        antwortGleich, beideGestoppt: !!textA && !!textB, unveraendertBeide: zustand(d1) === vor1 && zustand(d2) === vor2,
+        fehler: kuerze(textA, 180),
+        fehlendeInformation: ['LUSD-Code oder andere stabile Personen-ID', 'Geburtsort/weitere Merkmale', 'Bestätigter Schulwechsel-Datensatz', 'Manuelle Zuordnungsentscheidung mit Begründung'],
+        vergleich: {
+          beibehalten: 'Bestand bleibt unverändert; echte zweite Person bleibt dauerhaft gesperrt (C02-29), ID-Wechsel derselben Person wird nicht übernommen',
+          rueckfrage: 'Lehrkraft entscheidet sichtbar mit beiden Kandidaten; braucht eine Auflösungsfunktion in der App, die heute fehlt',
+          erneuterAbruf: 'Liefert dieselben Bytes und entscheidet nichts; kann nur bei verändertem Quellstand helfen'
+        }
+      },
+      auswirkung: 'Unentscheidbar ohne Zusatzinformation; die App stoppt sicher, aber ohne Auflösungsweg bleibt sowohl eine echte zweite Person als auch eine korrekte ID-Umstellung gesperrt.',
+      minimal: 'Alt-ID 1001 fehlt; neue ID 1501 mit identischem Namen und Geburtstag; beide Ursachen erzeugen dasselbe Paket.'
+    };
+  });
+
   // 10. Echte zweite Person mit gleichen Merkmalen wird dauerhaft ausgesperrt
   await s.fallAsync('C02-29', 'Echte zweite Person mit gleichen Merkmalen: dauerhafte Sperre ohne Auflösung', async () => {
     const d = datenKopie();

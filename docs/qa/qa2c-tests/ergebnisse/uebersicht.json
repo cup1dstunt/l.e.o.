@@ -1,7 +1,6 @@
 {
   "stand": {
     "branch": "qa2c/deepseek",
-    "head": "7331d2a4f02c83f5194b64b99f18215d274d20b3",
     "produktbasis": {
       "pr": "#201",
       "sha": "c101231c3fd4ce8359adff3286cc5ffe21e36ff8",
@@ -13,18 +12,24 @@
     },
     "pruefsatz202": {
       "sha": "49b526e170f666465313793a20447490bdcb8ce7",
-      "quelle": "docs/qa/qa2b-tests (nur temporär)"
+      "quelle": "tmp docs/qa/qa2b-tests"
     },
     "appBaumGleich": true
   },
   "umgebung": {
     "node": "v24.21.0",
     "tz": "Europe/Berlin",
-    "plattform": "Linux",
-    "seed": 20261216
+    "plattform": "Linux"
   },
   "seeds": {
-    "standard": 20261216
+    "standard": 20261217,
+    "etappe1": 20261216,
+    "etappe2": 20261217,
+    "geplant_C09_C10": [
+      20261216,
+      20261217,
+      20261218
+    ]
   },
   "gruppen": {
     "C01": {
@@ -34,18 +39,18 @@
         "fachlich offen": 0,
         "blockiert": 0
       },
-      "dauerMs": 6666,
+      "dauerMs": 6597,
       "faelle": 7
     },
     "C02": {
       "counts": {
         "bestanden": 16,
         "Fehler": 13,
-        "fachlich offen": 0,
+        "fachlich offen": 1,
         "blockiert": 0
       },
-      "dauerMs": 51,
-      "faelle": 29
+      "dauerMs": 52,
+      "faelle": 30
     },
     "C03": {
       "counts": {
@@ -54,7 +59,7 @@
         "fachlich offen": 0,
         "blockiert": 0
       },
-      "dauerMs": 104,
+      "dauerMs": 97,
       "faelle": 14
     },
     "C04": {
@@ -64,17 +69,57 @@
         "fachlich offen": 2,
         "blockiert": 0
       },
-      "dauerMs": 57,
+      "dauerMs": 56,
       "faelle": 8
+    },
+    "C05": {
+      "counts": {
+        "bestanden": 9,
+        "Fehler": 11,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMs": 324,
+      "faelle": 21
+    },
+    "C06": {
+      "counts": {
+        "bestanden": 12,
+        "Fehler": 5,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 87,
+      "faelle": 17
+    },
+    "C07": {
+      "counts": {
+        "bestanden": 2,
+        "Fehler": 6,
+        "fachlich offen": 0,
+        "blockiert": 0
+      },
+      "dauerMs": 24,
+      "faelle": 8
+    },
+    "C08": {
+      "counts": {
+        "bestanden": 3,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0
+      },
+      "dauerMs": 302,
+      "faelle": 4
     }
   },
   "counts": {
-    "bestanden": 38,
-    "Fehler": 18,
-    "fachlich offen": 2,
+    "bestanden": 64,
+    "Fehler": 40,
+    "fachlich offen": 5,
     "blockiert": 0
   },
-  "dauerMs": 6878,
+  "dauerMs": 7540,
   "abweichungen": [
     {
       "id": "C02-02",
@@ -149,6 +194,12 @@
       "minimal": "Schulwechsel, Geburtstag=widerspruch, doppelte=2"
     },
     {
+      "id": "C02-30",
+      "status": "fachlich offen",
+      "titel": "Entscheidungsvorlage mehrdeutige Personenzuordnung: dieselbe Antwort, zwei Ursachen",
+      "minimal": "Alt-ID 1001 fehlt; neue ID 1501 mit identischem Namen und Geburtstag; beide Ursachen erzeugen dasselbe Paket."
+    },
+    {
       "id": "C02-29",
       "status": "Fehler",
       "titel": "Echte zweite Person mit gleichen Merkmalen: dauerhafte Sperre ohne Auflösung",
@@ -182,7 +233,7 @@
       "id": "C04-01",
       "status": "Fehler",
       "titel": "Gleiche Identität mit Umlauten, Umschriften, Unicode, Bindestrich, Mehrfachnamen",
-      "minimal": "[{'name': 'NFC vs NFD (zusammengesetzt/zerlegt)', 'treffer': 0, 'neu': 1, 'nachAnzahl': 2, 'doppelt': 1, 'ids': [{'id': 'p1', 'name': 'Zoë Müller', 'untisId': None}, {'id': 'x-2fos_25_1-muller-zoe', 'name': 'Zoë Müller', 'untisId': None}]}, {'name': 'Umlaut -> ohne Diakritikum', 'treffer': 0, 'neu"
+      "minimal": "[{'name': 'NFC vs NFD (zusammengesetzt/zerlegt)', 'treffer': 0, 'neu': 1, 'nachAnzahl': 2, 'doppelt': 1, 'ids': [{'id': 'p1', 'name': 'Zoë Müller', 'untisId': None}, {'id': 'x-2fos_25_1-muller-zoe', 'name': 'Zoë Müller"
     },
     {
       "id": "C04-04",
@@ -195,10 +246,154 @@
       "status": "fachlich offen",
       "titel": "Gleichzeitiger Wechsel beider Namen mit gleicher ID: unnötige Sperre?",
       "minimal": ""
+    },
+    {
+      "id": "C05-01",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 1 fehlt am Anfang (6,25 %)",
+      "minimal": "16 Zeilen, 1 fehlen (start); danach 15 statt 16"
+    },
+    {
+      "id": "C05-02",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 2 fehlen in der Mitte (12,5 %)",
+      "minimal": "16 Zeilen, 2 fehlen (mitte); danach 14 statt 16"
+    },
+    {
+      "id": "C05-03",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 16 Zeilen, 3 fehlen am Ende (18,75 %)",
+      "minimal": "16 Zeilen, 3 fehlen (ende); danach 13 statt 16"
+    },
+    {
+      "id": "C05-06",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 1 fehlt am Anfang (8,3 %)",
+      "minimal": "12 Zeilen, 1 fehlen (start); danach 11 statt 12"
+    },
+    {
+      "id": "C05-07",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 12 Zeilen, 2 fehlen in der Mitte (16,7 %)",
+      "minimal": "12 Zeilen, 2 fehlen (mitte); danach 10 statt 12"
+    },
+    {
+      "id": "C05-10",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 8 Zeilen, 1 fehlt am Anfang (12,5 %)",
+      "minimal": "8 Zeilen, 1 fehlen (start); danach 7 statt 8"
+    },
+    {
+      "id": "C05-11",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 8 Zeilen, 2 fehlen in der Mitte (genau 25 %, unter 3 Zeilen)",
+      "minimal": "8 Zeilen, 2 fehlen (mitte); danach 6 statt 8"
+    },
+    {
+      "id": "C05-13",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 4 Zeilen, 1 fehlt am Anfang (genau 25 %, unter 3 Zeilen)",
+      "minimal": "4 Zeilen, 1 fehlen (start); danach 3 statt 4"
+    },
+    {
+      "id": "C05-14",
+      "status": "Fehler",
+      "titel": "Klassenbuchkürzung: 4 Zeilen, 2 fehlen in der Mitte (über 25 %)",
+      "minimal": "4 Zeilen, 2 fehlen (mitte); danach 2 statt 4"
+    },
+    {
+      "id": "C05-16",
+      "status": "Fehler",
+      "titel": "Gleiche Gesamtzahl: Verlust in Kurs A, Zugang in Kurs B",
+      "minimal": "Kurs A (Klasse 16): 8 Zeilen, 2 weg; Kurs B (Klasse 17): 8 + 2 neue; Gesamt bleibt 16, alte Zeilen 14/16 erhalten."
+    },
+    {
+      "id": "C05-21",
+      "status": "Fehler",
+      "titel": "Kurzabgleich: 2 von 8 Zeilen im Zeitfenster fehlen, ältere bleiben unberührt",
+      "minimal": "Kurzabgleich ab 2026-11-01, 8 Zeilen im Fenster, 2 entfernt (<3 und <25%)."
+    },
+    {
+      "id": "C05-99",
+      "status": "fachlich offen",
+      "titel": "Entscheidungsvorlage B5-99: echte Löschung vs. gekürzte Antwort nicht unterscheidbar",
+      "minimal": "16 Zeilen importiert, neue Antwort enthält 15 identische Zeilen; Löschung und Verlust erzeugen dieselben Bytes."
+    },
+    {
+      "id": "C06-02",
+      "status": "Fehler",
+      "titel": "Plan um 1 Zeile am Ende gekürzt wird nicht still übernommen",
+      "minimal": "1 Zeile(n) ende entfernt; keine Warnung, geplant 18 -> 17"
+    },
+    {
+      "id": "C06-03",
+      "status": "Fehler",
+      "titel": "Plan um 2 Zeilen am Anfang gekürzt wird nicht still übernommen",
+      "minimal": "2 Zeile(n) start entfernt; keine Warnung, geplant 18 -> 17"
+    },
+    {
+      "id": "C06-04",
+      "status": "Fehler",
+      "titel": "Plan um 3 Zeilen aus der Mitte gekürzt wird nicht still übernommen",
+      "minimal": "3 Zeile(n) mitte entfernt; keine Warnung, geplant 18 -> 15"
+    },
+    {
+      "id": "C06-08",
+      "status": "Fehler",
+      "titel": "Erster Abruf mit leerem Plan und leerem Klassenbuch bucht keinen Erfolg",
+      "minimal": "Erster Abruf, Plan [], Klassenbuch [], keine Schüler -> Paket wird angenommen, vollAbgerufen gesetzt."
+    },
+    {
+      "id": "C06-09",
+      "status": "Fehler",
+      "titel": "Erste Synchronisation mit gültigem Plan, aber ohne Schüler/Liste bucht keinen Erfolg",
+      "minimal": "Plan gültig, getStudents [], Bericht null -> Paket mit 0 Schülern wird angenommen, vollAbgerufen gesetzt."
+    },
+    {
+      "id": "C07-01",
+      "status": "Fehler",
+      "titel": "Zwei parallele Abrufe: neuerer Datenstand geht bei umgekehrtem Abschluss verloren",
+      "minimal": "alt(offen, Start 12:00) nach neu(UE, Start 12:10) angewendet -> Status offen statt UE"
+    },
+    {
+      "id": "C07-02",
+      "status": "Fehler",
+      "titel": "Drei parallele Abrufe: alle sechs Abschlussreihenfolgen",
+      "minimal": "['alt > neu > mid: E statt UE']"
+    },
+    {
+      "id": "C07-03",
+      "status": "Fehler",
+      "titel": "Manuell und automatisch: gleicher Rückschritt bei verspätetem Paket",
+      "minimal": ""
+    },
+    {
+      "id": "C07-04",
+      "status": "Fehler",
+      "titel": "Kurz- und Vollabgleich: veralteter Vollabgleich überschreibt neuere Korrektur im Kurzfenster",
+      "minimal": "Kurz neu (UE) anwenden, danach Voll alt (offen, ohne klassenbuchAb) -> Status offen."
+    },
+    {
+      "id": "C07-05",
+      "status": "Fehler",
+      "titel": "Gleiche Zeitstempel: verspätetes Paket mit gleichem Startzeitpunkt setzt Status zurück",
+      "minimal": "Beide Pakete Start 12:00; neu (UE) dann alt (offen) angewendet -> offen."
+    },
+    {
+      "id": "C07-06",
+      "status": "Fehler",
+      "titel": "Uhrabweichung: letzter Erfolg und Status gehen zeitlich zurück",
+      "minimal": "Neu um 13:00 anwenden, alt um 12:00 anwenden -> abgerufen 12:00, Status offen."
+    },
+    {
+      "id": "C08-04",
+      "status": "fachlich offen",
+      "titel": "B7-01 und B8-V7 gemeinsam: fremde Defektzeile ist Verfügbarkeitsfrage",
+      "minimal": "Eine fremde Schülerzeile ohne id in getStudents -> beide Importwege stoppen mit Schüler-ID-Meldung, Bestand unverändert."
     }
   ],
   "grenzen": [
-    "Etappe 1 (C01-C04) umgesetzt; C05-C12 folgen.",
+    "Etappe 3 (C09-C12) folgt.",
     "Nur synthetische Daten und lokale Sitzungssimulation."
   ]
 }
