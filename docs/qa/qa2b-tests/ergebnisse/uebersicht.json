@@ -11,7 +11,7 @@
         "fachlich offen": 2,
         "blockiert": 0
       },
-      "dauerMs": 6313
+      "dauerMs": 7468
     },
     "0052bc7": {
       "sha": "0052bc782390e540d522543563b975e408ddc65a",
@@ -21,7 +21,17 @@
         "fachlich offen": 2,
         "blockiert": 0
       },
-      "dauerMs": 6227
+      "dauerMs": 6391
+    },
+    "60d9c18": {
+      "sha": "60d9c1814ec27d6d9b30aa8baa3f42a482a1d5ac",
+      "counts": {
+        "bestanden": 87,
+        "Fehler": 31,
+        "fachlich offen": 2,
+        "blockiert": 0
+      },
+      "dauerMs": 6524
     }
   },
   "b8": {
@@ -30,7 +40,8 @@
     "varianten": 2000,
     "variantenkategorien": 8
   },
+  "nachpruefung": "B3-06 und B3-05/M/J akzeptieren erwarteten Zuordnungsstopp mit vollstaendig unveraendertem Bestand; B1-31 prueft Note, Geburtstag und Notiz am Original.",
   "befehle": [
-    "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2b-tests/einstieg.mts --gruppe alle --json ergebnisse/faelle.jsonl --summary ergebnisse/uebersicht.json"
+    "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa2b-tests/einstieg.mts --gruppe alle --seed 20261216 --summary ergebnisse/uebersicht.json"
   ]
 }

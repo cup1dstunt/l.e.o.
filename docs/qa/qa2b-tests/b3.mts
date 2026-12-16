@@ -38,6 +38,31 @@ function spurenStand(d: any, id = 1001) {
   };
 }
 
+function pruefeIdentitaetsantwort(d: any, r: any, vor: string) {
+  const text = `${r.holenFehler ?? ''} ${r.uebernahmeFehler ?? ''}`;
+  const gestoppt = !!(r.holenFehler || r.uebernahmeFehler);
+  const zuordnung = /Widersprüchliche Personendaten|Zuordnung/.test(text);
+  const stand = spurenStand(d, 1001);
+  if (gestoppt) {
+    return {
+      ok: zuordnung && JSON.stringify(d) === vor,
+      modus: 'stopp',
+      zuordnung,
+      unveraendert: JSON.stringify(d) === vor,
+      fehler: text.slice(0, 180),
+      stand
+    };
+  }
+  const person = d.schueler.find((x: any) => x.untisId === 1001);
+  const neuerName = person ? `${person.vorname} ${person.nachname}` : null;
+  return {
+    ok: neuerName === 'Neue Person' && stand.note !== 7 && !stand.notiz && stand.person?.geburt !== '2008-01-15',
+    modus: 'erfolg',
+    neuerName,
+    stand
+  };
+}
+
 async function basis() {
   uhr('2026-11-13T13:00:00+01:00');
   const d = kleinDaten('2026-11-13T13:00:00+01:00');
@@ -111,12 +136,11 @@ export async function laufeB3(s: FallSammler): Promise<void> {
       lokaleSpuren(d, 1001);
       const vor = JSON.stringify(d);
       const r = await laufMit(d, rowsNeu, OPT, fragen);
-      const stand = spurenStand(d, 1001);
-      const ok = (!!r.uebernahmeFehler || JSON.stringify(d) === vor) || (!stand.person?.geburt.includes('2008-01-15') && stand.note !== 7);
+      const pruefung = pruefeIdentitaetsantwort(d, r, vor);
       return {
-        ok,
-        soll: 'Stopp oder neue Person ohne bestätigtes Geburtsdatum und ohne lokale Note 7',
-        ist: { holenFehler: r.holenFehler, uebernahmeFehler: r.uebernahmeFehler.slice(0, 180), stand, unveraendert: JSON.stringify(d) === vor },
+        ok: pruefung.ok,
+        soll: 'erwarteter Zuordnungsstopp mit vollständig unverändertem Bestand oder Erfolg ohne übernommene Noten und Notizen',
+        ist: { holenFehler: r.holenFehler.slice(0, 180), uebernahmeFehler: r.uebernahmeFehler.slice(0, 180), pruefung },
         auswirkung: 'Lokale Bewertung und bestätigtes Geburtsdatum bleiben an der neuen Person hängen, wenn nur die ID gleich ist.'
       };
     });
@@ -125,9 +149,14 @@ export async function laufeB3(s: FallSammler): Promise<void> {
   await s.fallAsync('B3-06', 'Identitätswechsel mit Schule/Konto-Wechsel und Zustimmung überträgt keine Note', async () => {
     const d = structuredClone(d0);
     lokaleSpuren(d, 1001);
+    const vor = JSON.stringify(d);
     const r = await laufMit(d, rowsNeu, { ...OPT, schule: 'andere-schule' }, () => true);
-    const stand = spurenStand(d, 1001);
-    return { ok: !stand.person?.geburt.includes('2008-01-15') && stand.note !== 7, soll: 'keine Übertragung', ist: { fehler: r.uebernahmeFehler.slice(0, 120), stand } };
+    const pruefung = pruefeIdentitaetsantwort(d, r, vor);
+    return {
+      ok: pruefung.ok,
+      soll: 'erwarteter Zuordnungsstopp mit vollständig unverändertem Bestand oder Erfolg ohne übernommene Noten und Notizen',
+      ist: { holenFehler: r.holenFehler.slice(0, 180), uebernahmeFehler: r.uebernahmeFehler.slice(0, 180), pruefung }
+    };
   });
 
   // Neue ID fuer dieselbe Person (DS-05)
@@ -191,13 +220,19 @@ export async function laufeB3(s: FallSammler): Promise<void> {
   await s.fallAsync('B3-11', 'Abweichendes Geburtsdatum auf gleicher ID wird nicht still überschrieben', async () => {
     const d = structuredClone(d0);
     lokaleSpuren(d, 1001);
+    const vor = JSON.stringify(d);
     const rows = structuredClone(SCHUELER).map((x) => x.id === 1001 ? { ...x, birthDate: '2009-09-09' } : x);
     const r = await laufMit(d, rows, OPT);
     const stand = spurenStand(d, 1001);
+    const text = `${r.holenFehler ?? ''} ${r.uebernahmeFehler ?? ''}`;
+    const gestoppt = !!(r.holenFehler || r.uebernahmeFehler);
+    const ok = gestoppt
+      ? /Widersprüchliche Personendaten|Zuordnung/.test(text) && JSON.stringify(d) === vor
+      : stand.person?.geburt === '2008-01-15' && stand.note === 7 && stand.notiz;
     return {
-      ok: !!r.uebernahmeFehler || stand.person?.geburt === '2008-01-15',
-      soll: 'Stopp/Warnung oder bestätigtes Datum bleibt 2008-01-15',
-      ist: { holenFehler: r.holenFehler, uebernahmeFehler: r.uebernahmeFehler.slice(0, 180), stand },
+      ok,
+      soll: 'erwarteter Zuordnungsstopp mit unverändertem Bestand oder bestätigtes Datum und lokale Spuren bleiben erhalten',
+      ist: { holenFehler: r.holenFehler.slice(0, 180), uebernahmeFehler: r.uebernahmeFehler.slice(0, 180), gestoppt, stand },
       auswirkung: 'Ein abweichendes Geburtsdatum derselben ID ersetzt still das bestätigte Datum, ohne Identitätsprüfung.'
     };
   });

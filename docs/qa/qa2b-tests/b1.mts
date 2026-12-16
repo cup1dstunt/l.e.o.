@@ -183,18 +183,27 @@ export async function laufeB1(s: FallSammler): Promise<void> {
     const inKlasse = (kurs?.schueler ?? []).map((x: string) => d.schueler.find((y: any) => y.id === x)?.untisId);
     const note9999 = kurs?.zellen?.[`${kurs.leistungen[0].id}:u9999`]?.wert;
     const note1001 = kurs?.zellen?.[`${kurs.leistungen[0].id}:${lokal1001}`]?.wert;
-    const ok = !s9999 && inKlasse.length === 4 && note9999 === undefined && s1001?.vorname === 'Alex';
+    const geburt1001 = s1001?.geburt;
+    const notiz1001 = d.notizen.some((n: any) => n.schuelerId === lokal1001 && n.id === 'lokal-1001');
+    const text = `${r.holenFehler ?? ''} ${r.uebernahmeFehler ?? ''}`;
+    const gestoppt = /Widersprüchliche Personendaten|Zuordnung/.test(text);
+    const unveraendert = JSON.stringify(d) === JSON.stringify(vor);
+    const inKlasseSoll = [1001, 1003, 1004, 1005];
+    const ok = gestoppt && unveraendert && !s9999 && note9999 === undefined
+      && JSON.stringify([...inKlasse].sort((a: number, b: number) => a - b)) === JSON.stringify(inKlasseSoll)
+      && note1001 === 7 && geburt1001 === '2008-01-15' && notiz1001 && s1001?.vorname === 'Alex';
     return {
       ok,
       status: ok ? undefined : 'Fehler',
-      soll: '9999 bleibt fremd, 1001 bleibt mit Name, Geburtstag und Note erhalten; keine fremde Person in BFS',
-      gegenprobe: 'B1-32: 8888 ist unbekannt und stoppt nach dem Patch; B1-29/B1-30: berechtigter Klassenwechsel bleibt vollständig',
+      soll: 'erwarteter Zuordnungsstopp, 9999 bleibt fremd, 1001 behält tatsächlich Name, Geburtstag 2008-01-15, Note 7 und Notiz; keine fremde Person in BFS',
+      gegenprobe: 'B1-32: 8888 ist unbekannt und stoppt; B1-33: berechtigter Klassenwechsel bleibt vollständig',
       ist: {
-        holenFehler: r.holenFehler, uebernahmeFehler: r.uebernahmeFehler,
+        holenFehler: r.holenFehler.slice(0, 180), uebernahmeFehler: r.uebernahmeFehler.slice(0, 180),
+        gestoppt, unveraendert,
         s9999: s9999 ? { name: `${s9999.vorname} ${s9999.nachname}`, klasse: s9999.klasse, geburt: s9999.geburt } : null,
         s1001: s1001 ? { name: `${s1001.vorname} ${s1001.nachname}`, klasse: s1001.klasse, geburt: s1001.geburt } : null,
-        inKlasse, note9999, note1001,
-        lokalGeaendert: JSON.stringify(d) !== JSON.stringify(vor)
+        inKlasse, note9999, note1001, geburt1001, notiz1001,
+        lokalGeaendert: !unveraendert
       },
       auswirkung: 'Die reine ID-Prüfung prüft nur Bekanntheit, nicht Identität oder Klassenzugehörigkeit. Eine vorhandene fremde Person kann in die eigene Klasse wandern.'
     };
