@@ -1,6 +1,6 @@
 // Prüft den Schülerimport aus dem Stammdaten-Export und die Schulmails aus IServ (E119), mit erfundenen Daten.
 // Aufruf: npm test
-import { dateienAnwenden, spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
+import { dateienAnwenden, spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, bestaetigen, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
 import { uebernehmen, type Paket } from '../src/lib/untisimport.ts';
 import type { Daten } from '../src/lib/typen.ts';
 
@@ -245,10 +245,11 @@ const datei2 = lusd([
   'Spät;Sami;d;FOS12a;05.05.2008;01.09.2026;;;Ss1tT2uU3vV4'
 ]);
 vl = stammdatenPruefen(dl, datei2, undefined, '2026-12-08');
-gleich('LUSD 2. Lauf: Treffer über Code', vl.treffer.map((t) => t.schuelerId), ['u1', 'l-Zz1yY2xX3wW4']);
+gleich('LUSD 2. Lauf: Treffer über Code', vl.treffer.map((t) => t.schuelerId), ['u1']);
+gleich('LUSD 2. Lauf: Namensänderung verlangt manuelle Bestätigung', [vl.konflikte, vl.konfliktListe[0]?.grund, vl.konfliktListe[0]?.kandidaten], [1, 'identitaet', ['l-Zz1yY2xX3wW4']]);
 gleich('LUSD 2. Lauf: nur der Neue', vl.neu.flatMap((g) => g.zeilen.map((z) => z.vorname)), ['Sami']);
-rl = stammdatenAnwenden(dl, vl, { aufnehmen: { k1: [0] } });
-gleich('LUSD 2. Lauf: ein Schüler mehr', dl.schueler.length, anzahl + 1);
+rl = bestaetigen(dl, vl, { entscheidung: 'bestaetigen', kandidat: 'l-Zz1yY2xX3wW4', felder: ['nachname'], aufnehmen: { k1: [0] } } as any);
+gleich('LUSD 2. Lauf: ein Schüler mehr', [dl.schueler.length, dl.schueler.find((x) => x.lusd === 'Zz1yY2xX3wW4')?.nachname], [anzahl + 1, 'Neu-Name']);
 vl = stammdatenPruefen(dl, datei2, undefined, '2026-12-08');
 stammdatenAnwenden(dl, vl, { aufnehmen: Object.fromEntries(vl.neu.map((g) => [g.kursId, g.zeilen.map((_, i) => i)])) });
 gleich('LUSD 3. Lauf: unverändert', [dl.schueler.length, dl.kurse[0].schueler.length], [anzahl + 1, 4]);
