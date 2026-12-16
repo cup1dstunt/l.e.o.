@@ -1,6 +1,7 @@
 import type { Daten } from '../typen.ts';
 import { untisKey, type Paket } from './abruf.ts';
 import { tabelleLesen } from './bausteine.ts';
+import { identitaetsPlan, type IdentitaetsEntscheidung } from './identitaet.ts';
 import { istVeraltet, VERALTET, klassenTeile, uebernehmen, ersterAbrufFehlt } from './zusammenfuehren.ts';
 
 const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, '');
@@ -257,10 +258,12 @@ export function datencheck(d: Daten, p: Paket) {
 export class Pruefstopp extends Error {}
 
 // Alle drei Browser-Einstiege verwenden dieselbe Schranke. Ohne Dialog keine Freigabe.
-export function geprueftUebernehmen(d: Daten, p: Paket, opt: Parameters<typeof uebernehmen>[2], fragen?: (text:string) => boolean) {
+export function geprueftUebernehmen(d: Daten, p: Paket, opt: Parameters<typeof uebernehmen>[2], fragen?: (text:string) => boolean, entscheidungen?: IdentitaetsEntscheidung[]) {
   if (istVeraltet(d, p)) throw new Pruefstopp(VERALTET);
   const ersterFehler = ersterAbrufFehlt(d, p);
   if (ersterFehler) throw new Error(ersterFehler);
+  // Identität vor jeder Rückfrage und vor jeder Änderung prüfen; Zustimmung zum Schulwechsel bestätigt keine Identität.
+  identitaetsPlan(d, p, entscheidungen);
   const check = datencheck(d,p);
   const stand = d.einstellungen.untis;
   if (stand && (norm(stand.schule) !== norm(opt.schule) || norm(stand.benutzer) !== norm(opt.benutzer)))
@@ -270,7 +273,7 @@ export function geprueftUebernehmen(d: Daten, p: Paket, opt: Parameters<typeof u
     if (!fragen?.('WebUntis · Änderungen prüfen\n\n' + text + '\n\nDaten trotzdem übernehmen? Abbrechen behält den bisherigen Stand.'))
       throw new Pruefstopp('Bisheriger Stand beibehalten. ' + text + (fragen ? '' : ' Bitte unter Mehr › WebUntis manuell prüfen.'));
   }
-  const ergebnis = uebernehmen(d,p,opt);
+  const ergebnis = uebernehmen(d,p,opt,entscheidungen);
   d.einstellungen.untis!.datencheck = check;
   return ergebnis;
 }

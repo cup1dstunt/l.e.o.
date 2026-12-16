@@ -5,6 +5,7 @@ import { geprueftUebernehmen, Pruefstopp } from './untisimport/datencheck.ts';
 import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './untis';
 import { uhr } from './abgleich';
 import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
+import * as untisImport from './untisimport';
 import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
 import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
@@ -116,6 +117,14 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
       const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
+      // Automatik darf niemals eine Identität oder Korrektur bestätigen: vor jeder Änderung anhalten.
+      const konflikte = untisImport.identitaetsKonflikte?.(ziel, paket) ?? [];
+      if (konflikte.length) {
+        untisAuto.fehler = 'Personen prüfen · Der automatische Abgleich hat vor jeder Änderung gestoppt. Bitte unter Mehr › WebUntis die Konflikte einzeln bestätigen, als andere Person anlegen oder verwerfen. Der bisherige Stand bleibt erhalten.';
+        untisAuto.letzterFehler = Date.now();
+        zeige(untisAuto.fehler);
+        return;
+      }
       const unsere = ziel.fehlzeiten.filter((f) => f.quelle === 'untis');
       const vorher = { fehlzeiten: unsere.length, offen: unsere.filter((f) => f.status === 'offen').length,
         verspaetungen: ziel.verspaetungen.filter((v) => v.quelle === 'untis').length, status: statusVorher(ziel.fehlzeiten) };

@@ -2,6 +2,7 @@
 import type { Daten, Kurs, Schueler } from '../typen.ts';
 import { profilVorschlag } from '../bildungsgang.ts';
 import { exportVermerken } from './zusammenfuehren.ts';
+import { nameSchluessel } from '../namensnorm.ts';
 
 // ---------- kleine, getestete Bausteine ----------
 
@@ -81,7 +82,7 @@ export function stammdatenEinlesen(d: Daten, text: string): { gelesen: number; z
     const nachname = z['longName'] || z['name'];
     const kandidaten = mitId ? d.schueler.filter(x => x.untisId === id) : [];
     if (!kandidaten.length && nachname && z['foreName']) {
-      const gleich = d.schueler.filter(x => x.nachname === nachname && x.vorname === z['foreName']);
+      const gleich = d.schueler.filter(x => nameSchluessel(x.nachname) === nameSchluessel(nachname) && nameSchluessel(x.vorname) === nameSchluessel(z['foreName']));
       if (gleich.length === 1 && (!mitId || !gleich[0].untisId)) kandidaten.push(gleich[0]);
     }
     if (kandidaten.length !== 1) continue;

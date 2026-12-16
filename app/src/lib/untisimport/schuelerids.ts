@@ -1,4 +1,5 @@
 // Keine Namen oder Kennungen in Fehlermeldungen für den automatischen Abgleich.
+import { nameSchluessel } from '../namensnorm.ts';
 export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id is number {
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0)
     throw new Error('Abgleich gestoppt. Eine Schüler-ID fehlt oder ist ungültig. Bitte die Schülerliste prüfen.');
@@ -8,14 +9,27 @@ export function pruefeSchuelerId(id: unknown, gesehen: Set<number>): asserts id 
 }
 
 type Person = { vorname: string; nachname: string; geburt?: string };
-const normName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
+const normName = (s: string) => nameSchluessel(s);
+const abweichend = (a: string, b: string) => !!(a && b && normName(a) !== normName(b));
+
+/**
+ * Identitätsmerkmale widersprechen sich: Ein bekanntes abweichendes Geburtsdatum oder ein
+ * geänderter Name ohne beidseitig gleiches Geburtsdatum. Nur ein einzelner geänderter
+ * Namensbestandteil mit gleichem, bekanntem Geburtsdatum ist eine legitime Korrektur.
+ */
+export const zuordnungWiderspruch = (a: Person, b: Person): boolean => {
+  if (a.geburt && b.geburt && a.geburt !== b.geburt) return true;
+  const vornameAbweichend = abweichend(a.vorname, b.vorname);
+  const nachnameAbweichend = abweichend(a.nachname, b.nachname);
+  if (!vornameAbweichend && !nachnameAbweichend) return false;
+  if (vornameAbweichend && nachnameAbweichend) return true;
+  return !(a.geburt && b.geburt && a.geburt === b.geburt);
+};
 
 // Bei einem geänderten Vornamen und nur einem bekannten Geburtstag
 // fehlt die Gegenprobe für eine möglicherweise wiedervergebene ID.
 export function pruefeZuordnung(a: Person, b: Person): void {
-  if ((a.geburt && b.geburt && a.geburt !== b.geburt) ||
-      (abweichend(a.vorname, b.vorname) && (abweichend(a.nachname, b.nachname) || !!a.geburt !== !!b.geburt))) {
+  if (zuordnungWiderspruch(a, b)) {
     throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
   }
 }

@@ -3,10 +3,13 @@
   import { geprueftUebernehmen, Pruefstopp } from '$lib/untisimport/datencheck.ts';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { PRUEFUNGEN, verbindungstest, bericht, anmelden, fehlerMeldung, type Pruefung, type Zugang } from '$lib/untis';
-  import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile } from '$lib/untisimport';
+  import { holen, bekanntAus, falscheKlasseEntfernen, tagPruefen, tagBericht, type Ergebnis, type TagZeile, type IdentitaetsKonflikt, type IdentitaetsEntscheidung, type IdentField } from '$lib/untisimport';
+  import * as untisImport from '$lib/untisimport';
+  import type { ZuordnungsKonflikt } from '$lib/zuordnungsplan';
   import { leitungOpt } from '$lib/klassenleitung';
   import { istZip, istOle, textDekodieren, mappeAusDatei, blattZeilen } from '$lib/xlsx';
-  import { FELDER, stammdatenPruefen, dateienAnwenden, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld } from '$lib/stammdaten';
+  import { FELDER, stammdatenPruefen, dateienAnwenden, bestaetigen, personBestand, lusdKonflikt, schulmailsEinlesen, mailStand, type Vorschau, type Feld, type KonfliktZeile, type ZeilenEntscheidung } from '$lib/stammdaten';
+  import * as stammApi from '$lib/stammdaten';
   import { name, isoDatum } from '$lib/hilfen';
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
@@ -64,6 +67,104 @@
   }
   const uhr = (iso: string) => new Date(iso).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+  // ---------- Personenkonflikte beim WebUntis-Abgleich (QA 2E E3) ----------
+  type WebUntisWahl = { aktion?: 'bestaetigen' | 'neu' | 'ueberspringen'; lokalId?: string; felder: IdentField[] };
+  const IDENT_FELDER: { f: IdentField; titel: string }[] = [
+    { f: 'vorname', titel: 'Vorname' }, { f: 'nachname', titel: 'Nachname' }, { f: 'geburt', titel: 'Geburtsdatum' },
+    { f: 'geschlecht', titel: 'Geschlecht' }, { f: 'klasse', titel: 'Klasse' }, { f: 'nta', titel: 'Nachteilsausgleich' }
+  ];
+  let untisPaket = $state<any | null>(null);
+  let untisKonflikte = $state<IdentitaetsKonflikt[]>([]);
+  let untisWahl = $state<Record<number, WebUntisWahl>>({});
+  let untisKonfliktFehler = $state('');
+  let untisKandidatenStand = $state('');
+  let untisKonfliktOpt = $state<Parameters<typeof geprueftUebernehmen>[2] | null>(null);
+  function untisSnapshot(konflikte = untisKonflikte): string {
+    const ids = [...new Set(konflikte.flatMap((k) => k.lokalIds))].sort();
+    return JSON.stringify(ids.map((id) => {
+      const s = d.schueler.find((x) => x.id === id);
+      return s ? { id: s.id, untisId: s.untisId ?? null, lusd: s.lusd ?? null, vorname: s.vorname, nachname: s.nachname, geburt: s.geburt, geschlecht: s.geschlecht, mailDienst: s.mailDienst, nta: s.nta ?? null, klasse: s.klasse ?? null, klasseSicher: !!s.klasseSicher } : null;
+    }));
+  }
+  function untisWahlInitialisieren() {
+    const neu: Record<number, WebUntisWahl> = {};
+    for (const k of untisKonflikte) {
+      neu[k.untisId] = { aktion: undefined, lokalId: k.lokalIds.length === 1 ? k.lokalIds[0] : undefined, felder: IDENT_FELDER.map((f) => f.f) };
+    }
+    untisWahl = neu;
+  }
+  const untisWahlUnvollstaendig = $derived(untisKonflikte.some((k) => {
+    const w = untisWahl[k.untisId];
+    return !w?.aktion || (w.aktion === 'bestaetigen' && k.lokalIds.length > 1 && !k.lokalIds.includes(w.lokalId ?? ''));
+  }));
+  function untisEntscheidungenAktuell(): IdentitaetsEntscheidung[] {
+    return untisKonflikte.map((k) => {
+      const w = untisWahl[k.untisId];
+      return {
+        untisId: k.untisId, entscheidung: w.aktion!,
+        ...(w.lokalId ? { lokalId: w.lokalId } : {}),
+        ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+      };
+    });
+  }
+  function untisPlanKonflikteBerechnen(): ZuordnungsKonflikt[] {
+    if (!untisPaket || !untisKonflikte.length || untisWahlUnvollstaendig) return [];
+    const pruefung = untisImport.identitaetsPlanPruefung?.(d, untisPaket, untisEntscheidungenAktuell());
+    return pruefung?.konflikte ?? [];
+  }
+  const untisPlanKonflikte = $derived(untisPlanKonflikteBerechnen());
+  function feldTitel(f: string): string {
+    return IDENT_FELDER.find((x) => x.f === f)?.titel ?? f;
+  }
+  function untisPlanHinweis(k: ZuordnungsKonflikt): string {
+    const quellen = k.quellen?.length ? ` (${k.quellen.join(', ')})` : '';
+    if (k.art === 'mehrere_externe_ids')
+      return `Mehrere externe Kennungen desselben Quellsystems sollen derselben bestehenden Person zugeordnet werden${quellen}. Bitte je Person nur eine Nummer bestätigen; weitere Nummern als andere Person anlegen oder den Import verwerfen.`;
+    if (k.art === 'feld_widerspruch')
+      return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(feldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder den Import verwerfen.`;
+    if (k.art === 'mehrfachneuanlage')
+      return `Mehrere neue Personen verwenden dieselbe Kennung${quellen}. Bitte die Zuordnung prüfen oder den Import verwerfen.`;
+    return `Eine Kennung ist bereits belegt oder wird doppelt verwendet${quellen}. Bitte die Zuordnung prüfen oder den Import verwerfen.`;
+  }
+  function setUntisAktion(k: IdentitaetsKonflikt, aktion: WebUntisWahl['aktion']) {
+    const alt = untisWahl[k.untisId] ?? { felder: IDENT_FELDER.map((f) => f.f) };
+    untisWahl = { ...untisWahl, [k.untisId]: { ...alt, aktion, lokalId: alt.lokalId ?? (k.lokalIds.length === 1 ? k.lokalIds[0] : undefined) } };
+    untisKonfliktFehler = '';
+  }
+  function setUntisKandidat(untisId: number, lokalId: string) {
+    const alt = untisWahl[untisId] ?? { felder: IDENT_FELDER.map((f) => f.f) };
+    untisWahl = { ...untisWahl, [untisId]: { ...alt, lokalId } };
+  }
+  function toggleUntisFeld(untisId: number, feld: IdentField, an: boolean) {
+    const alt = untisWahl[untisId] ?? { felder: IDENT_FELDER.map((f) => f.f) };
+    const felder = an ? [...new Set([...alt.felder, feld])] : alt.felder.filter((f) => f !== feld);
+    untisWahl = { ...untisWahl, [untisId]: { ...alt, felder } };
+  }
+  function untisFrei(k: IdentitaetsKonflikt) {
+    return k.art !== 'belegt' && !d.schueler.some((s) => s.untisId === k.untisId);
+  }
+  function untisVerwerfen() {
+    untisPaket = null; untisKonflikte = []; untisWahl = {}; untisKonfliktFehler = ''; untisKandidatenStand = ''; untisKonfliktOpt = null;
+  }
+  function untisKonflikteUebernehmen() {
+    if (!untisPaket || !untisKonfliktOpt) return;
+    if (untisWahlUnvollstaendig) { untisKonfliktFehler = 'Bitte für jede Person eine Entscheidung treffen oder den Import verwerfen. Es wurde nichts übernommen.'; return; }
+    if (untisSnapshot() !== untisKandidatenStand) { untisKonfliktFehler = 'Die Konfliktvorschau ist veraltet. Bitte erneut abgleichen. Es wurde nichts übernommen.'; return; }
+    const planKonflikte = untisPlanKonflikteBerechnen();
+    if (planKonflikte.length) { untisKonfliktFehler = untisPlanHinweis(planKonflikte[0]) + ' Es wurde nichts übernommen.'; return; }
+    const entscheidungen = untisEntscheidungenAktuell();
+    try {
+      const e = geprueftUebernehmen(d, untisPaket, untisKonfliktOpt, (text) => window.confirm(text), entscheidungen);
+      ergebnis = e;
+      speichern();
+      untisFehlerWeg();
+      untisVerwerfen();
+      if (!ergebnis.schueler) fehler = `Keine Schüler gefunden. L.E.O. konnte deine Kennung im Klassenbuch nicht sicher erkennen${d.einstellungen.untis?.kuerzel ? ` (gewählt: ${d.einstellungen.untis.kuerzel})` : ''}. Bitte unten unter Fehlersuche „Verbindung testen“ laufen lassen und mir den Bericht schicken, er zeigt jetzt die Kennungen in deinen Stunden.`;
+    } catch (err) {
+      untisKonfliktFehler = err instanceof Error ? err.message : fehlerMeldung(err);
+    }
+  }
+
   function pruefen() {
     if (!schule.trim() || !benutzer.trim() || !geheim) { zeige('Schule, Benutzer und Schlüssel bzw. Passwort ausfüllen'); return false; }
     untisZugangMerken({ schule, benutzer, art });
@@ -84,12 +185,25 @@
     const zugang = { schule, benutzer, art, geheim };
     const entfernen = beispielDa && beispielEntfernen;
     abgleich = true; fehler = ''; ergebnis = null; schritt = 'Anmeldung';
+    untisVerwerfen();
     try {
       const sz = await anmelden(zugang);
       try {
         const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
-        schritt = 'Übernehmen';
+        schritt = 'Prüfen';
         if (app.d !== d) return;
+        const konflikte = untisImport.identitaetsKonflikte?.(d, paket) ?? [];
+        if (konflikte.length) {
+          untisPaket = paket;
+          untisKonflikte = konflikte;
+          untisKonfliktOpt = { beispielEntfernen: entfernen, benutzer: zugang.benutzer, schule: zugang.schule };
+          untisKandidatenStand = untisSnapshot(konflikte);
+          untisWahlInitialisieren();
+          untisKonfliktFehler = '';
+          ergebnis = null;
+          return;
+        }
+        schritt = 'Übernehmen';
         ergebnis = geprueftUebernehmen(d, paket, { beispielEntfernen: entfernen, benutzer: zugang.benutzer, schule: zugang.schule }, text => window.confirm(text));
         speichern();
         untisFehlerWeg();
@@ -107,11 +221,80 @@
   // Erst Vorschau, dann übernehmen. Die Dateien bleiben nur im Arbeitsspeicher, bis „Übernehmen“ getippt ist.
   let exportDatei = $state<HTMLInputElement>();
   let texte = $state<(string | Record<string, string>[])[]>([]); // CSV-Text oder Zeilen aus .xlsx (LUSD, D12)
+  let dateiNamen = $state<string[]>([]);
   let vorschauen = $state<Vorschau[]>([]);
   let wahl = $state<Record<string, Set<number>>>({}); // `${datei}|${kursId}` → aufzunehmende Zeilen
+  type DateiKonfliktWahl = { aktion?: 'bestaetigen' | 'anderePerson' | 'ueberspringen'; kandidat?: string; felder: Feld[] };
+  const KONFLIKT_FELDER: { f: Feld; titel: string }[] = [
+    { f: 'vorname', titel: 'Vorname' }, { f: 'nachname', titel: 'Nachname' }, { f: 'geburt', titel: 'Geburtsdatum' },
+    { f: 'klasse', titel: 'Klasse' }, { f: 'mail', titel: 'Schulmail' }, { f: 'nta', titel: 'Nachteilsausgleich' },
+    { f: 'geschlecht', titel: 'Geschlecht' }
+  ];
+  let konfliktWahl = $state<Record<string, DateiKonfliktWahl>>({});
+  let exportFehler = $state('');
+  function initKonfliktWahl() {
+    const neu: Record<string, DateiKonfliktWahl> = {};
+    vorschauen.forEach((v, datei) => {
+      (v.konfliktListe ?? []).forEach((k, konflikt) => {
+        neu[`${datei}|${konflikt}`] = {
+          aktion: undefined,
+          kandidat: k.kandidaten.length === 1 ? k.kandidaten[0] : undefined,
+          felder: KONFLIKT_FELDER.map((f) => f.f)
+        };
+      });
+    });
+    konfliktWahl = neu;
+  }
+  const alleDateiKonflikte = $derived(vorschauen.flatMap((v, datei) => (v.konfliktListe ?? []).map((k, konflikt) => ({ v, datei, konflikt, k }))));
+  const konfliktUnvollstaendig = $derived(alleDateiKonflikte.some(({ datei, konflikt, k }) => {
+    const w = konfliktWahl[`${datei}|${konflikt}`];
+    return !w?.aktion || (w.aktion === 'bestaetigen' && k.kandidaten.length > 1 && !k.kandidaten.includes(w.kandidat ?? ''));
+  }));
+  function setKonfliktAktion(datei: number, konflikt: number, aktion: DateiKonfliktWahl['aktion'], k: KonfliktZeile) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, aktion, kandidat: alt.kandidat ?? (k.kandidaten.length === 1 ? k.kandidaten[0] : undefined) } };
+    exportFehler = '';
+  }
+  function setKonfliktKandidat(datei: number, konflikt: number, id: string) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, kandidat: id } };
+  }
+  function toggleKonfliktFeld(datei: number, konflikt: number, feld: Feld, an: boolean) {
+    const key = `${datei}|${konflikt}`;
+    const alt = konfliktWahl[key] ?? { felder: KONFLIKT_FELDER.map((f) => f.f) };
+    const felder = an ? [...new Set([...alt.felder, feld])] : alt.felder.filter((f) => f !== feld);
+    konfliktWahl = { ...konfliktWahl, [key]: { ...alt, felder } };
+  }
+  function freieKennung(k: KonfliktZeile) {
+    return !(k.zeile.lusd && d.schueler.some((s) => s.lusd === k.zeile.lusd)) &&
+      !(k.zeile.untisId !== undefined && d.schueler.some((s) => s.untisId === k.zeile.untisId));
+  }
+  function unterschiede(z: any, s: Schueler): string[] {
+    const out: string[] = [];
+    if (z.vorname && s.vorname !== z.vorname) out.push(`Vorname: ${s.vorname} → ${z.vorname}`);
+    if (z.nachname && s.nachname !== z.nachname) out.push(`Nachname: ${s.nachname} → ${z.nachname}`);
+    if (z.geburt && s.geburt !== z.geburt) out.push(`Geburtsdatum: ${s.geburt || 'fehlt'} → ${z.geburt}`);
+    if (z.geschlecht && s.geschlecht !== z.geschlecht) out.push(`Geschlecht: ${s.geschlecht || 'fehlt'} → ${z.geschlecht}`);
+    if (z.klasse && (s.klasse ?? '') !== z.klasse) out.push(`Klasse: ${s.klasse || 'fehlt'} → ${z.klasse}`);
+    if (z.mail && s.mailDienst !== z.mail) out.push(`Schulmail: ${s.mailDienst || 'fehlt'} → ${z.mail}`);
+    if (z.nta && s.nta !== z.nta) out.push(`Nachteilsausgleich: ${s.nta || 'fehlt'} → ${z.nta}`);
+    if (z.lusd && s.lusd !== z.lusd) out.push(`LUSD-Code: ${s.lusd || 'fehlt'} → ${z.lusd}`);
+    return out;
+  }
+  function identHinweis(k: IdentitaetsKonflikt): string {
+    if (k.art === 'id_wechsel') return 'Die bisherige WebUntis-Nummer fehlt, eine neue Nummer passt zu denselben Personendaten. Bitte in WebUntis prüfen, ob die Nummer geändert wurde oder eine andere Person gemeint ist.';
+    if (k.art === 'doppelkennung') return 'Die Person hat bereits eine andere WebUntis-Nummer, die ebenfalls im Abruf vorkommt. Bitte in WebUntis sicherstellen, dass jede Person nur eine Nummer hat.';
+    if (k.art === 'mehrfach') return 'Mehrere neue WebUntis-Nummern passen zu denselben Personendaten. Bitte in WebUntis die Nummern bereinigen, bevor erneut abgeglichen wird.';
+    if (k.art === 'belegt') return 'Die lokale Kennung ist bereits belegt. Bitte die Zuordnung in WebUntis prüfen und die Quelle bereinigen.';
+    if (k.art === 'mehrdeutig') return 'Mehrere bestehende Personen passen gleich gut. Bitte die konkrete Person auswählen oder die Quelle in WebUntis ergänzen.';
+    return 'Bei gleicher WebUntis-Nummer weichen Name oder Geburtsdatum ab. Bitte in WebUntis prüfen oder unten bewusst als dieselbe Person bestätigen.';
+  }
   async function exportLesen(e: Event) {
     const feld = e.currentTarget as HTMLInputElement; // nach await ist currentTarget leer
     const dateien = [...(feld.files ?? [])];
+    dateiNamen = dateien.map((f) => f.name);
     texte = await Promise.all(dateien.map(async (f) => {
       const b = new Uint8Array(await f.arrayBuffer());
       if (!istZip(b) && !istOle(b) && !/\.xlsx?$/i.test(f.name)) return textDekodieren(b);
@@ -122,39 +305,121 @@
     vorschauen = texte.map((t) => stammdatenPruefen(d, t));
     wahl = {};
     vorschauen.forEach((v, i) => v.neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j)))));
+    initKonfliktWahl();
+    exportFehler = '';
     feld.value = '';
   }
   function spalteSetzen(i: number, feld: Feld, spalte: string) {
     const z = { ...vorschauen[i].zuordnung, [feld]: spalte || undefined };
     vorschauen[i] = stammdatenPruefen(d, texte[i], z);
     vorschauen[i].neu.forEach((g) => (wahl[`${i}|${g.kursId}`] = new Set(g.zeilen.map((_, j) => j))));
+    initKonfliktWahl();
+    exportFehler = '';
   }
   function umschalten(k: string, j: number) {
     const s = new Set(wahl[k] ?? []);
     if (s.has(j)) s.delete(j); else s.add(j);
     wahl = { ...wahl, [k]: s };
+    // Geänderte Kurswahl ändert die Auswahl der Vorschau: Entscheidungen gelten nicht weiter.
+    initKonfliktWahl();
+    exportFehler = '';
   }
   const auswahlDateien = $derived(vorschauen.map((v, i) => ({
-    v, opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
+    v, name: dateiNamen[i] ?? `Datei ${i + 1}`,
+    opt: { aufnehmen: Object.fromEntries(v.neu.map(gr => [gr.kursId, [...(wahl[`${i}|${gr.kursId}`] ?? [])]])) }
   })));
   const konflikt = $derived(lusdKonflikt(auswahlDateien));
+  function dateiKonfliktEntscheidungen(): ZeilenEntscheidung[] {
+    const out: ZeilenEntscheidung[] = [];
+    for (const { datei, konflikt: konfliktNr, k } of alleDateiKonflikte) {
+      const w = konfliktWahl[`${datei}|${konfliktNr}`];
+      if (!w?.aktion) continue;
+      out.push({
+        datei, konflikt: konfliktNr, entscheidung: w.aktion,
+        ...(w.kandidat ? { kandidat: w.kandidat } : {}),
+        ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+      });
+    }
+    return out;
+  }
+  function dateiPlanKonflikteBerechnen(): ZuordnungsKonflikt[] {
+    if (!vorschauen.length || konflikt || konfliktUnvollstaendig) return [];
+    const pruefung = stammApi.bestaetigenKonflikte?.(d, vorschauen, {
+      entscheidungen: dateiKonfliktEntscheidungen(),
+      dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+    });
+    return pruefung?.konflikte ?? [];
+  }
+  const dateiPlanKonflikte = $derived(dateiPlanKonflikteBerechnen());
+  function dateiFeldTitel(f: string): string {
+    return KONFLIKT_FELDER.find((x) => x.f === f)?.titel ?? FELDER.find((x) => x.feld === f)?.titel ?? f;
+  }
+  function dateiPlanHinweis(k: ZuordnungsKonflikt): string {
+    const quellen = k.quellen?.length ? ` (${k.quellen.join(', ')})` : '';
+    if (k.art === 'feld_widerspruch')
+      return `Zwei Quellen ändern dasselbe Feld einer bestehenden Person unterschiedlich: ${(k.felder ?? []).map(dateiFeldTitel).join(', ')}${quellen}. Bitte nur eine Quelle bestätigen oder die andere Zeile überspringen.`;
+    if (k.art === 'mehrere_externe_ids')
+      return `Mehrere externe Kennungen desselben Quellsystems sollen derselben Person zugeordnet werden${quellen}. Bitte je Person nur eine Kennung bestätigen.`;
+    if (k.art === 'mehrfachneuanlage')
+      return `Mehrere neue Personen verwenden dieselbe Kennung${quellen}. Bitte nur eine Zeile als neue Person anlegen.`;
+    return `Eine Kennung ist bereits belegt oder wird doppelt verwendet${quellen}. Bitte die Zuordnung prüfen.`;
+  }
   function exportUebernehmen() {
-    let z = 0, g = 0, m = 0, n = 0;
     if (app.d !== d) return;
-    const ergebnisse = dateienAnwenden(d, auswahlDateien);
-    if (!ergebnisse) {
-      zeige('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+    if (konfliktUnvollstaendig) {
+      exportFehler = 'Bitte für jede Konfliktzeile eine Entscheidung treffen. Es wurde nichts übernommen.';
+      zeige(exportFehler);
       return;
     }
-    for (const r of ergebnisse) {
-      z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu;
+    if (konflikt) {
+      exportFehler = 'Abweichende Angaben zur gleichen LUSD-Kennung. Bitte die Dateien prüfen und erneut laden.';
+      zeige(exportFehler);
+      return;
+    }
+    const planKonflikte = dateiPlanKonflikteBerechnen();
+    if (planKonflikte.length) {
+      exportFehler = dateiPlanHinweis(planKonflikte[0]) + ' Es wurde noch nichts übernommen.';
+      zeige(exportFehler);
+      return;
+    }
+    exportFehler = '';
+    let z = 0, g = 0, m = 0, n = 0, best = 0, uebersprungen = 0;
+    try {
+      if (alleDateiKonflikte.length) {
+        const entscheidungen: ZeilenEntscheidung[] = [];
+        for (const { datei, konflikt: konfliktNr, k } of alleDateiKonflikte) {
+          const w = konfliktWahl[`${datei}|${konfliktNr}`];
+          if (!w?.aktion) throw new Error('Für die Konfliktzeile fehlt eine Entscheidung.');
+          entscheidungen.push({
+            datei, konflikt: konfliktNr, entscheidung: w.aktion,
+            ...(w.kandidat ? { kandidat: w.kandidat } : {}),
+            ...(w.aktion === 'bestaetigen' ? { felder: w.felder } : {})
+          });
+        }
+        const r = bestaetigen(d, vorschauen, {
+          entscheidungen,
+          dateiAufnehmen: auswahlDateien.map((a) => a.opt.aufnehmen)
+        });
+        z = r.zugeordnet; g = r.geburt; m = r.mail; n = r.neu; best = r.bestaetigt; uebersprungen = r.uebersprungen;
+      } else {
+        const ergebnisse = dateienAnwenden(d, auswahlDateien);
+        if (!ergebnisse) throw new Error('Nichts übernommen. Die Vorschau ist veraltet oder die Dateien widersprechen sich. Bitte prüfe die Dateien und lade sie erneut.');
+        for (const r of ergebnisse) { z += r.zugeordnet; g += r.geburt; m += r.mail; n += r.neu; }
+      }
+    } catch (err) {
+      exportFehler = err instanceof Error ? err.message : String(err);
+      zeige(exportFehler);
+      return;
     }
     const raus = falscheKlasseEntfernen(d); // Klasse laut Export passt nicht zur L.E.O.-Klasse
     speichern();
-    texte = []; vorschauen = []; wahl = {};
-    zeige(`${z} zugeordnet, ${g} Geburtsdaten, ${m} Schulmails${n ? `, ${n} Schüler aufgenommen` : ''}${raus ? `, ${raus} aus falscher Klasse genommen` : ''}`);
+    texte = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+    zeige(`${z + best} zugeordnet, ${g} Geburtsdaten, ${m} Schulmails${n ? `, ${n} Schüler aufgenommen` : ''}${uebersprungen ? `, ${uebersprungen} Konfliktzeile${uebersprungen === 1 ? '' : 'n'} übersprungen` : ''}${raus ? `, ${raus} aus falscher Klasse genommen` : ''}`);
   }
   const fehltAnzahl = $derived(vorschauen.reduce((a, v, i) => a + v.neu.reduce((b, gr) => b + (wahl[`${i}|${gr.kursId}`]?.size ?? 0), 0), 0));
+  function exportVerwerfen() {
+    texte = []; dateiNamen = []; vorschauen = []; wahl = {}; konfliktWahl = {}; exportFehler = '';
+  }
 
   // ---------- Schulmails aus IServ (S6) ----------
   let mailText = $state('');
@@ -218,7 +483,14 @@
 
   const zeichen: Record<string, string> = { ok: '✓', leer: '–', verwehrt: '✗', fehler: '!', offen: '·', laeuft: '…' };
   const wort: Record<string, string> = { ok: 'liefert Daten', leer: 'geht, aber leer', verwehrt: 'keine Berechtigung', fehler: 'Fehler', offen: 'noch nicht geprüft', laeuft: 'wird geprüft' };
+  function taste(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    if (untisKonflikte.length) { untisVerwerfen(); return; }
+    if (vorschauen.length) exportVerwerfen();
+  }
 </script>
+
+<svelte:window onkeydown={taste} />
 
 <svelte:head><title>WebUntis</title></svelte:head>
 
@@ -264,6 +536,92 @@
     {#if abgleich}<p class="klein leise">{schritt} …</p>{/if}
     {#if fehler}<p class="klein warn">{fehler}</p>{/if}
   </section>
+
+  {#if untisKonflikte.length}
+    <section class="karte konflikt" role="group" aria-label="WebUntis Personen prüfen">
+      <h2>Personen prüfen · Abgleich gestoppt</h2>
+      <p>Die automatische Zuordnung hat <b>vor jeder Änderung</b> gestoppt. Prüfe Quelle und bestehende Person und entscheide für jede Zeile einzeln. Ohne Entscheidung wird nichts übernommen; „Verwerfen“ und Escape lassen den bisherigen Stand unverändert.</p>
+      {#if untisPlanKonflikte.length}
+        <div class="detail" role="alert">
+          <b class="warn">Vorprüfung: widersprüchliche Zuordnungen</b>
+          <ul class="klein">
+            {#each untisPlanKonflikte as pk}
+              <li>{untisPlanHinweis(pk)}</li>
+            {/each}
+          </ul>
+          <p class="klein">Bis zur Klärung wird nichts übernommen. Ändere die Entscheidungen oder verwirf den gesamten Import.</p>
+        </div>
+      {/if}
+      {#if untisKonfliktFehler}<p class="klein warn" role="alert">{untisKonfliktFehler}</p>{/if}
+      {#each untisKonflikte as k (k.untisId)}
+        {@const w = untisWahl[k.untisId] ?? { aktion: undefined, lokalId: k.lokalIds.length === 1 ? k.lokalIds[0] : undefined, felder: IDENT_FELDER.map((f) => f.f) }}
+        <div class="konfliktzeile" data-untis-konflikt={k.untisId}>
+          <div class="vergleich">
+            <div>
+              <b>WebUntis · eingehend</b>
+              <p>{k.vorname} {k.nachname}</p>
+              <p class="klein">Geburtsdatum: {k.geburt || 'fehlt'}{k.klasse ? ` · Klasse: ${k.klasse}` : ''}</p>
+              <p class="klein leise">WebUntis-Nummer: {k.untisId}{k.geschlecht ? ` · Geschlecht: ${k.geschlecht}` : ''}</p>
+              <p class="klein warn">{identHinweis(k)}</p>
+            </div>
+            {#each k.lokalIds as id}
+              {@const s = d.schueler.find((x) => x.id === id)}
+              {#if s}
+                {@const bestand = personBestand(d, s.id)}
+                <div class="bestehend">
+                  <b>Bestehende Person</b>
+                  <p>{name(s)} <span class="leise">({s.id})</span></p>
+                  <p class="klein">Geburtsdatum: {s.geburt || 'fehlt'}{s.klasse ? ` · Klasse: ${s.klasse}` : ''}</p>
+                  <p class="klein">Bestand: {bestand.noten} {bestand.noten === 1 ? 'Note' : 'Noten'} · {bestand.notizen} {bestand.notizen === 1 ? 'Notiz' : 'Notizen'} · {bestand.fehlzeiten} {bestand.fehlzeiten === 1 ? 'Fehlzeit' : 'Fehlzeiten'}</p>
+                  {#if unterschiede(k, s).length}
+                    <p class="klein warn">Abweichend: {unterschiede(k, s).join(' · ')}</p>
+                  {/if}
+                </div>
+              {/if}
+            {/each}
+          </div>
+          <div class="zeile wrap" role="group" aria-label={`Entscheidung für ${k.nachname}, ${k.vorname}`}>
+            <button type="button" class="pille" aria-pressed={w.aktion === 'bestaetigen'} disabled={!k.lokalIds.length} onclick={() => setUntisAktion(k, 'bestaetigen')}>Als dieselbe Person bestätigen</button>
+            <button type="button" class="pille" aria-pressed={w.aktion === 'neu'} disabled={!untisFrei(k)} title={!untisFrei(k) ? 'Diese WebUntis-Nummer gehört bereits zu einer Person' : ''} onclick={() => setUntisAktion(k, 'neu')}>Als andere Person anlegen</button>
+            <button type="button" class="pille" disabled title="Beim WebUntis-Vollabgleich nicht möglich: fehlende Einträge würden als Löschung gelten">Überspringen</button>
+          </div>
+          {#if w.aktion === 'bestaetigen'}
+            {#if k.lokalIds.length > 1}
+              <label class="feld klein">Bestehende Person auswählen
+                <select value={w.lokalId ?? ''} onchange={(e) => setUntisKandidat(k.untisId, (e.currentTarget as HTMLSelectElement).value)}>
+                  <option value="">– bitte wählen –</option>
+                  {#each k.lokalIds as id}
+                    {@const s = d.schueler.find((x) => x.id === id)}
+                    <option value={id}>{s ? `${name(s)} · ${s.geburt || 'ohne Geburtsdatum'} · ${s.klasse || 'ohne Klasse'}` : id}</option>
+                  {/each}
+                </select>
+              </label>
+            {/if}
+            <div class="zeile wrap klein" aria-label="Welche Felder übernehmen">
+              <span>Übernehmen:</span>
+              {#each IDENT_FELDER as f}
+                <label class="zeile"><input type="checkbox" checked={w.felder.includes(f.f)} onchange={(e) => toggleUntisFeld(k.untisId, f.f, (e.currentTarget as HTMLInputElement).checked)} /> {f.titel}</label>
+              {/each}
+            </div>
+            <p class="klein leise">Nur die angehakten Änderungen werden übernommen. Die lokale Personen-ID bleibt bestehen; Noten, Notizen und Fehlzeiten bleiben bei dieser Person.</p>
+          {:else if w.aktion === 'neu'}
+            <p class="klein">Legt eine neue Person mit eigener lokaler ID an. Keine bestehenden Leistungen werden kopiert; die bestehende Person bleibt unverändert.</p>
+          {:else if !untisFrei(k)}
+            <p class="klein warn">Diese WebUntis-Nummer ist bereits einer lokalen Person zugeordnet. Eine zweite Person mit derselben Nummer ist nicht möglich; bitte die Quelle in WebUntis bereinigen oder den Import verwerfen.</p>
+          {:else}
+            <p class="klein leise">Noch keine Entscheidung für diese Person.</p>
+          {/if}
+        </div>
+      {/each}
+      {#if untisWahlUnvollstaendig}
+        <p class="klein leise">Bitte für jede Konfliktzeile eine Entscheidung wählen. Bis dahin wird nichts übernommen.</p>
+      {/if}
+      <div class="zeile wrap">
+        <button class="knopf haupt" type="button" onclick={untisKonflikteUebernehmen} disabled={untisWahlUnvollstaendig}>Mit Entscheidungen übernehmen</button>
+        <button class="knopf leise" type="button" onclick={untisVerwerfen}>Gesamten Import verwerfen</button>
+      </div>
+    </section>
+  {/if}
 
   {#if ergebnis || stand}
     <section class="karte">
@@ -335,8 +693,84 @@
             <p class="klein warn">Bitte die Spalten für Vor- und Nachname wählen.</p>
           {:else}
             <p class="klein">{v.treffer.length} schon in L.E.O. (werden ergänzt){v.ignoriert ? ` · ${v.ignoriert} aus anderen Klassen (ignoriert)` : ''}{v.privatIgnoriert ? ` · ${v.privatIgnoriert} ${v.privatIgnoriert === 1 ? 'private Mailadresse' : 'private Mailadressen'} (ignoriert)` : ''}{v.abgegangen ? ` · ${v.abgegangen} in deinen Klassen mit Abgangsdatum (nicht aufgenommen)` : ''}</p>
-            {#if v.konflikte}
-              <p class="klein warn">Abweichendes Geburtsdatum bei gleicher Kennung. Übersprungene Zeilen: {v.konflikte}. Bitte die Angaben in der Datei prüfen.</p>
+            {#if v.konfliktListe?.length}
+              <div class="detail konflikt" role="group" aria-label="Person prüfen">
+                <h4>Person prüfen · {v.konfliktListe.length} {v.konfliktListe.length === 1 ? 'Konfliktzeile' : 'Konfliktzeilen'}</h4>
+                <p class="klein leise">Diese Zeilen passen nicht eindeutig zu einer Person. Bitte jede Zeile einzeln einer bestehenden Person zuordnen, als andere Person anlegen oder überspringen. Erst nach deiner Entscheidung wird übernommen.</p>
+                {#each v.konfliktListe as k, j}
+                  {@const key = `${i}|${j}`}
+                  {@const w = konfliktWahl[key] ?? { aktion: undefined, kandidat: k.kandidaten.length === 1 ? k.kandidaten[0] : undefined, felder: KONFLIKT_FELDER.map((f) => f.f) }}
+                  <div class="konfliktzeile" data-konflikt={`${i}-${j}`}>
+                    <div class="vergleich">
+                      <div>
+                        <b>Datei · Zeile {k.zeileNr}</b>
+                        <p>{k.zeile.vorname} {k.zeile.nachname}</p>
+                        <p class="klein">Geburtsdatum: {k.zeile.geburt || 'fehlt'}{k.zeile.klasse ? ` · Klasse: ${k.zeile.klasse}` : ''}</p>
+                        <p class="klein leise">
+                          {#if k.zeile.lusd}LUSD-Code: {k.zeile.lusd}{/if}
+                          {#if k.zeile.lusd && k.zeile.untisId !== undefined} · {/if}
+                          {#if k.zeile.untisId !== undefined}WebUntis-Nummer: {k.zeile.untisId}{/if}
+                          {#if !k.zeile.lusd && k.zeile.untisId === undefined}ohne Kennung{/if}
+                        </p>
+                        {#if k.grund === 'kennung'}
+                          <p class="klein warn">Widersprüchliche Kennungen in derselben Zeile: Die angegebenen Kennungen gehören zu verschiedenen Personen oder widersprechen der gespeicherten Kennung. Bitte die Quelle prüfen und die Zeile überspringen oder den Import verwerfen.</p>
+                        {:else if k.grund === 'identitaet'}
+                          <p class="klein warn">Widersprüchliche Identitätsmerkmale: Kennung, Name und Geburtsdatum passen nicht eindeutig zusammen. Bitte die bestehende Person prüfen und nur die zutreffenden Felder bestätigen oder die Zeile überspringen.</p>
+                        {/if}
+                      </div>
+                      {#each k.kandidaten as kid}
+                        {@const s = d.schueler.find((x) => x.id === kid)}
+                        {#if s}
+                          {@const bestand = personBestand(d, s.id)}
+                          <div class="bestehend">
+                            <b>Bestehende Person</b>
+                            <p>{name(s)} <span class="leise">({s.id})</span></p>
+                            <p class="klein">Geburtsdatum: {s.geburt || 'fehlt'}{s.klasse ? ` · Klasse: ${s.klasse}` : ''}</p>
+                            {#if s.lusd || s.untisId !== undefined}
+                              <p class="klein leise">{s.lusd ? `LUSD-Code: ${s.lusd}` : ''}{s.lusd && s.untisId !== undefined ? ' · ' : ''}{s.untisId !== undefined ? `WebUntis-Nummer: ${s.untisId}` : ''}</p>
+                            {/if}
+                            <p class="klein">Bestand: {bestand.noten} {bestand.noten === 1 ? 'Note' : 'Noten'} · {bestand.notizen} {bestand.notizen === 1 ? 'Notiz' : 'Notizen'} · {bestand.fehlzeiten} {bestand.fehlzeiten === 1 ? 'Fehlzeit' : 'Fehlzeiten'}</p>
+                            {#if unterschiede(k.zeile, s).length}
+                              <p class="klein warn">Abweichend: {unterschiede(k.zeile, s).join(' · ')}</p>
+                            {/if}
+                          </div>
+                        {/if}
+                      {/each}
+                    </div>
+                    <div class="zeile wrap" role="group" aria-label={`Entscheidung für Zeile ${k.zeileNr}`}>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'bestaetigen'} disabled={!k.kandidaten.length} onclick={() => setKonfliktAktion(i, j, 'bestaetigen', k)}>Als dieselbe Person bestätigen</button>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'anderePerson'} disabled={!freieKennung(k)} title={!freieKennung(k) ? 'Kennung ist bereits einer Person zugeordnet' : ''} onclick={() => setKonfliktAktion(i, j, 'anderePerson', k)}>Als andere Person anlegen</button>
+                      <button type="button" class="pille" aria-pressed={w.aktion === 'ueberspringen'} onclick={() => setKonfliktAktion(i, j, 'ueberspringen', k)}>Diese Zeile überspringen</button>
+                    </div>
+                    {#if w.aktion === 'bestaetigen'}
+                      {#if k.kandidaten.length > 1}
+                        <label class="feld klein">Bestehende Person auswählen
+                          <select value={w.kandidat ?? ''} onchange={(e) => setKonfliktKandidat(i, j, (e.currentTarget as HTMLSelectElement).value)}>
+                            <option value="">– bitte wählen –</option>
+                            {#each k.kandidaten as kid}
+                              {@const s = d.schueler.find((x) => x.id === kid)}
+                              <option value={kid}>{s ? `${name(s)} · ${s.geburt || 'ohne Geburtsdatum'} · ${s.klasse || 'ohne Klasse'}` : kid}</option>
+                            {/each}
+                          </select>
+                        </label>
+                      {/if}
+                      <div class="zeile wrap klein" aria-label="Welche Felder übernehmen">
+                        <span>Übernehmen:</span>
+                        {#each KONFLIKT_FELDER as f}
+                          <label class="zeile"><input type="checkbox" checked={w.felder.includes(f.f)} onchange={(e) => toggleKonfliktFeld(i, j, f.f, (e.currentTarget as HTMLInputElement).checked)} /> {f.titel}</label>
+                        {/each}
+                      </div>
+                      <p class="klein leise">Bindet an die bestehende Personen-ID. Noten, Notizen und Fehlzeiten bleiben bei dieser Person.</p>
+                    {:else if w.aktion === 'anderePerson'}
+                      <p class="klein">Legt eine neue Person an. Die bestehende Person bleibt mit allen Noten und Notizen unverändert.{#if !freieKennung(k)} <span class="warn">Die Kennung ist bereits vergeben; bitte die Quelle prüfen.</span>{/if}</p>
+                    {:else if w.aktion === 'ueberspringen'}
+                      <p class="klein">Diese Zeile wird nicht übernommen. Alle anderen Zeilen können weiter übernommen werden.</p>
+                    {:else}
+                      <p class="klein leise">Noch keine Entscheidung für diese Zeile.</p>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
             {/if}
             {#if !v.neu.length && !v.konflikte}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
             {#each v.neu as g (g.kursId)}
@@ -355,19 +789,45 @@
         {#if konflikt}
           <div class="detail" role="alert">
             <b class="warn">Abweichende Angaben zur gleichen LUSD-Kennung</b>
+            <p class="klein">Alle Konflikte: {konflikt.dateien.length} Dateien betroffen. Eine widersprüchliche Dateiauswahl bleibt gesperrt, bis die Ursache geklärt ist.</p>
             {#each [konflikt.a, konflikt.b] as person, nr}
-              <p class="klein">Datei {(nr ? konflikt.zweite : konflikt.erste) + 1} · {person.vorname} {person.nachname} · {person.klasse}
+              {@const dateiNr = nr ? konflikt.zweite : konflikt.erste}
+              <p class="klein">Datei {dateiNr + 1}{dateiNamen[dateiNr] ? ` (${dateiNamen[dateiNr]})` : ''} · {person.vorname} {person.nachname} · {person.klasse || 'ohne Klasse'}
                 {#if konflikt.a.geburt !== konflikt.b.geburt} · Geburtsdatum {person.geburt || 'fehlt'}{/if}
                 {#if konflikt.a.mail !== konflikt.b.mail} · Schulmail {person.mail || 'fehlt'}{/if}
                 {#if konflikt.a.nta !== konflikt.b.nta} · Nachteilsausgleich {person.nta ? 'angegeben' : 'fehlt'}{/if}
+                {#if konflikt.a.geschlecht !== konflikt.b.geschlecht} · Geschlecht {person.geschlecht || 'fehlt'}{/if}
+                {#if (konflikt.a.abgang ?? '') !== (konflikt.b.abgang ?? '')} · Abgang {person.abgang || 'fehlt'}{/if}
+                {#if konflikt.a.untisId !== konflikt.b.untisId} · WebUntis-Nummer {person.untisId ?? 'fehlt'}{/if}
+                {#if konflikt.a.klasse !== konflikt.b.klasse} · Klasse {person.klasse || 'fehlt'}{/if}
               </p>
             {/each}
+            <ul class="klein">
+              {#each konflikt.alle as e}
+                <li>Datei {e.datei + 1}{e.name ? ` (${e.name})` : ''} · Zeile {e.zeileNr ?? '–'} · LUSD-Code {e.zeile.lusd ?? 'fehlt'} · {e.zeile.vorname} {e.zeile.nachname} · Klasse {e.zeile.klasse || 'fehlt'} · Geburtsdatum {e.zeile.geburt || 'fehlt'} · Schulmail {e.zeile.mail || 'fehlt'} · Nachteilsausgleich {e.zeile.nta ? 'angegeben' : 'fehlt'} · Geschlecht {e.zeile.geschlecht || 'fehlt'} · Abgang {e.zeile.abgang || 'fehlt'} · WebUntis-Nummer {e.zeile.untisId ?? 'fehlt'}</li>
+              {/each}
+            </ul>
             <p class="klein">Wähle die unzutreffende Zeile oben ab oder prüfe die Quelldateien und lade sie erneut. Bis dahin wird nichts übernommen.</p>
           </div>
         {/if}
+        {#if dateiPlanKonflikte.length}
+          <div class="detail" role="alert">
+            <b class="warn">Vorprüfung: widersprüchliche Zuordnungen</b>
+            <ul class="klein">
+              {#each dateiPlanKonflikte as pk}
+                <li>{dateiPlanHinweis(pk)}</li>
+              {/each}
+            </ul>
+            <p class="klein">Bis zur Klärung wird nichts übernommen. Ändere die Entscheidungen, überspringe eine Zeile oder verwirf den Import.</p>
+          </div>
+        {/if}
+        {#if exportFehler}<p class="klein warn" role="alert">{exportFehler}</p>{/if}
+        {#if konfliktUnvollstaendig && alleDateiKonflikte.length}
+          <p class="klein leise">Bitte oben für jede Konfliktzeile eine Entscheidung wählen. Bis dahin wird nichts übernommen.</p>
+        {/if}
         <div class="zeile wrap">
-          <button class="knopf haupt" onclick={exportUebernehmen} disabled={!!konflikt || vorschauen.every((v) => v.fehlt.length)}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
-          <button class="knopf leise" onclick={() => { texte = []; vorschauen = []; }}>Verwerfen</button>
+          <button class="knopf haupt" onclick={exportUebernehmen} disabled={!!konflikt || vorschauen.every((v) => v.fehlt.length) || konfliktUnvollstaendig}>Übernehmen{fehltAnzahl ? ` (${fehltAnzahl} aufnehmen)` : ''}</button>
+          <button class="knopf leise" onclick={exportVerwerfen}>Verwerfen</button>
         </div>
       {/if}
     </section>
@@ -475,6 +935,13 @@
 
 <style>
   .bestaetigen { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .konflikt h4 { margin: 12px 0 4px; }
+  .konfliktzeile { margin-top: 12px; padding: 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); display: flex; flex-direction: column; gap: 8px; }
+  .vergleich { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .vergleich > div { padding: 8px 10px; border-radius: var(--leo-r-s, 8px); background: var(--leo-flaeche-leise); }
+  .vergleich p { margin: 3px 0; }
+  .vergleich .bestehend { border-left: 3px solid var(--leo-akzent); }
+  .konfliktzeile select { max-width: 100%; }
   .bestaetigen label { gap: 10px; min-height: var(--leo-ziel-touch); cursor: pointer; }
   .bestaetigen input { width: 20px; height: 20px; flex: none; }
   .seite { padding: 24px 32px; max-width: 900px; display: flex; flex-direction: column; gap: 16px; }
