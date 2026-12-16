@@ -93,6 +93,7 @@ export interface Vorschau {
   treffer: { schuelerId: string; zeile: Zeile }[]; // schon in L.E.O.
   neu: { kursId: string; kurs: string; zeilen: Zeile[] }[]; // in einer eigenen Klasse, aber noch nicht in L.E.O.
   ignoriert: number; // andere Klassen, nicht gespeichert
+  konflikte: number; // widersprüchliches Geburtsdatum trotz gleicher Kennung
   privatIgnoriert: number; // Mailadressen außerhalb der Schule, nicht gespeichert
   abgegangen: number; // Abgang (LUSD „Freigabe zum“) erreicht: nicht neu aufgenommen
   quelle: 'lusd' | 'untis' | 'liste'; // woran die Datei erkannt wurde, nur für die Anzeige
@@ -133,11 +134,11 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
   // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E200)
   if (z.lusd) {
     const s = alle.find((x) => x.lusd === z.lusd);
-    if (s) return s;
+    if (s) return frei(s) ? s : undefined;
   }
   if (z.untisId !== undefined) {
     const s = alle.find((x) => x.untisId === z.untisId && nameNorm(x.nachname) === nameNorm(z.nachname));
-    if (s) return s;
+    if (s) return frei(s) ? s : undefined;
   }
   // Ein anderer LUSD-Code heißt: anderer Schüler, auch bei gleichem Namen
   let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
@@ -161,7 +162,7 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
   const kopf = zeilen.length ? Object.keys(zeilen[0]) : [];
   const z = zuordnung ?? spaltenErkennen(kopf);
   const fehlt = FELDER.filter((f) => f.noetig && !z[f.feld]).map((f) => f.feld);
-  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, privatIgnoriert: 0, abgegangen: 0,
+  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, konflikte: 0, privatIgnoriert: 0, abgegangen: 0,
     quelle: z.lusd ? 'lusd' : z.id || kopf.some((k) => /^(longname|forename)$/i.test(kopfNorm(k))) ? 'untis' : 'liste' };
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
@@ -171,6 +172,13 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
     const zl = zeileLesen(r, z);
     if (!zl.nachname && !zl.vorname) continue;
     if (mailSpalte && (r[mailSpalte] ?? '').includes('@') && !zl.mail) v.privatIgnoriert++;
+    // Ein Widerspruch bei gleicher Kennung darf auch nicht als neue Person angeboten werden.
+    if (zl.geburt && d.schueler.some(x =>
+      ((zl.lusd && x.lusd === zl.lusd) || (zl.untisId !== undefined && x.untisId === zl.untisId)) &&
+      (!geburtPasst(x, zl) || (vergeben.get(x.id) && vergeben.get(x.id) !== zl.geburt)))) {
+      v.konflikte++;
+      continue;
+    }
     const s = findeSchueler(d.schueler, zl, vergeben);
     if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl }); continue; }
     // Neu nur, wenn die Klasse zu einer eigenen Klasse gehört
@@ -212,9 +220,12 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
     if (z.lusd && !s.lusd) s.lusd = z.lusd;
     if (z.geschlecht && (istNeu || s.untisId === undefined)) s.geschlecht = z.geschlecht; // WebUntis-Angabe hat Vorrang
   };
+  let zugeordnet = 0;
   for (const t of v.treffer) {
     const s = d.schueler.find((x) => x.id === t.schuelerId);
-    if (s) setzen(s, t.zeile);
+    if (!s || !geburtPasst(s, t.zeile)) continue;
+    setzen(s, t.zeile);
+    zugeordnet++;
   }
   for (const gruppe of v.neu) {
     const kurs = d.kurse.find((k) => k.id === gruppe.kursId);
@@ -238,7 +249,7 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
   // Export als vollständige Liste der Klasse vermerken (28.11.2026), siehe gehoertInKurs
   const klassen = [...v.treffer.map((t) => t.zeile.klasse), ...v.neu.flatMap((g) => g.zeilen.map((z) => z.klasse))].filter(Boolean);
   if (klassen.length) for (const k of d.kurse) if (k.untis) exportVermerken(k, klassen);
-  return { zugeordnet: v.treffer.length, geburt, mail, neu };
+  return { zugeordnet, geburt, mail, neu };
 }
 
 // ---------- Schulmails aus IServ ----------

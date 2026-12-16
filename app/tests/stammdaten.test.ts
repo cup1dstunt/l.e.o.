@@ -77,6 +77,27 @@ const paket: Paket = {
   stunden: [], fehlzeiten: [{ key: '10-20', untisId: 77, datum: '2026-11-20', beginn: '08:00', stunden: 2, status: 'offen', grund: '' }],
   verspaetungen: [], ausfaelle: [], stammdaten: []
 };
+// Widersprüche dürfen keine Bewertungen auf eine andere Identität übertragen.
+{
+  const kopie = structuredClone(d);
+  const vor = JSON.stringify(kopie);
+  const v = stammdatenPruefen(kopie, 'id;foreName;longName;klasse.name;birthDate\n1;Anna;Muster;FOS12a;2009-01-01');
+  gleich('Konflikt ist weder Treffer noch Neuanlage', [v.treffer.length, v.neu.length], [0, 0]);
+  stammdatenAnwenden(kopie, v);
+  gleich('Keine Änderung durch widersprüchliche Datei', JSON.stringify(kopie) === vor, true);
+}
+for (const fall of ['Datei', 'Bericht', 'Nummernkonflikt']) {
+  const kopie = structuredClone(d);
+  const p = structuredClone(paket);
+  if (fall === 'Datei') p.schueler[1].geburt = '2009-01-01';
+  if (fall === 'Bericht') p.stammdaten = ['id;foreName;longName;klasse.name;birthDate\n77;Nora;Neu;FOS12a;2009-01-01'];
+  if (fall === 'Nummernkonflikt') p.schueler[0].vorname = 'Andere';
+  const vor = JSON.stringify(kopie);
+  let stopp = false;
+  try { uebernehmen(kopie, p, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' }); }
+  catch (e) { stopp = e instanceof Error && e.message.includes('Zuordnung'); }
+  gleich(fall + ' stoppt vor der ersten Änderung', stopp && JSON.stringify(kopie) === vor, true);
+}
 uebernehmen(d, paket, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' });
 gleich('Nora einmal, mit WebUntis-Nummer', d.schueler.filter((x) => x.vorname === 'Nora').map((x) => [x.id, x.untisId]), [[nora.id, 77]]);
 gleich('Fehlzeit bei Nora', d.fehlzeiten.map((f) => f.schuelerId), [nora.id]);

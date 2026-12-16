@@ -320,7 +320,10 @@
             <p class="klein warn">Bitte die Spalten für Vor- und Nachname wählen.</p>
           {:else}
             <p class="klein">{v.treffer.length} schon in L.E.O. (werden ergänzt){v.ignoriert ? ` · ${v.ignoriert} aus anderen Klassen (ignoriert)` : ''}{v.privatIgnoriert ? ` · ${v.privatIgnoriert} ${v.privatIgnoriert === 1 ? 'private Mailadresse' : 'private Mailadressen'} (ignoriert)` : ''}{v.abgegangen ? ` · ${v.abgegangen} in deinen Klassen mit Abgangsdatum (nicht aufgenommen)` : ''}</p>
-            {#if !v.neu.length}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
+            {#if v.konflikte}
+              <p class="klein warn">Abweichendes Geburtsdatum bei gleicher Kennung. Übersprungene Zeilen: {v.konflikte}. Bitte die Angaben in der Datei prüfen.</p>
+            {/if}
+            {#if !v.neu.length && !v.konflikte}<p class="klein leise">Niemand fehlt in deinen Klassen.</p>{/if}
             {#each v.neu as g (g.kursId)}
               {@const k = `${i}|${g.kursId}`}
               <p class="klein"><b>{g.kurs}:</b> {g.zeilen.length} {g.zeilen.length === 1 ? 'Schüler fehlt' : 'Schüler fehlen'} in L.E.O. Antippen nimmt jemanden heraus (z. B. andere Teilungsgruppe).</p>

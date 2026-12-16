@@ -7,6 +7,7 @@ import { BEISPIEL_KURSE, istBeispielSchueler } from '../beispiel.ts';
 import { schluessel } from '../ablage.ts';
 import { kaSchluesselAngleichen } from '../bildungsgang.ts';
 import { leitungMischen } from '../klassenleitung.ts';
+import { geburtsdatum } from './geburtsdatum.ts';
 import { profilAus, stammdatenEinlesen, tabelleLesen } from './bausteine.ts';
 import { type Paket, untisKey, pruefungenAlsTermine, tageZuordnen } from './abruf.ts';
 
@@ -157,6 +158,18 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
   const nachId = new Map(p.schueler.map(u => [u.untisId, u]));
+  // Im Klassenbericht kann ein Geburtstag stehen, der in getStudents fehlt.
+  const berichtGeburt = new Map<number, string>();
+  for (const t of p.stammdaten) for (const z of tabelleLesen(t)) {
+    const id = Number(z.id);
+    const geburt = geburtsdatum(z);
+    if (!geburt || !nachId.has(id)) continue;
+    const bisher = berichtGeburt.get(id) || nachId.get(id)?.geburt;
+    if (bisher && bisher !== geburt)
+      throw new Error('Abgleich gestoppt. Widersprüchliche Geburtsdaten. Bitte die Zuordnung in WebUntis prüfen.');
+    berichtGeburt.set(id, geburt);
+  }
+  for (const [id, geburt] of berichtGeburt) nachId.set(id, { ...nachId.get(id)!, geburt });
   const lokal = new Set<number>();
   const fehlendePersonen = new Set<string>();
   const belegt = new Set(d.schueler.map(s => s.id));
@@ -170,6 +183,10 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       if (merkmale) fehlendePersonen.add(merkmale);
     }
   }
+  const dateiTreffer = new Map<number, Schueler>();
+  const benutzt = new Set<string>();
+  const norm = (x: string) => x.trim().toLowerCase();
+  const ausDatei = d.schueler.filter(x => x.herkunft === 'datei' && (x.untisId === undefined || !eingang.has(x.untisId)));
   for (const [id, person] of nachId) {
     if (lokal.has(id)) continue;
     const merkmale = wechselMerkmale(person);
@@ -177,6 +194,15 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
       throw new Error('Abgleich gestoppt. Möglicherweise geänderte Schüler-ID. Bitte die Zuordnung in WebUntis prüfen. Der bisherige Stand bleibt erhalten.');
     if (belegt.has('u' + id))
       throw new Error('Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.');
+    const passt = ausDatei.filter(x => norm(x.nachname) === norm(person.nachname) && norm(x.vorname) === norm(person.vorname));
+    if (passt.length === 1) {
+      const kandidat = passt[0];
+      pruefeZuordnung(kandidat, person);
+      if (benutzt.has(kandidat.id))
+        throw new Error('Abgleich gestoppt. Mehrere Treffer für dieselbe Person. Bitte die Zuordnung prüfen.');
+      benutzt.add(kandidat.id);
+      dateiTreffer.set(id, kandidat);
+    }
   }
 
   if (opt.beispielEntfernen) {
@@ -198,11 +224,9 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
   let schuelerNeu = 0;
   for (const u of p.schueler) {
     let s = d.schueler.find((x) => x.untisId === u.untisId);
-    // Aus dem Export aufgenommen (E119): über den Namen zuordnen, damit niemand doppelt erscheint
     if (!s) {
-      const n = (x: string) => x.trim().toLowerCase();
-      const passt = d.schueler.filter((x) => x.herkunft === 'datei' && (x.untisId === undefined || !p.schueler.some((y) => y.untisId === x.untisId)) && n(x.nachname) === n(u.nachname) && n(x.vorname) === n(u.vorname));
-      if (passt.length === 1) { s = passt[0]; s.untisId = u.untisId; }
+      s = dateiTreffer.get(u.untisId);
+      if (s) s.untisId = u.untisId;
     }
     if (!s) {
       s = { id: `u${u.untisId}`, untisId: u.untisId, vorname: u.vorname, nachname: u.nachname, geschlecht: u.geschlecht, geburt: '', mailDienst: '' };
