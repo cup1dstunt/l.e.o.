@@ -114,4 +114,6 @@ Unverändert aus QA 2C: C01-01 (Vergleichslauf), C02-29 (gleiche Merkmale ohne A
 
 ## Entwurfs-PR
 
-Der Entwurfs-PR gegen `main` wird nach dem Commit mit dem geprüften Commit-SHA und dem Link im PR ergänzt. Kein Merge.
+- Entwurfs-PR: https://github.com/cup1dstunt/l.e.o./pull/209 (gegen `main`, Entwurf, kein Merge).
+- Commits auf `qa2g/deepseek`: Regressionstests `34856e6`, Produktkorrekturen G1 bis G6 `4bb9198`, Nachweise `a5ddde7`; der letzte Dokumentations-Commit ergänzt diesen PR-Link.
+- Geprüfter Produktstand: `4bb9198` auf Basis `c644a0de8c1161cd0b9d04df8460a8eb3af77db8` (App-Baum `e2dd5da49873ab4f012914800318a3f7e33877b1`).
