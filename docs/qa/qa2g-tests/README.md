@@ -41,6 +41,7 @@ Die Browserfälle prüfen echte Bedienwege in Chromium mit synthetischen Daten: 
 - `browser.mts`: echte Browserfälle B-2G-01 bis B-2G-06 gegen `app/build-test`.
 - `SOLL.md`: vorab festgelegte Erwartungen der Varianten- und Browserfälle.
 - `BERICHT.md`: Vorher/Nachher-Vergleich, Abweichungen, Prüfsummen, Risiken und Code-Positionen.
+- `app/tests/qa2g_nachtrag.test.ts`: Regressionstests zum Nachtrag auf `129de4d` (veraltete Vorschauen bestehender Personen, LUSD-Kompatibilitätspfad).
 
 ## Bestehende Prüfsätze und App-Tests
 
@@ -51,4 +52,4 @@ node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe alle --
 node --experimental-strip-types docs/qa/qa2f-tests/einstieg.mts --gruppe alle --seed 20261216 --ausgabe /tmp/qa2g-patch-2f --browser
 ```
 
-Die QA-2G-Regressionstests liegen zusätzlich in `app/tests/qa2g_import.test.ts` und laufen mit `npm test` mit.
+Die QA-2G-Regressionstests liegen zusätzlich in `app/tests/qa2g_import.test.ts` und `app/tests/qa2g_nachtrag.test.ts` und laufen mit `npm test` mit.

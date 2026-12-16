@@ -6,7 +6,7 @@
 - Arbeitsbranch: `qa2g/deepseek` vom aktuellen `origin/main`.
 - Keine neuen Abhängigkeiten, keine echten Schuldaten, keine externen Schulserver, keine Änderungen an den Prüfsätzen unter `docs/qa/qa2c-tests/` oder `docs/qa/qa2f-tests/`.
 - Produktänderungen: `app/src/lib/stammdaten.ts`, `app/src/routes/mehr/webuntis/+page.svelte`. Die bestehende Vorprüfung in `app/src/lib/zuordnungsplan.ts` bleibt unverändert und wird weiterhin vor jeder Änderung verwendet.
-- Teständerungen: neues `app/tests/qa2g_import.test.ts`; in zwei bestehenden App-Tests werden veraltete Erwartungen an stille Namensänderungen auf die strengere manuelle Bestätigung nach G5 umgestellt. Keine Erwartung wird gelockert, die QA-2C- und QA-2F-Prüfsätze bleiben unverändert.
+- Teständerungen: `app/tests/qa2g_import.test.ts` und `app/tests/qa2g_nachtrag.test.ts`; in zwei bestehenden App-Tests werden veraltete Erwartungen an stille Namensänderungen auf die strengere manuelle Bestätigung nach G5 umgestellt. Keine Erwartung wird gelockert, die QA-2C- und QA-2F-Prüfsätze bleiben unverändert.
 
 ## Sechs Befunde
 
@@ -52,6 +52,29 @@
 - Regressionstest: `qa2g_import.test.ts`, Blöcke G6; Variante `V-G6-01`; Browserfall `B-2G-01` mit exakt drei Listeneinträgen und nach Abwahl exakt zwei; Browserfall `B-2G-06` prüft den Erhalt aller drei Kurszuweisungen nach Speichern, Neuladen und Wiederholung. Der alte QA2F-Browserfall B-F2-13 bleibt grün (er verlangt nur mindestens drei Zeilen); der alte QA-2C-Fall C16-20 bleibt wie in der Basis offen.
 - Verbleibendes Risiko: Keine bekannte Duplizierung mehr; die reine Funktion und die echte Svelte-Oberfläche sind getrennt geprüft.
 
+## Nachtrag auf 129de4d: veraltete Vorschauen bestehender Personen und mit LUSD
+
+Codex hat auf `129de4d` zwei weitere Fehler reproduziert. Beide sind mit roten Regressionstests in `app/tests/qa2g_nachtrag.test.ts` festgehalten und im Produktcode behoben (Tests `89ad596`, Korrektur `e5039ae`).
+
+### 1. Veraltete Vorschau bestehender Personen
+
+- Vorgefundener Zustand: `vorschauVeraltet()` lieferte nach einer lokalen Änderung von Schulmail oder Klasse `true`; `dateienAnwenden()` prüfte nur `nochAktuell()` und nicht den Kandidaten-Schnappschuss `pruefeVorschauStand()`. Dadurch übernahm der Dateiimport die alten Werte der Vorschau, `stammdatenAnwenden()` lieferte einen Trefferzähler und änderte die Person.
+- Korrektur: `dateienAnwenden()` prüft jetzt vor dem ersten Schreibzugriff für jede Datei die vollständige Aktualitätsprüfung `vorschauVeraltet()` (also `nochAktuell()` und `pruefeVorschauStand()`). `bestaetigenPlanen()` verwendet dieselbe Prüfung, `stammdatenAnwenden()` geht über `dateienAnwenden()`. Damit greifen alle Übernahmewege vor dem ersten Schreibzugriff.
+- Regressionstests: `app/tests/qa2g_nachtrag.test.ts` prüft Schulmail, Klasse, Geschlecht, Nachteilsausgleich, LUSD, WebUntis-ID und Vorname, außerdem eine angebotene bestehende Kursaufnahme (`kursAufnahme`) sowie mehrere Dateien in beiden Reihenfolgen. Jeweils: `vorschauVeraltet()` ist wahr, `dateienAnwenden()` liefert `undefined`, `stammdatenAnwenden()` Nullzähler, `bestaetigen()` bricht ab, der vollständige JSON-Zustand bleibt gleich.
+- Verbleibendes Risiko: Keine bekannte Lücke bei den importrelevanten Personenfeldern. Personenbestand außerhalb der Vorschau (Noten, Notizen, Fehlzeiten) wird weiterhin nicht von der Vorschau verändert.
+
+### 2. Veraltete Vorschau mit LUSD-Code
+
+- Vorgefundener Zustand: Bei der QA-2F-Reproduktion F2-14 mit `Lusd: 'L-NINA'` erkannte `nochAktuell()` die zwischenzeitlich per WebUntis angelegte Person u5600 als „kompatibel“, prüfte aber die gewählten Kurse nicht. `quellenAusDateien()` lenkte die alte neue Zeile auf u5600 um und `wendePlanAn()` nahm u5600 in `k-manuell` auf und schrieb LUSD und gegebenenfalls Schulmail still, bei null Zählern. Auch die Kommentarvoraussetzung „sämtliche gewählte Kurse enthalten die Person bereits“ war nicht geprüft.
+- Korrektur: `nochAktuell()` fasst alle ausgewählten Kursgruppen derselben Quellzeile zusammen. Der Kompatibilitätspfad verlangt jetzt zusätzlich:
+  - genau eine zwischenzeitlich angelegte passende Person, freie LUSD-Kennung, keine WebUntis-ID in der alten Zeile, gleiche Identität mit Geburtstag und Klasse,
+  - keine abweichenden nichtleeren Felder (Mail, Geschlecht, Nachteilsausgleich, Namen, Geburtstag, Klasse, ausdrückliches Nein),
+  - entweder alle gewählten Kurse enthalten die Person bereits, oder die Person ist noch in keinem Kurs (historischer C16-08-Fall),
+  - aktive Kurse, deren Klasse weiterhin zur Zeile passt.
+  Kompatible Quellen werden als reine Kurszuordnung (`nurKurse`) angewendet: keine stillen Feldwerte, keine stille LUSD-Bindung, keine Zähler. Dadurch bleibt QA-2C C16-08 grün, während F2-14 mit LUSD vollständig abgewiesen wird.
+- Regressionstests: `qa2g_nachtrag.test.ts` prüft mit und ohne Schulmail, nur manuellen Kurs, nur bereits enthaltene Kurse, WebUntis-ID mit und ohne LUSD, ganz ohne Kennung, mehrere Dateien in beiden Reihenfolgen, `bestaetigen()` mit mehreren Dateien sowie den C16-08-Kompatibilitätsfall und die Gegenprobe mit frischer Vorschau.
+- Verbleibendes Risiko: Der bewusst enge C16-08-Kompatibilitätsweg bleibt für Personen ohne jede Kursmitgliedschaft erhalten: Die alte Vorschau darf deren geplante Kurse ergänzen, aber keine Feldwerte oder LUSD-Bindung schreiben. Frische Vorschauen sind der reguläre Weg für Feld- und Kennungsänderungen.
+
 ## G7: Abnahme und Nachweise
 
 ### Befehle und Ergebnisse
@@ -60,7 +83,7 @@ Alle Läufe mit Node 24.24.0 und `TZ=Europe/Berlin`.
 
 | Prüfung | Basis | Patch | Exit |
 | --- | --- | --- | --- |
-| `(cd app && npm test)` | Exit 0 | Exit 0, `QA 2G Import: 51 ok, 0 Fehler` | 0 |
+| `(cd app && npm test)` | Exit 0 | Exit 0, `QA 2G Import: 51 ok, 0 Fehler`, `QA 2G Nachtrag: 23 ok, 0 Fehler` | 0 |
 | `(cd app && npm run check)` | 0 Fehler, 0 Warnungen | 0 Fehler, 0 Warnungen | 0 |
 | `(cd app && npm run build)` | erfolgreich | erfolgreich | 0 |
 | `(cd app && npm run qa2e-personen)` | erfolgreich | `QA 2E Browser: alle Prüfungen bestanden` | 0 |
@@ -102,9 +125,10 @@ Beide Seeds sind für sich reproduzierbar, unterscheiden sich in Kennungen, Kand
 
 ### Code-Positionen
 
-- `app/src/lib/stammdaten.ts`: `dateiEintraege` ab Zeile 435, `lusdKonflikt` ab 543, `nochAktuell` ab 612, `planeGruppen` ab 820, `wendePlanAn` ab 896, `quellenAusDateien` ab 986, `dateienAnwenden` ab 1006, `bestaetigenKonflikte` ab 1120, `bestaetigen` ab 1134, `stammdatenAnwenden` ab 1148.
+- `app/src/lib/stammdaten.ts`: `dateiEintraege` ab Zeile 435, `lusdKonflikt` ab 543, `passendeNeuePersonen` ab 612, `zwischenzeitlichKompatibel` ab 647, `nochAktuell` ab 666, `vorschauVeraltet` ab 710, `planeGruppen` ab 867, `wendePlanAn` ab 943, `quellenAusDateien` ab 1034, `dateienAnwenden` ab 1054, `bestaetigenPlanen` ab 1104, `bestaetigenKonflikte` ab 1176, `bestaetigen` ab 1190, `stammdatenAnwenden` ab 1204.
 - `app/src/routes/mehr/webuntis/+page.svelte`: `kursWahl` ab 227, `auswahlDateien` ab 334, `konfliktTitel` ab 342, `exportUebernehmen` ab 385; Kursangebot in der Vorschau ab 805, betroffene Felder im Konflikt ab 823.
 - `app/tests/qa2g_import.test.ts`: 51 Prüfungen zu G1 bis G6.
+- `app/tests/qa2g_nachtrag.test.ts`: 23 Prüfungen zum Nachtrag auf `129de4d`.
 - `docs/qa/qa2g-tests/varianten.mts`, `einstieg.mts`, `browser.mts`, `SOLL.md`, `README.md`: unabhängige Varianten- und Browserprüfung.
 - `app/src/lib/zuordnungsplan.ts`: unverändert; die gemeinsame Vorprüfung wird von der neuen Planung weiterverwendet.
 
@@ -115,5 +139,5 @@ Unverändert aus QA 2C: C01-01 (Vergleichslauf), C02-29 (gleiche Merkmale ohne A
 ## Entwurfs-PR
 
 - Entwurfs-PR: https://github.com/cup1dstunt/l.e.o./pull/209 (gegen `main`, Entwurf, kein Merge).
-- Commits auf `qa2g/deepseek`: Regressionstests `34856e6`, Produktkorrekturen G1 bis G6 `4bb9198`, Nachweise `a5ddde7`; der letzte Dokumentations-Commit ergänzt diesen PR-Link.
-- Basis-App-Baum: `e2dd5da49873ab4f012914800318a3f7e33877b1`. Patch-App-Baum auf `qa2g/deepseek` (`4bb9198`, Tests `34856e6`): `cc719f716111c07b2717bb8a98cc99b777792b98`. Geprüfter Produktstand: `4bb9198` auf Basis `c644a0de8c1161cd0b9d04df8460a8eb3af77db8`.
+- Commits auf `qa2g/deepseek`: Regressionstests `34856e6`, Produktkorrekturen G1 bis G6 `4bb9198`, Nachweise `a5ddde7`, Nachtragstests `89ad596`, Nachtragskorrektur `e5039ae`; weitere Dokumentations-Commits ergänzen Bericht und PR-Link.
+- Basis-App-Baum: `e2dd5da49873ab4f012914800318a3f7e33877b1`. Patch-App-Baum auf `qa2g/deepseek` nach dem Nachtrag (`e5039ae`, Tests `89ad596`): `8c8183925b29ad61a3f4f3c3380135f574215381`. Geprüfter Produktstand auf Basis `c644a0de8c1161cd0b9d04df8460a8eb3af77db8`: G1 bis G6 `4bb9198`, Nachtrag `e5039ae`.

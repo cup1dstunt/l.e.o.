@@ -49,3 +49,11 @@ Drei Dateien mit je einer Zeile und gleicher LUSD, aber drei verschiedenen Mails
 - `B-2G-04`: Eine alte Nina-Vorschau nach WebUntis-Abgleich wird mit Hinweis auf erneute Prüfung abgewiesen und erzeugt keine Mitgliedschaft im manuellen Kurs. Eine frische Vorschau zeigt einen Treffer und genau ein Kursangebot für den manuellen Kurs; bewusste Aufnahme speichert und bleibt nach Neuladen erhalten.
 - `B-2G-05`: Drei Importe mit freier WebUntis-Nummer, dazwischen Speichern und Neuladen, ergeben genau zwei Lara-Probe-Personen; die Nummer ist an genau eine neue Person gebunden, die alte Notiz bleibt.
 - `B-2G-06`: Drei identische Dateien mit drei Kursen ergeben eine Person mit allen drei Kurszuweisungen; nach Speichern, Neuladen und Wiederholung bleiben eine Person und alle drei Kurse erhalten.
+
+
+## Nachtrag auf 129de4d: veraltete Vorschauen
+
+- Eine Vorschau für eine bestehende Person ist veraltet, sobald sich Schulmail, Klasse, Geschlecht, Nachteilsausgleich, LUSD, WebUntis-ID, Vorname, Nachname oder Geburtsdatum der Person zwischen Vorschau und Übernahme ändern. `vorschauVeraltet()` liefert dann `true`; `dateienAnwenden()` liefert `undefined`, `stammdatenAnwenden()` Nullzähler und `bestaetigen()` bricht mit Hinweis ab. Der Zustand bleibt vollständig gleich, auch bei mehreren Dateien in beiden Reihenfolgen.
+- Eine zwischenzeitlich per WebUntis angelegte Person mit passender Identität und freier LUSD-Kennung darf eine alte Vorschau nur treffen, wenn keine Felder still geändert würden und entweder alle gewählten Kurse die Person bereits enthalten oder die Person noch in keinem Kurs ist. Im letzten Fall dürfen nur die geplanten Kurse ergänzt werden, keine Feldwerte und keine LUSD-Bindung. Der historische C16-08-Fall bleibt damit eine berechtigte kompatible Zuordnung.
+- Eine alte LUSD-Vorschau, deren neue Person bereits Mitglied in mindestens einem nicht gewählten oder fehlenden Kurs ist, wird vollständig verworfen: kein `k-manuell`, keine stille LUSD- oder Mailänderung, Nullzähler, Zustand unverändert, auch mit Schulmail, ohne Schulmail, bei Teilauswahl, mit WebUntis-ID und bei mehreren Dateien.
+- Frische Vorschauen treffen dieselbe Person weiterhin als Treffer und dürfen LUSD-Code, Felder und bewusst gewählte Kurse aktualisieren.
