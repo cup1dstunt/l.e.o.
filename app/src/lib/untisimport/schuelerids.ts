@@ -11,11 +11,11 @@ type Person = { vorname: string; nachname: string; geburt?: string };
 const normName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 const abweichend = (a: string, b: string) => a && b && normName(a) !== normName(b);
 
-// Eine einzelne Namensänderung ist möglich. Widersprechen sich beide
-// Namen oder zwei bekannte Geburtstage, reicht die gemeinsame ID nicht.
+// Bei einem geänderten Vornamen und nur einem bekannten Geburtstag
+// fehlt die Gegenprobe für eine möglicherweise wiedervergebene ID.
 export function pruefeZuordnung(a: Person, b: Person): void {
   if ((a.geburt && b.geburt && a.geburt !== b.geburt) ||
-      (abweichend(a.vorname, b.vorname) && abweichend(a.nachname, b.nachname))) {
+      (abweichend(a.vorname, b.vorname) && (abweichend(a.nachname, b.nachname) || !!a.geburt !== !!b.geburt))) {
     throw new Error('Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.');
   }
 }

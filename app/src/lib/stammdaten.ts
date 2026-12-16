@@ -86,6 +86,7 @@ export interface Zeile {
 }
 
 export interface Vorschau {
+  vorhandeneIds: string[]; // nur für die Lebensdauer der Vorschau
   zuordnung: Zuordnung;
   kopf: string[];
   gelesen: number;
@@ -93,6 +94,7 @@ export interface Vorschau {
   treffer: { schuelerId: string; zeile: Zeile }[]; // schon in L.E.O.
   neu: { kursId: string; kurs: string; zeilen: Zeile[] }[]; // in einer eigenen Klasse, aber noch nicht in L.E.O.
   ignoriert: number; // andere Klassen, nicht gespeichert
+  konflikte: number; // widersprüchliches Geburtsdatum trotz gleicher Kennung
   privatIgnoriert: number; // Mailadressen außerhalb der Schule, nicht gespeichert
   abgegangen: number; // Abgang (LUSD „Freigabe zum“) erreicht: nicht neu aufgenommen
   quelle: 'lusd' | 'untis' | 'liste'; // woran die Datei erkannt wurde, nur für die Anzeige
@@ -133,11 +135,11 @@ export function findeSchueler(alle: Schueler[], z: Zeile, vergeben?: Map<string,
   // LUSD-Code zuerst: eindeutig je Schüler, auch nach Namens- oder Klassenwechsel (D12, E200)
   if (z.lusd) {
     const s = alle.find((x) => x.lusd === z.lusd);
-    if (s) return s;
+    if (s) return frei(s) ? s : undefined;
   }
   if (z.untisId !== undefined) {
     const s = alle.find((x) => x.untisId === z.untisId && nameNorm(x.nachname) === nameNorm(z.nachname));
-    if (s) return s;
+    if (s) return frei(s) ? s : undefined;
   }
   // Ein anderer LUSD-Code heißt: anderer Schüler, auch bei gleichem Namen
   let gleich = alle.filter((x) => nameNorm(x.nachname) === nameNorm(z.nachname) && nameNorm(x.vorname) === nameNorm(z.vorname) && frei(x) && !(z.lusd && x.lusd && x.lusd !== z.lusd));
@@ -161,7 +163,7 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
   const kopf = zeilen.length ? Object.keys(zeilen[0]) : [];
   const z = zuordnung ?? spaltenErkennen(kopf);
   const fehlt = FELDER.filter((f) => f.noetig && !z[f.feld]).map((f) => f.feld);
-  const v: Vorschau = { zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, privatIgnoriert: 0, abgegangen: 0,
+  const v: Vorschau = { vorhandeneIds: d.schueler.map(s => s.id), zuordnung: z, kopf, gelesen: zeilen.length, fehlt, treffer: [], neu: [], ignoriert: 0, konflikte: 0, privatIgnoriert: 0, abgegangen: 0,
     quelle: z.lusd ? 'lusd' : z.id || kopf.some((k) => /^(longname|forename)$/i.test(kopfNorm(k))) ? 'untis' : 'liste' };
   if (fehlt.length) return v;
   const mailSpalte = z.mail;
@@ -171,6 +173,13 @@ export function stammdatenPruefen(d: Daten, quelle: string | Record<string, stri
     const zl = zeileLesen(r, z);
     if (!zl.nachname && !zl.vorname) continue;
     if (mailSpalte && (r[mailSpalte] ?? '').includes('@') && !zl.mail) v.privatIgnoriert++;
+    // Ein Widerspruch bei gleicher Kennung darf auch nicht als neue Person angeboten werden.
+    if (zl.geburt && d.schueler.some(x =>
+      ((zl.lusd && x.lusd === zl.lusd) || (zl.untisId !== undefined && x.untisId === zl.untisId)) &&
+      (!geburtPasst(x, zl) || (vergeben.get(x.id) && vergeben.get(x.id) !== zl.geburt)))) {
+      v.konflikte++;
+      continue;
+    }
     const s = findeSchueler(d.schueler, zl, vergeben);
     if (s) { vergeben.set(s.id, zl.geburt); v.treffer.push({ schuelerId: s.id, zeile: zl }); continue; }
     // Neu nur, wenn die Klasse zu einer eigenen Klasse gehört
@@ -197,8 +206,73 @@ export interface Anwenden {
   aufnehmen?: Record<string, number[]>;
 }
 
+// Alle Treffer vor dem ersten Schreibzugriff prüfen. Eine neu geladene
+// Vorschau darf echte gleichnamige Personen weiterhin unterscheiden (R5).
+function nochAktuell(d: Daten, v: Vorschau, opt: Anwenden): boolean {
+  const bekannt = new Set(v.vorhandeneIds);
+  const neu = d.schueler.filter(s => !bekannt.has(s.id));
+  for (const t of v.treffer) {
+    const s = d.schueler.find(x => x.id === t.schuelerId);
+    if (!s || !geburtPasst(s, t.zeile) || findeSchueler(d.schueler, t.zeile)?.id !== s.id) return false;
+  }
+  for (const g of v.neu) {
+    const wahl = opt.aufnehmen?.[g.kursId] ?? [];
+    if (wahl.length && !d.kurse.some(k => k.id === g.kursId && !k.archiviert)) return false;
+    for (const i of wahl) {
+      const z = g.zeilen[i];
+      if (!z || neu.some(s => !geburtPasst(s, z) && (
+        s.id === dateiId(z) || (z.lusd && z.lusd === s.lusd) ||
+        (z.untisId !== undefined && z.untisId === s.untisId) ||
+        (!(z.lusd && s.lusd && z.lusd !== s.lusd) && klasseGleich(s.klasse ?? '', z.klasse) &&
+          nameNorm(s.nachname) === nameNorm(z.nachname) && nameNorm(s.vorname) === nameNorm(z.vorname))
+      ))) return false;
+    }
+  }
+  return true;
+}
+
+type DateiAuswahl = { v: Vorschau; opt: Anwenden };
+
+/** Eine LUSD-Kennung kann in mehreren Kursen auftreten. Widersprechen
+ * sich die ausgewählten Zeilen, darf die Dateireihenfolge nicht entscheiden. */
+export function lusdKonflikt(dateien: DateiAuswahl[]) {
+  const gesehen = new Map<string, { zeile: Zeile; datei: number }>();
+  const felder = ['vorname', 'nachname', 'klasse', 'geburt', 'geschlecht', 'mail', 'nta', 'untisId', 'abgang'] as const;
+  for (const [i, { v, opt }] of dateien.entries()) {
+    const zeilen = v.treffer.map(t => t.zeile);
+    for (const g of v.neu) {
+      for (const j of opt.aufnehmen?.[g.kursId] ?? []) zeilen.push(g.zeilen[j]);
+    }
+    for (const z of zeilen) {
+      if (!z?.lusd) continue;
+      const alt = gesehen.get(z.lusd);
+      if (!alt) gesehen.set(z.lusd, { zeile: z, datei: i });
+      else if (felder.some(f => alt.zeile[f] !== z[f]))
+        return { erste: alt.datei, zweite: i, a: alt.zeile, b: z };
+    }
+  }
+}
+
+/** Auf Kopien der veränderlichen Importfelder vorprüfen. So kann auch die
+ * letzte Datei den gesamten Vorgang stoppen. Noten und Notizen bleiben unberührt. */
+export function dateienAnwenden(d: Daten, dateien: DateiAuswahl[]) {
+  if (lusdKonflikt(dateien)) return undefined;
+  const probe = { ...d, schueler: d.schueler.map(s => ({ ...s })),
+    kurse: d.kurse.map(k => ({ ...k, schueler: [...k.schueler] })) };
+  for (const { v, opt } of dateien) {
+    if (!nochAktuell(probe, v, opt)) return undefined;
+    anwenden(probe, v, opt);
+  }
+  return dateien.map(({ v, opt }) => anwenden(d, v, opt));
+}
+
 /** Vorschau übernehmen. Vorhandene Werte werden nur durch gefüllte Werte aus der Datei ersetzt, nie geleert. */
 export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): { zugeordnet: number; geburt: number; mail: number; neu: number } {
+  if (lusdKonflikt([{ v, opt }]) || !nochAktuell(d, v, opt)) return { zugeordnet: 0, geburt: 0, mail: 0, neu: 0 };
+  return anwenden(d, v, opt);
+}
+
+function anwenden(d: Daten, v: Vorschau, opt: Anwenden) {
   let geburt = 0, mail = 0, neu = 0;
   // LUSD-Klassennamen, die keiner eigenen Klasse entsprechen, ändern die Klasse eines schon bekannten Schülers nicht.
   // Sonst würde ein abweichend geschriebener Name ihn aus der WebUntis-Klasse nehmen (falscheKlasseEntfernen).
@@ -212,9 +286,12 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
     if (z.lusd && !s.lusd) s.lusd = z.lusd;
     if (z.geschlecht && (istNeu || s.untisId === undefined)) s.geschlecht = z.geschlecht; // WebUntis-Angabe hat Vorrang
   };
+  let zugeordnet = 0;
   for (const t of v.treffer) {
     const s = d.schueler.find((x) => x.id === t.schuelerId);
-    if (s) setzen(s, t.zeile);
+    if (!s || !geburtPasst(s, t.zeile)) continue;
+    setzen(s, t.zeile);
+    zugeordnet++;
   }
   for (const gruppe of v.neu) {
     const kurs = d.kurse.find((k) => k.id === gruppe.kursId);
@@ -238,7 +315,7 @@ export function stammdatenAnwenden(d: Daten, v: Vorschau, opt: Anwenden = {}): {
   // Export als vollständige Liste der Klasse vermerken (28.11.2026), siehe gehoertInKurs
   const klassen = [...v.treffer.map((t) => t.zeile.klasse), ...v.neu.flatMap((g) => g.zeilen.map((z) => z.klasse))].filter(Boolean);
   if (klassen.length) for (const k of d.kurse) if (k.untis) exportVermerken(k, klassen);
-  return { zugeordnet: v.treffer.length, geburt, mail, neu };
+  return { zugeordnet, geburt, mail, neu };
 }
 
 // ---------- Schulmails aus IServ ----------

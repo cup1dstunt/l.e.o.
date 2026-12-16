@@ -1,6 +1,6 @@
 // Prüft den Schülerimport aus dem Stammdaten-Export und die Schulmails aus IServ (E119), mit erfundenen Daten.
 // Aufruf: npm test
-import { spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
+import { dateienAnwenden, spaltenErkennen, stammdatenPruefen, stammdatenAnwenden, schulmailsEinlesen, lokaleTeile, mailStand, nameNorm, dateiId } from '../src/lib/stammdaten.ts';
 import { uebernehmen, type Paket } from '../src/lib/untisimport.ts';
 import type { Daten } from '../src/lib/typen.ts';
 
@@ -77,10 +77,101 @@ const paket: Paket = {
   stunden: [], fehlzeiten: [{ key: '10-20', untisId: 77, datum: '2026-11-20', beginn: '08:00', stunden: 2, status: 'offen', grund: '' }],
   verspaetungen: [], ausfaelle: [], stammdaten: []
 };
+// Widersprüche dürfen keine Bewertungen auf eine andere Identität übertragen.
+{
+  const kopie = structuredClone(d);
+  const vor = JSON.stringify(kopie);
+  const v = stammdatenPruefen(kopie, 'id;foreName;longName;klasse.name;birthDate\n1;Anna;Muster;FOS12a;2009-01-01');
+  gleich('Konflikt ist weder Treffer noch Neuanlage', [v.treffer.length, v.neu.length], [0, 0]);
+  stammdatenAnwenden(kopie, v);
+  gleich('Keine Änderung durch widersprüchliche Datei', JSON.stringify(kopie) === vor, true);
+}
+for (const fall of ['Datei', 'Bericht', 'Nummernkonflikt']) {
+  const kopie = structuredClone(d);
+  const p = structuredClone(paket);
+  if (fall === 'Datei') p.schueler[1].geburt = '2009-01-01';
+  if (fall === 'Bericht') p.stammdaten = ['id;foreName;longName;klasse.name;birthDate\n77;Nora;Neu;FOS12a;2009-01-01'];
+  if (fall === 'Nummernkonflikt') p.schueler[0].vorname = 'Andere';
+  const vor = JSON.stringify(kopie);
+  let stopp = false;
+  try { uebernehmen(kopie, p, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' }); }
+  catch (e) { stopp = e instanceof Error && e.message.includes('Zuordnung'); }
+  gleich(fall + ' stoppt vor der ersten Änderung', stopp && JSON.stringify(kopie) === vor, true);
+}
 uebernehmen(d, paket, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' });
 gleich('Nora einmal, mit WebUntis-Nummer', d.schueler.filter((x) => x.vorname === 'Nora').map((x) => [x.id, x.untisId]), [[nora.id, 77]]);
 gleich('Fehlzeit bei Nora', d.fehlzeiten.map((f) => f.schuelerId), [nora.id]);
 gleich('Beispiel-Entfernen lässt Export-Schüler', d.schueler.some((x) => x.vorname === 'Sam'), true);
+
+// Alle ausgewählten Dateien bilden einen Vorgang.
+{
+  const g = daten();
+  const vorschau = (datum: string) => stammdatenPruefen(g, 'Nachname;Vorname;Geburtsdatum;Klasse\nKaya;Elif;' + datum + ';FOS12a');
+  const a = vorschau('01.02.2007'), b = vorschau('03.04.2008');
+  const opt = { aufnehmen: { k1: [0] } };
+  const vorher = JSON.stringify(g);
+  gleich('Widersprüchliche Dateien stoppen', dateienAnwenden(g, [a, b].map(v => ({ v, opt }))), undefined);
+  gleich('Auch die erste Datei bleibt ohne Änderung', JSON.stringify(g) === vorher, true);
+  stammdatenAnwenden(g, a, opt);
+  gleich('Zweite alte Vorschau legt niemanden doppelt an', stammdatenAnwenden(g, b, opt).neu, 0);
+  stammdatenAnwenden(g, vorschau('03.04.2008'), opt);
+  const elifs = g.schueler.filter(s => s.vorname === 'Elif');
+  gleich('Neue Vorschau unterscheidet zwei Personen', elifs.length, 2);
+  const p = structuredClone(paket);
+  p.schueler[1] = { ...p.schueler[1], vorname: 'Elif', nachname: 'Kaya', geburt: '2008-04-03' };
+  const unklar = structuredClone(g);
+  unklar.schueler.find(s => s.id === elifs[0].id)!.geburt = '2008-04-03';
+  const vor = JSON.stringify(unklar);
+  let stopp = false;
+  try { uebernehmen(unklar, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' }); }
+  catch (e) { stopp = String(e).includes('Zuordnung'); }
+  gleich('Mehrdeutige Zuordnung stoppt vor jeder Änderung', stopp && JSON.stringify(unklar) === vor, true);
+  uebernehmen(g, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' });
+  gleich('Eindeutiger Geburtstag erhält lokale ID', g.schueler.find(s => s.untisId === 77)?.id, elifs[1].id);
+}
+{
+  const g = daten();
+  const v = stammdatenPruefen(g, 'id;foreName;longName;birthDate\n1;Anna;Muster;2008-01-01\n3;Ben;Beispiel;2007-02-02');
+  gleich('Zwei Treffer vor der Änderung', v.treffer.length, 2);
+  g.schueler[2].geburt = '2008-02-02';
+  const vor = JSON.stringify(g);
+  gleich('Veraltete Vorschau ohne Teilimport', stammdatenAnwenden(g, v).zugeordnet === 0 && JSON.stringify(g) === vor, true);
+}
+
+// Alte LUSD-Vorschau nach WebUntis-Abgleich: Eine Kennung nur auf der
+// Dateiseite beweist nicht, dass die Person mit gleichem Namen eine andere ist.
+{
+  const g = daten();
+  const v = stammdatenPruefen(g, [{ Vorname: 'Nora', Nachname: 'Neu', Klasse: 'FOS12a', Geburtsdatum: '01.01.2008', Lusd: 'L-SYNC' }]);
+  const p = structuredClone(paket);
+  p.schueler[1].geburt = '2009-12-12';
+  p.stammdaten = ['id;foreName;longName;klasse.name;birthDate\n77;Nora;Neu;FOS12a;2009-12-12'];
+  uebernehmen(g, p, { beispielEntfernen: false, schule: 'x', benutzer: 'y' });
+  const vor = JSON.stringify(g);
+  const opt = { aufnehmen: { k1: [0] } };
+  gleich('LUSD nach WebUntis stoppt', dateienAnwenden(g, [{ v, opt }]) === undefined, true);
+  gleich('Keine Doppelanlage oder Kursänderung', JSON.stringify(g) === vor, true);
+  gleich('Auch Einzelimport stoppt', stammdatenAnwenden(g, v, opt).neu, 0);
+}
+{
+  const g = daten();
+  const datei = (mail: string, lusd = 'L1') => ({
+    v: stammdatenPruefen(g, [{ Vorname: 'Lea', Nachname: 'Test', Klasse: 'FOS12a', Geburtsdatum: '01.02.2008', Lusd: lusd, Schulmail: mail }]),
+    opt: { aufnehmen: { k1: [0] } }
+  });
+  const a = datei('a@osz-lus.de'), b = datei('b@osz-lus.de');
+  for (const paar of [[a, b], [b, a]]) {
+    const kopie = structuredClone(g);
+    gleich('Widersprüchliche Schulmail stoppt unabhängig von Reihenfolge', dateienAnwenden(kopie, paar) === undefined, true);
+    gleich('Dateien unverändert verworfen', JSON.stringify(kopie) === JSON.stringify(g), true);
+  }
+  const ohneB = { ...b, opt: { aufnehmen: { k1: [] } } };
+  const auswahl = structuredClone(g);
+  dateienAnwenden(auswahl, [ohneB, a]);
+  gleich('Nur gewählte Zeile zählt', auswahl.schueler.find(s => s.lusd === 'L1')?.mailDienst, 'a@osz-lus.de');
+  gleich('Identische Zeilen nur einmal', dateienAnwenden(structuredClone(g), [a, a])?.map(x => x.neu), [1, 0]);
+  gleich('Verschiedene LUSD-Kennungen bleiben getrennt', dateienAnwenden(g, [a, datei('b@osz-lus.de', 'L2')])?.map(x => x.neu), [1, 1]);
+}
 
 // R5: zwei gleichnamige Schüler in derselben Klasse, nur das Geburtsdatum unterscheidet sie
 {
