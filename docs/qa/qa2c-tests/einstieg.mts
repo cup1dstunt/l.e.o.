@@ -22,13 +22,14 @@ import { laufeC09 } from './c09.mts';
 import { laufeC10 } from './c10.mts';
 import { laufeC11 } from './c11.mts';
 import { laufeC12 } from './c12.mts';
+import { laufeC13 } from './c13.mts';
 
-const GRUPPEN = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12'] as const;
+const GRUPPEN = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13'] as const;
 type Gruppe = typeof GRUPPEN[number];
 
 function nutzung(fehler?: string): never {
   if (fehler) console.error('Aufruffehler: ' + fehler);
-  console.error('Aufruf: node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe <C01..C12|alle> [--fall <ID>] [--seed <n>] [--ausgabe <verzeichnis>]');
+  console.error('Aufruf: node --experimental-strip-types docs/qa/qa2c-tests/einstieg.mts --gruppe <C01..C13|alle> [--fall <ID>] [--seed <n>] [--ausgabe <verzeichnis>]');
   process.exit(2);
 }
 
@@ -90,7 +91,7 @@ try { stand = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: resolve(import.m
 
 const module: Record<Gruppe, (s: FallSammler) => Promise<void>> = {
   C01: laufeC01, C02: laufeC02, C03: laufeC03, C04: laufeC04, C05: laufeC05, C06: laufeC06,
-  C07: laufeC07, C08: laufeC08, C09: laufeC09, C10: laufeC10, C11: laufeC11, C12: laufeC12
+  C07: laufeC07, C08: laufeC08, C09: laufeC09, C10: laufeC10, C11: laufeC11, C12: laufeC12, C13: laufeC13
 };
 
 const alle: FallErgebnis[] = [];

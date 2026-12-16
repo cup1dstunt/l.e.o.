@@ -3,7 +3,7 @@
 // Vergleich und der Diagnosebefund „Stammdaten GH alle Treffer: 1/17“.
 import { FallSammler } from './fall.mts';
 import {
-  uhr, beispielBasis, tabellenText, paketAus, OPT4, OPT, kuerze, zustand, enthaeltPersonendaten
+  uhr, beispielBasis, tabellenText, paketAus, OPT4, OPT, kuerze, zustand, enthaeltPersonendaten, fehlerArt
 } from './hilfen.mts';
 import { stammdatenPruefen, stammdatenAnwenden, findeSchueler, nameNorm } from '../../../app/src/lib/stammdaten.ts';
 import { uebernehmen } from '../../../app/src/lib/untisimport/zusammenfuehren.ts';
@@ -163,35 +163,79 @@ export async function laufeC03(s: FallSammler): Promise<void> {
   await s.fallAsync('C03-09', 'WebUntis zuerst, Datei mit widersprüchlichem Geburtsdatum überschreibt nicht still', async () => {
     const d = beispielBasis();
     uebernehmen(d, paketAus([{ id: 4001, vorname: 'Zoë', nachname: 'Müller-Lüdenscheidt', geburt: '2008-02-03', klasse: '2FOS 25-1' }]), OPT4);
-    const vorGeburt = person(d, 'Zoë', 'Müller-Lüdenscheidt')?.geburt;
-    const v = stammdatenPruefen(d, tabellenText([{ id: '4001', foreName: 'Zoë', longName: 'Müller-Lüdenscheidt', 'klasse.name': '2FOS 25-1', birthDate: '12.12.2009' }], '\t'), undefined, '2026-11-13');
+    const vorPerson = person(d, 'Zoë', 'Müller-Lüdenscheidt');
+    const vorGeburt = vorPerson?.geburt;
+    const vor = zustand(d);
+    const v: any = stammdatenPruefen(d, tabellenText([{ id: '4001', foreName: 'Zoë', longName: 'Müller-Lüdenscheidt', 'klasse.name': '2FOS 25-1', birthDate: '12.12.2009' }], '\t'), undefined, '2026-11-13');
     const a = stammdatenAnwenden(d, v);
     const nach = person(d, 'Zoë', 'Müller-Lüdenscheidt');
-    const ok = v.treffer.length === 0 || (nach?.geburt === vorGeburt && a.geburt === 0);
+    const konflikt = v.konflikte === 1 && v.treffer.length === 0 && v.neu.length === 0;
+    const unveraendert = zustand(d) === vor;
+    const ok = konflikt && unveraendert && nach?.geburt === vorGeburt && a.geburt === 0 &&
+      personen(d, 'Zoë', 'Müller-Lüdenscheidt').length === 1;
     return {
       ok,
-      soll: 'Widerspruch wird nicht als Treffer behandelt oder überschreibt den bestätigten Geburtstag nicht',
-      ist: { treffer: v.treffer.length, vorschauGeburt: v.treffer[0]?.zeile.geburt ?? null, angewendet: a, vorGeburt, nachGeburt: nach?.geburt, personen: personen(d, 'Zoë', 'Müller-Lüdenscheidt').length },
+      soll: 'Widerspruch wird in der Vorschau als Konflikt (1) gemeldet, weder Treffer noch Neuanlage; vollständiger Zustand und bestätigter Geburtstag bleiben unverändert',
+      ist: { treffer: v.treffer.length, neu: v.neu.length, konflikte: v.konflikte ?? null, vorschauGeburt: v.treffer[0]?.zeile.geburt ?? null, angewendet: a, unveraendert, vorGeburt, nachGeburt: nach?.geburt, personen: personen(d, 'Zoë', 'Müller-Lüdenscheidt').length },
       auswirkung: 'Ein bestätigter Geburtstag wird ohne sichtbare Entscheidung durch ein widersprüchliches Dateidatum ersetzt.',
       minimal: 'WebUntis: id 4001, Geburt 2008-02-03; Datei: gleicher Name, Geburt 2009-12-12 -> Treffer=1, Geburt danach 2009-12-12.'
     };
   });
 
-  await s.fallAsync('C03-10', 'Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum überschreibt nicht still', async () => {
-    const d = beispielBasis();
-    const v = stammdatenPruefen(d, tabellenText([{ Nachname: 'Müller-Lüdenscheidt', Vorname: 'Zoë', Klasse: '2FOS 25-1', Geburtsdatum: '03.02.2008' }], ';'), undefined, '2026-11-13');
-    stammdatenAnwenden(d, v, { aufnehmen: neueAufnehmen(v) });
+  await s.fallAsync('C03-10', 'Datei zuerst, WebUntis mit widersprüchlichem Geburtsdatum: Stoppmeldung und Zustandsgleichheit', async () => {
+    const KONFLIKT = 'Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.';
+    const vorbereiten = () => {
+      const d = beispielBasis();
+      const v = stammdatenPruefen(d, tabellenText([{ Nachname: 'Müller-Lüdenscheidt', Vorname: 'Zoë', Klasse: '2FOS 25-1', Geburtsdatum: '03.02.2008' }], ';'), undefined, '2026-11-13');
+      stammdatenAnwenden(d, v, { aufnehmen: neueAufnehmen(v) });
+      return d;
+    };
+    // Konfliktfall: WebUntis liefert abweichendes Geburtsdatum zu derselben Person.
+    const d = vorbereiten();
     const vorPerson = person(d, 'Zoë', 'Müller-Lüdenscheidt');
+    const vorId = vorPerson?.id;
     const vorGeburt = vorPerson?.geburt;
-    uebernehmen(d, paketAus([{ id: 4001, vorname: 'Zoë', nachname: 'Müller-Lüdenscheidt', geburt: '2009-12-12', klasse: '2FOS 25-1' }]), OPT4);
+    const vor = zustand(d);
+    let konfliktFehler = '';
+    let konfliktArt: string | null = null;
+    try {
+      uebernehmen(d, paketAus([{ id: 4001, vorname: 'Zoë', nachname: 'Müller-Lüdenscheidt', geburt: '2009-12-12', klasse: '2FOS 25-1' }]), OPT4);
+    } catch (e) {
+      konfliktFehler = e instanceof Error ? e.message : String(e);
+      konfliktArt = fehlerArt(e);
+    }
     const nach = person(d, 'Zoë', 'Müller-Lüdenscheidt');
-    const ok = !!nach?.untisId && nach.geburt === '2008-02-03' && personen(d, 'Zoë', 'Müller-Lüdenscheidt').length === 1;
+    const unveraendert = zustand(d) === vor;
+    const meldungOk = konfliktArt === 'Error' && konfliktFehler === KONFLIKT;
+    const bestandOk = unveraendert && nach?.id === vorId && nach?.geburt === vorGeburt && nach?.untisId === undefined &&
+      personen(d, 'Zoë', 'Müller-Lüdenscheidt').length === 1;
+    const konfliktOk = meldungOk && bestandOk;
+
+    // Gültige Gegenprobe, immer separat: gleiches Geburtsdatum ordnet dieselbe Person zu.
+    let gegenFehler = '';
+    let gegenArt: string | null = null;
+    const dG = vorbereiten();
+    const vorPersonG = person(dG, 'Zoë', 'Müller-Lüdenscheidt');
+    let nachG: any = null;
+    try {
+      uebernehmen(dG, paketAus([{ id: 4001, vorname: 'Zoë', nachname: 'Müller-Lüdenscheidt', geburt: '2008-02-03', klasse: '2FOS 25-1' }]), OPT4);
+    } catch (e) {
+      gegenFehler = e instanceof Error ? e.message : String(e);
+      gegenArt = fehlerArt(e);
+    }
+    nachG = person(dG, 'Zoë', 'Müller-Lüdenscheidt');
+    const gegenOk = !gegenFehler && nachG?.id === vorPersonG?.id && nachG?.untisId === 4001 &&
+      nachG?.geburt === '2008-02-03' && personen(dG, 'Zoë', 'Müller-Lüdenscheidt').length === 1;
+
     return {
-      ok,
-      soll: 'WebUntis ordnet dieselbe Person zu, überschreibt aber das abweichende Geburtsdatum nicht still',
-      ist: { vorGeburt, nachGeburt: nach?.geburt, untisId: nach?.untisId, anzahl: personen(d, 'Zoë', 'Müller-Lüdenscheidt').length, vorId: vorPerson?.id, nachId: nach?.id },
-      auswirkung: 'Abweichendes WebUntis-Geburtsdatum ersetzt still das aus der Datei bestätigte Datum.',
-      minimal: 'Datei: Zoë Müller-Lüdenscheidt, 2008-02-03; WebUntis: id 4001, gleicher Name, 2009-12-12 -> Geburt danach 2009-12-12.'
+      ok: konfliktOk && gegenOk,
+      soll: 'Beim Widerspruch (ID 4001, gleicher Name, Geburt 2009-12-12 statt 2008-02-03) Stopp mit Zuordnungsmeldung (Error, kein Pruefstopp) und vollständig unverändertem Zustand; gültige Gegenprobe mit gleichem Geburtsdatum ordnet dieselbe Person zu',
+      ist: {
+        konflikt: { ok: konfliktOk, gestoppt: !!konfliktFehler, fehler: kuerze(konfliktFehler, 240), fehlerArt: konfliktArt, erwarteteMeldung: meldungOk, unveraendert, vorId, nachId: nach?.id, vorGeburt, nachGeburt: nach?.geburt, untisIdNachher: nach?.untisId, anzahl: personen(d, 'Zoë', 'Müller-Lüdenscheidt').length },
+        gegenprobe: { ok: gegenOk, fehler: kuerze(gegenFehler, 200), fehlerArt: gegenArt, vorId: vorPersonG?.id, nachId: nachG?.id, nachGeburt: nachG?.geburt, untisId: nachG?.untisId, anzahl: personen(dG, 'Zoë', 'Müller-Lüdenscheidt').length }
+      },
+      auswirkung: konfliktOk && gegenOk ? undefined : 'Abweichendes WebUntis-Geburtsdatum ersetzt still das aus der Datei bestätigte Datum oder der Stopp lässt sich nicht als erwartete Zuordnungsmeldung mit unverändertem Bestand bestätigen.',
+      minimal: 'Datei: Zoë Müller-Lüdenscheidt, 2008-02-03; WebUntis: id 4001, gleicher Name, 2009-12-12.'
     };
   });
 

@@ -11,6 +11,7 @@ import {
 import type { Welt, BuchZeile } from './welt.mts';
 import { holen } from '../../../app/src/lib/untisimport/abruf.ts';
 import { geprueftUebernehmen } from '../../../app/src/lib/untisimport/datencheck.ts';
+import { minimalC07 } from './c07-minimal.mts';
 
 type Art = 'offen' | 'E' | 'UE';
 const ZIEL_BUCH = kleineBuch(8)[0];
@@ -258,6 +259,43 @@ export async function laufeC07(s: FallSammler): Promise<void> {
       soll: 'Beide Korrekturrichtungen werden in richtiger Reihenfolge übernommen',
       ist: { verlauf1: `${vor1} -> ${nach1}`, verlauf2: `${vor2} -> ${nach2}` },
       gegenprobe: 'umgekehrte Reihenfolge wird in C07-01 bis C07-06 geprüft'
+    };
+  });
+
+  // 9. Reproduzierbarer minimaler Test für die nächste Korrektur (eigene Datei c07-minimal.mts)
+  await s.fallAsync('C07-09', 'Minimaler Regressionstest für die nächste Korrektur (c07-minimal.mts)', async () => {
+    const r = await minimalC07();
+    return {
+      ok: r.ok,
+      soll: r.soll,
+      ist: r.ist,
+      auswirkung: r.ok ? undefined : 'Älteres Paket setzt neueren Fehlzeitenstatus zurück; der minimale Test ist einzeln reproduzierbar und bleibt bis zur Korrektur rot.',
+      minimal: r.minimal
+    };
+  });
+
+  // 10. Welche Zeit-/Versionsinformation trägt das Paket? (Entscheidungsgrundlage fehlt)
+  await s.fallAsync('C07-10', 'Paket trägt keine Zeit- oder Versionsinformation für die Reihenfolgeentscheidung', async () => {
+    const p: any = await holeEinfach(weltMitArt('UE'), '2026-11-13T12:10:00+01:00');
+    const felder = Object.keys(p).sort();
+    const kandidaten = ['abrufStart', 'abrufEnde', 'abgerufen', 'zeitstempel', 'erstellt', 'datenstand', 'version', 'revision', 'stand', 'sequenz', 'paketId', 'requestId', 'startTime', 'endTime'];
+    const gefunden = kandidaten.filter((k) => k in p);
+    return {
+      ok: gefunden.length > 0,
+      soll: 'Das Paket enthält mindestens eine belastbare Zeit- oder Versionsangabe (Abrufstart/-ende, Datenstand, Sequenz/Paket-ID), damit eine Übernahme älterer Pakete entschieden werden kann',
+      ist: {
+        gefunden,
+        fehlend: kandidaten.filter((k) => !(k in p)),
+        vorhandeneFelder: felder,
+        vorhandenAberKeinEntscheidungswert: {
+          von: p.von ?? null, bis: p.bis ?? null, klassenbuchAb: p.klassenbuchAb ?? null,
+          tageVon: p.tageVon ?? null, tageBis: p.tageBis ?? null, kuerzel: p.kuerzel ?? null,
+          prueftage: p.prueftage ?? null
+        },
+        lokalerZeitpunkt: 'd.einstellungen.untis.abgerufen wird erst bei der Übernahme auf die lokale Uhrzeit gesetzt, nicht beim Abruf erfasst.'
+      },
+      auswirkung: 'Ohne Abrufzeitpunkt, Paket-ID oder Datenstand kann die Übernahme nicht erkennen, welches von zwei Paketen fachlich neuer ist; die lokale Übernahmezeit ist dafür nicht geeignet.',
+      minimal: 'Paketfelder: ' + felder.join(', ')
     };
   });
 }

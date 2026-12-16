@@ -157,19 +157,32 @@ export async function laufeC02(s: FallSammler): Promise<void> {
 
   // 3b. Lokale andere Person trägt bereits WebUntis-Nummer 1501
   await s.fallAsync('C02-10', 'Lokale andere Person mit Nummer 1501 und fehlendem Geburtstag im Paket', async () => {
+    const KONFLIKT = 'Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.';
     const d = datenKopie();
     d.schueler.push({ id: 'lokal-1501', vorname: 'Fremde', nachname: row1001.longName, geburt: '2010-10-10', geschlecht: 'd', mailDienst: '', untisId: 1501, klasse: 'KBM 26-1', klasseSicher: true });
     const vor = zustand(d);
+    const spurVor = spurStand(d, 1001, NOTIZ);
     const rows = rows0.filter((r) => Number(r.id) !== 1001);
     rows.push(neueRow(row1001, 1501, 'fehlt', origGeburt));
     const r = await holeUndUebernimm(weltMit(rows), d, OPT);
     const text = `${r.holenFehler ?? ''} ${r.uebernahmeFehler ?? ''}`.trim();
     const fremd = d.schueler.find((x: any) => x.id === 'lokal-1501');
     const uebernommen = fremd ? `${fremd.vorname} ${fremd.nachname}` : null;
+    const spur = spurStand(d, 1001, NOTIZ);
+    const unveraendert = zustand(d) === vor;
+    const konflikt = !r.holenFehler && r.uebernahmeArt === 'Error' && r.uebernahmeFehler === KONFLIKT;
+    const spurOk = spur.notiz && spur.notizPerson === 'u1001' && !spur.notizGehoertZuAnderer &&
+      spur.note === 7 && spur.notePerson === 'u1001' && spurVor.note === 7 && spurVor.notiz;
+    const personOk = !!fremd && uebernommen === `Fremde ${row1001.longName}` && fremd.geburt === '2010-10-10' && fremd.untisId === 1501;
     return {
-      ok: !!text && zustand(d) === vor,
-      soll: 'Stopp bei Nummernkonflikt mit anderer lokaler Person; deren Name und Geburtstag bleiben unverändert',
-      ist: { gestoppt: !!text, fehler: kuerze(text, 200), unveraendert: zustand(d) === vor, nameNachher: uebernommen, geburtNachher: fremd?.geburt },
+      ok: konflikt && unveraendert && spurOk && personOk && privatFrei(text, schule, [1001, 1501]).length === 0,
+      soll: 'Stopp mit konkreter Zuordnungsmeldung (Error, kein Pruefstopp) vor jeder Änderung: andere lokale Person (Name, Geburtstag 2010-10-10, Nummer 1501), Note 7 und Notiz bei u1001 sowie vollständiger Zustand unverändert; Meldung ohne Personendaten',
+      ist: {
+        gestoppt: !!text, fehler: kuerze(text, 240), fehlerArt: r.uebernahmeArt ?? null,
+        erwarteteMeldung: konflikt, unveraendert, nameNachher: uebernommen, geburtNachher: fremd?.geburt, nummerNachher: fremd?.untisId,
+        personOk, spur: { vor: spurVor, nach: spur, ok: spurOk },
+        privatInMeldung: privatFrei(text, schule, [1001, 1501])
+      },
       auswirkung: 'Ohne Geburtstag im neuen Paket wird die andere lokale Person still umbenannt und erhält die fremde Identität.',
       minimal: 'lokal-1501 (2010-10-10) wird zu Alex Gleich, ohne Geburtstag im Paket'
     };

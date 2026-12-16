@@ -137,8 +137,16 @@ export const OPT4 = { beispielEntfernen: false, benutzer: 'lehrkraft', schule: '
 export interface LaufErgebnis {
   paket?: any;
   holenFehler?: string;
+  holenArt?: string;
   uebernahmeFehler?: string;
+  uebernahmeArt?: string;
   ergebnis?: any;
+}
+
+/** Name der konkreten Fehlerart, damit Tests Fehlertypen unterscheiden können. */
+export function fehlerArt(e: unknown): string {
+  if (e instanceof Error) return e.constructor?.name || e.name || 'Error';
+  return typeof e;
 }
 
 export async function holeUndUebernimm(
@@ -147,20 +155,24 @@ export async function holeUndUebernimm(
   const sz = machSitzung(welt);
   let paket: any;
   let holenFehler: string | undefined;
+  let holenArt: string | undefined;
   try {
     paket = await holen(sz.sitzung as any, () => {}, hOpt);
   } catch (e) {
     holenFehler = fehlerText(e);
+    holenArt = fehlerArt(e);
   }
-  if (!paket) return { holenFehler };
+  if (!paket) return { holenFehler, holenArt };
   let uebernahmeFehler: string | undefined;
+  let uebernahmeArt: string | undefined;
   let ergebnis: any;
   try {
     ergebnis = geprueftUebernehmen(d, paket, opt, fragen);
   } catch (e) {
     uebernahmeFehler = fehlerText(e);
+    uebernahmeArt = fehlerArt(e);
   }
-  return { paket, holenFehler, uebernahmeFehler, ergebnis };
+  return { paket, holenFehler, holenArt, uebernahmeFehler, uebernahmeArt, ergebnis };
 }
 
 export function fehlerText(e: unknown): string {

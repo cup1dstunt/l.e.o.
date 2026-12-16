@@ -8,7 +8,7 @@ import { FallSammler } from './fall.mts';
 import {
   uhr, leereDaten, OPT, OPT4, beispielBasis, tabellenText, paketAus, machSitzung,
   kleinWelt, kleineSchule, kleineBuch, kleinBericht, lokalSpurSetzen, zustand, kuerze,
-  holeUndUebernimm, enthaeltPersonendaten
+  holeUndUebernimm, enthaeltPersonendaten, fehlerArt
 } from './hilfen.mts';
 import {
   HALBJAHRE, PRUEF_SEED, FACH_ENGLISCH, FACH_MATHE, erzeugeSchule, erzeugePlan,
@@ -207,6 +207,7 @@ async function genC02(idx: number, rnd: () => number, seed: number): Promise<Paa
 }
 
 async function genC03(idx: number, rnd: () => number, seed: number): Promise<PaarErgebnis> {
+  const KONFLIKT = 'Abgleich gestoppt. Widersprüchliche Personendaten zur selben Schüler-ID. Bitte die Zuordnung in WebUntis prüfen.';
   const vornamen = ['Zoë', 'Jürgen', 'Anna', 'Elif', 'Milan', 'Nora'];
   const nachnamen = ['Müller-Lüdenscheidt', 'Öztürk', 'Weiß', 'Şahin', 'Muster', 'Schmidt'];
   const vorname = vornamen[Math.floor(rnd() * vornamen.length)];
@@ -218,33 +219,79 @@ async function genC03(idx: number, rnd: () => number, seed: number): Promise<Paa
   const fileRow = (birth: string, mitId: boolean) => tabellenText([(mitId
     ? { id: String(id), foreName: vorname, longName: nachname, 'klasse.name': '2FOS 25-1', birthDate: birth }
     : { Nachname: nachname, Vorname: vorname, Klasse: '2FOS 25-1', Geburtsdatum: birth.replace(/^(\d+)-(\d+)-(\d+)$/, '$3.$2.$1') })], mitId ? '\t' : ';');
-  function lauf(birthB2: string) {
+  const person = (d: any) => d.schueler.filter((s: any) => s.vorname === vorname && s.nachname === nachname);
+
+  /** Ein Lauf mit eigenem Zustand und eigenem try/catch: eine Ausnahme im Konfliktfall darf die Gegenprobe nicht verhindern. */
+  function lauf(konflikt: boolean) {
     const d = miniMit();
-    if (order === 0) {
-      uebernehmen(d, paketAus([{ id, vorname, nachname, geburt: birthA, klasse: '2FOS 25-1' }]), OPT4);
-      const v = stammdatenPruefen(d, fileRow(birthB2, true), undefined, '2026-11-13');
-      stammdatenAnwenden(d, v);
-    } else {
-      const v = stammdatenPruefen(d, fileRow(birthA, false), undefined, '2026-11-13');
-      stammdatenAnwenden(d, v, { aufnehmen: neueAufnehmen(v) });
-      uebernehmen(d, paketAus([{ id, vorname, nachname, geburt: birthB2, klasse: '2FOS 25-1' }]), OPT4);
+    const basis = { order: order === 0 ? 'WebUntis dann Datei' : 'Datei dann WebUntis', konflikt };
+    try {
+      if (order === 0) {
+        // WebUntis zuerst: Person mit birthA vorhanden, danach Datei mit birthB (Konflikt) oder birthA (Gegenprobe).
+        uebernehmen(d, paketAus([{ id, vorname, nachname, geburt: birthA, klasse: '2FOS 25-1' }]), OPT4);
+        const vor = zustand(d);
+        const dateiGeburt = konflikt ? birthB : birthA;
+        const v: any = stammdatenPruefen(d, fileRow(dateiGeburt, true), undefined, '2026-11-13');
+        const angewendet = stammdatenAnwenden(d, v);
+        const p = person(d)[0];
+        const anzahl = person(d).length;
+        const unveraendert = zustand(d) === vor;
+        const meldung = v.konflikte === 1 && v.treffer.length === 0 && v.neu.length === 0;
+        if (konflikt) {
+          return {
+            ok: meldung && unveraendert && anzahl === 1 && p?.geburt === birthA && p?.untisId === id && angewendet.geburt === 0,
+            info: { ...basis, konflikte: v.konflikte ?? null, treffer: v.treffer.length, neu: v.neu.length, erwarteteMeldung: meldung,
+              unveraendert, anzahl, geburt: p?.geburt ?? null, untisId: p?.untisId ?? null, angewendet }
+          };
+        }
+        return {
+          ok: (v.konflikte ?? 0) === 0 && v.treffer.length === 1 && anzahl === 1 && p?.geburt === birthA && p?.untisId === id && angewendet.geburt === 0,
+          info: { ...basis, konflikte: v.konflikte ?? null, treffer: v.treffer.length, neu: v.neu.length, anzahl, geburt: p?.geburt ?? null, untisId: p?.untisId ?? null, angewendet }
+        };
+      }
+      // Datei zuerst: Dateiperson mit birthA, danach WebUntis mit birthB (Konflikt) oder birthA (Gegenprobe).
+      const v0 = stammdatenPruefen(d, fileRow(birthA, false), undefined, '2026-11-13');
+      stammdatenAnwenden(d, v0, { aufnehmen: neueAufnehmen(v0) });
+      const vor = zustand(d);
+      const webGeburt = konflikt ? birthB : birthA;
+      let fehler = '';
+      let art: string | null = null;
+      try {
+        uebernehmen(d, paketAus([{ id, vorname, nachname, geburt: webGeburt, klasse: '2FOS 25-1' }]), OPT4);
+      } catch (e) {
+        fehler = e instanceof Error ? e.message : String(e);
+        art = fehlerArt(e);
+      }
+      const p = person(d)[0];
+      const anzahl = person(d).length;
+      const unveraendert = zustand(d) === vor;
+      if (konflikt) {
+        const erwarteteMeldung = art === 'Error' && fehler === KONFLIKT;
+        return {
+          ok: erwarteteMeldung && unveraendert && anzahl === 1 && p?.geburt === birthA && p?.untisId === undefined,
+          info: { ...basis, gestoppt: !!fehler, fehler: kuerze(fehler, 160), fehlerArt: art, erwarteteMeldung,
+            unveraendert, anzahl, geburt: p?.geburt ?? null, untisId: p?.untisId ?? null }
+        };
+      }
+      return {
+        ok: !fehler && anzahl === 1 && p?.geburt === birthA && p?.untisId === id,
+        info: { ...basis, fehler: kuerze(fehler, 160), fehlerArt: art, anzahl, geburt: p?.geburt ?? null, untisId: p?.untisId ?? null }
+      };
+    } catch (e) {
+      // Unerwartete Ausnahmen gelten als Fehler, nicht als bestandener Stopp.
+      return { ok: false, info: { ...basis, unerwarteteAusnahme: `${fehlerArt(e)}: ${kuerze(e instanceof Error ? e.message : String(e), 160)}` } };
     }
-    const p = d.schueler.find((s: any) => s.vorname === vorname && s.nachname === nachname);
-    const treffer = d.schueler.filter((s: any) => s.vorname === vorname && s.nachname === nachname).length;
-    return { geburt: p?.geburt ?? null, anzahl: treffer, id: p?.id ?? null, p };
   }
-  const def = lauf(birthB);
-  const defektOk = def.anzahl === 1 && def.geburt === birthA;
-  const geg = lauf(birthA);
-  const gegenOk = geg.anzahl === 1 && geg.geburt === birthA;
+  const def = lauf(true);
+  const geg = lauf(false);
   return {
-    defektOk, gegenOk,
+    defektOk: def.ok, gegenOk: geg.ok,
     parameterDefekt: { fall: 'C03', idx, id, vorname, nachname, birthA, birthB, order, seed },
     parameterGegen: { fall: 'C03', idx, id, vorname, nachname, birthA, birthGleich: birthA, order, seed },
     reihenfolge: order === 0 ? 'WebUntis dann Datei' : 'Datei dann WebUntis',
     eingabeDifferenz: `Geburtsdatum Datei ${birthB} statt ${birthA}, id=${id}`,
-    defektInfo: { ...def, p: undefined },
-    gegenInfo: { geburt: geg.geburt, anzahl: geg.anzahl }
+    defektInfo: def.info,
+    gegenInfo: geg.info
   };
 }
 
