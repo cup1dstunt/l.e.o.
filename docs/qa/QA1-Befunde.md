@@ -6,7 +6,7 @@
 
 Vor dem Einsatz mit sensiblen Daten am Beamer und vor paralleler Bearbeitung von Gesprächen auf mehreren Geräten zuerst QA-01 und QA-02 absichern. QA-03 betrifft die Zuverlässigkeit einer zentralen Kennzahl. Die erste Runde enthält weder Korrekturen am Produkt noch eine Freigabe.
 
-Die beiden Prüfaufträge [Claude](QA1-Claude.md) und [DeepSeek](QA1-DeepSeek.md) sind vorbereitet. Ergebnisse anderer Agenten stehen aus.
+Die beiden Prüfaufträge [Claude](QA1-Claude.md) und [DeepSeek](QA1-DeepSeek.md) sind vorbereitet. Der [Abgleich mit DeepSeek](QA1-Review-DeepSeek.md) liegt vor. Claudes Ergebnisse stehen noch aus.
 
 ## QA-01 · P0 · Erweiterter Sichtschutz lässt personenbezogene Einzelheiten sichtbar
 
