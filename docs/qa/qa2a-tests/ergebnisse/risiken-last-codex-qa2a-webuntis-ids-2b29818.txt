@@ -1,0 +1,36 @@
+OK     [K-00] Ausgangsstand: vollständiger Import mit 15 Fehlzeiten und eigener Klassenliste
+OK     [K-00] Ausgangsstand enthält alle 15 erwarteten Fehlzeiten
+FEHLER [R-02] DS-02: Teilverlust von 3 von 15 Fehlzeiten stoppt oder erhält die alten Zeilen | ist={"warnungen":[],"stopp":false,"verbliebene":12,"erwartetWeg":3,"quelle":"truncated 12/15"} | soll={"verbliebene":15}
+FEHLER [R-03] DS-03: Identitätswechsel auf derselben ID wird erkannt oder überträgt kein Erbe | ist={"stoppText":"","warnungen":[],"name":"Neue Person","geburt":"2008-05-06","note":7} | soll={"erbeGeburt":false,"erbeNote":false}
+OK     [K-03] Kontrolle: reine Namenskorrektur wird übernommen und Geburtstag bleibt
+OK     [K-04] Kontrolle: fehlendes Geburtsdatum löscht bestätigten Geburtstag nicht
+FEHLER [R-05] DS-05: ID-Wechsel wird erkannt oder genau eine Person im Kurs gehalten | ist={"stoppText":"","warnungen":[],"imKursIds":["u10051","u990005"],"beideImKurs":true,"personenAlt":1,"personenNeu":1,"neueNote":false,"schuelerNeu":1} | soll={"erkanntOderEindeutig":true}
+FEHLER [R-06] DS-06: gekürzter Stundenplan warnt, stoppt oder erhält alte Termine | ist={"warnungen":[],"stopp":false,"vorStunden":{"uk11-10":38,"uk11-11":38,"uk12-10":38,"uk12-11":38,"uk16-10":38,"uk16-11":38,"uk17-10":38,"uk17-11":38},"nachStunden":{"uk11-10":25,"uk11-11":24,"uk12-10":25,"uk12-11":24,"uk16-10":25,"uk16-11":24,"uk17-10":25,"uk17-11":24},"zukunftWeg":true} | soll={"warnungOderErhalt":true}
+FEHLER [R-07] DS-07: leerer Stundenplan beim ersten Import bricht ab und setzt vollAbgerufen nicht | ist={"abbruch":"","erfolg":true,"kurse":0,"vollAbgerufen":true} | soll={"abbruch":true,"keinVollAbgerufen":true}
+FEHLER [R-07b] Leere Erstsynchronisation (keine Schülerliste, leerer Bericht) bricht ab | ist={"abbruch":"","erfolg":true,"kurse":8,"schueler":0,"vollAbgerufen":true} | soll={"abbruch":true}
+FEHLER [R-17] DS-17: älteres Paket setzt neueren Fehlzeitenstatus nicht zurück | ist={"warnungenNeu":[],"statusNachNeu":"E","statusNachAlt":"offen","erwartet":"E"} | soll={"statusNachAlt":"E"}
+OK     [K-01] Kontrolle: echte Statuskorrektur offen zu E wird ohne Warnung übernommen
+OK     [K-05] Abbruch nach ersten Klassenbuch-Teilen liefert kein halbes Paket (Simulierter Abbruch bei getTimetableWithAbsences)
+OK     [K-05] Abbruch nach Teilantwort lässt den Bestand unverändert
+OK     [K-05] Wiederanlauf nach Teilabbruch liefert vollständigen Bestand
+OK     [K-06] Warn- und Fehlermeldungen der Risikofälle ohne Personendaten
+
+Offene Risiken und Kontrollfälle: 9 ok, 7 Fehler
+OK     [L-01] Vollständige Importläufe decken zwei Schuljahre, vier Halbjahre und Zeitumstellungen ab
+OK     [L-01] Personen der ersten Vollimporte überstehen die zweite Runde unverändert
+OK     [L-02] Halbjahreswechsel: Austritt bleibt mit Notiz erhalten, Note bleibt, Klassenwechsel greift
+OK     [L-02] Halbjahreswechsel behält alle bisherigen und alle neuen eigenen Personen, ohne Doppelung
+OK     [L-02] Halbjahreswechsel: alle Kurslisten entsprechen der unabhängigen Klassenliste
+OK     [L-03] Kleine Funktionstests: ungültige und doppelte IDs stoppen, gültige und Text-IDs laufen durch
+OK     [L-04] Varianten enthalten Halbjahreswechsel und Berliner Zeitumstellungen
+OK     [L-05] Zählung: vollständige Importläufe und kleinere Funktionstests getrennt
+
+ZÄHLUNG vollimporte=30 funktionstests=1000 variantenGesamt=1030 seed=20261216
+ABDECKUNG halbjahreswechsel=351 zeitumstellung=350 szenarien=14
+FREMDSPERREN=74 FREMD_DURCHGELAUFEN=0 (unnötige Sperren einer fremden Zeile gesondert)
+VARIANTEN {"gueltig":63,"text_gueltig":73,"fehlt":82,"leer":75,"null":62,"null_nummer":60,"negativ":74,"kommazahl":71,"unsicher":80,"boolean":60,"text_e1e3":83,"duplikat_zahl":77,"duplikat_text":66,"fremd_ungueltig":74}
+
+Last und Abnahme: 8 ok, 0 Fehler
+
+GESAMT: 7 verletzte Zusicherungen
+ZÄHLUNG: vollimporte=30 funktionstests=1000 varianten=1030
