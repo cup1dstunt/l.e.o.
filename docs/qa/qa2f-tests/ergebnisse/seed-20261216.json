@@ -1,0 +1,837 @@
+{
+  "stand": "4b94a8c7bdf8a97242feecc17fca27bee037f13b",
+  "appBaum": "e2dd5da49873ab4f012914800318a3f7e33877b1",
+  "node": "v24.24.0",
+  "tz": "Europe/Berlin",
+  "seed": 20261216,
+  "counts": {
+    "bestanden": 94,
+    "Fehler": 7,
+    "fachlich offen": 3,
+    "blockiert": 0,
+    "nicht ausführbar": 0
+  },
+  "gruppen": {
+    "F1": {
+      "counts": {
+        "bestanden": 28,
+        "Fehler": 4,
+        "fachlich offen": 0,
+        "blockiert": 0,
+        "nicht ausführbar": 0
+      },
+      "dauerMs": 46,
+      "faelle": 32
+    },
+    "F2": {
+      "counts": {
+        "bestanden": 13,
+        "Fehler": 2,
+        "fachlich offen": 0,
+        "blockiert": 0,
+        "nicht ausführbar": 0
+      },
+      "dauerMs": 11,
+      "faelle": 30,
+      "countsBrowser": {
+        "bestanden": 14,
+        "Fehler": 1,
+        "fachlich offen": 0,
+        "blockiert": 0,
+        "nicht ausführbar": 0
+      }
+    },
+    "F3": {
+      "counts": {
+        "bestanden": 26,
+        "Fehler": 0,
+        "fachlich offen": 2,
+        "blockiert": 0,
+        "nicht ausführbar": 0
+      },
+      "dauerMs": 50,
+      "faelle": 28
+    },
+    "F4": {
+      "counts": {
+        "bestanden": 13,
+        "Fehler": 0,
+        "fachlich offen": 1,
+        "blockiert": 0,
+        "nicht ausführbar": 0
+      },
+      "dauerMs": 17,
+      "faelle": 14
+    }
+  },
+  "browser": {
+    "gelaufen": true,
+    "exit": 1,
+    "jsonl": "/tmp/qa2f-final2-20261216/browser-faelle.jsonl"
+  },
+  "status": 1,
+  "faelle": [
+    {
+      "id": "F1-01",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Solltabelle: eigene Welt mit stabilen IDs und unterscheidbaren Werten"
+    },
+    {
+      "id": "F1-02",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lara/Lina: WebUntis-ID einzeln vertauscht stoppt vor jeder Aenderung"
+    },
+    {
+      "id": "F1-03",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lara/Lina: LUSD einzeln vertauscht stoppt vor jeder Aenderung"
+    },
+    {
+      "id": "F1-04",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lara/Lina: Vorname einzeln vertauscht stoppt, solange Lina mit gleichem Namen existiert"
+    },
+    {
+      "id": "F1-05",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Mail vertauscht: ordnet nur ueber ID/Name/Geburtstag zu, Mail allein aendert keine Identitaet"
+    },
+    {
+      "id": "F1-06",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Mail allein beweist keine Identitaet: fremder Name mit Laras Mail laesst Lara und Lina unveraendert"
+    },
+    {
+      "id": "F1-07",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lara/Lina: Geburtstag einzeln vertauscht stoppt vor jeder Aenderung"
+    },
+    {
+      "id": "F1-08",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Beide Kennungen: gueltige Lina-Zeile trifft Lina; widerspruechliche Kombination stoppt"
+    },
+    {
+      "id": "F1-09",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Identische Geburtstage: Vorname vertauscht mit vorhandener Namensgleichheit stoppt"
+    },
+    {
+      "id": "F1-10",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Identische Geburtstage: vertauschter LUSD mit Lara-ID stoppt als Kennungskonflikt"
+    },
+    {
+      "id": "F1-11",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Beide, eine und keine Kennung: passende Zeilen treffen Lara, keine Neuanlage"
+    },
+    {
+      "id": "F1-12",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Fehlende Geburtstage: Kennung plus fremder Name stoppt, passende Zeile ohne Geburtstag trifft"
+    },
+    {
+      "id": "F1-13",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lokale Person ohne Kennung (Ben): Datei ordnet zu und ergaenzt nur LUSD, keine Doppelperson"
+    },
+    {
+      "id": "F1-14",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Lokale Person ohne Kennung + WebUntis: Konflikt, Bestaetigen bindet an Ben, Neu legt getrennt an"
+    },
+    {
+      "id": "F1-15",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Widerspruechliche belegte Kennungen in einer Zeile: harter Stopp, Bestaetigen verboten, Ueberspringen unveraendert"
+    },
+    {
+      "id": "F1-16",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Fremde Kennung wird nicht uebertragen: freie WebUntis-Nummer an bestehender Person ist Kennungskonflikt"
+    },
+    {
+      "id": "F1-17",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Zwei konkurrierende LUSD-Kennungen derselben Quelle: zwei getrennte Personen, keine stille Zusammenfuehrung"
+    },
+    {
+      "id": "F1-18",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Eine freie LUSD-Kennung fuer zwei Personen: harter Stopp in einer und zwei Dateien, Gegenprobe mit zwei Kennungen"
+    },
+    {
+      "id": "F1-19",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Dieselbe Person ueber zwei gueltige Dateien mit je anderer Kennungsart: beide Reihenfolgen muessen gleich enden",
+      "soll": "Dieselbe Person (gleicher Name/Geburtstag/Klasse) aus LUSD-Datei und WebUntis-ID-Datei ergibt in beiden Reihenfolgen genau eine Person mit LUSD L-ZWEI, gleicher ID und gleichen Feldern",
+      "ist": "{\"gleich\":false,\"laeufe\":[{\"reihenfolge\":\"lusd-zuerst\",\"lusdKonflikt\":false,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}],\"neue\":[{\"id\":\"l-L-ZWEI\",\"lusd\":\"L-ZWEI\",\"mail\":\"zora.zwei@osz-lus.de\",\"geburt\":\"2008-02-01\",\"kurse\":[\"k-eng\",\"k-manuell\",\"k-mat\"]}]},{\"reihenfolge\":\"untis-zuerst\",\"lusdKonflikt\":false,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}],\"neue\":[{\"id\":\"x-kbm_26_1-zwei-zora\",\"lusd\":null,\"mail\":\"zora.zwei@osz-lus.de\",\"geburt\":\"2008-02-01\",\"kurse\":[\"k-eng\",\"k-manuell\",\"k-mat\"]}]}]}"
+    },
+    {
+      "id": "F1-20",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Drei Dateien in allen sechs Reihenfolgen: Ergebnis darf nicht von der Reihenfolge abhaengen",
+      "soll": "Drei gueltige Dateien (LUSD, WebUntis-ID, reine Namenszeile) derselben Person ergeben in allen sechs Reihenfolgen eine Person l-L-DREI mit LUSD, Mail und Geburtstag",
+      "ist": "{\"anzahlReihenfolgen\":6,\"abweichende\":[\"102\",\"120\",\"201\",\"210\"],\"laeufe\":[{\"reihenfolge\":\"012\",\"anzahl\":1,\"id\":\"l-L-DREI\",\"lusd\":\"L-DREI\",\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}]},{\"reihenfolge\":\"021\",\"anzahl\":1,\"id\":\"l-L-DREI\",\"lusd\":\"L-DREI\",\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}]},{\"reihenfolge\":\"102\",\"anzahl\":1,\"id\":\"x-kbm_26_1-drei-dora\",\"lusd\":null,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}]},{\"reihenfolge\":\"120\",\"anzahl\":1,\"id\":\"x-kbm_26_1-drei-dora\",\"lusd\":null,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0},{\"zug"
+    },
+    {
+      "id": "F1-21",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Identische Duplikate: zwei gleiche Dateien ergeben eine Person und einen Kurseintrag"
+    },
+    {
+      "id": "F1-22",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Schreibvarianten: Mueller/Müller und Anna-Lena/Anna Lena treffen dieselbe Person ohne Neuanlage"
+    },
+    {
+      "id": "F1-23",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Namenskorrektur per Datei: einzelner Vorname mit gleichem Geburtstag wird still nicht uebernommen",
+      "soll": "Eine Datei mit gleicher LUSD-Kennung, gleichem Geburtstag und neuem Vornamen (Larissa statt Lara) ist eine legitime Namenskorrektur und muss uebernommen oder als Konflikt sichtbar werden; stilles Ignorieren ist nicht zulaessig",
+      "ist": "{\"vorschau\":{\"treffer\":1,\"neu\":0,\"konflikte\":0,\"liste\":[]},\"angewendet\":[{\"zugeordnet\":1,\"geburt\":0,\"mail\":1,\"neu\":0}],\"vorName\":\"Lara Probe\",\"nachName\":\"Lara Probe\",\"mail\":\"larissa.probe@osz-lus.de\",\"lusd\":\"L-5101\",\"id\":\"p-lara\",\"angesagt\":\"Vorschau zaehlt 1 Treffer und 0 Konflikte, aendert aber den Namen nicht\"}"
+    },
+    {
+      "id": "F1-24",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Namenskorrektur beider Namensteile: Konflikt und bewusste Bestaetigung aktualisiert nur den Namen"
+    },
+    {
+      "id": "F1-25",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Klassenwechsel: Datei aktualisiert Klasse, räumt alte Kurse auf, naechster Abgleich traegt neu ein, Bestand bleibt"
+    },
+    {
+      "id": "F1-26",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Schulwechsel mit Identitaetskonflikt: pauschale Zustimmung aendert nichts"
+    },
+    {
+      "id": "F1-27",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Schulwechsel ohne Identitaetskonflikt: Warnung und ausdrueckliche Bestaetigung, Nein behaelt alten Stand"
+    },
+    {
+      "id": "F1-28",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Echte zweite Person mit gleichen Merkmalen: gleiche Eingangsdaten, zwei Interpretationen, sichere Entscheidungen"
+    },
+    {
+      "id": "F1-29",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Absichtliche Neuanlage bleibt nach dem naechsten Vollabgleich getrennt"
+    },
+    {
+      "id": "F1-30",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "WebUntis: zwei neue Nummern mit gleichen Merkmalen sind mehrfach und nur bewusst als zwei Personen anlegbar"
+    },
+    {
+      "id": "F1-31",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Zwei Dateien mit verschiedenen Kennungsarten und widerspruechlichen Feldwerten: stiller Reihenfolge-Einfluss",
+      "soll": "Zwei Quellen mit verschiedenen Werten fuer dasselbe Feld muessen als Konflikt stoppen oder in beiden Reihenfolgen dasselbe Ergebnis liefern; stilles Gewinnen der zuerst gelesenen Datei ist unzulaessig",
+      "ist": "{\"gleich\":false,\"laeufe\":[{\"reihenfolge\":\"lusd-zuerst\",\"lusdKonflikt\":false,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}],\"personen\":[{\"id\":\"l-L-Q\",\"mail\":\"quinn.a@osz-lus.de\",\"geschlecht\":\"w\",\"nta\":\"Nachteilsausgleich (laut WebUntis)\",\"lusd\":\"L-Q\"}]},{\"reihenfolge\":\"untis-zuerst\",\"lusdKonflikt\":false,\"ergebnis\":[{\"zugeordnet\":0,\"geburt\":1,\"mail\":1,\"neu\":1},{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}],\"personen\":[{\"id\":\"x-kbm_26_1-quelle-quinn\",\"mail\":\"quinn.b@osz-lus.de\",\"geschlecht\":\"m\",\"nta\":\"\",\"lusd\":null}]}]}"
+    },
+    {
+      "id": "F1-32",
+      "gruppe": "F1",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Bestehende Person ueber zwei Dateien mit je anderer Kennungsart: gleiche Werte beide Reihenfolgen, widerspruechliche Werte stoppen"
+    },
+    {
+      "id": "F2-01",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Mehrere Kandidaten: ohne Auswahl Stopp, falscher Kandidat abgewiesen, gewaehlter Kandidat wird allein geaendert"
+    },
+    {
+      "id": "F2-02",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Andere Person anlegen mit freier WebUntis-Nummer: Wiederholung desselben Imports legt doppelte Person an",
+      "soll": "Nach \"Als andere Person anlegen\" mit der freien WebUntis-Nummer 7777 muss derselbe Import nach Neuladen die neue Person wiederfinden und darf keine weitere Person anlegen (keine doppelte Person, Kennung gebunden)",
+      "ist": "{\"vorschau1\":{\"treffer\":0,\"neu\":0,\"konflikte\":1,\"liste\":[{\"grund\":\"kennung\",\"kandidaten\":[\"p-lara\"],\"zeileNr\":2}]},\"ersteEntscheidung\":{\"ok\":true,\"text\":\"\"},\"nachErstem\":[{\"id\":\"p-lara\",\"untisId\":5101,\"herkunft\":null},{\"id\":\"x-kbm_26_1-probe-lara\",\"untisId\":null,\"herkunft\":\"datei\"}],\"vorschau2\":{\"treffer\":0,\"neu\":0,\"konflikte\":1,\"liste\":[{\"grund\":\"kennung\",\"kandidaten\":[\"p-lara\"],\"zeileNr\":2}]},\"zweiteEntscheidung\":{\"ok\":true,\"text\":\"\"},\"nachZweitem\":[{\"id\":\"p-lara\",\"untisId\":5101,\"herkunft\":null},{\"id\":\"x-kbm_26_1-probe-lara\",\"untisId\":null,\"herkunft\":\"datei\"},{\"id\":\"x-kbm_26_1-probe-lara-2008-03-04\",\"untisId\":null,\"herkunft\":\"datei\"}]}"
+    },
+    {
+      "id": "F2-03",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Konfliktzeile ueberspringen, gueltige Zeile uebernehmen; Bestand der Konfliktperson bleibt"
+    },
+    {
+      "id": "F2-04",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Gesamten Vorgang verwerfen: keine Aenderung, verworfen gemeldet"
+    },
+    {
+      "id": "F2-05",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Kandidat zwischen Vorschau und Bestaetigung bearbeitet: veraltete Vorschau wird abgewiesen, keine Aenderung"
+    },
+    {
+      "id": "F2-06",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Kurs nach Vorschau archiviert: keine Neuanlage, kein Teilimport"
+    },
+    {
+      "id": "F2-07",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Letzter Datensatz ungueltig: kein Teilimport ohne Entscheidung, mit ausdruecklichem Ueberspringen nur gueltige Zeilen"
+    },
+    {
+      "id": "F2-08",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "WebUntis-Vollabgleich: einzelne Zeile ueberspringen ist gesperrt (keine Loeschung durch Auslassen)"
+    },
+    {
+      "id": "F2-09",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "WebUntis-Konflikt: nur ein Feld bestaetigen aendert genau dieses Feld, Bestand bleibt"
+    },
+    {
+      "id": "F2-10",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Datei-Konflikt: nur Schulmail bestaetigen, andere Felder bleiben unveraendert; keine fremde Kennung uebernommen"
+    },
+    {
+      "id": "F2-11",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Doppelbestaetigung derselben Vorschau: zweite Anwendung wird abgewiesen, keine doppelten Wirkungen"
+    },
+    {
+      "id": "F2-12",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Nach Erfolg neu laden und denselben Import wiederholen: Werte bleiben, keine doppelte Person oder Buchung"
+    },
+    {
+      "id": "F2-13",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Zwischenzeitlicher WebUntis-Abgleich aendert Kandidaten: alte Dateientscheidung wird abgelehnt"
+    },
+    {
+      "id": "F2-14",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "Fehler",
+      "titel": "Weiterer WebUntis-Abgleich legt gleichnamige Person an: alte Dateivorschau wird als veraltet abgewiesen",
+      "soll": "Nach der Dateivorschau legt ein WebUntis-Abgleich eine gleichnamige Person mit gleichem Geburtstag an; die alte Dateivorschau darf keine weitere Person und keine unbemerkte Aenderung mehr bewirken (Zustand unveraendert oder Vorschau als veraltet abgewiesen)",
+      "ist": "{\"vorschau\":{\"treffer\":0,\"neu\":3,\"konflikte\":0,\"liste\":[]},\"syncOk\":true,\"text\":\"\",\"dateienAnwenden\":[{\"zugeordnet\":0,\"geburt\":0,\"mail\":0,\"neu\":0}],\"personen\":[{\"id\":\"u5600\",\"untisId\":5600}],\"unveraendert\":false,\"geaenderteKurse\":[\"k-manuell\"]}"
+    },
+    {
+      "id": "F2-15",
+      "gruppe": "F2",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Status nach Abbruch und Erfolg: Zaehler, letzter Erfolg und alle Personen einzeln vergleichen"
+    },
+    {
+      "id": "F3-01",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Gleicher Kurs/Person/Tag: Fehlzeit 08:00 und Verspaetung 10:00 bleiben nebeneinander erhalten"
+    },
+    {
+      "id": "F3-02",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Fehlzeit entfernt, Verspaetung bleibt: Warnung, Automatik/Nein behalten, Ja entfernt nur die Fehlzeit"
+    },
+    {
+      "id": "F3-03",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Verspaetung entfernt, Fehlzeit bleibt: Warnung, Automatik/Nein behalten, Ja entfernt nur die Verspaetung"
+    },
+    {
+      "id": "F3-04",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Beide Eintraege entfernt: Warnung fuer beide Arten, Automatik/Nein behalten, Ja entfernt beide"
+    },
+    {
+      "id": "F3-05",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Mehrfachzeilen: zwei entfernte Eintraege derselben Person werden einzeln gezaehlt und nur mit Ja entfernt"
+    },
+    {
+      "id": "F3-06",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Echte Umbuchung am selben Termin: Fehlzeit 08:00 wird zu Verspaetung 08:05 ohne Warnung; anderer Termin warnt"
+    },
+    {
+      "id": "F3-07",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Statuskorrektur E->UE und UE->E am selben Termin: keine Warnung, Status wird uebernommen"
+    },
+    {
+      "id": "F3-08",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Minutenkorrektur der Verspaetung am selben Termin: keine Warnung, Ankunft und Minuten aktualisiert, kein Duplikat"
+    },
+    {
+      "id": "F3-09",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Ersatz durch Zugang in einem anderen Kurs: Warnung, Automatik/Nein behalten, Ja verschiebt den Eintrag"
+    },
+    {
+      "id": "F3-10",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Plan um eine Zeile gekuerzt: Warnung je Kurs, Automatik/Nein behalten, Ja kuerzt nur den betroffenen Kurs"
+    },
+    {
+      "id": "F3-11",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Klassenbuch um eine Zeile gekuerzt: Warnung, Automatik/Nein behalten, Ja entfernt genau die fehlende Zeile"
+    },
+    {
+      "id": "F3-12",
+      "gruppe": "F3",
+      "methode": "transport",
+      "status": "bestanden",
+      "titel": "Leere Erstsynchronisation trotz vorhandener Schueler-ID: holen bricht ab, anschliessender gueltiger Abruf funktioniert"
+    },
+    {
+      "id": "F3-13",
+      "gruppe": "F3",
+      "methode": "transport",
+      "status": "bestanden",
+      "titel": "Abgebrochene Erstsynchronisation trotz Schueler-ID: Abbruch beim Klassenbuch bricht ab, spaeterer gueltiger Abruf laeuft durch"
+    },
+    {
+      "id": "F3-14",
+      "gruppe": "F3",
+      "methode": "transport",
+      "status": "bestanden",
+      "titel": "Leere Schuelerliste bei vorhandener Schueler-ID: holen bricht ab, keine stille Entfernung"
+    },
+    {
+      "id": "F3-15",
+      "gruppe": "F3",
+      "methode": "transport",
+      "status": "bestanden",
+      "titel": "Kurzabgleich-Zeitgrenzen im Abruf: ab gleich Halbjahresbeginn ist voll, ab danach ist kurz"
+    },
+    {
+      "id": "F3-16",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Kurzabgleich an der Tagesgrenze: Eintraege davor bleiben, ab Grenze werden sie ersetzt; manuelle Eintraege unberuehrt"
+    },
+    {
+      "id": "F3-17",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Manuelle Fehlzeit und Verspaetung ueberstehen Voll- und Kurzabgleich, auch im selben Zeitfenster"
+    },
+    {
+      "id": "F3-18",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Archivierter Kurs: fehlender WebUntis-Eintrag wird gewarnt, Automatik/Nein behalten den Eintrag"
+    },
+    {
+      "id": "F3-19",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Klassenleitung fehlt im Abruf: Warnung und Automatikstopp"
+    },
+    {
+      "id": "F3-20",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Ausfall als gemeldete Abweichung kein Verlust; Ferien werden uebernommen"
+    },
+    {
+      "id": "F3-21",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Loeschung auf drei unabhaengigen Kopien: Automatik und Nein unveraendert, Ja genau definiert"
+    },
+    {
+      "id": "F3-22",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Pauschale Zustimmung beseitigt keinen Identitaetskonflikt (WebUntis)"
+    },
+    {
+      "id": "F3-23",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Zwei konkurrierende Abrufe: neueres Paket gewinnt, altes Paket danach als Pruefstopp abgewiesen"
+    },
+    {
+      "id": "F3-24",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Rueckwaerts laufende Uhr: neueres Paket mit hoeherer Sequenz setzt Datenstand, altes Paket stoppt"
+    },
+    {
+      "id": "F3-25",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "fachlich offen",
+      "titel": "Zeitstempel abgerufen springt bei rueckwaerts laufender Uhr zurueck (offener Punkt)",
+      "soll": "Der Zeitstempel des letzten erfolgreichen Abrufs soll auch bei rueckwaerts laufender Uhr nicht zurueckgehen",
+      "ist": "{\"abgerufenVor\":\"2026-11-13T12:00:00.000Z\",\"abgerufenNach\":\"2026-11-13T11:58:00.000Z\",\"rueckwaerts\":true,\"datenstand\":{\"fehl\":[\"uf5101-2026-11-05-08:00|UE\"],\"versp\":[],\"eigenFehl\":[\"f-eigen-lara\",\"f-eigen-lina\"],\"eigenVersp\":[\"v-eigen-lara\",\"v-eigen-lina\"]}}"
+    },
+    {
+      "id": "F3-26",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "fachlich offen",
+      "titel": "Kuenstlich vertauschtes altes Paket nach Klon/Neuladen: Schutz greift nicht (nicht ueber Ein-Fenster-UI erreichbar)",
+      "soll": "Nach echtem Neuladen/Oeffnen darf ein altes Paket den neueren Stand nicht ueberschreiben; der WeakMap-Schutz ist an das Datenobjekt gebunden und ueberlebt einen Klon nicht. Ueber die Ein-Fenster-UI ist kein altes Paket mehr vorhanden (siehe F3-27).",
+      "ist": "{\"nachPaket2\":{\"fehl\":[\"uf5101-2026-11-05-08:00|UE\"],\"versp\":[],\"eigenFehl\":[\"f-eigen-lara\",\"f-eigen-lina\"],\"eigenVersp\":[\"v-eigen-lara\",\"v-eigen-lina\"]},\"geklontUndAltesPaket\":{\"ok\":true,\"bestandDanach\":{\"fehl\":[\"uf5101-2026-11-05-08:00|E\"],\"versp\":[],\"eigenFehl\":[\"f-eigen-lara\",\"f-eigen-lina\"],\"eigenVersp\":[\"v-eigen-lara\",\"v-eigen-lina\"]}},\"zustandNach2Unveraendert\":true,\"uiErreichbar\":false}"
+    },
+    {
+      "id": "F3-27",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Tatsaechlich erreichbare Wege: parallele Abrufe im Tab gesperrt, altes Paket nach Neuladen nicht vorhanden"
+    },
+    {
+      "id": "F3-28",
+      "gruppe": "F3",
+      "methode": "funktion",
+      "status": "bestanden",
+      "titel": "Kurzabgleich mit Fenster nach Halbjahresende: kein Verlust, aber abgerufen wird aktualisiert"
+    },
+    {
+      "id": "F4-C01-01",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C01-01: einzige Abweichung B4-10 ist die sichere Geburtsdatum-Sperre bei gleicher Kennung (Regression vs. Sicherheitsgewinn)",
+      "origStatus": "Fehler"
+    },
+    {
+      "id": "F4-C02-29",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C02-29: echte zweite Person mit gleichen Merkmalen bleibt nicht dauerhaft gesperrt (Entscheidung Neu)",
+      "origStatus": "Fehler"
+    },
+    {
+      "id": "F4-C02-30",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C02-30: identische Eingangsdaten, zwei Ursachen - beide Interpretationen sicher bedienbar",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C04-04",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C04-04: Klassenwechsel mit Kennung sicher; ohne Kennung bleibt die Annahme \"dieselbe Person\" offen",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C04-06",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C04-06: gleichzeitige Aenderung beider Namen mit gleicher ID - automatischer Stopp, manuelle Bestaetigung moeglich",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C05-99",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C05-99: echte Loeschung und gekuerzte Antwort sind technisch nicht unterscheidbar; Warnung und Stopps schuetzen den Bestand",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C08-04",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C08-04: fremde defekte Schuelerzeile blockiert schulweit, ohne Datenverlust, ohne Personendaten im Fehlertext",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C13-09",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C13-09: Vorname geaendert mit einseitig bekanntem Geburtstag - sicherer Stopp und erfolgreiche manuelle Korrektur",
+      "origStatus": "Fehler"
+    },
+    {
+      "id": "F4-C13-16",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C13-16: Geburtsdatum-Korrektur in der Datei bei gleicher Kennung - sicherer Konflikt und manuelle Bestaetigung",
+      "origStatus": "Fehler"
+    },
+    {
+      "id": "F4-C13-17",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C13-17: WebUntis-Geburtsdatum abweichend - sicherer Stopp und manuelle Korrektur statt stillem Ueberschreiben",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C13-19",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C13-19: Vornamenskorrektur mit einseitigem Geburtstag - identische Eingaben, zwei Deutungen, sichere Entscheidung",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C13-20",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C13-20: Datei-Geburtsdatum mit identischen Eingabefeldern - sichere Konfliktentscheidung mit Feldauswahl",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "F4-C14-02",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "fachlich offen",
+      "titel": "C14-02: rueckwaerts laufende Uhr - Datenstand geschuetzt, abgerufen-Zeitstempel springt zurueck (offen)",
+      "origStatus": "fachlich offen",
+      "soll": "Der Datenstatus bleibt durch die Sequenz geschuetzt (UE gewinnt), aber der Zeitstempel einstellungen.untis.abgerufen kommt aus der lokalen Uhr und geht bei annehmendem neueren Paket zurueck; dieser offene Punkt bleibt bestehen",
+      "ist": "{\"altfall\":\"fachlich offen: abgerufen 12:00Z -> 11:58Z\",\"packet1\":true,\"packet2\":true,\"abgerufenVor\":\"2026-11-13T12:00:00.000Z\",\"abgerufenNach\":\"2026-11-13T11:58:00.000Z\",\"rueckwaerts\":true,\"datenstatus\":\"UE\"}"
+    },
+    {
+      "id": "F4-C16-20",
+      "gruppe": "F4",
+      "methode": "altpruefung",
+      "status": "bestanden",
+      "titel": "C16-20: drei widerspruechliche Dateien - lusdKonflikt liefert alle drei Eintraege (Browseranzeige siehe B-F2-10)",
+      "origStatus": "fachlich offen"
+    },
+    {
+      "id": "B-F2-01",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: vollstaendiger Ablauf Datei -> WebUntis -> Datei mit Speichern, Neuladen und Oberflaechenpruefung"
+    },
+    {
+      "id": "B-F2-02",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: umgekehrter Ablauf WebUntis -> Datei -> WebUntis"
+    },
+    {
+      "id": "B-F2-03",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: WebUntis-Konflikt zeigt beide Personen, Sperre ohne Entscheidung, nur Vorname bestaetigen, Neuladen"
+    },
+    {
+      "id": "B-F2-04",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Datei-Konflikt mit zwei Kandidaten - Auswahl erforderlich, nur Mail bestaetigen, Neuladen"
+    },
+    {
+      "id": "B-F2-05",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "Fehler",
+      "titel": "Browser: Als andere Person anlegen mit freier WebUntis-Nummer - Wiederholung legt doppelte Person an",
+      "soll": "Nach \"Als andere Person anlegen\" mit freier WebUntis-Nummer 7777 muss derselbe Import beim Wiederholen die neue Person erkennen und darf keine weitere Person anlegen; die Kennung 7777 muss an der neuen Person gebunden sein; nach Neuladen duerfen keine zusaetzlichen Personen entstehen",
+      "ist": "{\"nachErstem\":[{\"id\":\"p-lara\",\"untisId\":5101},{\"id\":\"x-kbm_26_1-probe-lara\",\"untisId\":null}],\"nachZweitem\":[{\"id\":\"p-lara\",\"untisId\":5101},{\"id\":\"x-kbm_26_1-probe-lara\",\"untisId\":null},{\"id\":\"x-kbm_26_1-probe-lara-2008-03-04\",\"untisId\":null}],\"nachNeuladen\":[{\"id\":\"p-lara\",\"untisId\":5101},{\"id\":\"x-kbm_26_1-probe-lara\",\"untisId\":null},{\"id\":\"x-kbm_26_1-probe-lara-2008-03-04\",\"untisId\":null}],\"aktuelleAnzahl\":3}"
+    },
+    {
+      "id": "B-F2-06",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Konfliktzeile ueberspringen, gueltige Zeile uebernehmen und Bestand pruefen"
+    },
+    {
+      "id": "B-F2-07",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Verwerfen und Escape verwerfen eine offene Dateivorschau ohne Uebernahme"
+    },
+    {
+      "id": "B-F2-08",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Doppelklick auf Uebernehmen erzeugt keine doppelte Wirkung"
+    },
+    {
+      "id": "B-F2-09",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Datei ersetzen nach getroffener Entscheidung - alte Entscheidung gilt nicht weiter"
+    },
+    {
+      "id": "B-F2-10",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Kursauswahl (Chip) aendern nach Entscheidung setzt Konfliktentscheidung zurueck"
+    },
+    {
+      "id": "B-F2-11",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: weiterer WebUntis-Abgleich aendert Kandidat - alte Dateientscheidung wird als veraltet abgelehnt"
+    },
+    {
+      "id": "B-F2-12",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: letzter Datensatz ungueltig - kein Teilimport ohne Entscheidung, mit Ueberspringen nur gueltige Zeilen"
+    },
+    {
+      "id": "B-F2-13",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: drei widerspruechliche Dateien - alle drei Quellen und Felder sichtbar, Neuberechnung nach Abwahl"
+    },
+    {
+      "id": "B-F2-14",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: WebUntis-Vollabgleich - Ueberspringen deaktiviert, Escape verwirft, Doppelklick ohne Doppelwirkung"
+    },
+    {
+      "id": "B-F2-15",
+      "gruppe": "F2",
+      "methode": "browser",
+      "status": "bestanden",
+      "titel": "Browser: Speichersignal abwarten vs. sofortiges Neuladen vor dem Signal (getrennt untersucht)"
+    }
+  ]
+}
