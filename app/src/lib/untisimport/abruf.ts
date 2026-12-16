@@ -1,3 +1,4 @@
+import { pruefeSchuelerId } from './schuelerids.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
 // WebUntis-Übernahme: Abruf der eigenen Stunden, Klassen, Fehlzeiten und Prüfungen
 import type { Daten, Fehlzeit, Kurs, Schueler, Termin, UntisTag } from '../typen.ts';
@@ -338,7 +339,14 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
   // Schülerliste: Die Nummer im Klassenbuch (studentId, Text) ist nicht immer die id aus getStudents.
   // Deshalb über id, key, name und externKey nachschlagen. Der Rest der Schule wird danach verworfen.
   melde('Schüler der eigenen Klassen');
-  const schuelerAlle = alsListe(await sz.r('getStudents')) as any[];
+  // Vor jedem Index prüfen. Eine ausgelassene Zeile könnte wie ein Austritt wirken.
+  const gesehenIds = new Set<number>();
+  const schuelerAlle = alsListe(await sz.r('getStudents')).map((s: any) => {
+    const roh = s?.id;
+    const id = typeof roh === 'string' && /^[1-9][0-9]*$/.test(roh) ? Number(roh) : roh;
+    pruefeSchuelerId(id, gesehenIds);
+    return id === roh ? s : { ...s, id };
+  });
   if (!schuelerAlle.length && (opt.bekannt?.size || inMeinenStunden.length || leitung.some(l => l.sammler?.zeilen.length))) throw new Error('WebUntis hat keine Schülerliste geliefert. Prüfe die Berechtigungen und versuche den Abgleich erneut.');
   const geburtNachId = new Map(schuelerAlle.map(s => [Number(s.id), geburtsdatum(s)] as const));
   const finde = schuelerIndex(schuelerAlle, inMeinenStunden.map((x) => x.z.studentId));

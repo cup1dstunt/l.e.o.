@@ -76,6 +76,20 @@ d.schueler.push({ id: 'eigen1', vorname: 'Eva', nachname: 'Eigen', geschlecht: '
 d.kurse.push({ ...d.kurse[0], id: 'eigene-klasse', name: 'Testklasse', schueler: ['eigen1', 's0'], untis: undefined });
 d.mitarbeit.push({ id: 'smiley-eigen', kursId: 'eigene-klasse', schuelerId: 'eigen1', zeit: '2026-11-27T09:00:00.000Z', stufe: 4, bausteine: [] });
 d.stundenplan.push({ kursId: 'eigene-klasse', tag: 5, beginn: '10:00', ende: '11:30' } as any);
+// QA 2A: Auch ein direkt übergebenes Paket darf vor der ID-Prüfung nichts verändern.
+for (const fall of ['fehlend', 'doppelt', 'lokal doppelt', 'lokale ID belegt']) {
+  const alt = structuredClone(d);
+  const neu = structuredClone(paket);
+  if (fall === 'fehlend') Reflect.deleteProperty(neu.schueler[0], 'untisId');
+  if (fall === 'doppelt') neu.schueler[1].untisId = neu.schueler[0].untisId;
+  if (fall === 'lokal doppelt') for (const id of ['a','b']) alt.schueler.push({ ...alt.schueler[0], id, untisId: 9001 });
+  if (fall === 'lokale ID belegt') alt.schueler.push({ ...alt.schueler[0], id: 'u9001', untisId: undefined });
+  const vor = JSON.stringify(alt);
+  let stopp = false;
+  try { geprueftUebernehmen(alt, neu, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' }, () => true); }
+  catch (e) { stopp = e instanceof Error && e.message.includes('Schüler-ID'); }
+  gleich('Übernahme ' + fall, [stopp, JSON.stringify(alt) === vor], [true, true]);
+}
 const e = uebernehmen(d, paket, { beispielEntfernen: true, benutzer: 'x', schule: 'osz-lus' });
 gleich('eigene Klasse bleibt', d.kurse.some((k) => k.id === 'eigene-klasse'), true);
 gleich('Smiley der eigenen Klasse bleibt', d.mitarbeit.some((m) => m.id === 'smiley-eigen'), true);
@@ -206,6 +220,17 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
       throw new Error(m);
     }
   };
+  // Prüfungen vor dem Aufbau von Maps, auch bei gleicher ID als Zahl und Text.
+  const mitListe = (rows: unknown[]) => holen({ ...sz, r: async (m: string, p: any) =>
+    m === 'getStudents' ? rows : sz.r(m, p) }, () => {});
+  for (const id of [undefined, null, 0, -1, 1.5, 2 ** 53, '', '0501', '1e3', true, 502, '502']) {
+    let stopp = false;
+    try { await mitListe([{ ...schuelerListe[0], id }, ...schuelerListe.slice(1)]); }
+    catch (e) { stopp = e instanceof Error && e.message.includes('Schüler-ID') && !e.message.includes('Muster'); }
+    gleich('Abruf ungültige oder doppelte ID ' + String(id), stopp, true);
+  }
+  const alsText = await mitListe(schuelerListe.map(s => ({ ...s, id: String(s.id) })));
+  gleich('Dezimale Text-ID wird Zahl', alsText.schueler.map(s => s.untisId), [501,502,503]);
   const pk = await holen(sz, () => {});
   const liste = (key: string) => [...(pk.kurse.find((k) => untisKey(k) === key)?.schueler ?? [])].sort();
   gleich('KA Englisch ohne FOS-Schüler', liste('1-10'), [501]);

@@ -1,3 +1,4 @@
+import { pruefeSchuelerId } from './schuelerids.ts';
 // WebUntis-Übernahme: Zusammenführen mit den L.E.O.-Daten
 import type { Daten, Kurs, Leistung, Schueler, Stunde, Verspaetung } from '../typen.ts';
 import { quelleAbgleichen, type AbgleichZahlen } from '../kalender.ts';
@@ -152,6 +153,19 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
  * Abgänge werden nicht gelöscht. WebUntis-Fehlzeiten werden bei jedem Abgleich neu gesetzt.
  */
 export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }): Ergebnis {
+  // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
+  const eingang = new Set<number>();
+  for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);
+  const lokal = new Set<number>();
+  const belegt = new Set(d.schueler.map(s => s.id));
+  for (const s of d.schueler) {
+    if (s.untisId !== undefined) pruefeSchuelerId(s.untisId, lokal);
+  }
+  for (const id of eingang) {
+    if (!lokal.has(id) && belegt.has('u' + id))
+      throw new Error('Abgleich gestoppt. Eine lokale Schüler-ID ist bereits belegt. Bitte die Zuordnung prüfen.');
+  }
+
   if (opt.beispielEntfernen) {
     // Nur die mitgelieferten Beispielklassen. Eigene, importierte (V20) und Testklassen ohne WebUntis bleiben mit allen Smileys.
     const weg = new Set(d.kurse.filter((k) => !k.untis && BEISPIEL_KURSE.includes(k.id)).map((k) => k.id));

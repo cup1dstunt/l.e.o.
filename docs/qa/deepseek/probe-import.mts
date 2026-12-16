@@ -176,13 +176,20 @@ try {
   // ---------- Doppelte IDs in getStudents ----------
   const dDupId = beispielDaten(new Date());
   const sDupId = machSitzung({ ...wA, schueler: schuelerAus({ extra: [{ id: 2002, key: 'F2b', foreName: 'Kopie', longName: 'Zwei', name: 'Zwei', gender: 'male', birthDate: '2009-06-07' }] }) });
-  const pDupId = await holen(sDupId.sitzung as any, () => {}, { leitung: { hand: [], listen: {} } });
-  const cDupId = datencheck(dDupId, pDupId);
-  const eDupId = geprueftUebernehmen(dDupId, pDupId, opt);
-  const s2002 = dDupId.schueler.filter((s) => s.untisId === 2002);
-  p.gleich('Doppelte WebUntis-ID in getStudents: letzter Eintrag überschreibt Namen, keine Warnung', [
-    s2002.length, s2002[0]?.vorname + ' ' + s2002[0]?.nachname, eDupId.schueler, cDupId.warnungen, eDupId.ohneBericht
-  ], [1, 'Kopie Zwei', 25, [], []]);
+  // QA 2A: Der ID-Stopp ist jetzt der Sollfall. Die restlichen Proben weiter ausführen.
+  async function pruefeIdStopp(name: string, sz: ReturnType<typeof machSitzung>['sitzung'], d: Daten) {
+    const vorher = JSON.stringify(d);
+    let stopp = false;
+    try {
+      const paket = await holen(sz as any, () => {}, { leitung: { hand: [], listen: {} } });
+      geprueftUebernehmen(d, paket, opt);
+    } catch (e) {
+      if (!(e instanceof Error && e.message.includes('Schüler-ID'))) throw e;
+      stopp = true;
+    }
+    p.gleich(name, [stopp, JSON.stringify(d) === vorher], [true, true]);
+  }
+  await pruefeIdStopp('Doppelte WebUntis-ID stoppt Import ohne Änderung', sDupId.sitzung, dDupId);
 
   // ---------- Fehlende ID in getStudents trifft lokale Person ohne untisId ----------
   const dOhneId = beispielDaten(new Date());
@@ -192,13 +199,7 @@ try {
     schueler: schuelerAus({ extra: [{ key: 'Z9', foreName: 'Ohne', longName: 'Id', name: 'Id', gender: 'male', birthDate: '2008-01-01' }] }),
     buch: [...buchA(), { studentId: 'Z9', datum: '2026-11-03', beginn: 800, art: 'offen', roh: { studentId: 'Z9', date: 20261103, startTime: 800, teacherIds: [77], excuseStatus: '', absenceReason: 'Abw oM', absentTime: 90 } }]
   };
-  const pOhneId = await holen(machSitzung(wOhneId).sitzung as any, () => {}, { leitung: { hand: [], listen: {} } });
-  const eOhneId = geprueftUebernehmen(dOhneId, pOhneId, opt);
-  const lokal = dOhneId.schueler.find((s) => s.id === 'lokal1')!;
-  const fehlLokal = dOhneId.fehlzeiten.filter((f) => f.schuelerId === 'lokal1');
-  p.gleich('Person ohne WebUntis-ID überschreibt lokale Person und bekommt deren Fehlzeit', [
-    lokal.vorname + ' ' + lokal.nachname, lokal.untisId, fehlLokal.length, idsIn(dOhneId, kursVon(dOhneId, 'BFS 26-1', 'Englisch')).length, eOhneId.schueler
-  ], ['Eigene Person', undefined, 0, 15, 26]);
+  await pruefeIdStopp('Fehlende WebUntis-ID lässt lokale Person unverändert', machSitzung(wOhneId).sitzung, dOhneId);
 
   // ---------- Geänderte WebUntis-ID ----------
   const dWechsel = clone();
