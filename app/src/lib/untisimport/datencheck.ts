@@ -98,6 +98,16 @@ export function datencheck(d: Daten, p: Paket) {
     const k = [f.key, f.untisId, f.datum, f.beginn].join('|');
     jetzt.set(k, (jetzt.get(k) ?? 0) + 1);
   }
+  const jetztSpaetTag = new Set<string>();
+  const jetztSpaet = new Map<string, number>();
+  for (const v of p.verspaetungen) {
+    if (!kurse.has(v.key)) continue;
+    const k = [v.key, v.untisId, v.datum].join('|');
+    jetztSpaet.set(k, (jetztSpaet.get(k) ?? 0) + 1);
+    jetztSpaetTag.add(k);
+  }
+  const jetztFehlTag = new Set<string>();
+  for (const f of p.fehlzeiten) if (kurse.has(f.key)) jetztFehlTag.add([f.key, f.untisId, f.datum].join('|'));
   const vorherListe = d.fehlzeiten.filter(f => f.quelle === 'untis' && imErsetzt(f.datum));
   const altBenutzt = new Map<string, number>();
   const fehlDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
@@ -108,6 +118,9 @@ export function datencheck(d: Daten, p: Paket) {
     const k = [ak, uid, f.datum, f.beginn].join('|');
     const hi = altBenutzt.get(k) ?? 0;
     if (hi < (jetzt.get(k) ?? 0)) { altBenutzt.set(k, hi + 1); continue; }
+    // Eine Fehlzeit kann in eine Verspätung umgebucht worden sein: gleicher Termin, andere Art.
+    const tag = [ak, uid, f.datum].join('|');
+    if (!(jetzt.get(k) ?? 0) && jetztSpaetTag.has(tag)) continue;
     weg++;
     let det = fehlDetails.get(ak);
     if (!det) { det = { anzahl: 0, daten: new Set() }; fehlDetails.set(ak, det); }
@@ -123,12 +136,6 @@ export function datencheck(d: Daten, p: Paket) {
     warnungen.push(`${weg} von ${vorherListe.length} bisherigen Fehlzeiteinträgen fehlen im Abruf. Betroffen: ${teile.join('; ')}${rest}.`);
   }
   const vorherSpaetListe = d.verspaetungen.filter(v => v.quelle === 'untis' && imErsetzt(v.datum));
-  const jetztSpaet = new Map<string, number>();
-  for (const v of p.verspaetungen) {
-    if (!kurse.has(v.key)) continue;
-    const k = [v.key, v.untisId, v.datum].join('|');
-    jetztSpaet.set(k, (jetztSpaet.get(k) ?? 0) + 1);
-  }
   const verspBenutzt = new Map<string, number>();
   const verspDetails = new Map<string, { anzahl: number; daten: Set<string> }>();
   let verspWeg = 0;
@@ -138,6 +145,8 @@ export function datencheck(d: Daten, p: Paket) {
     const k = [ak, uid, v.datum].join('|');
     const hi = verspBenutzt.get(k) ?? 0;
     if (hi < (jetztSpaet.get(k) ?? 0)) { verspBenutzt.set(k, hi + 1); continue; }
+    // Eine Verspätung kann zu einer Fehlzeit korrigiert worden sein: gleicher Termin, andere Art.
+    if (jetztFehlTag.has(k)) continue;
     verspWeg++;
     let det = verspDetails.get(ak);
     if (!det) { det = { anzahl: 0, daten: new Set() }; verspDetails.set(ak, det); }
@@ -150,6 +159,33 @@ export function datencheck(d: Daten, p: Paket) {
   }
   if (gleicheZeit && bisher.size && !p.schueler.length && vorherListe.length === 0 && !p.klassenbuchAb)
     warnungen.push('Der Vollabgleich liefert keine Personen.');
+  // Plan und Termine: jeder bisherige Termin muss im neuen Paket wieder vorkommen.
+  // Ein ausdrücklich gemeldeter Ausfall oder eine abgegebene Stunde (ausfaelle/tage) ist keine stille Löschung.
+  if (gleicheZeit && Array.isArray(p.termine)) {
+    const neuPlan = new Map<string, Set<string>>();
+    for (const t of p.termine) {
+      if (!kurse.has(t.key)) continue;
+      if (!neuPlan.has(t.key)) neuPlan.set(t.key, new Set());
+      neuPlan.get(t.key)!.add(`${t.datum}|${t.beginn}|${t.ende}`);
+    }
+    const gemeldet = new Set<string>();
+    for (const a of p.ausfaelle ?? []) gemeldet.add(`${a.key}|${a.datum}|${a.beginn}`);
+    for (const t of p.tage ?? []) if (t.ausfall || t.abgegeben) gemeldet.add(`${t.key}|${t.datum}|${t.beginn}`);
+    for (const k of d.kurse) {
+      if (!k.untis || k.archiviert || !k.untisStunden?.length) continue;
+      const key = untisKey(k.untis);
+      const neu = neuPlan.get(key) ?? new Set<string>();
+      const fehlend = k.untisStunden.filter((z) => {
+        const [datum, beginn] = z.split('|');
+        if (gemeldet.has(`${key}|${datum}|${beginn}`)) return false;
+        return !neu.has(z);
+      });
+      if (!fehlend.length) continue;
+      const daten = [...new Set(fehlend.map((z) => z.split('|')[0]))].sort();
+      const zeitraum = daten.length > 1 ? `${daten[0]} bis ${daten[daten.length - 1]}` : daten[0];
+      warnungen.push(`Kurs ${k.name}: ${fehlend.length} von ${k.untisStunden.length} bisherigen Unterrichtsterminen fehlen im Abruf (${zeitraum}).`);
+    }
+  }
   const termine = new Set(p.termine?.map(platz));
   const ausfall = new Set(p.ausfaelle.map(platz));
   const ohneTermin = p.termine ? p.fehlzeiten.filter(f => !termine.has(platz(f)) || ausfall.has(platz(f))) : null;

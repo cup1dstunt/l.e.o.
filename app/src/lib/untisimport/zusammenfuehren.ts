@@ -328,6 +328,10 @@ export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolea
     jeKurs.get(kursId)!.add(`${t.datum}|${t.beginn}|${t.ende}`);
   }
   for (const [kursId, z] of jeKurs) { const k = d.kurse.find((x) => x.id === kursId); if (k) k.untisStunden = [...z].sort(); }
+  // Ein leerer oder gekürzter Plan ersetzt bei ausdrücklicher Zustimmung auch alte Termine der Klasse.
+  if (Array.isArray(p.termine)) for (const k of d.kurse) {
+    if (k.untis && !k.archiviert && !jeKurs.has(k.id)) k.untisStunden = [];
+  }
   if (p.ferien?.length) d.einstellungen.ferien = p.ferien;
 
   // Stundenplan (Wochenmuster)

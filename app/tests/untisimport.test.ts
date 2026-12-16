@@ -4,6 +4,7 @@ import { datencheck, geprueftUebernehmen, Pruefstopp } from '../src/lib/untisimp
 import { artAusUntis, istVertretung, ohneMich, wochenZustaende, webZustandFuer, wochenPruefungen, istPruefung, webSchluessel, tagPruefen, tagBericht, isoAusUntis, zeitAusUntis, einheiten, tabelleLesen, datumLesen, stammdatenEinlesen, uebernehmen, profilAus, geschlechtAus, kennungWaehlen, schuelerIndex, holen, untisKey, falscheKlasseEntfernen, bekanntAus, exportVermerken, gehoertInKurs, type Paket } from '../src/lib/untisimport.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { zerlegen } from '../src/lib/ablage.ts';
+import { stundenbasis, fehlzeitenVon } from '../src/lib/hilfen.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -767,6 +768,132 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     gleich('D1 Leitung: fehlender Klassenbucheintrag wird gemeldet', [eintrag.some((w: string) => w.includes('Klassenbucheinträgen fehlen')), eintrag.some((w: string) => w.includes('Fehlzeiteinträgen'))], [true, false]);
     const kurz = datencheck(d, paketD1(d, { klassenbuchAb: '2026-11-04', leitung: [leitung({ fehl: [{ untisId: 101, datum: '2026-11-04', beginn: '08:00', stunden: 1, status: 'UE' }], versp: [] })] })).warnungen;
     gleich('D1 Leitung Kurzfenster: ältere Einträge außerhalb bleiben außen vor', [kurz.some((w: string) => w.includes('Fehlzeiteinträgen')), kurz.some((w: string) => w.includes('Verspätungen fehlen'))], [false, true]);
+  }
+}
+
+// ---------- QA 2D D2: fehlende Unterrichtstermine und gemeldete Änderungen ----------
+{
+  const O = { beispielEntfernen: false, benutzer: 'lehrkraft', schule: 'testschule' };
+  const basisD2 = () => {
+    const d = beispielDaten(new Date('2026-11-18T10:00')) as any;
+    d.mitarbeit = []; d.fehlzeiten = []; d.verspaetungen = []; d.notizen = [];
+    d.schueler[0].untisId = 101; d.schueler[1].untisId = 102;
+    d.kurse = [d.kurse[0], d.kurse[1]];
+    d.kurse[0].untis = { klasseId: 1, fachId: 10 }; d.kurse[0].schueler = ['s0', 's1'];
+    d.kurse[1].untis = { klasseId: 2, fachId: 10 }; d.kurse[1].schueler = ['s0'];
+    d.einstellungen.untis = {
+      schule: 'testschule', benutzer: 'lehrkraft', kuerzel: 'L', abgerufen: '2026-11-18T09:00:00.000Z',
+      halbjahrVon: '2026-08-24', halbjahrBis: '2027-01-29', ausfaelle: []
+    };
+    return d;
+  };
+  const term = (key: string, datum: string, beginn = '08:00', ende = '08:45') => ({ key, datum, beginn, ende });
+  const planStrings = (terme: { datum: string; beginn: string; ende: string }[]) => terme.map((t) => `${t.datum}|${t.beginn}|${t.ende}`).sort();
+  const paketD2 = (d: any, termine: any[], over: any = {}) => ({
+    kuerzel: 'L', von: '2026-08-24', bis: '2027-01-29',
+    kurse: d.kurse.map((k: any) => ({
+      klasseId: k.untis.klasseId, ...(k.untis.klassen ? { klassen: k.untis.klassen } : {}), fachId: k.untis.fachId,
+      name: k.name, fach: k.fach, klasse: k.klasse, raum: '', gehalten: 10, anzahl: 10,
+      schueler: new Set(k.schueler.map((id: string) => id === 's0' ? 101 : 102))
+    })),
+    schueler: [
+      { untisId: 101, vorname: d.schueler[0].vorname, nachname: d.schueler[0].nachname, geschlecht: d.schueler[0].geschlecht },
+      { untisId: 102, vorname: d.schueler[1].vorname, nachname: d.schueler[1].nachname, geschlecht: d.schueler[1].geschlecht }
+    ],
+    stunden: [], fehlzeiten: [], verspaetungen: [], ausfaelle: [], stammdaten: [], termine, ...over
+  } as Paket);
+  const pruefeD2 = (d: any, p: any) => {
+    const auto = structuredClone(d); const vor = JSON.stringify(auto);
+    let automatik: any = null;
+    try { geprueftUebernehmen(auto, p, O); } catch (e) { automatik = e; }
+    const nein = structuredClone(d); let neinStopp: any = null; let frage = '';
+    try { geprueftUebernehmen(nein, p, O, (t) => { frage = t; return false; }); } catch (e) { neinStopp = e; }
+    const ja = structuredClone(d); let jaFehler: any = null;
+    try { geprueftUebernehmen(ja, p, O, () => true); } catch (e) { jaFehler = e; }
+    return {
+      auto, vor, nein, ja, automatik, neinStopp, jaFehler, frage,
+      autoStopp: automatik instanceof Pruefstopp,
+      neinStoppOk: neinStopp instanceof Pruefstopp,
+      autoUnveraendert: JSON.stringify(auto) === vor,
+      neinUnveraendert: JSON.stringify(nein) === vor
+    };
+  };
+  const daten = ['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-10-05'];
+
+  for (const [name, weg] of [['Anfang', [0]], ['Mitte', [2]], ['Ende', [4]], ['mehrere', [1, 3]]] as [string, number[]][]) {
+    const d = basisD2();
+    const alteTerme = daten.map((x) => term('1-10', x));
+    d.kurse[0].untisStunden = planStrings(alteTerme);
+    const neueTerme = daten.filter((_, i) => !weg.includes(i)).map((x) => term('1-10', x));
+    const p = paketD2(d, neueTerme);
+    const c = datencheck(d, p);
+    gleich(`D2 Kürzung ${name}: Warnung nennt Kurs und Zeitraum`, [c.warnungen.some((w: string) => w.includes('Unterrichtsterminen fehlen')), c.warnungen.some((w: string) => w.includes(d.kurse[0].name)), c.warnungen.some((w: string) => w.includes('2026-'))], [true, true, true]);
+    const r = pruefeD2(d, p);
+    gleich(`D2 Kürzung ${name}: Automatik und Nein bewahren den Stand`, [r.autoStopp, r.autoUnveraendert, r.neinStoppOk, r.neinUnveraendert, r.frage.includes('Unterrichtsterminen fehlen')], [true, true, true, true, true]);
+    gleich(`D2 Kürzung ${name}: Ja übernimmt den verkürzten Plan`, [r.jaFehler === null, JSON.stringify(r.ja.kurse[0].untisStunden)], [true, JSON.stringify(planStrings(neueTerme))]);
+  }
+
+  // Gleiche Gesamtzahl: Termin in Kurs A fehlt, Zugang in Kurs B oder am anderen Tag
+  {
+    const d = basisD2();
+    d.kurse[0].untisStunden = planStrings(daten.slice(0, 3).map((x) => term('1-10', x)));
+    const p = paketD2(d, [...daten.slice(0, 1).concat(daten.slice(2, 3)).map((x) => term('1-10', x)), term('2-10', '2026-10-12')]);
+    const c = datencheck(d, p);
+    gleich('D2 gleiche Gesamtzahl: fehlender Termin nicht durch Zugang verdeckt', [c.warnungen.some((w: string) => w.includes('1 von 3 bisherigen Unterrichtsterminen fehlen')), c.warnungen.some((w: string) => w.includes(d.kurse[0].name))], [true, true]);
+    const d2 = basisD2();
+    d2.kurse[0].untisStunden = planStrings(daten.slice(0, 3).map((x) => term('1-10', x)));
+    const p2 = paketD2(d2, [term('1-10', daten[0]), term('1-10', daten[2]), term('1-10', '2026-10-12')]);
+    gleich('D2 gleiche Gesamtzahl im selben Kurs: fehlender Termin nicht verdeckt', datencheck(d2, p2).warnungen.some((w: string) => w.includes('1 von 3 bisherigen Unterrichtsterminen fehlen')), true);
+  }
+
+  // Leerer Plan auf bestehendem Bestand
+  {
+    const d = basisD2();
+    d.kurse[0].untisStunden = planStrings(daten.map((x) => term('1-10', x)));
+    const p = paketD2(d, []);
+    gleich('D2 leerer Plan: Warnung für alle Termine', datencheck(d, p).warnungen.some((w: string) => w.includes('5 von 5 bisherigen Unterrichtsterminen fehlen')), true);
+    const r = pruefeD2(d, p);
+    gleich('D2 leerer Plan: Automatik und Nein bewahren, Ja leert den Plan', [r.autoStopp, r.autoUnveraendert, r.neinStoppOk, r.neinUnveraendert, r.jaFehler === null, JSON.stringify(r.ja.kurse[0].untisStunden)], [true, true, true, true, true, JSON.stringify([])]);
+  }
+
+  // Gemeldete Änderungen: Ausfall, Vertretung, Raumwechsel, Ferien, Blockstunde, Doppelsteckung
+  {
+    const d = basisD2();
+    d.kurse[0].untisStunden = planStrings(daten.map((x) => term('1-10', x)));
+    const alle = daten.map((x) => term('1-10', x));
+    const ohneMitte = alle.filter((_, i) => i !== 2);
+    const ausfall = { key: '1-10', datum: daten[2], beginn: '08:00' };
+    gleich('D2 gemeldeter Ausfall ist keine stille Loss-Warnung', datencheck(d, paketD2(d, ohneMitte, { ausfaelle: [ausfall] })).warnungen, []);
+    gleich('D2 Vertretung ist gültige Gegenprobe', datencheck(d, paketD2(d, alle, { ausfaelle: [ausfall], tage: [{ key: '1-10', datum: daten[2], beginn: '08:00', ende: '08:45', titel: '2FOS 25-1 Englisch', abgegeben: true }] })).warnungen, []);
+    gleich('D2 Raumwechsel ist gültige Gegenprobe', datencheck(d, paketD2(d, alle, { tage: [{ key: '1-10', datum: daten[0], beginn: '08:00', ende: '08:45', titel: '2FOS 25-1 Englisch', raum: 'R202' }] })).warnungen, []);
+    gleich('D2 Ferien sind gültige Gegenprobe', datencheck(d, paketD2(d, alle, { ferien: [{ name: 'Herbstferien', von: '2026-10-12', bis: '2026-10-23' }] })).warnungen, []);
+    const blockD = basisD2();
+    blockD.kurse[0].untisStunden = ['2026-11-02|08:00|12:00'];
+    gleich('D2 Blockstunde ist gültige Gegenprobe', datencheck(blockD, paketD2(blockD, [term('1-10', '2026-11-02', '08:00', '12:00')])).warnungen, []);
+    const doppelD = basisD2();
+    doppelD.kurse[0].untis = { klasseId: 16, klassen: [16, 17], fachId: 10 };
+    doppelD.kurse[0].untisStunden = planStrings(daten.slice(0, 2).map((x) => term('16+17-10', x)));
+    gleich('D2 Doppelsteckung ist gültige Gegenprobe', datencheck(doppelD, paketD2(doppelD, daten.slice(0, 2).map((x) => term('16+17-10', x)))).warnungen, []);
+  }
+
+  // Termine, geplante und gehaltene Stunden sowie Fehlquoten bleiben beim Stopp gleich
+  {
+    const d = basisD2();
+    d.kurse[0].untisStunden = planStrings(daten.slice(0, 3).map((x) => term('1-10', x)));
+    d.fehlzeiten = [{ id: 'f1', kursId: 'k-fos', schuelerId: 's0', datum: daten[1], stunden: 1, status: 'E' as const, quelle: 'untis' as const, grund: '', beginn: '08:00' }];
+    const raum = { id: '2026-1', nr: 1 as const, name: '1. Hj. 2026/27', von: '2026-08-24', bis: '2027-01-31' };
+    const jetzt = new Date('2026-09-22T12:00:00');
+    const vorBasis = stundenbasis(d, d.kurse[0], jetzt, raum);
+    const vorFz = fehlzeitenVon(d, 'k-fos', 's0', jetzt, raum);
+    const p = paketD2(d, daten.slice(0, 3).map((x) => term('1-10', x)), {
+      fehlzeiten: [{ key: '1-10', untisId: 101, datum: daten[1], beginn: '08:00', stunden: 1, status: 'E', grund: '' }]
+    });
+    gleich('D2 gültige Wiederholung: keine Warnung, Quote bleibt', [datencheck(d, p).warnungen, vorBasis.geplant, vorBasis.gehalten, vorFz.stunden, Math.round(vorFz.quote * 1e6) / 1e6], [[], 3, 3, 1, Math.round((1 / 3) * 1e6) / 1e6]);
+    const kurz = paketD2(d, daten.slice(0, 2).map((x) => term('1-10', x)), {
+      fehlzeiten: [{ key: '1-10', untisId: 101, datum: daten[1], beginn: '08:00', stunden: 1, status: 'E', grund: '' }]
+    });
+    const r = pruefeD2(d, kurz);
+    gleich('D2 Stopp lässt Termine, Stundenbasis und Fehlquote unverändert', [r.autoStopp, r.autoUnveraendert, r.autoUnveraendert ? stundenbasis(r.auto, r.auto.kurse[0], jetzt, raum).geplant === vorBasis.geplant : null, stundenbasis(r.ja, r.ja.kurse[0], jetzt, raum).geplant], [true, true, true, 2]);
   }
 }
 
