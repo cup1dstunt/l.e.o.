@@ -36,6 +36,20 @@ export function istVeraltet(d: Daten, p: Paket): boolean {
 }
 export const VERALTET = 'Ein neuerer WebUntis-Abgleich wurde bereits übernommen. Der bisherige Stand bleibt erhalten.';
 
+/**
+ * Der erste Vollabruf darf keinen Erfolg buchen, wenn weder Stundenplan noch Personen/Klassenliste da sind.
+ * Ein technischer Fehler oder unbrauchbarer Erstabruf lässt sich nicht durch eine allgemeine Zustimmung freischalten.
+ */
+export function ersterAbrufFehlt(d: Daten, p: Paket): string | null {
+  if (p.klassenbuchAb) return null;
+  const bestand = !!d.einstellungen.untis || d.kurse.some((k) => !!k.untis) || d.schueler.some((s) => s.untisId !== undefined);
+  if (bestand) return null;
+  const planDa = p.kurse.length > 0 && (p.termine === undefined || p.termine.length > 0);
+  const personenDa = p.schueler.length > 0 || p.stammdaten.length > 0;
+  if (planDa && personenDa) return null;
+  return 'Abgleich gestoppt. Der erste WebUntis-Abruf enthält keinen nutzbaren Stundenplan mit Personen und Klassenliste. Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis erneut abgleichen.';
+}
+
 export interface Ergebnis {
   kurseNeu: number;
   wiedergefunden?: number; // Klassen, deren WebUntis-Schlüssel sich geändert hat (zusammengelegt oder getrennt, R6)
@@ -163,6 +177,8 @@ function nichtMehrBelegtEntfernen(d: Daten, p: Paket, kid: Map<string, string>, 
  */
 export function uebernehmen(d: Daten, p: Paket, opt: { beispielEntfernen: boolean; benutzer: string; schule: string }): Ergebnis {
   if (istVeraltet(d, p)) throw new Error(VERALTET);
+  const ersterFehler = ersterAbrufFehlt(d, p);
+  if (ersterFehler) throw new Error(ersterFehler);
   // Auch bei direkter Übernahme vor der ersten Änderung prüfen.
   const eingang = new Set<number>();
   for (const u of p.schueler) pruefeSchuelerId(u?.untisId, eingang);

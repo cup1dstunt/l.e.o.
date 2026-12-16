@@ -3,6 +3,7 @@
 import { beispielDaten } from '../src/lib/beispiel.ts';
 import { bekanntAus, holen, KURZ_TAGE, uebernehmen } from '../src/lib/untisimport.ts';
 import { datencheck, geprueftUebernehmen, Pruefstopp } from '../src/lib/untisimport/datencheck.ts';
+import { abgleichArt } from '../src/lib/untisauto.ts';
 import type { Daten } from '../src/lib/typen.ts';
 import type { Paket } from '../src/lib/untisimport/abruf.ts';
 import { SCHULJAHR, LEHRER, KLASSEN, FAECHER, RAEUME, SCHUELER, BUCH_A, BERICHTSPALTEN, stundenplan, berichtCsv, type FixtureStunde, type FixtureBuch, type FixtureSchueler } from './fixtures/untisverlauf.ts';
@@ -580,6 +581,65 @@ try {
   gleich('Schulzeitraum gespeichert, Noten und Sitzplan bleiben', [
     dNeu.einstellungen.untis?.halbjahrVon, dNeu.einstellungen.untis?.halbjahrBis, notenSitz(dNeu)
   ], ['2026-08-24', '2027-07-15', noteSitzA]);
+  // ---------- QA 2D D3: kein falscher Erfolg beim ersten Abruf ----------
+  {
+    uhr(2026, 11, 25, 12);
+    const frisch = () => beispielDaten(new ECHTE_ZEIT(2026, 10, 25, 12));
+    const dLeer = frisch();
+    const vorLeer = JSON.stringify(dLeer);
+    let pLeer: Paket | undefined;
+    let holenFehler = '';
+    try { pLeer = await holen(sitzung({ plan: [], buch: [] }) as any, () => {}, {}); }
+    catch (e) { holenFehler = e instanceof Error ? e.message : String(e); }
+    let uebernahmeFehler = '';
+    if (pLeer) {
+      try { geprueftUebernehmen(dLeer, pLeer, opt); }
+      catch (e) { uebernahmeFehler = e instanceof Error ? e.message : String(e); }
+    }
+    gleich('D3 leerer Erstabruf: kein Erfolg, kein Zeitstempel, kein Schreibzugriff', [
+      !!holenFehler || !!uebernahmeFehler,
+      dLeer.einstellungen.untis?.vollAbgerufen ?? null,
+      dLeer.einstellungen.untis?.abgerufen ?? null,
+      JSON.stringify(dLeer) === vorLeer,
+      abgleichArt(dLeer.einstellungen.untis?.vollAbgerufen) === 'voll'
+    ], [true, null, null, true, true]);
+    if (pLeer) {
+      const dJa = frisch();
+      const vorJa = JSON.stringify(dJa);
+      let fehlerJa = '';
+      try { geprueftUebernehmen(dJa, pLeer, opt, () => true); }
+      catch (e) { fehlerJa = e instanceof Error ? e.message : String(e); }
+      gleich('D3 leerer Erstabruf: allgemeine Zustimmung schaltet ihn nicht frei', [!!fehlerJa, !dJa.einstellungen.untis?.vollAbgerufen, JSON.stringify(dJa) === vorJa], [true, true, true]);
+    }
+
+    const dOhnePersonen = frisch();
+    const vorOhne = JSON.stringify(dOhnePersonen);
+    const pOhne = await holen(sitzung({ plan: stundenplan(), buch: [], schueler: [], bericht: () => null }) as any, () => {}, {});
+    let fehlerOhne = '';
+    try { geprueftUebernehmen(dOhnePersonen, pOhne, opt, () => true); }
+    catch (e) { fehlerOhne = e instanceof Error ? e.message : String(e); }
+    gleich('D3 Plan ohne Personen und Klassenliste: kein Erfolg trotz Zustimmung', [
+      !!fehlerOhne, (pOhne.schueler?.length ?? 0) + (pOhne.stammdaten?.length ?? 0), (pOhne.termine?.length ?? 0) > 0,
+      dOhnePersonen.einstellungen.untis?.vollAbgerufen ?? null, dOhnePersonen.einstellungen.untis?.abgerufen ?? null,
+      JSON.stringify(dOhnePersonen) === vorOhne
+    ], [true, 0, true, null, null, true]);
+
+    // Nach dem unbrauchbaren Versuch gelingt ein plausibler vollständiger Abruf ohne Fehlzeiten.
+    const dOk = frisch();
+    const pOk = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
+    let fehlerOk = '';
+    let eOk: any;
+    try { eOk = geprueftUebernehmen(dOk, pOk, opt); }
+    catch (e) { fehlerOk = e instanceof Error ? e.message : String(e); }
+    const zeitOk = new ECHTE_ZEIT(2026, 10, 25, 12).toISOString();
+    gleich('D3 plausibler Abruf ohne Fehlzeiten bucht Erfolg und Zeitstempel', [
+      fehlerOk, eOk?.kurse > 0, eOk?.schueler > 0, eOk?.fehlzeiten, dOk.einstellungen.untis?.abgerufen, dOk.einstellungen.untis?.vollAbgerufen,
+      abgleichArt(dOk.einstellungen.untis?.vollAbgerufen, new ECHTE_ZEIT(2026, 10, 25, 13)) === 'kurz'
+    ], ['', true, true, 0, zeitOk, zeitOk, true]);
+    const pOk2 = await holen(sitzung({ plan: stundenplan(), buch: [] }) as any, () => {}, {});
+    eOk = geprueftUebernehmen(dOk, pOk2, opt);
+    gleich('D3 späterer vollständiger Abruf funktioniert erneut', [eOk.schueler > 0, !!dOk.einstellungen.untis?.vollAbgerufen], [true, true]);
+  }
 } finally {
   (globalThis as any).Date = ECHTE_ZEIT;
 }

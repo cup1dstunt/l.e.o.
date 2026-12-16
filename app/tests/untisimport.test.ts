@@ -489,6 +489,9 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
   gleich('1. Block heute regulär', (pk.tage ?? []).find((t) => t.datum === iso && t.beginn === '08:00')?.ausfall, undefined);
   gleich('als Ausfall vermerkt', pk.ausfaelle.some((a) => a.datum === iso && a.beginn === '12:00'), true);
   const d = beispielDaten(new Date());
+  // Bestehender WebUntis-Stand: Hier wird nur die Tagesansicht aus dem gefilterten Plan geprüft,
+  // nicht der erste Vollabruf (D3).
+  d.einstellungen.untis = { schule: 'x', benutzer: 'x', kuerzel: 'Abc', abgerufen: '2026-01-01T00:00:00.000Z', vollAbgerufen: '2026-01-01T00:00:00.000Z', halbjahrVon: '2026-01-01', halbjahrBis: '2026-12-31', ausfaelle: [] };
   uebernehmen(d, pk, { beispielEntfernen: true, benutzer: 'x', schule: 'x' });
   const { tagesplan } = await import('../src/lib/hilfen.ts');
   const st = tagesplan(d, iso).filter((s) => s.beginn === '12:00');
