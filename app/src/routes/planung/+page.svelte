@@ -33,9 +33,17 @@
 
   // Woche: echte Klassen (Testklassen nur, wenn es keine echten gibt), wahlweise nur eine
   const kurse = $derived.by(() => { const a = d.kurse.filter((k) => !k.archiviert); const e = a.filter((k) => !istTestKurs(k)); return e.length ? e : a; });
-  let versatz = $state(0);
   // Samstag/Sonntag: gleich die nächste Woche
-  const mo = $derived(plusTage(montag(heute), 7 * (versatz + ([0, 6].includes(new Date(heute + 'T12:00').getDay()) ? 1 : 0))));
+  const grundMo = plusTage(montag(heute), [0, 6].includes(new Date(heute + 'T12:00').getDay()) ? 7 : 0);
+  // Die Woche steht in der Adresse (?woche=JJJJ-MM-TT), damit Zurück und Neuladen sie behalten (Q4-03). Ohne Angabe: aktuelle Woche.
+  const wocheParam = $derived(page.url.searchParams.get('woche') ?? '');
+  const mo = $derived(/^\d{4}-\d{2}-\d{2}$/.test(wocheParam) && !isNaN(Date.parse(wocheParam + 'T12:00')) ? montag(wocheParam) : grundMo);
+  const versatz = $derived(Math.round((Date.parse(mo + 'T12:00') - Date.parse(grundMo + 'T12:00')) / (7 * 864e5)));
+  function wocheSetzen(n: number) {
+    const u = new URL(page.url);
+    if (n === 0) u.searchParams.delete('woche'); else u.searchParams.set('woche', plusTage(grundMo, 7 * n));
+    goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
+  }
   const nurKurs = $derived(page.url.searchParams.get('klasse') ?? '');
   function klasseWaehlen(id: string) {
     const u = new URL(page.url);
@@ -44,7 +52,27 @@
   }
   const liste = $derived(planungAn ? wocheStunden(d, nurKurs ? kurse.filter((k) => k.id === nurKurs) : kurse, mo, heute) : []);
   const z = $derived(wochenZahlen(liste, heute));
-  let wahl = $state<{ kurs: Kurs; schluessel: string } | null>(null);
+  // Geöffnetes Stundenblatt steht ebenfalls in der Adresse (?stunde=<Klasse>~<Stunde>): Zurück schließt es, Neuladen öffnet es wieder
+  const wahl = $derived.by<{ kurs: Kurs; schluessel: string } | null>(() => {
+    const p = page.url.searchParams.get('stunde') ?? '';
+    const i = p.indexOf('~');
+    if (i < 0) return null;
+    const kurs = d.kurse.find((k) => k.id === p.slice(0, i));
+    return kurs ? { kurs, schluessel: p.slice(i + 1) } : null;
+  });
+  let blattPush = false; // Blatt wurde auf dieser Seite geöffnet: Schließen geht einen Schritt zurück
+  function blattOeffnen(k: Kurs, schluessel: string) {
+    const u = new URL(page.url);
+    u.searchParams.set('stunde', `${k.id}~${schluessel}`);
+    blattPush = true;
+    goto(u.pathname + u.search, { keepFocus: true, noScroll: true });
+  }
+  function blattSchliessen() {
+    if (blattPush) { blattPush = false; history.back(); return; }
+    const u = new URL(page.url);
+    u.searchParams.delete('stunde');
+    goto(u.pathname + u.search, { replaceState: true, keepFocus: true, noScroll: true });
+  }
   const wahlBlock = $derived(wahl ? liste.find((x) => x.kurs === wahl!.kurs && x.block.schluessel === wahl!.schluessel)?.block : undefined);
   const wahlBloecke = $derived(wahl ? semesterPlan(d, wahl.kurs, aktuellesHalbjahr(d, wahl.schluessel.slice(0, 10)), heute).bloecke : []);
 
@@ -90,9 +118,9 @@
         <span class="raum"></span>
         {#if versatz === 0 && z.offenBisMorgen}<span class="ampel"><span class="punkt"></span>Bis morgen noch offen: {z.offenBisMorgen} {z.offenBisMorgen === 1 ? 'Stunde' : 'Stunden'}</span>{/if}
         <span class="blaettern">
-          <button class="pille" onclick={() => versatz--} aria-label="Woche davor">‹</button>
-          <button class="pille" aria-pressed={versatz === 0} onclick={() => (versatz = 0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : `KW ab ${datumKurz(mo)}`}</button>
-          <button class="pille" onclick={() => versatz++} aria-label="Woche danach">›</button>
+          <button class="pille" onclick={() => wocheSetzen(versatz - 1)} aria-label="Woche davor">‹</button>
+          <button class="pille" aria-pressed={versatz === 0} onclick={() => wocheSetzen(0)}>{versatz === 0 ? 'diese Woche' : versatz === 1 ? 'nächste Woche' : `KW ab ${datumKurz(mo)}`}</button>
+          <button class="pille" onclick={() => wocheSetzen(versatz + 1)} aria-label="Woche danach">›</button>
         </span>
       </div>
       <div class="filter" role="group" aria-label="Klassen">
@@ -101,7 +129,7 @@
       </div>
     </section>
     <section class="karte">
-      <WochenRaster {d} {liste} {mo} {heute} einKurs={!!nurKurs} gewaehlt={wahl ? wahl.kurs.id + wahl.schluessel : ''} onwahl={(k, b) => (wahl = { kurs: k, schluessel: b.schluessel })} />
+      <WochenRaster {d} {liste} {mo} {heute} einKurs={!!nurKurs} gewaehlt={wahl ? wahl.kurs.id + wahl.schluessel : ''} onwahl={(k, b) => blattOeffnen(k, b.schluessel)} />
     </section>
   {:else if aktiv === 'klassen'}
     <div class="kacheln">
@@ -122,9 +150,9 @@
 </div>
 
 {#if wahl && wahlBlock}
-  <BlattRahmen onzu={() => (wahl = null)}>
+  <BlattRahmen onzu={blattSchliessen}>
     {#key wahl.kurs.id + wahl.schluessel}
-      <StundenBlatt {d} kurs={wahl.kurs} block={wahlBlock} bloecke={wahlBloecke} {heute} onzu={() => (wahl = null)} nachruecken={() => goto(`/planung/${wahl!.kurs.id}?ansicht=stunden`)} />
+      <StundenBlatt {d} kurs={wahl.kurs} block={wahlBlock} bloecke={wahlBloecke} {heute} onzu={blattSchliessen} nachruecken={() => goto(`/planung/${wahl!.kurs.id}?ansicht=stunden`)} />
       <a class="klein ganz" href="/planung/{wahl.kurs.id}?ansicht=stunden&stunde={encodeURIComponent(wahl.schluessel)}">Planung von {wahl.kurs.name} ›</a>
     {/key}
   </BlattRahmen>
