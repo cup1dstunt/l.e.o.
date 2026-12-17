@@ -1,7 +1,7 @@
 # L.E.O. Prototyp (Browser-App)
 
-SvelteKit-App (Version in `package.json`, jetzt 0.8): Daten liegen verschlüsselt im Browser (IndexedDB), als PWA installierbar, später mit Tauri/Capacitor verpackbar (E79).
-Einziger Server-Teil ist der kleine Abgleich-Dienst `abgleich/server.mjs` (Node ohne Abhängigkeiten, sieht nur Geheimtext, F4/E103).
+SvelteKit-App ([Version in package.json](package.json)): Daten liegen verschlüsselt im Browser (IndexedDB), als PWA installierbar, später mit Tauri/Capacitor verpackbar (E79).
+Einziger Server-Teil ist der kleine Abgleich-Dienst `abgleich/server.mjs` (Node, verschlüsselte Datensätze für den Geräteabgleich, F4/E103).
 Betrieb auf Unraid und alle Funktionen: [docs/PROTOTYP_UNRAID.md](../docs/PROTOTYP_UNRAID.md).
 
 | Pfad | Inhalt |

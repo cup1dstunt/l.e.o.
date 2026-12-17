@@ -1,5 +1,7 @@
 # Rechenlogik des Notenbuchs
 
+> Historischer Entwurf. Für die spätere Berechnung gelten insbesondere [E154 und E213](ENTSCHEIDUNGEN.md) zu FOS, OSZ und KA. Das aktuelle Verhalten steht in [rechnen.ts](../app/src/lib/rechnen.ts).
+
 Stand: 08.11.2026, Entwurf, Fragen 1, 2 und 4 von Konstantin beantwortet (E39–E43). Grundlage: Konstantins iDoceo-Vorlagen ([IDOCEO_ANALYSE](IDOCEO_ANALYSE.md)), E5, E18–E20, E24, E37.
 Wird am 09.11.2026 mit den UPZ-Dateien abgeglichen. Offene Punkte sind mit **❓** markiert und stehen am Ende.
 
