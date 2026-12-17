@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import Fehltermine from '$lib/ui/Fehltermine.svelte';
   import { fehltermine, prueftage } from '$lib/fehltermine';
   import { freiBerlin } from '$lib/ferien';
@@ -59,7 +60,7 @@
     e.leitungAus = { ...(e.leitungAus ?? {}), [n]: neu };
     filtern('alle');
     speichern();
-    zeige(weg ? `${s.vorname} ${s.nachname} ausgeblendet` : `${s.vorname} ${s.nachname} wieder in der Klasse`);
+    zeige(sichtschutz.an ? (weg ? 'Person ausgeblendet' : 'Person wieder in der Klasse') : weg ? `${s.vorname} ${s.nachname} ausgeblendet` : `${s.vorname} ${s.nachname} wieder in der Klasse`);
   }
   const heute = isoDatum(new Date());
   const vor28 = isoDatum(new Date(Date.now() - 28 * 864e5));
@@ -304,7 +305,7 @@
     </div>
 
     {#if offenKachel}
-      <section class="karte detail" aria-live="polite">
+      <section class="karte detail sensibel-mehr" aria-live="polite">
         {#if offenKachel === 'offen'}
           <h3>Offene Tage, älteste und abgelaufene zuerst</h3>
           {#if offen.length}
@@ -416,8 +417,8 @@
               {#each sortiert as z (zeilenId(z.s))}
                 {@const id = zeilenId(z.s)}
                 {@const verlauf = zeitfilter ? vergleich?.werte.get(z.s.untisId) : undefined}
-                <tr class="zeile-klick" class:auf={aufgeklappt === id} onclick={() => (aufgeklappt = aufgeklappt === id ? '' : id)}>
-                  <td><button class="nm link" aria-expanded={aufgeklappt === id} onclick={(ev) => { ev.stopPropagation(); aufgeklappt = aufgeklappt === id ? '' : id; }}>{z.s.nachname}, {z.s.vorname}</button>{#if z.nta}<span class="nta" title={z.nta}>N</span>{/if}
+                <tr class="zeile-klick sensibel-mehr" class:auf={aufgeklappt === id} onclick={() => (aufgeklappt = aufgeklappt === id ? '' : id)}>
+                  <td><button class="nm link" aria-expanded={aufgeklappt === id} onclick={(ev) => { ev.stopPropagation(); aufgeklappt = aufgeklappt === id ? '' : id; }}>{z.s.nachname}, {z.s.vorname}</button>{#if z.nta}<span class="nta" title={sichtschutz.an ? undefined : z.nta}>N</span>{/if}
                     {#if verlauf}
                       <small class="entwicklung sensibel">{prozent(verlauf.davor.quote)} → {prozent(verlauf.zuletzt.quote)} · {unterschied(verlauf.punkte)}</small>
                     {/if}
@@ -428,6 +429,7 @@
                 {#if aufgeklappt === id}
                   {@const schluessel = gespraechId(schule,k,z.s.untisId)}
                   <tr class="unter"><td colspan={spalten.length}>
+                    <div class="sensibel-mehr">
                     <h3 class="sensibel">{z.s.vorname} {z.s.nachname} · Fehlzeiten</h3>
                     {#if vergleich?.fenster}
                       {@const werte = vergleich.werte.get(z.s.untisId)}
@@ -471,8 +473,9 @@
                         {/each}
                       </ul>
                     {:else}<p class="klein leise">Keine Fehlzeiten, Verspätungen oder Einträge im Halbjahr.</p>{/if}
+                    </div>
                     <div class="zeile unten-zeile">
-                      {#if z.s.geburt}<span class="klein leise">Geboren {z.s.geburt.split('-').reverse().join('.')}</span>{/if}
+                      {#if z.s.geburt}<span class="klein leise sensibel-mehr">Geboren {z.s.geburt.split('-').reverse().join('.')}</span>{/if}
                       <button type="button" class="link klein" onclick={(ev) => { ev.stopPropagation(); ausblenden(z.s, true); }}>Gehört nicht zu {k.name}</button>
                     </div>
                   </td></tr>
@@ -484,7 +487,7 @@
         {#if liste.length && !sortiert.length}<p class="klein sensibel">Keine Treffer für diesen Filter.</p>{/if}
         {#if ausgeblendet.length}
           <p class="klein leise">{ausgeblendet.length} von dir ausgeblendet. <button type="button" class="link" onclick={() => (ausZeigen = !ausZeigen)}>{ausZeigen ? 'Zuklappen' : 'Zeigen'}</button></p>
-          {#if ausZeigen}<div class="zeile wrap neu">{#each ausgeblendet as s (ausSchluessel(s))}<button class="pille" type="button" onclick={() => ausblenden(s, false)}>{s.nachname}, {s.vorname} · zurückholen</button>{/each}</div>{/if}
+          {#if ausZeigen}<div class="zeile wrap neu sensibel-mehr">{#each ausgeblendet as s (ausSchluessel(s))}<button class="pille" type="button" onclick={() => ausblenden(s, false)}>{s.nachname}, {s.vorname} · zurückholen</button>{/each}</div>{/if}
         {/if}
         {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste einlesen: LUSD-Export (.xlsx, ganze Schule geht auch) oder WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label></p>{/if}
       </section>
@@ -495,7 +498,7 @@
         <section class="karte">
           <h3 class="ueber">Nachteilsausgleich</h3>
           {#each ntaListe as z (zeilenId(z.s))}
-            <div class="nta-zeile">
+            <div class="nta-zeile sensibel-mehr">
               {#if ntaBearbeiten === zeilenId(z.s)}
                 <form class="zeile" onsubmit={(ev) => { ev.preventDefault(); ntaSpeichern(z.s); }}><span class="nm">{z.s.nachname}, {z.s.vorname}</span><input class="eingabe raum" bind:value={ntaText} placeholder="z. B. +25 % Zeit" /><button class="knopf leise" type="submit">OK</button></form>
               {:else}
@@ -504,10 +507,10 @@
             </div>
           {:else}<p class="klein leise">Kein Nachteilsausgleich eingetragen.</p>{/each}
           {#each liste.filter((z) => !z.nta && ntaBearbeiten === zeilenId(z.s)) as z (zeilenId(z.s))}
-            <form class="zeile nta-zeile" onsubmit={(ev) => { ev.preventDefault(); ntaSpeichern(z.s); }}><span class="nm">{z.s.nachname}, {z.s.vorname}</span><input class="eingabe raum" bind:value={ntaText} placeholder="z. B. +25 % Zeit" /><button class="knopf leise" type="submit">OK</button></form>
+            <form class="zeile nta-zeile sensibel-mehr" onsubmit={(ev) => { ev.preventDefault(); ntaSpeichern(z.s); }}><span class="nm">{z.s.nachname}, {z.s.vorname}</span><input class="eingabe raum" bind:value={ntaText} placeholder="z. B. +25 % Zeit" /><button class="knopf leise" type="submit">OK</button></form>
           {/each}
           {#if ntaNeu}
-            <div class="zeile wrap neu">{#each liste.filter((z) => !z.nta) as z (zeilenId(z.s))}<button class="pille" type="button" onclick={() => { ntaStart(z); ntaNeu = false; }}>{z.s.nachname}, {z.s.vorname}</button>{/each}</div>
+            <div class="zeile wrap neu sensibel-mehr">{#each liste.filter((z) => !z.nta) as z (zeilenId(z.s))}<button class="pille" type="button" onclick={() => { ntaStart(z); ntaNeu = false; }}>{z.s.nachname}, {z.s.vorname}</button>{/each}</div>
           {:else}
             <button class="link klein" type="button" onclick={() => (ntaNeu = true)}>+ Nachteilsausgleich eintragen</button>
           {/if}
@@ -517,7 +520,7 @@
         {#if eintraege.length}
           <section class="karte">
             <h3 class="ueber">Zuletzt im Klassenbuch</h3>
-            {#each eintraege.slice(0, 3) as x, i (i)}<div class="nta-zeile klein">{#if x.art}<span class="chip klein">{x.art}</span> {/if}{nameVon(x.untisId)} · {dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</div>{/each}
+            {#each eintraege.slice(0, 3) as x, i (i)}<div class="nta-zeile klein sensibel-mehr">{#if x.art}<span class="chip klein">{x.art}</span> {/if}{nameVon(x.untisId)} · {dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</div>{/each}
           </section>
         {/if}
       </div>

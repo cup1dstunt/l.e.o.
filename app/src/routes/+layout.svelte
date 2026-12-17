@@ -223,6 +223,7 @@
   <Hinweisleiste />
 {:else}
   <div class="rahmen {lage}" style:--unten={lage === 'unten' ? '64px' : '0px'}>
+    <a class="sprung" href="#hauptinhalt">Zum Inhalt springen</a>
     <nav aria-label="Hauptnavigation">
       {#if lage !== 'unten'}<a class="logo" href="/" aria-label="L.E.O. Startseite"><img src="/icon.svg" alt="" width="36" height="36" /></a>{/if}
       {#each nav as n, i}
@@ -258,7 +259,7 @@
       {/if}
     </nav>
     {#if lage === 'unten'}<Speicherstand art="schwebend" />{/if}
-    <main>
+    <main id="hauptinhalt" tabindex="-1">
       {#if app.fehler}<div class="fehler">{app.fehler}</div>{/if}
       <DateiLeiste />
       {#if unsicher}<div class="unsicher klein">Diese Adresse ist ohne HTTPS. Hier hat L.E.O. einen eigenen, getrennten Stand und gleicht nicht mit deinen anderen Geräten ab, Stundenplan und Noten können veraltet sein. Öffne L.E.O. über deine HTTPS-Adresse.</div>{/if}
@@ -315,6 +316,8 @@
   .laden { display: grid; place-items: center; height: 100dvh; color: var(--leo-leise); }
   .rahmen { display: flex; min-height: 100dvh; }
   .rahmen.rechts { flex-direction: row-reverse; }
+  .sprung { position: fixed; top: 8px; left: 8px; z-index: 1000; background: var(--leo-karte); padding: 12px; }
+  .sprung:not(:focus) { transform: translateY(-160%); }
   nav { width: 92px; flex: none; background: var(--leo-karte); border-right: 1px solid var(--leo-linie); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; position: sticky; top: 0; height: 100dvh; z-index: 20; }
   .rechts nav { border-right: 0; border-left: 1px solid var(--leo-linie); }
   .logo { margin-bottom: 14px; }

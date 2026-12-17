@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { jeSchueler } from '$lib/nachschlagen';
   import MehrMenue from '$lib/ui/MehrMenue.svelte';
   import { page } from '$app/state';
@@ -264,6 +265,27 @@
   const GN: Record<Gruppe, string> = { klausuren: 'Klausuren', mitarbeit: 'Mündliche Leistungen', sl: 'Tests und Sonstiges' };
 
   // ---------- Dialoge ----------
+  function dialogFokus(el: HTMLElement) {
+    const vorher = document.activeElement;
+    const ziele = () => Array.from(el.querySelectorAll<HTMLElement>(
+      'a[href], button, input, select, textarea, [tabindex], summary'
+    )).filter(x => x.tabIndex >= 0 && !x.matches(':disabled') && x.getClientRects().length);
+    function tab(ev: KeyboardEvent) {
+      if (ev.key !== 'Tab' || ev.defaultPrevented) return;
+      const liste = ziele();
+      const rand = ev.shiftKey ? liste[0] : liste.at(-1);
+      if (document.activeElement === rand || document.activeElement === el) {
+        ev.preventDefault();
+        ((ev.shiftKey ? liste.at(-1) : liste[0]) ?? el).focus();
+      }
+    }
+    el.addEventListener('keydown', tab);
+    (ziele()[0] ?? el).focus();
+    return { destroy() {
+      el.removeEventListener('keydown', tab);
+      if (vorher instanceof HTMLElement && vorher.isConnected) vorher.focus();
+    } };
+  }
   let dlg = $state<null | 'neu' | 'gewichte' | 'monat' | { l: Leistung } | { s: Schueler }>(null);
   const ARTEN = [
     { art: 'Klausur', gruppe: 'klausuren' as Gruppe },
@@ -392,14 +414,16 @@
   const gefuellt = (l: Leistung) => liste.filter((s) => { const z = zelle(l, s); return z?.wert !== undefined || !!z?.status; }).length;
 </script>
 
-<svelte:window bind:innerWidth={breite} />
+<svelte:window bind:innerWidth={breite} onkeydown={(ev) => {
+    if (dlg && ev.key === 'Escape' && !ev.defaultPrevented) dlg = null;
+  }} />
 <svelte:head><title>{kurs?.name} · Noten</title></svelte:head>
 
 {#if kurs}
   <KursKopf {kurs} aktiv="noten">
     {#snippet rechts()}
       {#if undoVerlauf.n}
-        <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.text}">↶ Rückgängig{#if undoVerlauf.n > 1} <span class="klein leise">({undoVerlauf.n})</span>{/if}</button>
+        <button class="pille" onclick={rueckgaengig} title={sichtschutz.an ? "Rückgängig (Strg+Z)" : "Rückgängig (Strg+Z): " + undoVerlauf.text}>↶ Rückgängig{#if undoVerlauf.n > 1} <span class="klein leise">({undoVerlauf.n})</span>{/if}</button>
       {/if}
       <button class="pille" onclick={() => (dlg = 'gewichte')}>Profil <b>{kurs.profil}</b> · Gewichte</button>
       <!-- Selteneres hinter „Mehr zur Klasse“ (UI-Runde 01.12.): der Kopf läuft sonst schon am PC über -->
@@ -467,7 +491,7 @@
         {#each angezeigteListe as s}
           {@const e = ergebnisse[s.id]}
           <a class="lz" href="/schueler/{s.id}?kurs={kurs.id}">
-            <div><b>{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise sensibel">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
+            <div><b class="sensibel-mehr">{name(s)}</b>{#if s.nta}&nbsp;<span class="nta">N</span>{/if}<div class="klein leise sensibel">Kl. {stufenText(e, 'klausuren', fos)} · mündl. {stufenText(e, 'mitarbeit', fos)} {#if mitarbeitTrend(d, kurs.id, s.id)}{@const tr = mitarbeitTrend(d, kurs.id, s.id)}<span class="trend {tr}" title="{tr} als im Vormonat">{PFEIL[tr]}</span>{/if} · Tests {stufenText(e, 'sl', fos)}{#each warnungen(kurs, e) as w} · <span class="w-{w.art}">{w.text}</span>{/each}</div></div>
             <div class="lnote zahl sensibel {ost(e.gesamt)}">{wertText(e.gesamt)}{#if !fos && e.prozent?.gesamt != null}<span class="klein leise"> {e.prozent.gesamt} %</span>{/if}</div>
           </a>
         {/each}
@@ -510,7 +534,7 @@
             {#each angezeigteListe as s, si}
               {@const e = ergebnisse[s.id]}
               <tr class:aktivzeile={aktiv?.s === s}>
-                <th class="name fest" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={s.nta}>N</span>{/if}<div class="klein leise umbruch">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art} sensibel">{w.text}</span>{/each}</div></th>
+                <th class="name fest sensibel-mehr" scope="row"><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>{#if s.nta}&nbsp;<span class="nta" title={sichtschutz.an ? undefined : s.nta}>N</span>{/if}<div class="klein leise umbruch">{alter(s) === null ? 'Alter ?' : `${alter(s)} J.`}{#each warnungen(kurs, e) as w} · <span class="w-{w.art} sensibel">{w.text}</span>{/each}</div></th>
                 {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe, gi}
                   {#each gruppe as l}
                     {@const z = zelle(l, s)}
@@ -518,15 +542,15 @@
                     {@const fall = l.gruppe === 'klausuren' ? fallVon(l, s) : undefined}
                     <td class="zelle" class:monat={l.gruppe === 'mitarbeit'} class:ue={z?.status === 'UE'} class:e={z?.status === 'E' || z?.status === 'offen' || fall?.quelle === 'fehlzeit'} class:rot={z?.wert !== undefined && !bestanden(kurs.profil, z.wert)}>
                       {#if l.sammel}
-                      <button class="sammelz sensibel" onclick={() => (sammel = { s })} title="Einzelleistungen: {z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine'}">{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
+                      <button class="sammelz sensibel" onclick={() => (sammel = { s })} title={sichtschutz.an ? undefined : 'Einzelleistungen: ' + (z?.eintraege?.map((x) => `${x.art} ${x.wert}`).join(', ') || 'keine')}>{z?.wert !== undefined ? komma(z.wert) : '·'}{#if z?.eintraege?.length}<span class="anz">{z.eintraege.length}</span>{/if}</button>
                       {:else}
-                      <input class="sensibel" data-p="{li}-{si}" size="3" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label="{l.name} {name(s)}"
+                      <input class="sensibel" data-p="{li}-{si}" size="3" value={anzeige(z)} inputmode={grob ? 'none' : 'text'} autocomplete="off" aria-label={sichtschutz.an ? `Eingabe Zeile ${si+1} Spalte ${li+1}` : `${l.name} ${name(s)}`}
                         onfocus={(ev) => { aktiv = { l, s }; sternText = z?.stern ?? ''; (ev.currentTarget as HTMLInputElement).select(); }}
-                        onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
+                        onblur={(ev) => verlassen(ev, l, s)} onkeydown={(ev) => taste(ev, li, si)} placeholder={fall?.quelle === 'fehlzeit' ? 'fehlte' : '·'} title={!sichtschutz.an && fall ? (fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}` : 'Nachschreiben: noch kein Termin') : undefined} />
                       {/if}
                       {#if fall?.termin}<span class="nt" aria-hidden="true">{datumKurz(fall.termin.datum)}</span>{/if}
-                      {#if z?.stern}<span class="stern sensibel" title={z.stern}>★</span>{/if}
-                      {#if z?.prozent !== undefined}<span class="pz sensibel" title="aus {z.prozent} % berechnet">{z.prozent}%</span>{/if}
+                      {#if z?.stern}<span class="stern sensibel" title={sichtschutz.an ? undefined : z.stern}>★</span>{/if}
+                      {#if z?.prozent !== undefined}<span class="pz sensibel" title={sichtschutz.an ? undefined : `aus ${z.prozent} % berechnet`}>{z.prozent}%</span>{/if}
                       {#if z?.gewicht !== undefined}<span class="eg">{gewText(z.gewicht) || '×1'}</span>{/if}
                     </td>
                   {/each}
@@ -555,7 +579,7 @@
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe}
                 {#each gruppe as l}
                   {@const f = fehlend[l.id] ?? []}
-                  <td class="leise">{zahl(spaltenSchnitt(l), 1)}{#if f.length}<button class="fehlt" title="Noch ohne Wert: {f.map((sid) => kurz(liste.find((x) => x.id === sid)!)).join(', ')}" onclick={() => zuLuecke(l)}>{fehltText(f.length)}</button>{/if}</td>
+                  <td class="leise"><span class="sensibel">{zahl(spaltenSchnitt(l), 1)}</span>{#if f.length}<button class="fehlt" title={sichtschutz.an ? undefined : "Noch ohne Wert: " + f.map((sid) => kurz(liste.find((x) => x.id === sid)!)).join(', ')} onclick={() => zuLuecke(l)}>{fehltText(f.length)}</button>{/if}</td>
                 {/each}
                 <td></td>
               {/each}
@@ -571,7 +595,7 @@
   {#if aktiv}
     {@const z = zelle(aktiv.l, aktiv.s)}
     {@const fall = aktiv.l.gruppe === 'klausuren' ? fallVon(aktiv.l, aktiv.s) : undefined}
-    <div class="notenleiste schweben" role="toolbar" aria-label="Notenleiste" tabindex="-1" onpointerdown={() => (leisteBeruehrt = Date.now())} onmousedown={(e) => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); }}>
+    <div class="notenleiste schweben sensibel" inert={sichtschutz.an} role="toolbar" aria-label="Notenleiste" tabindex="-1" onpointerdown={() => (leisteBeruehrt = Date.now())} onmousedown={(e) => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); }}>
       <div class="kopfzeile klein"><b>{name(aktiv.s)}</b> · {aktiv.l.name}
         {#if fall && istAn(d.einstellungen, 'nachschreiben')}· <a href="/nachschreiben?{fall.termin ? `kurs=${kurs.id}` : `fall=${encodeURIComponent(fall.key)}`}">{fall.termin ? `Nachschreiben ${datumWt(fall.termin.datum)} ${fall.termin.beginn}, Raum ${fall.termin.raum}` : `${fall.quelle === 'fehlzeit' ? `fehlte (${fall.status === 'offen' ? 'offen' : 'E'})` : fall.status === 'offen' ? 'offen' : 'E'}: Nachschreibetermin festlegen ›`}</a>{/if}
         <button class="x zu" aria-label="Notenleiste schließen" onclick={() => (aktiv = null)}>✕</button>
@@ -635,7 +659,7 @@
     </div>
   {/if}
 
-  {#if kachel}
+  {#if kachel && !sichtschutz.an}
     {@const k = kachel}
     {#if k.fest}<div class="kachelfang" role="presentation" onclick={() => (kachel = null)}></div>{/if}
     <div class="schweben skachel" role="dialog" tabindex="-1" aria-label="Ø {GN[k.gruppe]}" style:left="{k.x}px" style:top={k.oben ? 'auto' : `${k.y}px`} style:bottom={k.oben ? `${k.y}px` : 'auto'}
@@ -648,8 +672,11 @@
 
   {#if dlg}
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (dlg = null)}>
-      <div class="schweben dialog" role="dialog" aria-modal="true">
-        {#if dlg === 'neu'}
+      <div class="schweben dialog" role="dialog" aria-modal="true" tabindex="-1" use:dialogFokus>
+        {#if sichtschutz.an && (dlg === 'monat' || (typeof dlg === 'object' && 's' in dlg))}
+          <p>Sichtschutz aktiv. Leistungsdaten sind verdeckt.</p>
+          <button class="knopf" onclick={() => (dlg = null)}>Schließen</button>
+        {:else if dlg === 'neu'}
           <h2>Neue Leistung</h2>
           <div class="kacheln">
             {#each ARTEN as a}<button class="kachel" aria-pressed={neu.art === a.art} onclick={() => (neu.art = a.art)}>{a.art}<span class="klein leise">{a.gruppe === 'klausuren' ? 'Klausuren' : 'Tests und Sonstiges'}</span></button>{/each}
@@ -751,7 +778,7 @@
       </div>
     </div>
   {/if}
-  {#if sammel}
+  {#if sammel && !sichtschutz.an}
     {@const ss = sammel.s}
     {@const ez = kurs.leistungen.find((x) => x.sammel)}
     {@const liste2 = ez ? kurs.zellen[zellSchluessel(ez.id, ss.id)]?.eintraege ?? [] : []}
@@ -801,7 +828,7 @@
   thead tr:nth-child(3) th { top: 84px; }
   .name { position: sticky; left: 0; background: var(--leo-karte); text-align: left; padding: 6px 14px; min-width: 180px; z-index: 2; font-weight: 500; }
   thead .name, tfoot .name { background: var(--leo-flaeche-leise); z-index: 4; }
-  .name a { color: var(--leo-tinte); text-decoration: none; }
+  .name a { display: inline-flex; align-items: center; min-height: 32px; color: var(--leo-tinte); text-decoration: none; }
   .gk { text-align: left; }
   .gkb { width: 100%; height: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; padding: 0 12px; font-weight: 650; }
   .gkb span { color: var(--leo-leise); font-weight: 500; }
