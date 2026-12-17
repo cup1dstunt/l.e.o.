@@ -232,7 +232,8 @@
   <div class="spalte">
     <section class="karte">
       <div class="zeile"><h2 class="raum">Ohne Termin</h2><span class="klein leise">E und offen dürfen nachschreiben, UE nicht (E104)</span></div>
-      {#if gruppen.length === 0}<p class="leise">Niemand wartet auf einen Termin.</p>{/if}
+      {#if gruppen.length === 0}<p class="leise">Niemand wartet auf einen Termin.</p>
+      {:else}<p class="klein leise legende" data-test="nachschreiben-legende"><b>E</b> entschuldigt · <b>?</b> Status noch offen · <b>Fehlzeit</b> steht nur in den Fehlzeiten, im Notenbuch noch leer · <b>N</b> Nachteilsausgleich</p>{/if}
       {#each gruppen as g (g[0].kurs.id + g[0].leistung.id)}
         <div class="gruppe">
           <div class="zeile">
@@ -473,7 +474,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip { gap: 6px; }
   .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); }
-  .festlegen { border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
+  .festlegen { position: sticky; bottom: 12px; z-index: 3; max-height: 70vh; overflow: auto; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
   .festlegen p { margin: 0; }
   .felder { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
   .liste { list-style: none; padding: 0; margin: 6px 0 0; }

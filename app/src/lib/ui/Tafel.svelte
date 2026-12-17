@@ -366,7 +366,13 @@
               {:else}
                 <path d="M200,200 L{punkt(i * seg, 190)} A190,190 0 {seg > 180 ? 1 : 0},1 {punkt((i + 1) * seg, 190)} Z" class={i % 2 ? 's1' : 's0'} />
               {/if}
-              <text transform="rotate({i * seg + seg / 2 - 90} 200 200)" x="370" y="200" font-size={schrift} text-anchor="end" dominant-baseline="middle">{kn(id)}</text>
+              <!-- Q4-14: Namen in der unteren Radhälfte stehen nicht auf dem Kopf. Für die Lage nach dem Drehen gilt schon der Zielwinkel. -->
+              {@const lage = (((i * seg + seg / 2 - 90 + winkel) % 360) + 360) % 360}
+              {#if lage > 90 && lage < 270}
+                <text transform="rotate({i * seg + seg / 2 + 90} 200 200)" x="30" y="200" font-size={schrift} text-anchor="start" dominant-baseline="middle">{kn(id)}</text>
+              {:else}
+                <text transform="rotate({i * seg + seg / 2 - 90} 200 200)" x="370" y="200" font-size={schrift} text-anchor="end" dominant-baseline="middle">{kn(id)}</text>
+              {/if}
             {/each}
             <circle cx="200" cy="200" r="22" class="mitte" />
           </svg>
@@ -473,7 +479,11 @@
   .beamer { visibility: visible; pointer-events: auto; } /* bleibt sichtbar, auch wenn das schwebende Werkzeugfenster der Live-Stunde zu ist (E175) */
   .beamer { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  header b { font-size: 18px; }
+  header b { font-size: clamp(18px, 1vw, 40px); }
+  /* Q4-12: Bedienleiste und Hinweise wachsen mit der Bildschirmbreite (4K bei 100 %), aus fünf Metern lesbar */
+  header .umschalter button { font-size: clamp(14px, .8vw, 32px); min-height: clamp(40px, 2.4vw, 84px); padding: 0 clamp(11px, 1vw, 40px); }
+  header :global(.knopf) { font-size: clamp(14px, .8vw, 32px); min-height: clamp(40px, 2.4vw, 84px); }
+  .ergebnis .leise { font-size: clamp(14px, .8vw, 30px); }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 16px; min-height: 40px; color: var(--leo-leise); }
   .umschalter button { white-space: nowrap; }
