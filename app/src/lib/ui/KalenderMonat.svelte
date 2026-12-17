@@ -146,7 +146,7 @@
     <button class="tag" class:aus={!t.imMonat} class:we={t.we} class:heute={t.datum === heute} class:gewaehlt={t.datum === gewaehlt}
       class:ferien={es.some((e) => e.art === 'ferien')} onclick={() => (gewaehlt = t.datum)} aria-pressed={t.datum === gewaehlt}>
       <span class="nr zahl">{t.tag}</span>
-      {#each es.filter((e) => e.art !== 'ferien').slice(0, 3) as e (e.art + e.id)}
+      {#each es.filter((e) => e.art !== 'ferien').slice(0, 3) as e (e)}
         <span class="ev {e.art}" class:frei={e.frei} class:fremd={e.termin?.fremd}>{kurz(e)}</span>
       {/each}
       {#if es.filter((e) => e.art !== 'ferien').length > 3}<span class="klein leise">+{es.filter((e) => e.art !== 'ferien').length - 3}</span>{/if}
@@ -162,7 +162,7 @@
   </div>
   {#if !tagListe.length && !form}<p class="leise">Nichts eingetragen.</p>{/if}
   <ul class="tagliste">
-    {#each tagListe as e (e.art + e.id)}
+    {#each tagListe as e (e)}
       <li>
         <span class="marke {e.art}" class:fremd={e.termin?.fremd}></span>
         <span class="zahl klein leise">{e.beginn ? `${e.beginn}${e.ende ? '–' + e.ende : ''}` : 'ganztägig'}</span>

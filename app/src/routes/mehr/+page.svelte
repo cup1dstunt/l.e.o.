@@ -298,6 +298,7 @@
 
   {:else if offen === 'daten'}
     <h2>Daten und Geräte</h2>
+    <a class="link klein" href="/mehr#hilfe">Fehlerprotokoll unter Hilfe öffnen</a>
     <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
     <div class="innen"><KonfliktKarte /></div>
     <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
@@ -339,6 +340,8 @@
     <p class="klein leise">Als App installieren: im Browser „Zum Home-Bildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS.</p>
     {#if fehlerAnzahl}
       <p class="klein">Fehlerprotokoll: {fehlerAnzahl} Programmfehler auf diesem Gerät (nur Seite und Meldung, keine Namen). <button class="link klein" onclick={fehlerKopieren}>Kopieren</button> und bei einer Rückmeldung mitschicken.</p>
+    {:else}
+      <p class="klein">Fehlerprotokoll: Auf diesem Gerät sind keine Programmfehler gespeichert.</p>
     {/if}
     <p class="klein"><b>{versionLang}</b></p>
     <p class="klein leise">L.E.O. Prototyp {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
