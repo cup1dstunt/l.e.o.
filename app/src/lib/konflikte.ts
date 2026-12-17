@@ -75,8 +75,26 @@ export function datensatzKonflikt(
 
 const kopie = <T>(x: T): T => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
+// Nur das betroffene Feld vergleichen. Änderungen an anderen Noten sind unabhängig.
+function aktuellerWert(d: Daten, k: Konflikt): unknown {
+  const liste = d[k.art as keyof Daten];
+  const satz = k.art === 'einstellungen' ? d.einstellungen :
+    Array.isArray(liste) ? (liste as unknown[]).find(x =>
+      (x && typeof x === 'object' && 'id' in x ? x.id : x) === k.datensatzId) : undefined;
+  if (k.feld === 'datensatz') return satz;
+  const feld = (satz as Record<string, unknown> | undefined)?.[k.feld];
+  if (k.schluessel === undefined) return feld;
+  if (Array.isArray(feld)) return feld.find(x => (x?.id ?? x) === k.schluessel);
+  return (feld as Record<string, unknown> | undefined)?.[k.schluessel];
+}
+
+export function konfliktVeraltet(d: Daten, k: Konflikt): boolean {
+  return JSON.stringify(aktuellerWert(d, k)) !== JSON.stringify(k.behalten);
+}
+
 /** Setzt die verworfene Fassung eines Konflikts wieder in die Daten ein. Gibt einen Fehlertext oder null zurück. */
 export function konfliktAnwenden(d: Daten, k: Konflikt): string | null {
+  if (konfliktVeraltet(d, k)) return 'Der Eintrag wurde inzwischen geändert. Bitte prüfe ihn direkt. Die verworfene Fassung bleibt erhalten.';
   const wert = kopie(k.verworfen);
   if (k.art === 'konflikte') return 'Ein Konflikt kann nicht auf einen Konflikt angewendet werden.';
   if (k.art === 'einstellungen') {
@@ -228,5 +246,5 @@ export function konfliktBeschreiben(d: Daten | null, k: Konflikt): { titel: stri
   } else {
     titel = `${k.art} ${k.datensatzId} · ${k.feld}${k.schluessel ? ` · ${k.schluessel}` : ''}`;
   }
-  return { titel, gilt: wertText(k.feld, k.behalten), verworfen: wertText(k.feld, k.verworfen) };
+  return { titel, gilt: wertText(k.feld, d ? aktuellerWert(d, k) : k.behalten), verworfen: wertText(k.feld, k.verworfen) };
 }

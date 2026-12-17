@@ -15,7 +15,7 @@ import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
 import { journalVerschluesseln, journalEntschluesseln } from './journal.ts';
-import { datensatzKonflikt, konfliktFingerabdruck, konfliktId, konfliktAnwenden, konfliktBeschreiben, type Konflikt, type KonfliktFund, type KonfliktSammler } from './konflikte.ts';
+import { datensatzKonflikt, konfliktFingerabdruck, konfliktId, konfliktAnwenden, type Konflikt, type KonfliktFund, type KonfliktSammler } from './konflikte.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
 import { DB, DB_ALT, oeffnen, holen, alle, vorgang, lesenAlt, schliessen, type Speicher } from './speicher/db.ts';
 import { migrieren, kursMigrieren } from './speicher/migration.ts';
@@ -1024,14 +1024,13 @@ export async function konfliktWiederherstellen(id: string): Promise<string> {
   const k = liste[i];
   const fehler = konfliktAnwenden(app.d, k);
   if (fehler) return fehler;
-  const titel = konfliktBeschreiben(app.d, k).titel;
   liste.splice(i, 1);
   app.d.konflikte = liste;
   speichern();
   const ok = await fertigSpeichern();
   if (!ok) return app.fehler.replace(/^Speichern fehlgeschlagen:\s*/, '') || 'Speichern fehlgeschlagen.';
   if (verbindung) await sofortSichern().catch(() => {});
-  zeige(`Konflikt wiederhergestellt: ${titel}`);
+  zeige('Verworfene Fassung wiederhergestellt.');
   return '';
 }
 

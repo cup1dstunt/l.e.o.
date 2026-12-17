@@ -196,7 +196,19 @@ try {
     gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: Zelle bleibt gelöscht`, await zelle(g, K.l[0], K.s[3]), null);
     gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: verworfene 9 ist gespeichert`, await konflikte(g), [{ feld: 'zellen', schluessel: `${K.l[0]}:${K.s[3]}`, verworfen: { wert: 9 } }]);
   }
+  await neuLaden(ipad);
   const karte1 = await konfliktKarte(ipad);
+  const karte = ipad.p.locator('#teil-daten .konflikte');
+  await ipad.p.keyboard.press('Alt+s');
+  await karte.getByText(/Sichtschutz aktiv/).waitFor();
+  gleich('3a Sichtschutz entfernt Details und Aktionen', await karte.locator('li,button').count(), 0);
+  await ipad.p.keyboard.press('Alt+s');
+  await setzeNote(pc, K.l[0], K.s[3], 12);
+  await angleichen(pc, ipad);
+  await karte.getByText(/Inzwischen geändert/).waitFor();
+  gleich('3a Aktuelle 12 sichtbar, alte 9 gesperrt', [(await karte.innerText()).includes('Gilt: 12'), await karte.getByRole('button', { name: /Verworfene Fassung/ }).isDisabled()], [true,true]);
+  await tun(pc, (d, a) => { delete d.kurse.find(k => k.id === a.k).zellen[a.key]; }, { k: K.id, key: `${K.l[0]}:${K.s[3]}` });
+  await angleichen(pc, ipad);
   gleich('3a Konflikt Notenzelle: sichtbare Konfliktkarte mit Titel, 9 und Wiederherstellen', [karte1.sichtbar, karte1.text.includes('Konflikte beim Abgleich'), karte1.text.includes('Notenzelle'), karte1.text.includes('9'), karte1.text.includes('wiederherstellen')],
     [true, true, true, true, true]);
   await ipad.p.locator('#teil-daten .konflikte').getByRole('button', { name: /Verworfene Fassung wiederherstellen/ }).first().click();

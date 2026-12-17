@@ -171,8 +171,13 @@ function gleich(name: string, ist: unknown, soll: unknown) {
     // die verworfene Fassung lässt sich wieder einsetzen
     const k: Konflikt = { id: konfliktId(f2[0]), ...f2[0], erstellt: '2026-12-17T10:00:00.000Z' };
     const d = daten(); d.kurse = [r2];
-    const fehler = konfliktAnwenden(d, k);
+    d.kurse[0].zellen['l1:s1'] = { wert: 12 };
+    const aktuell = konfliktBeschreiben(d, k);
+    gleich('Neue 12 schützt vor alter 9', [aktuell.gilt, !!konfliktAnwenden(d, k), d.kurse[0].zellen['l1:s1'], k.verworfen],
+      ['12', true, { wert: 12 }, { wert: 9 }]);
+    delete d.kurse[0].zellen['l1:s1'];
     const b = konfliktBeschreiben(d, k);
+    const fehler = konfliktAnwenden(d, k);
     gleich('Konflikt Notenzelle wiederhergestellt und beschrieben', [fehler, d.kurse[0].zellen['l1:s1'], b.titel.includes('Notenzelle'), b.titel.includes('Zelda Qwertz'), b.gilt, b.verworfen],
       [null, { wert: 9 }, true, true, 'gelöscht', '9']);
   }
