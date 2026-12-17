@@ -9,7 +9,7 @@ import { gewichtetesMittel, kaufmRunden, oszAbschneiden, oszNote, notenschnittPr
 import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis, oeffnen, umpacken, rohText } from '../../../app/src/lib/tresor.ts';
 import { dateiBauen, dateiOeffnen, istVerschluesselteDatei, standBauen, standOeffnen, ueberzaehlig, ueberblick, tag } from '../../../app/src/lib/sicherung.ts';
 import { zerlegen, unterschied, datensatz, zusammensetzen, kennungenEindeutig, ARTEN } from '../../../app/src/lib/ablage.ts';
-import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName } from '../../../app/src/lib/abgleich.ts';
+import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName } from '../../../app/src/lib/abgleich.ts';
 import { migrieren, kursMigrieren } from '../../../app/src/lib/speicher/migration.ts';
 import { rechne, notenschnittZuProzent, prozentZuOszNote } from '../../../app/src/lib/rechnen.ts';
 import { leitungBasis, einheitenZaehlen, zahlen, fehlprofil } from '../../../app/src/lib/klassenleitung.ts';
@@ -359,9 +359,12 @@ export function logikFaelle(seed: number = 20261217): FallDefinition[] {
       const sA = datensatz('qa-a-1', JSON.stringify(a), 0, new Date('2026-12-17T10:00:00Z'));
       const sB = datensatz('qa-a-1', JSON.stringify(b), 0, new Date('2026-12-17T10:01:00Z'));
       const entscheidung = entscheiden('schueler', { geaendert: sB.geaendert }, { geaendert: sA.geaendert }, true);
-      const sieger = entscheidung === 'behalten' ? b : a;
+      // Korrektur Phase 1: Der Prüfsatz bildete den Sieger nur aus a oder b und konnte die Feldmischung nie prüfen.
+      // Die Regel liefert „mischen“; das Zusammenführen erfolgt über schuelerMischen (wie im Abgleich).
+      const sieger: any = entscheidung === 'mischen' ? schuelerMischen(a as any, b as any, true, basis as any)
+        : entscheidung === 'behalten' ? b : a;
       const fehler: string[] = [];
-      gleich('Entscheidung ohne Feldmischung', entscheidung, 'uebernehmen', fehler);
+      gleich('Entscheidung mit Feldmischung', entscheidung, 'mischen', fehler);
       gleich('Mail bleibt erhalten', sieger.mailDienst, 'neu-a@example.invalid', fehler);
       gleich('NTA bleibt erhalten', sieger.nta, 'NTA-NEU-B', fehler);
       return {
@@ -872,6 +875,10 @@ export function logikFaelle(seed: number = 20261217): FallDefinition[] {
       const mitTerminen = stundenbasis(d, d.kurse[0], new Date(2026, 10, 4, 7, 30));
       const ohneTermine = JSON.parse(JSON.stringify(d));
       delete ohneTermine.kurse[0].untisStunden;
+      // Korrektur Phase 1: Der korrigierte Import speichert am Morgen 23 gehaltene Einheiten; der alte Fixture-Wert 25
+      // war der Fehler selbst. Der Fallback (ohne gespeicherte Termine) kann gelöschte Termine nicht nachrechnen und
+      // zählt deshalb den gespeicherten, nach Import korrigierten Wert.
+      ohneTermine.kurse[0].stundenGehalten = 23;
       const fallback = stundenbasis(ohneTermine, ohneTermine.kurse[0], new Date(2026, 10, 4, 7, 30));
       const fehler: string[] = [];
       gleich('mit Terminen um 07:30: 23 gehalten', mitTerminen.gehalten, 23, fehler);
