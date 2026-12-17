@@ -98,12 +98,27 @@
     speichern();
   }
   let verspaetung = $state<{ s: Schueler; zeit: string; zurueck?: boolean } | null>(null);
+  /** Fokus ins neue Fenster, beim Schließen zurück an die Stelle davor (Q4-04). */
+  function fokusAuf(el: HTMLElement) {
+    const davor = document.activeElement as HTMLElement | null;
+    el.focus();
+    return { destroy() { if (davor && document.contains(davor)) davor.focus(); } };
+  }
+  /** Letzte Anwesenheitsänderung mit festem Platz zum Zurücknehmen, ohne dass das Layout springt (Q4-05). */
+  let letzteAnw = $state<{ sid: string; text: string; rueck: () => void } | null>(null);
+  function anwZurueck() {
+    const a = letzteAnw;
+    letzteAnw = null;
+    a?.rueck();
+  }
   function anwesenheitKlick(s: Schueler) {
     if (fehlt(s.id)) verspaetung = { s, zeit: nachgetragen ? vorschlaege[0].zeit : hhmm() }; // zweiter Klick: Verspätung anbieten
     else if (zuSpaet(s.id)) verspaetung = { s, zeit: zuSpaet(s.id)!.ankunft };
     else {
       fehltSetzen(s);
-      zeige(`${kurzname(s)} fehlt · nochmal tippen für Verspätung`, () => daSetzen(s));
+      const rueck = () => { daSetzen(s); letzteAnw = null; };
+      letzteAnw = { sid: s.id, text: `${kurzname(s)} fehlt`, rueck };
+      zeige(`${kurzname(s)} fehlt · nochmal tippen für Verspätung`, rueck);
     }
   }
   // Zeitvorschläge (E84): jetzt oder Minuten nach Stundenbeginn, eigene Zeit über das Feld
@@ -570,6 +585,7 @@
   // Escape schließt Werkzeug, Schülerkarte und Platztausch (Klick daneben ebenso, E175)
   function taste(ev: KeyboardEvent) {
     if (ev.key !== 'Escape') return;
+    if (verspaetung) { verspaetungZu(); ev.preventDefault(); return; } // Fenster zu, nichts gespeichert (Q4-04)
     if (ohneOffen) ohneOffen = false;
     else if (umsetzen) umsetzen = null;
     else if (werkzeug) werkzeug = null;
@@ -757,14 +773,7 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if nichtImRaum.length}
-              <div class="nir" role="group" aria-label="Nicht im Raum">
-                <span class="klein leise">Nicht im Raum</span>
-                {#each nichtImRaum as s (s.id)}
-                  <button class="nchip" onclick={() => anwesenheitKlick(s)} title="Kommt doch: Ankunft eintragen, dann sitzt {kurzname(s)} wieder am Platz"><s>{vollname(s)}</s> <b>kommt doch</b></button>
-                {/each}
-              </div>
-            {/if}
+            {#if letzteAnw && fehlt(letzteAnw.sid) && !zuSpaet(letzteAnw.sid)}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig: {letzteAnw.text}</button>{/if}
             <span class="raum"></span>
             {#if heuteGilt && Object.keys(heuteGilt.platz).length}<button class="pille umgesetzt" onclick={sitzordnungZurueck} title="Nur heute umgesetzt. Antippen stellt den Plan wieder her.">Sitzordnung heute geändert · zurücksetzen</button>{/if}
           </div>
@@ -808,6 +817,14 @@
             {/each}
           </div></div>
           <div class="tafel klein leise">Lehrertisch · Tafel</div>
+          {#if nichtImRaum.length}
+            <div class="nir" role="group" aria-label="Nicht im Raum">
+              <span class="klein leise">Nicht im Raum</span>
+              {#each nichtImRaum as s (s.id)}
+                <button class="nchip" onclick={() => anwesenheitKlick(s)} title="Kommt doch: Ankunft eintragen, dann sitzt {kurzname(s)} wieder am Platz"><s>{vollname(s)}</s> <b>kommt doch</b></button>
+              {/each}
+            </div>
+          {/if}
           {@const ohnePlatz = liste.filter((x) => !fehlt(x.id) && sitzVon(x.id) < 0)}
           {#if ohnePlatz.length}<p class="klein leise">Ohne Platz: {ohnePlatz.map(vollname).join(', ')} · <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>{/if}
           <p class="klein leise hilfe">Antippen öffnet die Schülerkarte: Anwesenheit, Smileys, Leistung. {handy ? '' : 'Namen ziehen setzt jemanden nur für heute um, die Tische bleiben. '}✓ = heute schon mündlich bewertet. <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>
@@ -904,7 +921,7 @@
 
   {#if verspaetung}
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && verspaetungZu()}>
-      <div class="schweben dialog klein-dlg" role="dialog" aria-modal="true" aria-label="Verspätung">
+      <div class="schweben dialog klein-dlg" role="dialog" aria-modal="true" aria-label="Verspätung" tabindex="-1" use:fokusAuf>
         <h2>{name(verspaetung.s)} kommt später</h2>
         <p class="klein leise">Ankunft antippen oder eigene Zeit eingeben. Stundenbeginn {slot.beginn}. Verspätungen zählen nicht zu den Fehlzeiten.</p>
         <div class="chips vorschlag" role="group" aria-label="Zeitvorschläge">
@@ -916,6 +933,7 @@
           <span class="leise">= {Math.max(0, minuten(verspaetung.zeit || '00:00') - minuten(slot.beginn))} min</span>
         </div>
         <div class="zeile ende wrap">
+          <button class="knopf leise" onclick={verspaetungZu} title="Schließt ohne etwas zu ändern (Esc)">Abbrechen</button>
           <button class="knopf leise" onclick={() => { if (verspaetung) fehltSetzen(verspaetung.s); verspaetungZu(); }}>Fehlt doch</button>
           <button class="knopf leise" onclick={() => { if (verspaetung) daSetzen(verspaetung.s); verspaetungZu(); }}>Pünktlich da</button>
           <button class="knopf haupt" onclick={verspaetungSpeichern}>Verspätung speichern</button>
@@ -1180,7 +1198,9 @@
   .platz.spaet { border-color: #e3bf3c; }
   .spaetm { font-size: var(--leo-text-xs); background: var(--leo-stern-hell); color: #8a6200; font-weight: 600; border-radius: var(--leo-r-pill); padding: 2px 8px; white-space: nowrap; }
   .spaethinweis { background: var(--leo-stern-hell); color: #8a6200; border-radius: var(--leo-r-m); padding: 6px 10px; font-weight: 600; }
-  .sitzkopf { margin-bottom: 10px; flex-wrap: wrap; }
+  .sitzkopf { margin-bottom: 10px; flex-wrap: wrap; min-height: 44px; align-items: center; }
+  .zurueck { border: 1px dashed var(--leo-akzent); color: var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 600; }
+  .nir { margin-top: 8px; }
   .vorschlag { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
   .vorschlag .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); }
 
