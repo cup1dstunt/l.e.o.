@@ -1,12 +1,27 @@
 # Backlog
 
-Alle Wünsche und Ideen an einer Stelle. Nichts davon ist verpflichtend, bis es gebaut wird.
+Hier stehen Ideen, beauftragte Arbeiten und bereits umgesetzte Entwürfe. Maßgeblich sind die [Entscheidungen](ENTSCHEIDUNGEN.md). Die [QA-Übersicht](qa/QA5-Stand.md) bündelt offene Prüfungen.
 
 **Herkunft:** K = Konstantin · B = Brainstorm mit anderem Agenten (08.11.2026) · C = Vorschlag von Claude
 **Priorität:** G = Grundgerüst · 1 = zuerst · 2 = danach · 3 = später · ? = offen
 **Aufwand:** S < 1 Tag · M 1–3 Tage · L > 3 Tage (grobe Schätzung)
 
 ---
+
+## Unterricht und Tafel
+
+Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelstruktur und Reihenfolge im interaktiven Unterricht beibehalten.
+
+| Thema | Im Prototyp | Nächster Schritt |
+|---|---|---|
+| Klausurauswertung P12 | Umgesetzt. Bei genau einem Drittel oder weniger Ausfällen gilt Einreichen. Erst darüber greift die [Genehmigungspflicht](../app/src/lib/klausur.ts). Unter „Zum Einreichen beilegen“ gibt es unten „Genehmigungsformular drucken“. | In QA 4 beide Wege und den Wechsel zurück testen. Keinen zweiten Link ergänzen. |
+| Galerie und Hilfen | Der [Editor](../app/src/lib/ui/FolgeEditor.svelte) erklärt die Galerie nach der Auswahl. | Bereits an der Kachel erklären, was Gruppen abgeben und wer Ergebnisse zeigt. Fragezeichen für alle Formate per Klick, Touch, Fokus und Maus prüfen. Fachübergreifende Hilfekarten und Beispiele sind Vorschläge. |
+| Umfrage und weitere Formate | Weitere Fragen lassen sich als Schritte einer Folge ergänzen. Die Formatauswahl bleibt sichtbar. | Mehrere Umfragefragen direkt auffindbar machen. „+ Weiteres Format hinzufügen“ nach dem ersten Schritt standardmäßig einklappen. Erste Auswahl sichtbar lassen. |
+| Lückentext | [Vorbereitung](../app/src/lib/mitvorbereiten.ts) und [Teilen](../app/src/lib/teilen.ts) begrenzen auf acht Lücken. | Grund der Grenze offen. Vor einer Änderung 8, 9 und längere Texte bei Eingabe, Austausch und Tafelanzeige prüfen. |
+| MEDIAN | [Methodenhelfer](../app/src/lib/interaktiv.ts) und [druckbare Karten](METHODENKARTEN.md) vorhanden. | Vollständigkeit mit der Referenzliste prüfen. B6, B11 und I2 bleiben eigenständige Wünsche. |
+| Tafel | Ziel für alle interaktiven Elemente ist 16:9 mit guter Lesbarkeit aus der Distanz. | Full HD und 4K jeweils bei 100 % sowie 4K bei 200 % prüfen. Effektive Arbeitsfläche und Pixeldichte getrennt dokumentieren. |
+
+**Bewusst ausgeschlossen** sind ein eigener iDoceo-Import (E123, allgemeine Tabellen bleiben möglich), die Übernahme der iDoceo-Optik (E34) und private Schüler-Mailadressen im Stammdatenimport (S2).
 
 ## Mitmachen in der Live-Stunde
 
@@ -466,7 +481,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P27 | Klausur in der Planung: Termin aus der Planung anlegen (= Notenbuch-Spalte), Klausurstoff mit Level festlegen, als verknüpfte Kann-Liste ausgeben, per Ziehen/Antippen auf Stunden verteilen, Checkliste „Auf die Klausur hin planen“ mit Auto-Haken. Konzept docs/konzept/klausur-planung/KONZEPT.md | K | 5 | M–L | umgesetzt als Entwurf, E212 |
 | P28 | Planung aufwerten und Leiste ordnen: Planung über alle Klassen (Woche), Stundenblatt, Zeitstrahl mit Ziehen, Nachrücken bei Ausfall, Soll/Ist, Übernehmen/Parallel halten, Sammlung mit Meine Reihen; Leiste: „Schüler“ raus, „Planung“ hinein, Interaktiv als Sammlung der Planung (PL1–PL8, N1–N4). Konzept docs/konzept/planung-aufwerten/KONZEPT.md | K/C | 5 | M–L | umgesetzt als Entwurf, E225 |
 | P29 | (M1–M3 umgesetzt als Entwurf, E229; M4 umgesetzt als Entwurf, E230, ohne Leserennen) Mitmach-Elemente vorbereiten, an Stunden hängen, mit einem Tipp aufrufen und ausprobieren: Reiter „Interaktiver Unterricht“ in der Planung (statt „Sammlung“, entschieden 10.12.), alle Arten vorab anlegbar (Fragenfolge), „+ Mitmachen“ im Stundenblatt mit Phase, „Für diese Stunde vorbereitet“ in Live-Stunde und Tafel, Probelauf auf dem Gerät; baut auf dem Quiz-Editor (AUFTRAG_QUIZ_EDITOR.md) auf. Konzept `docs/konzept/mitmachen-vorbereiten/` | K | 5 | M | Konzept, Ort entschieden; Bau nach Quiz-Baukasten |
-| P30 | Interaktiven Unterricht zentraler führen: große Reiter oder Einstieg statt kleiner Knöpfe, Seite als Ablauf (Führungsband, Kommende Stunden, Sammlung vorn), Erst-Start mit Beispiel-Probelauf, Startknöpfe auf Heute. Konzept `docs/konzept/interaktiv-fuehrung/` | K | 5 | M | Konzept, Eingang offen |
+| P30 | Interaktiven Unterricht zentraler führen: große Reiter oder Einstieg statt kleiner Knöpfe, Seite als Ablauf (Führungsband, Kommende Stunden, Sammlung vorn), Erst-Start mit Beispiel-Probelauf, Startknöpfe auf Heute. Konzept `docs/konzept/interaktiv-fuehrung/` | K | 5 | M | Im Prototyp umgesetzt (E236), Bedienabnahme offen |
 | P31 | Klassenplanung: große Reiter, Halbjahr + Stunden + Klausuren auf einer Seite, Fähigkeiten statt Formate (frei, per Ziehen auf Blöcke), Hilfeseite | K (Konstantin 12.12.) | 5 | M | umgesetzt als Entwurf, E237 (`docs/konzept/klassenplanung/`) |
 
 ## Aus der UI-Durchsicht vom 04.12.2026 (Herkunft C, nichts davon gebaut)

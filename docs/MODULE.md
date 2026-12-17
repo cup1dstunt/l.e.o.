@@ -1,6 +1,6 @@
 # Module: Auswahl pro Lehrkraft
 
-> Stand 03.12.2026 (Schnellwahl und Suche ergänzt, E180). Erste Fassung 26.11.2026. Plan und Umsetzung im Prototyp (Entwurf, Pull Request „Modulauswahl“). Gilt als Vorschlag **V15**, bis Konstantin zustimmt.
+> Stand 03.12.2026 (Schnellwahl und Suche ergänzt, E180). Erste Fassung 26.11.2026. Die Modulauswahl ist im Prototyp umgesetzt (E180). Für den aktuellen Umfang siehe [module.ts](../app/src/lib/module.ts).
 > Grundlage: Projektregel Modulplanung, BACKLOG PF22, E114 (Planung und Kalender schon abschaltbar).
 
 ## 1 Ziel

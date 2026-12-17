@@ -2,7 +2,7 @@
 
 > **L**eistung · **E**ntwicklung · **O**rganisation. Ein Werkzeug für Lehrkräfte der Leopold-Ullstein-Schule.
 >
-> Stand: 08.11.2026 (dritte Fassung, nach Konstantins Antworten zur iDoceo-Analyse; zweite Fassung nach Konstantins Antworten zu V1–V6 und den iDoceo-Screenshots). Planungsskizze, noch kein Design und kein Code. Alles hier ist Vorschlag, bis es in
+> Stand: 08.11.2026 (dritte Fassung, nach Konstantins Antworten zur iDoceo-Analyse; zweite Fassung nach Konstantins Antworten zu V1–V6 und den iDoceo-Screenshots). Historische Planungsskizze vor der Implementierung. Aktueller [Projektstand](../README.md). Alles hier ist Vorschlag, bis es in
 > [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) steht. Einzelne Wünsche und Ideen sammelt [BACKLOG.md](BACKLOG.md).
 
 ---

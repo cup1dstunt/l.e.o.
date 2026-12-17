@@ -7,14 +7,16 @@ mit Textbausteinen, Sitzplan, Zufall und Gruppen, Fehlzeiten aus WebUntis, Stund
 Es soll iDoceo ersetzen und so gebaut sein, dass es **schulweit von etwa 100 Lehrkräften** genutzt werden kann,
 mit Anmeldung über **IServ (Single-Sign-On)**.
 
-> **Stand (Dezember 2026):** Prototyp **0.8** in [`app/`](app/), lokal-first (Daten im Gerät, verschlüsselt), mit Abgleich
+> **Testbetrieb:** Prototyp in [`app/`](app/) mit [Version aus package.json](app/package.json), lokal-first (Daten im Gerät, verschlüsselt), mit Abgleich
 > zwischen Geräten über einen kleinen Dienst im selben Container. Testbetrieb mit erfundenen Daten auf Konstantins Unraid.
 > Schulweiter Betrieb (IServ-SSO, HTTPS-only, Datenschutzkonzept) ist das Ziel für 1.0.
+
+Für die Weiterentwicklung siehe [AGENTS.md](AGENTS.md) und den [Stand der Konsolidierung](docs/qa/QA5-Stand.md).
 
 ## Schnellstart
 
 - **Betrieb auf Unraid:** [docs/PROTOTYP_UNRAID.md](docs/PROTOTYP_UNRAID.md) (fertiges Image `ghcr.io/cup1dstunt/leo-prototyp:latest`). Einladungscode `LEO_EINLADUNG` mindestens 12 Zeichen.
-- **Entwickeln:** `cd app && npm ci && npm run dev`; prüfen mit `npm test` und `npm run check`. Beides läuft bei jedem Pull Request automatisch (Workflow „Prüfen“), das Image baut „Image bauen“ beim Push auf `main`.
+- **Entwickeln:** `cd app && npm ci && npm run dev`; prüfen mit `npm test` und `npm run check`. Der Workflow „Prüfen“ läuft bei Änderungen an App, Design, Testfällen unter `docs/testfaelle/` oder dem Workflow selbst, das Image baut „Image bauen“ beim Push auf `main`.
 - **Aufbau:** [app/README.md](app/README.md) und [docs/FUNDAMENT.md](docs/FUNDAMENT.md) (Speicher, Verschlüsselung, Sicherung, Abgleich).
 
 ## Dokumente
@@ -40,7 +42,7 @@ mit Anmeldung über **IServ (Single-Sign-On)**.
 
 ## Grundsätze in Kürze
 
-- Eigenständiges Werkzeug. Von EWH Korrektur wird nur das Betriebs- und Sicherungskonzept übernommen, keine Inhalte.
+- Eigenständiges Werkzeug. Aus EWH Korrektur stammen das Betriebs- und Sicherungskonzept sowie die ausdrücklich zugelassenen Klausurregeln und Vordrucke (E134).
 - Nichts doppelt eintippen: Schüler, Stundenplan und Fehlzeiten kommen aus WebUntis.
 - Ein Tipp statt eines Formulars: Anwesenheit, Mitarbeit und Hausaufgaben gehen mit einem Finger auf dem iPad.
 - Keine echten Schülerdaten im Repo, keine Schülernamen an KI-Dienste.
