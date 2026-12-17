@@ -58,7 +58,7 @@ export interface SchuelerSchluss {
   geaendert: boolean; // festgelegt, aber die Rechnung ergibt inzwischen etwas anderes
   leer: string[]; // Klausuren und Tests ohne Eintrag
   sterne: { leistung: string; text: string }[]; // Vorbehalte (E42)
-  fz: { stunden: number; gehalten: number; quote: number; hoch: boolean };
+  fz: { stunden: number; gehalten: number; quote: number | null; hoch: boolean };
   n: boolean; // Konferenz hat „N“ beschlossen (von der Lehrkraft eingetragen)
   vorher?: { name: string; note?: number; n?: boolean }; // Endnote im Halbjahr davor (N19)
 }
@@ -76,7 +76,7 @@ export function schuelerSchluss(d: Daten, kurs: Kurs, s: Schueler, raum: Zeitrau
     return t ? [{ leistung: l.name, text: t }] : [];
   });
   const f = fehlzeitenVon(d, kurs.id, s.id, jetzt, raum);
-  const hoch = mitKonferenz(kurs) && f.quote > FEHL_GRENZE + 1e-9;
+  const hoch = mitKonferenz(kurs) && (f.quote ?? 0) > FEHL_GRENZE + 1e-9;
   const offen: string[] = [];
   if (erg.gesamt === null) offen.push('noch keine Noten');
   else if (erg.klausuren === null) offen.push('noch keine Klausurnote');

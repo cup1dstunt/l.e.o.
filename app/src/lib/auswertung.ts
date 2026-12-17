@@ -129,9 +129,10 @@ export function anwesenheitKurz(d: Daten, kurs: Kurs, ids: string[], s: Schwelle
   let summe = 0;
   for (const sid of ids) {
     const fz = fehlzeitenVon(d, kurs.id, sid);
-    summe += fz.quote;
-    if (fz.quote > 0.3) r.hoch.push(sid);
-    else if (fz.quote >= s.fehlzeitenAb / 100 - 1e-9) r.mittel.push(sid);
+    const q = fz.quote ?? 0;
+    summe += q;
+    if (q > 0.3) r.hoch.push(sid);
+    else if (q >= s.fehlzeitenAb / 100 - 1e-9) r.mittel.push(sid);
     const v = verspaetungenVon(d, kurs.id, sid);
     r.verspaetungen += v.length;
     r.minuten += v.reduce((a, x) => a + x.minuten, 0);
@@ -223,7 +224,7 @@ export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: 
       if (tage >= s.stillTage) raus.push({ sid, art: 'verstummt', text: `seit ${tage} Tagen kein Eintrag bei den mündlichen Leistungen` });
     }
     const fz = fehlzeitenVon(d, kurs.id, sid);
-    if (fz.quote >= s.fehlzeitenAb / 100 - 1e-9) raus.push({ sid, art: 'fehlzeiten', text: `Fehlzeiten ${Math.round(fz.quote * 100)} %` });
+    if (fz.quote !== null && fz.quote >= s.fehlzeitenAb / 100 - 1e-9) raus.push({ sid, art: 'fehlzeiten', text: `Fehlzeiten ${Math.round(fz.quote * 100)} %` });
     const fv = fehlVerlauf(d, kurs.id, sid, heute);
     if (fehltMehr(fv)) raus.push({ sid, art: 'fehltMehr', text: fehltMehrText(fv) });
   }

@@ -1,5 +1,6 @@
 import { dabei } from './klassenzeiten.ts';
 import { geburtsdatum } from './untisimport/geburtsdatum.ts';
+import { stichtagVon } from './stichtag.ts';
 // Klassenleitung (E179): eigene Seite für die Klassenleitung mit Fehlzeiten aller Fächer, Verspätungen,
 // Klassenbucheinträgen und Nachteilsausgleich aus WebUntis. KEINE Noten (E29): die bleiben bei den Fachlehrkräften.
 //
@@ -331,7 +332,7 @@ export interface SchuelerZahlen {
   s: LeitungSchueler;
   fehl: number; // Einheiten E + UE + offen
   e: number; ue: number; offen: number;
-  quote: number; // 0–1, Basis gehaltene Einheiten der Klasse
+  quote: number | null; // 0–1, Basis gehaltene Einheiten der Klasse; null = unsicher/gesperrt
   versp: number; minuten: number;
   eintraege: number;
   nta: string;
@@ -342,25 +343,61 @@ export type LeitungSpalte = 'fehl' | 'minuten' | 'name' | 'quote' | 'e' | 'ue' |
 /** Gleiche Werte bleiben alphabetisch, auch bei absteigender Zahlensortierung. */
 export function leitungSortieren(liste: readonly SchuelerZahlen[], spalte: LeitungSpalte, aufsteigend: boolean): SchuelerZahlen[] {
   const richtung = aufsteigend ? 1 : -1;
+  const zahl = (x: SchuelerZahlen) => {
+    const v = (x as unknown as Record<string, unknown>)[spalte];
+    return typeof v === 'number' ? v : -1;
+  };
   return [...liste].sort((a, b) => {
-    if (spalte !== 'name' && a[spalte] !== b[spalte]) return richtung * (a[spalte] - b[spalte]);
+    if (spalte !== 'name' && zahl(a) !== zahl(b)) return richtung * (zahl(a) - zahl(b));
     const name = a.s.nachname.localeCompare(b.s.nachname, 'de') || a.s.vorname.localeCompare(b.s.vorname, 'de');
     return spalte === 'name' ? richtung * name : name;
   });
 }
 
+/** Dieselbe Zeitbasis für Tabelle, Profil, Bericht und Vergleich: nur abgeschlossene Tage vor dem Stichtag. */
+function mitStichtag(k: LeitungKlasse, abruf?: string): LeitungKlasse {
+  const tag = stichtagVon(k, abruf);
+  if (!tag || !k.basis?.length) return k;
+  const basis = k.basis.filter((b) => b.datum < tag);
+  const fehl = k.fehl.filter((f) => f.datum < tag);
+  const versp = k.versp.filter((v) => v.datum < tag);
+  if (basis.length === k.basis.length && fehl.length === k.fehl.length && versp.length === k.versp.length) return k;
+  return { ...k, basis, fehl, versp, gehalten: basis.reduce((n, b) => n + b.stunden, 0) };
+}
+
+/** Strukturelle Prüfung der Fehlzeitenbasis (Dubletten, Teilstunden, fehlende Blöcke) ohne Listen-/Teilstandregeln. */
+function basisUnklar(k: LeitungKlasse): boolean {
+  const ids = new Set(k.schueler.map((s) => s.untisId).filter(Boolean));
+  const fehl = k.fehl.filter((x) => ids.has(x.untisId));
+  const basis = k.basis ?? [];
+  const slot = (b: { datum: string; beginn: string }) => b.datum + '/' + b.beginn;
+  const nachZeit = new Map(basis.map((b) => [slot(b), b]));
+  const eindeutig = new Set(fehl.map((f) => f.untisId + '/' + slot(f))).size === fehl.length;
+  return !eindeutig || basis.some((b) => !(Number.isInteger(b.stunden) && b.stunden > 0)) ||
+    !basis.length || !ids.size || !!k.teilstand || nachZeit.size !== basis.length ||
+    basis.reduce((n, b) => n + b.stunden, 0) !== k.gehalten ||
+    fehl.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
+}
+
 export function zahlen(k: LeitungKlasse, nta: Record<string, string> = {}): SchuelerZahlen[] {
-  return k.schueler.map((s) => {
-    const soll = k.auswertung ? k.auswertung.soll[s.untisId] : k.gehalten;
-    const f = k.fehl.filter((x) => x.untisId === s.untisId);
+  const kk = mitStichtag(k);
+  // Eine unklare/dublette Basis sperrt die Tabellenquote für die Klasse (R-02/R-03), wie Profil und Bericht.
+  const klasseUnsicher = kk.basis?.length ? basisUnklar(kk) : false;
+  return kk.schueler.map((s) => {
+    const soll = kk.auswertung ? kk.auswertung.soll[s.untisId] : kk.gehalten;
+    const f = kk.fehl.filter((x) => x.untisId === s.untisId);
     const sum = (st?: LeitungFehl['status']) => f.filter((x) => !st || x.status === st).reduce((a, x) => a + x.stunden, 0);
-    const v = k.versp.filter((x) => x.untisId === s.untisId);
+    const v = kk.versp.filter((x) => x.untisId === s.untisId);
+    const gesperrt = !!kk.auswertung?.gesperrt.includes(s.untisId);
+    const quote: number | null = kk.basis?.length
+      ? (klasseUnsicher || gesperrt || !soll || sum() > soll ? null : sum() / soll)
+      : (soll && !gesperrt ? sum() / soll : 0);
     return {
       s, fehl: sum(), e: sum('E'), ue: sum('UE'), offen: sum('offen'),
-      quote: soll && !k.auswertung?.gesperrt.includes(s.untisId) ? sum() / soll : 0,
+      quote,
       versp: v.length, minuten: v.reduce((a, x) => a + x.minuten, 0),
-      eintraege: (k.eintraege ?? []).filter((x) => x.untisId === s.untisId).length,
-      nta: ntaVon(k, s, nta)
+      eintraege: (kk.eintraege ?? []).filter((x) => x.untisId === s.untisId).length,
+      nta: ntaVon(kk, s, nta)
     };
   });
 }
@@ -475,28 +512,33 @@ export function ohneAusgeblendete(k: LeitungKlasse, aus: Record<string, string[]
 const klassenTeileN = (k: string) => [klasseNorm(k), ...k.split(/[+,/]/).map(klasseNorm)].filter(Boolean);
 
 /** Nur identische Zeitfenster vergleichen. Bei unklarer Zuordnung keine Prozentwerte erfinden. */
-function profilBasis(k: LeitungKlasse, person?: number) {
-  const ids = new Set(k.schueler.map((s) => s.untisId).filter((id) => id && (person === undefined || person === id)));
-  const fehl = k.fehl.filter((x) => ids.has(x.untisId));
-  const basis = k.basis ?? [];
+function profilBasis(k: LeitungKlasse, person?: number, abruf?: string) {
+  const kk = mitStichtag(k, abruf);
+  const ids = new Set(kk.schueler.map((s) => s.untisId).filter((id) => id && (person === undefined || person === id)));
+  const fehl = kk.fehl.filter((x) => ids.has(x.untisId));
+  const basis = kk.basis ?? [];
   const slot = (b: {datum: string; beginn: string}) => b.datum + '/' + b.beginn;
   const nachZeit = new Map(basis.map((b) => [slot(b), b]));
-  const eindeutig = new Set(fehl.map(f => f.untisId + '/' + slot(f))).size === fehl.length;
-  const unklar = !eindeutig || basis.some(b => !(Number.isInteger(b.stunden) && b.stunden > 0)) ||
-    !basis.length || !ids.size || k.teilstand || nachZeit.size !== basis.length ||
-    basis.reduce((n, b) => n + b.stunden, 0) !== k.gehalten ||
-    fehl.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
+  const unklar = (person === undefined ? basisUnklar(kk) : false) ||
+    (() => {
+      const eigene = fehl.filter((x) => ids.has(x.untisId));
+      const eindeutig = new Set(eigene.map(f => f.untisId + '/' + slot(f))).size === eigene.length;
+      return !eindeutig || basis.some(b => !(Number.isInteger(b.stunden) && b.stunden > 0)) ||
+        !basis.length || !ids.size || kk.teilstand || nachZeit.size !== basis.length ||
+        basis.reduce((n, b) => n + b.stunden, 0) !== kk.gehalten ||
+        eigene.some((f) => nachZeit.get(slot(f))?.stunden !== f.stunden);
+    })();
   const fachUnklar = basis.some((b) => !b.fach) || fehl.some((f) => f.fach && f.fach.trim() !== nachZeit.get(slot(f))?.fach);
   const proKlasse = person === undefined;
-  const unsicher = !!unklar || !!k.auswertung?.gesperrt.some(id=>ids.has(id)) || (proKlasse && (k.liste !== 'export' || ids.size !== k.schueler.length));
-  const gewicht = (b: LeitungBlock) => k.auswertung
-    ? [...ids].filter(id=>dabei(k,id,b.datum)).length : ids.size;
-  const aktiv = k.auswertung ? basis.filter(b=>gewicht(b)>0) : basis;
+  const unsicher = !!unklar || !!kk.auswertung?.gesperrt.some(id=>ids.has(id)) || (proKlasse && (kk.liste !== 'export' || ids.size !== kk.schueler.length));
+  const gewicht = (b: LeitungBlock) => kk.auswertung
+    ? [...ids].filter(id=>dabei(kk,id,b.datum)).length : ids.size;
+  const aktiv = kk.auswertung ? basis.filter(b=>gewicht(b)>0) : basis;
   return { ids, basis:aktiv, fehl, nachZeit, slot, gewicht, unsicher:unsicher || !aktiv.length, fachUnklar };
 }
 
-export function fehlprofil(k: LeitungKlasse, person?: number) {
-  const { ids, basis, fehl, nachZeit, slot, gewicht, unsicher, fachUnklar } = profilBasis(k, person);
+export function fehlprofil(k: LeitungKlasse, person?: number, abruf?: string) {
+  const { ids, basis, fehl, nachZeit, slot, gewicht, unsicher, fachUnklar } = profilBasis(k, person, abruf);
   const summen = (gruppe: (b: LeitungBlock) => string, sperre = false) => {
     const m = new Map<string, { name: string; soll: number; fehl: number; ue: number; offen: number }>();
     function zeile(name: string) {

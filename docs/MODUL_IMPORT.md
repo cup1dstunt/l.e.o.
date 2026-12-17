@@ -75,3 +75,9 @@ Das Modul holt **Schülerliste und Noten** aus einer Datei in eine Klasse, ohne 
 3. **Mündlich aus der UPZ** kommt als eine Spalte „Mündlich (aus UPZ)“ neben die Monatsnoten. Passt das, oder lieber in den aktuellen Monat?
 4. **Wer testet?** Je eine Kollegin oder ein Kollege mit UPZ und eigenem Excel, mit einer Kopie ohne echte Namen.
 5. **Rechnen wie die UPZ (28.11.):** Fragen 1–7 an Konstantin im Projekt-Thread „Noten genau wie die UPZ berechnen“ (Punkte und Höchstpunktzahl je Spalte, Prozent für reine Noten, mündlich als Prozent, FOS-Tests als Prozent, Auffälligkeiten der UPZ, Umgang mit vorhandenen Noten).
+
+## 7 Altbestände: gespeicherte `stundenGehalten`-Werte (Stand 17.12.2026)
+
+Seit dem Abgleich am 17.12.2026 zählt der WebUntis-Import heutige Stundenblöcke erst mit, wenn ihr Ende vor der aktuellen Uhrzeit liegt. Ein neuer Import um 07:30 speichert deshalb zum Beispiel 23 beendete Einheiten statt der beiden heutigen Blöcke. Das ist durch einen echten Importtest (`holen` + `uebernehmen`, feste Uhr 07:30) abgesichert.
+
+**Ältere Importe bleiben getrennt zu betrachten:** In Kursen aus der Zeit davor kann `stundenGehalten` noch den zu hohen Morgenwert enthalten (Beispiel 25 statt 23). Der Fallback in `stundenbasis` ohne `untisStunden` kann gelöschte Termine nicht nachrechnen und übernimmt den gespeicherten Wert. Eine automatische Korrektur wäre geraten und könnte echte eigene Klassen verfälschen. Korrekt wird es durch einen neuen vollständigen WebUntis-Abgleich (setzt `stundenGehalten` neu) oder durch Kurse mit vorhandenen `untisStunden`, bei denen `stundenbasis` tagesaktuell aus den Terminen rechnet. Eigene Klassen ohne WebUntis-Termine behalten ihren gespeicherten Wert, bis die Lehrkraft ihn ändert oder die Klasse neu importiert wird.

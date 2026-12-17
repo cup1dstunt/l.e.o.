@@ -49,6 +49,7 @@ export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
   bekannt?: Map<string, Set<number>>; // schon bekannte Schüler je Klasse (`klasseId-fachId`), z. B. aus dem Export
   leitung?: { hand: string[]; listen: Record<string, LeitungSchueler[]> }; // Klassenleitung (E179): von Hand genannte Klassen, Klassenlisten aus dem Export; fehlt = nicht abfragen
+  jetzt?: Date; // feste Uhr für Prüfungen/Proben (z. B. Morgenimport 07:30); fehlt = aktuelle Zeit
 }
 
 /** Bekannte WebUntis-Schüler je Klasse, damit deren Fehlzeiten auch ohne eigenen Klassenbuch-Eintrag ankommen. */
@@ -135,7 +136,7 @@ export function pruefungenAlsTermine(p: Pruefung[], kid: Map<string, string>): T
 /** Holt alles für die eigenen Stunden des laufenden Halbjahres. `melde` zeigt den Fortschritt. */
 export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenOpt = {}): Promise<Paket> {
   const sequenz = ++letzteSequenz;
-  const heute = new Date();
+  const heute = opt.jetzt ?? new Date();
   const heuteN = untisDatumAus(heute);
 
   melde('Schuljahr und Stammlisten');
@@ -267,7 +268,11 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     liste.push({ key, start: s.startTime, ende: s.endTime, lehrer: new Set((s.te ?? []).map((t: any) => t?.name).filter(Boolean).map((n: string) => 'u:' + n)), te: new Set((s.te ?? []).flatMap((t: any) => [t?.name, t?.id, t?.orgname, t?.orgid]).filter((x: unknown) => x !== undefined && x !== null && x !== '').map(String)) });
     stundenNachSchluessel.set(tagKey, liste);
     k.anzahl++;
-    if (s.date <= heuteN) k.gehalten += einheiten(s.startTime, s.endTime);
+    // E129/DS-19: Heutige Stunden zählen erst, wenn sie vorbei sind (nicht schon ab Mitternacht).
+    const blockDatum = isoAusUntis(s.date);
+    const heuteIso = isoAusUntis(heuteN);
+    const vorbei = blockDatum < heuteIso || (blockDatum === heuteIso && minutenVon(Number(s.endTime)) <= heute.getHours() * 60 + heute.getMinutes());
+    if (vorbei) k.gehalten += einheiten(s.startTime, s.endTime);
     if (s.date >= vor14 && s.date <= in14) {
       if (s.date >= heuteN) platzKuenftig.add(platz);
       if (istVertretung(s, sz.person.id)) platzVertretung.set(platz, (platzVertretung.get(platz) ?? new Set()).add(s.date));

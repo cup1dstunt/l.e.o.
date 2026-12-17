@@ -149,7 +149,7 @@
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
       <div class="ueberblick">
         <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl sensibel {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>
-        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl sensibel-mehr" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
+        <button class="kz" onclick={() => hin('fehl', () => (fehlOffen = 'alle'))}><b class="zahl sensibel-mehr" class:warn={fz.quote !== null && fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">Fehlzeit{fz.quote !== null && fz.quote > 0.3 ? ' · über 30 %' : ''}</span></button>
         {#if an('muendlich')}<button class="kz" onclick={() => hin('mit')}><b class="zahl sensibel" class:warn={trend === 'schlechter'}>{trend ? PFEIL[trend] : '–'}</b><span class="klein leise">mündlich{trend === 'besser' ? ' steigt' : trend === 'schlechter' ? ' fällt' : trend === 'gleich' ? ' gleich' : ''}</span></button>{/if}
       </div>
       <div class="zeile wrap aktionen">
@@ -222,7 +222,7 @@
         {#if fz.tageOffen}<button class="kz" aria-expanded={fehlOffen === 'offen'} onclick={() => (fehlOffen = fehlOffen === 'offen' ? null : 'offen')}><b class="zahl">{fz.tageOffen}</b><span class="klein leise">Tage noch offen</span></button>{/if}
         <button class="kz" aria-expanded={fehlOffen === 'E'} onclick={() => (fehlOffen = fehlOffen === 'E' ? null : 'E')}><b class="zahl">{fz.tageE}</b><span class="klein leise">Tage entschuldigt</span></button>
         <button class="kz" aria-expanded={fehlOffen === 'UE'} onclick={() => (fehlOffen = fehlOffen === 'UE' ? null : 'UE')}><b class="zahl" class:warn={fz.tageUE > 0}>{fz.tageUE}</b><span class="klein leise">Tage unentschuldigt</span></button>
-        <button class="kz" aria-expanded={fehlOffen === 'alle'} onclick={() => (fehlOffen = fehlOffen === 'alle' ? null : 'alle')}><b class="zahl" class:warn={fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">{fz.stunden} von {fz.basis.gehalten} Std.</span></button>
+        <button class="kz" aria-expanded={fehlOffen === 'alle'} onclick={() => (fehlOffen = fehlOffen === 'alle' ? null : 'alle')}><b class="zahl" class:warn={fz.quote !== null && fz.quote > 0.3}>{prozent(fz.quote)}</b><span class="klein leise">{fz.stunden} von {fz.basis.gehalten} Std.</span></button>
         <button class="kz" aria-expanded={fehlOffen === 'spaet'} onclick={() => (fehlOffen = fehlOffen === 'spaet' ? null : 'spaet')}><b class="zahl">{verspaetungen.length}</b><span class="klein leise">Verspätungen · {minutenGesamt} min</span></button>
       </div>
       {#if meineFaelle.length && an('nachschreiben')}
@@ -245,7 +245,7 @@
         </div>
       {/if}
       <div class="quote" aria-hidden="true">
-        <div class="qv" style:width="{Math.min(1, fz.quote / 0.4) * 100}%" class:hoch={fz.quote > 0.3}></div>
+        <div class="qv" style:width="{Math.min(1, (fz.quote ?? 0) / 0.4) * 100}%" class:hoch={fz.quote !== null && fz.quote > 0.3}></div>
         <span class="mark" style:left="50%">20 %</span><span class="mark" style:left="75%">30 %</span>
       </div>
       <p class="klein leise">{basisText(d, fz)}</p>
@@ -259,7 +259,7 @@
       {:else}
         <button class="link klein" onclick={() => (eintrittOffen = true)}>Später in die Klasse gekommen?</button>
       {/if}
-      {#if fz.quote > 0.3}<p class="klein warn">Über 30 %: „N“ im Halbjahreszeugnis möglich, Zeugniskonferenz entscheidet (E62).</p>{/if}
+      {#if fz.quote !== null && fz.quote > 0.3}<p class="klein warn">Über 30 %: „N“ im Halbjahreszeugnis möglich, Zeugniskonferenz entscheidet (E62).</p>{/if}
       <div class="zeile">
         <p class="klein leise raum">Nach Wochentag</p>
         <div class="umschalter" role="group" aria-label="Wochentag-Analyse">

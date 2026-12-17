@@ -59,7 +59,7 @@
     window.print();
   }
   const heute = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const p = (x: number) => `${Math.round(x * 100)} %`;
+  const p = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
   const STUFE = ['', 'sehr gut', 'gut', 'mittel', 'schwach', 'kaum'];
 </script>
 

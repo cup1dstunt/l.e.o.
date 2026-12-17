@@ -156,7 +156,7 @@ export interface HalbjahrArchiv {
   zellen: Record<string, Zelle>;
   endnoten: Record<string, number>;
   nVermerk?: Record<string, true>;
-  fehl?: Record<string, { stunden: number; gehalten: number; quote: number }>; // Stand beim Abschluss
+  fehl?: Record<string, { stunden: number; gehalten: number; quote: number | null }>; // Stand beim Abschluss
 }
 
 export interface MethodenVorlage {
@@ -785,6 +785,7 @@ export interface LeitungBlock { ende?: string; datum: string; beginn: string; fa
 export interface LeitungKlasse {
   // Nur im abgeleiteten Statistikmodell. Die importierte Klasse bleibt unverändert.
   auswertung?: { zeiten: Klassenzeiten; bis: string; soll: Record<string, number>; gesperrt: number[]; hinweise: string[] };
+  abruf?: string; // Berliner Stichtag aus dem WebUntis-Abruf (nur zur Laufzeit, nicht gespeichert)
   kommende?: LeitungBlock[]; // Separat, damit zukünftiger Unterricht nie in Fehlquoten einfließt.
   planFehlt?: boolean;
   letzterPlan?: string;
@@ -906,6 +907,8 @@ export interface Daten {
   // Zugangsdaten (E214): WebUntis-Schlüssel, IServ-Passwort, Kalender-Links, WebUntis-Schule/-Benutzer. Nur mit
   // Verschlüsselung belegt, gehören zum Konto und wandern verschlüsselt auf jedes angemeldete Gerät. Nie anzeigen oder drucken.
   zugaenge?: GemerkterZugang[];
+  // Sichtbare, wiederherstellbare Konflikte beim Abgleich (verworfene Fassung bleibt erhalten)
+  konflikte?: import('./konflikte.ts').Konflikt[];
   nachschreiben: NachTermin[];
   termine: Termin[];
   material: Material[];

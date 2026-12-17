@@ -53,7 +53,7 @@ gleich('Block Zeitraum', [bBlock.von, bBlock.bis], ['2026-08-24', '2026-10-05'])
 gleich('Block Zeitraumtext', zeitraumText(d, bBlock), 'Unterricht 24.08. bis 05.10. · beendet');
 const fzBlock = fehlzeitenVon(d, 'bl', 'a', jetzt);
 gleich('Block Fehlstunden', fzBlock.stunden, 5);
-gleich('Block Quote 5/14', Math.round(fzBlock.quote * 1000), 357);
+gleich('Block Quote 5/14', Math.round(fzBlock.quote! * 1000), 357);
 gleich('Block nicht der alte Nenner 99', fzBlock.basis.gehalten !== 99, true);
 gleich('Block Spielraum (4 erlaubt)', fzBlock.spielraum, -1);
 gleich('Block beendet: kein Spielraumtext', spielraumKurz(fzBlock), '');

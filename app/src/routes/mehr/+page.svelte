@@ -15,6 +15,7 @@
   import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
+  import KonfliktKarte from '$lib/ui/KonfliktKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
   import { datei, dateiModusAn, dateiModusSetzen, dateiSpeichern } from '$lib/dateimodus.svelte';
   import { wannText } from '$lib/dateimodus';
@@ -157,11 +158,12 @@
   let beispielSicher = $state(false);
 
   type Kachel = { id: Gruppe; titel: string; stand: string; warn?: boolean };
+  const konfliktAnzahl = $derived(app.d?.konflikte?.length ?? 0);
   const kacheln = $derived<Kachel[]>([
     { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'} · Schrift ${groesse === 'gross' ? 'groß' : 'normal'}` },
     { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
     { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
-    { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}`, warn: !!abgleich.fehler },
+    { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}${konfliktAnzahl ? ` · ${konfliktAnzahl} Konflikt${konfliktAnzahl === 1 ? '' : 'e'}` : ''}`, warn: !!abgleich.fehler || konfliktAnzahl > 0 },
     { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
     { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
   ]);
@@ -297,6 +299,7 @@
   {:else if offen === 'daten'}
     <h2>Daten und Geräte</h2>
     <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
+    <div class="innen"><KonfliktKarte /></div>
     <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
       {#each WEGE as [w, t, u] (w)}
         <button class="weg" role="radio" aria-checked={weg === w} onclick={() => wegSetzen(w)}><b>{t}</b><span class="klein leise">{u}</span></button>

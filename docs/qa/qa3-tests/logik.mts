@@ -9,7 +9,7 @@ import { gewichtetesMittel, kaufmRunden, oszAbschneiden, oszNote, notenschnittPr
 import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis, oeffnen, umpacken, rohText } from '../../../app/src/lib/tresor.ts';
 import { dateiBauen, dateiOeffnen, istVerschluesselteDatei, standBauen, standOeffnen, ueberzaehlig, ueberblick, tag } from '../../../app/src/lib/sicherung.ts';
 import { zerlegen, unterschied, datensatz, zusammensetzen, kennungenEindeutig, ARTEN } from '../../../app/src/lib/ablage.ts';
-import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName } from '../../../app/src/lib/abgleich.ts';
+import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName } from '../../../app/src/lib/abgleich.ts';
 import { migrieren, kursMigrieren } from '../../../app/src/lib/speicher/migration.ts';
 import { rechne, notenschnittZuProzent, prozentZuOszNote } from '../../../app/src/lib/rechnen.ts';
 import { leitungBasis, einheitenZaehlen, zahlen, fehlprofil } from '../../../app/src/lib/klassenleitung.ts';
@@ -17,6 +17,8 @@ import { klassenstand } from '../../../app/src/lib/klassenzeiten.ts';
 import { bericht, druckblatt } from '../../../app/src/lib/gespraechsbericht.ts';
 import { klassenvergleich } from '../../../app/src/lib/klassenvergleich.ts';
 import { fehlzeitenVon, halbjahrRaum, stundenbasis } from '../../../app/src/lib/hilfen.ts';
+import { holen, uebernehmen, untisKey } from '../../../app/src/lib/untisimport.ts';
+import { beispielDaten } from '../../../app/src/lib/beispiel.ts';
 import { halbjahrAbschliessen, zeugnisZeilen, zeugnisText, archivAlsKurs } from '../../../app/src/lib/halbjahr.ts';
 import { fehlzeitmuster } from '../../../app/src/lib/fehlzeitmuster.ts';
 import { fehlzeitenansicht } from '../../../app/src/lib/fehlzeitenansicht.ts';
@@ -119,6 +121,43 @@ function datenFuerFehl(k: any, fehlEvent: any[] = k.fehl, stundenGehalten = k.ge
 }
 
 const STAND = '216ea51';
+
+/** Echter WebUntis-Import für T4-17: 23 beendete Einheiten bis 03.11., heute zwei Blöcke (08:00–09:30).
+ *  Um 07:30 am 04.11. dürfen nur die 23 beendeten Einheiten als `stundenGehalten` gespeichert werden. */
+async function morgenImport(): Promise<{ p: any; d: any; kurs: any }> {
+  const KL = { id: 16, name: 'QA 26-1' };
+  const EN = { id: 10, name: 'Englisch', longName: 'Englisch' };
+  const ich = { id: 77, name: 'QA' };
+  const stunde = (datum: number, startTime: number, endTime: number) => ({
+    date: datum, startTime, endTime, kl: [KL], su: [{ id: EN.id, name: EN.name, longname: EN.longName }], te: [ich], ro: []
+  });
+  const untisZahl = (x: Date) => Number(`${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`);
+  const plan: any[] = [];
+  for (let i = 0; i < 23; i++) plan.push(stunde(untisZahl(new Date(2026, 10, 3 - i)), 800, 845));
+  plan.push(stunde(20261104, 800, 845), stunde(20261104, 845, 930));
+  const schueler = [{ id: 101, key: 'S1', foreName: 'Test', longName: 'Person', name: 'Person', gender: 'male' }];
+  const buch = [{ studentId: 'S1', date: 20261103, startTime: 800, teacherIds: ['QA'], excuseStatus: 'entsch.', absenceReason: 'K', absentTime: 45 }];
+  const sz: any = {
+    schule: 'qa', benutzer: 'qa', person: { typ: 2, id: 77 }, rechte: 0, abmelden: async () => {},
+    rest: async () => { throw new Error('nicht da'); },
+    r: async (m: string, par: any) => {
+      if (m === 'getCurrentSchoolyear') return { startDate: 20260801, endDate: 20270131 };
+      if (m === 'getKlassen') return [KL];
+      if (m === 'getSubjects') return [EN];
+      if (m === 'getRooms' || m === 'getHolidays' || m === 'getExamTypes' || m === 'getExams') return [];
+      if (m === 'getTimetable') return plan;
+      if (m === 'getTimetableWithAbsences') return buch.filter((x) => x.date >= par.options.startDate && x.date <= par.options.endDate);
+      if (m === 'getStudents') return [...schueler];
+      throw new Error(m);
+    }
+  };
+  const p = await holen(sz, () => {}, { jetzt: new Date(2026, 10, 4, 7, 30) });
+  const d: any = beispielDaten();
+  d.kurse = []; d.schueler = [];
+  uebernehmen(d, p, { beispielEntfernen: true, benutzer: 'qa', schule: 'qa' });
+  const kurs = d.kurse.find((x: any) => x.untis && untisKey(x.untis) === '16-10');
+  return { p, d, kurs };
+}
 
 export function logikFaelle(seed: number = 20261217): FallDefinition[] {
   const faelle: FallDefinition[] = [];
@@ -359,9 +398,12 @@ export function logikFaelle(seed: number = 20261217): FallDefinition[] {
       const sA = datensatz('qa-a-1', JSON.stringify(a), 0, new Date('2026-12-17T10:00:00Z'));
       const sB = datensatz('qa-a-1', JSON.stringify(b), 0, new Date('2026-12-17T10:01:00Z'));
       const entscheidung = entscheiden('schueler', { geaendert: sB.geaendert }, { geaendert: sA.geaendert }, true);
-      const sieger = entscheidung === 'behalten' ? b : a;
+      // Korrektur Phase 1: Der Prüfsatz bildete den Sieger nur aus a oder b und konnte die Feldmischung nie prüfen.
+      // Die Regel liefert „mischen“; das Zusammenführen erfolgt über schuelerMischen (wie im Abgleich).
+      const sieger: any = entscheidung === 'mischen' ? schuelerMischen(a as any, b as any, true, basis as any)
+        : entscheidung === 'behalten' ? b : a;
       const fehler: string[] = [];
-      gleich('Entscheidung ohne Feldmischung', entscheidung, 'uebernehmen', fehler);
+      gleich('Entscheidung mit Feldmischung', entscheidung, 'mischen', fehler);
       gleich('Mail bleibt erhalten', sieger.mailDienst, 'neu-a@example.invalid', fehler);
       gleich('NTA bleibt erhalten', sieger.nta, 'NTA-NEU-B', fehler);
       return {
@@ -860,29 +902,25 @@ export function logikFaelle(seed: number = 20261217): FallDefinition[] {
 
   faelle.push({
     id: 'T4-17', gruppe: 'T4', titel: 'DS-19: stundenGehalten-Fallback zählt heutige Stunden am Morgen zu früh',
-    fn: () => {
-      const k = leitungFixture({ tage: 1, fehl: [] });
-      const d: any = datenFuerFehl(k, [], 25);
-      // gestern 23 Einheiten, heute 2 Einheiten (08:00–09:30) – um 07:30 sind erst 23 vorbei.
-      const stunden: string[] = [];
-      for (let i = 0; i < 23; i++) stunden.push('2026-11-03|08:00|08:45');
-      stunden.push('2026-11-04|08:00|08:45', '2026-11-04|08:45|09:30');
-      d.kurse[0].id = 'qa-ds19';
-      d.kurse[0].untisStunden = stunden;
-      const mitTerminen = stundenbasis(d, d.kurse[0], new Date(2026, 10, 4, 7, 30));
-      const ohneTermine = JSON.parse(JSON.stringify(d));
-      delete ohneTermine.kurse[0].untisStunden;
-      const fallback = stundenbasis(ohneTermine, ohneTermine.kurse[0], new Date(2026, 10, 4, 7, 30));
+    fn: async () => {
+      // Echter Importweg (holen + uebernehmen) um 07:30 am 04.11.: erzeugt den gespeicherten Wert 23 selbst.
+      const { p, d, kurs } = await morgenImport();
+      const mitTerminen = stundenbasis(d, kurs, new Date(2026, 10, 4, 7, 30));
+      const ohneTermine = JSON.parse(JSON.stringify(kurs));
+      delete ohneTermine.untisStunden;
+      const fallback = stundenbasis({ ...d, kurse: [ohneTermine] }, ohneTermine, new Date(2026, 10, 4, 7, 30));
       const fehler: string[] = [];
+      gleich('Import um 07:30 berechnet 23 beendete Einheiten (Paket)', p.kurse[0]?.gehalten, 23, fehler);
+      gleich('uebernehmen speichert diese 23 als stundenGehalten (nicht selbst gesetzt)', kurs?.stundenGehalten, 23, fehler);
       gleich('mit Terminen um 07:30: 23 gehalten', mitTerminen.gehalten, 23, fehler);
-      gleich('ohne Termine (Fallback) um 07:30: 23 gehalten, nicht 25', fallback.gehalten, 23, fehler);
+      gleich('ohne Termine (Fallback) um 07:30: gespeicherte 23, nicht 25', fallback.gehalten, 23, fehler);
       return {
-        soll: 'E129: Heutige Stunden zählen erst nach ihrem Ende; auch der Fallback stundenGehalten darf um 07:30 nicht 25 liefern',
-        ist: JSON.stringify({ mitTerminen, fallback }), status: fehler.length ? 'Fehler' : 'bestanden',
+        soll: 'E129: Heutige Stunden zählen erst nach ihrem Ende; der Import erzeugt um 07:30 den Wert 23 und der Fallback liefert ihn auch ohne Termine (Altbestände mit 25 siehe docs/MODUL_IMPORT.md)',
+        ist: JSON.stringify({ paketGehalten: p.kurse[0]?.gehalten, gespeichert: kurs?.stundenGehalten, mitTerminen, fallback }), status: fehler.length ? 'Fehler' : 'bestanden',
         ...(fehler.length ? {
           auswirkung: 'Bei Kursen ohne aktuelle Termine (ältere Importe, eigene Klassen) liefert der Fallback stundenGehalten den beim Import schon um 07:30 zu hoch gezählten Wert 25 statt 23. Die Quote ist morgens zu niedrig.',
-          minimal: { zeit: '2026-11-04 07:30 Europe/Berlin', gehaltenErwartet: 23, fallbackGespeichert: 25 },
-          vorher: fallback.gehalten, nachher: 23, datei: 'app/src/lib/hilfen.ts:211-212 (stundenbasis), app/src/lib/untisimport/abruf.ts:265',
+          minimal: { zeit: '2026-11-04 07:30 Europe/Berlin', gehaltenErwartet: 23, paket: p.kurse[0]?.gehalten, gespeichert: kurs?.stundenGehalten },
+          vorher: fallback.gehalten, nachher: 23, datei: 'app/src/lib/hilfen.ts (stundenbasis), app/src/lib/untisimport/abruf.ts:271-274 (holen)',
           abhilfe: 'stundenGehalten beim Import nur mit beendeten Blöcken zählen; Fallback bei fehlenden Terminen als unsicher markieren oder tagesaktuell aus Terminen ableiten.'
         } : {})
       };

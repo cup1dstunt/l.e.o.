@@ -124,7 +124,8 @@ const fingerabdruck = (g) => g.p.evaluate(() => {
   return {
     kurse: Object.fromEntries(d.kurse.map((k) => [k.id, JSON.stringify({ ...k, leistungen: [...k.leistungen].sort((x, y) => x.id.localeCompare(y.id)) })])),
     mitarbeit: sortiert(d.mitarbeit), fehlzeiten: sortiert(d.fehlzeiten), verspaetungen: sortiert(d.verspaetungen),
-    notizen: sortiert(d.notizen), schueler: sortiert(d.schueler), eingang: sortiert(d.eingang), klassenbuch: sortiert(d.klassenbuch)
+    notizen: sortiert(d.notizen), schueler: sortiert(d.schueler), eingang: sortiert(d.eingang), klassenbuch: sortiert(d.klassenbuch),
+    konflikte: sortiert(d.konflikte)
   };
 });
 /** Seite neu laden (Schlüssel bleibt im Tab) und warten, bis die Daten wieder da sind. */
@@ -150,6 +151,7 @@ try {
   const HEUTE = await lies(pc, () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
   const zelle = (g, l, s) => lies(g, (d, a) => d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]?.wert ?? null, { k: K.id, l, s });
   const setzeNote = (g, l, s, wert) => tun(g, (d, a) => { d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`] = { wert: a.wert }; }, { k: K.id, l, s, wert });
+  const konflikte = (g) => lies(g, (d) => (d.konflikte ?? []).map((k) => ({ feld: k.feld, schluessel: k.schluessel, verworfen: k.verworfen, behalten: k.behalten })));
 
   // ===== 1. Noten: gleichzeitig verschiedene Zellen derselben Klasse =====
   await setzeNote(pc, K.l[0], K.s[0], 2);
@@ -164,12 +166,122 @@ try {
   await setzeNote(ipad, K.l[0], K.s[2], 1);
   await angleichen(pc, ipad);
   for (const g of [pc, ipad]) gleich(`2 dieselbe Zelle ${g.name}: spätere Eingabe (iPad) gilt`, await zelle(g, K.l[0], K.s[2]), 1);
+  for (const g of [pc, ipad]) gleich(`2 dieselbe Zelle ${g.name}: verworfene 5 bleibt als Konflikt erhalten`, await konflikte(g),
+    [{ feld: 'zellen', schluessel: `${K.l[0]}:${K.s[2]}`, verworfen: { wert: 5 }, behalten: { wert: 1 } }]);
+  await tun(pc, (d) => { d.konflikte = []; });
+  await tun(ipad, (d) => { d.konflikte = []; });
+  await angleichen(pc, ipad);
 
   // ===== 3. Noten löschen auf einem Gerät, anderes ändert eine andere Zelle =====
   await tun(pc, (d, a) => { delete d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]; }, { k: K.id, l: K.l[0], s: K.s[0] });
   await setzeNote(ipad, K.l[1], K.s[1], 2);
   await angleichen(pc, ipad);
   for (const g of [pc, ipad]) gleich(`3 Löschen + Ändern ${g.name}`, [await zelle(g, K.l[0], K.s[0]), await zelle(g, K.l[1], K.s[1])], [null, 2]);
+
+  // ===== 3a. Konflikt Notenzelle Richtung 1: PC löscht, iPad ändert auf 9; Löschung gilt, 9 bleibt wiederherstellbar =====
+  const konfliktKarte = async (g) => {
+    await g.p.goto(BASIS + '/mehr#daten');
+    await g.p.waitForSelector('#teil-daten', { timeout: 15000 });
+    const karte = g.p.locator('#teil-daten .konflikte');
+    return { sichtbar: await karte.isVisible().catch(() => false), text: await karte.innerText().catch(() => '') };
+  };
+  await setzeNote(pc, K.l[0], K.s[3], 7);
+  await angleichen(pc, ipad);
+  await tun(pc, (d, a) => { delete d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]; }, { k: K.id, l: K.l[0], s: K.s[3] });
+  await setzeNote(ipad, K.l[0], K.s[3], 9);
+  await abgleichen(pc); // Löschung zuerst auf den Server
+  await abgleichen(ipad); // iPad holt die Löschung, seine 9 wird verworfen und als Konflikt gemeldet
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: Zelle bleibt gelöscht`, await zelle(g, K.l[0], K.s[3]), null);
+    gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: verworfene 9 ist gespeichert`, await konflikte(g), [{ feld: 'zellen', schluessel: `${K.l[0]}:${K.s[3]}`, verworfen: { wert: 9 } }]);
+  }
+  await neuLaden(ipad);
+  const karte1 = await konfliktKarte(ipad);
+  const karte = ipad.p.locator('#teil-daten .konflikte');
+  await ipad.p.keyboard.press('Alt+s');
+  await karte.getByText(/Sichtschutz aktiv/).waitFor();
+  gleich('3a Sichtschutz entfernt Details und Aktionen', await karte.locator('li,button').count(), 0);
+  await ipad.p.keyboard.press('Alt+s');
+  await setzeNote(pc, K.l[0], K.s[3], 12);
+  await angleichen(pc, ipad);
+  await karte.getByText(/Inzwischen geändert/).waitFor();
+  gleich('3a Aktuelle 12 sichtbar, alte 9 gesperrt', [(await karte.innerText()).includes('Gilt: 12'), await karte.getByRole('button', { name: /Verworfene Fassung/ }).isDisabled()], [true,true]);
+  await tun(pc, (d, a) => { delete d.kurse.find(k => k.id === a.k).zellen[a.key]; }, { k: K.id, key: `${K.l[0]}:${K.s[3]}` });
+  await angleichen(pc, ipad);
+  gleich('3a Konflikt Notenzelle: sichtbare Konfliktkarte mit Titel, 9 und Wiederherstellen', [karte1.sichtbar, karte1.text.includes('Konflikte beim Abgleich'), karte1.text.includes('Notenzelle'), karte1.text.includes('9'), karte1.text.includes('wiederherstellen')],
+    [true, true, true, true, true]);
+  await ipad.p.locator('#teil-daten .konflikte').getByRole('button', { name: /Verworfene Fassung wiederherstellen/ }).first().click();
+  await ipad.p.waitForFunction(() => (window.__leo.app.d.konflikte ?? []).length === 0, null, { timeout: 15000 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: 9 wiederhergestellt`, await zelle(g, K.l[0], K.s[3]), 9);
+    gleich(`3a Konflikt Notenzelle Richtung 1 ${g.name}: Konfliktliste leer`, (await konflikte(g)).length, 0);
+  }
+
+  // ===== 3b. Konflikt Notenzelle Richtung 2: iPad ändert zuerst auf 8, PC löscht; 8 bleibt wiederherstellbar =====
+  await setzeNote(pc, K.l[0], K.s[4], 6);
+  await angleichen(pc, ipad);
+  await setzeNote(ipad, K.l[0], K.s[4], 8);
+  await abgleichen(ipad); // Änderung liegt auf dem Server
+  await tun(pc, (d, a) => { delete d.kurse.find((k) => k.id === a.k).zellen[`${a.l}:${a.s}`]; }, { k: K.id, l: K.l[0], s: K.s[4] });
+  await abgleichen(pc); // PC holt 8 und verwirft es zugunsten der eigenen Löschung
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`3b Konflikt Notenzelle Richtung 2 ${g.name}: Zelle bleibt gelöscht`, await zelle(g, K.l[0], K.s[4]), null);
+    gleich(`3b Konflikt Notenzelle Richtung 2 ${g.name}: verworfene 8 ist gespeichert`, await konflikte(g), [{ feld: 'zellen', schluessel: `${K.l[0]}:${K.s[4]}`, verworfen: { wert: 8 } }]);
+  }
+  const karte2 = await konfliktKarte(pc);
+  gleich('3b Konflikt Notenzelle: sichtbare Konfliktkarte auf dem löschenden Gerät', [karte2.sichtbar, karte2.text.includes('Notenzelle'), karte2.text.includes('8')], [true, true, true]);
+  await pc.p.locator('#teil-daten .konflikte').getByRole('button', { name: /Verworfene Fassung wiederherstellen/ }).first().click();
+  await pc.p.waitForFunction(() => (window.__leo.app.d.konflikte ?? []).length === 0, null, { timeout: 15000 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`3b Konflikt Notenzelle Richtung 2 ${g.name}: 8 wiederhergestellt`, await zelle(g, K.l[0], K.s[4]), 8);
+    gleich(`3b Konflikt Notenzelle Richtung 2 ${g.name}: Konfliktliste leer`, (await konflikte(g)).length, 0);
+  }
+
+  // ===== 3c. Konflikt Notiz Richtung 1: PC löscht, iPad bearbeitet; Text bleibt wiederherstellbar =====
+  const notizId1 = 'qa-konflikt-notiz-1';
+  await tun(pc, (d, a) => { d.notizen.push({ id: a.id, schuelerId: a.s, datum: a.h, text: 'QA-NOTIZ-ALT' }); }, { id: notizId1, s: K.s[0], h: HEUTE });
+  await angleichen(pc, ipad);
+  await tun(pc, (d, a) => { d.notizen = d.notizen.filter((n) => n.id !== a.id); }, { id: notizId1 });
+  await tun(ipad, (d, a) => { d.notizen.find((n) => n.id === a.id).text = 'QA-NOTIZ-NEU-9'; }, { id: notizId1 });
+  await abgleichen(pc);
+  await abgleichen(ipad);
+  await angleichen(pc, ipad);
+  const notizDa = (g, id) => lies(g, (d, a) => d.notizen.find((n) => n.id === a.id || n.id.startsWith(a.id + '~w'))?.text ?? null, { id });
+  const notizKonflikte = (g) => lies(g, (d) => (d.konflikte ?? []).map((k) => ({ art: k.art, feld: k.feld, verworfen: k.verworfen, behalten: k.behalten })));
+  for (const g of [pc, ipad]) {
+    gleich(`3c Konflikt Notiz Richtung 1 ${g.name}: Notiz bleibt gelöscht`, await notizDa(g, notizId1), null);
+    gleich(`3c Konflikt Notiz Richtung 1 ${g.name}: bearbeiteter Text bleibt gespeichert`, await notizKonflikte(g), [{ art: 'notizen', feld: 'datensatz', verworfen: { id: notizId1, schuelerId: K.s[0], datum: HEUTE, text: 'QA-NOTIZ-NEU-9' } }]);
+  }
+  const karte3 = await konfliktKarte(ipad);
+  gleich('3c Konflikt Notiz: sichtbare Konfliktkarte mit Notiztext', [karte3.sichtbar, karte3.text.includes('Notiz'), karte3.text.includes('QA-NOTIZ-NEU-9')], [true, true, true]);
+  await ipad.p.locator('#teil-daten .konflikte').getByRole('button', { name: /Verworfene Fassung wiederherstellen/ }).first().click();
+  await ipad.p.waitForFunction(() => (window.__leo.app.d.konflikte ?? []).length === 0, null, { timeout: 15000 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`3c Konflikt Notiz Richtung 1 ${g.name}: Text wiederhergestellt`, await notizDa(g, notizId1), 'QA-NOTIZ-NEU-9');
+
+  // ===== 3d. Konflikt Notiz Richtung 2: iPad bearbeitet zuerst, PC löscht; fremder Text bleibt wiederherstellbar =====
+  const notizId2 = 'qa-konflikt-notiz-2';
+  await tun(pc, (d, a) => { d.notizen.push({ id: a.id, schuelerId: a.s, datum: a.h, text: 'QA-NOTIZ-ZWEI-ALT' }); }, { id: notizId2, s: K.s[1], h: HEUTE });
+  await angleichen(pc, ipad);
+  await tun(ipad, (d, a) => { d.notizen.find((n) => n.id === a.id).text = 'QA-NOTIZ-FREMD-8'; }, { id: notizId2 });
+  await abgleichen(ipad);
+  await tun(pc, (d, a) => { d.notizen = d.notizen.filter((n) => n.id !== a.id); }, { id: notizId2 });
+  await abgleichen(pc);
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) {
+    gleich(`3d Konflikt Notiz Richtung 2 ${g.name}: Notiz bleibt gelöscht`, await notizDa(g, notizId2), null);
+    gleich(`3d Konflikt Notiz Richtung 2 ${g.name}: fremder Text bleibt gespeichert`, await notizKonflikte(g), [{ art: 'notizen', feld: 'datensatz', verworfen: { id: notizId2, schuelerId: K.s[1], datum: HEUTE, text: 'QA-NOTIZ-FREMD-8' } }]);
+  }
+  await pc.p.goto(BASIS + '/mehr#daten');
+  await pc.p.waitForSelector('#teil-daten', { timeout: 15000 });
+  await pc.p.locator('#teil-daten .konflikte').getByRole('button', { name: /Verworfene Fassung wiederherstellen/ }).first().click();
+  await pc.p.waitForFunction(() => (window.__leo.app.d.konflikte ?? []).length === 0, null, { timeout: 15000 });
+  await angleichen(pc, ipad);
+  for (const g of [pc, ipad]) gleich(`3d Konflikt Notiz Richtung 2 ${g.name}: fremder Text wiederhergestellt`, await notizDa(g, notizId2), 'QA-NOTIZ-FREMD-8');
 
   // ===== 4. Anwesenheit: beide Geräte tragen dieselbe Schülerin als fehlend ein (Live-Stunde auf iPad und PC) =====
   // Über die Funktion der Live-Stunde (lib/erfassen.ts), damit der Test denselben Weg nimmt wie die Seite

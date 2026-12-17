@@ -28,17 +28,28 @@ export async function dateiBauen(k: Datenschluessel, tresor: Tresor, d: Daten, j
   return { format: 'leo-sicherung', v: 2, erstellt: jetzt.toISOString(), tresor, ...(await tresorFn.textVerschluesseln(k, ZWECK_DATEI, JSON.stringify(d))) };
 }
 
-export const istVerschluesselteDatei = (x: any): x is SicherungsDatei => x?.format === 'leo-sicherung' && x?.v === 2 && typeof x.geheim === 'string';
+export const istVerschluesselteDatei = (x: any): x is SicherungsDatei =>
+  x?.format === 'leo-sicherung' && x?.v === 2 && typeof x.geheim === 'string' && typeof x.iv === 'string';
+
+function tresorGueltig(t: any): t is Tresor {
+  return !!t && typeof t === 'object' && typeof t.salz === 'string' && t.salz.length > 0 &&
+    typeof t.iv === 'string' && t.iv.length > 0 && typeof t.schluessel === 'string' && t.schluessel.length > 0 &&
+    Number.isInteger(t.runden) && t.runden > 0;
+}
 
 /** Öffnet eine Sicherungsdatei: erst mit dem Schlüssel dieses Geräts, sonst mit dem Passwort. null = passt nicht. */
 export async function dateiOeffnen(f: SicherungsDatei, k?: Datenschluessel, passwort?: string): Promise<Daten | null> {
+  if (!f || typeof f !== 'object' || typeof f.geheim !== 'string' || typeof f.iv !== 'string') return null;
   if (k) {
     try { return JSON.parse(await tresorFn.textEntschluesseln(k, ZWECK_DATEI, f)); } catch { /* anderer Schlüssel */ }
   }
   if (passwort === undefined) return null;
-  const roh = await tresorFn.oeffnen(f.tresor, passwort);
-  if (!roh) return null;
-  try { return JSON.parse(await tresorFn.textEntschluesseln(await tresorFn.schluesselAus(roh), ZWECK_DATEI, f)); } catch { return null; }
+  if (!tresorGueltig(f.tresor)) return null;
+  try {
+    const roh = await tresorFn.oeffnen(f.tresor, passwort);
+    if (!roh) return null;
+    return JSON.parse(await tresorFn.textEntschluesseln(await tresorFn.schluesselAus(roh), ZWECK_DATEI, f));
+  } catch { return null; }
 }
 
 export async function standBauen(k: Datenschluessel | undefined, d: Daten, anlass: Stand['anlass'], jetzt = new Date()): Promise<Stand> {

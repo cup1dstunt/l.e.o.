@@ -13,6 +13,11 @@ export const unterschied = (punkte:number) => punkte.toLocaleString('de-DE',{sig
 // ist, erhält keine Ersatzwochen aus einem anderen Zeitraum.
 export function klassenvergleich(k:LeitungKlasse, abruf:string, liste=zahlen(k)) {
   if (k.planFehlt || !k.basis?.length || k.schueler.some(s=>!Number.isSafeInteger(s.untisId) || s.untisId<=0)) return null;
+  // Dublette (auch identische Kopie), Teilstunde oder unklare Basis: kein stiller Zahlenwert im Vergleich (R-02/R-03)
+  if (new Set(k.fehl.map(f=>`${f.untisId}|${f.datum}|${f.beginn}`)).size !== k.fehl.length) return null;
+  const nachZeit = new Map(k.basis.map(b=>[`${b.datum}/${b.beginn}`, b]));
+  if (k.basis.some(b=>!(Number.isInteger(b.stunden) && b.stunden>0))) return null;
+  if (k.fehl.some(f=>nachZeit.get(`${f.datum}/${f.beginn}`)?.stunden !== f.stunden)) return null;
   const muster = fehlmuster(k,abruf);
   if (!muster) return null;
   const fenster = muster.vergleich;
@@ -38,7 +43,8 @@ export function klassenvergleich(k:LeitungKlasse, abruf:string, liste=zahlen(k))
     const id = z.s.untisId;
     if (k.auswertung && !k.auswertung.soll[id]) continue;
     anzahl++;
-    anteile[z.quote < .1 ? 0 : z.quote < .2 ? 1 : z.quote < .3 ? 2 : 3].ids.add(id);
+    const q = z.quote ?? 0;
+    anteile[q < .1 ? 0 : q < .2 ? 1 : q < .3 ? 2 : 3].ids.add(id);
     if (!fenster) continue;
     const davor = wert(id,fenster.davor), zuletzt = wert(id,fenster.zuletzt);
     if (!davor || !zuletzt) continue;

@@ -121,6 +121,19 @@ async function warteApp(page: any, testBuild = true) {
   await page.getByRole('button', { name: 'Später' }).click({ timeout: 1200 }).catch(() => {});
 }
 
+/** Wartet zuverlässig, bis eine Wiederherstellung vollständig abgeschlossen ist:
+ *  neue Seite nach der Navigation, erwartete Kurse aus der Datei vorhanden, gespeichert, kein Fehler, Journal geleert. */
+async function warteWiederherstellung(page: any, erwarteteKurse: string[], timeout = 20000) {
+  await page.waitForFunction((ids: string[]) => {
+    const L = (window as any).__leo;
+    return (window as any).__qaVorWiederherstellung === undefined &&
+      !!L?.app?.bereit && L.app.gespeichert === true && L.app.fehler === '' &&
+      !!L.app.d && ids.every((id) => (L.app.d.kurse ?? []).some((k: any) => k.id === id)) &&
+      sessionStorage.getItem('leo-ausstehend') === null;
+  }, erwarteteKurse, { timeout });
+  await page.waitForLoadState('load').catch(() => {});
+}
+
 async function ladeFixture(page: any, basis: string, daten: any, testBuild = true) {
   await page.goto(basis + '/');
   await page.getByText('Ich habe eine L.E.O.-Datei').click();
@@ -380,8 +393,9 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           await b.page.getByText('Ich habe eine L.E.O.-Datei').click();
           await b.page.locator('input[type=file]').setInputFiles({ name: 'qa3-sicherung.json', mimeType: 'application/json', buffer: Buffer.from(dateiText, 'utf8') });
           await b.page.locator('input[type=password]').first().fill(PW);
+          await b.page.evaluate(() => { (window as any).__qaVorWiederherstellung = true; });
           await b.page.getByRole('button', { name: /Einspielen und starten/ }).click();
-          await warteApp(b.page, true);
+          await warteWiederherstellung(b.page, ['qa-fos-a', 'qa-osz-b', 'qa-archiv']);
           const nach = await zustand(b.page);
           const core = (d: any) => ({
             schueler: d.schueler, kurse: d.kurse, notizen: d.notizen, fehlzeiten: d.fehlzeiten,
@@ -403,8 +417,9 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           await c.page.getByText('Ich habe eine L.E.O.-Datei').click();
           await c.page.locator('input[type=file]').setInputFiles({ name: 'qa3-zweite.json', mimeType: 'application/json', buffer: Buffer.from(datei2, 'utf8') });
           await c.page.locator('input[type=password]').first().fill(PW);
+          await c.page.evaluate(() => { (window as any).__qaVorWiederherstellung = true; });
           await c.page.getByRole('button', { name: /Einspielen und starten/ }).click();
-          await warteApp(c.page, true);
+          await warteWiederherstellung(c.page, ['qa-fos-a', 'qa-osz-b', 'qa-archiv']);
           const nach2 = await zustand(c.page);
           if (JSON.stringify(core(nach2)) !== JSON.stringify(core(vor))) fehler.push('zweiter Restore-Umlauf weicht ab');
           const personen = nach2.schueler.filter((s: any) => s.vorname === 'Zelda').map((s: any) => [s.id, s.ld ?? s.mailDienst]);
@@ -433,10 +448,12 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           const probe: any[] = [];
           for (let i = 0; i < 3; i++) {
             const marker = `SOFORT-${seed}-${i}`;
-            await s.page.evaluate((m: string) => {
+            const journal = await s.page.evaluate((m: string) => {
               const L = (window as any).__leo;
               L.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text = m;
               L.speichern();
+              const roh = sessionStorage.getItem('leo-ausstehend');
+              return { vorhanden: roh !== null, klartext: roh?.includes(m) ?? false };
             }, marker);
             // absichtlich nicht auf gespeichert warten: sofort neu laden
             await s.page.reload();
@@ -444,19 +461,23 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             await s.page.waitForTimeout(120);
             const istDa = await s.page.evaluate((m: string) => (window as any).__leo.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text === m, marker);
             const gespeichert = await s.page.evaluate(() => (window as any).__leo.app.gespeichert);
-            probe.push({ marker, istDa, gespeichert });
+            probe.push({ marker, istDa, gespeichert, journal });
             // für den nächsten Durchlauf wieder einen ruhigen Stand herstellen
             if (!istDa) await s.page.evaluate(() => { (window as any).__leo.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text = 'BASIS'; (window as any).__leo.speichern(); });
             await warteGespeichert(s.page);
           }
           await s.context.close();
           const verloren = probe.filter((x) => !x.istDa);
+          const journalLeck = probe.filter((x) => !x.journal?.vorhanden || x.journal?.klartext);
           return {
-            soll: 'Eine unmittelbar vor dem Neuladen getippte Änderung bleibt durch sofortSichern/pagehide erhalten',
-            ist: JSON.stringify(probe), status: verloren.length ? 'Fehler' : 'bestanden',
-            ...(verloren.length ? {
-              auswirkung: 'Die Änderung ist nach sofortigem Neuladen weg; die App hatte vorher weder „Gespeichert“ angezeigt noch die 300-ms-Wartezeit abgewartet. Der Nutzer verliert eine gerade getippte Eingabe.',
-              minimal: { aenderung: 'Notiztext', unmittelbar: 'reload ohne Warten', verloren: verloren.length }, datei: 'app/src/routes/+layout.svelte:pagehide / app/src/lib/speicher.svelte.ts:sofortSichern'
+            soll: 'Eine unmittelbar vor dem Neuladen getippte Änderung bleibt erhalten; das Journal in sessionStorage ist verschlüsselt und enthält keinen Klartext',
+            ist: JSON.stringify(probe), status: verloren.length || journalLeck.length ? 'Fehler' : 'bestanden',
+            ...(verloren.length || journalLeck.length ? {
+              auswirkung: verloren.length
+                ? 'Die Änderung ist nach sofortigem Neuladen weg; die App hatte vorher weder „Gespeichert“ angezeigt noch die 300-ms-Wartezeit abgewartet. Der Nutzer verliert eine gerade getippte Eingabe.'
+                : 'Das ausstehende Journal liegt im Klartext in sessionStorage; Notiztexte sind dort lesbar.',
+              minimal: { aenderung: 'Notiztext', unmittelbar: 'reload ohne Warten', verloren: verloren.length, journalLeck: journalLeck.length },
+              datei: 'app/src/routes/+layout.svelte:pagehide / app/src/lib/speicher.svelte.ts:journalSetzen'
             } : {})
           };
         });
@@ -817,10 +838,15 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             const nachNeustart = await lies(A.page, (d) => ({ notizA: d.notizen.find((n: any) => n.id === 'qa-n-a1')?.text, notizB: d.notizen.find((n: any) => n.id === 'qa-n-b1')?.text, vorname: d.schueler.find((s: any) => s.id === 'qa-a-2')?.vorname }));
             if (!nachNeustartGleich) fehler.push('Geräte nach Neustart nicht identisch');
             if (nachNeustart.notizA !== 'A-NOTIZ-NEU' || nachNeustart.notizB !== 'B-NOTIZ-NEU' || nachNeustart.vorname !== 'B-WERT') fehler.push('Werte nach Neustart nicht erhalten: ' + JSON.stringify(nachNeustart));
+            const konflikteA = await lies(A.page, (d) => d.konflikte ?? []);
+            const konflikteB = await lies(B.page, (d) => d.konflikte ?? []);
+            const konfliktPerson = konflikteA.find((k: any) => k.art === 'schueler' && k.datensatzId === 'qa-a-2' && k.feld === 'vorname');
+            if (konflikteA.length !== 1 || JSON.stringify(konflikteA) !== JSON.stringify(konflikteB)) fehler.push('Konflikte nach Neustart nicht identisch oder unerwartet: ' + JSON.stringify({ A: konflikteA.length, B: konflikteB.length }));
+            if (!konfliktPerson || konfliktPerson.verworfen !== 'A-WERT' || konfliktPerson.behalten !== 'B-WERT') fehler.push('Verworfene Fassung beim Personenfeld nicht nachvollziehbar aufbewahrt: ' + JSON.stringify(konfliktPerson));
             await A.context.close(); await B.context.close();
             return {
-              soll: 'Unabhängige Personen und Felder bleiben erhalten, gleiches Feld nimmt deterministisch den neueren Wert, Geräte konvergieren, Server nur Geheimtext, auch nach Neustart und zwei Runden',
-              ist: JSON.stringify({ r1, r2, r2b, r3, r3b, gleich, nachNeustartGleich, nachNeustart, klartext, postAenderungen: steuerung.postAenderungen }),
+              soll: 'Unabhängige Personen und Felder bleiben erhalten, gleiches Feld nimmt deterministisch den neueren Wert, die verworfene Fassung bleibt als Konflikt sichtbar, Geräte konvergieren, Server nur Geheimtext, auch nach Neustart und zwei Runden',
+              ist: JSON.stringify({ r1, r2, r2b, r3, r3b, gleich, nachNeustartGleich, nachNeustart, klartext, postAenderungen: steuerung.postAenderungen, konfliktPerson, konflikteA: konflikteA.length, konflikteB: konflikteB.length }),
               status: fehler.length ? 'Fehler' : 'bestanden',
               ...(fehler.length ? {
                 auswirkung: 'Bei zwei Geräten gewinnt pro Person der zuletzt gespeicherte Datensatz als Ganzes: Ändert A die Schulmail und B den Nachteilsausgleich derselben Person, ist eine der beiden Änderungen nach dem Abgleich still verloren.',
@@ -1624,17 +1650,21 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             const b = await lies(B.page, (d) => d.notizen.find((n: any) => n.id === 'qa-n-a1')?.text);
             const gleich = await fingerabdruck(A.page) === await fingerabdruck(B.page);
             const aFehler = await A.page.evaluate(() => (window as any).__leo.abgleich.fehler);
+            const konflikteA = await lies(A.page, (d) => d.konflikte ?? []);
+            const konflikteB = await lies(B.page, (d) => d.konflikte ?? []);
             await A.context.close(); await B.context.close();
             const fehler: string[] = [];
             if (!bSync || bSync.warten !== 0) fehler.push('B hat nicht gesendet');
             if (a !== 'B-ONLINE-NEU' || b !== 'B-ONLINE-NEU') fehler.push('ältere Offline-Fassung hat neueren Stand überschrieben oder nicht konvergiert: ' + JSON.stringify({ a, b, aFehler }));
             if (!gleich) fehler.push('Geräte nicht konvergiert');
-            const konfliktHinweis = /konflikt|überschrieben|änderung/i.test(String(aFehler));
+            const konflikt = konflikteA.find((k: any) => k.art === 'notizen' && k.datensatzId === 'qa-n-a1');
+            const verlustSichtbar = !!konflikt && (konflikt.verworfen as any)?.text === 'A-OFFLINE-ALT' && (konflikt.behalten as any)?.text === 'B-ONLINE-NEU' && JSON.stringify(konflikteA) === JSON.stringify(konflikteB);
+            if (!verlustSichtbar) fehler.push('verworfene Offline-Fassung nicht als sichtbarer Konflikt aufbewahrt: ' + JSON.stringify({ A: konflikteA, B: konflikteB }));
             return {
-              soll: 'Eine ältere Offline-Änderung überschreibt den inzwischen neueren Stand nicht; Geräte konvergieren; Verlust ist nachvollziehbar',
-              ist: JSON.stringify({ a, b, gleich, aFehler, konfliktHinweis }),
+              soll: 'Eine ältere Offline-Änderung überschreibt den inzwischen neueren Stand nicht; Geräte konvergieren; die verworfene Fassung bleibt als sichtbarer Konflikt wiederherstellbar',
+              ist: JSON.stringify({ a, b, gleich, aFehler, verlustSichtbar, konflikt }),
               status: fehler.length ? 'Fehler' : 'bestanden',
-              ...(fehler.length ? { auswirkung: fehler.join('; '), datei: 'app/src/lib/abgleich.ts:entscheiden' } : { checks: { hinweisAufVerlust: konfliktHinweis, aFehler } })
+              ...(fehler.length ? { auswirkung: fehler.join('; '), datei: 'app/src/lib/abgleich.ts:entscheiden' } : { checks: { verlustSichtbar, aFehler } })
             };
           });
         } finally { app.close(); }

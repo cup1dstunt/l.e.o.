@@ -20,7 +20,7 @@ export function einladungSchwach(code) {
   return !!code && (code.toLowerCase() === 'bitte-aendern' || code.length < EINLADUNG_MIN);
 }
 const EINLADUNG = einladungSchwach(EINLADUNG_ROH) ? '' : EINLADUNG_ROH;
-const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge']); // eingang, klassenbuch: 08.12.2026; zugaenge (E214): Zugangsdaten, wie alles nur verschlüsselt
+const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge', 'konflikte']); // eingang, klassenbuch: 08.12.2026; zugaenge (E214): Zugangsdaten, wie alles nur verschlüsselt; konflikte: verworfene Fassungen beim Abgleich
 const MAX_KOERPER = 16 * 1024 * 1024; // eine Anfrage
 const MAX_SATZ = 4 * 1024 * 1024; // ein Datensatz (z. B. eine Klasse mit allen Noten)
 const MAX_SAETZE = 50_000; // je Konto
@@ -241,17 +241,43 @@ const wege = {
       const k = await ladenZumAendern(k0.id);
       const abgelehnt = [];
       let angenommen = 0;
+      const naechsteZeit = (...zeiten) => new Date(Math.max(...zeiten.map((z) => Date.parse(z) || 0)) + 1).toISOString();
+      const gleicherSatz = (alt, s) => {
+        if (!!alt.geloescht !== !!s.geloescht) return false;
+        if (s.geloescht) return true;
+        return !!alt.satz && !!s.satz && alt.satz.geheim === s.satz.geheim && alt.satz.iv === s.satz.iv;
+      };
       for (const s of b.saetze) {
         const key = `${s.art}|${s.id}`;
         const alt = k.saetze[key];
-        // Neuere Änderung gewinnt je Datensatz (E103). Gleich alt: schon bekannt, nichts zu tun.
+        // Wiederholung desselben Satzes (z. B. nach verlorener Antwort) ist idempotent, auch wenn der Zeitstempel
+        // beim Annehmen eines Gleichstands einmal angehoben wurde.
+        if (alt && gleicherSatz(alt, s)) continue;
+        // Löschung (D-06): Ein Tombstone bleibt; eine Bearbeitung darf ihn nicht still wieder aufheben.
+        if (alt?.geloescht && !s.geloescht) { abgelehnt.push(key); continue; }
+        if (s.geloescht) {
+          if (alt?.geloescht && alt.geaendert >= s.geaendert) continue;
+          const zeit = alt && alt.geaendert >= s.geaendert ? naechsteZeit(alt.geaendert) : s.geaendert;
+          k.rev++;
+          k.saetze[key] = { art: s.art, id: s.id, geaendert: zeit, geloescht: true, rev: k.rev };
+          angenommen++;
+          continue;
+        }
         if (alt && alt.geaendert > s.geaendert) { abgelehnt.push(key); continue; }
-        if (alt && alt.geaendert === s.geaendert && !!alt.geloescht === !!s.geloescht) continue;
+        // D-05: gleicher Zeitstempel, aber anderer Inhalt: annehmen und den gespeicherten Stand als neuer kennzeichnen,
+        // damit die Geräte ihn abholen. (Gleicher Inhalt wurde oben schon als Wiederholung behandelt.)
+        if (alt && alt.geaendert === s.geaendert) {
+          const zeit = naechsteZeit(s.geaendert);
+          k.rev++;
+          // Auch der Satzkopf trägt den neuen Zeitstempel, sonst würde ein erneutes Senden desselben Satzes später
+          // als älter abgelehnt und der Client hätte zwei verschiedene Stände für denselben Inhalt.
+          k.saetze[key] = { art: s.art, id: s.id, geaendert: zeit, satz: { ...s.satz, geaendert: zeit }, rev: k.rev };
+          angenommen++;
+          continue;
+        }
         if (!alt && Object.keys(k.saetze).length >= MAX_SAETZE) throw new Fehler(507, 'Zu viele Datensätze in diesem Konto');
         k.rev++;
-        k.saetze[key] = s.geloescht
-          ? { art: s.art, id: s.id, geaendert: s.geaendert, geloescht: true, rev: k.rev }
-          : { art: s.art, id: s.id, geaendert: s.geaendert, satz: s.satz, rev: k.rev };
+        k.saetze[key] = { art: s.art, id: s.id, geaendert: s.geaendert, satz: s.satz, rev: k.rev };
         angenommen++;
       }
       await sichern(k.id, k);
