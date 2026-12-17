@@ -7,7 +7,7 @@
   import { goto } from '$app/navigation';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { name as sName, schuelerVon, heuteISO } from '$lib/hilfen';
-  import { istAn } from '$lib/module';
+  import { istAn, umschalten } from '$lib/module';
   import { rechne } from '$lib/rechnen';
   import { mappeAusDatei, type Mappe } from '$lib/xlsx';
   import {
@@ -37,6 +37,13 @@
   const kurs = $derived(ziel ? d.kurse.find((k) => k.id === ziel) ?? null : null);
   const profil = $derived<Profil>(kurs?.profil ?? neu.profil);
   const klassenListe = $derived(kurs ? schuelerVon(d, kurs) : []);
+
+  function importEinschalten() {
+    const vorher = d.einstellungen.module;
+    d.einstellungen.module = umschalten(d.einstellungen, 'import', true);
+    speichern();
+    zeige('Import ist eingeschaltet', () => { d.einstellungen.module = vorher; speichern(); });
+  }
 
   async function lesen() {
     const f = eingabe?.files?.[0];
@@ -180,7 +187,11 @@
 <div class="seite">
 
   {#if !istAn(d.einstellungen, 'import')}
-    <p class="karte">Der Import ist ausgeschaltet. Einschalten unter <a href="/mehr#module">Mehr › Module</a>.</p>
+    <section class="karte" data-testid="import-aus">
+      <h2>Import ist ausgeschaltet</h2>
+      <p>Hier legst du eine Klasse an oder übernimmst sie aus einer Datei (UPZ, Excel, iDoceo). Dafür muss der Import an sein. Du kannst ihn jederzeit unter <a href="/mehr#module">Mehr › Module</a> wieder ausschalten, deine Daten bleiben.</p>
+      <div class="zeile"><button class="knopf haupt" onclick={importEinschalten}>Import einschalten</button></div>
+    </section>
   {:else}
     <section class="karte">
       <h2>1 · Datei wählen</h2>

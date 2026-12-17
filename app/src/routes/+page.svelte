@@ -40,7 +40,7 @@
   let alsApp = $state(false);
   onMount(() => { try { alsApp = matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true; } catch { /* alt */ } });
   const schritte = $derived([
-    { text: 'Klassen holen', hilfe: 'aus WebUntis oder einer Datei (UPZ, Excel, iDoceo)', fertig: echteKurse.length > 0, href: '/mehr/webuntis' },
+    { text: 'Klassen holen', hilfe: 'aus WebUntis oder einer Datei (UPZ, Excel, iDoceo)', fertig: echteKurse.length > 0, href: '/klassen' },
     { text: 'Erste Leistung eintragen', hilfe: 'eine Spalte im Notenbuch anlegen', fertig: echteKurse.some((k) => k.leistungen.length > 0), href: echteKurse[0] ? `/kurs/${echteKurse[0].id}?neu=1` : '/klassen' },
     { text: 'Sicherungsdatei ablegen', hilfe: 'einmal herunterladen, z. B. in die IServ-Dateien', fertig: !!d.einstellungen.sicherungsdatei, href: '/mehr#sicherung' },
     { text: 'Rundgang machen', hilfe: 'zwei Minuten: wo was ist', fertig: !!d.einstellungen.tourGesehen, href: '/?rundgang=1' },
@@ -487,8 +487,8 @@
     {#if jetztZone === 'leer'}
       <section class="karte leer">
         <h2>Noch keine Klassen</h2>
-        <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis. Danach steht hier jeden Morgen dein Tag.</p>
-        <div class="zeile"><a class="knopf haupt" href="/mehr/anmeldungen">WebUntis verbinden</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
+        <p>Hol dir Klassen, Schüler und Stundenplan aus WebUntis, oder lege eine Klasse selbst an bzw. übernimm sie aus einer Datei. Danach steht hier jeden Morgen dein Tag.</p>
+        <div class="zeile"><a class="knopf haupt" href="/mehr/anmeldungen">WebUntis verbinden</a><a class="knopf" href="/import">Klasse anlegen oder Datei übernehmen</a><a class="knopf leise" href="/mehr#module">Module ansehen</a></div>
       </section>
     {/if}
     </div>

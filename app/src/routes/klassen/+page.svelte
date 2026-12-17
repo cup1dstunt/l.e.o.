@@ -127,7 +127,7 @@
 
 <div class="seite">
   {#if !d.kurse.length}
-    <section class="karte leer"><p>Noch keine Klassen. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du sie aus deinem Stundenplan.{#if istAn(d.einstellungen, 'import')} Oder du übernimmst sie <a href="/import">aus einer Datei</a> (UPZ, Excel, iDoceo).{/if}</p></section>
+    <section class="karte leer"><p>Noch keine Klassen. Unter <a href="/mehr/anmeldungen">Mehr › WebUntis und IServ</a> holst du sie aus deinem Stundenplan. Oder du <a href="/import">legst eine Klasse an bzw. übernimmst sie aus einer Datei</a> (UPZ, Excel, iDoceo).</p></section>
   {/if}
   {#if anzahlEcht > 1}
     <div class="ordnen" role="group" aria-label="Klassen ordnen nach">

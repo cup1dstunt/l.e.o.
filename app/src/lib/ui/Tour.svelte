@@ -87,7 +87,7 @@
       <h2 id="tour-titel">{s.titel}</h2>
       <p>{s.text}</p>
       <div class="zeile fuss">
-        {#if !erster}<button class="knopf leise" onclick={() => schalten(-1)}>Zurück</button>{/if}
+        {#if !erster}<button class="knopf leise" onclick={() => schalten(-1)}>Zurück</button>{:else}<button class="knopf leise" onclick={abbrechen}>Später</button>{/if}
         <span class="raum"></span>
         <button class="knopf haupt" onclick={() => schalten(1)}>{letzter ? 'Fertig' : 'Weiter'}</button>
       </div>
