@@ -43,6 +43,7 @@ gleich('Rundlauf Format feedback/1', [geladen.format, geladen.version, geladen.m
 gleich('Status abgeleitet', kern.statusVon(geladen.meldungen[0]), 'bereit');
 gleich('Status ohne Inhalt', kern.statusVon(kern.neueMeldung({ nr: 2 })), 'entwurf');
 gleich('fremde App wird abgelehnt', (() => { try { kern.ladeAblage(JSON.stringify(a0), 'ewh', 'kk'); return 'nein'; } catch (e: any) { return e.message.includes('anderen App'); } })(), true);
+gleich('fremde Kontodaten werden abgelehnt', (() => { try { kern.ladeAblage(JSON.stringify(a0), 'leo', 'anderes'); return 'nein'; } catch (e: any) { return e.message.includes('anderen Konto'); } })(), true);
 gleich('neuere Version wird abgelehnt', (() => { try { kern.ladeAblage(JSON.stringify({ format: 'feedback/1', version: 2, app: 'leo', meldungen: [] }), 'leo', 'kk'); return 'nein'; } catch (e: any) { return e.message.includes('neueren Version'); } })(), true);
 gleich('kaputte Daten werden abgelehnt', (() => { try { kern.ladeAblage('{kaputt', 'leo', 'kk'); return 'nein'; } catch { return true; } })(), true);
 gleich('Nummern werden fortgeschrieben', kern.ladeAblage(JSON.stringify({ format: 'feedback/1', version: 1, app: 'leo', konto: 'kk', meldungen: [{ id: 'm-1' }, { id: 'm-2' }] }), 'leo', 'kk').meldungen.map((m: any) => m.nr), [1, 2]);

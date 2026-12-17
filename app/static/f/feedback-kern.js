@@ -236,6 +236,10 @@ export function ladeAblage(roh, app, konto, jetzt) {
   if (version > KERN_VERSION) throw new Error('Die Ablage stammt aus einer neueren Version. Bitte die App aktualisieren.');
   if (app && d.app && d.app !== app) throw new Error('Die Ablage gehört zu einer anderen App (' + kurz(d.app, 20) + ').');
   if (app && d.app !== app) d.app = app;
+  const kontoVergleich = kurz(konto ?? '', 80);
+  if (kontoVergleich && d.konto && String(d.konto) !== kontoVergleich) {
+    throw new Error('Die Ablage gehört zu einem anderen Konto.');
+  }
   const aus = neueAblage(app || d.app, konto ?? d.konto, jetzt);
   aus.erstellt = kurz(d.erstellt ?? aus.erstellt, 40);
   aus.geaendert = kurz(d.geaendert ?? aus.geaendert, 40);
@@ -440,6 +444,7 @@ export function diktatFehlerText(code) {
 
 export function createLokalesDiktat() {
   let erkenner = null;
+  let lauf = 0;
   let aktive = false;
   return {
     async verfuegbar() {
@@ -458,6 +463,10 @@ export function createLokalesDiktat() {
     },
     starten({ onText, onEnde, onFehler }) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const id = ++lauf;
+      const alt = erkenner;
+      erkenner = null; aktive = false;
+      if (alt) { try { alt.abort(); } catch { /* egal */ } }
       const r = new SR();
       r.lang = 'de-DE';
       r.continuous = true;
@@ -465,7 +474,9 @@ export function createLokalesDiktat() {
       try { r.processLocally = true; } catch { /* unten geprüft */ }
       if (r.processLocally !== true) throw new Error('Die lokale Spracherkennung ließ sich nicht erzwingen. Bitte den Text tippen.');
       let fest = '';
+      const aktuell = () => id === lauf && erkenner === r;
       r.onresult = (ev) => {
+        if (!aktuell()) return;
         let zwischen = '';
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
           const res = ev.results[i];
@@ -474,14 +485,14 @@ export function createLokalesDiktat() {
         }
         onText?.(fest, zwischen);
       };
-      r.onerror = (ev) => onFehler?.(diktatFehlerText(ev.error));
-      r.onend = () => { aktive = false; erkenner = null; onEnde?.(); };
+      r.onerror = (ev) => { if (!aktuell()) return; onFehler?.(diktatFehlerText(ev.error)); };
+      r.onend = () => { if (!aktuell()) return; aktive = false; erkenner = null; onEnde?.(); };
       erkenner = r; aktive = true;
-      r.start();
+      try { r.start(); } catch (e) { if (erkenner === r) { erkenner = null; aktive = false; } throw e; }
     },
-    stoppen() { try { erkenner?.stop(); } catch { /* egal */ } },
-    verwerfen() { try { erkenner?.abort(); } catch { /* egal */ } erkenner = null; aktive = false; },
-    laeuft() { return aktive; }
+    stoppen() { const r = erkenner; if (r) { try { r.stop(); } catch { /* egal */ } } },
+    verwerfen() { lauf++; const r = erkenner; erkenner = null; aktive = false; if (r) { try { r.abort(); } catch { /* egal */ } } },
+    laeuft() { return aktive && !!erkenner; }
   };
 }
 
@@ -663,9 +674,56 @@ export function createFeedback(optionen = {}) {
   };
 
   const diktatQuelle = optionen.diktat || createLokalesDiktat();
-  let speicherKette = Promise.resolve();
+  const speicherKetten = new Map();
   let speicherTimer = null;
-  let diktatStopTimer = null;
+  let sitzung = 0;
+  let ladeVertrag = null;
+  let statusLauf = 0;
+  let diktatLauf = 0;
+  let bildLauf = 0;
+  let aufnahmeLauf = 0;
+  let aktiveAufnahme = null;
+  let aufnahmeVersteckt = false;
+  let bildZiel = null;
+  const serverAnfragen = new Set();
+
+  function leeresDiktat() { return { offen: false, laeuft: false, text: '', zwischen: '', fehler: '', startet: false }; }
+  function leereBildEditor() { return { offen: false, aktuell: null, undo: [], werkzeug: 'pfeil', zieht: null, titel: '', quelleChips: 0 }; }
+  function neueServerAnfrage() {
+    const c = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const e = { c };
+    serverAnfragen.add(e);
+    return { signal: c ? c.signal : undefined, fertig: () => serverAnfragen.delete(e) };
+  }
+  function serverAnfragenAbbrechen() {
+    for (const e of [...serverAnfragen]) { try { e.c?.abort(); } catch { /* egal */ } }
+    serverAnfragen.clear();
+  }
+  function diktatAbbrechen() {
+    diktatLauf++;
+    try { diktatQuelle.verwerfen(); } catch { /* egal */ }
+  }
+  function bildAbbruch() {
+    bildLauf++;
+    bildZiel = null;
+    z.bildEditor = leereBildEditor();
+    if (bildDialog.open) bildDialog.close();
+    try { bildDialog.replaceChildren(); } catch { /* egal */ }
+    bildQuelleCanvas = null; bildSichtbar = null; bildCtx = null;
+  }
+  function medienAbbrechen() {
+    diktatAbbrechen();
+    z.diktat = leeresDiktat();
+    bildAbbruch();
+    stopAufnahme();
+  }
+  function asyncArbeitAbbrechen() {
+    sitzung++;
+    ladeVertrag = null;
+    statusLauf++;
+    serverAnfragenAbbrechen();
+    medienAbbrechen();
+  }
 
   /* ---------- DOM-Gerüst ---------- */
 
@@ -744,7 +802,8 @@ export function createFeedback(optionen = {}) {
     hinweisEl.className = 'fb-hinweis fb-hinweis-' + art;
     hinweisEl.hidden = !z.hinweis;
     hinweisEl.setAttribute('role', art === 'fehler' ? 'alert' : 'status');
-    if (dauer && z.hinweis) setTimeout(() => { if (z.hinweis === text) { z.hinweis = ''; hinweisEl.hidden = true; } }, dauer);
+    const gen = sitzung;
+    if (dauer && z.hinweis) setTimeout(() => { if (gen === sitzung && z.hinweis === text) { z.hinweis = ''; hinweisEl.hidden = true; } }, dauer);
   }
   function speicherHinweis() {
     if (z.speicherArt === 'geschuetzt') return 'Geschützt auf diesem Gerät gespeichert (verschlüsselt, je Konto).';
@@ -758,31 +817,79 @@ export function createFeedback(optionen = {}) {
   function aktuelleSeite() { try { return statischerPfad(o.seite()); } catch { return '/'; } }
   function aktuellesKonto() { try { return String(o.konto() || ''); } catch { return ''; } }
 
+  function sitzungGueltig(gen, konto, ablage, meldungId, brauchtOffen = false) {
+    if (gen !== sitzung) return false;
+    if (!darfSichtbar()) return false;
+    if (konto !== undefined) {
+      if (z.konto !== konto || aktuellesKonto() !== konto) return false;
+    }
+    if (ablage !== undefined && z.ablage !== ablage) return false;
+    if (meldungId !== undefined && z.aktivId !== meldungId) return false;
+    if (brauchtOffen && !z.offen) return false;
+    return true;
+  }
+
+  function zustandLeeren(konto = null) {
+    z.ablage = null; z.geladen = false; z.konto = konto;
+    z.aktivId = null; z.auswahl.clear(); z.entwurfText = {};
+    z.vorschau = null; z.ansicht = 'liste'; z.geloescht = null;
+    z.filter = { text: '', status: '', prioritaet: '', projekt: '' };
+    z.serverStatus = null; z.serverFehler = ''; z.serverGeprueft = false;
+    z.neueSeite = null; z.letzteSeite = '';
+    z.ladeFehler = ''; z.speicherFehler = '';
+    z.diktat = leeresDiktat(); z.bildEditor = leereBildEditor();
+    z.hinweis = ''; z.hinweisArt = 'info';
+    hinweisEl.textContent = ''; hinweisEl.hidden = true;
+    neuSeiteEl.hidden = true;
+    if (bildDialog.open) bildDialog.close();
+    try { bildDialog.replaceChildren(); } catch { /* egal */ }
+    bildZiel = null; bildQuelleCanvas = null; bildSichtbar = null; bildCtx = null;
+    kopfProjekt.textContent = o.projektName + (aktuelleVersion() ? ' ' + aktuelleVersion() : '');
+    listeAnsicht.replaceChildren(); detailAnsicht.replaceChildren(); vorschauAnsicht.replaceChildren();
+  }
+
   async function ladeFuerKonto(konto) {
     if (!konto) return;
     if (z.geladen && z.konto === konto) return;
-    // Offene Speicherung des bisherigen Kontos vor dem Wechsel abschließen, sonst ginge sie verloren oder landete im falschen Konto.
-    if (z.ablage && z.konto && z.konto !== konto) {
+    if (ladeVertrag && ladeVertrag.konto === konto && ladeVertrag.gen === sitzung) return ladeVertrag.promise;
+    // Eine ausstehende Speicherung des bisherigen Kontos als Schnappschuss sichern, bevor der Zustand geleert wird.
+    if (z.ablage && z.konto) {
       if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; }
-      await speichernJetzt();
+      speichernJetzt();
     }
-    z.ladeFehler = '';
-    z.konto = konto;
+    const gen = ++sitzung;
+    ladeVertrag = null;
+    statusLauf++;
+    serverAnfragenAbbrechen();
+    medienAbbrechen();
+    zustandLeeren(konto);
     z.speicherArt = o.speicher.art || z.speicherArt;
-    let roh = null;
-    try { roh = await o.speicher.laden(konto); } catch (e) { z.ladeFehler = e?.message || 'Laden fehlgeschlagen.'; }
-    z.speicherArt = o.speicher.art || z.speicherArt;
-    try {
-      z.ablage = ladeAblage(roh, o.app, konto, o.jetzt());
-      z.geladen = true;
-    } catch (e) {
-      z.ablage = ladeAblage(null, o.app, konto, o.jetzt());
-      z.geladen = true;
-      z.ladeFehler = z.ladeFehler || (e?.message || 'Gespeicherte Daten konnten nicht gelesen werden.');
-    }
-    z.aktivId = null; z.auswahl.clear(); z.entwurfText = {}; z.vorschau = null; z.ansicht = 'liste';
-    kopfProjekt.textContent = o.projektName + (aktuelleVersion() ? ' ' + aktuelleVersion() : '');
     renderAlles();
+    const promise = (async () => {
+      const vorher = speicherKetten.get(konto);
+      if (vorher) { try { await vorher; } catch { /* egal */ } }
+      if (gen !== sitzung || z.konto !== konto || !darfSichtbar() || aktuellesKonto() !== konto) return;
+      let roh = null, ladeFehler = '';
+      try { roh = await o.speicher.laden(konto); } catch (e) { if (gen !== sitzung || z.konto !== konto) return; ladeFehler = e?.message || 'Laden fehlgeschlagen.'; }
+      if (gen !== sitzung || z.konto !== konto || !darfSichtbar() || aktuellesKonto() !== konto) return;
+      let ablage;
+      try {
+        ablage = ladeAblage(roh, o.app, konto, o.jetzt());
+      } catch (e) {
+        ablage = ladeAblage(null, o.app, konto, o.jetzt());
+        ladeFehler = ladeFehler || (e?.message || 'Gespeicherte Daten konnten nicht gelesen werden.');
+      }
+      if (gen !== sitzung || z.konto !== konto || !darfSichtbar() || aktuellesKonto() !== konto) return;
+      z.speicherArt = o.speicher.art || z.speicherArt;
+      z.ablage = ablage;
+      z.geladen = true;
+      z.ladeFehler = ladeFehler;
+      z.aktivId = null; z.auswahl.clear(); z.entwurfText = {}; z.vorschau = null; z.ansicht = 'liste';
+      kopfProjekt.textContent = o.projektName + (aktuelleVersion() ? ' ' + aktuelleVersion() : '');
+      renderAlles();
+    })();
+    ladeVertrag = { konto, gen, promise };
+    try { await promise; } finally { if (ladeVertrag && ladeVertrag.promise === promise) ladeVertrag = null; }
   }
 
   function planeSpeichern() {
@@ -792,15 +899,23 @@ export function createFeedback(optionen = {}) {
   }
 
   function speichernJetzt() {
-    if (!z.ablage || !z.konto) return speicherKette;
+    if (!z.ablage || !z.konto) return Promise.resolve();
     const konto = z.konto;
     const text = JSON.stringify(z.ablage);
-    speicherKette = speicherKette.then(async () => {
-      if (!z.ablage || z.konto !== konto) return;
+    const gen = sitzung;
+    return speicherAuftrag(konto, text, gen);
+  }
+
+  function speicherAuftrag(konto, text, gen) {
+    const vorher = speicherKetten.get(konto) || Promise.resolve();
+    const auftrag = vorher.catch(() => {}).then(async () => {
       try {
         await o.speicher.speichern(konto, text);
-        if (z.speicherFehler) { z.speicherFehler = ''; renderAlles(); }
+        if (gen === sitzung && z.konto === konto && darfSichtbar()) {
+          if (z.speicherFehler) { z.speicherFehler = ''; renderAlles(); }
+        }
       } catch (e) {
+        if (gen !== sitzung || z.konto !== konto || !darfSichtbar()) return;
         const name = e?.name || '';
         z.speicherFehler = name === 'QuotaExceededError' || /voll|quota/i.test(String(e?.message || ''))
           ? 'Speicher voll. Bitte gesendete Meldungen löschen oder eine Sicherung exportieren.'
@@ -809,7 +924,9 @@ export function createFeedback(optionen = {}) {
         renderAlles();
       }
     });
-    return speicherKette;
+    speicherKetten.set(konto, auftrag);
+    auftrag.finally(() => { if (speicherKetten.get(konto) === auftrag) speicherKetten.delete(konto); });
+    return auftrag;
   }
 
   function meldungAktiv() {
@@ -826,7 +943,10 @@ export function createFeedback(optionen = {}) {
   function sichtbarkeitAnwenden() {
     const sichtbar = darfSichtbar();
     knopfEl.hidden = !sichtbar;
-    if (!sichtbar && z.offen) schliessen({ still: true });
+    if (!sichtbar) {
+      if (z.offen) schliessen({ still: true });
+      else if (ladeVertrag || serverAnfragen.size || z.diktat.offen || z.diktat.startet || z.bildEditor.offen || aktiveAufnahme) asyncArbeitAbbrechen();
+    }
   }
   async function setzeAktiv(ja) {
     const neu = !!ja;
@@ -836,7 +956,7 @@ export function createFeedback(optionen = {}) {
       positionLaden();
       const konto = aktuellesKonto();
       if (konto) await ladeFuerKonto(konto);
-      z.letzteSeite = aktuelleSeite();
+      if (z.aktiv) z.letzteSeite = aktuelleSeite();
     } else {
       schliessen({ still: true });
     }
@@ -844,17 +964,15 @@ export function createFeedback(optionen = {}) {
   }
   async function pruefen() {
     const konto = aktuellesKonto();
-    if (z.aktiv && konto && (!z.geladen || z.konto !== konto)) await ladeFuerKonto(konto);
+    if (z.aktiv && konto && (z.konto !== konto || !z.geladen) && darfSichtbar()) await ladeFuerKonto(konto);
     sichtbarkeitAnwenden();
     aktualisiereNeueSeite();
   }
 
   function oeffnen() {
     if (!darfSichtbar()) return;
-    if (!z.geladen) {
-      const konto = aktuellesKonto();
-      if (konto) ladeFuerKonto(konto).catch(() => {});
-    }
+    const konto = aktuellesKonto();
+    if (konto && (!z.geladen || z.konto !== konto)) ladeFuerKonto(konto).catch(() => {});
     z.offen = true; z.ansicht = z.ansicht || 'liste';
     seite.hidden = false;
     knopfEl.setAttribute('aria-expanded', 'true');
@@ -865,32 +983,37 @@ export function createFeedback(optionen = {}) {
   }
   function schliessen({ still = false } = {}) {
     const warOffen = z.offen;
-    if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; speichernJetzt(); }
+    if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; }
+    if (z.ablage && z.konto) speichernJetzt();
+    asyncArbeitAbbrechen();
     z.offen = false;
-    z.diktat = { offen: false, laeuft: false, text: '', zwischen: '', fehler: '', startet: false };
+    z.diktat = leeresDiktat();
     seite.hidden = true;
     knopfEl.setAttribute('aria-expanded', 'false');
     wurzel.classList.remove('fb-offen');
-    diktatBeendenFalls();
-    if (bildDialog.open) bildDialog.close();
+    if (z.vorschau && !z.vorschau.ziel && !z.vorschau.laeuft && z.ansicht === 'vorschau') {
+      z.vorschau = null;
+      z.ansicht = z.aktivId ? 'detail' : 'liste';
+    }
     if (!still && warOffen) { try { knopfEl.focus(); } catch { /* egal */ } }
   }
   function umschalten() { if (z.offen) schliessen(); else oeffnen(); }
 
   function stoppAlles() {
-    diktatBeendenFalls();
-    z.bildEditor.offen = false;
-    if (bildDialog.open) bildDialog.close();
-    stopAufnahme();
+    medienAbbrechen();
+    if (z.ablage) renderAlles();
   }
   function abmelden() {
-    stoppAlles();
-    schliessen({ still: true });
-    z.aktiv = false;
-    z.offen = false; z.geladen = false; z.ablage = null; z.konto = null; z.aktivId = null; z.vorschau = null;
-    z.auswahl.clear(); z.entwurfText = {}; z.serverStatus = null; z.serverGeprueft = false;
-    z.neueSeite = null; z.ladeFehler = ''; z.speicherFehler = '';
+    if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; }
+    if (z.ablage && z.konto) speichernJetzt();
+    asyncArbeitAbbrechen();
+    z.aktiv = false; z.offen = false;
+    seite.hidden = true;
+    knopfEl.setAttribute('aria-expanded', 'false');
+    wurzel.classList.remove('fb-offen');
+    zustandLeeren(null);
     knopfEl.hidden = true;
+    renderAlles();
   }
 
   /* ---------- Tastatur ---------- */
@@ -940,7 +1063,8 @@ export function createFeedback(optionen = {}) {
   function routeGeaendert() {
     const jetzt = aktuelleSeite();
     if (jetzt !== z.letzteSeite) z.letzteSeite = jetzt;
-    if (darfSichtbar() && z.aktiv && !z.geladen) { const k = aktuellesKonto(); if (k) ladeFuerKonto(k).catch(() => {}); }
+    const k = aktuellesKonto();
+    if (darfSichtbar() && z.aktiv && k && (!z.geladen || z.konto !== k)) ladeFuerKonto(k).catch(() => {});
     sichtbarkeitAnwenden();
     aktualisiereNeueSeite();
   }
@@ -1047,8 +1171,10 @@ export function createFeedback(optionen = {}) {
   sicherungDatei.addEventListener('change', async () => {
     const f = sicherungDatei.files?.[0]; sicherungDatei.value = '';
     if (!f) return;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage;
     try {
       const text = await f.text();
+      if (gen !== sitzung || z.konto !== konto || z.ablage !== ablage || !darfSichtbar()) return;
       const neu = ladeAblage(text, o.app, z.konto, o.jetzt());
       // Zusammenführen über die Kennung: vorhandene gewinnen, keine Dubletten
       const da = new Set(z.ablage.meldungen.map((m) => m.id));
@@ -1056,11 +1182,14 @@ export function createFeedback(optionen = {}) {
       for (const m of neu.meldungen) if (!da.has(m.id)) { m.nr = ++nr; z.ablage.meldungen.push(m); n++; }
       planeSpeichern(); renderAlles();
       setzeHinweis(n ? n + ' Meldung(en) übernommen.' : 'Keine neue Meldung in der Sicherung.');
-    } catch (e) { setzeHinweis(e?.message || 'Sicherung nicht lesbar.', 'fehler'); }
+    } catch (e) {
+      if (gen === sitzung && z.konto === konto && z.ablage === ablage && darfSichtbar()) setzeHinweis(e?.message || 'Sicherung nicht lesbar.', 'fehler');
+    }
   });
 
   function neueMeldungAnlegen({ ersetzeLeer = false } = {}) {
     if (!z.ablage) return;
+    medienAbbrechen();
     const alt = meldungAktiv();
     const iso = jetztIso(o.jetzt());
     const seiteJetzt = aktuelleSeite();
@@ -1086,22 +1215,29 @@ export function createFeedback(optionen = {}) {
   }
 
   function meldungOeffnen(id) {
+    if (z.aktivId !== id) medienAbbrechen();
     z.aktivId = id; z.ansicht = 'detail'; z.neueSeite = null; neuSeiteEl.hidden = true;
     renderAlles();
     aktualisiereNeueSeite();
+  }
+  function ansichtZurueck() {
+    medienAbbrechen();
+    z.ansicht = 'liste'; z.aktivId = null; renderAlles();
   }
 
   function meldungLoeschen(id) {
     if (!z.ablage) return;
     const i = z.ablage.meldungen.findIndex((m) => m.id === id);
     if (i < 0) return;
+    if (z.aktivId === id) medienAbbrechen();
     const [m] = z.ablage.meldungen.splice(i, 1);
     z.geloescht = { m, idx: i };
     z.auswahl.delete(id);
     if (z.aktivId === id) { z.aktivId = null; z.ansicht = 'liste'; }
     planeSpeichern();
     renderAlles();
-    setTimeout(() => { if (z.geloescht && z.geloescht.m.id === id) { z.geloescht = null; renderListeFuss(); } }, 12_000);
+    const gen = sitzung, konto = z.konto, ablage = z.ablage;
+    setTimeout(() => { if (gen === sitzung && z.konto === konto && z.ablage === ablage && z.geloescht && z.geloescht.m.id === id) { z.geloescht = null; renderListeFuss(); } }, 12_000);
   }
   function meldungZurueck() {
     if (!z.geloescht || !z.ablage) return;
@@ -1114,7 +1250,12 @@ export function createFeedback(optionen = {}) {
   /* ---------- Detailansicht ---------- */
 
   function fokusComposer() {
-    setTimeout(() => { const t = detailAnsicht.querySelector('[data-fb="text"]'); if (t) t.focus(); }, 30);
+    const gen = sitzung, aktivId = z.aktivId;
+    setTimeout(() => {
+      if (gen !== sitzung || z.aktivId !== aktivId) return;
+      const t = detailAnsicht.querySelector('[data-fb="text"]');
+      if (t) t.focus();
+    }, 30);
   }
 
   function renderDetail() {
@@ -1172,7 +1313,7 @@ export function createFeedback(optionen = {}) {
 
     detailAnsicht.append(
       el('div', { class: 'fb-detail-kopf' },
-        el('button', { type: 'button', class: 'fb-btn klein', 'data-fb': 'zurueck', text: '‹ Alle Meldungen', onclick: () => { z.ansicht = 'liste'; z.aktivId = null; renderAlles(); } }),
+        el('button', { type: 'button', class: 'fb-btn klein', 'data-fb': 'zurueck', text: '‹ Alle Meldungen', onclick: () => ansichtZurueck() }),
         el('span', { class: 'fb-chip status-' + statusVon(m), 'data-fb': 'status', text: STATUS_TEXT[statusVon(m)] })
       ),
       el('label', { class: 'fb-feld' }, el('span', { text: 'Titel' }), titelInput),
@@ -1265,8 +1406,11 @@ export function createFeedback(optionen = {}) {
   let bildSichtbar = null;
   let bildCtx = null;
 
-  function bildEditorOeffnen(canvas, titel) {
+  function bildEditorOeffnen(canvas, titel, ziel = null) {
+    const zielJetzt = ziel || { gen: sitzung, konto: z.konto, ablage: z.ablage, meldungId: z.aktivId };
+    if (!sitzungGueltig(zielJetzt.gen, zielJetzt.konto, zielJetzt.ablage, zielJetzt.meldungId, true)) return;
     if (!canvas || !canvas.width || !canvas.height) { setzeHinweis('Kein Bild empfangen.', 'fehler'); return; }
+    bildZiel = zielJetzt;
     bildQuelleCanvas = canvas;
     z.bildEditor = { offen: true, undo: [], werkzeug: 'pfeil', zieht: null, titel: titel || 'Bild', quelleChips: 0 };
     bildDialog.replaceChildren();
@@ -1378,6 +1522,7 @@ export function createFeedback(optionen = {}) {
   }
 
   function bildAnwenden(op) {
+    if (!bildZiel || !z.bildEditor.offen) return;
     const a = op.a, b = op.b;
     if (Math.abs(b.x - a.x) < 2 && Math.abs(b.y - a.y) < 2) { bildZeichnen(); return; }
     const alt = bildQuelleCanvas;
@@ -1403,15 +1548,20 @@ export function createFeedback(optionen = {}) {
   }
 
   function bildDialogSchliessen(verwerfen) {
+    bildLauf++;
     if (bildDialog.open) bildDialog.close();
-    z.bildEditor = { offen: false, undo: [], werkzeug: 'pfeil', zieht: null, titel: '', quelleChips: 0 };
+    bildZiel = null;
+    z.bildEditor = leereBildEditor();
+    try { bildDialog.replaceChildren(); } catch { /* egal */ }
     bildQuelleCanvas = null; bildSichtbar = null; bildCtx = null;
     if (verwerfen) setzeHinweis('Bild verworfen.', 'info', 2500);
   }
 
   function bildFreigeben() {
     if (!bildQuelleCanvas) return;
-    const m = meldungAktiv(); if (!m) return;
+    const ziel = bildZiel;
+    if (!ziel || !sitzungGueltig(ziel.gen, ziel.konto, ziel.ablage, ziel.meldungId, true)) { bildDialogSchliessen(false); return; }
+    const m = z.ablage.meldungen.find((x) => x.id === ziel.meldungId); if (!m) { bildDialogSchliessen(false); return; }
     if (m.bilder.length >= MAX_BILDER) { setzeHinweis('Höchstens ' + MAX_BILDER + ' Bilder je Meldung.', 'fehler'); return; }
     const daten = bildQuelleCanvas.toDataURL('image/png');
     const p = pruefeBildDaten(daten);
@@ -1425,38 +1575,48 @@ export function createFeedback(optionen = {}) {
     renderDetail(); renderListeEintraege();
   }
 
-  async function dateiAlsBildEditor(file, name) {
+  async function dateiAlsBildEditor(file, name, auftrag = null) {
+    const lauf = auftrag ?? ++bildLauf;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage, meldungId = z.aktivId;
+    const gueltig = () => lauf === bildLauf && sitzungGueltig(gen, konto, ablage, meldungId, true);
     try {
+      if (!gueltig()) return;
       if (!file || !/^image\//.test(file.type || '')) { setzeHinweis('Bitte eine Bilddatei wählen.', 'fehler'); return; }
-      let quelle;
+      let c = null;
       if (typeof createImageBitmap === 'function') {
-        quelle = await createImageBitmap(file);
-        const c = document.createElement('canvas'); c.width = quelle.width; c.height = quelle.height;
+        const quelle = await createImageBitmap(file);
+        if (!gueltig()) { try { quelle?.close?.(); } catch { /* egal */ } return; }
+        c = document.createElement('canvas'); c.width = quelle.width; c.height = quelle.height;
         c.getContext('2d').drawImage(quelle, 0, 0);
         quelle.close?.();
-        bildEditorOeffnen(c, name || file.name || 'Bild');
       } else {
         const url = URL.createObjectURL(file);
         const img = new Image();
         await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Bild nicht lesbar.')); img.src = url; });
-        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        if (!gueltig()) { URL.revokeObjectURL(url); return; }
+        c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
         c.getContext('2d').drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
-        bildEditorOeffnen(c, name || file.name || 'Bild');
       }
-    } catch (e) { setzeHinweis('Bild nicht lesbar: ' + (e?.message || 'unbekannter Fehler'), 'fehler'); }
+      if (!gueltig()) return;
+      bildEditorOeffnen(c, name || file.name || 'Bild', { gen, konto, ablage, meldungId });
+    } catch (e) { if (gueltig()) setzeHinweis('Bild nicht lesbar: ' + (e?.message || 'unbekannter Fehler'), 'fehler'); }
   }
 
   async function bildEinfuegenKlick() {
+    const lauf = ++bildLauf;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage, meldungId = z.aktivId;
+    const gueltig = () => lauf === bildLauf && sitzungGueltig(gen, konto, ablage, meldungId, true);
     try {
-      if (!navigator.clipboard?.read) { setzeHinweis('Dieser Browser erlaubt kein Auslesen der Zwischenablage. Bitte Strg+V drücken oder „Datei wählen“ nutzen.'); return; }
+      if (!navigator.clipboard?.read) { if (gueltig()) setzeHinweis('Dieser Browser erlaubt kein Auslesen der Zwischenablage. Bitte Strg+V drücken oder „Datei wählen“ nutzen.'); return; }
       const eintraege = await navigator.clipboard.read();
+      if (!gueltig()) return;
       for (const e of eintraege) {
         const typ = e.types.find((t) => t.startsWith('image/'));
-        if (typ) { const blob = await e.getType(typ); await dateiAlsBildEditor(new File([blob], 'eingefuegt.png', { type: typ }), 'Eingefügtes Bild'); return; }
+        if (typ) { const blob = await e.getType(typ); if (!gueltig()) return; await dateiAlsBildEditor(new File([blob], 'eingefuegt.png', { type: typ }), 'Eingefügtes Bild', lauf); return; }
       }
-      setzeHinweis('Kein Bild in der Zwischenablage gefunden.');
-    } catch { setzeHinweis('Kein Zugriff auf die Zwischenablage. Bitte Strg+V drücken oder „Datei wählen“ nutzen.'); }
+      if (gueltig()) setzeHinweis('Kein Bild in der Zwischenablage gefunden.');
+    } catch { if (gueltig()) setzeHinweis('Kein Zugriff auf die Zwischenablage. Bitte Strg+V drücken oder „Datei wählen“ nutzen.'); }
   }
 
   dateiEingabe.addEventListener('change', async () => {
@@ -1473,26 +1633,39 @@ export function createFeedback(optionen = {}) {
 
   /* ---------- Screenshot ---------- */
 
-  let aktiveAufnahme = null;
-  function verstecken(an) { wurzel.classList.toggle('fb-versteckt', !!an); }
+  let aktiveVideo = null;
+  function verstecken(an) { aufnahmeVersteckt = !!an; wurzel.classList.toggle('fb-versteckt', !!an); }
+  function spurenStoppen(stream) {
+    if (!stream) return;
+    try { stream.getTracks().forEach((t) => { try { t.stop(); } catch { /* egal */ } }); } catch { /* egal */ }
+  }
   function stopAufnahme() {
-    if (aktiveAufnahme) {
-      try { aktiveAufnahme.getTracks().forEach((t) => { try { t.stop(); } catch { /* egal */ } }); } catch { /* egal */ }
-      aktiveAufnahme = null;
-    }
-    verstecken(false);
+    aufnahmeLauf++;
+    const stream = aktiveAufnahme;
+    aktiveAufnahme = null;
+    const video = aktiveVideo;
+    aktiveVideo = null;
+    if (video) { try { video.pause?.(); video.srcObject = null; } catch { /* egal */ } }
+    if (stream) spurenStoppen(stream);
+    if (aufnahmeVersteckt) verstecken(false);
   }
   async function screenshotMachen() {
-    if (!navigator.mediaDevices?.getDisplayMedia) { setzeHinweis('Dieser Browser kann keine Bildschirmaufnahme. Bitte „Datei wählen“ oder einfügen nutzen.', 'fehler'); return; }
+    if (!navigator.mediaDevices?.getDisplayMedia) { if (darfSichtbar()) setzeHinweis('Dieser Browser kann keine Bildschirmaufnahme. Bitte „Datei wählen“ oder einfügen nutzen.', 'fehler'); return; }
+    stopAufnahme();
+    const lauf = ++aufnahmeLauf;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage, meldungId = z.aktivId;
+    const gueltig = () => lauf === aufnahmeLauf && sitzungGueltig(gen, konto, ablage, meldungId, true);
     verstecken(true);
     let stream = null, video = null;
     try {
       // Genau ein Bild, kein Audio; alle Spuren werden in jedem Fall sofort beendet.
       stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 1, max: 5 } }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' });
+      if (!gueltig()) { spurenStoppen(stream); stream = null; return; }
       aktiveAufnahme = stream;
       const spur = stream.getVideoTracks()[0];
       if (!spur) throw new Error('Keine Bildquelle gewählt.');
       video = document.createElement('video');
+      aktiveVideo = video;
       video.muted = true; video.playsInline = true; video.srcObject = stream;
       await new Promise((res, rej) => {
         let fertig = false;
@@ -1501,29 +1674,37 @@ export function createFeedback(optionen = {}) {
         video.onerror = () => ende(() => rej(new Error('Bild konnte nicht gelesen werden.')));
         setTimeout(() => ende(() => rej(new Error('Zeitüberschreitung bei der Aufnahme.'))), 6000);
       });
+      if (!gueltig()) return;
       try { await video.play(); } catch { /* Standbild reicht */ }
+      if (!gueltig()) return;
       await new Promise((res) => {
         let fertig = false;
         const ende = () => { if (!fertig) { fertig = true; res(); } };
         const t = setTimeout(ende, 600);
         if (typeof video.requestVideoFrameCallback === 'function') video.requestVideoFrameCallback(() => { clearTimeout(t); ende(); });
       });
+      if (!gueltig()) return;
       const w = video.videoWidth, h = video.videoHeight;
       if (!w || !h) throw new Error('Kein Bild empfangen.');
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(video, 0, 0, w, h);
-      video.pause?.(); video.srcObject = null; video = null;
+      video.pause?.(); video.srcObject = null; if (aktiveVideo === video) aktiveVideo = null; video = null;
       // Spuren sofort beenden, bevor der Editor aufgeht
-      try { stream.getTracks().forEach((t) => { try { t.stop(); } catch { /* egal */ } }); } catch { /* egal */ }
-      stream = null; aktiveAufnahme = null;
-      verstecken(false);
-      bildEditorOeffnen(c, 'Screenshot');
+      spurenStoppen(stream);
+      if (aktiveAufnahme === stream) aktiveAufnahme = null;
+      stream = null;
+      if (lauf === aufnahmeLauf && aufnahmeVersteckt) verstecken(false);
+      bildLauf++;
+      bildEditorOeffnen(c, 'Screenshot', { gen, konto, ablage, meldungId });
     } catch (e) {
-      if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) setzeHinweis('Screenshot abgebrochen.', 'info');
-      else setzeHinweis('Screenshot nicht möglich: ' + (e?.message || 'unbekannter Fehler'), 'fehler');
+      if (gueltig()) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) setzeHinweis('Screenshot abgebrochen.', 'info');
+        else setzeHinweis('Screenshot nicht möglich: ' + (e?.message || 'unbekannter Fehler'), 'fehler');
+      }
     } finally {
-      if (stream) { try { stream.getTracks().forEach((t) => { try { t.stop(); } catch { /* egal */ } }); } catch { /* egal */ } aktiveAufnahme = null; }
-      verstecken(false);
+      if (video) { try { video.pause?.(); video.srcObject = null; } catch { /* egal */ } if (aktiveVideo === video) aktiveVideo = null; }
+      if (stream) { spurenStoppen(stream); if (aktiveAufnahme === stream) aktiveAufnahme = null; }
+      if (lauf === aufnahmeLauf && aufnahmeVersteckt) verstecken(false);
     }
   }
 
@@ -1559,13 +1740,19 @@ export function createFeedback(optionen = {}) {
     diktatStarten();
   }
   async function diktatStarten() {
+    const gen = sitzung, konto = z.konto, ablage = z.ablage, meldungId = z.aktivId;
+    const lauf = ++diktatLauf;
+    const gueltig = () => lauf === diktatLauf && sitzungGueltig(gen, konto, ablage, meldungId, true);
     z.diktat = { offen: true, laeuft: false, text: '', zwischen: '', fehler: '', startet: true };
     renderDiktatBereich();
-    const v = await diktatQuelle.verfuegbar();
-    if (!v.ok) { z.diktat.startet = false; z.diktat.fehler = v.grund; renderDiktatBereich(); return; }
+    let v;
+    try { v = await diktatQuelle.verfuegbar(); } catch (e) { v = { ok: false, grund: e?.message || 'Diktat nicht möglich.' }; }
+    if (!gueltig()) return;
+    if (!v || !v.ok) { z.diktat.startet = false; z.diktat.fehler = v?.grund || 'Diktat nicht möglich.'; renderDiktatBereich(); return; }
     try {
       diktatQuelle.starten({
         onText: (fest, zwischen) => {
+          if (!gueltig()) return;
           z.diktat.text = fest; z.diktat.zwischen = zwischen;
           const t = detailAnsicht.querySelector('[data-fb="diktat-text"]');
           if (t) t.value = fest + (zwischen ? (fest ? ' ' : '') + zwischen : '');
@@ -1573,18 +1760,21 @@ export function createFeedback(optionen = {}) {
           if (ueber) ueber.disabled = !(fest + zwischen).trim();
         },
         onEnde: () => {
+          if (!gueltig()) return;
           z.diktat.laeuft = false; z.diktat.startet = false;
           renderDiktatBereich();
         },
         onFehler: (meldung) => {
-          if (!meldung) return;
+          if (!gueltig() || !meldung) return;
           z.diktat.fehler = meldung; z.diktat.laeuft = false; z.diktat.startet = false;
           renderDiktatBereich();
         }
       });
+      if (!gueltig()) { try { diktatQuelle.verwerfen(); } catch { /* egal */ } return; }
       z.diktat.startet = false; z.diktat.laeuft = true;
       renderDiktatBereich();
     } catch (e) {
+      if (!gueltig()) return;
       z.diktat.startet = false; z.diktat.laeuft = false; z.diktat.fehler = e?.message || 'Diktat nicht möglich.';
       renderDiktatBereich();
     }
@@ -1597,13 +1787,13 @@ export function createFeedback(optionen = {}) {
     const m = meldungAktiv();
     if (m) { const alt = z.entwurfText[m.id] || ''; z.entwurfText[m.id] = (alt ? alt + '\n' : '') + text; }
     diktatBeendenFalls();
-    z.diktat = { offen: false, laeuft: false, text: '', zwischen: '', fehler: '', startet: false };
+    z.diktat = leeresDiktat();
     if (m) renderDetail();
     setzeHinweis('Transkript in die Beschreibung übernommen. Bitte prüfen.');
     fokusComposer();
   }
-  function diktatVerwerfen() { diktatBeendenFalls(); z.diktat = { offen: false, laeuft: false, text: '', zwischen: '', fehler: '', startet: false }; renderDetail(); }
-  function diktatBeendenFalls() { try { diktatQuelle.verwerfen(); } catch { /* egal */ } if (diktatStopTimer) { clearTimeout(diktatStopTimer); diktatStopTimer = null; } }
+  function diktatVerwerfen() { diktatBeendenFalls(); z.diktat = leeresDiktat(); renderDetail(); }
+  function diktatBeendenFalls() { diktatAbbrechen(); }
 
   /* ---------- Vorschau und Übergabe ---------- */
 
@@ -1626,6 +1816,7 @@ export function createFeedback(optionen = {}) {
 
   async function vorschauOeffnen(ids) {
     if (!z.ablage) return;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage;
     const liste = ids.map((id) => z.ablage.meldungen.find((m) => m.id === id)).filter(Boolean);
     if (!liste.length) return;
     const felder = {}, bilder = {}, ergebnisse = {};
@@ -1635,22 +1826,40 @@ export function createFeedback(optionen = {}) {
       for (const b of m.bilder) bilder[m.id][b.id] = false; // Bilder standardmäßig abgewählt
       ergebnisse[m.id] = null;
     }
-    z.vorschau = { ids: liste.map((m) => m.id), ziel: null, felder, bilder, bestaetigt: false, laeuft: false, ergebnisse };
+    const v = { ids: liste.map((m) => m.id), ziel: null, felder, bilder, bestaetigt: false, laeuft: false, ergebnisse };
+    z.vorschau = v;
     z.ansicht = 'vorschau';
     renderAlles();
-    await serverStatusLaden();
-    const ziel = z.vorschau.ziel || ['github', 'hermes', 'claude'].find((x) => zielMoeglich(x).ok) || 'claude';
-    z.vorschau.ziel = ziel;
+    await serverStatusLaden(v, gen, konto, ablage);
+    if (!sitzungGueltig(gen, konto, ablage, undefined, true) || z.vorschau !== v || z.ansicht !== 'vorschau') return;
+    const ziel = v.ziel || ['github', 'hermes', 'claude'].find((x) => zielMoeglich(x).ok) || 'claude';
+    v.ziel = ziel;
     renderVorschau();
   }
 
-  async function serverStatusLaden() {
+  async function serverStatusLaden(v, gen, konto, ablage) {
+    const lauf = ++statusLauf;
+    const passt = () => lauf === statusLauf && z.vorschau === v && z.ansicht === 'vorschau' && sitzungGueltig(gen, konto, ablage, undefined, true);
+    if (!passt()) return;
     z.serverGeprueft = true; z.serverFehler = '';
     if (!o.server?.status) { z.serverStatus = { ok: false, fehler: 'Keine Server-Anbindung. Claude/Codex-Export und lokale Meldungen gehen weiter.' }; return; }
+    const anfrage = neueServerAnfrage();
     try {
-      const s = await o.server.status();
+      const s = await o.server.status({ signal: anfrage.signal });
+      if (!passt()) return;
       z.serverStatus = s && s.ok ? s : { ok: false, fehler: s?.fehler || 'Server meldet keinen Status.' };
-    } catch (e) { z.serverStatus = { ok: false, fehler: e?.message || 'Server nicht erreichbar.' }; z.serverFehler = z.serverStatus.fehler; }
+    } catch (e) {
+      if (!passt() || e?.name === 'AbortError') return;
+      z.serverStatus = { ok: false, fehler: e?.message || 'Server nicht erreichbar.' }; z.serverFehler = z.serverStatus.fehler;
+    } finally { anfrage.fertig(); }
+  }
+
+  function vorschauVerlassen() {
+    statusLauf++;
+    serverAnfragenAbbrechen();
+    z.vorschau = null;
+    z.ansicht = z.aktivId ? 'detail' : 'liste';
+    renderAlles();
   }
 
   function renderVorschau() {
@@ -1741,7 +1950,7 @@ export function createFeedback(optionen = {}) {
 
     vorschauAnsicht.append(
       el('div', { class: 'fb-detail-kopf' },
-        el('button', { type: 'button', class: 'fb-btn klein', 'data-fb': 'vorschau-zurueck', text: '‹ Zurück', onclick: () => { if (!v.laeuft) { z.ansicht = z.aktivId ? 'detail' : 'liste'; renderAlles(); } } }),
+        el('button', { type: 'button', class: 'fb-btn klein', 'data-fb': 'vorschau-zurueck', text: '‹ Zurück', onclick: () => { if (!v.laeuft) vorschauVerlassen(); } }),
         el('span', { class: 'fb-chip', text: v.ids.length > 1 ? v.ids.length + ' Meldungen' : '1 Meldung' })
       ),
       el('h3', { text: 'Vorschau und Übergabe' }),
@@ -1763,8 +1972,8 @@ export function createFeedback(optionen = {}) {
     return '';
   }
 
-  function ausgewaehlteBilder(m, id) {
-    const wahl = z.vorschau.bilder[id] || {};
+  function ausgewaehlteBilder(m, id, v = z.vorschau) {
+    const wahl = (v?.bilder?.[id]) || {};
     return m.bilder.filter((b) => wahl[b.id]);
   }
 
@@ -1779,28 +1988,41 @@ export function createFeedback(optionen = {}) {
     if (!z.vorschau.bestaetigt) { setzeHinweis('Bitte die Inhaltsprüfung zuerst bestätigen.', 'fehler'); return; }
     if (z.vorschau.laeuft) return;
     const v = z.vorschau, ziel = v.ziel;
+    const gen = sitzung, konto = z.konto, ablage = z.ablage;
+    const passt = () => sitzungGueltig(gen, konto, ablage, undefined, true) && z.vorschau === v && z.ansicht === 'vorschau';
     v.laeuft = true; renderVorschau();
-    for (const id of v.ids) {
-      const m = findeMeldung(id); if (!m) continue;
-      try {
-        const bilder = ausgewaehlteBilder(m, id);
-        const a = auftragBauen(m, v.felder[id], art === 'json' ? bilder : []);
-        if (art === 'kopieren') {
-          await textInZwischenablage(auftragMarkdown(a, ziel));
-          v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'Kopiert (nicht gesendet). Claude/Codex ist nicht als Integration eingerichtet.' };
-        } else if (art === 'markdown') {
-          textAlsDatei('feedback-' + m.nr + '-' + ziel + '.md', auftragMarkdown(a, ziel), 'text/markdown');
-          v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'Markdown-Datei geladen (nicht gesendet).' };
-        } else {
-          textAlsDatei('feedback-' + m.nr + '-' + ziel + '.json', auftragJsonText(a), 'application/json');
-          v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'JSON-Datei geladen (nicht gesendet)' + (bilder.length ? ', ' + bilder.length + ' Bild(er) eingebettet.' : '.') };
+    try {
+      for (const id of v.ids) {
+        if (!passt()) break;
+        const m = findeMeldung(id); if (!m) continue;
+        const vorher = v.ergebnisse[id];
+        try {
+          const bilder = ausgewaehlteBilder(m, id, v);
+          const a = auftragBauen(m, v.felder[id], art === 'json' ? bilder : []);
+          if (art === 'kopieren') {
+            await textInZwischenablage(auftragMarkdown(a, ziel));
+            if (!passt() || findeMeldung(id) !== m) { v.ergebnisse[id] = vorher; break; }
+            v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'Kopiert (nicht gesendet). Claude/Codex ist nicht als Integration eingerichtet.' };
+          } else if (art === 'markdown') {
+            textAlsDatei('feedback-' + m.nr + '-' + ziel + '.md', auftragMarkdown(a, ziel), 'text/markdown');
+            if (!passt() || findeMeldung(id) !== m) { v.ergebnisse[id] = vorher; break; }
+            v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'Markdown-Datei geladen (nicht gesendet).' };
+          } else {
+            textAlsDatei('feedback-' + m.nr + '-' + ziel + '.json', auftragJsonText(a), 'application/json');
+            if (!passt() || findeMeldung(id) !== m) { v.ergebnisse[id] = vorher; break; }
+            v.ergebnisse[id] = { stand: 'exportiert', ziel, text: 'JSON-Datei geladen (nicht gesendet)' + (bilder.length ? ', ' + bilder.length + ' Bild(er) eingebettet.' : '.') };
+          }
+          m.sendungen[ziel] = { stand: 'exportiert', zeit: jetztIso(o.jetzt()) };
+          meldungAendern(m);
+        } catch (e) {
+          if (!passt() || findeMeldung(id) !== m) { v.ergebnisse[id] = vorher; break; }
+          v.ergebnisse[id] = { stand: 'fehler', fehler: e?.message || 'Export fehlgeschlagen' };
         }
-        m.sendungen[ziel] = { stand: 'exportiert', zeit: jetztIso(o.jetzt()) };
-        meldungAendern(m);
-      } catch (e) { v.ergebnisse[id] = { stand: 'fehler', fehler: e?.message || 'Export fehlgeschlagen' }; }
+      }
+    } finally {
+      v.laeuft = false;
+      if (sitzungGueltig(gen, konto, ablage, undefined, true) && z.vorschau === v) { renderVorschau(); renderListeEintraege(); }
     }
-    v.laeuft = false;
-    renderVorschau(); renderListeEintraege();
   }
 
   async function sendenFuer(ids) {
@@ -1808,36 +2030,56 @@ export function createFeedback(optionen = {}) {
     const v = z.vorschau, ziel = v.ziel;
     if (ziel !== 'github' && ziel !== 'hermes') return;
     if (!v.bestaetigt) { setzeHinweis('Bitte die Inhaltsprüfung zuerst bestätigen.', 'fehler'); return; }
+    const gen = sitzung, konto = z.konto, ablage = z.ablage;
+    const passt = () => sitzungGueltig(gen, konto, ablage, undefined, true) && z.vorschau === v && z.ansicht === 'vorschau';
     v.laeuft = true; renderVorschau();
-    for (const id of ids) {
-      if (v.laeuft && v.ergebnisse[id]?.stand === 'gesendet' && v.ergebnisse[id]?.ziel === ziel) continue;
-      const m = findeMeldung(id); if (!m) continue;
-      const moeg = zielMoeglich(ziel);
-      if (!moeg.ok) { v.ergebnisse[id] = { stand: 'fehler', fehler: moeg.grund || 'Ziel nicht eingerichtet.' }; renderVorschau(); continue; }
-      v.ergebnisse[id] = { stand: 'laeuft' }; renderVorschau();
-      try {
-        const bilder = ziel === 'hermes' ? ausgewaehlteBilder(m, id) : [];
-        const a = auftragBauen(m, v.felder[id], bilder);
-        const antwort = ziel === 'github' ? await o.server.github(a) : await o.server.hermes(a);
-        if (ziel === 'github') {
-          if (!antwort || antwort.ok !== true || !antwort.url) throw new Error(antwort?.fehler || 'Keine bestätigte Issue-Adresse erhalten.');
-          v.ergebnisse[id] = { stand: 'gesendet', ziel: 'github', url: antwort.url };
-          m.sendungen.github = { stand: 'gesendet', url: antwort.url, zeit: jetztIso(o.jetzt()) };
-        } else {
-          if (!antwort || antwort.ok !== true || antwort.empfangen !== true || !antwort.id) throw new Error(antwort?.fehler || 'Übergabe nicht bestätigt.');
-          v.ergebnisse[id] = { stand: 'gesendet', ziel: 'hermes', id: antwort.id, quittung: !!antwort.quittung };
-          m.sendungen.hermes = { stand: 'gesendet', id: antwort.id, quittung: !!antwort.quittung, zeit: jetztIso(o.jetzt()) };
+    try {
+      for (const id of ids) {
+        if (!passt()) break;
+        if (v.ergebnisse[id]?.stand === 'gesendet' && v.ergebnisse[id]?.ziel === ziel) continue;
+        const m = findeMeldung(id); if (!m) continue;
+        const moeg = zielMoeglich(ziel);
+        if (!moeg.ok) { v.ergebnisse[id] = { stand: 'fehler', fehler: moeg.grund || 'Ziel nicht eingerichtet.' }; renderVorschau(); continue; }
+        const vorher = v.ergebnisse[id];
+        v.ergebnisse[id] = { stand: 'laeuft' }; renderVorschau();
+        const anfrage = neueServerAnfrage();
+        let antwort = null, fehler = null;
+        try {
+          const bilder = ziel === 'hermes' ? ausgewaehlteBilder(m, id, v) : [];
+          const a = auftragBauen(m, v.felder[id], bilder);
+          if (ziel === 'github') antwort = await o.server.github(a, { signal: anfrage.signal });
+          else antwort = await o.server.hermes(a, { signal: anfrage.signal });
+        } catch (e) { fehler = e; }
+        finally { anfrage.fertig(); }
+        if (!passt() || findeMeldung(id) !== m) { v.ergebnisse[id] = vorher; break; }
+        if (!fehler) {
+          try {
+            if (ziel === 'github') {
+              if (!antwort || antwort.ok !== true || !antwort.url) throw new Error(antwort?.fehler || 'Keine bestätigte Issue-Adresse erhalten.');
+              v.ergebnisse[id] = { stand: 'gesendet', ziel: 'github', url: antwort.url };
+              m.sendungen.github = { stand: 'gesendet', url: antwort.url, zeit: jetztIso(o.jetzt()) };
+            } else {
+              if (!antwort || antwort.ok !== true || antwort.empfangen !== true || !antwort.id) throw new Error(antwort?.fehler || 'Übergabe nicht bestätigt.');
+              v.ergebnisse[id] = { stand: 'gesendet', ziel: 'hermes', id: antwort.id, quittung: !!antwort.quittung };
+              m.sendungen.hermes = { stand: 'gesendet', id: antwort.id, quittung: !!antwort.quittung, zeit: jetztIso(o.jetzt()) };
+            }
+            meldungAendern(m);
+          } catch (e) {
+            fehler = e;
+          }
         }
-        meldungAendern(m);
-      } catch (e) {
-        v.ergebnisse[id] = { stand: 'fehler', fehler: e?.message || 'Übertragung fehlgeschlagen.' };
-        m.sendungen[ziel] = { stand: 'fehler', fehler: kurz(e?.message || 'Übertragung fehlgeschlagen.', 300), zeit: jetztIso(o.jetzt()) };
-        meldungAendern(m);
+        if (fehler) {
+          v.ergebnisse[id] = { stand: 'fehler', fehler: fehler?.message || 'Übertragung fehlgeschlagen.' };
+          m.sendungen[ziel] = { stand: 'fehler', fehler: kurz(fehler?.message || 'Übertragung fehlgeschlagen.', 300), zeit: jetztIso(o.jetzt()) };
+          meldungAendern(m);
+        }
+        if (!passt()) break;
+        renderVorschau();
       }
-      renderVorschau();
+    } finally {
+      v.laeuft = false;
+      if (sitzungGueltig(gen, konto, ablage, undefined, true) && z.vorschau === v) { renderVorschau(); renderListeEintraege(); }
     }
-    v.laeuft = false;
-    renderVorschau(); renderListeEintraege();
   }
 
   function findeMeldung(id) { return z.ablage?.meldungen.find((m) => m.id === id) || null; }
@@ -1890,9 +2132,12 @@ export function createFeedback(optionen = {}) {
   };
 
   function zerstoeren() {
-    stoppAlles();
+    if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; }
+    if (z.ablage && z.konto) speichernJetzt();
+    asyncArbeitAbbrechen();
     document.removeEventListener('keydown', globaleTaste);
+    zustandLeeren(null);
+    z.aktiv = false; z.offen = false;
     try { wurzel.remove(); } catch { /* egal */ }
-    z.ablage = null; z.geladen = false;
   }
 }

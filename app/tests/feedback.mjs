@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { feedbackAsyncBrowserTests } from './feedback_async_teil.mjs';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(hier, '..');
@@ -557,6 +558,10 @@ try {
   check('Voller Speicher zeigt eine verständliche Meldung', speicherTest.okVoll, speicherTest);
   check('Ohne geschützten Speicher erscheint der Sitzungshinweis', speicherTest.okSitzung);
   check('Kontowechsel trennt die lokalen Meldungen', speicherTest.okKonto, speicherTest);
+
+  // ---------- Asynchrone Abläufe: verzögerte Antworten, Kontowechsel, Sperren, Schließen ----------
+  const asyncErg = await feedbackAsyncBrowserTests(p, { modPfad: '/f/feedback-kern.js', app: 'leo' });
+  for (const r of asyncErg) check('Asynchron: ' + r.name, r.ok, r.extra);
 
 } catch (e) {
   fehler.push('Ablauf abgebrochen: ' + (e && e.message ? e.message : String(e)));

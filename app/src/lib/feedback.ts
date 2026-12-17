@@ -40,7 +40,7 @@ export function leoSpeicher() {
   };
 }
 
-async function serverRufen(pfad: string, body?: unknown): Promise<any> {
+async function serverRufen(pfad: string, body?: unknown, opt: { signal?: AbortSignal } = {}): Promise<any> {
   const v = geoeffnet().verbindung;
   if (!v?.token) throw new Error('Keine Anmeldung am Abgleich-Dienst. GitHub und Übergabe brauchen das Konto; lokale Meldungen und Claude/Codex-Export gehen ohne.');
   let r: Response;
@@ -49,9 +49,13 @@ async function serverRufen(pfad: string, body?: unknown): Promise<any> {
       method: body === undefined ? 'GET' : 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + v.token },
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: opt.signal
     });
-  } catch { throw new Error('Abgleich-Dienst nicht erreichbar (offline?). Die Meldung bleibt lokal erhalten.'); }
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw e;
+    throw new Error('Abgleich-Dienst nicht erreichbar (offline?). Die Meldung bleibt lokal erhalten.');
+  }
   let j: any = null;
   try { j = await r.json(); } catch { /* kein JSON */ }
   if (!r.ok) throw new Error(j?.fehler || ('Abgleich-Dienst meldet Fehler ' + r.status));
@@ -59,9 +63,9 @@ async function serverRufen(pfad: string, body?: unknown): Promise<any> {
 }
 
 export const leoServer = {
-  status: () => serverRufen('status'),
-  github: (auftrag: unknown) => serverRufen('github', { auftrag }),
-  hermes: (auftrag: unknown) => serverRufen('hermes', { auftrag }),
+  status: (opt?: { signal?: AbortSignal }) => serverRufen('status', undefined, opt),
+  github: (auftrag: unknown, opt?: { signal?: AbortSignal }) => serverRufen('github', { auftrag }, opt),
+  hermes: (auftrag: unknown, opt?: { signal?: AbortSignal }) => serverRufen('hermes', { auftrag }, opt),
   hermesStatus: (id: string) => serverRufen('hermes/status?id=' + encodeURIComponent(id))
 };
 
