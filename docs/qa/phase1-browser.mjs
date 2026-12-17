@@ -18,9 +18,9 @@ try {
   await neu.focus();
   await p.keyboard.press('Enter');
   await p.waitForSelector('[role=dialog] :focus');
-  for (const taste of ['Shift+Tab', ...Array(12).fill('Tab')]) {
+  for (const taste of ['Shift+Tab', ...Array(19).fill('Tab')]) {
     await p.keyboard.press(taste);
-    assert(await p.locator('[role=dialog] :focus').count(), taste);
+    assert(await p.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), taste);
   }
   await p.keyboard.press('Escape');
   await p.locator('[role=dialog]').waitFor({ state: 'hidden' });
