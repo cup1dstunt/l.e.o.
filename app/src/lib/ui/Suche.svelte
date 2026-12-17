@@ -108,7 +108,7 @@
         {#each liste as t, i}
           {#if i === 0 && gruppeVon(t)}<li class="gruppe klein leise">Aufgaben</li>{/if}
           {#if i > 0 && gruppeVon(liste[i - 1]) && !gruppeVon(t)}<li class="gruppe klein leise">Weitere Treffer</li>{/if}
-          <li><button class:aktiv={i === aktiv} data-test={gruppeVon(t) ? 'aufgabe' : wahlFuer ? 'wahl' : undefined} onmouseenter={() => (aktiv = i)} onclick={() => waehlen(t)}><b class:sensibel={'sensibel' in t && t.sensibel} class:sensibel-mehr={'sensibelMehr' in t && t.sensibelMehr}>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
+          <li><button class:sensibel-mehr={!!wahlFuer || ('href' in t && t.href?.startsWith('/schueler/')) || ('sensibelMehr' in t && t.sensibelMehr)} class:aktiv={i === aktiv} data-test={gruppeVon(t) ? 'aufgabe' : wahlFuer ? 'wahl' : undefined} onmouseenter={() => (aktiv = i)} onclick={() => waehlen(t)}><b class:sensibel={'sensibel' in t && t.sensibel} class:sensibel-mehr={'sensibelMehr' in t && t.sensibelMehr}>{t.text}</b><span class="leise klein">{t.neben}</span></button></li>
         {/each}
         {#if liste.length === 0}<li class="leise klein leer">{wahlFuer ? 'Keine Auswahl möglich.' : 'Nichts gefunden.'}</li>{/if}
       </ul>
