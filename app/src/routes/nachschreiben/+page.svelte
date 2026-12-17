@@ -33,6 +33,19 @@
   };
   const gewaehlt = $derived(lage.ohneTermin.filter((f) => auswahl.includes(f.key)));
 
+  // Erst nach der letzten Auswahl scrollen, damit mehrere Tipps möglich bleiben.
+  let festlegenKnopf = $state<HTMLButtonElement>();
+  $effect(() => {
+    const knopf = festlegenKnopf;
+    if (!gewaehlt.length || !knopf) return;
+    const timer = setTimeout(() => {
+      const box = knopf.getBoundingClientRect();
+      if (box.bottom > window.innerHeight - 80 || box.top < 0) {
+        knopf.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  });
   // ---------- Termin festlegen ----------
   const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return isoDatum(t); };
   let neu = $state({ datum: naechsterWerktag(), beginn: NACHSCHREIB_BEGINN, raum: NACHSCHREIB_RAUM, zu: '' });
@@ -232,7 +245,8 @@
   <div class="spalte">
     <section class="karte">
       <div class="zeile"><h2 class="raum">Ohne Termin</h2><span class="klein leise">E und offen dürfen nachschreiben, UE nicht (E104)</span></div>
-      {#if gruppen.length === 0}<p class="leise">Niemand wartet auf einen Termin.</p>{/if}
+      {#if gruppen.length === 0}<p class="leise">Niemand wartet auf einen Termin.</p>
+      {:else}<p class="klein leise legende" data-test="nachschreiben-legende"><b>E</b> entschuldigt · <b>?</b> Status noch offen · <b>Fehlzeit</b> steht nur in den Fehlzeiten, im Notenbuch noch leer · <b>N</b> Nachteilsausgleich</p>{/if}
       {#each gruppen as g (g[0].kurs.id + g[0].leistung.id)}
         <div class="gruppe">
           <div class="zeile">
@@ -280,7 +294,7 @@
               <label class="feld"><span>Raum</span><input bind:value={neu.raum} placeholder={NACHSCHREIB_RAUM} /></label>
             </div>
           {/if}
-          <button class="knopf haupt" onclick={festlegen}>{neu.zu ? 'Zum Termin hinzufügen' : 'Termin festlegen'}</button>
+          <button class="knopf haupt" bind:this={festlegenKnopf} onclick={festlegen}>{neu.zu ? 'Zum Termin hinzufügen' : 'Termin festlegen'}</button>
           <p class="klein leise">Erst danach entsteht die Mail, als Entwurf zum Prüfen (E105).</p>
         </div>
       {:else if gruppen.length}
@@ -473,7 +487,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip { gap: 6px; }
   .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); }
-  .festlegen { border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
+  .festlegen { position: sticky; bottom: calc(12px + var(--unten, 0px) + env(safe-area-inset-bottom)); z-index: 3; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
   .festlegen p { margin: 0; }
   .felder { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
   .liste { list-style: none; padding: 0; margin: 6px 0 0; }
@@ -511,7 +525,10 @@
   .entwurf { flex-basis: 100%; display: grid; gap: 8px; border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 10px 12px; background: var(--leo-auswahl); }
   .entwurf .chips { margin-top: 0; }
   @media (max-width: 900px) {
+    .festlegen { position: static; grid-template-columns: minmax(0, 1fr); }
+    .festlegen :is(input, select, label) { min-width: 0; max-width: 100%; }
+    .seite > *, .spalte > * { min-width: 0; }
     .seite { grid-template-columns: 1fr; padding: 16px 16px 90px; }
-    .felder { grid-template-columns: 1fr 1fr; }
+    .felder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>

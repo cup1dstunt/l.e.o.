@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { taetigkeitName, methodeName } from '$lib/planungshilfe';
   import { istAn } from '$lib/module';
@@ -98,12 +99,42 @@
     speichern();
   }
   let verspaetung = $state<{ s: Schueler; zeit: string; zurueck?: boolean } | null>(null);
+  /** Fokus ins neue Fenster, beim Schließen zurück an die Stelle davor (Q4-04). */
+  function fokusAuf(el: HTMLElement) {
+    const davor = document.activeElement as HTMLElement | null;
+    el.focus();
+    return { destroy() { if (davor && document.contains(davor)) davor.focus(); } };
+  }
+  /** Letzte Anwesenheitsänderung mit festem Platz zum Zurücknehmen, ohne dass das Layout springt (Q4-05). */
+  let letzteAnw = $state<{ sid: string; text: string; rueck: () => void } | null>(null);
+  function anwZurueck() {
+    const a = letzteAnw;
+    letzteAnw = null;
+    a?.rueck();
+  }
+  /** Anwesenheit ändern mit Weg zurück (Hinweisleiste, Strg+Z, Pille): stellt auch eine Verspätung wieder her (Q4-05). */
+  function anwAendern(s: Schueler, neu: 'da' | 'fehlt', meldung = true) {
+    const warFehlt = !!fehlt(s.id);
+    const spaet = zuSpaet(s.id);
+    const alt = spaet ? { zeit: spaet.ankunft, min: spaet.minuten } : null;
+    if (neu === 'fehlt' ? warFehlt : !warFehlt && !spaet) return;
+    if (neu === 'fehlt') fehltSetzen(s); else daSetzen(s);
+    const rueck = () => {
+      if (warFehlt) fehltSetzen(s);
+      else if (alt) { daSetzen(s); erfSpaet(d, kurs.id, s.id, heute, alt.zeit, alt.min); speichern(); }
+      else daSetzen(s);
+      letzteAnw = null;
+    };
+    const text = `${kurzname(s)} ${neu === 'fehlt' ? 'fehlt' : 'ist da'}`;
+    letzteAnw = { sid: s.id, text, rueck };
+    // Hinweise überleben einen Wechsel des Sichtschutzes.
+    if (meldung) zeige(neu === 'fehlt' ? 'Anwesenheit geändert · nochmal tippen für Verspätung' : 'Anwesenheit geändert', rueck);
+  }
   function anwesenheitKlick(s: Schueler) {
     if (fehlt(s.id)) verspaetung = { s, zeit: nachgetragen ? vorschlaege[0].zeit : hhmm() }; // zweiter Klick: Verspätung anbieten
     else if (zuSpaet(s.id)) verspaetung = { s, zeit: zuSpaet(s.id)!.ankunft };
     else {
-      fehltSetzen(s);
-      zeige(`${kurzname(s)} fehlt · nochmal tippen für Verspätung`, () => daSetzen(s));
+      anwAendern(s, 'fehlt');
     }
   }
   // Zeitvorschläge (E84): jetzt oder Minuten nach Stundenbeginn, eigene Zeit über das Feld
@@ -207,8 +238,9 @@
     const { s, zeit } = verspaetung;
     const min = Math.max(0, minuten(zeit) - minuten(slot.beginn));
     erfSpaet(d, kurs.id, s.id, heute, zeit, min);
+    letzteAnw = null;
     speichern();
-    zeige(`${kurzname(s)}: ${min} min verspätet`);
+    zeige('Verspätung gespeichert');
     verspaetungZu();
   }
   /** Verspätungsfenster schließen; kam es aus der Karte „Mündlich“, geht es dorthin zurück. */
@@ -570,6 +602,7 @@
   // Escape schließt Werkzeug, Schülerkarte und Platztausch (Klick daneben ebenso, E175)
   function taste(ev: KeyboardEvent) {
     if (ev.key !== 'Escape') return;
+    if (verspaetung) { verspaetungZu(); ev.preventDefault(); return; } // Fenster zu, nichts gespeichert (Q4-04)
     if (ohneOffen) ohneOffen = false;
     else if (umsetzen) umsetzen = null;
     else if (werkzeug) werkzeug = null;
@@ -757,14 +790,7 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if nichtImRaum.length}
-              <div class="nir" role="group" aria-label="Nicht im Raum">
-                <span class="klein leise">Nicht im Raum</span>
-                {#each nichtImRaum as s (s.id)}
-                  <button class="nchip" onclick={() => anwesenheitKlick(s)} title="Kommt doch: Ankunft eintragen, dann sitzt {kurzname(s)} wieder am Platz"><s>{vollname(s)}</s> <b>kommt doch</b></button>
-                {/each}
-              </div>
-            {/if}
+            {#if letzteAnw}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig{#if !sichtschutz.an || !d.einstellungen.sichtschutzMehr}: {letzteAnw.text}{/if}</button>{/if}
             <span class="raum"></span>
             {#if heuteGilt && Object.keys(heuteGilt.platz).length}<button class="pille umgesetzt" onclick={sitzordnungZurueck} title="Nur heute umgesetzt. Antippen stellt den Plan wieder her.">Sitzordnung heute geändert · zurücksetzen</button>{/if}
           </div>
@@ -808,6 +834,14 @@
             {/each}
           </div></div>
           <div class="tafel klein leise">Lehrertisch · Tafel</div>
+          {#if nichtImRaum.length}
+            <div class="nir" role="group" aria-label="Nicht im Raum">
+              <span class="klein leise">Nicht im Raum</span>
+              {#each nichtImRaum as s (s.id)}
+                <button class="nchip" onclick={() => anwesenheitKlick(s)} title="Kommt doch: Ankunft eintragen, dann sitzt {kurzname(s)} wieder am Platz"><s>{vollname(s)}</s> <b>kommt doch</b></button>
+              {/each}
+            </div>
+          {/if}
           {@const ohnePlatz = liste.filter((x) => !fehlt(x.id) && sitzVon(x.id) < 0)}
           {#if ohnePlatz.length}<p class="klein leise">Ohne Platz: {ohnePlatz.map(vollname).join(', ')} · <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>{/if}
           <p class="klein leise hilfe">Antippen öffnet die Schülerkarte: Anwesenheit, Smileys, Leistung. {handy ? '' : 'Namen ziehen setzt jemanden nur für heute um, die Tische bleiben. '}✓ = heute schon mündlich bewertet. <a href="/sitzplan/{kurs.id}">Sitzplan bearbeiten</a></p>
@@ -904,7 +938,7 @@
 
   {#if verspaetung}
     <div class="hintergrund" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && verspaetungZu()}>
-      <div class="schweben dialog klein-dlg" role="dialog" aria-modal="true" aria-label="Verspätung">
+      <div class="schweben dialog klein-dlg" role="dialog" aria-modal="true" aria-label="Verspätung" tabindex="-1" use:fokusAuf>
         <h2>{name(verspaetung.s)} kommt später</h2>
         <p class="klein leise">Ankunft antippen oder eigene Zeit eingeben. Stundenbeginn {slot.beginn}. Verspätungen zählen nicht zu den Fehlzeiten.</p>
         <div class="chips vorschlag" role="group" aria-label="Zeitvorschläge">
@@ -916,8 +950,9 @@
           <span class="leise">= {Math.max(0, minuten(verspaetung.zeit || '00:00') - minuten(slot.beginn))} min</span>
         </div>
         <div class="zeile ende wrap">
-          <button class="knopf leise" onclick={() => { if (verspaetung) fehltSetzen(verspaetung.s); verspaetungZu(); }}>Fehlt doch</button>
-          <button class="knopf leise" onclick={() => { if (verspaetung) daSetzen(verspaetung.s); verspaetungZu(); }}>Pünktlich da</button>
+          <button class="knopf leise" onclick={verspaetungZu} title="Schließt ohne etwas zu ändern (Esc)">Abbrechen</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) anwAendern(verspaetung.s, 'fehlt'); verspaetungZu(); }}>Fehlt doch</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) anwAendern(verspaetung.s, 'da'); verspaetungZu(); }}>Pünktlich da</button>
           <button class="knopf haupt" onclick={verspaetungSpeichern}>Verspätung speichern</button>
         </div>
       </div>
@@ -932,8 +967,8 @@
       <div class="schweben dialog" role="dialog" aria-modal="true" aria-label="Mündlich {name(s)}">
         <div class="zeile"><h2 class="raum">{name(s)}</h2><a class="klein" href="/schueler/{s.id}?kurs={kurs.id}">Schülerkarte</a></div>
         <div class="anwzeile">
-          <button class="pille" aria-pressed={!f && !v} onclick={() => daSetzen(s)}>anwesend</button>
-          <button class="pille" aria-pressed={!!f} onclick={() => fehltSetzen(s)}>fehlt</button>
+          <button class="pille" aria-pressed={!f && !v} onclick={() => anwAendern(s, 'da')}>anwesend</button>
+          <button class="pille" aria-pressed={!!f} onclick={() => anwAendern(s, 'fehlt')}>fehlt</button>
           <button class="pille" aria-pressed={!!v} onclick={() => verspaetungAusKarte(s)}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
         </div>
         {#if !f}
@@ -1052,13 +1087,12 @@
 {/if}
 
 <style>
-  .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 18px 32px 96px; /* Platz unter „+ Notiz“, Q4-15 */ display: flex; flex-direction: column; gap: 16px; }
   .balken { position: relative; overflow: hidden; padding: 8px 20px; }
   .balken .inhalt { position: relative; }
-  .fuellung { position: absolute; inset: 0 auto 0 0; background: var(--leo-akzent-hell); border-right: 1px solid var(--leo-akzent); transition: width 20s linear; }
-  .fuellung.voll { border-right: 0; }
+  .fuellung { position: absolute; inset: 0 auto 0 0; background: var(--leo-akzent-hell); transition: width 20s linear; } /* Q4-15: keine Nadel am Rand der Füllung, sie lief durch „noch … min“ */
   .rest { font-size: var(--leo-text-xl); font-weight: 700; }
-  .balken.test .fuellung { background: var(--leo-stern-hell); border-right-color: var(--leo-stern); }
+  .balken.test .fuellung { background: var(--leo-stern-hell); }
   /* Werkzeuge (E175): ab Full HD Spalte rechts, darunter als Band unter der Klasse (klebt unten) */
   .bereich { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
   @media (min-width: 1400px) { .bereich:not(.breit) { grid-template-columns: 1fr 440px; } .werkzeuge { position: sticky; top: 16px; } }
@@ -1180,7 +1214,9 @@
   .platz.spaet { border-color: #e3bf3c; }
   .spaetm { font-size: var(--leo-text-xs); background: var(--leo-stern-hell); color: #8a6200; font-weight: 600; border-radius: var(--leo-r-pill); padding: 2px 8px; white-space: nowrap; }
   .spaethinweis { background: var(--leo-stern-hell); color: #8a6200; border-radius: var(--leo-r-m); padding: 6px 10px; font-weight: 600; }
-  .sitzkopf { margin-bottom: 10px; flex-wrap: wrap; }
+  .sitzkopf { margin-bottom: 10px; flex-wrap: wrap; min-height: 44px; align-items: center; }
+  .zurueck { border: 1px dashed var(--leo-akzent); color: var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 600; }
+  .nir { margin-top: 8px; }
   .vorschlag { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
   .vorschlag .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); }
 
@@ -1207,7 +1243,7 @@
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }
   .bereich > * { min-width: 0; }
-  @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
+  @media (max-width: 720px) { .seite { padding: 12px 12px 96px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
   .keine { display: flex; flex-direction: column; gap: 10px; }
   .keine h2, .keine p { margin: 0; }
   .balken.test { border-color: var(--leo-stern); }

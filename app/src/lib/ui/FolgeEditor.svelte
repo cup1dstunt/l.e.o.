@@ -79,7 +79,7 @@
     <button class="knopf haupt" onclick={speichern} data-test="folge-speichern" disabled={!folien.length}>{formatTitel} speichern</button>
   </div>
   {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
-  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? 'Bitte vervollständige die Eingaben.' : `Unvollständige Schritte im Ablauf · ${fehlerZahl}`}</p>{/if}
+  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? (pruefung.fehler[0] ?? 'Bitte vervollständige die Eingaben.') : `Unvollständige Schritte im Ablauf · ${fehlerZahl}${pruefung.fehler[wahl] ? ` · hier: ${pruefung.fehler[wahl]}` : ''}`}</p>{/if}
 
   {#if !folien.length && !weg}
     <section class="lieferfall">
@@ -122,6 +122,11 @@
         {#key wahl}<h3 class="klein leise">{einzeln ? (f.art === 'galerie' ? 'Gruppenergebnisse sammeln' : artName(f.art)) : `Schritt ${wahl + 1} · ${artName(f.art)}`}</h3><FrageFelder bind:f={folien[wahl]} />
         {#if f.art === 'galerie'}<p class="klein leise">Pro Gruppe gibt ein Gerät ab. Du entscheidest, wann die Texte (bis 600 Zeichen) an der Tafel erscheinen.</p>{/if}{/key}
         {#if versucht && pruefung.fehler[wahl]}<p class="klein warn-text">{pruefung.fehler[wahl]}</p>{/if}
+        {#if einzeln && f && ['umfrage', 'quiz', 'frei', 'wortwolke'].includes(f.art)}
+          <!-- Q4-16: Eine Umfrage hat eine Frage. Weitere Fragen machen daraus einen Ablauf; der Weg dahin steht hier, nicht nur in der Formatliste -->
+          <div class="zeile wrap"><button class="chip" onclick={() => dazu(f.art)} data-test="weitere-frage">+ Weitere {f.art === 'umfrage' ? 'Umfragefrage' : 'Frage'} hinzufügen</button>
+            <small class="leise">Mehrere Fragen werden zu einem Ablauf mit Schritten, die du nacheinander startest.</small></div>
+        {/if}
       {:else}<p class="klein leise">Wähle ein Format für den ersten Schritt.</p>{/if}
     </div>
 

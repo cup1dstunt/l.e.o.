@@ -323,7 +323,7 @@
   {#if tafel}
     {#if frage.freigegeben}
       <div class="karten galerie">{#each e.karten.slice(0, 24) as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
-    {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen, wenn deine Lehrkraft sie zeigt.</div>{/if}
+    {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen erst, wenn deine Lehrkraft sie zeigt.{#if raum.namen.length && !raum.anonym} {frage.antworten.length} von {raum.namen.length} haben abgegeben.{/if}</div>{/if}
   {:else}
     {#if frage.abgabe && frage.abgabe !== 'text'}
       <p class="klein leise">{raum.beendet ? 'Dateien wurden mit dem Raum gelöscht.' : 'Dateien vor dem Beenden des Raums herunterladen. Öffne nur vertrauenswürdige Abgaben.'}</p>

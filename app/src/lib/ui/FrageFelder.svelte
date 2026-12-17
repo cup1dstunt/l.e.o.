@@ -55,6 +55,7 @@
       <option value="text">Text</option><option value="beides">Text oder Datei</option><option value="datei">Datei erforderlich</option>
     </select>
   </label>
+  <p class="klein leise">{(f.abgabe ?? 'text') === 'text' ? 'Text: Die Gruppe schreibt am Handy bis zu 600 Zeichen. Für Fotos oder Dateien „Text oder Datei“ wählen.' : f.abgabe === 'beides' ? 'Text oder Datei: Die Gruppe schreibt etwas oder hängt ein Foto bzw. Dokument an.' : 'Datei erforderlich: Die Gruppe muss ein Foto oder Dokument hochladen.'} Erst wenn du die Galerie an der Tafel freigibst, sieht die Klasse die Abgaben; es wird nichts automatisch gezeigt.</p>
   {#if f.abgabe && f.abgabe !== 'text'}
     <p class="klein leise">PDF, PowerPoint (.pptx), ODP, Word (.docx), JPG oder PNG bis 10 MB je Gerät, 64 MB pro Raum. Dateien werden unverändert gesendet, Metadaten können enthalten sein. Nur du kannst Dateien herunterladen. Sichere sie vor dem Beenden des Raums.</p>
   {/if}
@@ -121,7 +122,8 @@
   <button class="chip" disabled={(f.optionen?.length ?? 0) >= 8} onclick={() => { f.optionen!.push(''); if (f.art === 'fehler') f.korrekturen?.push(''); }}>+ {f.art === 'karten' ? 'Karte' : 'Textstelle'}</button>
 {:else if f.art === 'luecken'}
   <div class="reihe"><button class="chip" disabled={f.text.length > 296 || f.text.split('___').length > 8} onclick={() => f.text += ' ___'}>+ Lücke</button>
-    <small>Bis zu acht Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small></div>
+    <small>Bis zu acht Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small>
+    <small class:warn-text={f.text.split('___').length - 1 > 8} aria-live="polite">{f.text.split('___').length - 1} von 8 Lücken{f.text.split('___').length - 1 > 8 ? ' · mehr als 8 gehen nicht, bitte eine Lücke streichen oder den Text auf zwei Folien verteilen' : ''}</small></div>
   {#each f.text.split('___').slice(1, 9) as _, i}
     <label class="feld"><span>Lösung {i+1}</span><input class="eingabe" maxlength="120" value={f.luecken?.[i] ?? ''} oninput={(ev) => { f.luecken ??= []; f.luecken[i] = ev.currentTarget.value; }} /></label>
   {/each}
@@ -163,6 +165,7 @@
 
 {/if}
 <style>
+  .warn-text { color: var(--leo-warnung); }
   .feld { display: grid; gap: 4px; }
   .feld span { font-size: var(--leo-text-s); color: var(--leo-leise); }
   .feld textarea { width: 100%; font: inherit; resize: vertical; }

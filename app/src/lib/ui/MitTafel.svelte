@@ -25,7 +25,7 @@
       <p class="art">{artName(f.art)}{offen ? '' : f.aufgeloest ? ' · Auflösung' : ' · geschlossen'}</p>
       <h1>{f.text}</h1>
       <MitErgebnis {raum} frage={f} tafel />
-      <p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>
+      {#if !(f.art === 'galerie' && !f.freigegeben)}<p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>{/if}
     {:else}
       <h1>Gleich geht es los</h1>
       {#if !probe}<p class="zahl"><b>{mitLauf.dabei}</b> dabei</p>{/if}

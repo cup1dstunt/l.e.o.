@@ -307,6 +307,9 @@
       {/if}
       <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=interaktiv#arten">Arten wählen</a></p>
       <textarea class="eingabe" rows="2" bind:value={text} maxlength="300" placeholder={PLATZ[art]?.[0] ?? 'Frage tippen oder diktieren'} aria-label="Frage"></textarea>
+      {#if art === 'galerie'}
+        <p class="klein leise" data-test="galerie-hinweis">Hier geben die Gruppen nur <b>Text</b> ab (bis 600 Zeichen). Für Fotos oder Dateien legst du die Galerie unter <a href="/planung?reiter=interaktiv">Planung › Interaktiv › Galerie erstellen</a> an. Die Abgaben sieht die Klasse erst, wenn du an der Tafel auf „Galerie jetzt zeigen“ tippst.</p>
+      {/if}
       {#if art === 'zuordnen' || art === 'themen'}
         <div class="entwurf"><div>
         {#if art === 'zuordnen'}
