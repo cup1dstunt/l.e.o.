@@ -53,6 +53,8 @@ export function terminKlassen(d: Pick<Daten, 'kurse'>, kursIds: string[] | undef
 const ueberlappt = (e: { datum: string; bis?: string }, von: string, bis: string) => e.datum <= bis && (e.bis || e.datum) >= von;
 
 /** Alle Einträge im Zeitraum, nach Datum und Uhrzeit sortiert. */
+// Jeder Treffer ist ein eigenes Objekt. In Svelte dieses als Schlüssel verwenden,
+// weil verschiedene Kurse dieselbe Leistungs-ID haben können.
 export function eintraege(d: Daten, von: string, bis: string): Eintrag[] {
   const out: Eintrag[] = [];
   const kursName = (id: string) => { const k = d.kurse.find((x) => x.id === id); return k ? `${k.klasse} ${k.fach}` : ''; };

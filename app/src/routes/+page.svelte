@@ -584,7 +584,7 @@
             <li><a href="/nachschreiben">{t.termin.datum === hISO ? 'Heute' : datumWt(t.termin.datum)} {t.termin.beginn} · Nachschreiben</a><span class="klein leise">{t.eintraege.length} Schüler · Raum {t.termin.raum}</span></li>
           {/each}
           {#if kalenderAn}
-            {#each demnaechst as e (e.art + e.id)}
+            {#each demnaechst as e (e)}
               <li>
                 <a href={e.href ?? '/kalender'}>{e.datum === hISO ? 'Heute' : datumWt(e.datum)}{e.beginn ? ` ${e.beginn}` : ''} · {e.titel}</a>
                 <span class="klein leise">{e.klasse ?? (e.art === 'klausur' || e.art === 'test' || e.art === 'nachschreiben' || e.art === 'ferien' ? '' : artName(e.art))}{e.frei ? ' · unterrichtsfrei' : ''}</span>

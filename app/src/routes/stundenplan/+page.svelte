@@ -128,7 +128,7 @@
               <span class="tagbalken {st.zustand}" title={st.text} role="progressbar" aria-label="Tagesverlauf {LANG[t.nr - 1]}" aria-valuenow={st.prozent} aria-valuemin={0} aria-valuemax={100}><span style:width="{st.prozent}%"></span></span>
             {/if}
             {#if t.datum === heute && st.zustand !== 'frei'}<span class="klein tagtext">{st.text}</span>{/if}
-            {#each amTag(termineWoche, t.datum) as e (e.art + e.id)}
+            {#each amTag(termineWoche, t.datum) as e (e)}
               {@const ziel = terminLink(e, t.datum)}
               <svelte:element this={ziel ? 'a' : 'span'} href={ziel} class="termin {e.art}" class:ufrei={e.frei} class:fremd={e.termin?.fremd} title="{e.titel}{e.klasse ? ' · ' + e.klasse : ''}">
                 <span class="ttitel">{e.beginn ? e.beginn + ' ' : ''}{e.titel}</span>{#if e.klasse}<span class="tklasse">{e.klasse}</span>{/if}
@@ -184,7 +184,7 @@
             <span class="klein leise">{standTag.text}</span>
           {/if}
         </div>
-      {#each amTag(termineWoche, tagWahl.datum) as e (e.art + e.id)}
+      {#each amTag(termineWoche, tagWahl.datum) as e (e)}
         <a class="termin gross {e.art}" class:ufrei={e.frei} class:fremd={e.termin?.fremd} href={terminLink(e, tagWahl.datum)}>{e.beginn ? e.beginn + ' · ' : 'ganztägig · '}{e.titel}{e.klasse ? ` · ${e.klasse}` : ''}{e.frei ? ' · unterrichtsfrei' : ''}</a>
       {/each}
       {#each tagListe as s, i}
