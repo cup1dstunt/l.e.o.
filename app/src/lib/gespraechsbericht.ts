@@ -12,7 +12,7 @@ export function bericht(k: LeitungKlasse, id: number, abgerufen: string) {
   const person = k.schueler.find(s => s.untisId === id)!;
   const stand = Number.isFinite(Date.parse(abgerufen))
     ? new Date(abgerufen).toLocaleDateString('sv-SE', { timeZone:'Europe/Berlin' }) : '';
-  const profil = fehlprofil(k, id);
+  const profil = fehlprofil(k, id, abgerufen);
   const fehl = k.fehl.filter(f => f.untisId === id);
   const versp = k.versp.filter(v => v.untisId === id);
   const offen = [...new Set(fehl.filter(f => f.status === 'offen').map(f => f.datum))].sort();

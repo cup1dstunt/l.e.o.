@@ -63,7 +63,7 @@
     druckNur = null;
   }
 
-  const p = (x: number) => `${Math.round(x * 100)} %`;
+  const p = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
   const note = (z: KonferenzZeile) => (z.erg.gesamt === null ? '–' : fos || Number.isInteger(z.erg.gesamt) ? String(z.erg.gesamt) : zahl(z.erg.gesamt));
   const LAGE = { drueber: 'über 30 %', knapp: 'knapp', '': '' } as const;
 </script>
@@ -106,8 +106,8 @@
         {#each sichtbar as z (z.s.id)}
           <button class="tz" class:drueber={z.lage === 'drueber'} class:offen={offen.includes(z.s.id)} role="row" onclick={() => zeigeBlatt(z)}>
             <span class="nm" role="cell"><b>{z.s.nachname}</b>, {z.s.vorname}{#if z.lage}<span class="marke {z.lage}">{LAGE[z.lage]}</span>{/if}</span>
-            <span class="qz" role="cell">
-              <span class="qb" aria-hidden="true"><i style:width="{Math.min(100, (z.fz.quote / 0.5) * 100)}%" class:w={z.lage === 'drueber'} class:k={z.lage === 'knapp'}></i><b class="grenze"></b></span>
+              <span class="qz" role="cell">
+              <span class="qb" aria-hidden="true"><i style:width="{Math.min(100, ((z.fz.quote ?? 0) / 0.5) * 100)}%" class:w={z.lage === 'drueber'} class:k={z.lage === 'knapp'}></i><b class="grenze"></b></span>
               <span class="zahl q" class:warn={z.lage === 'drueber'}>{p(z.fz.quote)}</span>
             </span>
             <span class="r klein zahl breit" role="cell">{z.std.E} · <span class:warn={z.std.UE > 0}>{z.std.UE}</span> · {z.std.offen}</span>

@@ -243,12 +243,39 @@ export function fehlzeitenVon(d: Daten, kursId: string, schuelerId: string, jetz
   const r = ein && ein > r0.von && ein <= r0.bis ? { ...r0, von: ein } : r0;
   const hjVon = r.von, hjBis = r.bis;
   const alle = jeSchueler(d.fehlzeiten, kursId, schuelerId).filter((f) => f.datum >= hjVon && f.datum <= hjBis);
-  // Hat WebUntis für den Tag einen Eintrag, gilt dieser; die eigene Erfassung zählt dann nicht doppelt
-  const ausUntis = new Set(alle.filter((f) => f.quelle === 'untis').map((f) => f.datum));
-  const liste = alle.filter((f) => f.quelle === 'untis' || !ausUntis.has(f.datum)).sort((a, b) => a.datum.localeCompare(b.datum));
+  // DS-14: nicht je Tag, sondern je Zeitfenster (Datum + Beginn) zusammenführen. Eine eigene Fehlzeit in einer
+  // anderen Stunde desselben Tages bleibt erhalten; doppelte Einträge zum selben Block zählen nur einmal.
+  // Hat WebUntis für dasselbe Zeitfenster einen Eintrag, gilt dieser.
+  const slot = (f: { datum: string; beginn?: string }) => `${f.datum}|${f.beginn ?? ''}`;
+  const nachSlot = new Map<string, (typeof alle)[number]>();
+  for (const f of alle) {
+    const alt = nachSlot.get(slot(f));
+    if (!alt) { nachSlot.set(slot(f), f); continue; }
+    if (f.quelle === 'untis' && alt.quelle !== 'untis') nachSlot.set(slot(f), f);
+  }
+  // DS-09: Fehlzeiten des laufenden Tages zählen erst, wenn der zugehörige Block beendet ist. Zähler und Nenner
+  // beziehen sich damit auf dieselbe Menge abgeschlossener Blöcke.
+  const heute = isoDatum(jetzt);
+  const minJetzt = jetzt.getHours() * 60 + jetzt.getMinutes();
+  const blockEnde = new Map<string, string>();
+  for (const z of kurs.untisStunden ?? []) {
+    const [datum, beginn, ende] = z.split('|');
+    if (datum && beginn && ende) blockEnde.set(`${datum}|${beginn}`, ende);
+  }
+  const beendetHeute = (f: { datum: string; beginn?: string; stunden: number }) => {
+    if (f.datum < heute) return true;
+    if (f.datum > heute) return false;
+    const bekannt = blockEnde.get(`${f.datum}|${f.beginn ?? ''}`);
+    if (bekannt) return minuten(bekannt) <= minJetzt;
+    if (f.beginn) return minuten(f.beginn) + Math.max(1, Number(f.stunden) || 1) * 45 <= minJetzt;
+    return false;
+  };
+  const liste = [...nachSlot.values()].filter(beendetHeute).sort((a, b) => a.datum.localeCompare(b.datum) || (a.beginn ?? '').localeCompare(b.beginn ?? ''));
   const basis = stundenbasis(d, kurs, jetzt, r);
   const stunden = liste.reduce((a, f) => a + f.stunden, 0);
-  const quote = basis.gehalten ? Math.min(1, stunden / basis.gehalten) : 0;
+  // R-04/DS-15: ohne gehaltene Stunden ist die Quote unbekannt (null), außer es gibt einen Terminplan mit geplanten
+  // Stunden, dann ist 0 von geplant = 0 % (z. B. vor der ersten Stunde).
+  const quote = basis.gehalten ? Math.min(1, stunden / basis.gehalten) : (basis.geplant && basis.geplant > 0 ? 0 : null);
   // Mit dem ganzen Plan: höchstens so viele Fehlstunden gehen noch, ohne über 30 % zu kommen. Negativ = schon sicher drüber.
   const erlaubt = basis.geplant ? Math.floor(basis.geplant * FEHL_GRENZE + 1e-9) : undefined;
   return {
@@ -317,7 +344,7 @@ export function verspaetungText(x: { anzahl: number; minuten: number; tage: stri
   return `${x.anzahl}× zu spät, ${x.minuten} Min.${mitTagen ? ` (${x.tage.join(', ')})` : ''}`;
 }
 const PROZENT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }); // EF12: einmal anlegen
-export const prozent = (x: number) => PROZENT.format(x * 100) + ' %';
+export const prozent = (x: number | null) => (x === null ? '–' : PROZENT.format(x * 100) + ' %');
 
 export const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 /** Anzahl verschiedener Tage je Wochentag Mo–Fr */

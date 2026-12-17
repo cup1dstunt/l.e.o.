@@ -24,8 +24,10 @@ type Fz = ReturnType<typeof fehlzeitenVon>;
 export type Lage = 'drueber' | 'knapp' | '';
 
 export function lageVon(fz: Fz): Lage {
-  if (fz.quote > FEHL_GRENZE + 1e-9) return 'drueber';
-  if (fz.quote >= KNAPP_AB || (fz.spielraum !== undefined && !fz.basis.beendet && fz.spielraum <= 4 && fz.stunden > 0)) return 'knapp';
+  const q = fz.quote;
+  if (q === null) return '';
+  if (q > FEHL_GRENZE + 1e-9) return 'drueber';
+  if (q >= KNAPP_AB || (fz.spielraum !== undefined && !fz.basis.beendet && fz.spielraum <= 4 && fz.stunden > 0)) return 'knapp';
   return '';
 }
 
@@ -69,7 +71,7 @@ export function konferenzKlasse(d: Daten, kurs: Kurs, jetzt = new Date()): Konfe
       versp: { anzahl: vs.length, minuten: vs.reduce((a, v) => a + v.minuten, 0) },
       erg: rechne(kurs, s.id), endnote: kurs.endnoten[s.id], n: !!kurs.nVermerk?.[s.id]
     };
-  }).sort((a, b) => b.fz.quote - a.fz.quote || a.s.nachname.localeCompare(b.s.nachname, 'de'));
+  }).sort((a, b) => (b.fz.quote ?? -1) - (a.fz.quote ?? -1) || a.s.nachname.localeCompare(b.s.nachname, 'de'));
   return {
     kurs, raum, regel: mitKonferenz(kurs), zeilen,
     drueber: zeilen.filter((z) => z.lage === 'drueber').length,
@@ -135,7 +137,7 @@ export interface Blatt {
   leistungen: { name: string; art: string; gruppe: string; datum?: string; anzeige: string; schnitt: number | null; stern?: string }[];
   endnote?: number;
   n: boolean;
-  vorher?: { name: string; note?: number; n?: boolean; quote?: number };
+  vorher?: { name: string; note?: number; n?: boolean; quote?: number | null };
   muendlich: { monat: string; name: string; anzahl: number; schnitt: number | null }[];
   notizen: Notiz[];
 }
@@ -187,7 +189,7 @@ export function konferenzBlatt(d: Daten, kurs: Kurs, sid: string, jetzt = new Da
   if (folge.n >= 3) muster.push(`${folge.n} Unterrichtstage am Stück gefehlt (${kurz(folge.von)} bis ${kurz(folge.bis)}).`);
   if (std.offen) muster.push(`${std.offen} Fehlstunden noch ohne E/UE (in WebUntis klären).`);
   const fehlStd = std.E + std.UE + std.offen;
-  if (fehlStd && std.E / fehlStd >= 0.8 && fz.quote > FEHL_GRENZE) muster.push('Fast alles entschuldigt; zählt trotzdem zur 30-%-Grenze.');
+  if (fehlStd && std.E / fehlStd >= 0.8 && fz.quote !== null && fz.quote > FEHL_GRENZE) muster.push('Fast alles entschuldigt; zählt trotzdem zur 30-%-Grenze.');
   const mitQuote = monate.filter((m) => m.quote !== undefined && (m.gehalten ?? 0) >= 4);
   if (mitQuote.length >= 2) {
     const max = mitQuote.reduce((a, b) => ((b.quote ?? 0) > (a.quote ?? 0) ? b : a));
@@ -250,7 +252,7 @@ export function laengsteFolge(daten: string[], kurs: Kurs, raum: Zeitraum, plan:
 
 /** Text für die Kopie in eine Mail oder ins Protokoll (keine Noten anderer, nur diese Klasse). */
 export function blattText(b: Blatt, fos: boolean): string {
-  const p = (x: number) => `${Math.round(x * 100)} %`;
+  const p = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
   const zeilen = [
     `${b.s.vorname} ${b.s.nachname} · ${b.kurs.klasse || b.kurs.name} · ${b.kurs.fach} · ${b.raum.name}`,
     `Fehlzeiten: ${p(b.fz.quote)} (${b.fz.stunden} von ${b.fz.basis.gehalten} Std.), davon E ${b.std.E}, UE ${b.std.UE}, offen ${b.std.offen} Std.`,

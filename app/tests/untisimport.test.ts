@@ -1006,7 +1006,7 @@ gleich('Schüler unbekannt', fi('S-99'), undefined);
     const p = paketD2(d, daten.slice(0, 3).map((x) => term('1-10', x)), {
       fehlzeiten: [{ key: '1-10', untisId: 101, datum: daten[1], beginn: '08:00', stunden: 1, status: 'E', grund: '' }]
     });
-    gleich('D2 gültige Wiederholung: keine Warnung, Quote bleibt', [datencheck(d, p).warnungen, vorBasis.geplant, vorBasis.gehalten, vorFz.stunden, Math.round(vorFz.quote * 1e6) / 1e6], [[], 3, 3, 1, Math.round((1 / 3) * 1e6) / 1e6]);
+    gleich('D2 gültige Wiederholung: keine Warnung, Quote bleibt', [datencheck(d, p).warnungen, vorBasis.geplant, vorBasis.gehalten, vorFz.stunden, Math.round(vorFz.quote! * 1e6) / 1e6], [[], 3, 3, 1, Math.round((1 / 3) * 1e6) / 1e6]);
     const kurz = paketD2(d, daten.slice(0, 2).map((x) => term('1-10', x)), {
       fehlzeiten: [{ key: '1-10', untisId: 101, datum: daten[1], beginn: '08:00', stunden: 1, status: 'E', grund: '' }]
     });

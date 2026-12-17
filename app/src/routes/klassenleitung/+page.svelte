@@ -67,8 +67,8 @@
   const liste = $derived(k ? zahlen(k, e.leitungNta) : []);
   const offen = $derived(original ? offeneTage(original, heute) : []);
   const abgelaufen = $derived(offen.filter((t) => t.abgelaufen).length);
-  const ueber30 = $derived(liste.filter((z) => z.quote >= 0.3));
-  const ab20 = $derived(liste.filter((z) => z.quote >= 0.2 && z.quote < 0.3));
+  const ueber30 = $derived(liste.filter((z) => z.quote !== null && z.quote >= 0.3));
+  const ab20 = $derived(liste.filter((z) => z.quote !== null && z.quote >= 0.2 && z.quote < 0.3));
   const versp = $derived(k?.versp ?? []);
   const tage = $derived(wochentage(versp));
   const maxTag = $derived(Math.max(1, ...tage.map((t) => t.anzahl)));
@@ -77,7 +77,7 @@
   const ntaListe = $derived(liste.filter((z) => z.nta));
   const nameVon = (id: number) => { const s = k?.schueler.find((x) => x.untisId === id); return s ? `${s.nachname}, ${s.vorname}` : 'unbekannt'; };
   const dt = (iso: string, mitTag = true) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { ...(mitTag ? { weekday: 'short' } : {}), day: '2-digit', month: '2-digit' });
-  const pr = (q: number) => (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
+  const pr = (q: number | null) => (q === null ? '–' : (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %');
   const belastbar = $derived(!!k?.gehalten && !k.teilstand && !k.planFehlt && !k.auswertung?.gesperrt.length && (!k.auswertung || Object.values(k.auswertung.soll).some(n=>n>0)));
   let statistikOffen = $state(false);
   const zeitpunkt = $derived(k?.planFehlt ? k.letzterPlan : e.leitung?.abgerufen);
@@ -118,7 +118,7 @@
     if (filter==='offen') return z.offen>0;
     if (filter==='ue') return z.ue>0;
     if (filter==='versp') return z.versp>0;
-    if (filter==='20' || filter==='30') return belastbar && !!z.s.untisId && z.quote>=Number(filter)/100;
+    if (filter==='20' || filter==='30') return belastbar && !!z.s.untisId && z.quote !== null && z.quote>=Number(filter)/100;
     return true;
   }), sortierung, aufsteigend));
   let aufgeklappt = $state<string>('');
@@ -320,7 +320,7 @@
           <p class="klein">Quote = Fehlstunden (entschuldigt, unentschuldigt und offen) ÷ gehaltene Stunden der Klasse bis heute. Gehalten: {k.gehalten} von {k.geplant} geplanten Stunden im Halbjahr, alle Fächer, ohne Ausfall, Teilungsgruppen einmal gezählt. Verspätungen zählen nicht.</p>
           <p class="klein leise">Wie viel Spielraum bis 30 % bleibt: 30 % von {k.geplant} = {Math.floor(k.geplant * 0.3)} Stunden im ganzen Halbjahr.</p>
           {/if}
-          <ul class="liste">{#each [...liste].filter((z) => z.quote >= 0.15).sort((a, b) => b.quote - a.quote) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.fehl} von {k.auswertung?.soll[z.s.untisId] ?? k.gehalten} Std.</span><b class:warn={z.quote >= 0.3}>{pr(z.quote)}</b></li>{/each}</ul>
+          <ul class="liste">{#each [...liste].filter((z) => z.quote !== null && z.quote >= 0.15).sort((a, b) => (b.quote ?? 0) - (a.quote ?? 0)) as z (zeilenId(z.s))}<li><span>{z.s.nachname}, {z.s.vorname}</span><span>{z.fehl} von {k.auswertung?.soll[z.s.untisId] ?? k.gehalten} Std.</span><b class:warn={(z.quote ?? 0) >= 0.3}>{pr(z.quote)}</b></li>{/each}</ul>
           {/if}
         {:else if offenKachel === 'versp'}
           <h3>Verspätungen je Wochentag</h3>
@@ -422,7 +422,7 @@
                       <small class="entwicklung sensibel">{prozent(verlauf.davor.quote)} → {prozent(verlauf.zuletzt.quote)} · {unterschied(verlauf.punkte)}</small>
                     {/if}
                   </td>
-                  <td class="quote">{#if z.s.untisId && (k.auswertung ? k.auswertung.soll[z.s.untisId] && !k.auswertung.gesperrt.includes(z.s.untisId) : belastbar)}<span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span>{:else}–{/if}</td><td class="r zahl">{z.fehl}</td>
+                  <td class="quote">{#if z.s.untisId && z.quote !== null && (k.auswertung ? k.auswertung.soll[z.s.untisId] && !k.auswertung.gesperrt.includes(z.s.untisId) : belastbar)}<span class="bal {quoteStufe(z.quote)}"><i style:width="{Math.min(100, (z.quote / 0.3) * 100)}%"></i></span><span class:warn={z.quote >= 0.3} class:fett={z.quote >= 0.3}>{pr(z.quote)}</span>{:else}–{/if}</td><td class="r zahl">{z.fehl}</td>
                   <td class="r zahl">{z.e}</td><td class="r zahl" class:warn={z.ue > 0}>{z.ue}</td><td class="r zahl">{z.offen}</td><td class="r zahl">{z.versp}</td><td class="r zahl">{z.minuten}</td><td class="r zahl">{z.eintraege}</td>
                 </tr>
                 {#if aufgeklappt === id}

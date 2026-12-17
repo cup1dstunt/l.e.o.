@@ -16,7 +16,7 @@
   // Nächste Konferenz laut Kalender (eigene Termine oder IServ), höchstens acht Wochen voraus
   const termin = $derived(d.termine.filter((t) => t.art === 'konferenz' && t.datum >= heute && t.datum <= isoPlus(56)).sort((a, b) => a.datum.localeCompare(b.datum))[0]);
   function isoPlus(n: number) { const t = new Date(); t.setDate(t.getDate() + n); return isoDatum(t); }
-  const p = (x: number) => `${Math.round(x * 100)} %`;
+  const p = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
 </script>
 
 <svelte:head><title>Konferenz</title></svelte:head>

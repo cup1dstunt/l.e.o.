@@ -18,7 +18,7 @@
   } = $props();
 
   const fos = $derived(b.kurs.profil === 'FOS');
-  const p = (x: number) => `${Math.round(x * 100)} %`;
+  const p = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
   const note = (x: number | null) => (x === null ? '–' : fos ? String(Math.round(x)) : Number.isInteger(x) ? String(x) : zahl(x));
   const schnitt = (x: number | null) => (x === null ? '' : zahl(x, fos ? 1 : 2));
   const maxMonat = $derived(Math.max(4, ...b.monate.map((m) => m.gehalten ?? m.E + m.UE + m.offen)));

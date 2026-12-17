@@ -267,7 +267,11 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
     liste.push({ key, start: s.startTime, ende: s.endTime, lehrer: new Set((s.te ?? []).map((t: any) => t?.name).filter(Boolean).map((n: string) => 'u:' + n)), te: new Set((s.te ?? []).flatMap((t: any) => [t?.name, t?.id, t?.orgname, t?.orgid]).filter((x: unknown) => x !== undefined && x !== null && x !== '').map(String)) });
     stundenNachSchluessel.set(tagKey, liste);
     k.anzahl++;
-    if (s.date <= heuteN) k.gehalten += einheiten(s.startTime, s.endTime);
+    // E129/DS-19: Heutige Stunden zählen erst, wenn sie vorbei sind (nicht schon ab Mitternacht).
+    const blockDatum = isoAusUntis(s.date);
+    const heuteIso = isoAusUntis(heuteN);
+    const vorbei = blockDatum < heuteIso || (blockDatum === heuteIso && minutenVon(Number(s.endTime)) <= heute.getHours() * 60 + heute.getMinutes());
+    if (vorbei) k.gehalten += einheiten(s.startTime, s.endTime);
     if (s.date >= vor14 && s.date <= in14) {
       if (s.date >= heuteN) platzKuenftig.add(platz);
       if (istVertretung(s, sz.person.id)) platzVertretung.set(platz, (platzVertretung.get(platz) ?? new Set()).add(s.date));

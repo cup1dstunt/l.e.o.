@@ -310,20 +310,26 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const kaRoh = mittel(pk.filter((p) => p.zaehlt)), slRoh = mittel(ps.filter((p) => p.zaehlt));
   const kaP = abrunden(kaRoh), slP = abrunden(slRoh);
 
-  // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel
+  // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel (R-09)
   const zm = zellen('mitarbeit');
+  const maWert = (z: Zelle | undefined) => zellWert('OSZ', z);
   const pm: SchrittPosten[] = zm.map(({ l, z, gewicht }) => {
-    const wert = zellWert('OSZ', z);
-    const grund = grundVon(z, wert, gewicht);
-    const anzeige = z?.status === 'UE' ? 'UE = 6' : z?.status ? z.status : z?.wert !== undefined ? String(z.wert) + (z.prozent !== undefined ? ` (${z.prozent} %)` : '') : '·';
+    const wert = maWert(z);
+    const p = zellProzent(z);
+    const grund = z?.status === 'UE' ? undefined : z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich'
+      : wert === null && p === null ? 'noch leer' : gewicht <= 0 ? 'Gewicht 0' : undefined;
+    const anzeige = z?.status === 'UE' ? 'UE = 6' : z?.status ? z.status
+      : z?.wert !== undefined ? String(z.wert) + (z.prozent !== undefined ? ` (${z.prozent} %)` : '')
+      : z?.prozent !== undefined ? `${z.prozent} %` : '·';
     return { name: l.name, anzeige, wert, gewicht, zaehlt: !grund, grund };
   });
-  const maNote = mittel(pm.filter((p) => p.zaehlt));
-  const mitProzent = zm.filter(({ z }) => zellWert('OSZ', z) !== null);
+  const maNote = mittel(pm.filter((p) => p.zaehlt && p.wert !== null));
+  const mitProzent = zm.filter(({ z }) => maWert(z) !== null || zellProzent(z) !== null);
   const alleProzent = mitProzent.length > 0 && mitProzent.every(({ z }) => z?.prozent !== undefined || z?.status === 'UE');
-  const maP = maNote === null ? null : alleProzent
+  const maP = alleProzent
     ? abrunden(mittel(mitProzent.map(({ z, gewicht }) => ({ wert: zellProzent(z), gewicht }))))
-    : notenschnittZuProzent(maNote);
+    : maNote === null ? null : notenschnittZuProzent(maNote);
+  const ma = maNote ?? (maP !== null ? prozentZuOszNote(maP) : null);
 
   const sonstRoh = mittel([{ wert: maP, gewicht: g.mitarbeit }, { wert: slP, gewicht: g.sl }]);
   const sonstP = abrunden(sonstRoh);
@@ -336,7 +342,7 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
     const f = formel(posten, roh, null, false);
     return roh === null ? f : `${f.replace(/ = [^=]+$/, '')} = ${proz(roh)}${ab !== null && Math.abs(ab - roh) > 1e-9 ? ` → ${ab} %` : ''} → Note ${note(ab)}`;
   };
-  const mformel = maNote === null ? 'keine Note, zählt nicht'
+  const mformel = maP === null ? 'keine Note, zählt nicht'
     : alleProzent ? `Mittel der eingetragenen Prozente = ${maP} % → Note ${note(maP)}`
     : `${formel(pm, maNote, null, false)} → ${maP} % (Notenschnitt in Prozent) → Note ${note(maP)}`;
   const zweig = (name: string, p: number | null, gewicht: number): SchrittPosten => ({
@@ -348,14 +354,14 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const ohneKlausur = kaP === null && sonstP !== null;
   const schritte: Schritt[] = [
     { id: 'klausuren', titel: 'Klausuren', roh: kaRoh, wert: note(kaP), prozent: kaP, posten: pk, formel: pformel(pk, kaRoh, kaP) },
-    { id: 'mitarbeit', titel: 'Mündliche Leistungen', roh: maNote, wert: maNote, prozent: maP, posten: pm, formel: mformel },
+    { id: 'mitarbeit', titel: 'Mündliche Leistungen', roh: maNote, wert: ma, prozent: maP, posten: pm, formel: mformel },
     { id: 'sl', titel: 'Tests und Sonstiges', roh: slRoh, wert: note(slP), prozent: slP, posten: ps, formel: pformel(ps, slRoh, slP) },
     { id: 'at', titel: 'AT (Sonstige Leistungen)', roh: sonstRoh, wert: note(sonstP), prozent: sonstP, posten: pa, formel: pformel(pa, sonstRoh, sonstP) },
     { id: 'gesamt', titel: ohneKlausur ? 'Gesamtnote (vorläufig, noch keine Klausurnote)' : 'Gesamtnote', roh: gesRoh, wert: gesamt, prozent: gesP, posten: pg, formel: pformel(pg, gesRoh, gesP) }
   ];
   const weg = [
     `Klausuren: ${proz(kaP)}`,
-    `Mündliche Leistungen: ${maNote === null ? 'leer, zählt nicht' : `${zahl(maNote)} → ${maP} %`}`,
+    `Mündliche Leistungen: ${maP === null ? 'leer, zählt nicht' : alleProzent ? `${maP} %` : `${zahl(maNote)} → ${maP} %`}`,
     `Tests und Sonstiges: ${proz(slP)}`,
     `AT = mündlich × ${g.mitarbeit} + Tests × ${g.sl}: ${proz(sonstP)}`,
     ohneKlausur ? `Gesamt vorläufig = nur AT, weil noch keine Klausurnote: ${proz(gesP)} → Note ${gesamt}`
@@ -371,7 +377,7 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
     if (z?.status === 'E' || z?.status === 'offen') nachschreiben.push(l.name);
   }
   return {
-    klausuren: note(kaP), sl: note(slP), mitarbeit: maNote, sonstige: note(sonstP), gesamt, gesamtExakt: gesamt,
+    klausuren: note(kaP), sl: note(slP), mitarbeit: ma, sonstige: note(sonstP), gesamt, gesamtExakt: gesamt,
     vorschlag: gesamt === null ? [] : [gesamt], weg, fehlend, nachschreiben, schritte,
     prozent: { klausuren: kaP, sl: slP, mitarbeit: maP, sonstige: sonstP, gesamt: gesP }
   };

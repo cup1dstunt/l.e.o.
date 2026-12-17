@@ -30,7 +30,7 @@
   let sortierung = $state<'minuten' | 'anzahl' | 'fehl' | 'name'>('minuten');
   const sortiert = $derived([...zeilen].sort((a, b) =>
     sortierung === 'name' ? a.s.nachname.localeCompare(b.s.nachname, 'de')
-    : sortierung === 'fehl' ? b.fz.quote - a.fz.quote
+    : sortierung === 'fehl' ? (b.fz.quote ?? -1) - (a.fz.quote ?? -1)
     : sortierung === 'anzahl' ? b.anzahl - a.anzahl || b.minuten - a.minuten
     : b.minuten - a.minuten || b.anzahl - a.anzahl));
   const muster = $derived.by(() => {
@@ -44,13 +44,13 @@
   const fzZeilen = $derived(zeilen.map((z) => {
     const st = (s: string) => z.fz.liste.filter((f) => f.status === s).reduce((a, f) => a + f.stunden, 0);
     const offenListe = z.fz.liste.filter((f) => f.status === 'offen');
-    return { ...z, stufe: quotenStufe(z.fz.quote), stE: st('E'), stUE: st('UE'), stOffen: st('offen'), ueberfaellig: offenListe.filter((f) => fristAbgelaufen(fristProfil(kurs), f.datum, heute)).length };
+    return { ...z, stufe: z.fz.quote === null ? '' : quotenStufe(z.fz.quote), stE: st('E'), stUE: st('UE'), stOffen: st('offen'), ueberfaellig: offenListe.filter((f) => fristAbgelaufen(fristProfil(kurs), f.datum, heute)).length };
   }));
   let fzFilter = $state<'' | 'hoch' | 'mittel' | 'offen' | 'frist'>('');
   let fzOffen = $state<string | null>(null);
   const fzListe = $derived([...fzZeilen]
     .filter((z) => !fzFilter || (fzFilter === 'offen' ? z.stOffen > 0 : fzFilter === 'frist' ? z.ueberfaellig > 0 : z.stufe === fzFilter))
-    .sort((a, b) => b.fz.quote - a.fz.quote || a.s.nachname.localeCompare(b.s.nachname, 'de')));
+    .sort((a, b) => (b.fz.quote ?? -1) - (a.fz.quote ?? -1) || a.s.nachname.localeCompare(b.s.nachname, 'de')));
   const fzZahl = $derived({
     hoch: fzZeilen.filter((z) => z.stufe === 'hoch').length,
     mittel: fzZeilen.filter((z) => z.stufe === 'mittel').length,
@@ -162,7 +162,7 @@
               <td class="r zahl">{z.anzahl || '·'}</td>
               <td class="r zahl">{z.minuten || '·'}</td>
               <td class="leise">{z.haeufig}</td>
-              <td class="r zahl" class:warn={z.fz.quote > 0.3}>{z.fz.stunden ? prozent(z.fz.quote) : '·'}</td>
+              <td class="r zahl" class:warn={(z.fz.quote ?? 0) > 0.3}>{z.fz.stunden ? prozent(z.fz.quote) : '·'}</td>
             </tr>
           {/each}
         </tbody>
