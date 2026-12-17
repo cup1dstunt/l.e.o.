@@ -1,0 +1,47 @@
+[
+ {
+  "id": "Q4-12 fhd100: Reiterschrift (15.36px, Höhe 46px), Hinweis 15.36px, kein Überlauf",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "Q4-14 fhd100: keine Namen auf dem Kopf im Rad",
+  "ok": true,
+  "info": "kopfstehend=0"
+ },
+ {
+  "id": "G fhd100: keine Konsolenfehler",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "Q4-12 uhd100: Reiterschrift (30.72px, Höhe 84px), Hinweis 30px, kein Überlauf",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "Q4-14 uhd100: keine Namen auf dem Kopf im Rad",
+  "ok": true,
+  "info": "kopfstehend=0"
+ },
+ {
+  "id": "G uhd100: keine Konsolenfehler",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "Q4-12 fhd200: Reiterschrift (15.36px, Höhe 46px), Hinweis 15.36px, kein Überlauf",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "Q4-14 fhd200: keine Namen auf dem Kopf im Rad",
+  "ok": true,
+  "info": "kopfstehend=0"
+ },
+ {
+  "id": "G fhd200: keine Konsolenfehler",
+  "ok": true,
+  "info": ""
+ }
+]

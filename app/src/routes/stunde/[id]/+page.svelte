@@ -111,14 +111,28 @@
     letzteAnw = null;
     a?.rueck();
   }
+  /** Anwesenheit ändern mit Weg zurück (Hinweisleiste, Strg+Z, Pille): stellt auch eine Verspätung wieder her (Q4-05). */
+  function anwAendern(s: Schueler, neu: 'da' | 'fehlt', meldung = true) {
+    const warFehlt = !!fehlt(s.id);
+    const spaet = zuSpaet(s.id);
+    const alt = spaet ? { zeit: spaet.ankunft, min: spaet.minuten } : null;
+    if (neu === 'fehlt' ? warFehlt : !warFehlt && !spaet) return;
+    if (neu === 'fehlt') fehltSetzen(s); else daSetzen(s);
+    const rueck = () => {
+      if (warFehlt) fehltSetzen(s);
+      else if (alt) { daSetzen(s); erfSpaet(d, kurs.id, s.id, heute, alt.zeit, alt.min); speichern(); }
+      else daSetzen(s);
+      letzteAnw = null;
+    };
+    const text = `${kurzname(s)} ${neu === 'fehlt' ? 'fehlt' : 'ist da'}`;
+    letzteAnw = { sid: s.id, text, rueck };
+    if (meldung) zeige(neu === 'fehlt' ? `${text} · nochmal tippen für Verspätung` : text, rueck);
+  }
   function anwesenheitKlick(s: Schueler) {
     if (fehlt(s.id)) verspaetung = { s, zeit: nachgetragen ? vorschlaege[0].zeit : hhmm() }; // zweiter Klick: Verspätung anbieten
     else if (zuSpaet(s.id)) verspaetung = { s, zeit: zuSpaet(s.id)!.ankunft };
     else {
-      fehltSetzen(s);
-      const rueck = () => { daSetzen(s); letzteAnw = null; };
-      letzteAnw = { sid: s.id, text: `${kurzname(s)} fehlt`, rueck };
-      zeige(`${kurzname(s)} fehlt · nochmal tippen für Verspätung`, rueck);
+      anwAendern(s, 'fehlt');
     }
   }
   // Zeitvorschläge (E84): jetzt oder Minuten nach Stundenbeginn, eigene Zeit über das Feld
@@ -222,6 +236,7 @@
     const { s, zeit } = verspaetung;
     const min = Math.max(0, minuten(zeit) - minuten(slot.beginn));
     erfSpaet(d, kurs.id, s.id, heute, zeit, min);
+    letzteAnw = null;
     speichern();
     zeige(`${kurzname(s)}: ${min} min verspätet`);
     verspaetungZu();
@@ -773,7 +788,7 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if letzteAnw && fehlt(letzteAnw.sid) && !zuSpaet(letzteAnw.sid)}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig: {letzteAnw.text}</button>{/if}
+            {#if letzteAnw}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig: {letzteAnw.text}</button>{/if}
             <span class="raum"></span>
             {#if heuteGilt && Object.keys(heuteGilt.platz).length}<button class="pille umgesetzt" onclick={sitzordnungZurueck} title="Nur heute umgesetzt. Antippen stellt den Plan wieder her.">Sitzordnung heute geändert · zurücksetzen</button>{/if}
           </div>
@@ -934,8 +949,8 @@
         </div>
         <div class="zeile ende wrap">
           <button class="knopf leise" onclick={verspaetungZu} title="Schließt ohne etwas zu ändern (Esc)">Abbrechen</button>
-          <button class="knopf leise" onclick={() => { if (verspaetung) fehltSetzen(verspaetung.s); verspaetungZu(); }}>Fehlt doch</button>
-          <button class="knopf leise" onclick={() => { if (verspaetung) daSetzen(verspaetung.s); verspaetungZu(); }}>Pünktlich da</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) anwAendern(verspaetung.s, 'fehlt'); verspaetungZu(); }}>Fehlt doch</button>
+          <button class="knopf leise" onclick={() => { if (verspaetung) anwAendern(verspaetung.s, 'da'); verspaetungZu(); }}>Pünktlich da</button>
           <button class="knopf haupt" onclick={verspaetungSpeichern}>Verspätung speichern</button>
         </div>
       </div>
@@ -950,8 +965,8 @@
       <div class="schweben dialog" role="dialog" aria-modal="true" aria-label="Mündlich {name(s)}">
         <div class="zeile"><h2 class="raum">{name(s)}</h2><a class="klein" href="/schueler/{s.id}?kurs={kurs.id}">Schülerkarte</a></div>
         <div class="anwzeile">
-          <button class="pille" aria-pressed={!f && !v} onclick={() => daSetzen(s)}>anwesend</button>
-          <button class="pille" aria-pressed={!!f} onclick={() => fehltSetzen(s)}>fehlt</button>
+          <button class="pille" aria-pressed={!f && !v} onclick={() => anwAendern(s, 'da')}>anwesend</button>
+          <button class="pille" aria-pressed={!!f} onclick={() => anwAendern(s, 'fehlt')}>fehlt</button>
           <button class="pille" aria-pressed={!!v} onclick={() => verspaetungAusKarte(s)}>{v ? `verspätet ${v.minuten} min` : 'verspätet …'}</button>
         </div>
         {#if !f}
@@ -1070,13 +1085,12 @@
 {/if}
 
 <style>
-  .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 18px 32px 96px; /* Platz unter „+ Notiz“, Q4-15 */ display: flex; flex-direction: column; gap: 16px; }
   .balken { position: relative; overflow: hidden; padding: 8px 20px; }
   .balken .inhalt { position: relative; }
-  .fuellung { position: absolute; inset: 0 auto 0 0; background: var(--leo-akzent-hell); border-right: 1px solid var(--leo-akzent); transition: width 20s linear; }
-  .fuellung.voll { border-right: 0; }
+  .fuellung { position: absolute; inset: 0 auto 0 0; background: var(--leo-akzent-hell); transition: width 20s linear; } /* Q4-15: keine Nadel am Rand der Füllung, sie lief durch „noch … min“ */
   .rest { font-size: var(--leo-text-xl); font-weight: 700; }
-  .balken.test .fuellung { background: var(--leo-stern-hell); border-right-color: var(--leo-stern); }
+  .balken.test .fuellung { background: var(--leo-stern-hell); }
   /* Werkzeuge (E175): ab Full HD Spalte rechts, darunter als Band unter der Klasse (klebt unten) */
   .bereich { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
   @media (min-width: 1400px) { .bereich:not(.breit) { grid-template-columns: 1fr 440px; } .werkzeuge { position: sticky; top: 16px; } }
@@ -1227,7 +1241,7 @@
   .ende { justify-content: flex-end; margin-top: 18px; }
   .dialog p { margin: 14px 0 8px; }
   .bereich > * { min-width: 0; }
-  @media (max-width: 720px) { .seite { padding: 12px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
+  @media (max-width: 720px) { .seite { padding: 12px 12px 96px; } .raster { grid-template-columns: 1fr; } .sitze { --fuge: 4px; --gang: 16px; } .platz { padding: 4px; min-height: 58px; } .pn { font-size: 11px; hyphens: auto; line-height: 1.2; } }
   .keine { display: flex; flex-direction: column; gap: 10px; }
   .keine h2, .keine p { margin: 0; }
   .balken.test { border-color: var(--leo-stern); }

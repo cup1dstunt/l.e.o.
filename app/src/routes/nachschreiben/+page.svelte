@@ -33,6 +33,9 @@
   };
   const gewaehlt = $derived(lage.ohneTermin.filter((f) => auswahl.includes(f.key)));
 
+  // Q4-10: Nach der ersten Auswahl den Knopf „Termin festlegen“ ins Bild holen (am Handy liegt er sonst unter dem Rand)
+  let festlegenKnopf = $state<HTMLButtonElement>();
+  $effect(() => { if (gewaehlt.length === 1) setTimeout(() => festlegenKnopf?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); });
   // ---------- Termin festlegen ----------
   const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return isoDatum(t); };
   let neu = $state({ datum: naechsterWerktag(), beginn: NACHSCHREIB_BEGINN, raum: NACHSCHREIB_RAUM, zu: '' });
@@ -281,7 +284,7 @@
               <label class="feld"><span>Raum</span><input bind:value={neu.raum} placeholder={NACHSCHREIB_RAUM} /></label>
             </div>
           {/if}
-          <button class="knopf haupt" onclick={festlegen}>{neu.zu ? 'Zum Termin hinzufügen' : 'Termin festlegen'}</button>
+          <button class="knopf haupt" bind:this={festlegenKnopf} onclick={festlegen}>{neu.zu ? 'Zum Termin hinzufügen' : 'Termin festlegen'}</button>
           <p class="klein leise">Erst danach entsteht die Mail, als Entwurf zum Prüfen (E105).</p>
         </div>
       {:else if gruppen.length}
@@ -474,7 +477,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip { gap: 6px; }
   .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); }
-  .festlegen { position: sticky; bottom: 12px; z-index: 3; max-height: 70vh; overflow: auto; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
+  .festlegen { position: sticky; bottom: 12px; z-index: 3; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
   .festlegen p { margin: 0; }
   .felder { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
   .liste { list-style: none; padding: 0; margin: 6px 0 0; }
