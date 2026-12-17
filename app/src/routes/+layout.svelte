@@ -10,6 +10,7 @@
   import Anmeldung from '$lib/ui/Anmeldung.svelte';
   import Suche from '$lib/ui/Suche.svelte';
   import Schnellnotiz from '$lib/ui/Schnellnotiz.svelte';
+  import Feedback from '$lib/ui/Feedback.svelte';
   import Einrichtung from '$lib/ui/Einrichtung.svelte';
   import Tour from '$lib/ui/Tour.svelte';
   import Speicherstand from '$lib/ui/Speicherstand.svelte';
@@ -280,6 +281,7 @@
     </main>
     <Hinweisleiste />
     <Schnellnotiz {breite} />
+    <Feedback />
   </div>
   <Suche bind:offen={sitzung.suche} />
   <Tour />
