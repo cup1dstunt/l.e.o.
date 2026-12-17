@@ -15,7 +15,7 @@
   import QrCode from './QrCode.svelte';
   import MethodeTafel from './MethodeTafel.svelte';
   import MitTafel from './MitTafel.svelte';
-  import { folgeWeiter } from '$lib/mitlauf.svelte';
+  import { folgeWeiter, letzteFrage } from '$lib/mitlauf.svelte';
   import PdfTafel from './PdfTafel.svelte';
   import TafelEnde from './TafelEnde.svelte';
   import TafelKlausur from './TafelKlausur.svelte';
@@ -321,6 +321,14 @@
     <MethodeTafel {lernstoff} {anwesend} {kn} />
   {:else if reiter === 'mitmachen'}
     {#if mit}<MitTafel raum={mit} />
+      {@const gal = letzteFrage(mit)}
+      {#if gal && gal.art === 'galerie' && !gal.freigegeben}
+        <!-- Q4-08: Freigabe ohne Umweg über die Karte „Mitmachen“; erst auf Knopfdruck, nie automatisch -->
+        <div class="folgeleiste" aria-label="Galerie freigeben">
+          <span>{gal.antworten.length} {gal.antworten.length === 1 ? 'Abgabe' : 'Abgaben'} warten auf deine Freigabe. Die Klasse sieht sie erst, wenn du sie zeigst.</span>
+          <button class="knopf haupt" disabled={!gal.antworten.length} onclick={() => { gal.freigegeben = true; speichern(); }}>Galerie jetzt zeigen</button>
+        </div>
+      {/if}
       {#if mit.folge}
         {@const nx = mit.folge.fragen[mit.folge.pos + 1]}
         <!-- Fragenfolge (P29, E229): Als Nächstes, nur Bedienung, klein am unteren Rand -->

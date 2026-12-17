@@ -79,7 +79,7 @@
     <button class="knopf haupt" onclick={speichern} data-test="folge-speichern" disabled={!folien.length}>{formatTitel} speichern</button>
   </div>
   {#if probe}<Probelauf runde={probe} schliessen={() => (probe = null)} />{/if}
-  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? 'Bitte vervollständige die Eingaben.' : `Unvollständige Schritte im Ablauf · ${fehlerZahl}`}</p>{/if}
+  {#if versucht && fehlerZahl}<p class="klein warn-text" role="alert">{einzeln ? (pruefung.fehler[0] ?? 'Bitte vervollständige die Eingaben.') : `Unvollständige Schritte im Ablauf · ${fehlerZahl}${pruefung.fehler[wahl] ? ` · hier: ${pruefung.fehler[wahl]}` : ''}`}</p>{/if}
 
   {#if !folien.length && !weg}
     <section class="lieferfall">
