@@ -3,6 +3,8 @@
 // Speichern und Einspielen macht speicher.svelte.ts.
 import type { GeheimSatz, Tresor } from './tresor.ts';
 import type { Kurs } from './typen.ts';
+import { konfliktGrund } from './konflikte.ts';
+import type { KonfliktSammler } from './konflikte.ts';
 
 /** Ein Datensatz, wie er zwischen Gerät und Dienst wandert. Inhalt immer verschlüsselt. */
 export interface FernSatz {
@@ -67,37 +69,49 @@ export function entscheiden(art: string, fern: VergleichsStand, lokal: Vergleich
 
 const gleichJ = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
-/** Dreiwege-Entscheidung für einen Wert: wer ihn seit dem gemeinsamen Stand geändert hat, gewinnt; beide: der neuere. */
-function wahl<T>(basis: T | undefined, lokal: T | undefined, fern: T | undefined, fernNeuer: boolean, mitBasis: boolean): T | undefined {
+/** Dreiwege-Entscheidung für einen Wert: wer ihn seit dem gemeinsamen Stand geändert hat, gewinnt; beide: der neuere.
+ *  Löschen gewinnt gegen Bearbeiten; die verworfene Fassung wird über `konflikt` gemeldet, statt still zu verschwinden. */
+function wahl<T>(basis: T | undefined, lokal: T | undefined, fern: T | undefined, fernNeuer: boolean, mitBasis: boolean,
+  konflikt?: (verworfen: T | undefined, behalten: T | undefined) => void): T | undefined {
   if (mitBasis) {
     if (gleichJ(lokal, basis)) return fern;
     if (gleichJ(fern, basis)) return lokal;
+    if (gleichJ(lokal, fern)) return lokal;
     // D-06: Hat der gemeinsame Stand einen Wert und eine Seite hat ihn entfernt, gewinnt die Löschung.
     // (Fehlt der Schlüssel schon in der Basis, ist das Fehlen auf einer Seite kein Löschen, sondern ein neues Feld.)
-    if (basis !== undefined && (lokal === undefined || fern === undefined)) return undefined;
-  } else if (fern === undefined || lokal === undefined) {
-    return lokal ?? fern; // ohne gemeinsamen Stand: lieber ein Eintrag zu viel als einer verloren
+    const loeschungGewinnt = basis !== undefined && (lokal === undefined || fern === undefined);
+    const sieger = loeschungGewinnt ? undefined : (fernNeuer ? fern : lokal);
+    const verlierer = gleichJ(sieger, lokal) ? fern : lokal;
+    if (konflikt && !gleichJ(sieger, verlierer)) konflikt(verlierer, sieger);
+    return sieger;
   }
-  return fernNeuer ? fern : lokal;
+  if (fern === undefined || lokal === undefined) return lokal ?? fern; // ohne gemeinsamen Stand: lieber ein Eintrag zu viel als einer verloren
+  if (gleichJ(lokal, fern)) return lokal;
+  const sieger = fernNeuer ? fern : lokal;
+  const verlierer = fernNeuer ? lokal : fern;
+  if (konflikt) konflikt(verlierer, sieger);
+  return sieger;
 }
 
-function mischenNachSchluessel<T>(b: Record<string, T> | undefined, l: Record<string, T> = {}, f: Record<string, T> = {}, fernNeuer: boolean): Record<string, T> {
+function mischenNachSchluessel<T>(b: Record<string, T> | undefined, l: Record<string, T> = {}, f: Record<string, T> = {}, fernNeuer: boolean,
+  sammle?: (key: string, verworfen: T | undefined, behalten: T | undefined) => void): Record<string, T> {
   const out: Record<string, T> = {};
   for (const k of new Set([...Object.keys(l), ...Object.keys(f), ...Object.keys(b ?? {})])) {
-    const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b);
+    const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b, sammle ? (v, h) => sammle(k, v, h) : undefined);
     if (w !== undefined) out[k] = w;
   }
   return out;
 }
 
-function mischenListe<T>(b: T[] | undefined, l: T[], f: T[], id: (x: T) => string, fernNeuer: boolean): T[] {
+function mischenListe<T>(b: T[] | undefined, l: T[], f: T[], id: (x: T) => string, fernNeuer: boolean,
+  sammle?: (key: string, verworfen: T | undefined, behalten: T | undefined) => void): T[] {
   const nb = new Map((b ?? []).map((x) => [id(x), x]));
   const nl = new Map(l.map((x) => [id(x), x]));
   const nf = new Map(f.map((x) => [id(x), x]));
   const reihe = [...(fernNeuer ? f : l), ...(fernNeuer ? l : f)].map(id);
   const out: T[] = [];
   for (const k of new Set(reihe)) {
-    const w = wahl(nb.get(k), nl.get(k), nf.get(k), fernNeuer, !!b);
+    const w = wahl(nb.get(k), nl.get(k), nf.get(k), fernNeuer, !!b, sammle ? (v, h) => sammle(k, v, h) : undefined);
     if (w !== undefined) out.push(w);
   }
   return out;
@@ -105,29 +119,39 @@ function mischenListe<T>(b: T[] | undefined, l: T[], f: T[], id: (x: T) => strin
 
 /** Eine Klasse, auf zwei Geräten geändert: Noten-Zellen, Endnoten, Lernstoff, Leistungen und Schülerliste je Eintrag
  *  zusammenführen, übrige Felder je Feld. Mit gemeinsamem Stand (basis) gewinnt, wer etwas geändert hat; ändern beide
- *  dieselbe Zelle, gewinnt die neuere Änderung. Ohne basis gehen keine Einträge verloren (Gelöschtes kann zurückkommen). */
-export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?: Kurs): Kurs {
+ *  dieselbe Zelle, gewinnt die neuere Änderung. Ohne basis gehen keine Einträge verloren (Gelöschtes kann zurückkommen).
+ *  Konkurrierende Fassungen (z. B. löschen gegen ändern) werden über `konflikte` gemeldet und bleiben wiederherstellbar. */
+export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?: Kurs, konflikte?: KonfliktSammler): Kurs {
   const out: any = {};
   const b = basis as any, l = lokal as any, f = fern as any;
+  const melde = (feld: string, schluessel?: string) => konflikte
+    ? (verworfen: unknown, behalten: unknown) => konflikte({
+      art: 'kurse', datensatzId: String((lokal as any)?.id ?? (fern as any)?.id ?? ''), feld,
+      ...(schluessel !== undefined ? { schluessel } : {}),
+      grund: konfliktGrund(verworfen, behalten), verworfen, behalten
+    })
+    : undefined;
+  const verschachtelt = new Set(['zellen', 'endnoten', 'lernstoff', 'leistungen', 'schueler', 'einschaetzungen', 'merker', 'hausaufgaben', 'nVermerk', 'selbst']);
   for (const k of new Set([...Object.keys(l), ...Object.keys(f)])) {
-    const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b);
+    if (verschachtelt.has(k)) continue; // werden unten eintragsweise gemischt
+    const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b, melde(k));
     if (w !== undefined) out[k] = w;
   }
-  out.zellen = mischenNachSchluessel(basis?.zellen, lokal.zellen, fern.zellen, fernNeuer);
-  out.endnoten = mischenNachSchluessel(basis?.endnoten, lokal.endnoten, fern.endnoten, fernNeuer);
-  out.lernstoff = mischenNachSchluessel(basis?.lernstoff, lokal.lernstoff, fern.lernstoff, fernNeuer);
-  out.leistungen = mischenListe(basis?.leistungen, lokal.leistungen, fern.leistungen, (x) => x.id, fernNeuer);
-  out.schueler = mischenListe(basis?.schueler, lokal.schueler, fern.schueler, (x) => x, fernNeuer);
+  out.zellen = mischenNachSchluessel(basis?.zellen, lokal.zellen, fern.zellen, fernNeuer, (key, v, h) => melde('zellen', key)?.(v, h));
+  out.endnoten = mischenNachSchluessel(basis?.endnoten, lokal.endnoten, fern.endnoten, fernNeuer, (key, v, h) => melde('endnoten', key)?.(v, h));
+  out.lernstoff = mischenNachSchluessel(basis?.lernstoff, lokal.lernstoff, fern.lernstoff, fernNeuer, (key, v, h) => melde('lernstoff', key)?.(v, h));
+  out.leistungen = mischenListe(basis?.leistungen, lokal.leistungen, fern.leistungen, (x) => x.id, fernNeuer, (key, v, h) => melde('leistungen', key)?.(v, h));
+  out.schueler = mischenListe(basis?.schueler, lokal.schueler, fern.schueler, (x) => x, fernNeuer, (key, v, h) => melde('schueler', key)?.(v, h));
   if (lokal.einschaetzungen || fern.einschaetzungen)
-    out.einschaetzungen = mischenNachSchluessel(basis?.einschaetzungen, lokal.einschaetzungen, fern.einschaetzungen, fernNeuer);
+    out.einschaetzungen = mischenNachSchluessel(basis?.einschaetzungen, lokal.einschaetzungen, fern.einschaetzungen, fernNeuer, (key, v, h) => melde('einschaetzungen', key)?.(v, h));
   if (lokal.merker || fern.merker) // Merker für die nächste Stunde (V18): je Eintrag, Abhaken auf einem Gerät gilt überall
-    out.merker = mischenListe(basis?.merker, lokal.merker ?? [], fern.merker ?? [], (x) => x.id, fernNeuer);
+    out.merker = mischenListe(basis?.merker, lokal.merker ?? [], fern.merker ?? [], (x) => x.id, fernNeuer, (key, v, h) => melde('merker', key)?.(v, h));
   if (lokal.hausaufgaben || fern.hausaufgaben) // Hausaufgabenkontrolle (E155) je Stunde und Schüler
-    out.hausaufgaben = mischenNachSchluessel(basis?.hausaufgaben, lokal.hausaufgaben, fern.hausaufgaben, fernNeuer);
+    out.hausaufgaben = mischenNachSchluessel(basis?.hausaufgaben, lokal.hausaufgaben, fern.hausaufgaben, fernNeuer, (key, v, h) => melde('hausaufgaben', key)?.(v, h));
   if (lokal.nVermerk || fern.nVermerk) // N-Vermerk der Zeugniskonferenz je Schüler (E143)
-    out.nVermerk = mischenNachSchluessel(basis?.nVermerk, lokal.nVermerk, fern.nVermerk, fernNeuer);
+    out.nVermerk = mischenNachSchluessel(basis?.nVermerk, lokal.nVermerk, fern.nVermerk, fernNeuer, (key, v, h) => melde('nVermerk', key)?.(v, h));
   if (lokal.selbst || fern.selbst) // Selbsteinschätzung je Monat (E116)
-    out.selbst = mischenNachSchluessel(basis?.selbst, lokal.selbst, fern.selbst, fernNeuer);
+    out.selbst = mischenNachSchluessel(basis?.selbst, lokal.selbst, fern.selbst, fernNeuer, (key, v, h) => melde('selbst', key)?.(v, h));
   return out as Kurs;
 }
 
@@ -184,31 +208,18 @@ export function geraetName(ua = typeof navigator === 'undefined' ? '' : navigato
  * Mit gemeinsamem Stand gewinnt je Feld, wer es geändert hat; ändern beide dasselbe Feld, gewinnt die neuere Änderung.
  * Ohne Basis bleibt bei abweichenden Feldern die neuere Fassung (kein Feld geht verloren, das nur eine Seite hat).
  */
-export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>): T {
+export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>, konflikte?: KonfliktSammler): T {
   const out: Record<string, unknown> = {};
   const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
+  const melde = (feld: string) => konflikte
+    ? (verworfen: unknown, behalten: unknown) => konflikte({
+      art: 'schueler', datensatzId: String((lokal as any)?.id ?? (fern as any)?.id ?? ''), feld,
+      grund: konfliktGrund(verworfen, behalten), verworfen, behalten
+    })
+    : undefined;
   for (const k of keys) {
-    const bHat = !!basis && Object.prototype.hasOwnProperty.call(basis, k);
-    const b = basis?.[k], l = lokal?.[k], f = fern?.[k];
-    if (basis) {
-      if (gleichJ(l, b)) {
-        if (f !== undefined) out[k] = f;
-        continue;
-      }
-      if (gleichJ(f, b)) {
-        if (l !== undefined) out[k] = l;
-        continue;
-      }
-      // D-06: Löschung gewinnt, wenn der gemeinsame Stand das Feld hatte und eine Seite es entfernt hat.
-      if (bHat && (l === undefined || f === undefined)) continue;
-      if (l === undefined) { if (f !== undefined) out[k] = f; continue; }
-      if (f === undefined) { out[k] = l; continue; }
-      out[k] = fernNeuer ? f : l;
-      continue;
-    }
-    if (l === undefined) { if (f !== undefined) out[k] = f; continue; }
-    if (f === undefined) { out[k] = l; continue; }
-    out[k] = gleichJ(l, f) ? l : (fernNeuer ? f : l);
+    const w = wahl(basis?.[k], lokal?.[k], fern?.[k], fernNeuer, !!basis, melde(k));
+    if (w !== undefined) out[k] = w;
   }
   return out as T;
 }
@@ -218,34 +229,41 @@ const istLeer = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x
 const hat = (o: any, k: string) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
 /** Karten in Einstellungen (Gespräche, Zeiträume, NTA, Ausblendungen) je Schlüssel zusammenführen (QA 3, D-03). */
-function kartenMischen(b: Record<string, unknown> | undefined, l: Record<string, unknown> | undefined, f: Record<string, unknown> | undefined, fernNeuer: boolean, mitBasis: boolean): Record<string, unknown> {
+function kartenMischen(b: Record<string, unknown> | undefined, l: Record<string, unknown> | undefined, f: Record<string, unknown> | undefined, fernNeuer: boolean, mitBasis: boolean,
+  konflikte?: KonfliktSammler, feld?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const melde = (key: string) => konflikte
+    ? (verworfen: unknown, behalten: unknown) => konflikte({
+      art: 'einstellungen', datensatzId: 'einstellungen', feld: feld ?? '', schluessel: key,
+      grund: konfliktGrund(verworfen, behalten), verworfen, behalten
+    })
+    : undefined;
   if (!mitBasis) {
     // Ohne gemeinsamen Stand: eine ausdrücklich leere Karte ist eine bewusste Leerung (Löschung) und gewinnt.
-    if (istLeer(l) && !istLeer(f)) return {};
-    if (istLeer(f) && !istLeer(l)) return {};
+    if (istLeer(l) && !istLeer(f)) {
+      for (const key of Object.keys(f ?? {})) melde(key)?.(f?.[key], undefined);
+      return {};
+    }
+    if (istLeer(f) && !istLeer(l)) {
+      for (const key of Object.keys(l ?? {})) melde(key)?.(l?.[key], undefined);
+      return {};
+    }
     for (const k of new Set([...Object.keys(l ?? {}), ...Object.keys(f ?? {})])) {
-      const lv = l?.[k], fv = f?.[k];
-      if (lv !== undefined && fv !== undefined) out[k] = gleichJ(lv, fv) ? lv : (fernNeuer ? fv : lv);
-      else out[k] = lv ?? fv;
+      const w = wahl(undefined, l?.[k], f?.[k], fernNeuer, false, melde(k));
+      if (w !== undefined) out[k] = w;
     }
     return out;
   }
   const keys = new Set([...Object.keys(l ?? {}), ...Object.keys(f ?? {}), ...Object.keys(b ?? {})]);
   for (const k of keys) {
-    const bv = b?.[k], lv = l?.[k], fv = f?.[k];
-    const lGleich = gleichJ(lv, bv), fGleich = gleichJ(fv, bv);
-    if (lGleich) { if (fv !== undefined) out[k] = fv; continue; }
-    if (fGleich) { if (lv !== undefined) out[k] = lv; continue; }
-    if (lv === undefined) continue; // auf dieser Seite gelöscht: Löschung gewinnt
-    if (fv === undefined) continue; // dort gelöscht: Löschung gewinnt
-    out[k] = fernNeuer ? fv : lv;
+    const w = wahl(b?.[k], l?.[k], f?.[k], fernNeuer, true, melde(k));
+    if (w !== undefined) out[k] = w;
   }
   return out;
 }
 
 /** Unabhängige Einstellungen (z. B. Gespräch A gegen Zeiträume K und Gespräch B) bleiben erhalten. */
-export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>): T {
+export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>, konflikte?: KonfliktSammler): T {
   const sieger: any = fernNeuer ? fern : lokal;
   let out: any;
   if (basis) {
@@ -256,7 +274,11 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
     const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
     for (const k of keys) {
       if (spezial.has(k)) continue;
-      const w = wahl((basis as any)[k], (lokal as any)?.[k], (fern as any)?.[k], fernNeuer, Object.prototype.hasOwnProperty.call(basis, k));
+      const w = wahl((basis as any)[k], (lokal as any)?.[k], (fern as any)?.[k], fernNeuer, Object.prototype.hasOwnProperty.call(basis, k),
+        konflikte ? (verworfen, behalten) => konflikte({
+          art: 'einstellungen', datensatzId: 'einstellungen', feld: k,
+          grund: konfliktGrund(verworfen, behalten), verworfen, behalten
+        }) : undefined);
       if (w !== undefined) out[k] = w;
     }
   } else out = { ...sieger };
@@ -266,7 +288,7 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
     if (!hasAny) continue;
     const lk = (lokal as any)?.[key], fk = (fern as any)?.[key], bk = (basis as any)?.[key];
     const mitBasis = hat(basis, key);
-    const gemischt = kartenMischen(bk, lk, fk, fernNeuer, mitBasis);
+    const gemischt = kartenMischen(bk, lk, fk, fernNeuer, mitBasis, konflikte, key);
     out[key] = gemischt;
   }
   const lu = lokal?.untis?.abgerufen ?? '';

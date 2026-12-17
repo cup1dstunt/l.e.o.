@@ -838,10 +838,15 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             const nachNeustart = await lies(A.page, (d) => ({ notizA: d.notizen.find((n: any) => n.id === 'qa-n-a1')?.text, notizB: d.notizen.find((n: any) => n.id === 'qa-n-b1')?.text, vorname: d.schueler.find((s: any) => s.id === 'qa-a-2')?.vorname }));
             if (!nachNeustartGleich) fehler.push('Geräte nach Neustart nicht identisch');
             if (nachNeustart.notizA !== 'A-NOTIZ-NEU' || nachNeustart.notizB !== 'B-NOTIZ-NEU' || nachNeustart.vorname !== 'B-WERT') fehler.push('Werte nach Neustart nicht erhalten: ' + JSON.stringify(nachNeustart));
+            const konflikteA = await lies(A.page, (d) => d.konflikte ?? []);
+            const konflikteB = await lies(B.page, (d) => d.konflikte ?? []);
+            const konfliktPerson = konflikteA.find((k: any) => k.art === 'schueler' && k.datensatzId === 'qa-a-2' && k.feld === 'vorname');
+            if (konflikteA.length !== 1 || JSON.stringify(konflikteA) !== JSON.stringify(konflikteB)) fehler.push('Konflikte nach Neustart nicht identisch oder unerwartet: ' + JSON.stringify({ A: konflikteA.length, B: konflikteB.length }));
+            if (!konfliktPerson || konfliktPerson.verworfen !== 'A-WERT' || konfliktPerson.behalten !== 'B-WERT') fehler.push('Verworfene Fassung beim Personenfeld nicht nachvollziehbar aufbewahrt: ' + JSON.stringify(konfliktPerson));
             await A.context.close(); await B.context.close();
             return {
-              soll: 'Unabhängige Personen und Felder bleiben erhalten, gleiches Feld nimmt deterministisch den neueren Wert, Geräte konvergieren, Server nur Geheimtext, auch nach Neustart und zwei Runden',
-              ist: JSON.stringify({ r1, r2, r2b, r3, r3b, gleich, nachNeustartGleich, nachNeustart, klartext, postAenderungen: steuerung.postAenderungen }),
+              soll: 'Unabhängige Personen und Felder bleiben erhalten, gleiches Feld nimmt deterministisch den neueren Wert, die verworfene Fassung bleibt als Konflikt sichtbar, Geräte konvergieren, Server nur Geheimtext, auch nach Neustart und zwei Runden',
+              ist: JSON.stringify({ r1, r2, r2b, r3, r3b, gleich, nachNeustartGleich, nachNeustart, klartext, postAenderungen: steuerung.postAenderungen, konfliktPerson, konflikteA: konflikteA.length, konflikteB: konflikteB.length }),
               status: fehler.length ? 'Fehler' : 'bestanden',
               ...(fehler.length ? {
                 auswirkung: 'Bei zwei Geräten gewinnt pro Person der zuletzt gespeicherte Datensatz als Ganzes: Ändert A die Schulmail und B den Nachteilsausgleich derselben Person, ist eine der beiden Änderungen nach dem Abgleich still verloren.',
@@ -1645,17 +1650,21 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             const b = await lies(B.page, (d) => d.notizen.find((n: any) => n.id === 'qa-n-a1')?.text);
             const gleich = await fingerabdruck(A.page) === await fingerabdruck(B.page);
             const aFehler = await A.page.evaluate(() => (window as any).__leo.abgleich.fehler);
+            const konflikteA = await lies(A.page, (d) => d.konflikte ?? []);
+            const konflikteB = await lies(B.page, (d) => d.konflikte ?? []);
             await A.context.close(); await B.context.close();
             const fehler: string[] = [];
             if (!bSync || bSync.warten !== 0) fehler.push('B hat nicht gesendet');
             if (a !== 'B-ONLINE-NEU' || b !== 'B-ONLINE-NEU') fehler.push('ältere Offline-Fassung hat neueren Stand überschrieben oder nicht konvergiert: ' + JSON.stringify({ a, b, aFehler }));
             if (!gleich) fehler.push('Geräte nicht konvergiert');
-            const konfliktHinweis = /konflikt|überschrieben|änderung/i.test(String(aFehler));
+            const konflikt = konflikteA.find((k: any) => k.art === 'notizen' && k.datensatzId === 'qa-n-a1');
+            const verlustSichtbar = !!konflikt && (konflikt.verworfen as any)?.text === 'A-OFFLINE-ALT' && (konflikt.behalten as any)?.text === 'B-ONLINE-NEU' && JSON.stringify(konflikteA) === JSON.stringify(konflikteB);
+            if (!verlustSichtbar) fehler.push('verworfene Offline-Fassung nicht als sichtbarer Konflikt aufbewahrt: ' + JSON.stringify({ A: konflikteA, B: konflikteB }));
             return {
-              soll: 'Eine ältere Offline-Änderung überschreibt den inzwischen neueren Stand nicht; Geräte konvergieren; Verlust ist nachvollziehbar',
-              ist: JSON.stringify({ a, b, gleich, aFehler, konfliktHinweis }),
+              soll: 'Eine ältere Offline-Änderung überschreibt den inzwischen neueren Stand nicht; Geräte konvergieren; die verworfene Fassung bleibt als sichtbarer Konflikt wiederherstellbar',
+              ist: JSON.stringify({ a, b, gleich, aFehler, verlustSichtbar, konflikt }),
               status: fehler.length ? 'Fehler' : 'bestanden',
-              ...(fehler.length ? { auswirkung: fehler.join('; '), datei: 'app/src/lib/abgleich.ts:entscheiden' } : { checks: { hinweisAufVerlust: konfliktHinweis, aFehler } })
+              ...(fehler.length ? { auswirkung: fehler.join('; '), datei: 'app/src/lib/abgleich.ts:entscheiden' } : { checks: { verlustSichtbar, aFehler } })
             };
           });
         } finally { app.close(); }

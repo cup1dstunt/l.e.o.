@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entscheiden, kursMischen, einstellungenMischen, schuelerMischen, rufen } from '../src/lib/abgleich.ts';
+import { konfliktAnwenden, konfliktBeschreiben, konfliktId, datensatzKonflikt, type Konflikt, type KonfliktFund } from '../src/lib/konflikte.ts';
 import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis } from '../src/lib/tresor.ts';
 import { datensatz } from '../src/lib/ablage.ts';
 
@@ -142,6 +143,116 @@ function gleich(name: string, ist: unknown, soll: unknown) {
   } finally { server.close(); rmSync(ordner, { recursive: true, force: true }); delete process.env.ABGLEICH_DATEN; delete process.env.LEO_EINLADUNG; }
 }
 
+
+// ---------- Nachbesserung 17.12.2026: Konflikte sichtbar machen und verworfene Fassung wiederherstellen ----------
+{
+  const kursBasis = (): any => ({
+    id: 'k1', name: 'QA-Klasse 1', zellen: { 'l1:s1': { wert: 7 }, 'l1:s2': { wert: 8 } },
+    endnoten: { s1: 7, s2: 8 }, lernstoff: {}, leistungen: [{ id: 'l1', name: 'Klausur 1', art: 'klausur', gruppe: 'klausur', gewicht: 1 }],
+    schueler: ['s1', 's2']
+  });
+  const personBasis = (): any => ({ id: 'p1', vorname: 'Anna', nachname: 'Muster', mailDienst: 'alt@example.invalid', nta: 'ALT' });
+  const daten = (): any => ({ kurse: [], schueler: [{ id: 's1', vorname: 'Zelda', nachname: 'Qwertz' }], notizen: [], einstellungen: {} });
+
+  // 1. Notenzelle: Gerät A löscht, Gerät B korrigiert 7 auf 9. Beide Synchronisationsrichtungen.
+  {
+    const basis = kursBasis();
+    const geloescht = kursBasis(); delete geloescht.zellen['l1:s1'];
+    const geaendert = kursBasis(); geaendert.zellen['l1:s1'] = { wert: 9 };
+    const f1: KonfliktFund[] = [];
+    const r1 = kursMischen(geloescht, geaendert, true, basis, (k) => f1.push(k));
+    gleich('Konflikt Notenzelle Richtung 1: Löschung gilt, 9 wird gemeldet', [r1.zellen['l1:s1'], f1.length, f1[0]?.art, f1[0]?.feld, f1[0]?.schluessel, f1[0]?.grund, f1[0]?.verworfen, f1[0]?.behalten],
+      [undefined, 1, 'kurse', 'zellen', 'l1:s1', 'loeschung-gegen-aenderung', { wert: 9 }, undefined]);
+    const f2: KonfliktFund[] = [];
+    const r2 = kursMischen(geaendert, geloescht, false, basis, (k) => f2.push(k));
+    gleich('Konflikt Notenzelle Richtung 2: Löschung gilt, 9 wird gemeldet', [r2.zellen['l1:s1'], f2.length, f2[0]?.verworfen, f2[0]?.behalten],
+      [undefined, 1, { wert: 9 }, undefined]);
+    gleich('Konfliktfingerabdruck beider Richtungen ist gleich', konfliktId(f1[0]), konfliktId(f2[0]));
+    // die verworfene Fassung lässt sich wieder einsetzen
+    const k: Konflikt = { id: konfliktId(f2[0]), ...f2[0], erstellt: '2026-12-17T10:00:00.000Z' };
+    const d = daten(); d.kurse = [r2];
+    const fehler = konfliktAnwenden(d, k);
+    const b = konfliktBeschreiben(d, k);
+    gleich('Konflikt Notenzelle wiederhergestellt und beschrieben', [fehler, d.kurse[0].zellen['l1:s1'], b.titel.includes('Notenzelle'), b.titel.includes('Zelda Qwertz'), b.gilt, b.verworfen],
+      [null, { wert: 9 }, true, true, 'gelöscht', '9']);
+  }
+
+  // 2. Endnoten: eine Seite löscht, die andere ändert.
+  {
+    const basis = kursBasis();
+    const geloescht = kursBasis(); delete geloescht.endnoten.s1;
+    const geaendert = kursBasis(); geaendert.endnoten.s1 = 9;
+    const f1: KonfliktFund[] = [];
+    const r1 = kursMischen(geloescht, geaendert, true, basis, (k) => f1.push(k));
+    const f2: KonfliktFund[] = [];
+    const r2 = kursMischen(geaendert, geloescht, false, basis, (k) => f2.push(k));
+    gleich('Konflikt Endnote beide Richtungen: Löschung gilt, 9 gemeldet', [r1.endnoten.s1, r2.endnoten.s1, f1[0]?.feld, f1[0]?.schluessel, f1[0]?.verworfen, f2[0]?.verworfen],
+      [undefined, undefined, 'endnoten', 's1', 9, 9]);
+    const k: Konflikt = { id: konfliktId(f1[0]), ...f1[0], erstellt: '2026-12-17T10:00:00.000Z' };
+    const d = daten(); d.kurse = [r1];
+    gleich('Konflikt Endnote wiederhergestellt', [konfliktAnwenden(d, k), d.kurse[0].endnoten.s1], [null, 9]);
+  }
+
+  // 3. Leistungen: eine Seite löscht eine Leistung, die andere ändert sie.
+  {
+    const basis = kursBasis();
+    const geloescht = kursBasis(); geloescht.leistungen = [];
+    const geaendert = kursBasis(); geaendert.leistungen[0] = { ...geaendert.leistungen[0], name: 'Klausur 1 neu', gewicht: 2 };
+    const f1: KonfliktFund[] = [];
+    const r1 = kursMischen(geloescht, geaendert, true, basis, (k) => f1.push(k));
+    const f2: KonfliktFund[] = [];
+    const r2 = kursMischen(geaendert, geloescht, false, basis, (k) => f2.push(k));
+    gleich('Konflikt Leistung beide Richtungen: Löschung gilt, Änderung gemeldet', [r1.leistungen.length, r2.leistungen.length, f1[0]?.feld, f1[0]?.schluessel, (f1[0]?.verworfen as any)?.name, (f2[0]?.verworfen as any)?.gewicht],
+      [0, 0, 'leistungen', 'l1', 'Klausur 1 neu', 2]);
+    const k: Konflikt = { id: konfliktId(f1[0]), ...f1[0], erstellt: '2026-12-17T10:00:00.000Z' };
+    const d = daten(); d.kurse = [r1];
+    gleich('Konflikt Leistung wiederhergestellt', [konfliktAnwenden(d, k), d.kurse[0].leistungen.length, d.kurse[0].leistungen[0]?.name, d.kurse[0].leistungen[0]?.gewicht], [null, 1, 'Klausur 1 neu', 2]);
+  }
+
+  // 4. Personenfelder: eine Seite löscht ein Feld, die andere ändert es; außerdem zwei Änderungen am selben Feld.
+  {
+    const basis = personBasis();
+    const geloescht = personBasis(); delete geloescht.mailDienst;
+    const geaendert = personBasis(); geaendert.mailDienst = 'neu@example.invalid';
+    const f1: KonfliktFund[] = [];
+    const r1 = schuelerMischen(geloescht, geaendert, true, basis, (k) => f1.push(k));
+    const f2: KonfliktFund[] = [];
+    const r2 = schuelerMischen(geaendert, geloescht, false, basis, (k) => f2.push(k));
+    gleich('Konflikt Personenfeld beide Richtungen: Löschung gilt, Änderung gemeldet', [r1.mailDienst, r2.mailDienst, f1[0]?.art, f1[0]?.feld, f1[0]?.schluessel, f1[0]?.verworfen, f2[0]?.verworfen],
+      [undefined, undefined, 'schueler', 'mailDienst', undefined, 'neu@example.invalid', 'neu@example.invalid']);
+    const f3: KonfliktFund[] = [];
+    const links = personBasis(); links.nta = 'LINKS';
+    const rechts = personBasis(); rechts.nta = 'RECHTS';
+    const r3 = schuelerMischen(links, rechts, true, basis, (k) => f3.push(k));
+    gleich('Konflikt Personenfeld zwei Änderungen: neuere gewinnt, andere gemeldet', [r3.nta, f3[0]?.feld, f3[0]?.verworfen, f3[0]?.behalten, f3[0]?.grund],
+      ['RECHTS', 'nta', 'LINKS', 'RECHTS', 'konkurrierende-aenderung']);
+    const k: Konflikt = { id: konfliktId(f1[0]), ...f1[0], erstellt: '2026-12-17T10:00:00.000Z' };
+    const d = daten(); d.schueler = [{ id: 'p1', vorname: 'Anna', nachname: 'Muster' }];
+    gleich('Konflikt Personenfeld wiederhergestellt und beschrieben', [konfliktAnwenden(d, k), d.schueler[0].mailDienst, konfliktBeschreiben(d, k).titel.includes('Anna Muster')], [null, 'neu@example.invalid', true]);
+  }
+
+  // 5. Notizen: Löschung gegen Bearbeitung in beiden Richtungen, gleicher Zeitstempel und Wiederherstellung.
+  {
+    const t = '2026-12-17T10:00:00.000Z';
+    const t2 = '2026-12-17T10:05:00.000Z';
+    const notizAlt = { id: 'n1', schuelerId: 's1', datum: '2026-12-17', text: 'NEUER TEXT' };
+    const notizFremd = { id: 'n1', schuelerId: 's1', datum: '2026-12-17', text: 'FREMDER TEXT' };
+    // Richtung 1: fremde Löschung verwirft lokale Bearbeitung
+    const k1 = datensatzKonflikt('notizen', 'n1', 'uebernehmen', { geaendert: t, daten: notizAlt }, true, { geaendert: t2, geloescht: true });
+    gleich('Konflikt Notiz Richtung 1: fremde Löschung, lokaler Text bleibt', [k1?.art, k1?.feld, k1?.grund, k1?.verworfen, k1?.behalten], ['notizen', 'datensatz', 'loeschung-gegen-aenderung', notizAlt, undefined]);
+    // Richtung 2: eigene Löschung verwirft fremde Bearbeitung
+    const k2 = datensatzKonflikt('notizen', 'n1', 'behalten', { geaendert: t2, geloescht: true }, true, { geaendert: t2, daten: notizFremd });
+    gleich('Konflikt Notiz Richtung 2: eigene Löschung, fremder Text bleibt', [k2?.art, k2?.feld, k2?.grund, k2?.verworfen, k2?.behalten], ['notizen', 'datensatz', 'loeschung-gegen-aenderung', notizFremd, undefined]);
+    // Gleicher Zeitstempel, zwei Bearbeitungen: lokale gewinnt, fremde bleibt
+    const k3 = datensatzKonflikt('notizen', 'n1', 'behalten', { geaendert: t, daten: notizAlt }, true, { geaendert: t, daten: notizFremd });
+    gleich('Konflikt Notiz gleicher Zeitstempel: fremde Fassung bleibt', [k3?.grund, k3?.verworfen, k3?.behalten], ['konkurrierende-aenderung', notizFremd, notizAlt]);
+    const d = daten(); d.schueler = [{ id: 's1', vorname: 'Zelda', nachname: 'Qwertz' }];
+    const k: Konflikt = { id: konfliktId(k2!), ...k2!, erstellt: t2 };
+    const b = konfliktBeschreiben(d, k);
+    gleich('Konflikt Notiz wiederhergestellt und beschrieben', [konfliktAnwenden(d, k), d.notizen[0]?.text, b.titel.includes('Notiz'), b.titel.includes('Zelda Qwertz'), b.verworfen.includes('FREMDER TEXT')], [null, 'FREMDER TEXT', true, true, true]);
+    gleich('Wiederhergestellte gelöschte Notiz bekommt neue Kennung wegen Tombstone', [d.notizen.length, d.notizen[0]?.id !== 'n1', String(d.notizen[0]?.id).startsWith('n1~w')], [1, true, true]);
+  }
+}
 
 console.log(`Phase 1 Abgleich: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

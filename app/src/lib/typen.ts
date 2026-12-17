@@ -907,6 +907,8 @@ export interface Daten {
   // Zugangsdaten (E214): WebUntis-Schlüssel, IServ-Passwort, Kalender-Links, WebUntis-Schule/-Benutzer. Nur mit
   // Verschlüsselung belegt, gehören zum Konto und wandern verschlüsselt auf jedes angemeldete Gerät. Nie anzeigen oder drucken.
   zugaenge?: GemerkterZugang[];
+  // Sichtbare, wiederherstellbare Konflikte beim Abgleich (verworfene Fassung bleibt erhalten)
+  konflikte?: import('./konflikte.ts').Konflikt[];
   nachschreiben: NachTermin[];
   termine: Termin[];
   material: Material[];

@@ -15,6 +15,7 @@ import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
 import { journalVerschluesseln, journalEntschluesseln } from './journal.ts';
+import { datensatzKonflikt, konfliktFingerabdruck, konfliktId, konfliktAnwenden, konfliktBeschreiben, type Konflikt, type KonfliktFund, type KonfliktSammler } from './konflikte.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
 import { DB, DB_ALT, oeffnen, holen, alle, vorgang, lesenAlt, schliessen, type Speicher } from './speicher/db.ts';
 import { migrieren, kursMigrieren } from './speicher/migration.ts';
@@ -515,6 +516,7 @@ export async function leerStarten() {
   const d = app.d!;
   d.schueler = []; d.kurse = []; d.mitarbeit = []; d.fehlzeiten = []; d.verspaetungen = [];
   d.notizen = []; d.nachschreiben = []; d.termine = []; d.stundenplan = [];
+  if (d.konflikte?.length) d.konflikte = [];
   speichern();
 }
 
@@ -555,7 +557,7 @@ function istDatenform(d: any): d is Daten {
   if (!d || typeof d !== 'object' || d.version !== 1) return false;
   for (const f of ['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'notizen']) if (!Array.isArray(d[f])) return false;
   if (!d.einstellungen || typeof d.einstellungen !== 'object' || Array.isArray(d.einstellungen)) return false;
-  for (const f of ['verspaetungen', 'nachschreiben', 'termine', 'material', 'eingang', 'klassenbuch', 'zugaenge']) {
+  for (const f of ['verspaetungen', 'nachschreiben', 'termine', 'material', 'eingang', 'klassenbuch', 'zugaenge', 'konflikte']) {
     if (d[f] !== undefined && !Array.isArray(d[f])) return false;
   }
   return true;
@@ -815,6 +817,8 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
   const ausWeg: string[] = [];
   const ausNeu: Ausgang[] = [];
   const ins: { art: Art; id: string; satz: Datensatz | null }[] = [];
+  const konfliktFunde: KonfliktFund[] = [];
+  const sammle: KonfliktSammler = (x) => konfliktFunde.push(x);
   let geloeschtHinweis = false;
   for (const f of saetze) {
     if (!(ARTEN as readonly string[]).includes(f.art)) continue;
@@ -834,7 +838,7 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
       const fs = await tresorFn.entschluesseln(k, art, f.satz!);
       const bs = a?.basis ? await tresorFn.entschluesseln(k, art, a.basis).catch(() => undefined) : undefined;
       const sieger = (e === 'uebernehmen' ? fs : ls).daten as Daten['einstellungen'];
-      const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen', bs?.daten as Daten['einstellungen'] | undefined);
+      const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen', bs?.daten as Daten['einstellungen'] | undefined, sammle);
       if (JSON.stringify(gemischt) !== JSON.stringify(sieger)) {
         const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l.geaendert) + 1));
         const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
@@ -842,6 +846,25 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
         ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz }); // neue Basis: der Stand vom Server
         ins.push({ art, id: f.id, satz: neu });
         continue;
+      }
+    }
+    // Konflikt bei nicht feldweise mischbaren Datensätzen (z. B. Notiz gelöscht gegen bearbeitet) sichern,
+    // bevor die verworfene Fassung im Speicher verschwindet. Feldkonflikte melden die Mischfunktionen selbst.
+    if (art !== 'einstellungen' && art !== 'konflikte' && e !== 'mischen') {
+      const potenziell = (e === 'uebernehmen' && !!a && !!l && !a.geloescht) ||
+        (e === 'behalten' && !!a && (!!a.geloescht || (!!l && !f.geloescht && f.geaendert === l.geaendert)));
+      if (potenziell) {
+        let lokalDaten: unknown;
+        if (l) {
+          try { lokalDaten = (await tresorFn.entschluesseln(k, art, l)).daten; } catch { /* unlesbar */ }
+        }
+        let fernDaten: unknown;
+        if (!f.geloescht && f.satz) {
+          try { fernDaten = (await tresorFn.entschluesseln(k, art, f.satz)).daten; } catch { /* unlesbar */ }
+        }
+        const lokalStand = l ? { geaendert: l.geaendert, daten: lokalDaten } : a ? { geaendert: a.geaendert, geloescht: true } : undefined;
+        const fund = datensatzKonflikt(art, f.id, e, lokalStand, !!a, { geaendert: f.geaendert, geloescht: f.geloescht, daten: fernDaten });
+        if (fund) sammle(fund);
       }
     }
     if (e === 'behalten') continue;
@@ -858,8 +881,8 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     const bs = a?.basis ? await tresorFn.entschluesseln(k, art, a.basis).catch(() => undefined) : undefined;
     const fernNeuer = f.geaendert > l!.geaendert;
     const gemischt = art === 'schueler'
-      ? schuelerMischen(ls.daten as any, fs.daten as any, fernNeuer, bs?.daten as any)
-      : kursMischen(ls.daten as Kurs, fs.daten as Kurs, fernNeuer, bs?.daten as Kurs | undefined);
+      ? schuelerMischen(ls.daten as any, fs.daten as any, fernNeuer, bs?.daten as any, sammle)
+      : kursMischen(ls.daten as Kurs, fs.daten as Kurs, fernNeuer, bs?.daten as Kurs | undefined, sammle);
     const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l!.geaendert) + 1));
     const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
     schreibe.push({ art, id: f.id, satz: await tresorFn.verschluesseln(k, art, neu) });
@@ -867,6 +890,42 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     ins.push({ art, id: f.id, satz: neu });
   }
   if (nochmalErlaubt && zeitgeber !== undefined) return false; // inzwischen getippt: erst sichern, dann neu entscheiden
+  let konfliktHinweis = '';
+  if (konfliktFunde.length) {
+    const bekannt = new Set<string>();
+    try {
+      for (const g of await alle<GeheimSatz>('konflikte')) {
+        try {
+          const d = (await tresorFn.entschluesseln(k, 'konflikte', g)).daten as Konflikt;
+          if (d && typeof d === 'object') bekannt.add(konfliktFingerabdruck(d));
+        } catch { /* unlesbarer Altkonflikt */ }
+      }
+    } catch { /* Speicher nicht lesbar, unten wird trotzdem geschrieben */ }
+    for (const f of saetze) if (f.art === 'konflikte' && !f.geloescht && f.satz) {
+      try {
+        const d = (await tresorFn.entschluesseln(k, 'konflikte', f.satz)).daten as Konflikt;
+        if (d && typeof d === 'object') bekannt.add(konfliktFingerabdruck(d));
+      } catch { /* unlesbarer Konflikt vom Server */ }
+    }
+    let neuAnzahl = 0;
+    for (const fund of konfliktFunde) {
+      if (fund.art === 'konflikte' || (fund.verworfen === undefined && fund.behalten === undefined)) continue;
+      const fp = konfliktFingerabdruck(fund);
+      if (bekannt.has(fp)) continue;
+      bekannt.add(fp);
+      const id = konfliktId(fund);
+      const erstellt = new Date().toISOString();
+      const inhalt: Konflikt = { id, ...fund, erstellt };
+      const ds = datensatz(id, JSON.stringify(inhalt), 0, new Date(erstellt));
+      schreibe.push({ art: 'konflikte', id, satz: await tresorFn.verschluesseln(k, 'konflikte', ds) });
+      ausNeu.push({ key: `konflikte|${id}`, art: 'konflikte', id, geaendert: ds.geaendert });
+      ins.push({ art: 'konflikte', id, satz: ds });
+      neuAnzahl++;
+    }
+    if (neuAnzahl) konfliktHinweis = neuAnzahl === 1
+      ? '1 Konflikt beim Abgleich: Die verworfene Fassung bleibt unter Mehr › Daten und Geräte wiederherstellbar.'
+      : `${neuAnzahl} Konflikte beim Abgleich: Die verworfenen Fassungen bleiben unter Mehr › Daten und Geräte wiederherstellbar.`;
+  }
   await vorgang([...ARTEN, 'ausgang'], (t) => {
     for (const x of schreibe) x.satz ? t.objectStore(x.art).put(x.satz) : t.objectStore(x.art).delete(x.id);
     for (const key of ausWeg) t.objectStore('ausgang').delete(key);
@@ -875,13 +934,14 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
   if (app.d) for (const x of ins) if (!ungesichert(x.art, x.id)) imSpeicherEinspielen(x.art, x.id, x.satz);
   if (ins.some((x) => x.art === 'zugaenge')) zugaengeMelden(); // E214: z. B. WebUntis-Schlüssel von einem anderen Gerät
   if (geloeschtHinweis) zeige('Eine Änderung wurde auf einem anderen Gerät gelöscht und hier verworfen.');
+  if (konfliktHinweis) zeige(konfliktHinweis);
   return true;
 }
 
 /** Hat dieser Datensatz im Speicher eine Änderung, die noch nicht geschrieben ist? Dann bleibt sie stehen (R8). */
 function ungesichert(art: Art, id: string): boolean {
   if (zeitgeber === undefined || !app.d) return false;
-  const liste = art === 'einstellungen' ? [app.d.einstellungen] : ((app.d as any)[art] as any[]);
+  const liste = art === 'einstellungen' ? [app.d.einstellungen] : ((((app.d as any)[art] ?? []) as any[]));
   const x = liste.find((y) => satzSchluessel(art, y) === id);
   const alt = zuletzt.get(art)?.get(id);
   return !!x && alt !== undefined && JSON.stringify($state.snapshot(x)) !== alt;
@@ -906,6 +966,7 @@ function imSpeicherEinspielen(art: Art, id: string, satz: Datensatz | null) {
     merke(JSON.stringify($state.snapshot(d.einstellungen)));
     return;
   }
+  if (!Array.isArray((d as any)[art])) (d as any)[art] = [];
   const liste = (d as any)[art] as any[];
   const i = liste.findIndex((x) => satzSchluessel(art, x) === id);
   if (!satz) { if (i >= 0) liste.splice(i, 1); merke(null); return; }
@@ -947,6 +1008,42 @@ async function ausgangSenden(v: Verbindung): Promise<boolean> {
     });
   }
   return abgelehnt;
+}
+
+/** Offene Konflikte für die Anzeige unter Mehr › Daten und Geräte. */
+export function konflikteOffen(): Konflikt[] {
+  return app.d?.konflikte ?? [];
+}
+
+/** Die beim Abgleich verworfene Fassung eines Konflikts wiederherstellen und wieder abgleichen. */
+export async function konfliktWiederherstellen(id: string): Promise<string> {
+  if (!app.d) return 'Keine Daten geladen.';
+  const liste = (app.d.konflikte ??= []);
+  const i = liste.findIndex((k) => k.id === id);
+  if (i < 0) return 'Konflikt nicht gefunden.';
+  const k = liste[i];
+  const fehler = konfliktAnwenden(app.d, k);
+  if (fehler) return fehler;
+  const titel = konfliktBeschreiben(app.d, k).titel;
+  liste.splice(i, 1);
+  app.d.konflikte = liste;
+  speichern();
+  const ok = await fertigSpeichern();
+  if (!ok) return app.fehler.replace(/^Speichern fehlgeschlagen:\s*/, '') || 'Speichern fehlgeschlagen.';
+  if (verbindung) await sofortSichern().catch(() => {});
+  zeige(`Konflikt wiederhergestellt: ${titel}`);
+  return '';
+}
+
+/** Einen Konflikt endgültig verwerfen (die verworfene Fassung wird gelöscht). */
+export async function konfliktVerwerfen(id: string): Promise<void> {
+  if (!app.d?.konflikte) return;
+  const i = app.d.konflikte.findIndex((k) => k.id === id);
+  if (i < 0) return;
+  app.d.konflikte.splice(i, 1);
+  speichern();
+  const ok = await fertigSpeichern();
+  if (ok && verbindung) await sofortSichern().catch(() => {});
 }
 
 async function allesVormerken() {
