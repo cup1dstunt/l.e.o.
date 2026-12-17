@@ -1,0 +1,47 @@
+== galerieformate
+galerieformate: alle Prüfungen ok
+exit=0
+== teilen
+Teilen: zwei Profile, Download, Vorschau, Abbrechen, 5 Fehlerfälle, Konflikt, Mehrfachauswahl, Tastatur, lange Titel, leere Sammlung geprüft.
+exit=0
+== quizspiel
+Endstand: 1. Ben K. 60000 (35 richtig), 2. Anna M. 15075 (30 richtig)
+Etappensieger: E1: Anna M. · E2: Anna M. · E3: Ben K. · E4: Anna M. · E5: Ben K. · meiste Siege: 1:3,2:2
+quizspiel: alles gut
+exit=0
+== interaktivfuehrung
+Heute zeigt: Interaktiv bereit:
+Einstieg Overtourism | Zeile vorher: Mo., 14.12. 08:00 · 1FOS 26-2
+interaktivfuehrung: große Reiter, Erst-Start mit Beispiel-Probelauf, Direktwahl, Stunden nur auf Anfrage, Anhängen, Einstellungen eingeklappt, Heute-Hinweis geprüft.
+exit=0
+== mitvorbereiten
+angehängt an Mo., 14.12. 08:00 · 1FOS 26-2
+mitvorbereiten: Vorbereiten, Prüfen, Sortieren, Anhängen, Neu aus dem Stundenblatt, Live-Stunde mit 2 vorbereiteten Elementen geprüft.
+exit=0
+== quizbaukasten
+Studio: 6 Fragearten, 5 Level/50 Miniaturen, Sortieren, Tastatur, beide Ausrichtungen, Ansichtswechsel und 6 Probespielfragen bis 6000 Punkte geprüft.
+Quiz-Baukasten: 6 Arten, 2 Level, Sortieren, Rückgängig, Validierung, Speichern, Text und KI-Import mit 50 Fragen geprüft.
+exit=0
+== lesebaukasten
+Leserennen-Baukasten: neu mit Beispiel, drei Aufgabentypen, Limits, Fehler an der Aufgabe, Duplikat/Reihenfolge/Löschen, Wechsel zweimal, gestoppter Wechsel, Abbrechen, Ändern einer Aufgabe, Textmodus und Quiz-Editor geprüft.
+exit=0
+== mitmachfelder
+Beide Aktivitäten über Live-Stunde geprüft, Vorlagen geladen, Platzsumme 12/9/12.
+exit=0
+== methodenkarten
+Stationen ok
+Gruppenpuzzle und Rollen ok
+methodenkarten: Stationen, Gruppenpuzzle, Rollen, leere Methode, Abbruch, Druckansicht geprüft.
+exit=0
+== aufgabensuche
+aufgabensuche: Quiz (Tastatur, nichts gespeichert), Sitzplan mit Klassenwahl (Maus, Escape, Pfeile), Note in offener Klasse, Nachschreiben (Fallwahl) geprüft.
+exit=0
+== planungziehen
+Stundenblatt: Ablauf per Finger umsortiert, ohne Scrollen, Rückgängig und Pfeile geprüft
+Methoden: Kurzplanung ohne Phasen, Wochenansicht, Stationen und eigene Vorlage geprüft
+Zeitstrahl: Reihe per Finger 18 → 20 Blöcke und umsortiert, ohne Scrollen, Rückgängig geprüft
+planungziehen: alles gut
+exit=0
+== klassenplanung
+klassenplanung: Reiter, eine Seite, Fähigkeiten anlegen/ziehen/antippen, Hilfe geprüft.
+exit=0

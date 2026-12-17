@@ -1,0 +1,53 @@
+[
+ {
+  "k": "stunde-url",
+  "v": "/stunde/f-fos12"
+ },
+ {
+  "k": "platz-anzahl",
+  "v": 30
+ },
+ {
+  "k": "karte",
+  "v": "Lehrertisch · Tafel Antippen öffnet die Schülerkarte: Anwesenheit, Smileys, Leistung. Namen ziehen setzt jemanden nur für heute um, die Tische bleiben. ✓ = heute schon mündlich bewertet. Sitzplan bearbeiten Jetzt im Unterricht Zufall 0 von 17 dran Gruppen bilden Timer an der Tafel Mitmachen Umfrage, Ja / Nein … Methode Puzzle, Placemat … Tafel Ansicht für die Klasse Zum Schluss Exit-Ticket anonym, per QR-Code Nächste Stunde Stand, Merker Vorbereitet Material nichts bereit Lernstoff Inhalt, Hausaufgabe Interaktiv einstellen Dilara Albrecht Schülerkarte anwesend fehlt verspätet … Leistung eintragen Platz tauschen (nur heute) Mündlich heute Erst ein Smiley wählen, dann Bausteine. Fertig ＋ Notiz"
+ },
+ {
+  "k": "smileys",
+  "v": 0
+ },
+ {
+  "k": "karte-buttons",
+  "v": [
+   "Material nichts bereit",
+   "Lernstoff Inhalt, Hausaufgabe",
+   "anwesend",
+   "fehlt",
+   "verspätet …",
+   "Leistung eintragen",
+   "Nur für diese Stunde, die Tisc",
+   "sehr gut",
+   "gut",
+   "mittel",
+   "schwach",
+   "sehr schwach",
+   "Fertig",
+   "Schnellnotiz (Strg+Enter speic"
+  ]
+ },
+ {
+  "k": "nach-smiley",
+  "v": "Mündlich heute Textbausteine (optional, mehrere möglich) beteiligt sich kaum Beiträge passen oft nicht zur Frage kann Grundbegriffe nicht erklären wirkt abgelenkt Arbeitsmaterial fehlt lenkt andere ab beteiligt sich nur auf Ansprache Beiträge kurz oder ungenau gibt Inhalte wieder, ohne zu begründen Fachbegriffe noch unsicher arbeitet erst nach Aufforderung Hausaufgaben unvollständig verweigert die Mitarbeit stört den"
+ },
+ {
+  "k": "karte-nach-escape-offen",
+  "v": true
+ },
+ {
+  "k": "karte-nach-fertig-offen",
+  "v": false
+ },
+ {
+  "k": "schuelerkarte-mehr",
+  "v": "‹ 2FOS 25-1 Englisch Notenstand Gespräch vorbereiten Dilara Albrecht weiblich · 19 Jahre · 2FOS 25-1 10 Gesamt · vorläufig 5 % Fehlzeit ↘ mündlich fällt Notiz Mail Kontakt Noten FOS · Notenpunkte · Kachel antippen für Details Klausur 1 9 Klausur 2 11 Sonstige Leistungen (AT) 9,80 mündlich Ø 8,50 Tests/Sonstiges Ø 10,67 Fehlzeiten und Verspätungen E/UE später aus WebUntis 1 Tage entschuldigt 0 Tage unentschuldigt 5 % 2 von 40 Std. 0 Verspätungen · 0 min 20 % 30 % 40 gehaltene Std. Später in die Klasse gekommen? Nach Wochentag Fehltage Verspätungen 1 Mo 0 Di 0 Mi 0 Do 0 Fr Mündliche Leistungen Smileys als Note · Monat antippen Verlauf nach Monat · Anteil der Einschätzungen · Tendenz zum Vormon"
+ }
+]

@@ -1,0 +1,35 @@
+[
+ {
+  "schritt": "Woche 04.01. + Filter 2FOS",
+  "url": "/planung?klasse=f-fos12",
+  "woche": "Woche ab 04.01.",
+  "klassenFilter": "▦\nWoche\nVorbereitung für jede Stunde prüfen/2FOS 25-1 · Engl"
+ },
+ {
+  "schritt": "Stundenblatt offen (Seitenfenster)",
+  "url": "/planung?klasse=f-fos12",
+  "woche": "Woche ab 04.01.",
+  "klassenFilter": "▦\nWoche\nVorbereitung für jede Stunde prüfen/2FOS 25-1 · Engl"
+ },
+ {
+  "schritt": "Escape",
+  "blattNoch": 0,
+  "fokus": "BUTTON Englisch + noch nichts geplant"
+ },
+ {
+  "schritt": "Klassenplanung (Zeitstrahl)",
+  "url": "/planung/f-fos12?ansicht=stunden&stunde=2027-01-07",
+  "klassenFilter": "▦\nHalbjahr und Stunden\nReihen und Fähigkeiten planen, Klausu"
+ },
+ {
+  "schritt": "Browser-Zurück aus Klassenplanung",
+  "url": "/planung?klasse=f-fos12",
+  "woche": "Woche ab 14.12.",
+  "klassenFilter": "▦\nWoche\nVorbereitung für jede Stunde prüfen/diese Woche/2FOS"
+ },
+ {
+  "schritt": "Browser-Zurück 2",
+  "url": "/",
+  "klassenFilter": ""
+ }
+]

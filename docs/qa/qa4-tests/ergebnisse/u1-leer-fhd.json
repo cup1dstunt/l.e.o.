@@ -1,0 +1,58 @@
+{
+ "klicks": 6,
+ "seiten": {
+  "/": {
+   "text": "Heute | Donnerstag, 17. Dezember · 0 Stunden | Teststunde | Woche | JETZT | Erste Schritte | 1 von 5 | × | Klassen holen | aus WebUntis oder einer Datei (UPZ, Excel, iDoceo) | Erste Leistung eintragen | eine Spalte im Notenbuch anlegen | Sicherungsdatei ablegen | einmal herunterladen, z. B. in die IServ-Dateien | ✓ | Rundgang machen | L.E.O. als App aufs Gerät holen | iPad/iPhone: Teilen › Zum Home-Bildschirm. PC: In",
+   "ueberlauf": false
+  },
+  "/klassen": {
+   "text": "Klassen | Klassen vergleichen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.",
+   "ueberlauf": false
+  },
+  "/stundenplan": {
+   "text": "Stundenplan | KW 51 · 14.12.–18.12. | Woche | Stunden nebeneinander vergleichen | Tag | Unterricht und Pausen im Tagesverlauf | Kalender | Termine, Prüfungen und Ferien im Monat | ‹ | KW 51 · 14.12. bis 18.12. | › | Noch kein Stundenplan. Unter Mehr › WebUntis und IServ abgleichen. | 0 Stunden diese Woche. Quelle: Beispieldaten.",
+   "ueberlauf": false
+  },
+  "/kalender": {
+   "text": "Kalender | Termine, Prüfungen, Ferien und Feiertage | Woche | Stunden nebeneinander vergleichen | Tag | Unterricht und Pausen im Tagesverlauf | Kalender | Termine, Prüfungen und Ferien im Monat | ‹ | Dezember 2026 | › | Als .ics exportieren | .ics importieren | Mo | Di | Mi | Do | Fr | Sa | So | 30 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | Weihnachtsfe",
+   "ueberlauf": false
+  },
+  "/planung": {
+   "text": "Planung | Woche ab 14.12. | ? | Hilfe zur Planung | ▦ | Woche | Vorbereitung für jede Stunde prüfen | ☰ | Klassen | Reihen planen und Klausurtermine festlegen | 0 | Stunden | 0 | fertig vorbereitet | 0 | angefangen | 0 | noch leer | 0 | Klausuren, Tests | ‹ | diese Woche | › | Alle Klassen | Montag | 14.12. | Dienstag | 15.12. | Mittwoch | 16.12. | Donnerstag | heute, 17.12. | Freitag | 18.12. | In dieser Woche ist k",
+   "ueberlauf": false
+  },
+  "/planung?reiter=interaktiv": {
+   "text": "Planung | Interaktiver Unterricht | ? | Hilfe zur Planung | ▦ | Woche | Vorbereitung für jede Stunde prüfen | ☰ | Klassen | Reihen planen und Klausurtermine festlegen",
+   "ueberlauf": false
+  },
+  "/mehr": {
+   "text": "Mehr | Einstellungen, Daten und Verbindungen | Darstellung | hell/dunkel wie Gerät · Leiste links · Schrift normal | ▾ | Module | 20 von 26 an | ▾ | Schutz | sperrt nach 15 Min. · verschlüsselt | ▾ | Daten und Geräte | nur dieses Gerät · noch keine Sicherungsdatei | ▾ | WebUntis und IServ | WebUntis – · IServ – | ▾ | Hilfe | Rundgang · Version 0.27.dev | ▾ | Erweitert · Fremder Rechner, Neu anfangen, Beispieldaten, F",
+   "ueberlauf": false
+  },
+  "/nachschreiben": {
+   "text": "Nachschreiben | 0 ohne Termin · 0 Termine geplant | Ohne Termin | E und offen dürfen nachschreiben, UE nicht (E104) | Niemand wartet auf einen Termin. | Mailvorlagen | 2 Vorlagen ▾ | Termine | Noch kein Termin geplant.",
+   "ueberlauf": false
+  },
+  "/halbjahr": {
+   "text": "‹Klassen | Halbjahresende | Archiv | Notenschluss der Schule | Trag den Termin ein, dann erinnert Heute drei Wochen vorher an offene Klassen. | Noten festlegen je Klasse: L.E.O. zeigt Rechenweg und Vorschlag, eindeutige übernimmst du mit einem Tipp. | Zeugnisliste kopieren und in die Excel der Schule einfügen oder drucken. | Halbjahr wechseln: Das Notenbuch kommt ins Archiv, das neue Halbjahr beginnt leer. | Noch kei",
+   "ueberlauf": false
+  },
+  "/auswertung": {
+   "text": "‹Klassen | Alle Klassen | Auswertung im Vergleich | Drucken oder als PDF | Vorläufige Gesamtnoten, Fehlzeiten und mündliche Leistungen deiner Klassen auf einen Blick. Eine Zeile öffnet die Auswertung der Klasse. | Klasse\tProfil\tØ Gesamt\tunter\tKippe\tohne Note\tüber 30 %\tmündlich zuletzt\tVerspätungen | FOS in Notenpunkten, OSZ in Noten; deshalb kein gemeinsamer Schnitt über alle Klassen.",
+   "ueberlauf": false
+  },
+  "/klassenleitung": {
+   "text": "Klassenleitung ist ausgeschaltet | Nur für Klassenleitungen: Fehlzeiten aller Fächer mit Fristen, Verspätungen, Klassenbucheinträge und Nachteilsausgleich der eigenen Klasse aus WebUntis, dazu die geheime Klassensprecherwahl mit Stimmzettel-Codes. Keine Noten. | Deine Daten dazu sind noch da. Einschalten holt alles zurück. | Einschalten | Alle Module",
+   "ueberlauf": false
+  },
+  "/woche": {
+   "text": "‹Heute | Wochenrückblick | 14.12. bis 20.12. | Letzte Woche | Diese Woche | Erfasst | 0 | mündliche Bewertungen | 0 | Fehlzeiten selbst erfasst | 0 | Verspätungen | 0 | Stände fürs nächste Mal | In dieser Woche ist noch nichts erfasst. | Ohne mündlichen Eintrag | Nur Klassen, in denen du diese Woche mündlich bewertet hast. | Diese Woche noch keine mündlichen Bewertungen. | Noten dieser Woche | Keine Leistung mit Datu",
+   "ueberlauf": false
+  },
+  "/import": {
+   "text": "Import ist ausgeschaltet | Klassen und Noten aus der UPZ oder einer eigenen Excel-Tabelle übernehmen, mit Vorschau und ohne Überschreiben. | Deine Daten dazu sind noch da. Einschalten holt alles zurück. | Einschalten | Alle Module",
+   "ueberlauf": false
+  }
+ },
+ "konsole": []
+}

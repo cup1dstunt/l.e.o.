@@ -1,0 +1,100 @@
+[
+ {
+  "k": "Start",
+  "url": "/stunde/f-fos11w?datum=2026-12-17&beginn=11%3A45",
+  "da": "31 von 31 da",
+  "klicksVonHeute": 1
+ },
+ {
+  "k": "Kerem fehlt",
+  "da": "30 von 31 da"
+ },
+ {
+  "k": "nach Strg+Z",
+  "da": "30 von 31 da",
+  "toast": ""
+ },
+ {
+  "k": "Rückgängig-Knopf sichtbar nach „fehlt“",
+  "n": 0
+ },
+ {
+  "k": "„kommt doch“ öffnet",
+  "dialog": "Kerem Yıldız kommt später | Ankunft antippen oder eigene Zeit eingeben. Stundenbeginn 11:45. Verspätungen zählen nicht zu den Fehlzeiten. | jetzt · 11:50 | +5 m",
+  "da": "30 von 31 da"
+ },
+ {
+  "k": "„Pünktlich da“ (2 Klicks zurück)",
+  "da": "31 von 31 da",
+  "nichtImRaum": 0
+ },
+ {
+  "k": "Verspätung",
+  "text": "Fynn Winter kommt später | Ankunft antippen oder eigene Zeit eingeben. Stundenbeginn 11:45. Verspätungen zählen nicht zu den Fehlzeiten. | jetzt · 11:50 | +5 min | +10 min | +15 min | +20 min | +30 mi"
+ },
+ {
+  "k": "Escape im Dialog",
+  "dialogs": 1,
+  "da": "31 von 31 da"
+ },
+ {
+  "k": "Verspätungsdialog: Buttons",
+  "b": [
+   "jetzt · 11:50",
+   "+5 min",
+   "+10 min",
+   "+15 min",
+   "+20 min",
+   "+30 min",
+   "Fehlt doch",
+   "Pünktlich da",
+   "Verspätung speichern"
+  ]
+ },
+ {
+  "k": "Klick daneben schließt",
+  "dialogOffen": false,
+  "da": "31 von 31 da"
+ },
+ {
+  "k": "Karte dahinter noch offen",
+  "fertigSichtbar": true
+ },
+ {
+  "k": "Material",
+  "text": "Material | × | Für heute liegt nichts bereit. Neues hängt an dieser Stunde. | + Datei oder Link | Foto vom Tafelbild"
+ },
+ {
+  "k": "Material Escape",
+  "fenster": 0,
+  "fokus": "Material nichts bereit"
+ },
+ {
+  "k": "Tafel-Ansicht",
+  "url": "/stunde/f-fos11w?datum=2026-12-17&beginn=11%3A45",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Gespeichert | auf diesem Gerät | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31 von 31 da | Sitzplan | A–Z | Antippen für | Anwesenheit "
+ },
+ {
+  "k": "Tafel Escape",
+  "url": "/stunde/f-fos11w?datum=2026-12-17&beginn=11%3A45"
+ },
+ {
+  "k": "Tafel nach Escape noch offen",
+  "beenden": false
+ },
+ {
+  "k": "Tafel beendet",
+  "url": "/stunde/f-fos11w?datum=2026-12-17&beginn=11%3A45",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Gespeichert | auf diesem Gerät | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31 von 31 da | Sitzplan | A–Z | Antippen für | Anwesenheit und Mündlich | Hausaufgaben | Noch nicht bewertet | 31 | ▾ | Nur mündlich | Stunde | Noten | Sitzplan | Planung | Mehr ▾ | Läuft | noch 85 min | 11:45"
+ },
+ {
+  "k": "Stand nach Tafel",
+  "da": "31 von 31 da",
+  "vorher": "31 von 31 da"
+ },
+ {
+  "k": "Stunde beenden",
+  "url": "/stunde/f-fos11w?datum=2026-12-17&beginn=11%3A45",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Gespeichert | auf diesem Gerät | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31 von 31 da | Sitzplan | A–Z | Antippen für | Anwesenheit und Mündlich | Hausaufgaben | Noch nicht bewertet | 31 | ▾ | Nur mündlich | Stunde | Noten | Sitzplan | Planung | Mehr ▾ | Läuft | noch 85 min | 11:45"
+ }
+]

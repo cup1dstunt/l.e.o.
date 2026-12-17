@@ -1,0 +1,28 @@
+import { server, chromium, GERAETE, neuerKontext, ausDatei, shot } from './lib.mjs';
+import { writeFileSync } from 'node:fs';
+const erg = []; const log = (k, v) => { erg.push({ k, v }); console.log(k, '|', typeof v === 'string' ? v : JSON.stringify(v)); };
+const { s, basis } = await server();
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const { p } = await neuerKontext(b, basis, GERAETE.fhd, { uhr: '2026-12-17T10:15:00' });
+await ausDatei(p, basis);
+const seite = async () => (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+await p.goto(basis + '/nachschreiben'); await p.waitForTimeout(700);
+await p.getByRole('button', { name: /^Fiona Özdemir/ }).click();
+await p.getByRole('button', { name: /^Wim Gümüş/ }).first().click(); await p.waitForTimeout(400);
+await shot(p, 'u3-nachschreiben-fhd-2-gewaehlt');
+const t = await seite(); log('nach-gewaehlt', t.slice(t.indexOf('Nachschreiben'), t.indexOf('Nachschreiben') + 300));
+log('knoepfe', await p.locator('main button, main input, main select, main textarea').evaluateAll(a => a.map(x => (x.tagName + ':' + (x.getAttribute('type') || '') + ':' + (x.innerText || x.placeholder || x.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').slice(0, 40)).slice(-25)));
+
+log('termin-button-sichtbar-ohne-scrollen', await p.getByRole('button',{name:'Termin festlegen'}).evaluate(e=>{const r=e.getBoundingClientRect();return r.bottom<=innerHeight})); 
+await p.locator('input[type=date]').fill('2027-01-12'); await p.locator('input[type=time]').fill('15:30');
+await p.getByRole('button',{name:'Termin festlegen'}).click(); await p.waitForTimeout(600);
+const t2 = await seite(); log('nach-termin', t2.slice(0, 700));
+await shot(p, 'u3-nachschreiben-fhd-3-termin');
+await p.reload(); await p.waitForTimeout(1500);
+await p.locator('input[type=password]').first().fill('rundgang-1234').catch(()=>{}); await p.keyboard.press('Enter').catch(()=>{}); await p.waitForTimeout(1500);
+await p.goto(basis + '/nachschreiben'); await p.waitForTimeout(800);
+log('nach-nach-reload', (await seite()).slice(0, 500));
+log('termin-knoepfe', await p.locator('main button').evaluateAll(a=>a.map(x=>x.innerText.replace(/\s+/g,' ')).filter(t=>/Mail|löschen|absag|×|Termin|verschieb/i.test(t))));
+await shot(p, 'u3-nachschreiben-fhd-4-nach-reload');
+await b.close(); s.close();
+writeFileSync('ergebnisse/u3-nach-1.json', JSON.stringify(erg, null, 1));

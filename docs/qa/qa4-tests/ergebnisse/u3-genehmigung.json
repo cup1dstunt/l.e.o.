@@ -1,0 +1,72 @@
+{
+ "f-fos12-k1": {
+  "quote": "1 von 13 unter 5 NP (8 %) · einreichen bis 4",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-fos12-k2": {
+  "quote": "1 von 15 unter 5 NP (7 %) · einreichen bis 5",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-fos11w-k1": {
+  "quote": "7 von 28 unter 5 NP (25 %) · einreichen bis 9",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-fos11w-k2": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ },
+ "f-fos11e-k1": {
+  "quote": "2 von 28 unter 5 NP (7 %) · einreichen bis 9",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-fos11e-k2": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ },
+ "f-bka-k1": {
+  "quote": "4 von 24 schlechter als 4 (17 %) · einreichen bis 8",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-bka-k2": {
+  "quote": "6 von 26 schlechter als 4 (23 %) · einreichen bis 8",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-eh-k1": {
+  "quote": "3 von 19 schlechter als 4 (16 %) · einreichen bis 6",
+  "form": "Einreichen",
+  "vorlaeufig": true
+ },
+ "f-eh-k2": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ },
+ "f-bos-k1": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ },
+ "f-bos-k2": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ },
+ "f-gh-k1": {
+  "quote": "6 von 14 schlechter als 4 (43 %) · mehr als ein Drittel",
+  "form": "Genehmigung",
+  "vorlaeufig": true
+ },
+ "f-gh-k2": {
+  "quote": "9 von 14 · Rückgabe in 6 Tagen“. Die Frist gilt für alle Klausuren, F",
+  "form": "keins",
+  "vorlaeufig": false
+ }
+}

@@ -1,0 +1,98 @@
+[
+ {
+  "k": "leistung-dialog",
+  "v": "Neue Leistung Klausur Klausuren Test Tests und Sonstiges Präsentation Tests und Sonstiges Abgabe Tests und Sonstiges Referat Tests und Sonstiges Verspätungstest Tests und Sonstiges Sonstiges Tests und Sonstiges Name Datum (auch in der Zukunft) Gewicht in der Gruppe Abbrechen Anlegen"
+ },
+ {
+  "k": "esc-schliesst",
+  "v": false
+ },
+ {
+  "k": "felder-sichtbar",
+  "v": [
+   "SELECT:select-one:Nach Spalte sortieren",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·",
+   "INPUT:text:·"
+  ]
+ },
+ {
+  "k": "buttons-sichtbar",
+  "v": [
+   "1 fehlt",
+   "1 fehlt",
+   "1 fehlt",
+   "1 fehlt",
+   "1 fehlt",
+   "Klausur Klausuren",
+   "Test Tests und Sonstiges",
+   "Präsentation Tests und Sonstig",
+   "Abgabe Tests und Sonstiges",
+   "Referat Tests und Sonstiges",
+   "Verspätungstest Tests und Sons",
+   "Sonstiges Tests und Sonstiges",
+   "Abbrechen",
+   "Anlegen"
+  ]
+ },
+ {
+  "k": "nach-abbrechen-spalte",
+  "v": false
+ },
+ {
+  "k": "nach-anlegen-spalte",
+  "v": true
+ },
+ {
+  "k": "zellen",
+  "v": 6
+ },
+ {
+  "k": "gesamt-nach-eintrag",
+  "v": "Dilara Albrecht 19 J. 10,00 8,50 ×0,5 10,80 10 ungerundet 9,71"
+ },
+ {
+  "k": "wieder-geoeffnet",
+  "v": {
+   "spalte": true,
+   "zeile": "Dilara Albrecht 19 J. 10,00 8,50 ×0,5 10,80 10 ungerundet 9,71"
+  }
+ },
+ {
+  "k": "route/klassenleitung",
+  "v": "Klassenleitung Deine Klasse aus WebUntis, ohne Noten Keine Klassenleitung hinterlegt Wenn WebUntis dir keine Klasse zuordnet, kannst du sie hier eintragen. WebUntis nennt dich (noch) nicht als Klassenleitung. Stimmt das nicht, trag die Klasse hier ein. + 1FOS 26-2 + 2FOS 25-1 + BKA 24-1 + BOS 26-1 + EH 25-3 + GH 25-1 Ich bin Klassenleitung"
+ },
+ {
+  "k": "route/halbjahr/f-fos12",
+  "v": "‹Halbjahresende 2FOS 25-1 Englisch · 1. Hj. 2026/27 · 1 von 17 festgelegt 1 eindeutige übernehmen Notenbuch Noten festlegen Zeugnisliste Alle 17 Offen 16 Klären 15 • Albrecht, Dilara Vorschlag 10 10 ? Brückner, Esra leer: Vokabeltest QA 13 ? Dąbrowski, Tilda leer: Vokabeltest QA 6 ? Dietrich, Mavi noch keine Klausurnote 11 ? Ehlers, Sami leer: Vokabeltest QA 12 ? Fuchs, Yannick Nachschreiben offen: Klausur 1 10 ? Güm"
+ },
+ {
+  "k": "route/notenstand/f-fos12",
+  "v": "‹Notenbuch Notenstand zum Mitgeben 2FOS 25-1 · Englisch · Stand 17.12.2026 Drucken (17 Zettel) Ganze Klasse 17 Auswahl 0 Gesamtnote zeigen Dilara Albrecht Mail-Entwurf Esra Brückner Mail-Entwurf Tilda Dąbrowski Mail-Entwurf Mavi Dietrich Mail-Entwurf Sami Ehlers Mail-Entwurf Yannick Fuchs Mail-Entwurf Jule Gümüş Mail-Entwurf Sena Iwanow Mail-Entwurf Adem Jäger Mail-Entwurf Inés Lorenz Mail-Entwurf Zoé Özdemir Mail-En"
+ },
+ {
+  "k": "route/muendlich",
+  "v": "Diese Seite gibt es nicht Vielleicht ist die Klasse archiviert oder der Link alt. Zu Heute"
+ }
+]

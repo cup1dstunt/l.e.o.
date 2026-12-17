@@ -1,0 +1,73 @@
+[
+ {
+  "k": "Start",
+  "code": "245952",
+  "tafel": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Gleicht gleich ab | 1 Änderung wartet | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31"
+ },
+ {
+  "k": "Gruppe 1 Seite",
+  "text": "L.E.O. · MITMACHEN | Du bist Piotr A. · ändern | Zeigt euer wichtigstes Ergebnis als Foto. | Höchstens 600 Zeichen. Nach Freigabe erscheinen Gruppenname und Text an der Tafel. | Abschicken"
+ },
+ {
+  "k": "Gruppe 1 Dateifeld",
+  "da": 0
+ },
+ {
+  "k": "Gruppe 1 nach Senden",
+  "text": "L.E.O. · MITMACHEN | Du bist Piotr A. · ändern | ✓ | Angekommen | Schau zur Tafel. Die nächste Frage erscheint hier von selbst. | Antwort ändern"
+ },
+ {
+  "k": "Gruppe 2 Seite",
+  "text": "L.E.O. · MITMACHEN | Du bist Esra B. · ändern | Zeigt euer wichtigstes Ergebnis als Foto. | Höchstens 600 Zeichen. Nach Freigabe erscheinen Gruppenname und Text an der Tafel. | Abschicken"
+ },
+ {
+  "k": "Gruppe 2 Dateifeld",
+  "da": 0
+ },
+ {
+  "k": "Gruppe 2 nach Senden",
+  "text": "L.E.O. · MITMACHEN | Du bist Esra B. · ändern | ✓ | Angekommen | Schau zur Tafel. Die nächste Frage erscheint hier von selbst. | Antwort ändern"
+ },
+ {
+  "k": "Tafel vor Freigabe",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Alles gesichert | abgeglichen 11:50 | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31 von 31 da | Sitzplan | A–Z | Antippen für | Anwesenheit und Mündlich | Hausaufgaben | Noch nicht bewe",
+  "knoepfe": [
+   "Gül Voß",
+   "Fynn Winter",
+   "Kerem Yıldız",
+   "Zufall 0 von 31 dran",
+   "Gruppen bilden",
+   "Timer an der Tafel",
+   "Mitmachen Galerie · 2 Antworten",
+   "Methode Puzzle, Placemat …",
+   "Tafel Ansicht für die Klasse",
+   "Exit-Ticket anonym, per QR-Code",
+   "Nächste Stunde Stand, Merker",
+   "Material nichts bereit",
+   "Lernstoff Inhalt, Hausaufgabe",
+   "＋ Notiz"
+  ]
+ },
+ {
+  "k": "Gruppe 2 sieht",
+  "text": "L.E.O. · MITMACHEN | Du bist Esra B. · ändern | ✓ | Angekommen | Schau zur Tafel. Die nächste Frage erscheint hier von selbst. | Antwort ändern",
+  "bilder": 0
+ },
+ {
+  "k": "Tafel Beenden",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Alles gesichert | abgeglichen 11:50 | 1FOS 26-2 Wir"
+ },
+ {
+  "k": "Zeigen-Knopf",
+  "da": 1,
+  "enabled": true
+ },
+ {
+  "k": "Tafel nach Zeigen",
+  "text": "Heute | Tafel | Stundenplan | Kalender | Klassen | Planung | Mehr | Suche | Strg+K | Sichtschutz | Sperren | Alles gesichert | abgeglichen 11:50 | 1FOS 26-2 Wirtschaft | Live-Stunde · Raum 2.14 · 31 von 31 da | Sitzplan | A–Z | Antippen für | Anwesenheit und Mündlich | Hausaufgaben | Noch nicht bewertet | 31 | ▾ | Nur mündlich | Stunde | Noten | Sitzplan | Planung | Mehr ▾ | Läuft | noch 85 min | "
+ },
+ {
+  "k": "Gruppe 2 nach Freigabe",
+  "text": "L.E.O. · MITMACHEN | Du bist Esra B. · ändern | ✓ | Angekommen | Schau zur Tafel. Die nächste Frage erscheint hier von selbst. | Antwort ändern"
+ }
+]
