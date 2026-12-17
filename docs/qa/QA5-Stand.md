@@ -1,19 +1,27 @@
 # QA 5 · Stand der Konsolidierung
 
-Bezugsstand ist main `216ea51` nach [#209](https://github.com/cup1dstunt/l.e.o./pull/209). Dieser Überblick ordnet die vorhandenen Nachweise ein. Eine Freigabe für echte Schuldaten steht aus.
+Basis der Stabilisierung ist main `a31cfb4` nach #210–213. Beide Prüfberichte beziehen sich auf die App vor Integration des Feedback-Werkzeugs (`216ea51`). Eine Freigabe für echte Schuldaten steht aus.
 
 ## Was als Nächstes zu prüfen ist
 
 | Bereich | Stand und nächste Handlung |
 |---|---|
-| QA 3 · Technik | [Prüfbericht zu #212](https://github.com/cup1dstunt/l.e.o./blob/7526875ce43d4d346fb94436513eda21cd0232ab/docs/qa/qa3-tests/BERICHT.md) liegt vor. Die folgenden Punkte aus [QA 1](QA1-Prioritaeten.md) und QA 3 sind weiterhin offen. |
-| QA 4 · Bedienung | [Auftrag für Claude](https://github.com/cup1dstunt/l.e.o./blob/63a4df47e1ac0e460fc14ebb4e8669cfa0263619/docs/qa/QA4-Claude.md). Bericht ausstehend. Vollständige Unterrichtsabläufe, Dialoge, Navigation und Geräte prüfen. [Offene Nutzerwünsche](../BACKLOG.md#unterricht-und-tafel) mit der Bedienung abgleichen. |
+| QA 3 · Technik | [Bericht](qa3-tests/BERICHT.md) und [Reparaturauftrag Hermes](Phase1-Hermes.md). Die Fallkennungen unten bündeln die Befunde aus [QA 1](QA1-Prioritaeten.md) und QA 3. |
+| QA 4 · Bedienung | [Bericht](qa4-tests/BERICHT.md) und [Reparaturauftrag Claude](Phase1-Claude.md). Q4-06, 11 und 13 liegen bei Codex. Klausurformulare im Browser geprüft. Q4-16 ist ein Bedienhinweis. [Unterrichtswünsche](../BACKLOG.md#unterricht-und-tafel) bleiben separat. |
 | QA 5 · Zusammenführung | Für jeden neuen Befund Fall-ID, geprüften Commit, Reproduktion, Auswirkung und Gegenprobe verlinken. Doppelte Ursachen aus QA 1, 3 und 4 zusammenführen. Datenverlust, falsche Noten, Verwechslungen und sichtbare Personendaten zuerst behandeln. Bedienhürden und neue Wünsche getrennt führen. |
-| Feedback & Entwicklung | Separater Entwurf [#210](https://github.com/cup1dstunt/l.e.o./pull/210). Vor einer Übernahme verzögerte Kontoladung, Diktatstart und Bildschirmfreigabe nach Sperre oder Abmeldung mit zwei Testkonten nachprüfen. EWH hat einen [eigenen PR](https://github.com/cup1dstunt/ewh/pull/174). |
+| Feedback & Entwicklung | [#210](https://github.com/cup1dstunt/l.e.o./pull/210) ist integriert. Kontowechsel, Sperre und verzögerte Medienfreigaben mit `npm run feedback` prüfen. Reale Geräte und Browserberechtigungen separat abnehmen. |
+
+## Phase 1 · Codex
+
+npm test, Typprüfung und Build liefen erfolgreich. Der Rundgang über 183 Seitenaufrufe und alle 99 Feedback-Prüfungen bestanden. Kontowechsel, verspätete Diktatstarts und Bildschirmfreigaben wurden mit simulierten Quellen geprüft.
+
+Auf App-Commit `792a9b9` bestehen alle zehn T3-Browserfälle mit beiden Seeds (20261217 und 20261218). S-01 bis S-05 sind für diese Prüfwege behoben. Der Schalter bleibt beim Neuladen im selben Tab aktiv. Die zusätzliche Verdeckung in Klassenleitung und Suche setzt „Auch Fehlzeiten und Notizen“ voraus. Der visuelle Schutz ersetzt die Gerätesperre nicht.
+
+[Browserprüfung](phase1-browser.mjs) auf `16a1d14` bestanden. Sie prüft Q4-06 (Tab, Umschalt+Tab, Escape und Fokusrückgabe), Q4-11 (mindestens 32 px hohe Namenslinks), Q4-13 (Sprung zum Inhalt) und das Umschalten bei offenem Notendialog. Nur Chromium, keine echten Touchgeräte. Zwei ältere Hinweise aus `fantasie.test.ts` bleiben separat offen (GH-Stammdaten 1/17 und B3-Sitzplangänge).
 
 ## Technische Reparaturen nach QA 3
 
-DeepSeek meldet auf `216ea51` je Testlauf 57 Fälle, davon 29 bestanden, 26 fehlgeschlagen und zwei fachlich offen. Mehrere Fälle betreffen dieselbe Ursache. Der Bericht enthält Reproduktion und Gegenproben je Kennung. #212 liefert Tests und Nachweise. Alle Reparaturen stehen aus.
+DeepSeek meldet auf `216ea51` je Testlauf 57 Fälle, davon 29 bestanden, 26 fehlgeschlagen und zwei fachlich offen. Mehrere Fälle betreffen dieselbe Ursache. Der Bericht enthält Reproduktion und Gegenproben je Kennung. #212 liefert Tests und Nachweise. Die folgende Tabelle beschreibt den Ausgangsstand. Für S-01 bis S-05 die Gruppe T3 mit Browser wiederholen. Für Tastatur und offenen Notendialog nach dem Build zusätzlich `node docs/qa/phase1-browser.mjs` im Repo-Stamm ausführen.
 
 Codex hat das Ergebnis mit Seed `20261217` einschließlich Chromium reproduziert. Mit Seed `20261218` wurden nur die 29 Logikfälle wiederholt (12 bestanden, 15 fehlgeschlagen, zwei fachlich offen).
 
