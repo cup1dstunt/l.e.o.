@@ -1,0 +1,962 @@
+{
+ "stand": {
+  "commit": "216ea5156fa6e5499b44921f8587a11a78e97d33",
+  "appBaum": "8c8183925b29ad61a3f4f3c3380135f574215381"
+ },
+ "seed": 20261217,
+ "datenPruefsummen": {
+  "20261217": "567e1ab33b7ac0368d477d71e3ad60859407b12555686c0670edaa444bbad13f",
+  "20261218": "5a87cd5b360f03b3555f4fdc16fa1a6068af42471f75ac1b7e828a0c62c31b98"
+ },
+ "startwerte": {
+  "seed": 20261217,
+  "personen": 8,
+  "kurse": 3,
+  "archivierteKurse": 1,
+  "halbjahresarchive": 2
+ },
+ "umgebung": {
+  "node": "v24.22.3",
+  "tz": "Europe/Berlin",
+  "plattform": "linux",
+  "ausgabe": "/opt/data/cache/scratch/qa3-final-20261217"
+ },
+ "gruppen": {
+  "T1": {
+   "faelle": 15,
+   "bestanden": 11,
+   "fehlgeschlagen": 4,
+   "fachlichOffen": 0,
+   "blockiert": 0
+  },
+  "T2": {
+   "faelle": 11,
+   "bestanden": 5,
+   "fehlgeschlagen": 6,
+   "fachlichOffen": 0,
+   "blockiert": 0
+  },
+  "T3": {
+   "faelle": 10,
+   "bestanden": 5,
+   "fehlgeschlagen": 5,
+   "fachlichOffen": 0,
+   "blockiert": 0
+  },
+  "T4": {
+   "faelle": 21,
+   "bestanden": 8,
+   "fehlgeschlagen": 11,
+   "fachlichOffen": 2,
+   "blockiert": 0
+  }
+ },
+ "gesamt": {
+  "faelle": 57,
+  "bestanden": 29,
+  "fehlgeschlagen": 26,
+  "fachlichOffen": 2,
+  "blockiert": 0
+ },
+ "dauerMs": 196666,
+ "ergebnisse": [
+  {
+   "id": "T1-01",
+   "gruppe": "T1",
+   "titel": "Verschlüsselte Sicherung: Umfang, Klartextschutz, Roundtrip",
+   "status": "bestanden",
+   "soll": "Sicherung verschlüsselt, vollständig und manipulationsfest",
+   "ist": "{\"klartextFrei\":true,\"roundtripGleich\":true,\"standGleich\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-01 --ausgabe /tmp/qa3-T1-01",
+   "datei": "app/src/lib/sicherung.ts"
+  },
+  {
+   "id": "T1-02",
+   "gruppe": "T1",
+   "titel": "Beschädigte Sicherung mit fehlendem Tresor wird sauber abgelehnt",
+   "status": "Fehler",
+   "soll": "dateiOeffnen liefert bei beschädigter Sicherung null (verständliche Ablehnung, keine Ausnahme)",
+   "ist": "\"Ausnahme: TypeError: Cannot read properties of undefined (reading 'salz')\"",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-02 --ausgabe /tmp/qa3-T1-02",
+   "minimal": {
+    "datei": {
+     "format": "leo-sicherung",
+     "v": 2,
+     "erstellt": "2026-12-17T08:00:00.000Z",
+     "geheim": "AAAA",
+     "iv": "AAAA"
+    },
+    "passwort": "irgendein-passwort"
+   },
+   "datei": "app/src/lib/sicherung.ts:dateiOeffnen",
+   "abhilfe": "Vor dem Zugriff auf f.tresor Pflichtfelder prüfen und null zurückgeben; dateiLesen in try/catch führen.",
+   "auswirkung": "Eine gültig aussehende, aber unvollständige Sicherungsdatei löst in der Oberfläche eine unbehandelte Ausnahme aus; der Nutzer sieht keine verständliche Fehlermeldung."
+  },
+  {
+   "id": "T1-03",
+   "gruppe": "T1",
+   "titel": "Ältere Sicherung version 1 ohne neuere optionale Felder wird migriert",
+   "status": "bestanden",
+   "soll": "Version-1-Bestand ohne neue optionale Felder wird ohne Verlust migriert",
+   "ist": "{\"kurse\":3,\"schueler\":8}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-03 --ausgabe /tmp/qa3-T1-03",
+   "datei": "app/src/lib/speicher/migration.ts"
+  },
+  {
+   "id": "T1-04",
+   "gruppe": "T1",
+   "titel": "Stände-Aufräumung und lokale Tagesgrenze",
+   "status": "bestanden",
+   "soll": "7 tägliche Stände, 3 vorher-Stände, 30 Tage, lokale Tages-ID",
+   "ist": "{\"tagesstaende\":7,\"vorher\":3}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-04 --ausgabe /tmp/qa3-T1-04",
+   "datei": "app/src/lib/sicherung.ts"
+  },
+  {
+   "id": "T1-05",
+   "gruppe": "T1",
+   "titel": "Ablage-Unterschied, Duplikatkennungen und vollständige Sicherung",
+   "status": "bestanden",
+   "soll": "Zerlegen, Unterschied und Duplikatschutz sind vollständig",
+   "ist": "{\"diffSchreiben\":2,\"diffLoeschen\":0}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-05 --ausgabe /tmp/qa3-T1-05",
+   "datei": "app/src/lib/ablage.ts"
+  },
+  {
+   "id": "T2-01",
+   "gruppe": "T2",
+   "titel": "QA-02: Unabhängige Einstellungen (Gespräch A + Zeiträume K gegen Gespräch B)",
+   "status": "Fehler",
+   "soll": "A und B ändern verschiedene Einstellungen: Gespräch A, Gespräch B und Zeiträume K bleiben erhalten",
+   "ist": "{\"gespraeche\":[\"B\"],\"zeitenK\":false}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-01 --ausgabe /tmp/qa3-T2-01",
+   "minimal": {
+    "lokal": [
+     "leitungGespraeche",
+     "leitungZeiten"
+    ],
+    "fern": [
+     "leitungGespraeche"
+    ],
+    "aktion": "uebernehmen",
+    "zusammen": {
+     "leitungGespraeche": {
+      "B": {
+       "datum": "2026-11-03",
+       "notiz": "QA-NOTIZ",
+       "vereinbarung": "Probe",
+       "wieder": "2026-11-10"
+      }
+     }
+    }
+   },
+   "datei": "app/src/lib/abgleich.ts:einstellungenMischen",
+   "abhilfe": "Einstellungen als Datensätze/Karten einzeln abgleichen (Gespräche, Zeiträume, NTA) oder echte Dreiwege-Mischung je Schlüssel.",
+   "auswirkung": "Gerät A verliert beim Zusammenführen unabhängige Gesprächs-/Zeitraumänderungen, ohne Hinweis; der Nutzer kann den Verlust nicht bemerken."
+  },
+  {
+   "id": "T2-02",
+   "gruppe": "T2",
+   "titel": "QA-02: Gelöschtes Gespräch taucht nach paralleler Änderung wieder auf",
+   "status": "Fehler",
+   "soll": "Ein auf A gelöschtes Gespräch taucht durch eine spätere unabhängige Einstellungsänderung auf B nicht still wieder auf",
+   "ist": "{\"wiederDa\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-02 --ausgabe /tmp/qa3-T2-02",
+   "minimal": {
+    "lokal": {
+     "leitungGespraeche": {}
+    },
+    "fern": {
+     "leitungGespraeche": {
+      "A": {
+       "datum": "2026-11-03",
+       "notiz": "INTERN",
+       "vereinbarung": "",
+       "wieder": ""
+      }
+     },
+     "lehrkraft": "Test"
+    }
+   },
+   "datei": "app/src/lib/abgleich.ts:einstellungenMischen",
+   "abhilfe": "Löschzeitpunkt je Karte führen (Tombstones) oder Karten einzeln abgleichen.",
+   "auswirkung": "Gelöschte Gesprächsnotiz erscheint nach dem Abgleich auf beiden Geräten wieder, ohne Hinweis."
+  },
+  {
+   "id": "T2-03",
+   "gruppe": "T2",
+   "titel": "Dienst: gleicher Änderungszeitpunkt mit anderem Inhalt wird still verworfen",
+   "status": "Fehler",
+   "soll": "Ein zweiter, inhaltlich anderer Satz mit gleichem Zeitstempel wird angenommen oder ausdrücklich abgelehnt; kein stilles Verwerfen",
+   "ist": "{\"r1\":{\"stand\":1,\"angenommen\":1,\"abgelehnt\":[]},\"r2\":{\"stand\":1,\"angenommen\":0,\"abgelehnt\":[]},\"gespeichert\":\"alt@example.invalid\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-03 --ausgabe /tmp/qa3-T2-03",
+   "minimal": {
+    "zeit": "2026-12-17T10:00:00.000Z",
+    "satzA": "alt@example.invalid",
+    "satzB": "neu@example.invalid",
+    "antwort": {
+     "stand": 1,
+     "angenommen": 0,
+     "abgelehnt": []
+    }
+   },
+   "datei": "app/abgleich/server.mjs:POST /abgleich/aenderungen",
+   "abhilfe": "Bei gleichem geaendert und unterschiedlichem Inhalt (geheim/iv/geloescht) 409 ablehnen oder Geaendert künstlich höher setzen; Client muss abgelehnt erhalten.",
+   "auswirkung": "Gerät B bekommt weder Fehler noch Ablehnung; der Client hält die Änderung für angenommen und löscht sie aus „ausgang“. Die Änderung ist auf allen Geräten still verloren."
+  },
+  {
+   "id": "T2-04",
+   "gruppe": "T2",
+   "titel": "Dienst: Wiederholung nach verloren gegangener Antwort ist idempotent",
+   "status": "bestanden",
+   "soll": "Wiederholung derselben Änderung ist idempotent und der Server speichert nur Geheimtext",
+   "ist": "{\"stand\":1,\"saetze\":1}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-04 --ausgabe /tmp/qa3-T2-04",
+   "datei": "app/abgleich/server.mjs"
+  },
+  {
+   "id": "T2-05",
+   "gruppe": "T2",
+   "titel": "QA-02/Vertrag: unabhängige Felder derselben Person gehen bei getrennten Geräten verloren",
+   "status": "Fehler",
+   "soll": "A ändert Schulmail, B ändert Nachteilsausgleich derselben Person: beide unabhängigen Felder bleiben erhalten",
+   "ist": "{\"entscheidung\":\"uebernehmen\",\"mail\":\"neu-a@example.invalid\",\"nta\":\"NTA-A-20261217\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-05 --ausgabe /tmp/qa3-T2-05",
+   "minimal": {
+    "person": "qa-a-1",
+    "aenderungA": "mailDienst",
+    "aenderungB": "nta"
+   },
+   "datei": "app/src/lib/abgleich.ts:entscheiden",
+   "abhilfe": "Für Personen (schueler) Felder dreiseitig mischen oder Konflikt sichtbar machen; Datensatz je Feld statt je Person oder Merge mit Basis-Schnappschuss.",
+   "auswirkung": "Der spätere Datensatz überschreibt die ganze Personenakte; die unabhängige Änderung am anderen Feld verschwindet still."
+  },
+  {
+   "id": "T4-01",
+   "gruppe": "T4",
+   "titel": "FOS F1: Gewichtung, Rundung, Ausschluss, 0 vs. leer",
+   "status": "bestanden",
+   "soll": "F1: KA 9, Ma 11, Tests 11, AT 11, Gesamt 10 (Zwischenstufen gerundet)",
+   "ist": "{\"ka\":9,\"ma\":11,\"sl\":11,\"at\":11,\"gesamt\":10}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-01 --ausgabe /tmp/qa3-T4-01",
+   "datei": "app/src/lib/rechnen.ts"
+  },
+  {
+   "id": "T4-02",
+   "gruppe": "T4",
+   "titel": "FOS F2/F3: Null zählt, leer wird übersprungen, Gewicht 0 und Einzelgewicht",
+   "status": "bestanden",
+   "soll": "F2/F3: 0 ist Wert, leer wird übersprungen, Gewicht 0 und Einzelgewicht wirken korrekt",
+   "ist": "{\"null\":0,\"leer\":null,\"gewichtet\":8}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-02 --ausgabe /tmp/qa3-T4-02",
+   "datei": "app/src/lib/rechnen.ts"
+  },
+  {
+   "id": "T4-03",
+   "gruppe": "T4",
+   "titel": "FOS F4/F6: Nachschreiben, E/UE und Rundungsgrenze",
+   "status": "bestanden",
+   "soll": "F4/F6: E/UE, Nachschreiben und kaufmännische Rundung stimmen",
+   "ist": "{\"e\":9,\"nachtrag\":8,\"grenze\":10}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-03 --ausgabe /tmp/qa3-T4-03",
+   "datei": "app/src/lib/rechnen.ts"
+  },
+  {
+   "id": "T4-04",
+   "gruppe": "T4",
+   "titel": "OSZ O1–O3: Prozentkette, UE und E",
+   "status": "bestanden",
+   "soll": "O1–O3: OSZ-Prozentkette mit Abschneiden, UE 0 %, E übersprungen",
+   "ist": "{\"o1\":{\"klausuren\":42,\"sl\":60,\"mitarbeit\":55,\"sonstige\":57,\"gesamt\":49},\"o1Note\":4,\"o2\":37,\"o3\":2}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-04 --ausgabe /tmp/qa3-T4-04",
+   "datei": "app/src/lib/rechnen.ts"
+  },
+  {
+   "id": "T4-05",
+   "gruppe": "T4",
+   "titel": "OSZ O4: mündlich 2,5 – zwei plausible Prozentrechnungen (fachlich offen)",
+   "status": "fachlich offen",
+   "soll": "Fachliche Frage: Umrechnung Notenschnitt 2,5 in Prozent ist nicht eindeutig; beide Rechnungen zeigen (70 %/Note 2 gegen 69 %/Note 3)",
+   "ist": "{\"app\":{\"prozent\":70,\"note\":2},\"anker\":70,\"alternative\":{\"prozent\":69,\"note\":3}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-05 --ausgabe /tmp/qa3-T4-05",
+   "minimal": {
+    "eineNote": 2.5,
+    "appRegel": "Anker 2,5 = 70 %",
+    "alternative": "(77+62)/2 = 69,5 → 69 %"
+   },
+   "datei": "app/src/lib/rechnen.ts:notenschnittZuProzent",
+   "abhilfe": "Mit der Schule entscheiden und in RECHENLOGIK/UPZ festhalten; keine Codeänderung ohne Entscheidung.",
+   "auswirkung": "Die Wahl der Umrechnungsregel kann die vorläufige Note um eine ganze Stufe verschieben (z. B. 2 statt 3). Kein nachweisbarer Rechenfehler, weil die App-Regel in RECHENLOGIK §9 dokumentiert ist; die Alternative entspricht der linearen Mitte der Stufenzentren."
+  },
+  {
+   "id": "T4-06",
+   "gruppe": "T4",
+   "titel": "OSZ O5: leere Basis und Halbjahresgrenzen",
+   "status": "bestanden",
+   "soll": "Leere Basis bleibt leer; Halbjahresgrenze und Archivierung ohne Verlust",
+   "ist": "{\"h1\":\"2027-01-31\",\"h2\":\"2027-02-01\",\"archiv\":1}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-06 --ausgabe /tmp/qa3-T4-06",
+   "datei": "app/src/lib/halbjahr.ts"
+  },
+  {
+   "id": "T4-07",
+   "gruppe": "T4",
+   "titel": "Fehlzeiten-Basis: Tabelle, Profil, Bericht, Export mit identischer Zeitbasis",
+   "status": "bestanden",
+   "soll": "Alle Darstellungen zeigen für dieselbe Zeitbasis 2/10 = 20 %",
+   "ist": "{\"tabelle\":0.2,\"profil\":0.2,\"bericht\":0.2,\"export\":0.2}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-07 --ausgabe /tmp/qa3-T4-07",
+   "datei": "app/src/lib/klassenleitung.ts, gespraechsbericht.ts, hilfen.ts"
+  },
+  {
+   "id": "T4-08",
+   "gruppe": "T4",
+   "titel": "QA-03: Bestätigung der Zeiträume ändert den Stichtag der Quote",
+   "status": "Fehler",
+   "soll": "Stichtag ist in allen Ansichten derselbe; heute 14 Uhr zählt um 09 Uhr nicht mit, Bestätigung ändert die Quote nicht",
+   "ist": "{\"vorher\":[0.5,0.5],\"nachher\":[1,1],\"heuteUhr14NochNichtGehalten\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-08 --ausgabe /tmp/qa3-T4-08",
+   "minimal": {
+    "abruf": "2026-11-20T09:00:00.000Z",
+    "basis": [
+     "2026-11-19 08:00",
+     "2026-11-20 14:00"
+    ],
+    "fehl": "2026-11-19 E"
+   },
+   "datei": "app/src/lib/klassenleitung.ts:103-117, klassenzeiten.ts:27,43-47",
+   "abhilfe": "Gemeinsamen Stichtag (abgeschlossene Berliner Tage) auch ohne Bestätigung verwenden.",
+   "auswirkung": "Der Abrufstag wird vor der Bestätigung voll mitgezählt: 1/2 = 50 %, nach Bestätigung 1/1 = 100 %. Die Lehrkraft sieht je nach Klick eine andere Quote."
+  },
+  {
+   "id": "T4-09",
+   "gruppe": "T4",
+   "titel": "QA-04/CL-07: Identische und widersprüchliche Fehlzeit-Dublette",
+   "status": "Fehler",
+   "soll": "Identische Dublette zählt höchstens einmal; widersprüchliche Dublette sperrt die Auswertung konsistent in Tabelle/Profil/Bericht/Vergleich",
+   "ist": "{\"identisch\":[0.2,null,null,null],\"widerspruch\":[0.2,null,null,null],\"vergleich\":[true,true]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-09 --ausgabe /tmp/qa3-T4-09",
+   "minimal": {
+    "person": 101,
+    "basis": "10 Stunden",
+    "original": "1 Fehlstunde E",
+    "zusatz": "exakte Kopie bzw. Kopie mit Status UE"
+   },
+   "datei": "app/src/lib/klassenleitung.ts:352-360,478-491",
+   "abhilfe": "zahlen() dieselbe Validierung wie fehlprofil verwenden lassen: eindeutige Dublette einmal zählen, widersprüchliche Quote sperren und Ursache anzeigen.",
+   "auswirkung": "Die Tabellenzeile zeigt 40 % bzw. 20 % (doppelt gezählt), während Profil und Bericht die Quote verweigern und der Vergleich abbricht. Die Lehrkraft sieht eine scheinpräzise Quote, die woanders fehlt."
+  },
+  {
+   "id": "T4-10",
+   "gruppe": "T4",
+   "titel": "QA-05: Tabelle/Profil vs. Gesprächsbericht bei abgeleiteter Klassenliste (fachlich offen)",
+   "status": "fachlich offen",
+   "soll": "Unterschiedliche Vertrauensregeln zwischen Tabelle/Profil und Gesprächsbericht sind erklärt oder behoben",
+   "ist": "{\"tabelle\":0.1,\"profil\":0.1,\"bericht\":null}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-10 --ausgabe /tmp/qa3-T4-10",
+   "minimal": {
+    "liste": "klassenbuch",
+    "quote": [
+     0.1,
+     0.1,
+     null
+    ]
+   },
+   "datei": "app/src/lib/klassenleitung.ts:478-491, gespraechsbericht.ts:19-21",
+   "abhilfe": "Unterschied in der Vorschau verständlich erklären oder gemeinsame Regel festlegen; Entscheidung der Schule/Lehrkraft.",
+   "auswirkung": "Bei aus dem Klassenbuch abgeleiteter Liste zeigen Tabelle und Einzelprofil 10 %, der Gesprächsbericht unterdrückt die Quote (null). Das kann beabsichtigt sein (strengere Regel für Ausdruck), ist aber ohne Hinweis verwirrend."
+  },
+  {
+   "id": "T4-11",
+   "gruppe": "T4",
+   "titel": "Teilstunde, Ausfall, Verspätung und Status E/UE/offen über alle Ansichten",
+   "status": "Fehler",
+   "soll": "E/UE/offen und Verspätung getrennt korrekt; Ausfall zählt nicht; Teilstunde wird nicht als volle Quote ausgegeben",
+   "ist": "{\"ausfallBasis\":2,\"statusQuoten\":[0.1,0.1,0.1],\"versp\":[1,12],\"teilstunde\":{\"tabelle\":0.1,\"profil\":null,\"bericht\":null}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-11 --ausgabe /tmp/qa3-T4-11",
+   "minimal": {
+    "doppelblock": 2,
+    "fehlzeitEingetragen": 1,
+    "tabelle": 0.1,
+    "profil": null,
+    "bericht": null
+   },
+   "datei": "app/src/lib/klassenleitung.ts:352-360, profilBasis",
+   "abhilfe": "zahlen() dieselbe Stundenprüfung wie fehlprofil verwenden lassen; Teilstunden als eigener Status oder Sperre ausweisen.",
+   "auswirkung": "Bei einer Teilfehlstunde in einem Doppelblock zeigt die Tabelle 10 %, während Profil und Bericht die Quote verweigern (null)."
+  },
+  {
+   "id": "T4-12",
+   "gruppe": "T4",
+   "titel": "Fehlender Nenner: Export zeigt 0 % statt unbekannt",
+   "status": "Fehler",
+   "soll": "Ohne gehaltene Stunden (Nenner 0) ist die Quote unbekannt (null/leer), nicht 0 %",
+   "ist": "{\"basis\":0,\"quote\":0,\"zeile\":{\"nr\":1,\"sid\":\"s-101\",\"nachname\":\"Person101\",\"vorname\":\"Test\",\"note\":\"\",\"quote\":0,\"hinweis\":\"noch nicht festgelegt\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-12 --ausgabe /tmp/qa3-T4-12",
+   "minimal": {
+    "stundenGehalten": 0,
+    "fehlzeiten": 0,
+    "quoteInExport": 0
+   },
+   "datei": "app/src/lib/hilfen.ts:251",
+   "abhilfe": "quote als null/undefined führen, wenn basis.gehalten === 0; Export leer statt 0 % drucken.",
+   "auswirkung": "Die Zeugnisliste/der Export druckt „0 %“, obwohl gar keine Unterrichtsstunden erfasst sind. Das liest sich als bestätigte Nullquote."
+  },
+  {
+   "id": "T4-13",
+   "gruppe": "T4",
+   "titel": "Gemischte Quellen: WebUntis + eigene Erfassung am selben Tag ergeben je nach Ansicht andere Quote",
+   "status": "Fehler",
+   "soll": "Bei gemischter Erfassung (WebUntis und eigene Erfassung am selben Tag in verschiedenen Stunden) zählen alle Ansichten dieselben Fehlstunden",
+   "ist": "{\"tabelle\":[2,0.18181818181818182],\"profil\":[2,0.18181818181818182],\"bericht\":[2,0.18181818181818182],\"export\":[1,0.09090909090909091]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-13 --ausgabe /tmp/qa3-T4-13",
+   "minimal": {
+    "tag": "2026-11-04",
+    "block1": "08:00 E (WebUntis)",
+    "block2": "09:45 offen (eigene Erfassung)"
+   },
+   "datei": "app/src/lib/hilfen.ts:246-248",
+   "abhilfe": "Dublette je Block (datum+beginn) statt je Tag behandeln oder Regel für alle Ansichten vereinheitlichen.",
+   "auswirkung": "Klassenleitung/Profil/Bericht zeigen 2/11, die Schülerkarte/Zeugnisliste (fehlzeitenVon) 1/11. Die Tages-Dublettenregel verdeckt eine echte zweite Fehlstunde in einem anderen Block."
+  },
+  {
+   "id": "T4-14",
+   "gruppe": "T4",
+   "titel": "QA-1-Lastprobe: 30 Personen, 600 Blöcke, 1.800 Fehlereignisse",
+   "status": "Fehler",
+   "soll": "Lastprobe vollständig auswertbar; Kontrollquote, 30 Zeilen, 30 im Vergleich; Dublette nicht scheinpräzise",
+   "ist": "{\"zeilen\":30,\"vergleich\":30,\"medianMs\":14.8,\"maxMs\":18,\"dublette\":[0.1,null,null]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-14 --ausgabe /tmp/qa3-T4-14",
+   "minimal": {
+    "personen": 30,
+    "bloecke": 600,
+    "fehlereignisse": 1800,
+    "dublette": [
+     0.1,
+     null,
+     null
+    ]
+   },
+   "datei": "app/src/lib/klassenleitung.ts, klassenvergleich.ts",
+   "auswirkung": "Die Lastprobe zeigt bei Dublette dasselbe Muster wie QA-04: Tabelle liefert eine Zahl, Profil/Bericht/Vergleich sperren."
+  },
+  {
+   "id": "T4-15",
+   "gruppe": "T4",
+   "titel": "Geheimprüfung: Rechenkern gegen unabhängige UPZ-Referenzdatei (Stichprobe)",
+   "status": "bestanden",
+   "soll": "Unabhängige Referenzrechnung bestätigt die UPZ-Referenzwerte (14 FOS, 14 OSZ)",
+   "ist": "{\"fosOk\":14,\"oszOk\":14}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-15 --ausgabe /tmp/qa3-T4-15",
+   "datei": "docs/testfaelle/upz_referenzwerte.json"
+  },
+  {
+   "id": "T4-16",
+   "gruppe": "T4",
+   "titel": "DS-09: Fehlzeit der laufenden Doppelstunde zählt vor Stundenende",
+   "status": "Fehler",
+   "soll": "Zähler und Nenner verwenden denselben Zeitbezug: 08:30 = 0/0, 09:30 = 0/1, 10:30 = 2/3",
+   "ist": "{\"vor\":[0,2,0],\"mitte\":[1,2,1],\"ende\":[3,2,0.6666666666666666]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-16 --ausgabe /tmp/qa3-T4-16",
+   "minimal": {
+    "zeit": "2026-11-04 09:30 Europe/Berlin",
+    "bloecke": [
+     "08:00–08:45",
+     "09:00–10:30",
+     "11:00–12:30"
+    ],
+    "fehlzeit": "09:00 offen 2 Std."
+   },
+   "datei": "app/src/lib/hilfen.ts:246-251 (fehlzeitenVon), 224-228 (stundenbasis)",
+   "abhilfe": "Heutige Fehlzeiten nur zählen, wenn der zugehörige Block beendet ist (beginn/ende gegen die Uhrzeit); Zähler und Nenner aus derselben Blockmenge bilden.",
+   "auswirkung": "Um 09:30 zählt die Fehlzeit einer noch laufenden Doppelstunde (2 Stunden) gegen 1 bereits gehaltene Stunde: der Zähler ist doppelt so hoch wie der Nenner, die Quote springt auf 100 % (gekappt) statt 0 %. Vor der ersten Stunde ist die Quote 0 %, weil gehalten 0 ist und der Zähler trotzdem 2."
+  },
+  {
+   "id": "T4-17",
+   "gruppe": "T4",
+   "titel": "DS-19: stundenGehalten-Fallback zählt heutige Stunden am Morgen zu früh",
+   "status": "Fehler",
+   "soll": "E129: Heutige Stunden zählen erst nach ihrem Ende; auch der Fallback stundenGehalten darf um 07:30 nicht 25 liefern",
+   "ist": "{\"mitTerminen\":{\"gehalten\":23,\"geplant\":25,\"von\":\"2026-11-03\",\"bis\":\"2026-11-04\",\"beendet\":false,\"quelle\":\"untis\"},\"fallback\":{\"gehalten\":25,\"beendet\":false,\"quelle\":\"abgleich\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-17 --ausgabe /tmp/qa3-T4-17",
+   "minimal": {
+    "zeit": "2026-11-04 07:30 Europe/Berlin",
+    "gehaltenErwartet": 23,
+    "fallbackGespeichert": 25
+   },
+   "datei": "app/src/lib/hilfen.ts:211-212 (stundenbasis), app/src/lib/untisimport/abruf.ts:265",
+   "abhilfe": "stundenGehalten beim Import nur mit beendeten Blöcken zählen; Fallback bei fehlenden Terminen als unsicher markieren oder tagesaktuell aus Terminen ableiten.",
+   "auswirkung": "Bei Kursen ohne aktuelle Termine (ältere Importe, eigene Klassen) liefert der Fallback stundenGehalten den beim Import schon um 07:30 zu hoch gezählten Wert 25 statt 23. Die Quote ist morgens zu niedrig."
+  },
+  {
+   "id": "T4-18",
+   "gruppe": "T4",
+   "titel": "DS-14: Eigene Fehlzeit einer anderen Stunde verdrängt, eigene Dublette doppelt",
+   "status": "Fehler",
+   "soll": "DS-14: Eine eigene Fehlzeit in einer anderen Stunde desselben Tages bleibt erhalten (3 Std.); zwei identische eigene Einträge werden nicht doppelt gezählt (2 Std. oder Warnung)",
+   "ist": "{\"misch\":[1,0.3333333333333333,[\"u1\"]],\"doppelt\":[4,1]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-18 --ausgabe /tmp/qa3-T4-18",
+   "minimal": {
+    "misch": "08:00 WebUntis 1 Std. + 09:00 eigen 2 Std.",
+    "doppelt": "zweimal 09:00 eigen 2 Std."
+   },
+   "datei": "app/src/lib/hilfen.ts:245-248",
+   "abhilfe": "Dominanz und Dublettenprüfung über datum+beginn statt nur datum; eigene Dubletten zusammenführen oder als Datenproblem sperren.",
+   "auswirkung": "Im Mischbetrieb verdrängt ein WebUntis-Eintrag jede eigene Fehlzeit desselben Tages, auch in einer anderen Stunde (hier fehlen 2 Stunden). Umgekehrt zählen zwei eigene Einträge zum selben Block doppelt (4 statt 2)."
+  },
+  {
+   "id": "T4-19",
+   "gruppe": "T4",
+   "titel": "OSZ mündlich nur mit Prozentwerten fällt still aus der Note",
+   "status": "Fehler",
+   "soll": "RECHENLOGIK §9.3: Haben alle mündlichen Einträge einen Prozentwert, rechnet L.E.O. mit diesen (80 % und 60 % → 70 %)",
+   "ist": "{\"prozent\":{\"klausuren\":null,\"sl\":null,\"mitarbeit\":null,\"sonstige\":null,\"gesamt\":null},\"mitarbeit\":null,\"gesamt\":null,\"weg\":[\"Klausuren: –\",\"Mündliche Leistungen: leer, zählt nicht\"]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-19 --ausgabe /tmp/qa3-T4-19",
+   "minimal": {
+    "profil": "OSZ",
+    "zellen": {
+     "m1:S": {
+      "prozent": 80
+     },
+     "m2:S": {
+      "prozent": 60
+     }
+    },
+    "ohneWert": true
+   },
+   "datei": "app/src/lib/rechnen.ts:82-88, 316-326 (mitProzent/zellWert)",
+   "abhilfe": "Mitprozent auf z?.prozent !== undefined ausdehnen und maP aus zellProzent bilden, auch ohne Wert; Regressionstest mit reinen Prozentwerten und Mischfall.",
+   "auswirkung": "Eine nur in Prozent (z. B. aus der UPZ oder einer Importdatei) erfasste mündliche Leistung zählt still nicht: mitarbeit und prozent.mitarbeit bleiben null, die Note wird zu gut oder zu schlecht statt mit 70 % mündlich."
+  },
+  {
+   "id": "T1-B01",
+   "gruppe": "T1",
+   "titel": "Oberfläche: Sicherung herunterladen, in frischem Profil einspielen, erneut sichern",
+   "status": "bestanden",
+   "soll": "Sicherung herunterladen, in frischem Profil einspielen, Daten und Archiv nach Neuladen erhalten, erneut sicherbar",
+   "ist": "{\"verschluesselt\":true,\"klartextLeck\":[],\"sichtbar\":[\"QA-A 26-1\",\"QA-B 26-1\"],\"namenSichtbar\":true,\"archivSichtbar\":true,\"reloadSichtbar\":true,\"zweiteSicherungLaenge\":16466,\"seitenfehler\":[]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B01 --ausgabe /tmp/qa3-T1-B01"
+  },
+  {
+   "id": "T1-B02",
+   "gruppe": "T1",
+   "titel": "Oberfläche: tiefer Bestandsvergleich nach Sicherung/Wiederherstellung und zweitem Umlauf",
+   "status": "bestanden",
+   "soll": "Vollständiger Bestand (Beziehungen, Einstellungen, Archiv, Zugangsdaten-Metadaten) bleibt über zwei Sicherungsrunden gleich",
+   "ist": "{\"fehler\":[],\"zeldaPersonen\":[[\"qa-a-1\",\"zelda.qwertz.20261217@qa-a.example\"],[\"qa-b-1\",\"zelda.qwertz.20261217@qa-b.example\"]],\"archiv\":\"2026-07-10\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B02 --ausgabe /tmp/qa3-T1-B02"
+  },
+  {
+   "id": "T1-B03",
+   "gruppe": "T1",
+   "titel": "Neuladen unmittelbar nach Eingabe vor Ablauf der 300-ms-Speicherung",
+   "status": "Fehler",
+   "soll": "Eine unmittelbar vor dem Neuladen getippte Änderung bleibt durch sofortSichern/pagehide erhalten",
+   "ist": "[{\"marker\":\"SOFORT-20261217-0\",\"istDa\":false,\"gespeichert\":false},{\"marker\":\"SOFORT-20261217-1\",\"istDa\":false,\"gespeichert\":false},{\"marker\":\"SOFORT-20261217-2\",\"istDa\":false,\"gespeichert\":false}]",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B03 --ausgabe /tmp/qa3-T1-B03",
+   "minimal": {
+    "aenderung": "Notiztext",
+    "unmittelbar": "reload ohne Warten",
+    "verloren": 3
+   },
+   "datei": "app/src/routes/+layout.svelte:pagehide / app/src/lib/speicher.svelte.ts:sofortSichern",
+   "auswirkung": "Die Änderung ist nach sofortigem Neuladen weg; die App hatte vorher weder „Gespeichert“ angezeigt noch die 300-ms-Wartezeit abgewartet. Der Nutzer verliert eine gerade getippte Eingabe."
+  },
+  {
+   "id": "T1-B04",
+   "gruppe": "T1",
+   "titel": "Schnelle Folgeänderungen und bestätigte Speicherung",
+   "status": "bestanden",
+   "soll": "80 schnelle Änderungen enden nach bestätigter Speicherung im letzten Stand",
+   "ist": "{\"notiz\":\"FOLGE-79\",\"note\":15}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B04 --ausgabe /tmp/qa3-T1-B04"
+  },
+  {
+   "id": "T1-B05",
+   "gruppe": "T1",
+   "titel": "Offline bearbeiten und lokal speichern",
+   "status": "bestanden",
+   "soll": "Offline-Änderung bleibt lokal gespeichert und nach Neuladen erhalten",
+   "ist": "{\"vorReload\":{\"text\":\"OFFLINE-NEU\",\"gespeichert\":true},\"nach\":\"OFFLINE-NEU\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B05 --ausgabe /tmp/qa3-T1-B05"
+  },
+  {
+   "id": "T1-B06",
+   "gruppe": "T1",
+   "titel": "Sperren: nichts mehr sichtbar, falsches Passwort, Entsperren mit Bestand",
+   "status": "bestanden",
+   "soll": "Sperren zeigt keine personenbezogenen Daten; falsches Passwort öffnet nichts; richtiges Passwort stellt den Bestand her",
+   "ist": "{\"leck\":[],\"leckFalsch\":[],\"wiederDa\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B06 --ausgabe /tmp/qa3-T1-B06"
+  },
+  {
+   "id": "T1-B07",
+   "gruppe": "T1",
+   "titel": "Speicherfehler beim lokalen Bearbeiten zeigt keinen falschen Erfolg",
+   "status": "bestanden",
+   "soll": "Bei Schreibfehler bleibt gespeichert=false, sichtbarer Fehler, alter Bestand nach Neuladen",
+   "ist": "{\"zustandNachFehler\":{\"gespeichert\":false,\"fehler\":\"Speichern fehlgeschlagen: QuotaExceededError\",\"standText\":\"Speichern fehlgeschlagen: QuotaExceededError. Die letzte Eingabe ist noch nicht auf diesem Gerät gespeichert. Seite nicht schließen, unter Mehr eine Sicherungsdatei anlegen.\"},\"textNachReload\":\"GEHEIMNOTIZ-A-20261217\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B07 --ausgabe /tmp/qa3-T1-B07"
+  },
+  {
+   "id": "T1-B08",
+   "gruppe": "T1",
+   "titel": "Einspielen meldet Erfolg trotz Schreibfehler (Quota)",
+   "status": "Fehler",
+   "soll": "Bei Schreibfehler während des Einspielens keine Erfolgsmeldung und kein neuer Stand; alter Bestand bleibt",
+   "ist": "{\"toast\":\"Stand eingespielt \",\"text\":\"GEHEIMNOTIZ-A-20261217\",\"url\":\"http://127.0.0.1:44231/\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B08 --ausgabe /tmp/qa3-T1-B08",
+   "minimal": {
+    "speicherfehler": "QuotaExceededError beim Schreiben der Daten",
+    "gemeldet": "Stand eingespielt ",
+    "danach": "GEHEIMNOTIZ-A-20261217"
+   },
+   "datei": "app/src/lib/speicher.svelte.ts:einspielen / app/src/lib/ui/SicherungKarte.svelte:wiederherstellen",
+   "abhilfe": "jetztSpeichern-Fehler an einspielen zurückgeben und dort werfen; Erfolgsmeldung nur nach bestätigtem Schreibvorgang.",
+   "auswirkung": "Einspielen zeigt „Stand eingespielt“ und navigiert auf den neuen Stand, obwohl der Schreibvorgang in IndexedDB scheitert. Nach dem Neuladen steht der alte Bestand da; der Nutzer glaubt an einen erfolgreichen Restore."
+  },
+  {
+   "id": "T1-B09",
+   "gruppe": "T1",
+   "titel": "Unvollständige, gültig aussehende Sicherung wird in der Oberfläche verarbeitet",
+   "status": "Fehler",
+   "soll": "Gültiges JSON ohne Pflichtfelder wird mit verständlicher Fehlermeldung abgelehnt, Bestand bleibt, keine Ausnahme",
+   "ist": "{\"neueFehler\":[\"Cannot read properties of undefined (reading 'length')\"],\"toast\":\"\",\"markerDa\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B09 --ausgabe /tmp/qa3-T1-B09",
+   "minimal": {
+    "datei": {
+     "version": 1,
+     "kurse": []
+    }
+   },
+   "datei": "app/src/lib/speicher.svelte.ts:dateiLesen / app/src/lib/sicherung.ts:ueberblick",
+   "abhilfe": "Pflichtfelder vor ueberblick prüfen (schueler, kurse, mitarbeit, fehlzeiten, notizen als Arrays) und Fehler als {fehler} zurückgeben.",
+   "auswirkung": "Eine unvollständige Datei mit version:1 und kurse:[] löst beim Einlesen eine uncaught TypeError aus (sich.ueberblick greift auf fehlende Listen zu); es erscheint keine verständliche Meldung. Der Bestand bleibt zwar unverändert, die Datei-Prüfung bricht aber ungefangen ab."
+  },
+  {
+   "id": "T1-B10",
+   "gruppe": "T1",
+   "titel": "Abbruch, abgeschnittene Datei und falsches Passwort in der Oberfläche",
+   "status": "bestanden",
+   "soll": "Abbruch, abgeschnittene Datei und falsches Passwort ändern nichts und melden verständlich",
+   "ist": "{\"cancelWeg\":true,\"toastAbgeschnitten\":\"Das ist keine L.E.O.-Sicherung.\",\"bestandErhalten\":true,\"falschFehler\":true,\"keinBestand\":true}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T1 --seed 20261217 --fall T1-B10 --ausgabe /tmp/qa3-T1-B10"
+  },
+  {
+   "id": "T2-B01",
+   "gruppe": "T2",
+   "titel": "Zwei Geräte: verschiedene Personen, verschiedene Felder derselben Person, gleiches Feld",
+   "status": "Fehler",
+   "soll": "Unabhängige Personen und Felder bleiben erhalten, gleiches Feld nimmt deterministisch den neueren Wert, Geräte konvergieren, Server nur Geheimtext, auch nach Neustart und zwei Runden",
+   "ist": "{\"r1\":{\"notizA\":\"A-NOTIZ-NEU\",\"notizB\":\"B-NOTIZ-NEU\",\"note2\":13,\"note3\":14},\"r2\":{\"mail\":\"zelda.qwertz.20261217@qa-a.example\",\"nta\":\"NTA-NEU-20261217\"},\"r2b\":{\"mail\":\"zelda.qwertz.20261217@qa-a.example\",\"nta\":\"NTA-NEU-20261217\"},\"r3\":\"B-WERT\",\"r3b\":\"B-WERT\",\"gleich\":true,\"nachNeustartGleich\":true,\"nachNeustart\":{\"notizA\":\"A-NOTIZ-NEU\",\"notizB\":\"B-NOTIZ-NEU\",\"vorname\":\"B-WERT\"},\"klartext\":false,\"postAenderungen\":8}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B01 --ausgabe /tmp/qa3-T2-B01",
+   "minimal": {
+    "schritt1": {
+     "notizA": "A-NOTIZ-NEU",
+     "notizB": "B-NOTIZ-NEU",
+     "note2": 13,
+     "note3": 14
+    },
+    "schritt2": {
+     "A": {
+      "mail": "zelda.qwertz.20261217@qa-a.example",
+      "nta": "NTA-NEU-20261217"
+     },
+     "B": {
+      "mail": "zelda.qwertz.20261217@qa-a.example",
+      "nta": "NTA-NEU-20261217"
+     }
+    },
+    "schritt3": [
+     "B-WERT",
+     "B-WERT"
+    ]
+   },
+   "datei": "app/src/lib/abgleich.ts:entscheiden (schueler)",
+   "abhilfe": "Personenfelder dreiseitig mischen oder Konflikt sichtbar anzeigen.",
+   "auswirkung": "Bei zwei Geräten gewinnt pro Person der zuletzt gespeicherte Datensatz als Ganzes: Ändert A die Schulmail und B den Nachteilsausgleich derselben Person, ist eine der beiden Änderungen nach dem Abgleich still verloren."
+  },
+  {
+   "id": "T2-B02",
+   "gruppe": "T2",
+   "titel": "Zwei Geräte: Löschen gegen Bearbeiten, stilles Wiederauftauchen",
+   "status": "Fehler",
+   "soll": "Gelöschtes bleibt gelöscht (kein stilles Wiederauftauchen), unabhängige Änderung in anderer Zelle bleibt erhalten",
+   "ist": "{\"notizA\":\"B-BEARBEITET\",\"notizB\":\"B-BEARBEITET\",\"zellen\":{\"geloescht\":null,\"andere\":15}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B02 --ausgabe /tmp/qa3-T2-B02",
+   "minimal": {
+    "notiz": "qa-n-a1",
+    "A": "löschen",
+    "B": "Text ändern",
+    "danach": [
+     "B-BEARBEITET",
+     "B-BEARBEITET"
+    ],
+    "zellen": {
+     "geloescht": null,
+     "andere": 15
+    }
+   },
+   "datei": "app/src/lib/abgleich.ts:entscheiden / kursMischen",
+   "abhilfe": "Löschungen mit Zeitstempel/Tombstone führen oder Konflikt sichtbar machen; Zellen feldweise mischen.",
+   "auswirkung": "A löscht eine Notiz, B bearbeitet sie kurz später: Die Notiz erscheint mit B-Text auf beiden Geräten wieder (Löschung still verloren). Gegenprobe Zellen: Löschen einer Zelle und Ändern einer anderen Zelle bleiben erhalten."
+  },
+  {
+   "id": "T2-B03",
+   "gruppe": "T2",
+   "titel": "Zwei Geräte: verzögerte Antworten und beide Sendereihenfolgen",
+   "status": "bestanden",
+   "soll": "Verzögerte Antworten und beide Sendereihenfolgen enden in identischem Stand ohne Verlust",
+   "ist": "{\"a\":[\"A-P2\",\"B-P3\"],\"b\":[\"A-P2\",\"B-P3\"],\"gleich\":true,\"notizen\":[\"A-DANACH\",\"B-ZUERST\"]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B03 --ausgabe /tmp/qa3-T2-B03"
+  },
+  {
+   "id": "T2-B04",
+   "gruppe": "T2",
+   "titel": "Verbindungsabbruch nach Empfang: Wiederholung idempotent, keine Dublette",
+   "status": "bestanden",
+   "soll": "Nach verloren gegangener Antwort bleibt die Änderung ausstehend, Wiederholung ist idempotent, beide Geräte haben genau den neuen Wert",
+   "ist": "{\"nachAbbruch\":{\"warten\":1,\"fehler\":\"Antwort verloren (Test)\",\"laeuft\":false},\"postNach\":1,\"a\":\"ABBRUCH-MARKE\",\"b\":\"ABBRUCH-MARKE\",\"endstand\":{\"warten\":0,\"fehler\":\"\"},\"seitenfehler\":[]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B04 --ausgabe /tmp/qa3-T2-B04"
+  },
+  {
+   "id": "T2-B05",
+   "gruppe": "T2",
+   "titel": "Kontowechsel mit ausstehender Änderung und verzögerter Antwort",
+   "status": "bestanden",
+   "soll": "Kontowechsel mit ausstehender Änderung und verzögerter Antwort: keine Daten des alten Kontos im neuen Konto, alte Antwort wird ignoriert, keine hängende Antwort",
+   "ist": "{\"wartenA\":1,\"liefBeimTrennen\":true,\"alteAntwortFertig\":true,\"connected\":{\"benutzer\":\"qa3-b05b-20261217\",\"verbunden\":true,\"daten\":{\"notizen\":[\"GEHEIMNOTIZ-A-20261217\",\"GEHEIMNOTIZ-B-20261217\"],\"kurse\":3}},\"aHatPending\":false,\"bStand\":[\"GEHEIMNOTIZ-A-20261217\",\"GEHEIMNOTIZ-B-20261217\"],\"bNach\":[\"GEHEIMNOTIZ-A-20261217\",\"GEHEIMNOTIZ-B-20261217\"]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B05 --ausgabe /tmp/qa3-T2-B05"
+  },
+  {
+   "id": "T3-B01",
+   "gruppe": "T3",
+   "titel": "Sichtschutz in Klassenleitung: Tabelle, Details, Geburtstag, NTA-Tooltip, Grund/Text",
+   "status": "Fehler",
+   "soll": "Mit erweitertem Sichtschutz sind Name, Quote, Fehlgrund, Klassenbuchtext, Geburtsdatum und NTA-Tooltip bildlich verdeckt",
+   "ist": "{\"datenAttr\":{\"href\":\"1\",\"mehr\":\"1\"},\"lecks\":[\"Name in Tabelle\",\"Fehlzeitenquote in Tabellenzeile (20 %)\",\"Fehlgrund im Detail\",\"Klassenbucheintrag im Detail\",\"Geburtsdatum (Geboren 04.03.2008)\",\"NTA im title-Tooltip (NTA-EXTRA-20261217)\"],\"ntaTitel\":\"NTA-EXTRA-20261217\",\"quote\":\"20 %\",\"geburt\":\"Geboren 04.03.2008\",\"an\":[{\"text\":\"Qwertz, Zelda\",\"tag\":\"BUTTON\",\"cls\":\"pille\",\"filter\":\"blur(6px)\",\"visibility\":\"visible\",\"display\":\"block\",\"opacity\":\"1\",\"pfad\":[\"button.pille\",\"div.zeile.wrap\",\"section.karte.sensibel.svelte-132h5o\",\"div.seite.svelte-132h5o\",\"main.svelte-12qhfyh\"],\"title\":null},{\"text\":\"Qwertz, Zelda\",\"tag\":\"B\",\"cls\":\"\",\"filter\":\"blur(6px)\",\"visibility\":\"visible\",\"display\":\"none\",\"opacity\":\"1\",\"pfad\":[\"b\",\"div.person.svelte-nw7sju\",\"div.personen.svelte-nw7sju\",\"form.sensibel\",\"dialog.svelte-nw7sju\"],\"title\":null},{\"text\":\"Qwertz, Zelda\",\"tag\":\"BUTTON\",\"cls\":\"nm link svelte-132h5o\",\"filter\":\"none\",\"visibility\":\"visible\",\"display\":\"block\",\"opacity\":\"1\",\"pfad\":[\"button.nm.link.svelte-132h5o\",\"td.svelte-132h5o\",\"tr.zeile-klick.svelte-132h5o.auf\",\"tbody\",\"table.svelte-132h5o\"],\"title\":null},{\"text\":\"Qwertz, Zelda\",\"tag\":\"SPAN\",\"cls\":\"\",\"filter\":\"none\",\"visibility\":\"visible\",\"display\":\"block\",\"opacity\":\"1\",\"pfad\":[\"span\",\"button.link-zeile.svelte-132h5o\",\"div.nta-zeile.svelte-132h5o\",\"section.karte\",\"div.rechts.svelte-132h5o\"],\"title\":null},{\"text\":\"Qwertz, Zelda\",\"tag\":\"DIV\",\"cls\":\"nta-zeile klein svelte-132h5o\",\"filter\":\"none\",\"visibility\":\"visible\",\"display\":\"block\",\"opacity\":\"1\",\"pfad\":[\"div.nta-zeile.klein.svelte-132h5o\",\"section.karte\",\"div.rechts.svelte-132h5o\",\"div.spalten.svelte-132h5o\",\"div.seite.svelte-132h5o\"],\"title\":null}],\"ausFilter\":\"none\",\"gegenprobeQuote\":\"20 %\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B01 --ausgabe /tmp/qa3-T3-B01 --browser",
+   "minimal": {
+    "ansicht": "/klassenleitung, Zeile Zelda Qwertz aufgeklappt",
+    "sichtLeck": [
+     "Name in Tabelle",
+     "Fehlzeitenquote in Tabellenzeile (20 %)",
+     "Fehlgrund im Detail",
+     "Klassenbucheintrag im Detail",
+     "Geburtsdatum (Geboren 04.03.2008)",
+     "NTA im title-Tooltip (NTA-EXTRA-20261217)"
+    ],
+    "tooltip": "NTA-EXTRA-20261217",
+    "screenshot": "/opt/data/cache/scratch/qa3-final-20261217/T3-B01-sichtschutz-an.png"
+   },
+   "datei": "app/src/routes/klassenleitung/+page.svelte:419-476",
+   "abhilfe": "Names-/Quotenzellen und Detailbereiche mit sensibel-mehr auszeichnen; title außerhalb der Schutzklasse entfernen oder Sichtschutz-Check.",
+   "auswirkung": "Die Klassenleitung ist der vertraulichste Bildschirm der App: Mit eingeschaltetem Sichtschutz bleiben Name, Fehlzeitenquote, Fehlgrund, Klassenbuchtext, Geburtsdatum und der Nachteilsausgleich im Tooltip ungefiltert lesbar; zusätzlich sind sie im DOM und für Screenreader unverändert zugänglich."
+  },
+  {
+   "id": "T3-B02",
+   "gruppe": "T3",
+   "titel": "Sichtschutz in der Suche: Namens- und Notiztreffer samt Nebentext",
+   "status": "Fehler",
+   "soll": "Im erweiterten Sichtschutz sind Namens- und Notiztreffer samt Nebentext bildlich verdeckt",
+   "ist": "{\"trefferName\":[\"Zelda QwertzSchüler · QA-A 26-1 · geb. 2008\",\"Zelda QwertzSchüler · QA-B 26-1 · geb. 2008\",\"GEHEIMNOTIZ-A-20261217Notiz · Zelda Qwertz · 10.11.\",\"GEHEIMNOTIZ-B-20261217Notiz · Zelda Qwertz · 11.11.\"],\"nameInfo\":{\"b\":{\"text\":\"Zelda Qwertz\",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"\",\"title\":null},\"neben\":{\"text\":\"Schüler · QA-A 26-1 · geb. 2008\",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"leise klein\",\"title\":null},\"gesamt\":{\"text\":\"Zelda QwertzSchüler · QA-A 26-1 · geb. 2008\",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"svelte-1mbgrtw aktiv\",\"title\":null},\"html\":\"<button class=\\\"svelte-1mbgrtw aktiv\\\"><b>Zelda Qwertz</b><span class=\\\"leise klein\\\">Schüler · QA-A 26-1 · geb. 2008</span></button>\"},\"trefferNotiz\":[\"GEHEIMNOTIZ-A-20261217Notiz · Zelda Qwertz · 10.11.\"],\"notizInfo\":{\"b\":{\"text\":\"GEHEIMNOTIZ-A-20261217\",\"filter\":\"blur(6px)\",\"visibility\":\"visible\",\"cls\":\"sensibel-mehr\",\"title\":null},\"neben\":{\"text\":\"Notiz · Zelda Qwertz · 10.11.\",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"leise klein\",\"title\":null},\"gesamt\":{\"text\":\"GEHEIMNOTIZ-A-20261217Notiz · Zelda Qwertz · 10.11.\",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"svelte-1mbgrtw aktiv\",\"title\":null}},\"gegenprobe\":{\"filter\":\"none\",\"cls\":\"\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B02 --ausgabe /tmp/qa3-T3-B02 --browser",
+   "minimal": {
+    "suchbegriff": "Zelda / GEHEIMNOTIZ",
+    "nameInfo": {
+     "b": {
+      "text": "Zelda Qwertz",
+      "filter": "none",
+      "visibility": "visible",
+      "cls": "",
+      "title": null
+     },
+     "neben": {
+      "text": "Schüler · QA-A 26-1 · geb. 2008",
+      "filter": "none",
+      "visibility": "visible",
+      "cls": "leise klein",
+      "title": null
+     },
+     "gesamt": {
+      "text": "Zelda QwertzSchüler · QA-A 26-1 · geb. 2008",
+      "filter": "none",
+      "visibility": "visible",
+      "cls": "svelte-1mbgrtw aktiv",
+      "title": null
+     },
+     "html": "<button class=\"svelte-1mbgrtw aktiv\"><b>Zelda Qwertz</b><span class=\"leise klein\">Schüler · QA-A 26-1 · geb. 2008</span></button>"
+    },
+    "notizInfo": {
+     "b": {
+      "text": "GEHEIMNOTIZ-A-20261217",
+      "filter": "blur(6px)",
+      "visibility": "visible",
+      "cls": "sensibel-mehr",
+      "title": null
+     },
+     "neben": {
+      "text": "Notiz · Zelda Qwertz · 10.11.",
+      "filter": "none",
+      "visibility": "visible",
+      "cls": "leise klein",
+      "title": null
+     },
+     "gesamt": {
+      "text": "GEHEIMNOTIZ-A-20261217Notiz · Zelda Qwertz · 10.11.",
+      "filter": "none",
+      "visibility": "visible",
+      "cls": "svelte-1mbgrtw aktiv",
+      "title": null
+     }
+    }
+   },
+   "datei": "app/src/lib/ui/Suche.svelte:111",
+   "abhilfe": "Auch den Nebentext (span.leise) bei sensibel/sensibelMehr verbergen oder die ganze Trefferzeile mit sensibel-mehr versehen.",
+   "auswirkung": "Die Suche zeigt Namen, Klasse/Geburtsjahr und bei Notiztreffern den Namen der Person ungeblurrt im Nebentext, während nur der Haupttext (b) geblurrt ist. Mit Sichtschutz bleibt die Person also sichtbar."
+  },
+  {
+   "id": "T3-B03",
+   "gruppe": "T3",
+   "titel": "Sichtschutz auf Kursseite: title-Tooltips, zugängliche Beschriftung, offener Dialog",
+   "status": "Fehler",
+   "soll": "Bei aktivem Sichtschutz sind auch title-Tooltips, aria-label und ein aus dem Sichtschutz heraus geöffneter Dialog verdeckt",
+   "ist": "{\"meta\":{\"sternTitel\":\"STERN-20261217\",\"sternBox\":{\"filter\":\"blur(6px)\",\"visibility\":\"visible\",\"cls\":\"stern sensibel svelte-cubsw\",\"text\":\"★\"},\"sammelTitel\":null,\"sammelBox\":null,\"inputAria\":\"Klausur 1 Berta Beispiel\",\"inputBox\":{\"filter\":\"blur(6px)\",\"visibility\":\"visible\",\"cls\":\"sensibel svelte-cubsw\",\"text\":\"\"},\"gesbText\":\"7 ungerundet 6,75\"},\"dialogInfo\":{\"text\":\"Berta BeispielSchülerkarte Rechenweg · Stufe antippen für die Zahlen ▸ Klausuren 6 ▸ AT (Sonstige Leistungen) 8 ▸ Mündliche Leistungen 5 ▸ Tests und Sonstiges 12 ▾ Gesamtnote 7 (6 + 8) : 2 = 7,00 → 7 Klausuren 6 Gewicht 0,5AT 8 Gewicht 0,5  Klausuren : AT ist fest 50 : 50 (Schulvorgabe). FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).    Was wäre, wenn … Ziel Gesamt mind. 1514131211109876543210   + weitere Leistung annehmen   auch eingetragene Noten ändern Keine offene Leistung. Nimm eine weitere an.  Gesamt 7 → …  Endnote festlegen   1514131211109876543210  Fertig\",\"filter\":\"none\",\"visibility\":\"visible\",\"hasName\":false,\"hasNote\":false},\"lecks\":[\"Stern-Vorbehalt im title-Tooltip: STERN-20261217\"]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B03 --ausgabe /tmp/qa3-T3-B03 --browser",
+   "minimal": {
+    "sternTitel": "STERN-20261217",
+    "sammelTitel": null,
+    "inputAria": "Klausur 1 Berta Beispiel",
+    "dialog": {
+     "text": "Berta BeispielSchülerkarte Rechenweg · Stufe antippen für die Zahlen ▸ Klausuren 6 ▸ AT (Sonstige Leistungen) 8 ▸ Mündliche Leistungen 5 ▸ Tests und Sonstiges 12 ▾ Gesamtnote 7 (6 + 8) : 2 = 7,00 → 7 Klausuren 6 Gewicht 0,5AT 8 Gewicht 0,5  Klausuren : AT ist fest 50 : 50 (Schulvorgabe). FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).    Was wäre, wenn … Ziel Gesamt mind. 1514131211109876543210   + weitere Leistung annehmen   auch eingetragene Noten ändern Keine offene Leistung. Nimm eine weitere an.  Gesamt 7 → …  Endnote festlegen   1514131211109876543210  Fertig",
+     "filter": "none",
+     "visibility": "visible",
+     "hasName": false,
+     "hasNote": false
+    }
+   },
+   "datei": "app/src/routes/kurs/[id]/+page.svelte:521-538, 728-770",
+   "abhilfe": "Dialoge und Tooltip-Inhalte bei Sichtschutz sperren oder sensibel auszeichnen; aria-label personenunabhängig formulieren.",
+   "auswirkung": "Ein Klick auf eine verdeckte Gesamtnote öffnet einen ungeschützten Dialog mit Name und Noten; zusätzlich nennen title-Tooltips den Vorbehalt und die Einzelleistungen, aria-label den Schülernamen. Der Sichtschutz schützt nur die Tabellenzellen, nicht Tooltip/Dialog/Barrierefreiheit."
+  },
+  {
+   "id": "T3-B04",
+   "gruppe": "T3",
+   "titel": "Sichtschutz und Gesprächsbericht: Öffnen gesperrt, offener Dialog verdeckt, Gegenprobe",
+   "status": "bestanden",
+   "soll": "Gesprächsbericht öffnet nicht bei Sichtschutz, bleibt aber offen verdeckt und wird nach Ausschalten wieder sichtbar",
+   "ist": "{\"geschuetzt\":\"Bitte zuerst den Sichtschutz ausschalten.\",\"dialogOffenBeiAn\":0,\"offenText\":\"GESPRAECH-20261217\",\"verdeckt\":{\"attr\":\"1\",\"visibility\":\"hidden\",\"filter\":\"blur(6px)\",\"inhaltText\":\"Gespräch am Gesprächsnotizen  Notizen mitdrucken Vereinbarungen Wiedervorlage Vereinbarungen und Wiedervorlage stehen au\"},\"wieder\":{\"visibility\":\"visible\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B04 --ausgabe /tmp/qa3-T3-B04 --browser"
+  },
+  {
+   "id": "T3-B05",
+   "gruppe": "T3",
+   "titel": "Sichtschutz in Hinweisleiste (Toast) bei ausgeblendeter Person",
+   "status": "Fehler",
+   "soll": "Eine Hinweismeldung auf dem Bildschirm nennt bei aktivem Sichtschutz keinen Personennamen unverdeckt",
+   "ist": "{\"text\":\"Zelda Qwertz ausgeblendet \",\"filter\":\"none\",\"visibility\":\"visible\",\"cls\":\"leiste svelte-1bwpxal\",\"html\":\"<div class=\\\"leiste svelte-1bwpxal\\\" role=\\\"status\\\"><span class=\\\"svelte-1bwpxal\\\">Zelda Qwertz ausgeblendet</span> <!----></div>\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B05 --ausgabe /tmp/qa3-T3-B05 --browser",
+   "minimal": {
+    "ansicht": "/klassenleitung, Zeile Zelda Qwertz, Aktion „Gehört nicht zu QA-A 26-1“",
+    "toast": "Zelda Qwertz ausgeblendet "
+   },
+   "datei": "app/src/lib/ui/Hinweisleiste.svelte:1-20, klassenleitung/+page.svelte:54-59",
+   "abhilfe": "Hinweisleiste bei Sichtschutz mit sensibel-mehr auszeichnen oder personenbezogene Toasts unterdrücken/neutral formulieren.",
+   "auswirkung": "Der Toast „Zelda Qwertz ausgeblendet“ erscheint bei eingeschaltetem Sichtschutz ungefiltert unten mittig und bleibt einige Sekunden stehen; der Personenname ist lesbar."
+  },
+  {
+   "id": "T3-B06",
+   "gruppe": "T3",
+   "titel": "Sichtschutz bleibt bei Navigation innerhalb der App aktiv",
+   "status": "bestanden",
+   "soll": "Sichtschutz bleibt bei Navigation (Klassen → Kurs) aktiv",
+   "ist": "{\"attr\":\"1\",\"filter\":\"blur(6px)\",\"url\":\"/kurs/qa-fos-a\"}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B06 --ausgabe /tmp/qa3-T3-B06 --browser"
+  },
+  {
+   "id": "T3-B07",
+   "gruppe": "T3",
+   "titel": "Sichtschutz nach Neuladen der Seite",
+   "status": "Fehler",
+   "soll": "Nach Neuladen ist der Sichtschutz weiter aktiv oder die App wieder gesperrt; keine stille Rückkehr zu sichtbaren Daten",
+   "ist": "{\"vorher\":{\"attr\":\"1\"},\"nachher\":{\"attr\":null,\"filter\":\"none\",\"anmeldung\":false,\"url\":\"/kurs/qa-fos-a\",\"inputValue\":\"6\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B07 --ausgabe /tmp/qa3-T3-B07 --browser",
+   "minimal": {
+    "vorher": "sichtschutz aktiv",
+    "aktion": "reload",
+    "nachher": {
+     "attr": null,
+     "filter": "none",
+     "anmeldung": false,
+     "url": "/kurs/qa-fos-a",
+     "inputValue": "6"
+    }
+   },
+   "datei": "app/src/lib/sichtschutz.svelte.ts / +layout.svelte",
+   "abhilfe": "Sichtschutz-Zustand in sessionStorage merken oder beim Neuladen standardmäßig sperren/verdeckt starten.",
+   "auswirkung": "Nach F5/Neuladen ist der Sichtschutz aus und die App zeigt die Kursseite mit Noten und Schülernamen ungefiltert; der Sichtschutz-Zustand wird nicht gemerkt und die App wird nicht gesperrt."
+  },
+  {
+   "id": "T3-B08",
+   "gruppe": "T3",
+   "titel": "Sichtschutz und Sperre: Sperrbild ohne Daten, Schutz nach Entsperren",
+   "status": "bestanden",
+   "soll": "Sperre zeigt nichts; nach Entsperren bleibt Sichtschutz aktiv",
+   "ist": "{\"leck\":[],\"nach\":{\"attr\":\"1\",\"anmeldung\":false}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B08 --ausgabe /tmp/qa3-T3-B08 --browser"
+  },
+  {
+   "id": "T3-B09",
+   "gruppe": "T3",
+   "titel": "Sichtschutz auf der Tafel: keine Noten, Notizen oder Fehlzeiten",
+   "status": "bestanden",
+   "soll": "Tafel zeigt bei Sichtschutz keine Noten/Notizen/Fehlzeiten und behält den Schutzstatus",
+   "ist": "{\"attr\":\"1\",\"leck\":[]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B09 --ausgabe /tmp/qa3-T3-B09 --browser"
+  },
+  {
+   "id": "T3-B10",
+   "gruppe": "T3",
+   "titel": "Sichtschutz-Einstellung „Nur Noten“ gegen „Auch Fehlzeiten und Notizen“ (Gegenprobe)",
+   "status": "bestanden",
+   "soll": "Bei „Nur Noten“ (Standard) sind Noten verdeckt, Fehlzeiten/Quote aber wie dokumentiert sichtbar",
+   "ist": "{\"noten\":{\"filter\":\"blur(6px)\",\"mehr\":null},\"quote\":{\"text\":\"20 %\",\"filter\":\"none\"}}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T3 --seed 20261217 --fall T3-B10 --ausgabe /tmp/qa3-T3-B10 --browser"
+  },
+  {
+   "id": "T4-B01",
+   "gruppe": "T4",
+   "titel": "Klassenleitung in Chromium: Tabellenzeile, Detailprofil und Gesprächsbericht stimmen überein",
+   "status": "bestanden",
+   "soll": "Klassenleitung zeigt für 2 von 10 Fehlstunden in Tabelle und Detailprofil 20 % ohne Seitenfehler",
+   "ist": "{\"row\":\"Qwertz, ZeldaN\\t\\n20 %\\t2\\t1\\t1\\t0\\t1\\t10\\t1\",\"detail\":\"Zelda Qwertz · Fehlzeiten\\nGesprächsbericht\\n\\nHalbjahr 01.08. – 31.01. ·Stand Fr., 20.11., 09:00\\n\\nFehlzeitenquote\\n20 %\\nFehlstunden\\n2 / 10\\nFehltage\\n2\\nDavon ganztägig\\n2\\n\\nBestätigte Zugehörigkeit bis 19.11.2026 · 01.08. – 31.\",\"seitenfehler\":[]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-B01 --ausgabe /tmp/qa3-T4-B01"
+  },
+  {
+   "id": "T4-B02",
+   "gruppe": "T4",
+   "titel": "Zeugnisliste/Export zeigt bei fehlendem Nenner 0 % statt unbekannt",
+   "status": "Fehler",
+   "soll": "Ohne gehaltene Stunden (Nenner 0) zeigt die Zeugnisliste/Export eine leere oder unbekannte Quote, nicht 0 %",
+   "ist": "{\"nullProzent\":true,\"tabText\":\"Nr.\\tNachname\\tVorname\\tPunkte\\tFehlz.\\tHinweis\\n1\\tBeispiel\\tBerta\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 7)\\n2\\tProbe\\tCem\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 0)\\n3\\tQwertz\\tZelda\\t10\\t0 %\\t\\n4\\tTest\\tDora\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 13)\",\"auszug\":[\"1\\tBeispiel\\tBerta\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 7)\",\"2\\tProbe\\tCem\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 0)\",\"3\\tQwertz\\tZelda\\t10\\t0 %\\t\",\"4\\tTest\\tDora\\t–\\t0 %\\tnoch nicht festgelegt (Vorschlag 13)\"]}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T4 --seed 20261217 --fall T4-B02 --ausgabe /tmp/qa3-T4-B02",
+   "minimal": {
+    "kurs": "qa-fos-a",
+    "stundenGehalten": 0,
+    "ansicht": "/halbjahr/qa-fos-a?ansicht=liste"
+   },
+   "datei": "app/src/lib/hilfen.ts:251, app/src/lib/ui/ZeugnisListe.svelte:211,230",
+   "abhilfe": "quote null/undefined lassen und in der Anzeige „–“ drucken.",
+   "auswirkung": "Die Zeugnisliste druckt für Personen ohne erfasste Unterrichtsstunden „0 %“ Fehlzeiten, obwohl die Quote unbekannt ist. Das liest sich als bestätigte Nullquote."
+  },
+  {
+   "id": "T2-B06",
+   "gruppe": "T2",
+   "titel": "Offline-Änderung einer älteren Fassung gegen inzwischen neueren Stand",
+   "status": "bestanden",
+   "soll": "Eine ältere Offline-Änderung überschreibt den inzwischen neueren Stand nicht; Geräte konvergieren; Verlust ist nachvollziehbar",
+   "ist": "{\"a\":\"B-ONLINE-NEU\",\"b\":\"B-ONLINE-NEU\",\"gleich\":true,\"aFehler\":\"\",\"konfliktHinweis\":false}",
+   "reproduktion": "TZ=Europe/Berlin node --experimental-strip-types docs/qa/qa3-tests/einstieg.mts --gruppe T2 --seed 20261217 --fall T2-B06 --ausgabe /tmp/qa3-T2-B06"
+  }
+ ]
+}
