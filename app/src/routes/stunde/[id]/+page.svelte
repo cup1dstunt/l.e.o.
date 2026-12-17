@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { taetigkeitName, methodeName } from '$lib/planungshilfe';
   import { istAn } from '$lib/module';
@@ -126,7 +127,8 @@
     };
     const text = `${kurzname(s)} ${neu === 'fehlt' ? 'fehlt' : 'ist da'}`;
     letzteAnw = { sid: s.id, text, rueck };
-    if (meldung) zeige(neu === 'fehlt' ? `${text} · nochmal tippen für Verspätung` : text, rueck);
+    // Hinweise überleben einen Wechsel des Sichtschutzes.
+    if (meldung) zeige(neu === 'fehlt' ? 'Anwesenheit geändert · nochmal tippen für Verspätung' : 'Anwesenheit geändert', rueck);
   }
   function anwesenheitKlick(s: Schueler) {
     if (fehlt(s.id)) verspaetung = { s, zeit: nachgetragen ? vorschlaege[0].zeit : hhmm() }; // zweiter Klick: Verspätung anbieten
@@ -238,7 +240,7 @@
     erfSpaet(d, kurs.id, s.id, heute, zeit, min);
     letzteAnw = null;
     speichern();
-    zeige(`${kurzname(s)}: ${min} min verspätet`);
+    zeige('Verspätung gespeichert');
     verspaetungZu();
   }
   /** Verspätungsfenster schließen; kam es aus der Karte „Mündlich“, geht es dorthin zurück. */
@@ -788,7 +790,7 @@
               {/each}
             </div>
             {:else if sp.raum}<span class="klein leise">Raum {sp.raum}</span>{/if}
-            {#if letzteAnw}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig: {letzteAnw.text}</button>{/if}
+            {#if letzteAnw}<button class="pille zurueck" onclick={anwZurueck} title="Nimmt die letzte Anwesenheitsänderung zurück">↶ Rückgängig{#if !sichtschutz.an || !d.einstellungen.sichtschutzMehr}: {letzteAnw.text}{/if}</button>{/if}
             <span class="raum"></span>
             {#if heuteGilt && Object.keys(heuteGilt.platz).length}<button class="pille umgesetzt" onclick={sitzordnungZurueck} title="Nur heute umgesetzt. Antippen stellt den Plan wieder her.">Sitzordnung heute geändert · zurücksetzen</button>{/if}
           </div>

@@ -33,9 +33,19 @@
   };
   const gewaehlt = $derived(lage.ohneTermin.filter((f) => auswahl.includes(f.key)));
 
-  // Q4-10: Nach der ersten Auswahl den Knopf „Termin festlegen“ ins Bild holen (am Handy liegt er sonst unter dem Rand)
+  // Erst nach der letzten Auswahl scrollen, damit mehrere Tipps möglich bleiben.
   let festlegenKnopf = $state<HTMLButtonElement>();
-  $effect(() => { if (gewaehlt.length === 1) setTimeout(() => festlegenKnopf?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); });
+  $effect(() => {
+    const knopf = festlegenKnopf;
+    if (!gewaehlt.length || !knopf) return;
+    const timer = setTimeout(() => {
+      const box = knopf.getBoundingClientRect();
+      if (box.bottom > window.innerHeight - 80 || box.top < 0) {
+        knopf.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  });
   // ---------- Termin festlegen ----------
   const naechsterWerktag = () => { const t = new Date(); t.setDate(t.getDate() + 7); return isoDatum(t); };
   let neu = $state({ datum: naechsterWerktag(), beginn: NACHSCHREIB_BEGINN, raum: NACHSCHREIB_RAUM, zu: '' });
@@ -477,7 +487,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip { gap: 6px; }
   .chip[aria-pressed='true'] { background: var(--leo-akzent-hell); border-color: var(--leo-akzent); }
-  .festlegen { position: sticky; bottom: 12px; z-index: 3; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
+  .festlegen { position: sticky; bottom: calc(12px + var(--unten, 0px) + env(safe-area-inset-bottom)); z-index: 3; box-shadow: var(--leo-schatten-pop); border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; background: var(--leo-auswahl); }
   .festlegen p { margin: 0; }
   .felder { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
   .liste { list-style: none; padding: 0; margin: 6px 0 0; }
@@ -515,7 +525,10 @@
   .entwurf { flex-basis: 100%; display: grid; gap: 8px; border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 10px 12px; background: var(--leo-auswahl); }
   .entwurf .chips { margin-top: 0; }
   @media (max-width: 900px) {
+    .festlegen { position: static; grid-template-columns: minmax(0, 1fr); }
+    .festlegen :is(input, select, label) { min-width: 0; max-width: 100%; }
+    .seite > *, .spalte > * { min-width: 0; }
     .seite { grid-template-columns: 1fr; padding: 16px 16px 90px; }
-    .felder { grid-template-columns: 1fr 1fr; }
+    .felder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
