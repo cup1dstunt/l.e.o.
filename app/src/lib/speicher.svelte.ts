@@ -13,7 +13,7 @@ import type { Daten, Kurs, Material } from './typen.ts';
 import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
-import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
 import { DB, DB_ALT, oeffnen, holen, alle, vorgang, lesenAlt, schliessen, type Speicher } from './speicher/db.ts';
 import { migrieren, kursMigrieren } from './speicher/migration.ts';
@@ -81,11 +81,12 @@ async function schreiben(d: Daten, neuerTresor?: Tresor) {
     return { art: x.art, satz: k ? await tresorFn.verschluesseln(k, x.art, satz) : satz };
   }));
   const vormerken = !!verbindung; // verbunden: Änderungen für den Abgleich vormerken
-  // Klassen: bisherigen Stand als gemeinsame Basis mitmerken (nur wenn noch keine Änderung aussteht, siehe unten)
+  // Klassen, Personen und Einstellungen brauchen beim Zusammenführen den letzten gemeinsamen Stand je Datensatz.
   const basen = new Map<string, GeheimSatz>();
   if (vormerken && k && !neuerTresor) for (const x of s) {
-    const vorher = x.art === 'kurse' ? zuletzt.get('kurse')?.get(x.id) : undefined;
-    if (vorher) basen.set(x.id, await tresorFn.verschluesseln(k, 'kurse', datensatz(x.id, vorher, x.pos, jetzt)));
+    if (x.art !== 'kurse' && x.art !== 'schueler' && x.art !== 'einstellungen') continue;
+    const vorher = zuletzt.get(x.art)?.get(x.id);
+    if (vorher) basen.set(`${x.art}|${x.id}`, await tresorFn.verschluesseln(k, x.art, datensatz(x.id, vorher, x.pos, jetzt)));
   }
   await vorgang([...ARTEN, 'tresor', 'ausgang'], (t) => {
     for (const x of saetze) {
@@ -93,11 +94,11 @@ async function schreiben(d: Daten, neuerTresor?: Tresor) {
       if (!vormerken) continue;
       const eintrag: Ausgang = { key: `${x.art}|${x.satz.id}`, art: x.art, id: x.satz.id, geaendert: x.satz.geaendert };
       const ausgang = t.objectStore('ausgang');
-      if (x.art !== 'kurse') { ausgang.put(eintrag); continue; }
+      if (x.art !== 'kurse' && x.art !== 'schueler' && x.art !== 'einstellungen') { ausgang.put(eintrag); continue; }
       // Steht schon eine Änderung aus, bleibt deren Basis (der letzte abgeglichene Stand)
       const r = ausgang.get(eintrag.key);
       r.onsuccess = () => {
-        const basis = (r.result as Ausgang | undefined)?.basis ?? (r.result ? undefined : basen.get(x.satz.id));
+        const basis = (r.result as Ausgang | undefined)?.basis ?? (r.result ? undefined : basen.get(`${x.art}|${x.satz.id}`));
         ausgang.put(basis ? { ...eintrag, basis } : eintrag);
       };
     }
@@ -125,18 +126,70 @@ function doppeltProtokollieren(doppelt: { art: string; alt: string; neu: string 
 }
 
 let zeitgeber: ReturnType<typeof setTimeout> | undefined;
-let offenesSpeichern: Promise<void> = Promise.resolve();
+let offenesSpeichern: Promise<boolean> = Promise.resolve(true);
 let angehalten = false; // während das Gerät den Schlüssel eines Kontos übernimmt, wird nichts geschrieben
+
+// D-01 (QA 3): Eine Eingabe kann verloren gehen, wenn der Tab direkt nach `speichern()` neu geladen wird,
+// bevor die 300-ms-Wartezeit oder der asynchrone IndexedDB-Vorgang fertig ist. Deshalb liegt der noch nicht
+// gespeicherte Unterschied synchron in `sessionStorage` (dieser Tab, verschwindet beim Schließen und Sperren).
+// Beim nächsten Start wird er in den geladenen Bestand übernommen und gleich normal nachgespeichert.
+const JOURNAL = 'leo-ausstehend';
+interface JournalEintrag { art: Art; id: string; pos?: number; json?: string; geloescht?: true }
+let journalStand = 0;
+function journalSetzen() {
+  if (typeof sessionStorage === 'undefined' || !app.d) return;
+  journalStand++;
+  try {
+    const neu = zerlegen(app.d);
+    const { schreiben: s, loeschen } = unterschied(zuletzt, neu);
+    if (!s.length && !loeschen.length) { sessionStorage.removeItem(JOURNAL); return; }
+    const eintraege: JournalEintrag[] = [
+      ...s.map((x) => ({ art: x.art, id: x.id, pos: x.pos, json: x.json })),
+      ...loeschen.map((x) => ({ art: x.art, id: x.id, geloescht: true as const }))
+    ];
+    sessionStorage.setItem(JOURNAL, JSON.stringify({ v: journalStand, eintraege }));
+  } catch { /* seltener Fall: kein sessionStorage/Platz. Das normale Speichern bleibt. */ }
+}
+function journalLesen(): JournalEintrag[] {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(JOURNAL) ?? 'null');
+    return Array.isArray(j?.eintraege) ? j.eintraege : [];
+  } catch { return []; }
+}
+function journalLeeren() {
+  try { sessionStorage.removeItem(JOURNAL); } catch { /* egal */ }
+}
+function journalAnwenden(d: Daten, eintraege: JournalEintrag[]) {
+  for (const e of eintraege) {
+    if (!(ARTEN as readonly string[]).includes(e.art)) continue;
+    if (e.art === 'einstellungen') {
+      if (e.json) { try { d.einstellungen = JSON.parse(e.json); } catch { /* kaputter Eintrag */ } }
+      continue;
+    }
+    const liste = (d as any)[e.art];
+    if (!Array.isArray(liste)) { if (!e.geloescht && e.json) { try { (d as any)[e.art] = [JSON.parse(e.json)]; } catch { /* egal */ } } continue; }
+    const i = liste.findIndex((x: any) => satzSchluessel(e.art, x) === e.id);
+    if (e.geloescht) { if (i >= 0) liste.splice(i, 1); continue; }
+    if (!e.json) continue;
+    try {
+      const x = JSON.parse(e.json);
+      if (i >= 0) liste[i] = x; else liste.splice(Math.min(e.pos ?? liste.length, liste.length), 0, x);
+    } catch { /* kaputter Eintrag */ }
+  }
+}
+
 export function speichern() {
   if (angehalten) return;
   undoAenderungMelden(); // jede Änderung zählt, damit Strg+Z nichts Neueres überschreibt
   app.gespeichert = false;
+  journalSetzen();
   clearTimeout(zeitgeber);
-  zeitgeber = setTimeout(() => (offenesSpeichern = jetztSpeichern()), 300);
+  zeitgeber = setTimeout(() => { zeitgeber = undefined; offenesSpeichern = jetztSpeichern(); }, 300);
 }
-async function jetztSpeichern(nachsicht = false) {
+async function jetztSpeichern(nachsicht = false): Promise<boolean> {
   zeitgeber = undefined;
-  if (!app.d || angehalten) return;
+  if (!app.d || angehalten) return true;
+  const stand = journalStand;
   try {
     const doppelt = kennungenEindeutig(app.d);
     if (doppelt.length) doppeltProtokollieren(doppelt);
@@ -149,9 +202,13 @@ async function jetztSpeichern(nachsicht = false) {
     letzterVorgang = 'eingabe'; // was danach doppelt wird, kam aus einer normalen Eingabe
     app.gespeichert = true;
     app.fehler = '';
+    if (journalStand === stand) journalLeeren();
     if (verbindung) { await wartenZaehlen(); abgleichPlanen(3000); }
+    return true;
   } catch (e) {
+    journalLeeren(); // D-02/T1-B07: ein gescheiterter Schreibvorgang darf nach dem Neuladen nicht doch als neuer Stand erscheinen
     app.fehler = 'Speichern fehlgeschlagen: ' + (e as Error).message;
+    return false;
   }
 }
 /**
@@ -162,9 +219,9 @@ export function nachsichern() {
   if (zeitgeber || !app.d || angehalten) return;
   offenesSpeichern = offenesSpeichern.then(() => jetztSpeichern(true));
 }
-async function fertigSpeichern() {
-  if (zeitgeber) { clearTimeout(zeitgeber); offenesSpeichern = jetztSpeichern(); }
-  await offenesSpeichern;
+async function fertigSpeichern(): Promise<boolean> {
+  if (zeitgeber) { clearTimeout(zeitgeber); zeitgeber = undefined; offenesSpeichern = jetztSpeichern(); }
+  return await offenesSpeichern;
 }
 
 /**
@@ -207,7 +264,10 @@ function gemerkt(): Uint8Array<ArrayBuffer> | undefined {
 async function datenLesen() {
   const d = await lesen();
   zuletzt = d ? zerlegen(d) : new Map();
-  app.d = d ? migrieren(d) : beispielDaten();
+  const daten = d ? migrieren(d) : beispielDaten();
+  const journal = journalLesen();
+  if (journal.length) journalAnwenden(daten, journal);
+  app.d = daten;
 }
 
 /** Nach dem Entsperren: Tagesstand anlegen, gemerkte Zugangsdaten verschlüsseln, abgleichen. */
@@ -239,7 +299,10 @@ export async function laden() {
     let alt = await lesen();
     if (alt) zuletzt = zerlegen(alt);
     else alt = await lesenAlt().catch(() => undefined); // erster Start nach F1: alten Block übernehmen
-    app.d = alt ? migrieren(alt) : beispielDaten();
+    const daten = alt ? migrieren(alt) : beispielDaten();
+    const journal = journalLesen();
+    if (journal.length) journalAnwenden(daten, journal);
+    app.d = daten;
     if (navigator.storage?.persist) navigator.storage.persist(); // Browser bitten, die Daten nicht zu löschen
   } catch (e) {
     app.fehler = 'Lokaler Speicher nicht verfügbar, Änderungen gehen beim Schließen verloren.';
@@ -356,6 +419,7 @@ export async function sperren() {
   await fertigSpeichern();
   // vor dem Sperren noch an den Server, höchstens 4 Sekunden warten (offline läuft es beim Entsperren nach)
   if (verbindung && schluessel) await Promise.race([sofortSichern().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  journalLeeren(); // keine unverschlüsselten ausstehenden Änderungen nach dem Sperren im Tab lassen
   schluessel = undefined;
   rohAktiv = undefined;
   app.d = null;
@@ -476,19 +540,34 @@ export { herunterladen as dateiHerunterladen };
 
 export type DateiErgebnis = { daten: Daten; ueberblick: Ueberblick; erstellt?: string; verschluesselt: boolean } | { passwort: true } | { fehler: string };
 
+/** Sicherungsdaten mit Pflichtfeldern prüfen (QA 3, D-07): unvollständige Dateien sauber ablehnen. */
+function istDatenform(d: any): d is Daten {
+  if (!d || typeof d !== 'object' || d.version !== 1) return false;
+  for (const f of ['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'notizen']) if (!Array.isArray(d[f])) return false;
+  if (!d.einstellungen || typeof d.einstellungen !== 'object' || Array.isArray(d.einstellungen)) return false;
+  for (const f of ['verspaetungen', 'nachschreiben', 'termine', 'material', 'eingang', 'klassenbuch', 'zugaenge']) {
+    if (d[f] !== undefined && !Array.isArray(d[f])) return false;
+  }
+  return true;
+}
+
 /** Sicherungsdatei lesen, ohne etwas zu ändern (Vorschau). Mit anderem Schlüssel verschlüsselt: Passwort nötig. */
 export async function dateiLesen(datei: File, passwort?: string): Promise<DateiErgebnis> {
   let j: any;
   try { j = JSON.parse(await datei.text()); } catch { return { fehler: 'Das ist keine L.E.O.-Sicherung.' }; }
   let d: Daten | null;
   const verschluesselt = sich.istVerschluesselteDatei(j);
-  if (verschluesselt) {
-    if (!kannVerschluesseln()) return { fehler: 'Verschlüsselte Sicherung: bitte L.E.O. über die HTTPS-Adresse öffnen.' };
-    d = await sich.dateiOeffnen(j as SicherungsDatei, schluessel, passwort);
-    if (!d) return passwort === undefined ? { passwort: true } : { fehler: 'Passwort passt nicht zu dieser Sicherung.' };
-  } else d = j;
-  if (d?.version !== 1 || !Array.isArray(d.kurse)) return { fehler: 'Das ist keine L.E.O.-Sicherung.' };
-  return { daten: d, ueberblick: sich.ueberblick(d), erstellt: j.erstellt, verschluesselt };
+  try {
+    if (verschluesselt) {
+      if (!kannVerschluesseln()) return { fehler: 'Verschlüsselte Sicherung: bitte L.E.O. über die HTTPS-Adresse öffnen.' };
+      d = await sich.dateiOeffnen(j as SicherungsDatei, schluessel, passwort);
+      if (!d) return passwort === undefined ? { passwort: true } : { fehler: 'Passwort passt nicht zu dieser Sicherung.' };
+    } else d = j;
+  } catch { return { fehler: 'Das ist keine L.E.O.-Sicherung.' }; }
+  if (!istDatenform(d)) return { fehler: 'Das ist keine L.E.O.-Sicherung.' };
+  try {
+    return { daten: d, ueberblick: sich.ueberblick(d), erstellt: j?.erstellt, verschluesselt };
+  } catch { return { fehler: 'Das ist keine L.E.O.-Sicherung.' }; }
 }
 
 /** Daten einspielen (Datei oder Stand). Vorher wird der jetzige Stand als „vorher“ abgelegt. */
@@ -496,14 +575,23 @@ export async function einspielen(d: Daten) {
   vorgangMerken('einspielen');
   await fertigSpeichern();
   if (app.d) await standAnlegen('vorher');
+  const alt = app.d;
   const pw = app.d?.einstellungen.passwort;
+  const altJournal = (() => { try { return sessionStorage.getItem(JOURNAL); } catch { return null; } })();
   undoVergessen();
   app.d = migrieren(JSON.parse(JSON.stringify(d))); // d kann ein $state-Proxy sein (structuredClone geht damit nicht)
   if (pw) app.d.einstellungen.passwort = pw; // eigenes Passwort behalten
   if (tresor) delete app.d.einstellungen.passwort; // verschlüsselt prüft der Tresor das Passwort
   if (!schluessel) app.d.zugaenge = []; // unverschlüsselt keine Zugangsdaten in der Datenbank (E214)
   speichern();
-  await fertigSpeichern();
+  const ok = await fertigSpeichern();
+  if (!ok) {
+    // D-02: Der Schreibvorgang ist gescheitert (z. B. Speicherplatz). Der alte Bestand bleibt, keine Erfolgsmeldung.
+    app.d = alt;
+    app.gespeichert = true;
+    try { altJournal === null ? sessionStorage.removeItem(JOURNAL) : sessionStorage.setItem(JOURNAL, altJournal); } catch { /* egal */ }
+    throw new Error(app.fehler.replace(/^Speichern fehlgeschlagen:\s*/, '') || 'Der Bestand konnte nicht gespeichert werden.');
+  }
 }
 
 async function standAnlegen(anlass: Stand['anlass']) {
@@ -717,6 +805,7 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
   const ausWeg: string[] = [];
   const ausNeu: Ausgang[] = [];
   const ins: { art: Art; id: string; satz: Datensatz | null }[] = [];
+  let geloeschtHinweis = false;
   for (const f of saetze) {
     if (!(ARTEN as readonly string[]).includes(f.art)) continue;
     const art = f.art as Art;
@@ -726,17 +815,18 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     const kopf = l ? { geaendert: l.geaendert } : a ? { geaendert: a.geaendert, geloescht: true } : undefined;
     const e = entscheiden(art, f, kopf, !!a);
     if (e === 'nichts') { if (a && a.geaendert === f.geaendert) ausWeg.push(key); continue; }
-    // Einstellungen: WebUntis-Stand immer vom jüngeren Abgleich behalten, egal welches Gerät zuletzt etwas geändert hat
+    // Einstellungen: Karten (Gespräche, Zeiträume …) und WebUntis-/Klassenleitungsstand zusammenführen (D-03)
     if (art === 'einstellungen' && l && !f.geloescht && (e === 'uebernehmen' || e === 'behalten')) {
       const ls = await tresorFn.entschluesseln(k, art, l);
       const fs = await tresorFn.entschluesseln(k, art, f.satz!);
+      const bs = a?.basis ? await tresorFn.entschluesseln(k, art, a.basis).catch(() => undefined) : undefined;
       const sieger = (e === 'uebernehmen' ? fs : ls).daten as Daten['einstellungen'];
-      const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen');
-      if (JSON.stringify(gemischt.untis) !== JSON.stringify(sieger.untis) || JSON.stringify(gemischt.leitung) !== JSON.stringify(sieger.leitung)) {
+      const gemischt = einstellungenMischen(ls.daten as Daten['einstellungen'], fs.daten as Daten['einstellungen'], e === 'uebernehmen', bs?.daten as Daten['einstellungen'] | undefined);
+      if (JSON.stringify(gemischt) !== JSON.stringify(sieger)) {
         const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l.geaendert) + 1));
         const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
         schreibe.push({ art, id: f.id, satz: await tresorFn.verschluesseln(k, art, neu) });
-        ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz });
+        ausNeu.push({ key, art, id: f.id, geaendert: neu.geaendert, basis: f.satz }); // neue Basis: der Stand vom Server
         ins.push({ art, id: f.id, satz: neu });
         continue;
       }
@@ -744,16 +834,19 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     if (e === 'behalten') continue;
     if (e === 'uebernehmen') {
       if (a) ausWeg.push(key);
-      if (f.geloescht) { if (l) { schreibe.push({ art, id: f.id }); ins.push({ art, id: f.id, satz: null }); } continue; }
+      if (f.geloescht) { if (l && !a?.geloescht) geloeschtHinweis = true; if (l) { schreibe.push({ art, id: f.id }); ins.push({ art, id: f.id, satz: null }); } continue; }
       schreibe.push({ art, id: f.id, satz: f.satz });
       ins.push({ art, id: f.id, satz: await tresorFn.entschluesseln(k, art, f.satz!) });
       continue;
     }
-    // mischen: Klasse auf beiden Geräten geändert, Noten-Zellen einzeln zusammenführen
+    // mischen: Klasse (Zellen) oder Person (Felder) auf beiden Geräten geändert
     const ls = await tresorFn.entschluesseln(k, art, l!);
     const fs = await tresorFn.entschluesseln(k, art, f.satz!);
     const bs = a?.basis ? await tresorFn.entschluesseln(k, art, a.basis).catch(() => undefined) : undefined;
-    const gemischt = kursMischen(ls.daten as Kurs, fs.daten as Kurs, f.geaendert > l!.geaendert, bs?.daten as Kurs | undefined);
+    const fernNeuer = f.geaendert > l!.geaendert;
+    const gemischt = art === 'schueler'
+      ? schuelerMischen(ls.daten as any, fs.daten as any, fernNeuer, bs?.daten as any)
+      : kursMischen(ls.daten as Kurs, fs.daten as Kurs, fernNeuer, bs?.daten as Kurs | undefined);
     const zeit = new Date(Math.max(Date.now(), Date.parse(f.geaendert) + 1, Date.parse(l!.geaendert) + 1));
     const neu = datensatz(f.id, JSON.stringify(gemischt), ls.pos, zeit);
     schreibe.push({ art, id: f.id, satz: await tresorFn.verschluesseln(k, art, neu) });
@@ -768,6 +861,7 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
   });
   if (app.d) for (const x of ins) if (!ungesichert(x.art, x.id)) imSpeicherEinspielen(x.art, x.id, x.satz);
   if (ins.some((x) => x.art === 'zugaenge')) zugaengeMelden(); // E214: z. B. WebUntis-Schlüssel von einem anderen Gerät
+  if (geloeschtHinweis) zeige('Eine Änderung wurde auf einem anderen Gerät gelöscht und hier verworfen.');
   return true;
 }
 
@@ -936,6 +1030,7 @@ async function kontoUebernehmen(benutzer: string, roh: Uint8Array<ArrayBuffer>, 
 
   await fertigSpeichern();
   angehalten = true;
+  journalLeeren(); // beim Kontowechsel gehören ausstehende Änderungen des alten Kontos nicht in den neuen Tab-Stand
   try {
     const kAlt = schluessel;
     const frisch = !tresor && !app.d?.einstellungen.passwort; // neues Gerät mit Beispieldaten
