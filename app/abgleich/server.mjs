@@ -241,17 +241,40 @@ const wege = {
       const k = await ladenZumAendern(k0.id);
       const abgelehnt = [];
       let angenommen = 0;
+      const naechsteZeit = (...zeiten) => new Date(Math.max(...zeiten.map((z) => Date.parse(z) || 0)) + 1).toISOString();
+      const gleicherSatz = (alt, s) => {
+        if (!!alt.geloescht !== !!s.geloescht) return false;
+        if (s.geloescht) return true;
+        return !!alt.satz && !!s.satz && alt.satz.geheim === s.satz.geheim && alt.satz.iv === s.satz.iv;
+      };
       for (const s of b.saetze) {
         const key = `${s.art}|${s.id}`;
         const alt = k.saetze[key];
-        // Neuere Änderung gewinnt je Datensatz (E103). Gleich alt: schon bekannt, nichts zu tun.
+        // Wiederholung desselben Satzes (z. B. nach verlorener Antwort) ist idempotent, auch wenn der Zeitstempel
+        // beim Annehmen eines Gleichstands einmal angehoben wurde.
+        if (alt && gleicherSatz(alt, s)) continue;
+        // Löschung (D-06): Ein Tombstone bleibt; eine Bearbeitung darf ihn nicht still wieder aufheben.
+        if (alt?.geloescht && !s.geloescht) { abgelehnt.push(key); continue; }
+        if (s.geloescht) {
+          if (alt?.geloescht && alt.geaendert >= s.geaendert) continue;
+          const zeit = alt && alt.geaendert >= s.geaendert ? naechsteZeit(alt.geaendert) : s.geaendert;
+          k.rev++;
+          k.saetze[key] = { art: s.art, id: s.id, geaendert: zeit, geloescht: true, rev: k.rev };
+          angenommen++;
+          continue;
+        }
         if (alt && alt.geaendert > s.geaendert) { abgelehnt.push(key); continue; }
-        if (alt && alt.geaendert === s.geaendert && !!alt.geloescht === !!s.geloescht) continue;
+        // D-05: gleicher Zeitstempel, aber anderer Inhalt: annehmen und den gespeicherten Stand als neuer kennzeichnen,
+        // damit die Geräte ihn abholen. (Gleicher Inhalt wurde oben schon als Wiederholung behandelt.)
+        if (alt && alt.geaendert === s.geaendert) {
+          k.rev++;
+          k.saetze[key] = { art: s.art, id: s.id, geaendert: naechsteZeit(s.geaendert), satz: s.satz, rev: k.rev };
+          angenommen++;
+          continue;
+        }
         if (!alt && Object.keys(k.saetze).length >= MAX_SAETZE) throw new Fehler(507, 'Zu viele Datensätze in diesem Konto');
         k.rev++;
-        k.saetze[key] = s.geloescht
-          ? { art: s.art, id: s.id, geaendert: s.geaendert, geloescht: true, rev: k.rev }
-          : { art: s.art, id: s.id, geaendert: s.geaendert, satz: s.satz, rev: k.rev };
+        k.saetze[key] = { art: s.art, id: s.id, geaendert: s.geaendert, satz: s.satz, rev: k.rev };
         angenommen++;
       }
       await sichern(k.id, k);

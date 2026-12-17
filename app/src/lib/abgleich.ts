@@ -22,7 +22,10 @@ export interface FernSatz {
 export function entscheiden(art: string, fern: Pick<FernSatz, 'geaendert' | 'geloescht'>, lokal: { geaendert: string; geloescht?: boolean } | undefined, ausstehend: boolean): 'uebernehmen' | 'behalten' | 'mischen' | 'nichts' {
   if (lokal && lokal.geaendert === fern.geaendert) return 'nichts';
   if (!ausstehend || !lokal) return 'uebernehmen';
-  if (art === 'kurse' && !fern.geloescht && !lokal.geloescht) return 'mischen';
+  // D-06: Eine Löschung vom anderen Gerät gewinnt gegen eine gleichzeitig bearbeitete Fassung (Tombstone).
+  // Der lokale Edit wird nicht still wieder hochgeladen und taucht nicht wieder auf.
+  if (fern.geloescht && !lokal.geloescht) return 'uebernehmen';
+  if ((art === 'kurse' || art === 'schueler') && !fern.geloescht && !lokal.geloescht) return 'mischen';
   return fern.geaendert > lokal.geaendert ? 'uebernehmen' : 'behalten';
 }
 
@@ -138,12 +141,81 @@ export function geraetName(ua = typeof navigator === 'undefined' ? '' : navigato
 }
 
 /**
- * Einstellungen von zwei Geräten zusammenführen (Bug 1.12.2026): Es gilt der neuere Satz, aber der WebUntis-Teil
- * (`untis`, mit den tagesgenauen Stunden) kommt immer vom jüngeren WebUntis-Abgleich. Sonst schrieb ein Gerät, auf dem
- * nur eine Einstellung geändert wurde, seinen alten Stundenplan-Stand über den frischen eines anderen Geräts.
+ * Eine Person (Schülerakte), auf zwei Geräten geändert: unabhängige Felder zusammenführen (QA 3, D-04).
+ * Mit gemeinsamem Stand gewinnt je Feld, wer es geändert hat; ändern beide dasselbe Feld, gewinnt die neuere Änderung.
+ * Ohne Basis bleibt bei abweichenden Feldern die neuere Fassung (kein Feld geht verloren, das nur eine Seite hat).
  */
-export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean): T {
-  const sieger = fernNeuer ? fern : lokal;
+export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>): T {
+  const out: Record<string, unknown> = {};
+  const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
+  for (const k of keys) {
+    const b = basis?.[k], l = lokal?.[k], f = fern?.[k];
+    if (basis) {
+      if (gleichJ(l, b)) {
+        if (f !== undefined) out[k] = f;
+        continue;
+      }
+      if (gleichJ(f, b)) {
+        if (l !== undefined) out[k] = l;
+        continue;
+      }
+      if (l === undefined && f === undefined) continue;
+      if (l === undefined) continue; // lokal entfernt: Löschung gewinnt
+      if (f === undefined) { out[k] = l; continue; }
+      out[k] = fernNeuer ? f : l;
+      continue;
+    }
+    if (l === undefined) { if (f !== undefined) out[k] = f; continue; }
+    if (f === undefined) { out[k] = l; continue; }
+    out[k] = gleichJ(l, f) ? l : (fernNeuer ? f : l);
+  }
+  return out as T;
+}
+
+const LEITUNG_KARTEN = ['leitungGespraeche', 'leitungZeiten', 'leitungNta', 'leitungAus'] as const;
+const istLeer = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x as object).length === 0;
+const hat = (o: any, k: string) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+/** Karten in Einstellungen (Gespräche, Zeiträume, NTA, Ausblendungen) je Schlüssel zusammenführen (QA 3, D-03). */
+function kartenMischen(b: Record<string, unknown> | undefined, l: Record<string, unknown> | undefined, f: Record<string, unknown> | undefined, fernNeuer: boolean, mitBasis: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!mitBasis) {
+    // Ohne gemeinsamen Stand: eine ausdrücklich leere Karte ist eine bewusste Leerung (Löschung) und gewinnt.
+    if (istLeer(l) && !istLeer(f)) return {};
+    if (istLeer(f) && !istLeer(l)) return {};
+    for (const k of new Set([...Object.keys(l ?? {}), ...Object.keys(f ?? {})])) {
+      const lv = l?.[k], fv = f?.[k];
+      if (lv !== undefined && fv !== undefined) out[k] = gleichJ(lv, fv) ? lv : (fernNeuer ? fv : lv);
+      else out[k] = lv ?? fv;
+    }
+    return out;
+  }
+  const keys = new Set([...Object.keys(l ?? {}), ...Object.keys(f ?? {}), ...Object.keys(b ?? {})]);
+  for (const k of keys) {
+    const bv = b?.[k], lv = l?.[k], fv = f?.[k];
+    const lGleich = gleichJ(lv, bv), fGleich = gleichJ(fv, bv);
+    if (lGleich) { if (fv !== undefined) out[k] = fv; continue; }
+    if (fGleich) { if (lv !== undefined) out[k] = lv; continue; }
+    if (lv === undefined) continue; // auf dieser Seite gelöscht: Löschung gewinnt
+    if (fv === undefined) continue; // dort gelöscht: Löschung gewinnt
+    out[k] = fernNeuer ? fv : lv;
+  }
+  return out;
+}
+
+/** Unabhängige Einstellungen (z. B. Gespräch A gegen Zeiträume K und Gespräch B) bleiben erhalten. */
+export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>): T {
+  const sieger: any = fernNeuer ? fern : lokal;
+  const out: any = { ...sieger };
+  // D-03: Karten einzeln mischen statt als einen Block zu ersetzen
+  for (const key of LEITUNG_KARTEN) {
+    const hasAny = hat(lokal, key) || hat(fern, key) || hat(basis, key);
+    if (!hasAny) continue;
+    const lk = (lokal as any)?.[key], fk = (fern as any)?.[key], bk = (basis as any)?.[key];
+    const mitBasis = hat(basis, key);
+    const gemischt = kartenMischen(bk, lk, fk, fernNeuer, mitBasis);
+    out[key] = gemischt;
+  }
   const lu = lokal?.untis?.abgerufen ?? '';
   const fu = fern?.untis?.abgerufen ?? '';
   const untis = lu > fu ? lokal.untis : fu > lu ? fern.untis : sieger.untis;
@@ -151,5 +223,5 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
   const ll = lokal?.leitung?.abgerufen ?? '';
   const fl = fern?.leitung?.abgerufen ?? '';
   const leitung = ll > fl ? lokal.leitung : fl > ll ? fern.leitung : sieger.leitung;
-  return { ...sieger, ...(untis ? { untis } : {}), ...(leitung ? { leitung } : {}) };
+  return { ...out, ...(untis ? { untis } : {}), ...(leitung ? { leitung } : {}) };
 }
