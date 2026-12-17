@@ -49,6 +49,7 @@ export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
   bekannt?: Map<string, Set<number>>; // schon bekannte Schüler je Klasse (`klasseId-fachId`), z. B. aus dem Export
   leitung?: { hand: string[]; listen: Record<string, LeitungSchueler[]> }; // Klassenleitung (E179): von Hand genannte Klassen, Klassenlisten aus dem Export; fehlt = nicht abfragen
+  jetzt?: Date; // feste Uhr für Prüfungen/Proben (z. B. Morgenimport 07:30); fehlt = aktuelle Zeit
 }
 
 /** Bekannte WebUntis-Schüler je Klasse, damit deren Fehlzeiten auch ohne eigenen Klassenbuch-Eintrag ankommen. */
@@ -135,7 +136,7 @@ export function pruefungenAlsTermine(p: Pruefung[], kid: Map<string, string>): T
 /** Holt alles für die eigenen Stunden des laufenden Halbjahres. `melde` zeigt den Fortschritt. */
 export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenOpt = {}): Promise<Paket> {
   const sequenz = ++letzteSequenz;
-  const heute = new Date();
+  const heute = opt.jetzt ?? new Date();
   const heuteN = untisDatumAus(heute);
 
   melde('Schuljahr und Stammlisten');

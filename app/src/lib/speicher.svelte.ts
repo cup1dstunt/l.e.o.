@@ -14,6 +14,7 @@ import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammense
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { journalVerschluesseln, journalEntschluesseln } from './journal.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
 import { DB, DB_ALT, oeffnen, holen, alle, vorgang, lesenAlt, schliessen, type Speicher } from './speicher/db.ts';
 import { migrieren, kursMigrieren } from './speicher/migration.ts';
@@ -132,6 +133,7 @@ let angehalten = false; // während das Gerät den Schlüssel eines Kontos über
 // D-01 (QA 3): Eine Eingabe kann verloren gehen, wenn der Tab direkt nach `speichern()` neu geladen wird,
 // bevor die 300-ms-Wartezeit oder der asynchrone IndexedDB-Vorgang fertig ist. Deshalb liegt der noch nicht
 // gespeicherte Unterschied synchron in `sessionStorage` (dieser Tab, verschwindet beim Schließen und Sperren).
+// Der Inhalt ist mit dem Datenschlüssel des Kontos verschlüsselt und authentifiziert (journal.ts), nie im Klartext.
 // Beim nächsten Start wird er in den geladenen Bestand übernommen und gleich normal nachgespeichert.
 const JOURNAL = 'leo-ausstehend';
 interface JournalEintrag { art: Art; id: string; pos?: number; json?: string; geloescht?: true }
@@ -143,16 +145,23 @@ function journalSetzen() {
     const neu = zerlegen(app.d);
     const { schreiben: s, loeschen } = unterschied(zuletzt, neu);
     if (!s.length && !loeschen.length) { sessionStorage.removeItem(JOURNAL); return; }
+    // Ohne Datenschlüssel (unverschlüsselter Modus) wird kein Klartext-Journal geschrieben.
+    if (!rohAktiv) { sessionStorage.removeItem(JOURNAL); return; }
     const eintraege: JournalEintrag[] = [
       ...s.map((x) => ({ art: x.art, id: x.id, pos: x.pos, json: x.json })),
       ...loeschen.map((x) => ({ art: x.art, id: x.id, geloescht: true as const }))
     ];
-    sessionStorage.setItem(JOURNAL, JSON.stringify({ v: journalStand, eintraege }));
+    sessionStorage.setItem(JOURNAL, journalVerschluesseln(rohAktiv, JSON.stringify({ v: journalStand, eintraege })));
   } catch { /* seltener Fall: kein sessionStorage/Platz. Das normale Speichern bleibt. */ }
 }
 function journalLesen(): JournalEintrag[] {
   try {
-    const j = JSON.parse(sessionStorage.getItem(JOURNAL) ?? 'null');
+    if (!rohAktiv) { sessionStorage.removeItem(JOURNAL); return []; }
+    const huelle = sessionStorage.getItem(JOURNAL);
+    if (!huelle) return [];
+    const klar = journalEntschluesseln(rohAktiv, huelle);
+    if (klar === null) { sessionStorage.removeItem(JOURNAL); return []; } // fremdes Konto, alte Klartextform oder beschädigt
+    const j = JSON.parse(klar);
     return Array.isArray(j?.eintraege) ? j.eintraege : [];
   } catch { return []; }
 }
@@ -361,8 +370,9 @@ export async function entsperren(passwort: string): Promise<{ ok: boolean; neuVe
 
 async function mitSchluesselEntsperren(roh: Uint8Array<ArrayBuffer>) {
   schluessel = await tresorFn.schluesselAus(roh);
+  rohAktiv = roh;
   if (!app.d) {
-    try { await datenLesen(); } catch (e) { schluessel = undefined; app.d = null; throw e; }
+    try { await datenLesen(); } catch (e) { schluessel = undefined; rohAktiv = undefined; app.d = null; throw e; }
   }
   merken(roh);
   speichern();
@@ -812,8 +822,11 @@ async function eingangVersuch(saetze: FernSatz[], k: Datenschluessel, nochmalErl
     const key = `${art}|${f.id}`;
     const l = lokal.get(key);
     const a = aus.get(key);
-    const kopf = l ? { geaendert: l.geaendert } : a ? { geaendert: a.geaendert, geloescht: true } : undefined;
-    const e = entscheiden(art, f, kopf, !!a);
+    const inhalt = (x?: GeheimSatz) => (x && tresorFn.istGeheim(x) ? `${x.iv}|${x.geheim}` : undefined);
+    const kopf = l
+      ? { geaendert: l.geaendert, inhalt: inhalt(l) }
+      : a ? { geaendert: a.geaendert, geloescht: true } : undefined;
+    const e = entscheiden(art, { geaendert: f.geaendert, geloescht: f.geloescht, inhalt: f.geloescht ? undefined : inhalt(f.satz) }, kopf, !!a);
     if (e === 'nichts') { if (a && a.geaendert === f.geaendert) ausWeg.push(key); continue; }
     // Einstellungen: Karten (Gespräche, Zeiträume …) und WebUntis-/Klassenleitungsstand zusammenführen (D-03)
     if (art === 'einstellungen' && l && !f.geloescht && (e === 'uebernehmen' || e === 'behalten')) {

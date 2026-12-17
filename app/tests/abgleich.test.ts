@@ -19,11 +19,11 @@ async function status(f: () => Promise<unknown>): Promise<number> { try { await 
 // ---------- Regeln ----------
 const t1 = '2026-11-19T10:00:00.000Z', t2 = '2026-11-19T11:00:00.000Z';
 gleich('nichts ausstehend: Server gilt', entscheiden('notizen', { geaendert: t1 }, { geaendert: t2 }, false), 'uebernehmen');
-gleich('gleicher Stand: nichts', entscheiden('notizen', { geaendert: t1 }, { geaendert: t1 }, true), 'nichts');
+gleich('gleicher Stand: nichts', entscheiden('notizen', { geaendert: t1, inhalt: 'gleich' }, { geaendert: t1, inhalt: 'gleich' }, true), 'nichts');
 gleich('eigene neuer: behalten', entscheiden('notizen', { geaendert: t1 }, { geaendert: t2 }, true), 'behalten');
 gleich('Server neuer: übernehmen', entscheiden('notizen', { geaendert: t2 }, { geaendert: t1 }, true), 'uebernehmen');
 gleich('Klasse auf beiden geändert: mischen', entscheiden('kurse', { geaendert: t2 }, { geaendert: t1 }, true), 'mischen');
-gleich('Klasse hier gelöscht, dort geändert: neuer gewinnt', entscheiden('kurse', { geaendert: t2 }, { geaendert: t1, geloescht: true }, true), 'uebernehmen');
+gleich('Klasse hier gelöscht, dort geändert: Löschung gewinnt', entscheiden('kurse', { geaendert: t2 }, { geaendert: t1, geloescht: true }, true), 'behalten');
 gleich('Server löscht, hier älter geändert', entscheiden('kurse', { geaendert: t2, geloescht: true }, { geaendert: t1 }, true), 'uebernehmen');
 
 const basis = beispielDaten().kurse[0];

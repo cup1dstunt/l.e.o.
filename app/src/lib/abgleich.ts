@@ -14,19 +14,55 @@ export interface FernSatz {
   rev?: number;
 }
 
+/** Vergleichbarer Stand für `entscheiden`: `inhalt` ist eine Kennung des Inhalts (z. B. `iv|geheim`), bei Löschung leer. */
+export interface VergleichsStand {
+  geaendert: string;
+  geloescht?: boolean;
+  inhalt?: string;
+  satz?: { iv?: string; geheim?: string }; // verschlüsselter Satz (FernSatz.satz)
+  iv?: string; // oder ein lokaler verschlüsselter Satz (GeheimSatz)
+  geheim?: string;
+}
+const standInhalt = (x?: VergleichsStand): string | undefined => {
+  if (!x) return undefined;
+  if (x.inhalt !== undefined) return x.inhalt;
+  if (x.satz?.iv && x.satz?.geheim) return `${x.satz.iv}|${x.satz.geheim}`;
+  if (x.iv && x.geheim) return `${x.iv}|${x.geheim}`;
+  return undefined;
+};
+
 /** Was mit einem Datensatz vom Server passiert.
  *  - übernehmen: Server-Stand gilt
  *  - behalten: eigener, noch nicht gesendeter Stand ist neuer und wird gesendet
- *  - mischen: beide geändert, Klasse → Noten-Zellen einzeln zusammenführen
+ *  - mischen: beide geändert, Klasse/Person → Zellen bzw. Felder zusammenführen
  *  - nichts: derselbe Stand (z. B. eigene Änderung kommt zurück) */
-export function entscheiden(art: string, fern: Pick<FernSatz, 'geaendert' | 'geloescht'>, lokal: { geaendert: string; geloescht?: boolean } | undefined, ausstehend: boolean): 'uebernehmen' | 'behalten' | 'mischen' | 'nichts' {
-  if (lokal && lokal.geaendert === fern.geaendert) return 'nichts';
+export function entscheiden(art: string, fern: VergleichsStand, lokal: VergleichsStand | undefined, ausstehend: boolean): 'uebernehmen' | 'behalten' | 'mischen' | 'nichts' {
+  const fernGeloescht = !!fern.geloescht;
+  const lokalGeloescht = !!lokal?.geloescht;
+  const fernInhalt = standInhalt(fern);
+  const lokalInhalt = standInhalt(lokal);
+  if (lokal && lokal.geaendert === fern.geaendert) {
+    if (fernGeloescht !== lokalGeloescht) {
+      // Gleicher Zeitstempel, aber Löschung gegen Bearbeitung: Löschung gewinnt (unten).
+    } else if (fernGeloescht) {
+      return 'nichts'; // zwei gleich alte Tombstones
+    } else if (fernInhalt !== undefined && lokalInhalt !== undefined && fernInhalt === lokalInhalt) {
+      return 'nichts'; // gleicher Zeitstempel und nachweislich gleicher Inhalt
+    }
+    // Gleicher Zeitstempel mit anderem Inhalt: nicht pauschal „nichts“, sondern wie unten entscheiden.
+  }
   if (!ausstehend || !lokal) return 'uebernehmen';
-  // D-06: Eine Löschung vom anderen Gerät gewinnt gegen eine gleichzeitig bearbeitete Fassung (Tombstone).
-  // Der lokale Edit wird nicht still wieder hochgeladen und taucht nicht wieder auf.
-  if (fern.geloescht && !lokal.geloescht) return 'uebernehmen';
+  // D-06: Eine Löschung gewinnt gegen eine Bearbeitung, in beide Richtungen und unabhängig vom Zeitstempel.
+  // Ein Tombstone darf nicht durch eine gleichzeitige Bearbeitung still wiederbelebt oder verworfen werden.
+  if (fernGeloescht && !lokalGeloescht) return 'uebernehmen';
+  if (lokalGeloescht && !fernGeloescht) return 'behalten';
+  if (fernGeloescht && lokalGeloescht) return fern.geaendert > lokal.geaendert ? 'uebernehmen' : 'behalten';
   if ((art === 'kurse' || art === 'schueler') && !fern.geloescht && !lokal.geloescht) return 'mischen';
-  return fern.geaendert > lokal.geaendert ? 'uebernehmen' : 'behalten';
+  if (fern.geaendert > lokal.geaendert) return 'uebernehmen';
+  if (fern.geaendert < lokal.geaendert) return 'behalten';
+  // Gleicher Zeitstempel, unterschiedlicher Inhalt, kein Feldmischen: Der lokale ausstehende Stand bleibt
+  // erhalten und wird gesendet; der Dienst nimmt ihn bei Gleichstand an und hebt den gespeicherten Zeitstempel.
+  return 'behalten';
 }
 
 const gleichJ = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
@@ -36,6 +72,9 @@ function wahl<T>(basis: T | undefined, lokal: T | undefined, fern: T | undefined
   if (mitBasis) {
     if (gleichJ(lokal, basis)) return fern;
     if (gleichJ(fern, basis)) return lokal;
+    // D-06: Hat der gemeinsame Stand einen Wert und eine Seite hat ihn entfernt, gewinnt die Löschung.
+    // (Fehlt der Schlüssel schon in der Basis, ist das Fehlen auf einer Seite kein Löschen, sondern ein neues Feld.)
+    if (basis !== undefined && (lokal === undefined || fern === undefined)) return undefined;
   } else if (fern === undefined || lokal === undefined) {
     return lokal ?? fern; // ohne gemeinsamen Stand: lieber ein Eintrag zu viel als einer verloren
   }
@@ -149,6 +188,7 @@ export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fer
   const out: Record<string, unknown> = {};
   const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
   for (const k of keys) {
+    const bHat = !!basis && Object.prototype.hasOwnProperty.call(basis, k);
     const b = basis?.[k], l = lokal?.[k], f = fern?.[k];
     if (basis) {
       if (gleichJ(l, b)) {
@@ -159,8 +199,9 @@ export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fer
         if (l !== undefined) out[k] = l;
         continue;
       }
-      if (l === undefined && f === undefined) continue;
-      if (l === undefined) continue; // lokal entfernt: Löschung gewinnt
+      // D-06: Löschung gewinnt, wenn der gemeinsame Stand das Feld hatte und eine Seite es entfernt hat.
+      if (bHat && (l === undefined || f === undefined)) continue;
+      if (l === undefined) { if (f !== undefined) out[k] = f; continue; }
       if (f === undefined) { out[k] = l; continue; }
       out[k] = fernNeuer ? f : l;
       continue;
@@ -206,7 +247,19 @@ function kartenMischen(b: Record<string, unknown> | undefined, l: Record<string,
 /** Unabhängige Einstellungen (z. B. Gespräch A gegen Zeiträume K und Gespräch B) bleiben erhalten. */
 export function einstellungenMischen<T extends { untis?: { abgerufen?: string }; leitung?: { abgerufen?: string } }>(lokal: T, fern: T, fernNeuer: boolean, basis?: Partial<T>): T {
   const sieger: any = fernNeuer ? fern : lokal;
-  const out: any = { ...sieger };
+  let out: any;
+  if (basis) {
+    // Mit gemeinsamem Stand auch die übrigen Einstellungen je Feld zusammenführen, damit unabhängige Änderungen
+    // (z. B. Name hier, Sperrzeit dort) nicht still von der Gesamtfassung der anderen Seite überschrieben werden.
+    out = {};
+    const spezial = new Set<string>([...LEITUNG_KARTEN, 'untis', 'leitung']);
+    const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
+    for (const k of keys) {
+      if (spezial.has(k)) continue;
+      const w = wahl((basis as any)[k], (lokal as any)?.[k], (fern as any)?.[k], fernNeuer, Object.prototype.hasOwnProperty.call(basis, k));
+      if (w !== undefined) out[k] = w;
+    }
+  } else out = { ...sieger };
   // D-03: Karten einzeln mischen statt als einen Block zu ersetzen
   for (const key of LEITUNG_KARTEN) {
     const hasAny = hat(lokal, key) || hat(fern, key) || hat(basis, key);

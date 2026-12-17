@@ -267,8 +267,11 @@ const wege = {
         // D-05: gleicher Zeitstempel, aber anderer Inhalt: annehmen und den gespeicherten Stand als neuer kennzeichnen,
         // damit die Geräte ihn abholen. (Gleicher Inhalt wurde oben schon als Wiederholung behandelt.)
         if (alt && alt.geaendert === s.geaendert) {
+          const zeit = naechsteZeit(s.geaendert);
           k.rev++;
-          k.saetze[key] = { art: s.art, id: s.id, geaendert: naechsteZeit(s.geaendert), satz: s.satz, rev: k.rev };
+          // Auch der Satzkopf trägt den neuen Zeitstempel, sonst würde ein erneutes Senden desselben Satzes später
+          // als älter abgelehnt und der Client hätte zwei verschiedene Stände für denselben Inhalt.
+          k.saetze[key] = { art: s.art, id: s.id, geaendert: zeit, satz: { ...s.satz, geaendert: zeit }, rev: k.rev };
           angenommen++;
           continue;
         }

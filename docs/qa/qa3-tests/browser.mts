@@ -121,6 +121,19 @@ async function warteApp(page: any, testBuild = true) {
   await page.getByRole('button', { name: 'Später' }).click({ timeout: 1200 }).catch(() => {});
 }
 
+/** Wartet zuverlässig, bis eine Wiederherstellung vollständig abgeschlossen ist:
+ *  neue Seite nach der Navigation, erwartete Kurse aus der Datei vorhanden, gespeichert, kein Fehler, Journal geleert. */
+async function warteWiederherstellung(page: any, erwarteteKurse: string[], timeout = 20000) {
+  await page.waitForFunction((ids: string[]) => {
+    const L = (window as any).__leo;
+    return (window as any).__qaVorWiederherstellung === undefined &&
+      !!L?.app?.bereit && L.app.gespeichert === true && L.app.fehler === '' &&
+      !!L.app.d && ids.every((id) => (L.app.d.kurse ?? []).some((k: any) => k.id === id)) &&
+      sessionStorage.getItem('leo-ausstehend') === null;
+  }, erwarteteKurse, { timeout });
+  await page.waitForLoadState('load').catch(() => {});
+}
+
 async function ladeFixture(page: any, basis: string, daten: any, testBuild = true) {
   await page.goto(basis + '/');
   await page.getByText('Ich habe eine L.E.O.-Datei').click();
@@ -380,8 +393,9 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           await b.page.getByText('Ich habe eine L.E.O.-Datei').click();
           await b.page.locator('input[type=file]').setInputFiles({ name: 'qa3-sicherung.json', mimeType: 'application/json', buffer: Buffer.from(dateiText, 'utf8') });
           await b.page.locator('input[type=password]').first().fill(PW);
+          await b.page.evaluate(() => { (window as any).__qaVorWiederherstellung = true; });
           await b.page.getByRole('button', { name: /Einspielen und starten/ }).click();
-          await warteApp(b.page, true);
+          await warteWiederherstellung(b.page, ['qa-fos-a', 'qa-osz-b', 'qa-archiv']);
           const nach = await zustand(b.page);
           const core = (d: any) => ({
             schueler: d.schueler, kurse: d.kurse, notizen: d.notizen, fehlzeiten: d.fehlzeiten,
@@ -403,8 +417,9 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           await c.page.getByText('Ich habe eine L.E.O.-Datei').click();
           await c.page.locator('input[type=file]').setInputFiles({ name: 'qa3-zweite.json', mimeType: 'application/json', buffer: Buffer.from(datei2, 'utf8') });
           await c.page.locator('input[type=password]').first().fill(PW);
+          await c.page.evaluate(() => { (window as any).__qaVorWiederherstellung = true; });
           await c.page.getByRole('button', { name: /Einspielen und starten/ }).click();
-          await warteApp(c.page, true);
+          await warteWiederherstellung(c.page, ['qa-fos-a', 'qa-osz-b', 'qa-archiv']);
           const nach2 = await zustand(c.page);
           if (JSON.stringify(core(nach2)) !== JSON.stringify(core(vor))) fehler.push('zweiter Restore-Umlauf weicht ab');
           const personen = nach2.schueler.filter((s: any) => s.vorname === 'Zelda').map((s: any) => [s.id, s.ld ?? s.mailDienst]);
@@ -433,10 +448,12 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
           const probe: any[] = [];
           for (let i = 0; i < 3; i++) {
             const marker = `SOFORT-${seed}-${i}`;
-            await s.page.evaluate((m: string) => {
+            const journal = await s.page.evaluate((m: string) => {
               const L = (window as any).__leo;
               L.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text = m;
               L.speichern();
+              const roh = sessionStorage.getItem('leo-ausstehend');
+              return { vorhanden: roh !== null, klartext: roh?.includes(m) ?? false };
             }, marker);
             // absichtlich nicht auf gespeichert warten: sofort neu laden
             await s.page.reload();
@@ -444,19 +461,23 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
             await s.page.waitForTimeout(120);
             const istDa = await s.page.evaluate((m: string) => (window as any).__leo.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text === m, marker);
             const gespeichert = await s.page.evaluate(() => (window as any).__leo.app.gespeichert);
-            probe.push({ marker, istDa, gespeichert });
+            probe.push({ marker, istDa, gespeichert, journal });
             // für den nächsten Durchlauf wieder einen ruhigen Stand herstellen
             if (!istDa) await s.page.evaluate(() => { (window as any).__leo.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text = 'BASIS'; (window as any).__leo.speichern(); });
             await warteGespeichert(s.page);
           }
           await s.context.close();
           const verloren = probe.filter((x) => !x.istDa);
+          const journalLeck = probe.filter((x) => !x.journal?.vorhanden || x.journal?.klartext);
           return {
-            soll: 'Eine unmittelbar vor dem Neuladen getippte Änderung bleibt durch sofortSichern/pagehide erhalten',
-            ist: JSON.stringify(probe), status: verloren.length ? 'Fehler' : 'bestanden',
-            ...(verloren.length ? {
-              auswirkung: 'Die Änderung ist nach sofortigem Neuladen weg; die App hatte vorher weder „Gespeichert“ angezeigt noch die 300-ms-Wartezeit abgewartet. Der Nutzer verliert eine gerade getippte Eingabe.',
-              minimal: { aenderung: 'Notiztext', unmittelbar: 'reload ohne Warten', verloren: verloren.length }, datei: 'app/src/routes/+layout.svelte:pagehide / app/src/lib/speicher.svelte.ts:sofortSichern'
+            soll: 'Eine unmittelbar vor dem Neuladen getippte Änderung bleibt erhalten; das Journal in sessionStorage ist verschlüsselt und enthält keinen Klartext',
+            ist: JSON.stringify(probe), status: verloren.length || journalLeck.length ? 'Fehler' : 'bestanden',
+            ...(verloren.length || journalLeck.length ? {
+              auswirkung: verloren.length
+                ? 'Die Änderung ist nach sofortigem Neuladen weg; die App hatte vorher weder „Gespeichert“ angezeigt noch die 300-ms-Wartezeit abgewartet. Der Nutzer verliert eine gerade getippte Eingabe.'
+                : 'Das ausstehende Journal liegt im Klartext in sessionStorage; Notiztexte sind dort lesbar.',
+              minimal: { aenderung: 'Notiztext', unmittelbar: 'reload ohne Warten', verloren: verloren.length, journalLeck: journalLeck.length },
+              datei: 'app/src/routes/+layout.svelte:pagehide / app/src/lib/speicher.svelte.ts:journalSetzen'
             } : {})
           };
         });
