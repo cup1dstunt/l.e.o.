@@ -1,0 +1,15 @@
+import { server, chromium, GERAETE, neuerKontext, ausDatei, shot } from './lib.mjs';
+const { s, basis } = await server();
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const { p } = await neuerKontext(b, basis, GERAETE.fhd, { uhr: '2026-12-17T10:15:00' });
+await ausDatei(p, basis);
+await p.goto(basis + '/klausur/f-gh?l=f-gh-k1'); await p.waitForTimeout(700);
+const t = (await p.locator('main').innerText()).replace(/\s+/g,' ');
+console.log(t.slice(t.indexOf('Zur Genehmigung')-200, t.indexOf('Zur Genehmigung')+900));
+console.log(await p.locator('main button, main a').evaluateAll(a=>a.map(x=>x.innerText.replace(/\s+/g,' ')).filter(t=>/Einreich|Genehm|beileg|stattdessen/i.test(t))));
+await p.getByText('Zur Genehmigung geben').scrollIntoViewIfNeeded();
+await shot(p, 'u3-klausur-genehmigung-fhd');
+await p.goto(basis + '/klausur/f-bka?l=f-bka-k1'); await p.waitForTimeout(700);
+await p.getByText('Zum Einreichen beilegen').scrollIntoViewIfNeeded();
+await shot(p, 'u3-klausur-einreichen-fhd');
+await b.close(); s.close();

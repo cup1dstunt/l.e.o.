@@ -1,0 +1,53 @@
+[
+ {
+  "wahl": "Papier und Stift",
+  "modulAn": "15 von 26 an",
+  "klassenLeer": "Klassen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.",
+  "linksKlassen": [
+   "/halbjahr",
+   "/mehr/anmeldungen"
+  ]
+ },
+ {
+  "wahl": "iDoceo",
+  "modulAn": "19 von 26 an",
+  "klassenLeer": "Klassen | Klassen vergleichen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.",
+  "linksKlassen": [
+   "/auswertung",
+   "/halbjahr",
+   "/mehr/anmeldungen"
+  ]
+ },
+ {
+  "wahl": "UPZ (Excel der Schule)",
+  "modulAn": "11 von 26 an",
+  "klassenLeer": "Klassen | Aus Datei übernehmen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.Oder du übernimmst sie aus einer Datei (UPZ, Excel, iDoceo).",
+  "linksKlassen": [
+   "/import",
+   "/halbjahr",
+   "/mehr/anmeldungen",
+   "/import"
+  ]
+ },
+ {
+  "wahl": "Eigene Excel-Tabelle",
+  "modulAn": "13 von 26 an",
+  "klassenLeer": "Klassen | Aus Datei übernehmen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.Oder du übernimmst sie aus einer Datei (UPZ, Excel, iDoceo).",
+  "linksKlassen": [
+   "/import",
+   "/halbjahr",
+   "/mehr/anmeldungen",
+   "/import"
+  ]
+ },
+ {
+  "wahl": "Noch nichts Festes",
+  "modulAn": "20 von 26 an",
+  "klassenLeer": "Klassen | Klassen vergleichen | Halbjahresende | Noch keine Klassen. Unter Mehr › WebUntis und IServ holst du sie aus deinem Stundenplan.",
+  "linksKlassen": [
+   "/auswertung",
+   "/halbjahr",
+   "/mehr/anmeldungen"
+  ]
+ }
+]

@@ -1,0 +1,308 @@
+[
+ {
+  "konf": "fhd",
+  "real": {
+   "w": 1920,
+   "h": 1080,
+   "dpr": 1,
+   "zoom": 1
+  },
+  "tabs": [
+   "Aufgabe",
+   "PDF",
+   "Timer",
+   "Namen ziehen",
+   "Gruppen",
+   "Klausur-Uhr",
+   "Erinnerung"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Aufgabe",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "PDF",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Timer",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Namen ziehen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Gruppen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Klausur-Uhr",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd",
+  "reiter": "Erinnerung",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "real": {
+   "w": 3840,
+   "h": 2160,
+   "dpr": 1,
+   "zoom": 1
+  },
+  "tabs": [
+   "Aufgabe",
+   "PDF",
+   "Timer",
+   "Namen ziehen",
+   "Gruppen",
+   "Klausur-Uhr",
+   "Erinnerung"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Aufgabe",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "PDF",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Timer",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Namen ziehen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Gruppen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Klausur-Uhr",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "uhd",
+  "reiter": "Erinnerung",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "real": {
+   "w": 1920,
+   "h": 1080,
+   "dpr": 2,
+   "zoom": 1
+  },
+  "tabs": [
+   "Aufgabe",
+   "PDF",
+   "Timer",
+   "Namen ziehen",
+   "Gruppen",
+   "Klausur-Uhr",
+   "Erinnerung"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Aufgabe",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "PDF",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Timer",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Namen ziehen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Gruppen",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Klausur-Uhr",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ },
+ {
+  "konf": "fhd-dpr2",
+  "reiter": "Erinnerung",
+  "scrollX": false,
+  "kleinsteSchrift": 11,
+  "abgeschnitten": [
+   "Umfrage, Ja / Nein …",
+   "Ansicht für die Klasse",
+   "anonym, per QR-Code",
+   "Inhalt, Hausaufgabe"
+  ]
+ }
+]

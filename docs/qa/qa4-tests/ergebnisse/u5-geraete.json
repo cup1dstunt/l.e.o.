@@ -1,0 +1,701 @@
+[
+ {
+  "geraet": "fhd",
+  "seite": "/",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 7,
+  "kleinBeispiele": [
+   "11 ohne Nachschrei",
+   "Klausur 2 BKA 24-1",
+   "Klausur 2 2FOS 25-",
+   "A"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/stundenplan",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/planung",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/klassen",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 6,
+  "kleinBeispiele": [
+   "3 Nachschreiber oh",
+   "1 Nachschreiber oh",
+   "4 Nachschreiber oh"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/kurs/f-fos12",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 22,
+  "kleinBeispiele": [
+   "Dilara Albrecht",
+   "Esra Brückner",
+   "Tilda Dąbrowski",
+   "Mavi Dietrich"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/stunde/f-fos12",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 2,
+  "kleinBeispiele": [
+   "alle zeigen",
+   "Sitzplan bearbeite"
+  ],
+  "abgeschnitten": 4
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/klausur/f-fos12?l=f-fos12-k2",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Notenbuch",
+   "7 Tagen\n10 Tagen\n1",
+   "Genehmigungsformul"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/nachschreiben",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Mailvorlagen\n2 Vor"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/halbjahr/f-fos12",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Halbjahresende",
+   "Schülerkarte ›",
+   "INPUT"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/klassenleitung",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/interaktiv",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/gruppenarbeit",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "fhd",
+  "seite": "/mehr",
+  "scrollX": false,
+  "scrollW": 1920,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 7,
+  "kleinBeispiele": [
+   "11 ohne Nachschrei",
+   "Klausur 2 BKA 24-1",
+   "Klausur 2 2FOS 25-",
+   "A"
+  ],
+  "abgeschnitten": 2
+ },
+ {
+  "geraet": "lap",
+  "seite": "/stundenplan",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/planung",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/klassen",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 6,
+  "kleinBeispiele": [
+   "3 Nachschreiber oh",
+   "1 Nachschreiber oh",
+   "4 Nachschreiber oh"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/kurs/f-fos12",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 22,
+  "kleinBeispiele": [
+   "Dilara Albrecht",
+   "Esra Brückner",
+   "Tilda Dąbrowski",
+   "Mavi Dietrich"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/stunde/f-fos12",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 2,
+  "kleinBeispiele": [
+   "alle zeigen",
+   "Sitzplan bearbeite"
+  ],
+  "abgeschnitten": 3
+ },
+ {
+  "geraet": "lap",
+  "seite": "/klausur/f-fos12?l=f-fos12-k2",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Notenbuch",
+   "7 Tagen\n10 Tagen\n1",
+   "Genehmigungsformul"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/nachschreiben",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Mailvorlagen\n2 Vor"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/halbjahr/f-fos12",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Halbjahresende",
+   "Schülerkarte ›",
+   "INPUT"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/klassenleitung",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/interaktiv",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/gruppenarbeit",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "lap",
+  "seite": "/mehr",
+  "scrollX": false,
+  "scrollW": 1366,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 3,
+  "kleinBeispiele": [
+   "A"
+  ],
+  "abgeschnitten": 4
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/stundenplan",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/planung",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 12
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/klassen",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 6,
+  "kleinBeispiele": [
+   "3 Nachschreiber oh",
+   "1 Nachschreiber oh",
+   "4 Nachschreiber oh"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/kurs/f-fos12",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 22,
+  "kleinBeispiele": [
+   "Dilara Albrecht",
+   "Esra Brückner",
+   "Tilda Dąbrowski",
+   "Mavi Dietrich"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/stunde/f-fos12",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Sitzplan bearbeite"
+  ],
+  "abgeschnitten": 2
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/klausur/f-fos12?l=f-fos12-k2",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 2,
+  "kleinBeispiele": [
+   "‹Notenbuch",
+   "7 Tagen\n10 Tagen\n1"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/nachschreiben",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Mailvorlagen\n2 Vor"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/halbjahr/f-fos12",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Halbjahresende",
+   "Schülerkarte ›",
+   "INPUT"
+  ],
+  "abgeschnitten": 1
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/klassenleitung",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/interaktiv",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/gruppenarbeit",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab1024",
+  "seite": "/mehr",
+  "scrollX": false,
+  "scrollW": 1024,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 6,
+  "kleinBeispiele": [
+   "11 ohne Nachschrei",
+   "Klausur 2 BKA 24-1",
+   "Klausur 2 2FOS 25-",
+   "A"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/stundenplan",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/planung",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 15
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/klassen",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 6,
+  "kleinBeispiele": [
+   "3 Nachschreiber oh",
+   "1 Nachschreiber oh",
+   "4 Nachschreiber oh"
+  ],
+  "abgeschnitten": 1
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/kurs/f-fos12",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 22,
+  "kleinBeispiele": [
+   "Dilara Albrecht",
+   "Esra Brückner",
+   "Tilda Dąbrowski",
+   "Mavi Dietrich"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/stunde/f-fos12",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Sitzplan bearbeite"
+  ],
+  "abgeschnitten": 4
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/klausur/f-fos12?l=f-fos12-k2",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 2,
+  "kleinBeispiele": [
+   "‹Notenbuch",
+   "7 Tagen\n10 Tagen\n1"
+  ],
+  "abgeschnitten": 1
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/nachschreiben",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Mailvorlagen\n2 Vor"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/halbjahr/f-fos12",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 3,
+  "kleinBeispiele": [
+   "‹Halbjahresende",
+   "Schülerkarte ›",
+   "INPUT"
+  ],
+  "abgeschnitten": 1
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/klassenleitung",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/interaktiv",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/gruppenarbeit",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "tab768",
+  "seite": "/mehr",
+  "scrollX": false,
+  "scrollW": 768,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 2,
+  "kleinBeispiele": [
+   "A"
+  ],
+  "abgeschnitten": 4
+ },
+ {
+  "geraet": "handy",
+  "seite": "/stundenplan",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/planung",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 12
+ },
+ {
+  "geraet": "handy",
+  "seite": "/klassen",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 6,
+  "kleinBeispiele": [
+   "3 Nachschreiber oh",
+   "1 Nachschreiber oh",
+   "4 Nachschreiber oh"
+  ],
+  "abgeschnitten": 1
+ },
+ {
+  "geraet": "handy",
+  "seite": "/kurs/f-fos12",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/stunde/f-fos12",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/klausur/f-fos12?l=f-fos12-k2",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 1,
+  "kleinBeispiele": [
+   "7 Tagen\n10 Tagen\n1"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/nachschreiben",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 1,
+  "kleinBeispiele": [
+   "Mailvorlagen\n2 Vor"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/halbjahr/f-fos12",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 2,
+  "kleinBeispiele": [
+   "Schülerkarte ›",
+   "INPUT"
+  ],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/klassenleitung",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/interaktiv",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/gruppenarbeit",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ },
+ {
+  "geraet": "handy",
+  "seite": "/mehr",
+  "scrollX": false,
+  "scrollW": 390,
+  "klein": 0,
+  "kleinBeispiele": [],
+  "abgeschnitten": 0
+ }
+]

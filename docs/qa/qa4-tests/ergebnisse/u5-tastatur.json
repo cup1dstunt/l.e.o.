@@ -1,0 +1,117 @@
+[
+ {
+  "k": "tab-folge",
+  "v": [
+   {
+    "el": "L.E.O. Startseite",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Heute",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Tafel",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Stundenplan",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Kalender",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Klassen",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Planung",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Mehr",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Suche Strg+K",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Sichtschutz",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Sperren",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Gespeichert auf diesem Gerät",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Teststunde",
+    "ring": true,
+    "imBild": true
+   },
+   {
+    "el": "Woche",
+    "ring": true,
+    "imBild": true
+   }
+  ]
+ },
+ {
+  "k": "strgk-fokus",
+  "v": "INPUT:Schüler, Klasse, Stoff oder Tätigkeit wie „quiz erstellen“ …"
+ },
+ {
+  "k": "strgk-treffer",
+  "v": "BKA 24-1 Wirtschafts- und Sozialprozesse Klasse · Notenbuch BKA 24-1 Wirtschafts- und Sozialprozesse Klasse · Stunde BKA 24-1 Wirtschafts- und Sozialprozesse Klasse · Sitzplan BKA 24-1 Wirtschafts- un"
+ },
+ {
+  "k": "strgk-ziel",
+  "v": "/kurs/f-bka"
+ },
+ {
+  "k": "zurueck",
+  "v": "/"
+ },
+ {
+  "k": "schrift200/",
+  "v": {
+   "scrollW": 390,
+   "innerW": 390,
+   "hauptknopfSichtbar": true
+  }
+ },
+ {
+  "k": "schrift200/stunde/f-fos12",
+  "v": {
+   "scrollW": 390,
+   "innerW": 390,
+   "hauptknopfSichtbar": true
+  }
+ },
+ {
+  "k": "schrift200/kurs/f-fos12",
+  "v": {
+   "scrollW": 390,
+   "innerW": 390,
+   "hauptknopfSichtbar": true
+  }
+ }
+]

@@ -1,0 +1,12 @@
+== rundgang
+Rundgang: 183 Seitenaufrufe, 0 Fehler, 0 Hinweise
+== probelauf
+probelauf Teil 1: Fragenfolge (Umfrage, Wortwolke, Meinungslinie) mit Klasse füllen und eigenem Handy-Rahmen, Escape, nichts gespeichert.
+== galeriebilder
+galeriebilder: alle Prüfungen ok
+== sammlung
+Meine Sammlung ordnen: alle Browserprüfungen bestanden
+== probehandy
+probehandy: eigenes Handy tritt bei, antwortet (Umfrage, Wortwolke), Raum nach dem Schließen weg
+== galerieformate
+galerieformate: alle Prüfungen ok

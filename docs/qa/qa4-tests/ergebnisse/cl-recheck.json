@@ -1,0 +1,148 @@
+{
+ "CL-01": {
+  "heuteLink": "Woche",
+  "titleAttr": "Was diese Woche erfasst wurde und was offen ist"
+ },
+ "CL-02": {
+  "kalenderUrl": "/kalender",
+  "nachWoche": "/stundenplan?ansicht=woche",
+  "anzeige": "KW 51 · 14.12.–18.12."
+ },
+ "CL-03": {
+  "url": "/stunde/f-fos11e?datum=2026-12-14&beginn=08%3A00",
+  "aktivNav": [
+   "Heute"
+  ],
+  "zurueckLink": 1
+ },
+ "CL-04": {
+  "dialog": 1,
+  "fokusImDialog": false,
+  "dialogNoch": 1,
+  "tabAusserhalb_von_10": 10
+ },
+ "CL-09": {
+  "sichtbar": 1084,
+  "inhalt": 1322
+ },
+ "CL-12/19 tab768": {
+  "heuteKleineZiele": 7,
+  "beispiele": [
+   {
+    "t": "+ Interaktiv vorbereiten",
+    "w": 590,
+    "h": 32
+   },
+   {
+    "t": "11 ohne Nachschreibtermin",
+    "w": 458,
+    "h": 17
+   },
+   {
+    "t": "Klausur 2 BKA 24-1: korri",
+    "w": 489,
+    "h": 17
+   },
+   {
+    "t": "Klausur 2 2FOS 25-1: korr",
+    "w": 489,
+    "h": 17
+   },
+   {
+    "t": "",
+    "w": 610,
+    "h": 17
+   },
+   {
+    "t": "",
+    "w": 196,
+    "h": 17
+   }
+  ],
+  "stundenAktionen": {
+   "sichtbar": 612,
+   "inhalt": 913
+  },
+  "url": "/stunde/f-gh?datum=2026-12-17&beginn=08%3A00"
+ },
+ "CL-12/19 tab1024": {
+  "heuteKleineZiele": 7,
+  "beispiele": [
+   {
+    "t": "+ Interaktiv vorbereiten",
+    "w": 441,
+    "h": 32
+   },
+   {
+    "t": "11 ohne Nachschreibtermin",
+    "w": 167,
+    "h": 34
+   },
+   {
+    "t": "Klausur 2 BKA 24-1: korri",
+    "w": 199,
+    "h": 34
+   },
+   {
+    "t": "Klausur 2 2FOS 25-1: korr",
+    "w": 199,
+    "h": 34
+   },
+   {
+    "t": "",
+    "w": 834,
+    "h": 17
+   },
+   {
+    "t": "",
+    "w": 196,
+    "h": 17
+   }
+  ],
+  "stundenAktionen": {
+   "sichtbar": 868,
+   "inhalt": 913
+  },
+  "url": "/stunde/f-gh?datum=2026-12-17&beginn=08%3A00"
+ },
+ "CL-12/19 handy": {
+  "heuteKleineZiele": 7,
+  "beispiele": [
+   {
+    "t": "+ Interaktiv vorbereiten",
+    "w": 324,
+    "h": 32
+   },
+   {
+    "t": "11 ohne Nachschreibtermin",
+    "w": 172,
+    "h": 34
+   },
+   {
+    "t": "Klausur 2 BKA 24-1: korri",
+    "w": 203,
+    "h": 34
+   },
+   {
+    "t": "Klausur 2 2FOS 25-1: korr",
+    "w": 203,
+    "h": 34
+   },
+   {
+    "t": "",
+    "w": 324,
+    "h": 17
+   },
+   {
+    "t": "",
+    "w": 160,
+    "h": 34
+   }
+  ],
+  "stundenAktionen": {
+   "sichtbar": 190,
+   "inhalt": 273
+  },
+  "url": "/stunde/f-gh?datum=2026-12-17&beginn=08%3A00"
+ }
+}

@@ -1,0 +1,30 @@
+[
+ {
+  "luecken": 7,
+  "loesungsfelder": 7,
+  "plusKnopfGesperrt": false,
+  "gespeichert": true,
+  "meldung": ""
+ },
+ {
+  "luecken": 8,
+  "loesungsfelder": 8,
+  "plusKnopfGesperrt": true,
+  "gespeichert": true,
+  "meldung": ""
+ },
+ {
+  "luecken": 9,
+  "loesungsfelder": 8,
+  "plusKnopfGesperrt": true,
+  "gespeichert": false,
+  "meldung": "Bitte vervollständige die Eingaben."
+ },
+ {
+  "luecken": 10,
+  "loesungsfelder": 8,
+  "plusKnopfGesperrt": true,
+  "gespeichert": false,
+  "meldung": "Bitte vervollständige die Eingaben."
+ }
+]

@@ -1,0 +1,47 @@
+// U1: frisches Profil bis zur ersten eigenen Klasse. Zählt Klicks, hält Texte und Leerzustände fest.
+import { chromium, server, neuerKontext, shot, GERAETE, PW, ERG } from './lib.mjs';
+import { writeFileSync } from 'node:fs';
+const geraet = process.argv[2] ?? 'fhd';
+const { s, basis } = await server();
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const { p } = await neuerKontext(b, basis, GERAETE[geraet], { uhr: '2026-12-17T10:15:00' });
+const txt = async () => (await p.locator('body').innerText()).replace(/\n+/g, ' | ');
+let klicks = 0;
+const klick = async (loc, name) => { klicks++; await loc.click(); await p.waitForTimeout(500); console.log(`[${klicks}] ${name} ->`, (await txt()).slice(0, 260)); };
+await p.goto(basis + '/'); await p.waitForTimeout(800);
+const pw = p.locator('input[type=password]');
+for (let i = 0; i < await pw.count(); i++) await pw.nth(i).fill(PW);
+await klick(p.getByRole('button', { name: /Festlegen und starten/ }), 'Festlegen'); await p.waitForTimeout(1200);
+await klick(p.getByRole('button', { name: /Noch nichts Festes/ }), 'Noch nichts Festes');
+await shot(p, `u1-frisch-${geraet}-3-module`);
+await klick(p.getByRole('button', { name: 'Weiter' }), 'Weiter (Module)');
+await shot(p, `u1-frisch-${geraet}-4-daten`);
+console.log('Knöpfe:', (await p.getByRole('button').allInnerTexts()).join(' / ').replace(/\n/g, ' '));
+console.log('Links:', (await p.$$eval('a', a => a.map(x => x.innerText.trim()+'>'+x.getAttribute('href')))).join(' / '));
+console.log('Inputs:', (await p.$$eval('input,select,textarea', a => a.map(x => (x.placeholder||x.getAttribute('aria-label')||x.type)))).join(' / '));
+console.log('Knöpfe:', (await p.getByRole('button').allInnerTexts()).join(' / ').replace(/\n/g, ' '));
+await klick(p.getByRole('button', { name: /Leer anfangen/ }), 'Leer anfangen');
+await klick(p.getByRole('button', { name: 'Weiter' }), 'Weiter (Daten)');
+await shot(p, `u1-frisch-${geraet}-5-fertig`);
+console.log('Knöpfe fertig:', (await p.getByRole('button').allInnerTexts()).join(' / ').replace(/\n/g, ' '));
+const fertig = p.getByRole('button', { name: /Fertig|Los|Starten|Loslegen/ }).last();
+await klick(fertig, 'Fertig');
+await shot(p, `u1-frisch-${geraet}-6-heute-leer`);
+await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+console.log('Tour nach Escape noch da:', await p.locator('.tour').count());
+if (await p.locator('.tour').count()) await p.getByRole('button', { name: /Schließen|×|Beenden/ }).first().click();
+await p.waitForTimeout(400);
+await shot(p, `u1-frisch-${geraet}-7-heute-leer-ohne-tour`);
+const seiten = {};
+const geh = async (u) => { const l = p.locator(`a[href="${u}"]`).first(); if (await l.count() && await l.isVisible()) await l.click({ timeout: 4000 }); else { console.log('kein sichtbarer Link', u); await p.goto(basis + u); } };
+for (const u of ['/', '/klassen', '/stundenplan', '/kalender', '/planung', '/planung?reiter=interaktiv', '/mehr', '/nachschreiben', '/halbjahr', '/auswertung', '/klassenleitung', '/woche', '/import']) {
+  await geh(u); await p.waitForTimeout(1500); console.log('url', p.url().replace(basis,''));
+  const t = (await p.locator('main').innerText().catch(() => '')).replace(/\n+/g, ' | ');
+  const ueber = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  seiten[u] = { text: t.slice(0, 420), ueberlauf: ueber };
+  console.log('##', u, ueber ? 'ÜBERLAUF' : '', '\n   ', t.slice(0, 420));
+  if (['/', '/klassen', '/stundenplan', '/planung'].includes(u)) await shot(p, `u1-leer-${geraet}-` + (u.replace(/\W+/g, '-') || 'heute'));
+}
+writeFileSync(ERG + `/u1-leer-${geraet}.json`, JSON.stringify({ klicks, seiten, konsole: p.konsole }, null, 1));
+console.log('Konsole:', p.konsole);
+await b.close(); s.close();

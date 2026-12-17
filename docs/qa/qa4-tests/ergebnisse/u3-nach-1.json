@@ -1,0 +1,55 @@
+[
+ {
+  "k": "nach-gewaehlt",
+  "v": "Nachschreiben 11 ohne Termin · 0 Termine geplant Ohne Termin E und offen dürfen nachschreiben, UE nicht (E104) BKA 24-1 Wirtschafts- und Sozialprozesse · Klausur 1 am Mi., 07.10. alle Fiona Özdemir E Wim Gümüş E BKA 24-1 Wirtschafts- und Sozialprozesse · Klausur 2 am Mi., 18.11. alle Wim Gümüş ? Pia"
+ },
+ {
+  "k": "knoepfe",
+  "v": [
+   "BUTTON::alle",
+   "BUTTON::Wim Gümüş ?",
+   "BUTTON::Pia Albrecht ? Fehlzeit",
+   "BUTTON::alle",
+   "BUTTON::Bea Winter E",
+   "BUTTON::alle",
+   "BUTTON::Pia Ziegler E",
+   "BUTTON::alle",
+   "BUTTON::Pia Ziegler E",
+   "BUTTON::alle",
+   "BUTTON::Yannick Fuchs E N",
+   "BUTTON::Mavi Dietrich E",
+   "BUTTON::alle",
+   "BUTTON::Mavi Dietrich ?",
+   "BUTTON::alle",
+   "BUTTON::Pia Möller E",
+   "BUTTON::doch anwesend",
+   "BUTTON::×",
+   "BUTTON::doch anwesend",
+   "BUTTON::×",
+   "INPUT:date:",
+   "INPUT:time:",
+   "INPUT::2002",
+   "BUTTON::Termin festlegen",
+   "BUTTON::Mailvorlagen 2 Vorlagen ▾"
+  ]
+ },
+ {
+  "k": "termin-button-sichtbar-ohne-scrollen",
+  "v": false
+ },
+ {
+  "k": "nach-termin",
+  "v": "Heute Tafel Stundenplan Kalender Klassen Planung Mehr Suche Strg+K Sichtschutz Sperren Gespeichert auf diesem Gerät Nachschreiben 9 ohne Termin · 1 Termin geplant Ohne Termin E und offen dürfen nachschreiben, UE nicht (E104) BKA 24-1 Wirtschafts- und Sozialprozesse · Klausur 2 am Mi., 18.11. alle Wim Gümüş ? Pia Albrecht ? Fehlzeit EH 25-3 Englisch · Klausur 1 am Mi., 07.10. alle Bea Winter E 1FOS 26-2 Englisch · Klausur 1 am Mi., 07.10. alle Pia Ziegler E 1FOS 26-2 Wirtschaft · Klausur 1 am Mi., 07.10. alle Pia Ziegler E 2FOS 25-1 Englisch · Klausur 1 am Mi., 07.10. alle Yannick Fuchs E N Mavi Dietrich E 2FOS 25-1 Englisch · Klausur 2 am Mi., 18.11. alle Mavi Dietrich ? GH 25-1, GH 25-2 Pol"
+ },
+ {
+  "k": "nach-nach-reload",
+  "v": "Heute Tafel Stundenplan Kalender Klassen Planung Mehr Suche Strg+K Sichtschutz Sperren Gespeichert auf diesem Gerät Nachschreiben 9 ohne Termin · 1 Termin geplant Ohne Termin E und offen dürfen nachschreiben, UE nicht (E104) BKA 24-1 Wirtschafts- und Sozialprozesse · Klausur 2 am Mi., 18.11. alle Wim Gümüş ? Pia Albrecht ? Fehlzeit EH 25-3 Englisch · Klausur 1 am Mi., 07.10. alle Bea Winter E 1FOS 26-2 Englisch · Klausur 1 am Mi., 07.10. alle Pia Ziegler E 1FOS 26-2 Wirtschaft · Klausur 1 am Mi."
+ },
+ {
+  "k": "termin-knoepfe",
+  "v": [
+   "Mailvorlagen 2 Vorlagen ▾",
+   "Di., 12.01. · 15:30 Uhr · Raum 2002 2 Schüler · Mails 0/2 · Noten 0/2 ▾"
+  ]
+ }
+]
