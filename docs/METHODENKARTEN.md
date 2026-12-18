@@ -42,3 +42,12 @@ Zusätzlich zu Stationen, Gruppenpuzzle und Rollen gibt es sechs Vorlagen, angel
 - Nicht interaktiv gebaut: Die Methoden brauchen Papier und Gespräch. Wer eine Zeitvorgabe braucht, nutzt den Timer der Tafel.
 - Offen: Welche der MEDIAN-Karten im Unterricht wirklich genutzt werden (die PDF besteht aus Bildern), ob ein Wiederholungs-Quiz aus den Begriffen sinnvoll wäre.
 - Prüfen: `npm test` (Tests in `methodenkarten.test.ts`), im Browser `npm run medianvorlagen` (A4-PDFs nach `/tmp/leo-median` oder `LEO_BILDER`).
+
+### Weitere Blätter (E252)
+| Methode | Typ | Eintrag je Zeile | Druck |
+|---|---|---|---|
+| Placemat | Planungshilfe + Druckvorlage | Impulse (optional), Gruppengröße bestimmt 2 bis 6 Felder | Ein Blatt mit äußeren Feldern „Person n“ und Mitte; 1 bis 10 Blätter. Ohne Eintrag leeres Blatt |
+| Mit Operatoren arbeiten | Technik + Druckvorlage | „Operator – Bedeutung“, Beispiel mit zehn Operatoren einsetzbar | Eine Tabelle, ohne Einträge kein Blatt. Hinweis auf abweichende Fach-Operatoren |
+| Reflexion nach Klausur oder Test | Technik + Druckvorlage | Aufgabenbezeichnung (optional) | Vorbereitung, Ergebnis, Fehleranalyse, drei Ziele; ohne Eintrag sechs leere Zeilen |
+
+Alle Blätter: eine A4-Seite je Blatt, Namensfelder leer, nichts wird gespeichert oder eingesammelt. Die Reflexion bleibt bei den Lernenden.

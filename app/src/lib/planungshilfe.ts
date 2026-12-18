@@ -42,6 +42,7 @@ export const METHODEN: Methode[] = [
   { id: 'netzwerkspiel', name: 'Netzwerkspiel', art: 'methode', kurz: 'Begriffskarten reihum zu einem Netz legen. Wer anlegt, erklärt die Verbindung zum bereits liegenden Begriff.' },
   { id: 'strukturlegen', name: 'Strukturlegen', art: 'methode', kurz: 'Begriffe zu Gruppen ordnen, mit Pfeilen verbinden und beschriften, bis ein eigenes Strukturbild entsteht.' },
   { id: 'grafiz', name: 'Grafiz (Lernbild)', art: 'technik', kurz: 'Ein Thema als Skizze oder Diagramm darstellen, daneben drei Kernaussagen notieren und unten kurz zusammenfassen. Fotos der Blätter lassen sich über Mitmachen › Galerie zeigen.' },
+  { id: 'klausurreflexion', name: 'Reflexion nach Klausur oder Test', art: 'technik', kurz: 'Nach der Rückgabe Vorbereitung, Fehlerursachen und nächste Schritte auf einem Blatt festhalten. Das Blatt bleibt bei den Lernenden.' },
   { id: 'kanban', name: 'Kanban-Board', art: 'technik', kurz: 'Aufgaben als Karten in „zu tun“, „in Arbeit“, „fertig“; hilft Gruppen bei längeren Aufgaben.' },
   { id: 'texterschliessung', name: 'Texte erschließen', art: 'technik', kurz: 'Überfliegen, Fragen stellen, gründlich lesen, markieren, in eigenen Worten zusammenfassen.' },
   { id: 'mindmap', name: 'Mindmap oder Concept-Map', art: 'technik', kurz: 'Begriffe um ein Thema anordnen und Beziehungen beschriften.' },
@@ -78,6 +79,8 @@ export const PLANMETHODEN = [
   { id: 'partnerinterview', feld: 'Fragen', beispiel: 'Was hast du verstanden?\nWas ist dir noch unklar?\nWo hast du ein Beispiel aus dem Betrieb?' },
   { id: 'netzwerkspiel', feld: 'Begriffe', beispiel: 'Kunde\nAuftrag\nRechnung\nZahlung\nMahnung\nVertrag' },
   { id: 'strukturlegen', feld: 'Begriffe', beispiel: 'Einnahmen\nAusgaben\nGewinn\nKosten\nUmsatz\nRücklagen' },
+  { id: 'operatoren', feld: 'Operatoren (Operator – Bedeutung)', beispiel: 'nennen – Informationen aufzählen, ohne sie zu erklären\nbeschreiben – Sachverhalte oder Abläufe mit eigenen Worten darstellen\nanwenden – Bekanntes auf einen neuen Fall übertragen\nerklären – Ursachen und Zusammenhänge verständlich machen\nanalysieren – Bestandteile untersuchen und ihre Beziehungen herausarbeiten\nvergleichen – Gemeinsamkeiten und Unterschiede nach Kriterien gegenüberstellen\nbegründen – Eine Aussage mit Argumenten und Belegen stützen\nbeurteilen – Eine Einschätzung nach Kriterien treffen und begründen\nStellung nehmen – Eine eigene, begründete Position formulieren\nentwickeln – Eine eigene Lösung oder einen Vorschlag erarbeiten' },
+  { id: 'klausurreflexion', feld: 'Aufgaben der Klausur (optional)', beispiel: 'Aufgabe 1\nAufgabe 2\nAufgabe 3\nAufgabe 4' },
   { id: 'grafiz', feld: 'Themen (ein Blatt je Zeile)', beispiel: 'Der Kreislauf von Angebot und Nachfrage\nAufbau einer Argumentation' }
 ] as const;
 export type PlanMethode = (typeof PLANMETHODEN)[number]['id'];

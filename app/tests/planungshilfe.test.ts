@@ -22,7 +22,7 @@ gleich('leer = Feld weg', 'taetigkeiten' in l, false);
 gleich('Namen', [methodeName('placemat'), methodeName('Fishbowl'), taetigkeitName('urteilen')], ['Placemat', 'Fishbowl', 'Urteilen']);
 
 gleich('Methoden mit Namen und Vorlage', PLANMETHODEN.every(m => methodeName(m.id) !== m.id && m.beispiel.length > 10), true);
-gleich('21 verschiedene Vorlagen', new Set(PLANMETHODEN.map(m => m.id)).size, 21);
+gleich('23 verschiedene Vorlagen', new Set(PLANMETHODEN.map(m => m.id)).size, 23);
 const probe: any = { text: '', hausaufgabe: '' };
 for (const m of PLANMETHODEN) {
   umschalten(probe, 'methoden', m.id);
