@@ -1,5 +1,6 @@
 <script lang="ts">
   import QuizWiederholung from './QuizWiederholung.svelte';
+  import HilfeKnopf from './HilfeKnopf.svelte';
   // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
   // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
   import { untrack } from 'svelte';
@@ -295,14 +296,14 @@
         {#each gruppen as g (g.gruppe)}
           <div class="gruppe">
             {#if gruppen.length > 1}<span class="gname">{g.name}</span>{/if}
-            <div class="chips">{#each g.arten as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
+            <div class="chips">{#each g.arten as a (a.art)}<span class="chipmit"><button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
           </div>
         {/each}
       </div>
       {#if weitere.length}
         <details class="weitere" open={!arten.some((a) => a.art === art)}>
           <summary class="klein">Weitere Arten ({weitere.length})</summary>
-          <div class="chips">{#each weitere as a (a.art)}<button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button>{/each}</div>
+          <div class="chips">{#each weitere as a (a.art)}<span class="chipmit"><button class="chip" aria-pressed={art === a.art} title={a.hilfe} onclick={() => (art = a.art)}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
         </details>
       {/if}
       <p class="klein leise hilfe"><b>{gewaehlteArt.name}:</b> {gewaehlteArt.hilfe} · <a href="/planung?reiter=interaktiv#arten">Arten wählen</a></p>
@@ -420,6 +421,7 @@
 </section>
 
 <style>
+  .chipmit { display: inline-flex; align-items: center; gap: 2px; }
   .entwurf {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start;gap:12px}.entwurf .zeile {margin:6px 0}.entwurf input {min-width:80px}.entwurf :is(input,button){min-height:44px}.entwurf aside{overflow-wrap:anywhere}@media(max-width:850px){.entwurf{grid-template-columns:minmax(0,1fr)}}
   .kopf { align-items: baseline; }
   .frage { margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--leo-linie-fein); }
