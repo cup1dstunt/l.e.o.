@@ -98,7 +98,7 @@ Legende: **C** Claude (UX, UI, Didaktik), **D** DeepSeek via Hermes (Umfang, Dat
 | **P2-2** | `HilfeKnopf` + Hilfekarte (Tipp, Klick, Fokus, Maus, Escape, Fokusrückgabe), Einbau in Formatwahl, Sammlung, Stundenblatt, Schnellstart, Methodenplaner | C | P2-0 | M |
 | **P2-3** | Galerie: Kachel-Erklärung, Schnellstart-Hinweis/Datei, Freigabe an Tafel, Doppelzähler (Q4-07/08) | C (UI), X (Freigaberecht/Datenschutz) | P2-2 | S–M |
 | **P2-4** | Umfrage mit mehreren Fragen, Editor „+ Weiteres Format“ eingeklappt, Gruppenreiter + Suche (A4–A6) | C (UI), D (Datenmodell, Migration der Folge) | P2-2 | M |
-| **P2-5** | Lückentext-Limit klären und ggf. erweitern (z. B. 20), Meldung am Feld, Tests mit 8/9/20 Lücken über Eingabe, Teilen, Tafel, Handy | D (Logik, Tests), X (Review `teilen.ts`, Importgrenze) | Klärung F2 | S |
+| **P2-5** | Lückentext-Limit auf 20 erweitern (entschieden 18.12.), Meldung am Feld, Tests mit 8/9/20 Lücken über Eingabe, Teilen, Tafel, Handy | D (Logik, Tests), X (Review `teilen.ts`, Importgrenze) | | S |
 | **P2-6** | Tafelstandard: Skala, Raster, Seitenpaare statt Scrollen, Vollbild, Touchflächen; zuerst `MitTafel`, `Wettkampf`, `Tafel`-Leiste | C | P2-0 | L |
 | **P2-7** | Tafelprüfung `tafelgroessen.mjs` (Matrix 1920/3840 × 100/150/200 %), Schwellenwerte, Bildbelege, Eingliederung in `npm run rundgang`/CI | D (Skript), X (Review, Gerätegrenzen) | P2-6 | M |
 | **P2-8** | Bedienungsabbau: Klickzählung je Art, Doppelzähler, Rückgängig/Abbrechen in Live-Stunde (Q4-04/05), Namenrad (Q4-14), Überlagerungen (Q4-15) | C | | M |
@@ -115,12 +115,17 @@ Reihenfolge: P2-0 → (P2-1, P2-2, P2-6 parallel) → (P2-3, P2-4, P2-5) → (P2
 2. **Dann:** P2-6, P2-7 (Tafelstandard), P2-5, P2-8.
 3. **Danach:** P2-9, P2-10 (MEDIAN-Vorlagen), P2-11, P2-12.
 
-## 6. Offene Fragen an Konstantin
+## 6. Antworten und offene Fragen
 
-- **F1** Tafelwirklichkeit: Welche Auflösung hat die Tafel in deinem Raum tatsächlich, mit welcher Windows-Skalierung, und läuft sie über Spiegelung oder eigenen Rechner?
-- **F2** Lückentext: Reichen 8 Lücken nicht? Welche Länge brauchst du (z. B. Textabsatz mit 15 Lücken)? Die Grenze 8 ist im Code gesetzt, der Grund steht nicht in der Doku.
-- **F3** Hilfe: Reicht Deutsch, oder sollen Beispiele auch englisch (für Englischunterricht) vorliegen? Welche Fächer sollen die Beispiele abdecken?
-- **F4** Galerie: Soll die Lehrkraft an der Tafel freigeben dürfen (empfohlen), oder bewusst nur am Lehrergerät?
+**Beantwortet (18.12.):**
+- **F1** Es gibt mehrere Räume mit vermutlich unterschiedlichen Tafeln. Konstantin recherchiert bis Dienstag 22.12., 9:30 Uhr (Erinnerung gesetzt). Bis dahin gilt die Prüfmatrix aus 4.2 unverändert, ohne Annahme über einen Raum. Die Raumliste (Auflösung, Skalierung, Rechner oder Spiegelung) bestimmt die Mindestmatrix in P2-7 und ist vor P2-6 zu klären.
+- **F2** Lückentext: Limit 8 war nicht gewünscht, Obergrenze neu **20**. P2-5 ist damit entschieden, nur noch zu bauen (Test mit 8, 9, 20, 21 Lücken über Eingabe, Teilen, Tafel, Handy).
+- **F3** Hilfe: Beispiele aus mehreren Fächern. Ob zusätzlich Englisch gewünscht ist, bleibt offen, Deutsch ist Standard.
+- **F4** Galerie darf an der Tafel freigegeben werden (ja). P2-3 wie geplant.
+
+**Noch offen:**
+
+- **F3** Sollen Beispiele auch englisch vorliegen? Welche Fächer genau?
 - **F5** Bei Grafiz und Kartenmethoden: Die Kartenmethoden-PDF besteht nur aus Bildern. Kannst du kurz sagen, welche Karten du in der Praxis wirklich einsetzt, damit wir nicht raten?
 - **F6** Seitenpaare statt Scrollen bei vielen Ergebnissen: einverstanden?
 
