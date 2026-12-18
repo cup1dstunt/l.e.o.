@@ -11,7 +11,7 @@ function gleich(name: string, ist: unknown, soll: unknown) {
 // Leere Methode, fremde Methode, kein Plan
 gleich('leer', kartenAuswahl('stationen', { liste: '  \n\n' }).leer, true);
 gleich('kein Plan', kartenAuswahl('stationen', undefined).leer, true);
-gleich('Placemat hat keine Karten', kartenAuswahl('placemat', { liste: 'A\nB' }).leer, true);
+gleich('Fishbowl hat keine Karten', kartenAuswahl('fishbowl', { liste: 'A\nB' }).leer, true);
 
 // Einzelne Station: nur vorhandene Angaben
 const eine = kartenAuswahl('stationen', { liste: 'Vocabulary' });
@@ -97,6 +97,33 @@ if (existsSync(quelle)) {
   const eigen = JSON.stringify([ABLAUF, METHODEN, PLANMETHODEN, GRAFIZ_FUSSNOTE]).replace(/\s+/g, ' ');
   const saetze = original.split(/(?<=[.!?:])\s/).map((x) => x.trim()).filter((x) => x.length > 30);
   gleich('Grafiz-Originalsätze nicht übernommen', saetze.filter((x) => eigen.includes(x)), []);
+}
+
+// Placemat-Blatt, Operatoren-Tabelle, Reflexion nach Klausur (Druckvorlagen, E249)
+import { istBlatt, blattOhneListe } from '../src/lib/methodenkarten.ts';
+gleich('Blattmethoden', ['grafiz', 'placemat', 'operatoren', 'klausurreflexion'].every(istBlatt) && !istBlatt('stationen'), true);
+gleich('leeres Blatt erlaubt', ['grafiz', 'placemat', 'klausurreflexion'].every(blattOhneListe) && !blattOhneListe('operatoren'), true);
+const pm = kartenAuswahl('placemat', {});
+gleich('Placemat ohne Angaben: ein Blatt, 4 Felder', pm.karten.map((k) => [k.art, k.felder, k.impulse]), [['placemat', 4, undefined]]);
+gleich('Placemat Gruppengröße', ['2', '3–4', '5', '9', 'groß'].map((g) => kartenAuswahl('placemat', { groesse: g }).karten[0].felder), [2, 3, 5, 6, 4]);
+gleich('Placemat Impulse und Aufgabe', (({ impulse, auftrag }) => [impulse, auftrag])(kartenAuswahl('placemat', { liste: 'Idee\n\nBegründung', auftrag: 'Sammelt Ideen.' }).karten[0]), ['Idee · Begründung', 'Sammelt Ideen.']);
+gleich('Placemat Kopien', kartenFuerDruck(pm.karten, ['0'], 5).length, 5);
+gleich('Placemat Kopien begrenzt', kartenFuerDruck(pm.karten, ['0'], 50).length, 10);
+const op = kartenAuswahl('operatoren', { liste: 'nennen – Aufzählen\nStellung nehmen\n\n  ' });
+gleich('Operatoren Zeilen', op.karten[0].zeilen, [{ a: 'nennen', b: 'Aufzählen' }, { a: 'Stellung nehmen' }]);
+gleich('Operatoren ohne Eintrag leer', kartenAuswahl('operatoren', { liste: ' ' }).leer, true);
+gleich('Operatoren: ein Blatt, Hinweis zu Lehrplänen', [op.karten.length, /Lehrplan/.test(op.karten[0].fussnote ?? '')], [1, true]);
+const bsp = PLANMETHODEN.find((m) => m.id === 'operatoren')!.beispiel;
+gleich('Operatoren-Beispiel vollständig', kartenAuswahl('operatoren', { liste: bsp }).karten[0].zeilen?.length, bsp.split('\n').length);
+const kr = kartenAuswahl('klausurreflexion', {});
+gleich('Reflexion ohne Angaben: 6 leere Zeilen', [kr.karten.length, kr.karten[0].felder, kr.karten[0].zeilen], [1, 6, undefined]);
+gleich('Reflexion mit Aufgaben', kartenAuswahl('klausurreflexion', { liste: 'Aufgabe 1\nAufgabe 2' }).karten[0].zeilen, [{ a: 'Aufgabe 1' }, { a: 'Aufgabe 2' }]);
+gleich('Reflexion keine Namen', JSON.stringify(kartenAuswahl('klausurreflexion', { liste: 'A', ...({ notiz: 'Anna Muster' } as any) })).match(/Anna/), null);
+const opQuelle = '../material/median/text/Operatoren.txt';
+if (existsSync(opQuelle)) {
+  const original = readFileSync(opQuelle, 'utf8').replace(/\s+/g, ' ').toLowerCase();
+  const bedeutungen = bsp.split('\n').map((z) => z.split(' – ')[1]?.trim().toLowerCase()).filter((x): x is string => !!x);
+  gleich('Operatoren-Bedeutungen nicht aus dem Original', bedeutungen.filter((b) => original.includes(b)), []);
 }
 
 console.log(`${ok} ok, ${fehler} Fehler`);

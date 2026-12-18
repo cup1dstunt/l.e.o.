@@ -1,6 +1,6 @@
 <script lang="ts">
   // Druckbogen: hängt direkt am body (siehe MethodenKarten.svelte), am Bildschirm unsichtbar.
-  import type { Karte } from '$lib/methodenkarten';
+  import { istBlatt, type Karte } from '$lib/methodenkarten';
   import KartenKarte from './KartenKarte.svelte';
   // Schnittmarken als Rahmenlinien statt Hintergrund: Sie erscheinen auch, wenn der Browser keine Hintergründe druckt.
   const MARKEN = ['ol h', 'ol v', 'or h', 'or v', 'ul h', 'ul v', 'ur h', 'ur v'];
@@ -8,8 +8,8 @@
 </script>
 
 <div class="kartendruck-wurzel" data-test="karten-druck">
-  <section class="bogen" class:gross={gross || karten.some((k) => k.art === 'grafiz')}>
-    {#each karten as k (k.id)}<div class="zelle">{#each MARKEN as m}<i class="m {m}" aria-hidden="true"></i>{/each}<KartenKarte {k} groesse={gross || k.art === 'grafiz'} /></div>{/each}
+  <section class="bogen" class:gross={gross || karten.some((k) => istBlatt(k.art))}>
+    {#each karten as k (k.id)}<div class="zelle">{#each MARKEN as m}<i class="m {m}" aria-hidden="true"></i>{/each}<KartenKarte {k} groesse={gross || istBlatt(k.art)} /></div>{/each}
   </section>
 </div>
 

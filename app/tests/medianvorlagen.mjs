@@ -121,6 +121,53 @@ try {
   await p.keyboard.press('Escape');
   console.log('Grafiz ok');
 
+  // Placemat, Operatoren, Reflexion nach Klausur (E249)
+  const pm = await waehlen('Placemat');
+  await pm.getByLabel('Gruppengröße').fill('4');
+  await pm.getByLabel('Arbeitsauftrag').fill('Sammelt Ideen zum Thema Overtourism.');
+  await pm.locator('[data-test=karten-oeffnen]').click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('.vorschau article.blatt').count(), 1);
+  assert.equal(await dlg.locator('.vorschau .aussen').count(), 4);
+  assert.match(await dlg.innerText(), /Gemeinsames Ergebnis/i);
+  assert.equal(await dlg.getByLabel(/Blätter drucken/).count(), 1);
+  if (BILDER) await p.screenshot({ path: path.join(BILDER, 'placemat-vorschau-pc.png') });
+  await druck('placemat.pdf');
+  await p.keyboard.press('Escape');
+  await pm.getByLabel('Gruppengröße').fill('3');
+  await pm.locator('[data-test=karten-oeffnen]').click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('.vorschau .aussen').count(), 3);
+  await p.keyboard.press('Escape');
+  console.log('Placemat ok');
+
+  const op = await waehlen('Mit Operatoren arbeiten');
+  await op.locator('[data-test=karten-oeffnen]').click(); // ohne Eintrag: Hinweis
+  assert.equal(await p.locator('[data-test=karten-dialog]').count(), 0);
+  await op.getByRole('button', { name: 'Beispiel einsetzen' }).click();
+  await op.locator('[data-test=karten-oeffnen]').click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 10);
+  if (BILDER) await p.screenshot({ path: path.join(BILDER, 'operatoren-vorschau-pc.png') });
+  await druck('operatoren.pdf');
+  await p.keyboard.press('Escape');
+  console.log('Operatoren ok');
+
+  const kr = await waehlen('Reflexion nach Klausur oder Test');
+  await kr.locator('[data-test=karten-oeffnen]').click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 6);
+  assert.match(await dlg.innerText(), /Fehleranalyse/i);
+  await p.keyboard.press('Escape');
+  await kr.getByRole('button', { name: 'Beispiel einsetzen' }).click();
+  await kr.locator('[data-test=karten-oeffnen]').click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 4);
+  if (BILDER) await p.screenshot({ path: path.join(BILDER, 'reflexion-vorschau-pc.png') });
+  await druck('klausurreflexion.pdf');
+  await p.keyboard.press('Escape');
+  console.log('Reflexion ok');
+
   assert.deepEqual(fehler, []);
   console.log('MEDIAN-Vorlagen ok');
 } finally { await browser.close(); }

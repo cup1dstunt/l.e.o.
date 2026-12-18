@@ -8,7 +8,12 @@ import { stationenLesen, methodeName } from './planungshilfe.ts';
 const methodeNameKurz = (id: string) => methodeName(id);
 
 export const BEGRIFF_METHODEN = ['sortieraufgabe', 'dreiergespraech', 'netzwerkspiel', 'strukturlegen'] as const;
-export const KARTEN_METHODEN = ['stationen', 'gruppenpuzzle', 'rollen', ...BEGRIFF_METHODEN, 'partnerinterview', 'grafiz'] as const;
+export const KARTEN_METHODEN = ['stationen', 'gruppenpuzzle', 'rollen', ...BEGRIFF_METHODEN, 'partnerinterview', 'grafiz', 'placemat', 'operatoren', 'klausurreflexion'] as const;
+/** Methoden, die ein ganzes A4-Blatt statt kleiner Karten drucken (eine Seite je Blatt). */
+export const BLATT_METHODEN = ['grafiz', 'placemat', 'operatoren', 'klausurreflexion'] as const;
+export const istBlatt = (id: string) => (BLATT_METHODEN as readonly string[]).includes(id);
+/** Blätter, die auch ohne Eintrag als leeres Blatt zum Selbstausfüllen gedruckt werden. */
+export const blattOhneListe = (id: string) => id === 'grafiz' || id === 'placemat' || id === 'klausurreflexion';
 export type KartenMethode = (typeof KARTEN_METHODEN)[number];
 export const kartenMethode = (id: string): id is KartenMethode => (KARTEN_METHODEN as readonly string[]).includes(id);
 
@@ -26,7 +31,10 @@ export interface Karte {
   reihenfolge?: string; // Stationen: Hinweis zur Reihenfolge
   rueckkehr?: string; // Gruppenpuzzle: Auftrag für die Stammgruppe, nur wenn hinterlegt
   schritte?: string[]; // Ablaufkarte der Begriffs- und Interviewmethoden (eigener Wortlaut, siehe ABLAUF)
-  fussnote?: string; // Grafiz: Hinweis unter dem Blatt
+  fussnote?: string; // Hinweis unter dem Blatt
+  felder?: number; // Placemat: Zahl der äußeren Felder; Klausurreflexion: leere Zeilen
+  impulse?: string; // Placemat: Impulse oben auf dem Blatt
+  zeilen?: { a: string; b?: string }[]; // Operatoren: Operator + Bedeutung; Klausurreflexion: Aufgabenbezeichnungen
 }
 
 /** Kurzer Ablauf je Methode in eigenen Worten, angelehnt an die MEDIAN-Kartenmethoden. Wird als erste Karte angeboten. */
@@ -62,6 +70,9 @@ export const ABLAUF: Record<string, string[]> = {
   ]
 };
 
+export const PLACEMAT_FUSSNOTE = 'Angelehnt an die Methode Placemat (MEDIAN). Eigene Fassung.';
+export const OPERATOREN_FUSSNOTE = 'Operatoren können je Fach und Lehrplan abweichen. Angelehnt an MEDIAN, eigene Fassung.';
+export const REFLEXION_FUSSNOTE = 'Angelehnt an die MEDIAN-Reflexion nach Klausuren und Tests, eigene Fassung. Das Blatt bleibt bei dir.';
 export const GRAFIZ_FUSSNOTE = 'Angelehnt an die Methode Grafiz (MEDIAN). Eigene Fassung.';
 
 export interface KartenErgebnis { karten: Karte[]; hinweise: string[]; leer: boolean }
@@ -129,6 +140,18 @@ export function kartenAuswahl(methode: string, plan?: Partial<MethodenPlan> | nu
       if (!titel) continue;
       karten.push(pur({ id: String(karten.length), art: 'rollen', kopf: 'Rolle', titel, aufgaben: kartenText(rest).text }));
     }
+  } else if (methode === 'placemat') {
+    // Ein Blatt, Zahl der Felder aus der Gruppengröße (2 bis 6, sonst 4). Namen bleiben leer.
+    const n = Math.min(6, Math.max(2, Number(groesse.match(/\d+/)?.[0]) || 4));
+    const impulse = liste.split('\n').map((z) => kartenText(z).text).filter(Boolean).join(' · ');
+    karten.push({ ...pur({ id: '0', art: 'placemat', kopf: 'Placemat', titel: '', felder: n, impulse: impulse || undefined, auftrag: auftrag || undefined, fussnote: PLACEMAT_FUSSNOTE }), titel: '' });
+  } else if (methode === 'operatoren') {
+    const zeilen = liste.split('\n').map((z) => teilen(kartenText(z).text)).filter((z) => z.titel).map((z) => pur2({ a: z.titel, b: z.rest ? kartenText(z.rest).text : undefined }));
+    if (zeilen.length) karten.push({ ...pur({ id: '0', art: 'operatoren', kopf: 'Operatoren', titel: 'Operatoren', zeilen, auftrag: auftrag || undefined, fussnote: OPERATOREN_FUSSNOTE }) });
+  } else if (methode === 'klausurreflexion') {
+    // Zeilen der Fehleranalyse: eigene Aufgabenbezeichnungen oder leere Zeilen
+    const namen = liste.split('\n').map((z) => kartenText(z).text).filter(Boolean).slice(0, 15);
+    karten.push({ ...pur({ id: '0', art: 'klausurreflexion', kopf: 'Reflexion', titel: '', zeilen: namen.length ? namen.map((a) => ({ a })) : undefined, felder: namen.length ? undefined : 6, auftrag: auftrag || undefined, fussnote: REFLEXION_FUSSNOTE }), titel: '' });
   } else if (methode === 'grafiz') {
     // Ein Blatt je Zeile; ohne Eintrag ein leeres Blatt zum Selbstausfüllen. Keine Namen, keine Inhalte der Klasse.
     const zeilen = liste.split('\n').map((z) => teilen(kartenText(z).text)).filter((z) => z.titel);
@@ -149,6 +172,11 @@ export function kartenAuswahl(methode: string, plan?: Partial<MethodenPlan> | nu
   return { karten, hinweise: [...new Set(hinweise)], leer: !karten.length };
 }
 
+function pur2<T extends Record<string, unknown>>(o: T): T {
+  for (const key of Object.keys(o)) if (o[key] === undefined || o[key] === '') delete o[key];
+  return o;
+}
+
 /** Leere Felder entfernen, damit nichts Leeres gedruckt wird. */
 function pur(k: Karte): Karte {
   for (const key of Object.keys(k) as (keyof Karte)[]) if (k[key] === undefined || k[key] === '') delete k[key];
@@ -160,7 +188,7 @@ export function kartenFuerDruck(karten: Karte[], gewaehlt: string[], saetze = 1)
   const wahl = new Set(gewaehlt);
   const n = Math.min(10, Math.max(1, Math.floor(Number(saetze)) || 1));
   const aus = karten.filter((k) => wahl.has(k.id));
-  const wiederholt = aus[0]?.art === 'rollen' ? n : 1;
+  const wiederholt = aus[0]?.art === 'rollen' || aus[0]?.art === 'placemat' ? n : 1;
   const alle: Karte[] = [];
   for (let s = 0; s < wiederholt; s++) for (const k of aus) alle.push(wiederholt > 1 ? { ...k, id: k.id + '-' + (s + 1) } : k);
   return alle;
