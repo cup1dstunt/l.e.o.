@@ -99,7 +99,7 @@ if (existsSync(quelle)) {
   gleich('Grafiz-Originalsätze nicht übernommen', saetze.filter((x) => eigen.includes(x)), []);
 }
 
-// Placemat-Blatt, Operatoren-Tabelle, Reflexion nach Klausur (Druckvorlagen, E250)
+// Placemat-Blatt, Operatoren-Tabelle, Reflexion nach Klausur (Druckvorlagen, E252)
 import { istBlatt, blattOhneListe } from '../src/lib/methodenkarten.ts';
 gleich('Blattmethoden', ['grafiz', 'placemat', 'operatoren', 'klausurreflexion'].every(istBlatt) && !istBlatt('stationen'), true);
 gleich('leeres Blatt erlaubt', ['grafiz', 'placemat', 'klausurreflexion'].every(blattOhneListe) && !blattOhneListe('operatoren'), true);
