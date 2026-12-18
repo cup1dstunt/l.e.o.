@@ -755,6 +755,7 @@ export interface Einstellungen {
   formate?: Format[]; // wiederkehrende Formate je Fach (E169), legt jede Lehrkraft selbst an
   module?: Partial<Record<string, boolean>>; // eigene Modulauswahl (module.ts, docs/MODULE.md), fehlt = Standard des Moduls
   ersteSchritteWeg?: boolean; // Karte „Erste Schritte“ auf Heute ausgeblendet (UI-Runde 01.12.)
+  testStand?: Record<string, { s: 'ok' | 'fehler' | 'skip'; n?: string; t: string }>; // Testseite (E251): Stand je Prüfpunkt, nur Entwicklungstest
   feedbackDev?: boolean; // Entwickler-Feedback (gemeinsamer Kern, Format feedback/1), Standard aus
   dateiModus?: boolean; // Datei-Modus (E187): nur lokal, Stand per Datei (z. B. USB-Stick) zwischen Schule und zu Hause tragen. Reist mit der Datei mit.
   sicherungsdatei?: string; // wann zuletzt eine Sicherungsdatei heruntergeladen wurde (ISO), für „Erste Schritte“

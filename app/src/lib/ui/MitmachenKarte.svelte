@@ -266,6 +266,7 @@
           <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
           <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
         </div>
+        {#if anonym}<p class="klein warn-text">Anonym: Unfug lässt sich niemandem zuordnen. Besser mit Namen.</p>{/if}
       {/if}
       <p class="klein leise">{gewaehlt.art === 'folge' ? 'Die erste Frage erscheint gleich mit QR-Code an der Tafel, danach führt „Als Nächstes“ weiter.' : gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
       {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>{/if}
@@ -363,7 +364,7 @@
           <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
           <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
         </div>
-        <p class="klein leise">{anonym ? 'Niemand sieht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe.' : `Die ${namen.length} Anwesenden tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
+        <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : `Die ${namen.length} Anwesenden tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
       {/if}
       {#if !abgleich.verbunden}
         <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>
