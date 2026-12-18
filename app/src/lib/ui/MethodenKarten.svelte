@@ -10,13 +10,15 @@
 
   let { methode, plan, zu }: { methode: KartenMethode; plan: Partial<MethodenPlan>; zu: () => void } = $props();
   let dlg: HTMLDialogElement;
+  const blatt = $derived(methode === 'grafiz');
   const ergebnis = $derived(kartenAuswahl(methode, plan));
   let abgewaehlt = $state<string[]>([]);
-  let gross = $state(false);
+  let grossWahl = $state(false);
+  const gross = $derived(grossWahl || blatt);
   let saetze = $state(1);
   const gewaehlt = $derived(ergebnis.karten.map((k) => k.id).filter((id) => !abgewaehlt.includes(id)));
   const druck = $derived(kartenFuerDruck(ergebnis.karten, gewaehlt, saetze));
-  const wort = $derived(methode === 'stationen' ? 'Stationen' : methode === 'gruppenpuzzle' ? 'Expertenthemen' : 'Rollen');
+  const wort = $derived(({ stationen: 'Stationen', gruppenpuzzle: 'Expertenthemen', rollen: 'Rollen', partnerinterview: 'Fragen', grafiz: 'Blätter' } as Record<string, string>)[methode] ?? 'Begriffe');
 
   function umschalten(id: string) { abgewaehlt = abgewaehlt.includes(id) ? abgewaehlt.filter((x) => x !== id) : [...abgewaehlt, id]; }
   function drucken() { if (druck.length) window.print(); }
@@ -43,14 +45,16 @@
 
 
 <dialog bind:this={dlg} class="schweben kdlg" aria-labelledby="kk-titel" oncancel={(e) => { e.preventDefault(); zu(); }} data-test="karten-dialog">
-  <h2 id="kk-titel">Karten drucken · {methodeName(methode)}</h2>
+  <h2 id="kk-titel">{blatt ? 'Blatt drucken' : 'Karten drucken'} · {methodeName(methode)}</h2>
   <p class="klein leise">Die Karten entstehen aus deiner Planung. Es wird nichts gespeichert, übertragen oder automatisch gedruckt. Prüfe die Texte, bevor du druckst.</p>
 
   <div class="steuer">
+    {#if !blatt}
     <fieldset class="darst"><legend>Darstellung</legend>
-      <label><input type="radio" name="kk-darst" checked={!gross} onchange={() => (gross = false)} /> Kompakt (zwei Spalten)</label>
-      <label><input type="radio" name="kk-darst" checked={gross} onchange={() => (gross = true)} /> Groß (eine Karte pro Zeile)</label>
+      <label><input type="radio" name="kk-darst" checked={!grossWahl} onchange={() => (grossWahl = false)} /> Kompakt (zwei Spalten)</label>
+      <label><input type="radio" name="kk-darst" checked={grossWahl} onchange={() => (grossWahl = true)} /> Groß (eine Karte pro Zeile)</label>
     </fieldset>
+    {/if}
     {#if methode === 'rollen'}
       <label class="satz">Sätze drucken
         <input class="eingabe" type="number" min="1" max="10" bind:value={saetze} onchange={() => { saetze = Math.min(10, Math.max(1, Math.floor(Number(saetze)) || 1)); }} data-test="karten-saetze" />
@@ -64,7 +68,7 @@
       <button type="button" class="link" onclick={() => (abgewaehlt = ergebnis.karten.map((k) => k.id))}>Keine wählen</button>
     </div>
     {#each ergebnis.karten as k (k.id)}
-      <label class="zeile"><input type="checkbox" checked={!abgewaehlt.includes(k.id)} onchange={() => umschalten(k.id)} /> <span>{k.kopf === 'Rolle' || k.kopf === 'Expertengruppe' ? '' : k.kopf + ' · '}{k.titel}</span></label>
+      <label class="zeile"><input type="checkbox" checked={!abgewaehlt.includes(k.id)} onchange={() => umschalten(k.id)} /> <span>{k.kopf === 'Rolle' || k.kopf === 'Expertengruppe' || k.kopf === 'Begriff' || k.kopf === 'Frage' || k.kopf === 'Grafiz' ? '' : k.kopf + ' · '}{k.titel || 'Leeres Blatt'}</span></label>
     {/each}
   </fieldset>
 
