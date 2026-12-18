@@ -1,5 +1,6 @@
 <script lang="ts">
   import QuizWiederholung from './QuizWiederholung.svelte';
+  import HilfeKnopf from './HilfeKnopf.svelte';
   // Interaktiver Unterricht (P29, E229; früher Reiter „Sammlung“, E224/E174): hier wird alles vorbereitet, was Schülerinnen
   // und Schüler am eigenen Handy machen. Ein Ding, ein Weg: Quiz, Leserennen oder Fragenfolge (eine Umfrage ist eine Folge mit
   // einer Frage). Jedes Element: Ausprobieren, An Stunde hängen, Bearbeiten, Kopie. Gestartet wird in der Live-Stunde.
@@ -295,11 +296,14 @@
     <div class="direkt">
       {#snippet format(k: typeof kacheln[number])}
         {@const bild = bilder[k.art] ?? [k.name, 'M12 4v16M4 12h16']}
+        <div class="kwrap">
         <button type="button" class="neu-k" class:treffer={treffer.has(k.art)} onclick={k.starten} data-format={k.art} title={bild[0]} aria-describedby={"format-hilfe-" + k.art}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={bild[1]} /></svg>
           <b>{k.name}</b>
         </button>
         <span hidden id={"format-hilfe-" + k.art}>{bild[0]}</span>
+        <span class="kfrage"><HilfeKnopf art={k.art as MitArt} klein /></span>
+        </div>
       {/snippet}
       <div class="werkzeuge">
         {@render format(katalog.get('ablauf')!)}
@@ -431,6 +435,9 @@
 {#if teilen?.modus === 'import'}<TeilenDialog modus="import" runden={alle} zu={() => (teilen = null)} fertig={importiert} {neueId} />{/if}
 
 <style>
+  .kwrap { position: relative; min-width: 0; }
+  .kwrap .neu-k { width: 100%; box-sizing: border-box; padding-right: 40px }
+  .kfrage { position: absolute; top: 4px; right: 4px; }
   .arbeitsplatz {min-width:0}
   .seite { display: flex; flex-direction: column; gap: 16px; }
   .kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }

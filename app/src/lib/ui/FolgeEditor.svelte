@@ -2,6 +2,7 @@
   // Fragenfolge bearbeiten (P29, E229): links die Fragen zum Sortieren, Mitte die Felder der Art, rechts die Vorschau.
   // Eine Umfrage ist eine Fragenfolge mit einer Frage. Ohne Punkte. Gespeichert wird nur, wenn jede Frage gültig ist.
   import { untrack } from 'svelte';
+  import HilfeKnopf from './HilfeKnopf.svelte';
   import { app } from '$lib/speicher.svelte';
   import { PLAN_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
   import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
@@ -111,7 +112,7 @@
       <li class="neu">
         <span class="klein leise">{folien.length ? '+ Weiteres Format hinzufügen' : 'Erstes Format wählen'}</span>
         {#each MIT_GRUPPEN as g (g.gruppe)}
-          <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button>{/each}</div>
+          <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<span class="chipmit"><button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
         {/each}
       </li>
     </ol>
@@ -195,6 +196,7 @@
   .tafel { background: var(--leo-tinte); color: var(--leo-karte); border-radius: var(--leo-r-m); padding: 14px; min-height: 70px; font-size: var(--leo-text-l); }
   .handy { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--leo-karte); }
   .opt { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px 8px; font-size: var(--leo-text-s); }
+  .chipmit { display: inline-flex; align-items: center; gap: 2px; }
   .link { background: none; border: 0; color: var(--leo-akzent); font-weight: 600; cursor: pointer; }
   .warn-text { color: var(--leo-warnung); }
 </style>
