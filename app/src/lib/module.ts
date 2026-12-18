@@ -218,17 +218,27 @@ export function auswahlFuer(weg: Herkunft): Auswahl {
 // Profile setzen die ganze Auswahl auf einmal; danach ist jedes Modul wieder einzeln schaltbar.
 // Die Startwege aus der Einrichtung sind dieselben Vorschläge, dazu „Nur Notenbuch“ und „Alles an“.
 
-export type ProfilId = 'nur' | Herkunft | 'alles';
+export type ProfilId = 'nur' | Herkunft | 'interaktiv' | 'alles';
 export interface Profil { id: ProfilId; name: string; text: string }
 
 export const PROFILE: Profil[] = [
   { id: 'nur', name: 'Nur Notenbuch', text: 'Klassen, Notenbuch und Halbjahresende. Alles andere aus.' },
   ...STARTWEGE.filter((s) => s.id !== 'neu').map((s) => ({ id: s.id, name: `Wie bisher: ${s.name}`, text: s.text })),
+  { id: 'interaktiv', name: 'Interaktiv und Methoden', text: 'Stunde mit Tafel, Zufall, Mitmachen am Handy, Planung und Dateiablage. Alles aus dem Notenbuch ist aus, nur die drei Kernmodule bleiben (E251).' },
   { id: 'alles', name: 'Alles an', text: 'Jedes fertige Modul, auch EWH-Übernahme.' }
 ];
 
+/** Module der Schnellwahl „Interaktiv und Methoden“ (E251): ohne Notenbuch-Werkzeuge, mit allem für Mitmachen, Tafel und Planung. */
+export const INTERAKTIV_MODULE: ModulId[] = ['stunde', 'sitzplan', 'zufall', 'interaktiv', 'planung', 'ablage'];
+
 /** Vollständige Auswahl für ein Profil: jedes Modul ausdrücklich an oder aus. */
 export function auswahlProfil(id: ProfilId): Auswahl {
+  if (id === 'interaktiv') {
+    let a: Auswahl = {};
+    for (const m of MODULE) if (!m.kern && !m.bald) a[m.id] = false;
+    for (const x of INTERAKTIV_MODULE) a = umschalten({ module: a }, x, true);
+    return a;
+  }
   if (id !== 'nur' && id !== 'alles') return auswahlFuer(id);
   const neu: Auswahl = {};
   for (const m of MODULE) if (!m.kern && !m.bald) neu[m.id] = id === 'alles';

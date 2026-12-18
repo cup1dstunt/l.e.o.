@@ -336,6 +336,7 @@
 
   {:else if offen === 'hilfe'}
     <h2>Hilfe</h2>
+    <div class="zeile"><a class="knopf haupt" href="/mehr/test">Testseite (Entwicklungstest)</a><span class="klein leise">Fragenkatalog zum Abhaken, Fehler melden.</span></div>
     <div class="zeile"><a class="knopf" href="/?rundgang=1">Rundgang starten</a><span class="klein leise">Zwei Minuten durch Heute, Klassen, Schülerkarte, Tafel und Suche.</span></div>
     <p class="klein leise">Als App installieren: im Browser „Zum Home-Bildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS.</p>
     {#if fehlerAnzahl}
