@@ -2,7 +2,7 @@
   import type { Einstellungen, Lernstoff, MethodenPlan, MethodenVorlage } from '$lib/typen';
   import { speichern, zeige, neueId } from '$lib/speicher.svelte';
   import MethodenKarten from './MethodenKarten.svelte';
-  import { kartenMethode, type KartenMethode } from '$lib/methodenkarten';
+  import { kartenMethode, istBlatt, blattOhneListe, type KartenMethode } from '$lib/methodenkarten';
   import { METHODEN, PLANMETHODEN, methodeName, methodenFeld, umschalten, stationenLesen, stationAendern, methodeMerken, vorlageEinsetzen, type PlanMethode } from '$lib/planungshilfe';
 
   let { eintrag, einstellungen }: { eintrag: Lernstoff; einstellungen: Einstellungen } = $props();
@@ -34,7 +34,7 @@
   function kartenOeffnen(id: PlanMethode, ev: Event) {
     const plan = eintrag.methodenPlan?.[id];
     if (!kartenMethode(id)) return;
-    if (id === 'grafiz') { karten = { id, plan: { ...plan } }; return; } // ohne Eintrag: leeres Blatt
+    if (blattOhneListe(id)) { karten = { id, plan: { ...plan } }; return; } // ohne Eintrag: leeres Blatt
     if (!plan?.liste?.split('\n').some((z) => z.trim())) {
       const feld = (ev.currentTarget as HTMLElement).closest('details.mplan')?.querySelector<HTMLTextAreaElement>('textarea');
       feld?.focus();
@@ -137,7 +137,7 @@
               <button type="button" class="pille" style="align-self:start" onclick={() => feld(m.id, 'liste', m.beispiel)}>{m.id === 'rollen' ? 'Vier Standardrollen einsetzen' : 'Beispiel einsetzen'}</button>
             {/if}
             {#if kartenMethode(m.id)}
-              <small>Für Karten optional: „{m.id === 'rollen' ? 'Rolle – Aufgaben' : m.id === 'stationen' ? 'Station – Auftrag' : m.id === 'gruppenpuzzle' ? 'Thema – Auftrag' : m.id === 'partnerinterview' ? 'Frage – Hinweis' : m.id === 'grafiz' ? 'Thema – Auftrag' : 'Begriff – Hinweis'}“ in einer Zeile (Leerzeichen, Gedankenstrich, Leerzeichen).{m.id === 'grafiz' ? ' Ohne Eintrag druckst du ein leeres Blatt.' : ''}</small>
+              <small>Für Karten optional: „{m.id === 'rollen' ? 'Rolle – Aufgaben' : m.id === 'stationen' ? 'Station – Auftrag' : m.id === 'gruppenpuzzle' ? 'Thema – Auftrag' : m.id === 'partnerinterview' ? 'Frage – Hinweis' : m.id === 'grafiz' ? 'Thema – Auftrag' : m.id === 'operatoren' ? 'Operator – Bedeutung' : m.id === 'placemat' ? 'Impulse, je Zeile einer' : m.id === 'klausurreflexion' ? 'Aufgabe 1' : 'Begriff – Hinweis'}“ in einer Zeile (Leerzeichen, Gedankenstrich, Leerzeichen).{blattOhneListe(m.id) ? ' Ohne Eintrag druckst du ein leeres Blatt.' : ''}{m.id === 'placemat' ? ' Die Zahl der Felder folgt der Gruppengröße (2 bis 6, sonst 4).' : ''}</small>
             {/if}
             {#if m.id === 'rollen' && !zeilen.some((x) => x.trim().toLowerCase() === 'sprachbeobachtung')}
               <button type="button" class="link" style="align-self:start" onclick={() => feld(m.id, 'liste', [liste.trimEnd(), 'Sprachbeobachtung'].filter(Boolean).join('\n'))}>+ Sprachbeobachtung</button>
@@ -169,7 +169,7 @@
             {/if}
             <label class="feld"><span>Gruppengröße</span><input class="eingabe" placeholder="z. B. 3–4" value={plan?.groesse ?? ''} oninput={(ev) => feld(m.id, 'groesse', ev.currentTarget.value)} /></label>
             {#if kartenMethode(m.id)}
-              <button type="button" class="link" style="align-self:start" onclick={(ev) => kartenOeffnen(m.id, ev)} data-test="karten-oeffnen">{m.id === 'grafiz' ? 'Blatt drucken' : 'Karten drucken'}</button>
+              <button type="button" class="link" style="align-self:start" onclick={(ev) => kartenOeffnen(m.id, ev)} data-test="karten-oeffnen">{istBlatt(m.id) ? 'Blatt drucken' : 'Karten drucken'}</button>
             {/if}
             {#if plan}
               <div class="speichern">

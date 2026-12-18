@@ -6,11 +6,11 @@
   import KartenBogen from './KartenBogen.svelte';
   import type { MethodenPlan } from '$lib/typen';
   import { methodeName } from '$lib/planungshilfe';
-  import { kartenAuswahl, kartenFuerDruck, type Karte, type KartenMethode } from '$lib/methodenkarten';
+  import { istBlatt, kartenAuswahl, kartenFuerDruck, type Karte, type KartenMethode } from '$lib/methodenkarten';
 
   let { methode, plan, zu }: { methode: KartenMethode; plan: Partial<MethodenPlan>; zu: () => void } = $props();
   let dlg: HTMLDialogElement;
-  const blatt = $derived(methode === 'grafiz');
+  const blatt = $derived(istBlatt(methode));
   const ergebnis = $derived(kartenAuswahl(methode, plan));
   let abgewaehlt = $state<string[]>([]);
   let grossWahl = $state(false);
@@ -18,7 +18,7 @@
   let saetze = $state(1);
   const gewaehlt = $derived(ergebnis.karten.map((k) => k.id).filter((id) => !abgewaehlt.includes(id)));
   const druck = $derived(kartenFuerDruck(ergebnis.karten, gewaehlt, saetze));
-  const wort = $derived(({ stationen: 'Stationen', gruppenpuzzle: 'Expertenthemen', rollen: 'Rollen', partnerinterview: 'Fragen', grafiz: 'Blätter' } as Record<string, string>)[methode] ?? 'Begriffe');
+  const wort = $derived(({ stationen: 'Stationen', gruppenpuzzle: 'Expertenthemen', rollen: 'Rollen', partnerinterview: 'Fragen', grafiz: 'Blätter', placemat: 'Blätter', operatoren: 'Blätter', klausurreflexion: 'Blätter' } as Record<string, string>)[methode] ?? 'Begriffe');
 
   function umschalten(id: string) { abgewaehlt = abgewaehlt.includes(id) ? abgewaehlt.filter((x) => x !== id) : [...abgewaehlt, id]; }
   function drucken() { if (druck.length) window.print(); }
@@ -55,8 +55,8 @@
       <label><input type="radio" name="kk-darst" checked={grossWahl} onchange={() => (grossWahl = true)} /> Groß (eine Karte pro Zeile)</label>
     </fieldset>
     {/if}
-    {#if methode === 'rollen'}
-      <label class="satz">Sätze drucken
+    {#if methode === 'rollen' || methode === 'placemat'}
+      <label class="satz">{methode === 'placemat' ? 'Blätter drucken' : 'Sätze drucken'}
         <input class="eingabe" type="number" min="1" max="10" bind:value={saetze} onchange={() => { saetze = Math.min(10, Math.max(1, Math.floor(Number(saetze)) || 1)); }} data-test="karten-saetze" />
       </label>
     {/if}
@@ -68,7 +68,7 @@
       <button type="button" class="link" onclick={() => (abgewaehlt = ergebnis.karten.map((k) => k.id))}>Keine wählen</button>
     </div>
     {#each ergebnis.karten as k (k.id)}
-      <label class="zeile"><input type="checkbox" checked={!abgewaehlt.includes(k.id)} onchange={() => umschalten(k.id)} /> <span>{k.kopf === 'Rolle' || k.kopf === 'Expertengruppe' || k.kopf === 'Begriff' || k.kopf === 'Frage' || k.kopf === 'Grafiz' ? '' : k.kopf + ' · '}{k.titel || 'Leeres Blatt'}</span></label>
+      <label class="zeile"><input type="checkbox" checked={!abgewaehlt.includes(k.id)} onchange={() => umschalten(k.id)} /> <span>{k.kopf === 'Rolle' || k.kopf === 'Expertengruppe' || k.kopf === 'Begriff' || k.kopf === 'Frage' || k.kopf === 'Grafiz' || k.kopf === 'Placemat' || k.kopf === 'Operatoren' || k.kopf === 'Reflexion' ? '' : k.kopf + ' · '}{k.titel || (k.art === 'placemat' ? 'Placemat-Blatt' : k.art === 'klausurreflexion' ? 'Reflexionsbogen' : 'Leeres Blatt')}</span></label>
     {/each}
   </fieldset>
 
