@@ -2,6 +2,8 @@
 
 Stand 18.12.2026, Basis main `71610bb` (nach #217). Nur Konzept, keine funktionalen Änderungen. Quellen: Code (`lib/mitmachen.ts`, `lib/interaktiv.ts`, `lib/mitvorbereiten.ts`, `lib/ui/FolgeEditor.svelte`, `Tafel.svelte`, `MitTafel.svelte`, `Wettkampf.svelte`), [QA 4](../../qa/qa4-tests/BERICHT.md), [QA 5](../../qa/QA5-Stand.md), Backlog „Unterricht und Tafel“, `material/median/`. Nicht selbst im Browser geprüft; Aussagen zu Tafelgrößen stützen sich auf Code und QA 4.
 
+**Korrektur 18.12. (nach Bau):** A3 (Galerie: Hinweis im Schnellstart, Freigabe an der Tafel, Doppelzähler), die Lückentext-Fehlermeldung (A6) und „Weitere Umfragefrage hinzufügen“ im Einzelformat (A4, Teil) standen schon seit E247 auf main (Q4-07/08/09/16). Der Konzepttext stützte sich auf den QA-4-Bericht mit Stand `216ea51`. P2-3 entfällt deshalb als eigenes Paket und ist durch die Hilfekarten (P2-2, PR #220) abgedeckt. Gebaut als Entwurfs-PRs: P2-5 #219, P2-0/1/2 #220, P2-4 (Formatliste eingeklappt) #221.
+
 ## 1. Befund in einem Absatz
 
 Der Funktionsumfang ist groß (rund 30 Arten, Baukasten, Probelauf, Sammlung, Wettkampf, Leserennen, 4 Methodenhelfer, druckbare Karten, 25 Planungsmethoden). Das Problem ist nicht „zu wenig“, sondern **Auffindbarkeit und Verständlichkeit**: Eine Lehrkraft sieht Namen wie „Bildmarkierung“, „Punktebudget“ oder „Galerie“ und weiß nicht, was sie tun müsste, was die Klasse sieht und was am Ende an der Tafel steht. Dazu kommt, dass die **Tafel kein einheitliches Layout** hat: Schriftgrößen sind pro Komponente teils `clamp()`, teils feste Pixel (`MitTafel` 16–22 px, `Wettkampf` 13–26 px), Bedienleisten skalieren auf 4K nicht mit (Q4-12).
