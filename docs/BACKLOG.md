@@ -15,11 +15,11 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | Thema | Im Prototyp | Nächster Schritt |
 |---|---|---|
 | Klausurauswertung P12 | Umgesetzt. Bei genau einem Drittel oder weniger Ausfällen gilt Einreichen. Erst darüber greift die [Genehmigungspflicht](../app/src/lib/klausur.ts). Unter „Zum Einreichen beilegen“ gibt es unten „Genehmigungsformular drucken“. | In QA 4 beide Wege und den Wechsel zurück testen. Keinen zweiten Link ergänzen. |
-| Galerie und Hilfen | Der [Editor](../app/src/lib/ui/FolgeEditor.svelte) erklärt die Galerie nach der Auswahl. | Bereits an der Kachel erklären, was Gruppen abgeben und wer Ergebnisse zeigt. Fragezeichen für alle Formate per Klick, Touch, Fokus und Maus prüfen. Fachübergreifende Hilfekarten und Beispiele sind Vorschläge. |
-| Umfrage und weitere Formate | Weitere Fragen lassen sich als Schritte einer Folge ergänzen. Die Formatauswahl bleibt sichtbar. | Mehrere Umfragefragen direkt auffindbar machen. „+ Weiteres Format hinzufügen“ nach dem ersten Schritt standardmäßig einklappen. Erste Auswahl sichtbar lassen. |
+| Galerie und Hilfen | Hilfekarten für alle Mitmach-Arten mit Fragezeichen (E249, `lib/mithilfe.ts`), Galerie-Freigabe an der Tafel (E247). | Texte zu Escape Room, Duell, TPS, Interview, Peer, Werkstatt, Bildpunkt gegen das laufende Format lesen. iPad, Touch und Screenreader prüfen. |
+| Umfrage und weitere Formate | „Weitere Umfragefrage hinzufügen“ im Einzelformat (E247). „+ Weiteres Format hinzufügen“ ab dem ersten Schritt eingeklappt (E249). | Test durch Konstantin. Gruppenreiter und Suche in der Formatliste bleiben Vorschlag. |
 | Lückentext | [Vorbereitung](../app/src/lib/mitvorbereiten.ts) und [Teilen](../app/src/lib/teilen.ts) begrenzen auf 20 Lücken (Konstantin 18.12.2026, vorher 8; Konstante MAX_LUECKEN). | Test mit 8, 9, 20, 21 Lücken in mitvorbereiten.test.ts und teilen.test.ts. Tafelanzeige bei 20 Lücken noch nicht auf echten Tafeln gesehen. |
 | MEDIAN | [Methodenhelfer](../app/src/lib/interaktiv.ts) und [druckbare Karten](METHODENKARTEN.md) vorhanden. | Vollständigkeit mit der Referenzliste prüfen. B6, B11 und I2 bleiben eigenständige Wünsche. |
-| Tafel | Ziel für alle interaktiven Elemente ist 16:9 mit guter Lesbarkeit aus der Distanz. | Full HD und 4K jeweils bei 100 % sowie 4K bei 200 % prüfen. Effektive Arbeitsfläche und Pixeldichte getrennt dokumentieren. |
+| Tafel | Ziel für alle interaktiven Elemente ist 16:9 mit guter Lesbarkeit aus der Distanz. | Wartet auf die Raumliste (Konstantin bis Di 22.12.). Dann Full HD und 4K bei 100, 150, 200 % prüfen, effektive Fläche und Pixeldichte getrennt. Ergebnisse werden geblättert statt gescrollt (Konstantin 18.12.). |
 
 **Bewusst ausgeschlossen** sind ein eigener iDoceo-Import (E123, allgemeine Tabellen bleiben möglich), die Übernahme der iDoceo-Optik (E34) und private Schüler-Mailadressen im Stammdatenimport (S2).
 
@@ -483,6 +483,7 @@ Vorschlagsliste und Plan als Claude Docs („L.E.O.: Vorschläge für Features u
 | P29 | (M1–M3 umgesetzt als Entwurf, E229; M4 umgesetzt als Entwurf, E230, ohne Leserennen) Mitmach-Elemente vorbereiten, an Stunden hängen, mit einem Tipp aufrufen und ausprobieren: Reiter „Interaktiver Unterricht“ in der Planung (statt „Sammlung“, entschieden 10.12.), alle Arten vorab anlegbar (Fragenfolge), „+ Mitmachen“ im Stundenblatt mit Phase, „Für diese Stunde vorbereitet“ in Live-Stunde und Tafel, Probelauf auf dem Gerät; baut auf dem Quiz-Editor (AUFTRAG_QUIZ_EDITOR.md) auf. Konzept `docs/konzept/mitmachen-vorbereiten/` | K | 5 | M | Konzept, Ort entschieden; Bau nach Quiz-Baukasten |
 | P30 | Interaktiven Unterricht zentraler führen: große Reiter oder Einstieg statt kleiner Knöpfe, Seite als Ablauf (Führungsband, Kommende Stunden, Sammlung vorn), Erst-Start mit Beispiel-Probelauf, Startknöpfe auf Heute. Konzept `docs/konzept/interaktiv-fuehrung/` | K | 5 | M | Im Prototyp umgesetzt (E236), Bedienabnahme offen |
 | P31 | Klassenplanung: große Reiter, Halbjahr + Stunden + Klausuren auf einer Seite, Fähigkeiten statt Formate (frei, per Ziehen auf Blöcke), Hilfeseite | K (Konstantin 12.12.) | 5 | M | umgesetzt als Entwurf, E237 (`docs/konzept/klassenplanung/`) |
+| P32 | „L.E.O. Interaktiv“ als Windows-Programm: Edition ohne Notenbuch, Schnellstart ohne Klasse, Briefkasten ohne Konto, Schul-Briefkasten im Schulnetz (Konzept [windows-interaktiv](konzept/windows-interaktiv/KONZEPT.md)) | K (Konstantin 18.12.) | 3 | L | Konzept, Prüfliste Schulnetz offen |
 
 ## Aus der UI-Durchsicht vom 04.12.2026 (Herkunft C, nichts davon gebaut)
 
