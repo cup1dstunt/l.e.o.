@@ -2,7 +2,7 @@
 // Ein Element ist eine MitRunde: Quiz, Leserennen oder Fragenfolge (art 'folge': Blitzfragen jeder Art, ohne Punkte).
 // Reine Funktionen, ohne Browser testbar (tests/mitvorbereiten.test.ts).
 import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from './typen.ts';
-import { artName, frageAus, dialogImpulse } from './mitmachen.ts';
+import { artName, frageAus, dialogImpulse, MAX_LUECKEN } from './mitmachen.ts';
 import { ablaufLesen } from './ablauf.ts';
 
 /** Name der Art eines Elements für Kennzeichen und Listen. Eine Folge mit einer Frage heißt wie ihre Frage („Umfrage“). */
@@ -216,7 +216,7 @@ export function frageGueltig(v: MitVorlage): MitVorlage | string {
     if (!text || text.length > 300) return 'Bitte einen Text mit bis zu 300 Zeichen eingeben.';
     if (v.art === 'luecken') {
       const n = text.split('___').length - 1;
-      if (!n || n > 8 || /_{4}/.test(text)) return 'Bitte 1 bis 8 Lücken mit je drei Unterstrichen markieren.';
+      if (!n || n > MAX_LUECKEN || /_{4}/.test(text)) return `Bitte 1 bis ${MAX_LUECKEN} Lücken mit je drei Unterstrichen markieren.`;
       const luecken = Array.from({ length: n }, (_, i) => v.luecken?.[i]?.trim() ?? '');
       if (luecken.some(x => x.length > 120 || x.split('|').some(y => !y.trim() || y.trim().length > 60))) return 'Für jede Lücke eine Lösung mit bis zu 60 Zeichen eintragen.';
       return { art: v.art, text, luecken };

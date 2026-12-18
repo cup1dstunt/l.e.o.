@@ -2,7 +2,7 @@
   // Felder einer Blitzfrage für Fragenfolgen (P29, E229). Auswahl mit richtiger Antwort, Reihenfolge und Zuordnen kommen aus
   // dem Quiz-Baukasten (QuizFelder), die übrigen Arten haben hier ihre wenigen Felder. Geprüft wird mit frageAus wie in der Stunde.
   import type { MitVorlage } from '$lib/typen';
-  import { dialogImpulse, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
+  import { dialogImpulse, MAX_LUECKEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
   import EntdeckerFelder from './EntdeckerFelder.svelte';
   import QuizFelder from './QuizFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
@@ -121,10 +121,10 @@
   {/each}
   <button class="chip" disabled={(f.optionen?.length ?? 0) >= 8} onclick={() => { f.optionen!.push(''); if (f.art === 'fehler') f.korrekturen?.push(''); }}>+ {f.art === 'karten' ? 'Karte' : 'Textstelle'}</button>
 {:else if f.art === 'luecken'}
-  <div class="reihe"><button class="chip" disabled={f.text.length > 296 || f.text.split('___').length > 8} onclick={() => f.text += ' ___'}>+ Lücke</button>
-    <small>Bis zu acht Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small>
-    <small class:warn-text={f.text.split('___').length - 1 > 8} aria-live="polite">{f.text.split('___').length - 1} von 8 Lücken{f.text.split('___').length - 1 > 8 ? ' · mehr als 8 gehen nicht, bitte eine Lücke streichen oder den Text auf zwei Folien verteilen' : ''}</small></div>
-  {#each f.text.split('___').slice(1, 9) as _, i}
+  <div class="reihe"><button class="chip" disabled={f.text.length > 296 || f.text.split('___').length > MAX_LUECKEN} onclick={() => f.text += ' ___'}>+ Lücke</button>
+    <small>Bis zu {MAX_LUECKEN} Lücken. Alternativen mit | trennen. Großschreibung ist egal.</small>
+    <small class:warn-text={f.text.split('___').length - 1 > MAX_LUECKEN} aria-live="polite">{f.text.split('___').length - 1} von {MAX_LUECKEN} Lücken{f.text.split('___').length - 1 > MAX_LUECKEN ? ` · mehr als ${MAX_LUECKEN} gehen nicht, bitte eine Lücke streichen oder den Text auf zwei Folien verteilen` : ''}</small></div>
+  {#each f.text.split('___').slice(1, MAX_LUECKEN + 1) as _, i}
     <label class="feld"><span>Lösung {i+1}</span><input class="eingabe" maxlength="120" value={f.luecken?.[i] ?? ''} oninput={(ev) => { f.luecken ??= []; f.luecken[i] = ev.currentTarget.value; }} /></label>
   {/each}
 {:else if f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen'}

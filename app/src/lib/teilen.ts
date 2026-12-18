@@ -7,6 +7,7 @@
 // Reine Funktionen, ohne Browser und ohne Speicher testbar (tests/teilen.test.ts). Es werden keine Ressourcen geladen.
 import type { LeseAufgabe, MitArt, MitRunde, MitVorlage } from './typen.ts';
 import { MAX_FOLIEN, MAX_AUFGABEN, MAX_LESETEXT } from './wettkampf.ts';
+import { MAX_LUECKEN } from './mitmachen.ts';
 
 export const FORMAT = 'leo-aktivitaeten';
 export const VERSION = 1;
@@ -173,7 +174,7 @@ function frage(c: Ctx, roh: unknown, wo: string, quiz: boolean): MitVorlage | un
   if (art === 'luecken') {
     const n = (v.text.match(/___/g) ?? []).length;
     const l = liste(c, wo, 'Lösung', roh.luecken, n, n, 250);
-    if (!n || n > 8) c.melde(wo, 'Lückentext mit 1 bis 8 Lücken (___).');
+    if (!n || n > MAX_LUECKEN) c.melde(wo, `Lückentext mit 1 bis ${MAX_LUECKEN} Lücken (___).`);
     else if (l && l.some((x) => x.split('|').some((s) => !s.trim() || s.trim().length > 60))) c.melde(wo, 'Lückenlösungen: Varianten mit | und je höchstens 60 Zeichen.');
     else if (l) v.luecken = l;
   }
