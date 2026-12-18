@@ -1,6 +1,6 @@
 {
   "name": "leo-prototyp",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -27,6 +27,7 @@
     "teilen": "npm run build && node tests/teilen.mjs",
     "sammlung": "npm run build && node tests/sammlung.mjs",
     "methodenkarten": "npm run build && node tests/methodenkarten.mjs",
+    "medianvorlagen": "npm run build && node tests/medianvorlagen.mjs",
     "qa2e-personen": "VITE_LEO_TESTHAKEN=1 LEO_AUSGABE=build-test vite build && node tests/qa2e-personen.mjs",
     "probehandy": "npm run build && node tests/probehandy.mjs",
     "galerieformate": "npm run build && node tests/galerieformate.mjs",

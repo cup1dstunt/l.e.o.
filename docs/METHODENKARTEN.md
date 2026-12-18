@@ -1,4 +1,4 @@
-# Methodenkarten (E245)
+# Methodenkarten (E245, erweitert E248)
 
 Aus der Methodenplanung im Stundenblatt entstehen druckbare Karten für Stationenlernen, Gruppenpuzzle und Gruppenarbeit mit Rollen. Kein eigener Planungsschritt: Die Angaben stammen aus „Methode“ im Stundenblatt.
 
@@ -27,3 +27,18 @@ Eigene Druckansicht: nur der Kartenbogen, keine Navigation. Schwarzweiß, dezent
 - Ein Auftrag je Methode gilt für alle Karten, zusätzlich zum Auftrag je Zeile.
 - Eine einzelne Karte, die länger als eine Seite ist, wird vom Browser auf die nächste Seite umbrochen.
 - Echter Druck auf Papier und iPad-Druckdialog sind nicht getestet, nur PDF-Ausgabe über Chromium und Tastatur/Bildschirm.
+
+## MEDIAN-Vorlagen (E248)
+Zusätzlich zu Stationen, Gruppenpuzzle und Rollen gibt es sechs Vorlagen, angelehnt an die MEDIAN-Kartenmethoden und Grafiz. Alles optional und frei änderbar, Texte eigene Fassung.
+
+| Methode | Typ | Eintrag je Zeile | Druck |
+|---|---|---|---|
+| Sortieraufgabe, Dreiergespräch, Netzwerkspiel, Strukturlegen | Planungshilfe + Druckvorlage | Begriff (optional „Begriff – Hinweis“) | Ablaufkarte (3 bis 4 Schritte) + eine Begriffskarte je Zeile |
+| Partnerinterview | Planungshilfe + Druckvorlage | Frage (optional „Frage – Hinweis“) | Ablaufkarte + eine Fragekarte je Zeile |
+| Grafiz (Lernbild) | Technik + Druckvorlage | Thema (optional „Thema – Auftrag“) | Ein A4-Blatt je Zeile: Titel, Name/n (leer), Grafische Umsetzung, Notizen mit drei Kernaussagen, Zusammenfassung. Ohne Eintrag: ein leeres Blatt |
+
+- Die Ablaufkarte steht in der Vorschau vorn und lässt sich abwählen. Gruppengröße, gemeinsamer Auftrag und Material stehen nur auf ihr.
+- Grafiz: Fotos der Blätter können über Mitmachen › Galerie an der Tafel gezeigt werden. Die Methodenbeschreibung weist darauf hin, eine eigene Grafiz-Aktivität gibt es nicht.
+- Nicht interaktiv gebaut: Die Methoden brauchen Papier und Gespräch. Wer eine Zeitvorgabe braucht, nutzt den Timer der Tafel.
+- Offen: Welche der MEDIAN-Karten im Unterricht wirklich genutzt werden (die PDF besteht aus Bildern), ob ein Wiederholungs-Quiz aus den Begriffen sinnvoll wäre.
+- Prüfen: `npm test` (Tests in `methodenkarten.test.ts`), im Browser `npm run medianvorlagen` (A4-PDFs nach `/tmp/leo-median` oder `LEO_BILDER`).

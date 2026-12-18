@@ -8,8 +8,8 @@
 </script>
 
 <div class="kartendruck-wurzel" data-test="karten-druck">
-  <section class="bogen" class:gross>
-    {#each karten as k (k.id)}<div class="zelle">{#each MARKEN as m}<i class="m {m}" aria-hidden="true"></i>{/each}<KartenKarte {k} groesse={gross} /></div>{/each}
+  <section class="bogen" class:gross={gross || karten.some((k) => k.art === 'grafiz')}>
+    {#each karten as k (k.id)}<div class="zelle">{#each MARKEN as m}<i class="m {m}" aria-hidden="true"></i>{/each}<KartenKarte {k} groesse={gross || k.art === 'grafiz'} /></div>{/each}
   </section>
 </div>
 

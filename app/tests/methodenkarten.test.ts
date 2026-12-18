@@ -71,5 +71,33 @@ const kopie = JSON.stringify(plan);
 kartenAuswahl('stationen', plan);
 gleich('Plan unverändert', JSON.stringify(plan), kopie);
 
+// MEDIAN-Vorlagen (Dezember 2026): Begriffskarten, Fragen, Ablaufkarte und Grafiz-Blatt
+import { KARTEN_METHODEN, BEGRIFF_METHODEN, ABLAUF, GRAFIZ_FUSSNOTE } from '../src/lib/methodenkarten.ts';
+import { PLANMETHODEN, METHODEN } from '../src/lib/planungshilfe.ts';
+import { readFileSync, existsSync } from 'node:fs';
+gleich('neue Methoden sind Kartenmethoden', ['sortieraufgabe', 'dreiergespraech', 'netzwerkspiel', 'strukturlegen', 'partnerinterview', 'grafiz'].every((id) => (KARTEN_METHODEN as readonly string[]).includes(id)), true);
+gleich('jede Kartenmethode ist planbar', KARTEN_METHODEN.every((id) => PLANMETHODEN.some((m) => m.id === id) && METHODEN.some((m) => m.id === id)), true);
+gleich('jede Begriffsmethode hat Ablauf', [...BEGRIFF_METHODEN, 'partnerinterview'].every((id) => (ABLAUF[id]?.length ?? 0) >= 3), true);
+for (const id of [...BEGRIFF_METHODEN, 'partnerinterview'] as const) {
+  const b = kartenAuswahl(id, { liste: 'Alpha – Hinweis A\nBeta\n\n  \nGamma' });
+  gleich(id + ' Ablauf zuerst, dann je Eintrag eine Karte', b.karten.map((k) => k.kopf), ['Ablauf', ...Array(3).fill(id === 'partnerinterview' ? 'Frage' : 'Begriff')]);
+  gleich(id + ' Hinweis je Zeile', [b.karten[1].titel, b.karten[1].auftrag, b.karten[2].auftrag], ['Alpha', 'Hinweis A', undefined]);
+  gleich(id + ' ohne Einträge keine Karte', kartenAuswahl(id, { liste: ' ' }).leer, true);
+  gleich(id + ' gemeinsamer Auftrag nur auf der Ablaufkarte', [b.karten[0].auftrag, kartenAuswahl(id, { liste: 'A', auftrag: 'Leise.' }).karten.map((k) => k.auftrag)], [undefined, ['Leise.', undefined]]);
+}
+// Grafiz: ohne Eintrag ein leeres Blatt, mit Einträgen ein Blatt je Zeile, nie Namen
+gleich('Grafiz leeres Blatt', kartenAuswahl('grafiz', {}).karten.map((k) => [k.art, k.titel, k.fussnote]), [['grafiz', '', GRAFIZ_FUSSNOTE]]);
+const gz = kartenAuswahl('grafiz', { liste: 'Markt – Zeichne den Kreislauf\nArgumentation', auftrag: 'In Paaren.' });
+gleich('Grafiz Blätter', gz.karten.map((k) => [k.titel, k.auftrag]), [['Markt', 'Zeichne den Kreislauf\nIn Paaren.'], ['Argumentation', 'In Paaren.']]);
+gleich('Grafiz keine fremden Felder', JSON.stringify(kartenAuswahl('grafiz', { liste: 'A', ...({ notiz: 'Anna Muster', gruppen: [['Max']] } as any) })).match(/Anna|Max/), null);
+// Kein Originalwortlaut aus dem MEDIAN-Material im ausgelieferten Code
+const quelle = '../material/median/text/Grafiz.txt';
+if (existsSync(quelle)) {
+  const original = readFileSync(quelle, 'utf8').replace(/\s+/g, ' ');
+  const eigen = JSON.stringify([ABLAUF, METHODEN, PLANMETHODEN, GRAFIZ_FUSSNOTE]).replace(/\s+/g, ' ');
+  const saetze = original.split(/(?<=[.!?:])\s/).map((x) => x.trim()).filter((x) => x.length > 30);
+  gleich('Grafiz-Originalsätze nicht übernommen', saetze.filter((x) => eigen.includes(x)), []);
+}
+
 console.log(`${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);
