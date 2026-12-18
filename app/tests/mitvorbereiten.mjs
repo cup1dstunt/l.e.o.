@@ -259,9 +259,11 @@ try {
   await ed.getByLabel('Antwort 1',{exact:true}).fill('ja');
   await ed.getByLabel('Antwort 2',{exact:true}).fill('nein');
   // zweite Frage: Wortwolke
+  if (await ed.locator('[data-test=format-liste]:not([open]) summary').count()) await ed.locator('[data-test=format-liste] summary').click();
   await ed.getByRole('button',{name:'Wortwolke',exact:true}).click();
   await ed.locator('[data-test=fragetext]').fill('Ein Wort zu Overtourism');
   // Fehlerfall: dritte Frage leer lassen, Speichern gesperrt mit Hinweis
+  if (await ed.locator('[data-test=format-liste]:not([open]) summary').count()) await ed.locator('[data-test=format-liste] summary').click();
   await ed.getByRole('button',{name:'Meinungslinie',exact:true}).click();
   await ed.locator('[data-test=folge-speichern]').click();
   await ed.getByRole('alert').waitFor();
