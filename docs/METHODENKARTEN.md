@@ -43,7 +43,7 @@ Zusätzlich zu Stationen, Gruppenpuzzle und Rollen gibt es sechs Vorlagen, angel
 - Offen: Welche der MEDIAN-Karten im Unterricht wirklich genutzt werden (die PDF besteht aus Bildern), ob ein Wiederholungs-Quiz aus den Begriffen sinnvoll wäre.
 - Prüfen: `npm test` (Tests in `methodenkarten.test.ts`), im Browser `npm run medianvorlagen` (A4-PDFs nach `/tmp/leo-median` oder `LEO_BILDER`).
 
-### Weitere Blätter (E249)
+### Weitere Blätter (E250)
 | Methode | Typ | Eintrag je Zeile | Druck |
 |---|---|---|---|
 | Placemat | Planungshilfe + Druckvorlage | Impulse (optional), Gruppengröße bestimmt 2 bis 6 Felder | Ein Blatt mit äußeren Feldern „Person n“ und Mitte; 1 bis 10 Blätter. Ohne Eintrag leeres Blatt |

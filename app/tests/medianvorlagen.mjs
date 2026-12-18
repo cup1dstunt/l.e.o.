@@ -121,7 +121,7 @@ try {
   await p.keyboard.press('Escape');
   console.log('Grafiz ok');
 
-  // Placemat, Operatoren, Reflexion nach Klausur (E249)
+  // Placemat, Operatoren, Reflexion nach Klausur (E250)
   const pm = await waehlen('Placemat');
   await pm.getByLabel('Gruppengröße').fill('4');
   await pm.getByLabel('Arbeitsauftrag').fill('Sammelt Ideen zum Thema Overtourism.');
