@@ -120,12 +120,11 @@ Reihenfolge: P2-0 → (P2-1, P2-2, P2-6 parallel) → (P2-3, P2-4, P2-5) → (P2
 **Beantwortet (18.12.):**
 - **F1** Es gibt mehrere Räume mit vermutlich unterschiedlichen Tafeln. Konstantin recherchiert bis Dienstag 22.12., 9:30 Uhr (Erinnerung gesetzt). Bis dahin gilt die Prüfmatrix aus 4.2 unverändert, ohne Annahme über einen Raum. Die Raumliste (Auflösung, Skalierung, Rechner oder Spiegelung) bestimmt die Mindestmatrix in P2-7 und ist vor P2-6 zu klären.
 - **F2** Lückentext: Limit 8 war nicht gewünscht, Obergrenze neu **20**. P2-5 ist damit entschieden, nur noch zu bauen (Test mit 8, 9, 20, 21 Lücken über Eingabe, Teilen, Tafel, Handy).
-- **F3** Hilfe: Beispiele aus mehreren Fächern. Ob zusätzlich Englisch gewünscht ist, bleibt offen, Deutsch ist Standard.
+- **F3** Hilfe: Hilfetexte deutsch, Beispiele fachübergreifend aus Englisch, Deutsch, Mathematik, Politik, Wirtschaft und weiteren Fächern (keine zweisprachige Hilfe).
 - **F4** Galerie darf an der Tafel freigegeben werden (ja). P2-3 wie geplant.
 
 **Noch offen:**
 
-- **F3** Sollen Beispiele auch englisch vorliegen? Welche Fächer genau?
 - **F5** Bei Grafiz und Kartenmethoden: Die Kartenmethoden-PDF besteht nur aus Bildern. Kannst du kurz sagen, welche Karten du in der Praxis wirklich einsetzt, damit wir nicht raten?
 - **F6** Seitenpaare statt Scrollen bei vielen Ergebnissen: einverstanden?
 
