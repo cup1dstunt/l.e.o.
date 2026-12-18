@@ -36,7 +36,8 @@
     versucht = false;
     wahl = 0;
   }
-  function dazu(art: MitArt) { versucht = false; folien.push(leereFrage(art)); wahl = folien.length - 1; }
+  let neuOffen = $state(false);
+  function dazu(art: MitArt) { neuOffen = false; versucht = false; folien.push(leereFrage(art)); wahl = folien.length - 1; }
   function schieben(i: number, um: number) {
     const j = i + um;
     if (j < 0 || j >= folien.length) return;
@@ -68,6 +69,12 @@
   }
   const vorschau = $derived(f ? (['tps','interview','peer','werkstatt','belege','karten','fehler'].includes(f.art) || f.art === 'mehrfach' || f.art === 'budget' || f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
 </script>
+{#snippet formate()}
+  {#each MIT_GRUPPEN as g (g.gruppe)}
+    <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<span class="chipmit"><button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
+  {/each}
+{/snippet}
+
 
 <svelte:window onkeydown={taste} />
 <section class="karte editor" aria-label={formatTitel}>
@@ -110,10 +117,16 @@
       {#if weg}<li class="klein">Frage gelöscht · <button class="link" onclick={zurueck}>Rückgängig</button></li>{/if}
       {/if}
       <li class="neu">
-        <span class="klein leise">{folien.length ? '+ Weiteres Format hinzufügen' : 'Erstes Format wählen'}</span>
-        {#each MIT_GRUPPEN as g (g.gruppe)}
-          <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<span class="chipmit"><button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
-        {/each}
+        <!-- P2-4: Ab dem ersten Schritt ist die Formatliste eingeklappt (Q4-16, A5); die erste Wahl bleibt offen sichtbar -->
+        {#if folien.length}
+          <details bind:open={neuOffen} data-test="format-liste">
+            <summary class="klein">+ Weiteres Format hinzufügen</summary>
+            {@render formate()}
+          </details>
+        {:else}
+          <span class="klein leise">Erstes Format wählen</span>
+          {@render formate()}
+        {/if}
       </li>
     </ol>
 
@@ -184,6 +197,7 @@
   .liste li { display: flex; gap: 6px; align-items: center; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px; background: var(--leo-karte); flex-wrap: wrap; }
   .liste li.an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }
   .liste li.fehler { border-color: var(--leo-warnung); }
+  .liste li.neu summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--leo-akzent); font-weight: 600; }
   .liste li.neu { flex-direction: column; align-items: stretch; border-style: dashed; background: var(--leo-flaeche-leise); }
   .zeile-k { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
   .zeile-k b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

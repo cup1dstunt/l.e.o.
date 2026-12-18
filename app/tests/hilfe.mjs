@@ -83,8 +83,17 @@ try {
   await p.setViewportSize({ width: 1440, height: 960 });
   await p.locator('#neu').getByRole('button',{name:/^Umfrage/}).click();
   const ed = p.locator('.editor');
-  await ed.getByText('Erstes Format wählen').waitFor().catch(() => {});
-  console.log('Editor-Fragezeichen', await ed.locator('.chipmit .hk').count());
+  const liste = ed.locator('[data-test=format-liste]');
+  await liste.waitFor();
+  assert.equal(await liste.evaluate((e) => e.open), false, '„+ Weiteres Format hinzufügen“ ist eingeklappt');
+  assert.equal(await ed.locator('.chipmit .hk:visible').count(), 0, 'eingeklappt: keine Formatknöpfe sichtbar');
+  await liste.locator('summary').click();
+  const offen = await ed.locator('.chipmit .hk:visible').count();
+  console.log('Editor-Fragezeichen (aufgeklappt)', offen);
+  assert.ok(offen >= 25, 'Fragezeichen im Editor');
+  await ed.locator('.chipmit .chip', { hasText: 'Ja / Nein' }).click();
+  assert.equal(await liste.evaluate((e) => e.open), false, 'nach der Wahl wieder zu');
+  assert.equal(await ed.locator('li[data-frage]').count(), 2, 'zweiter Schritt angelegt');
   assert.equal(fehler.length, 0, fehler.join(' | '));
   console.log('Hilfe-Fragezeichen: ok');
 } finally { await browser.close(); }
