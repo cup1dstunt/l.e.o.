@@ -56,8 +56,10 @@ try {
   await ed.locator('[data-test=fragetext]').fill('Wart ihr schon einmal in Venedig?');
   await ed.getByLabel('Antwort 1',{exact:true}).fill('ja');
   await ed.getByLabel('Antwort 2',{exact:true}).fill('nein');
+  if (await ed.locator('[data-test=format-liste]:not([open]) summary').count()) await ed.locator('[data-test=format-liste] summary').click();
   await ed.getByRole('button',{name:'Wortwolke',exact:true}).click();
   await ed.locator('[data-test=fragetext]').fill('Ein Wort zu Overtourism');
+  if (await ed.locator('[data-test=format-liste]:not([open]) summary').count()) await ed.locator('[data-test=format-liste] summary').click();
   await ed.getByRole('button',{name:'Meinungslinie',exact:true}).click();
   await ed.locator('[data-test=fragetext]').fill('Tourismus nützt allen.');
   await ed.locator('[data-test=folge-probe]').click();
