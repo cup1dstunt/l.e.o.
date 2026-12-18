@@ -230,12 +230,12 @@ export const MIT_HILFE: Partial<Record<MitArt, MitHilfe>> = {
     dauer: '3 bis 6'
   },
   fehler: {
-    zweck: 'Fehler finden und Sätze verbessern.',
-    vorbereitung: ['2 bis 8 Sätze, falsche mit Korrektur.'],
-    ablauf: { du: 'Starten und auflösen.', klasse: 'Fehlerhafte Sätze markieren und verbessern.', tafel: 'Sätze mit Trefferquote, danach Korrektur.' },
-    ergebnis: 'Welche Fehler gefunden wurden.',
-    beispiele: [b('Englisch', 'Sätze mit Grammatikfehlern'), b('Mathematik', 'Rechnung mit Fehler suchen'), b('Deutsch', 'Rechtschreibfehler im Text')],
-    dauer: '3 bis 6'
+    zweck: 'Die Klasse sucht Fehler in einer Reihe von Sätzen oder Schritten, markiert die falschen und schreibt die richtige Fassung. Du siehst sofort, welche Fehler übersehen werden.',
+    vorbereitung: ['2 bis 8 Zeilen schreiben, jede höchstens 120 Zeichen: ein Satz, ein Rechenschritt oder eine Aussage.', 'Bei den fehlerhaften Zeilen die richtige Fassung als Korrektur eintragen. Richtige Zeilen bleiben ohne Korrektur.', 'Mindestens eine Zeile braucht eine Korrektur. Zwei bis drei Fehler bei fünf bis sechs Zeilen sind meist gut zu schaffen.', 'Für einen Fließtext mit Stellen zum Antippen nimmst du stattdessen die Textmarkierung.'],
+    ablauf: { du: 'Starten, nach der Bearbeitungszeit beenden und auflösen. Dann besprichst du die Zeilen mit der geringsten Trefferquote.', klasse: 'Am Handy zu jeder Zeile entscheiden, ob sie falsch ist, und bei falschen Zeilen die Verbesserung eintippen.', tafel: 'Alle Zeilen mit Anteil der Klasse, die den Fehler gefunden hat. Nach der Auflösung steht die richtige Fassung daneben.' },
+    ergebnis: 'Je Zeile die Trefferquote und die häufigsten Korrekturen. Nichts davon ist eine Note.',
+    beispiele: [b('Englisch', 'Sechs Sätze zu Zeiten, drei mit Fehler: „He has lived here since three years.“'), b('Mathematik', 'Fünf Umformungsschritte einer Gleichung, in einem steckt ein Vorzeichenfehler'), b('Deutsch', 'Kurzer Text mit Komma- und Rechtschreibfehlern, ein Satz je Zeile'), b('Politik', 'Aussagen zum Grundgesetz, zwei davon falsch'), b('Wirtschaft', 'Buchungssätze, bei denen Soll und Haben vertauscht sind')],
+    dauer: '4 bis 6'
   },
   argumente: {
     zweck: 'Pro und Contra mit Belegen sammeln.',

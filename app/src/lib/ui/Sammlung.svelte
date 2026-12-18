@@ -22,6 +22,7 @@
   import { elementArt, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
   import { istTestKurs } from '$lib/stundenzeit';
+  import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
@@ -102,6 +103,15 @@
     d.einstellungen.mitRunden = [k, ...(d.einstellungen.mitRunden ?? [])];
     speichern();
     bearbeitet = k;
+  }
+  // Einstiegsvorlagen (E249): immer eine eigene Kopie, nichts wird überschrieben
+  let einstiegHilfe = $state<string | null>(null);
+  function einstiegNehmen(e: Einstieg) {
+    const k = einstiegAlsRunde(e, neueId());
+    d.einstellungen.mitRunden = [k, ...(d.einstellungen.mitRunden ?? [])];
+    speichern();
+    bearbeitet = k;
+    zeige(`„${k.titel}“ liegt jetzt in deiner Sammlung. Passe die Texte an.`);
   }
   function rundeLoeschen(r: MitRunde) {
     const alt = [...(d.einstellungen.mitRunden ?? [])];
@@ -328,6 +338,32 @@
       </div>
     </div>
   </section>
+  <section class="karte" id="einstiege" aria-label="Einstieg in die Stunde">
+    <h2>Stundeneinstieg <span class="leise klein">· fertige Vorlagen</span></h2>
+    <p class="klein leise">Keine neuen Formate, sondern ausgefüllte Beispiele. Du bekommst eine eigene Kopie und änderst die Texte.</p>
+    <div class="kacheln">
+      {#each EINSTIEGE as e (e.id)}
+        <article class="ekachel" data-einstieg={e.id}>
+          <div class="kk"><span class="typ folge">{e.sorte === 'vorlage' ? 'Vorlage' : 'Beispiel'}</span>{#if e.fach}<span class="klein leise">{e.fach}</span>{/if}</div>
+          <b class="kt">{e.titel}</b>
+          <span class="klein leise">{e.kurz}</span>
+          <div class="kz">
+            <button class="chip" onclick={() => einstiegNehmen(e)} data-test="einstieg-nehmen">In meine Sammlung</button>
+            <button class="chip" onclick={() => (probe = einstiegAlsRunde(e, 'probe-' + e.id))}>Ausprobieren</button>
+            <button class="link klein" aria-expanded={einstiegHilfe === e.id} onclick={() => (einstiegHilfe = einstiegHilfe === e.id ? null : e.id)}>So läuft es</button>
+          </div>
+          {#if einstiegHilfe === e.id}
+            <div class="klein einstieghilfe">
+              <p><b>Wozu:</b> {e.hilfe.zweck}</p>
+              <ul>{#each e.hilfe.vorbereitung as v}<li>{v}</li>{/each}</ul>
+              <p><b>Du:</b> {e.hilfe.ablauf.du}<br /><b>Klasse:</b> {e.hilfe.ablauf.klasse}<br /><b>Tafel:</b> {e.hilfe.ablauf.tafel}</p>
+              <p class="leise">Beispiele: {#each e.hilfe.beispiele as b, i}{i ? ' · ' : ''}{b.fach}: {b.text}{/each} · ca. {e.hilfe.dauer} Min.</p>
+            </div>
+          {/if}
+        </article>
+      {/each}
+    </div>
+  </section>
   {#if !alle.length}
     <div class="zeile wrap" data-test="leer">
       <span class="klein leise">Noch keine Aktivitäten. Teste ein Beispiel mit Tafel und Handy ohne Klasse.</span>
@@ -488,7 +524,9 @@
   details.zu[open] > summary { margin-bottom: 8px; }
   details.zu h3 { font-size: 15px; margin: 12px 0 0; }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-  .kachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--leo-karte); min-width: 0; }
+  .einstieghilfe { border-top: 1px solid var(--leo-linie); padding-top: 6px; margin-top: 4px; }
+  .einstieghilfe p, .einstieghilfe ul { margin: 4px 0; }
+  .kachel, .ekachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--leo-karte); min-width: 0; }
   .kk { display: flex; gap: 8px; align-items: center; }
   .kk .typ { margin-right: 0; }
   .stern { margin-left: auto; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin-block: -10px -10px; margin-right: -10px; border: 0; background: none; color: var(--leo-leise); border-radius: var(--leo-r-m); cursor: pointer; }
