@@ -17,6 +17,8 @@ export const MIT_GRUPPEN: { gruppe: MitGruppe; name: string }[] = [
   { gruppe: 'stimmung', name: 'Stimmung' },
   { gruppe: 'organisieren', name: 'Organisieren' }
 ];
+/** Höchstzahl Lücken je Lückentext (Konstantin 18.12.2026: mehr als 8, höchstens 20). Server: abgleich/server.mjs (Lücken + 1). */
+export const MAX_LUECKEN = 20;
 export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitGruppe }[] = [
   { art: 'umfrage', name: 'Umfrage', hilfe: 'Eine Antwort aus bis zu 6 Möglichkeiten', gruppe: 'abfragen' },
   { art: 'janein', name: 'Ja / Nein', hilfe: 'Ja, Nein oder Weiß nicht', gruppe: 'abfragen' },

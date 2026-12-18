@@ -674,7 +674,7 @@ function mitFrageOk(f) {
   if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
   if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > (f.art === 'themen' ? 20 : f.art === 'zuordnen' ? 10 : 8) || !f.optionen.every((o) => istText(o, 120)))) return false;
   if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
-  if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 9)) return false;
+  if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 21)) return false; // höchstens 20 Lücken (MAX_LUECKEN in mitmachen.ts)
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
   if (f.art==='bildpunkt' ? typeof f.bild!=='string' || f.bild.length>50000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(f.bild) : f.bild!==undefined) return false;

@@ -213,6 +213,7 @@ test('Referenzen werden geprüft (richtig, Zuordnung, Level, Lösungsmarkierung)
   fehlt(mz('zuordnen', (v) => { v.loesung = [0]; }), /Zuordnung/);
   fehlt(mz('belege', (v) => { v.loesung = [7]; }), /Lösungsmarkierung/);
   fehlt(mz('luecken', (v) => { v.luecken = ['nur eine']; }), /Lösung/);
+  fehlt(mz('luecken', (v) => { v.text = Array(22).fill('x ___').join(' '); v.luecken = Array(22).fill('a'); }), /1 bis 20 Lücken/);
   fehlt(mz('bildpunkt', (v) => { v.bild = 'https://example.org/x.jpg'; }), /JPEG/);
   fehlt(mz('bildpunkt', (v) => { v.bild = 'data:image/svg+xml;base64,AAAA'; }), /JPEG/);
   fehlt(mz('budget', (v) => { v.budget = 7; }), /Punktebudget/);

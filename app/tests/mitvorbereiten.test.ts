@@ -1,6 +1,6 @@
 // Mitmach-Elemente vorbereiten, anhängen, starten (P29, E229): Umzug gemerkter Fragen, alte Kopien, Anhängen mit Phase, Filter
 // Aufruf: npm test
-import { vorlagenUmziehen, frageMerken, altFragenAlsFolge, angehaengt, anhaengen, abhaengen, phaseSetzen, phasenNamen, geplant, elementeFiltern, vorschlagen, folgePruefen, elementArt, neueFolge, inhaltsId, anzahlAngehaengt } from '../src/lib/mitvorbereiten.ts';
+import { frageGueltig, vorlagenUmziehen, frageMerken, altFragenAlsFolge, angehaengt, anhaengen, abhaengen, phaseSetzen, phasenNamen, geplant, elementeFiltern, vorschlagen, folgePruefen, elementArt, neueFolge, inhaltsId, anzahlAngehaengt } from '../src/lib/mitvorbereiten.ts';
 import { rundeKurz, rundeFehlt } from '../src/lib/wettkampf.ts';
 import type { Einstellungen, Kurs, Lernstoff, MitRunde, MitVorlage } from '../src/lib/typen.ts';
 
@@ -81,6 +81,12 @@ gleich('Suche im Fragetext', elementeFiltern(d, runden, { suche: 'overtourism' }
 gleich('Filter Fach', elementeFiltern(d, runden, { fach: 'Englisch' }).length, 1);
 gleich('Filter Art', elementeFiltern(d, runden, { art: 'quiz' }).length, 0);
 gleich('Vorschlag: Fach zuerst', vorschlagen([...runden].reverse(), 'Englisch')[0].titel, 'Rise oder Fall?');
+
+// ---------- Lückentext bis 20 Lücken (18.12.2026) ----------
+const luecke = (n: number): MitVorlage => ({ art: 'luecken', text: Array.from({ length: n }, (_, i) => `Wort${i} ___`).join(' '), luecken: Array.from({ length: n }, (_, i) => `l${i}|x${i}`) });
+for (const n of [1, 8, 9, 20]) gleich(`Lücken ${n} gültig`, typeof frageGueltig(luecke(n)), 'object');
+gleich('Lücken 21 abgelehnt', frageGueltig(luecke(21)), 'Bitte 1 bis 20 Lücken mit je drei Unterstrichen markieren.');
+gleich('Lücken 0 abgelehnt', typeof frageGueltig({ art: 'luecken', text: 'ohne', luecken: [] }), 'string');
 
 console.log(`mitvorbereiten: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);
