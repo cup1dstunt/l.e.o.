@@ -59,6 +59,7 @@ try {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASIS });
   await ctx.route(/\/WebUntis\/|openholidaysapi|\/ferien\//, (r) => r.fulfill({ status: 503, body: '{}' }));
   const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-14T08:05:00') }); // Montag früh: feste Zeit, sonst hängt der Test an Ferien und Wochenenden (an der Stunde hängen braucht kommende Stunden)
   const seitenfehler = [];
   p.on('pageerror', (e) => seitenfehler.push('Lehrer: ' + e.message.split('\n')[0]));
   let token = '';
