@@ -5,6 +5,7 @@
 // lesbar sind nur Art, id, Änderungszeit. Datensätze ohne Verschlüsselung werden abgelehnt.
 // Keine Abhängigkeiten, nur Node-Bordmittel. Daten: ein JSON je Konto in ABGLEICH_DATEN (Standard /daten).
 import http from 'node:http';
+import https from 'node:https';
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,21 @@ export function einladungSchwach(code) {
   return !!code && (code.toLowerCase() === 'bitte-aendern' || code.length < EINLADUNG_MIN);
 }
 const EINLADUNG = einladungSchwach(EINLADUNG_ROH) ? '' : EINLADUNG_ROH;
+
+// ---------- Briefkasten ohne Konto per Schulcode (B2, E253) ----------
+// LEO_SCHULCODE: ein langer Zufallswert, den die Lehrkräfte einmal in der App eintragen (Kopf „Authorization: Schule <code>“).
+// Er ersetzt für die Routen unter /abgleich/mit/ das Abgleich-Konto. Der Dienst speichert dabei nichts auf der Platte.
+// LEO_NUR_BRIEFKASTEN=1: Dienst beantwortet nur Mitmachen (Räume im Arbeitsspeicher), liefert die Schülerseite selbst aus
+// und kennt keine Konten, Noten oder Datei-Routen. Ohne gültigen Schulcode ist dann gar nichts für Lehrkräfte offen.
+export const SCHULCODE_MIN = 24;
+export function schulcodeSchwach(code) {
+  return !!code && (code.toLowerCase().includes('bitte-aendern') || code.length < SCHULCODE_MIN);
+}
+const schulcodeRoh = () => String(process.env.LEO_SCHULCODE ?? '').trim();
+const schulcode = () => (schulcodeSchwach(schulcodeRoh()) ? '' : schulcodeRoh());
+const nurBriefkasten = () => ['1', 'true', 'ja'].includes(String(process.env.LEO_NUR_BRIEFKASTEN ?? '').trim().toLowerCase());
+const SCHULE_ID = 'schule'; // gemeinsame „Konto“-Kennung aller Räume, die per Schulcode geöffnet wurden
+const schuleMaxRaeume = () => { const n = Number(process.env.LEO_MAX_RAEUME ?? 60); return Number.isInteger(n) && n >= 1 ? n : 60; };
 const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge', 'konflikte']); // eingang, klassenbuch: 08.12.2026; zugaenge (E214): Zugangsdaten, wie alles nur verschlüsselt; konflikte: verworfene Fassungen beim Abgleich
 const MAX_KOERPER = 16 * 1024 * 1024; // eine Anfrage
 const MAX_SATZ = 4 * 1024 * 1024; // ein Datensatz (z. B. eine Klasse mit allen Noten)
@@ -728,8 +744,24 @@ function mitFrageOk(f) {
 }
 const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
+const schuleVersuche = new Map(); // Absender → { n, bis } (falscher Schulcode)
+/** Schulcode aus dem Kopf prüfen. null = kein Schulcode-Kopf gesendet. */
+function ausSchulcode(req) {
+  const m = /^Schule (\S{1,200})$/.exec(req.headers.authorization ?? '');
+  if (!m) return null;
+  const soll = schulcode();
+  if (!soll) throw new Fehler(503, 'Der Briefkasten ist ohne Schulcode eingerichtet (LEO_SCHULCODE fehlt oder ist zu kurz).');
+  const ip = absender(req);
+  const v = schuleVersuche.get(ip) ?? { n: 0, bis: Date.now() + 10 * 60_000 };
+  if (v.bis < Date.now()) { v.n = 0; v.bis = Date.now() + 10 * 60_000; }
+  if (v.n >= 10) throw new Fehler(429, 'Zu viele falsche Versuche. Bitte in ein paar Minuten noch einmal.');
+  const a = createHash('sha256').update(m[1]).digest();
+  const b = createHash('sha256').update(soll).digest();
+  if (!timingSafeEqual(a, b)) { v.n++; schuleVersuche.set(ip, v); throw new Fehler(401, 'Schulcode stimmt nicht.'); }
+  return { k: { id: SCHULE_ID } };
+}
 async function mitVomKonto(req, id) {
-  const { k } = await ausToken(req);
+  const { k } = ausSchulcode(req) ?? (nurBriefkasten() ? (() => { throw new Fehler(401, 'Nicht angemeldet'); })() : await ausToken(req));
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Fehler(400, 'Raum ungültig');
   const r = raeume.get(id);
   if (r && r.konto !== k.id) throw new Fehler(403, 'Dieser Raum gehört zu einem anderen Konto');
@@ -741,10 +773,17 @@ function mitRaum(id) {
   return r;
 }
 function absender(req) {
+  // Ohne nginx davor (nur Briefkasten, kein LEO_PROXY) ist x-real-ip vom Absender selbst gesetzt und darf nicht gelten.
+  if (nurBriefkasten() && !process.env.LEO_PROXY) return String(req.socket?.remoteAddress ?? '').trim();
   return String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '').trim();
 }
 
 Object.assign(wege, {
+  // Lehrkraft prüft Schulcode (oder Konto) beim Eintragen in der App; sagt auch, ob der Dienst nur Briefkasten ist
+  'POST /abgleich/mit/pruefen': async (req) => {
+    const { k } = ausSchulcode(req) ?? (nurBriefkasten() ? (() => { throw new Fehler(401, 'Nicht angemeldet'); })() : await ausToken(req));
+    return { ok: true, art: k.id === SCHULE_ID ? 'schulcode' : 'konto', nurBriefkasten: nurBriefkasten() };
+  },
   // Lehrkraft öffnet einen Raum für die Stunde (oder ändert Titel und Namensliste, z. B. für Nachzügler)
   'POST /abgleich/mit/start': async (req, b) => {
     const { k, r } = await mitVomKonto(req, b.id);
@@ -755,7 +794,7 @@ Object.assign(wege, {
     if (!r) {
       let n = 0;
       for (const x of raeume.values()) if (x.konto === k.id) n++;
-      if (n >= MIT_MAX_RAEUME) throw new Fehler(429, 'Zu viele offene Runden. Bitte alte beenden.');
+      if (n >= (k.id === SCHULE_ID ? schuleMaxRaeume() : MIT_MAX_RAEUME)) throw new Fehler(429, k.id === SCHULE_ID ? 'Im Briefkasten sind gerade zu viele Runden offen. Bitte beendete Runden schließen oder später noch einmal.' : 'Zu viele offene Runden. Bitte alte beenden.');
       const code = neuerCode();
       const neu = { id: b.id, konto: k.id, code, link: b.link, titel: b.titel, schluessel: b.schluessel, namen, sitze: new Map(), frage: null, antworten: [], zuletzt: Date.now() };
       raeume.set(b.id, neu);
@@ -1372,26 +1411,76 @@ function fbEmpfangAuth(req) {
   if (!h || h.length !== t.length || !timingSafeEqual(Buffer.from(h), Buffer.from(t))) throw new Fehler(401, 'Empfänger nicht autorisiert.');
 }
 
+// ---------- Schülerseite und CORS im Modus „nur Briefkasten“ (B1/B2, E253) ----------
+// Ohne nginx liefert der Dienst die wenigen statischen Dateien der Schülerseite selbst aus, nur diese und nichts anderes.
+const STATISCH = process.env.LEO_STATIC ?? new URL('../static/', import.meta.url).pathname;
+const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const STATISCH_KOPF = {
+  'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+};
+/** Freigegebene Dateien: /m/, /e/krypto.js, /e/dateipruefung.js, /avatare/NN.svg. Alles andere ist kein Briefkasten-Pfad. */
+export function statischerPfad(pfad) {
+  if (pfad === '/m/' || pfad === '/m/index.html') return 'm/index.html';
+  if (pfad === '/e/krypto.js' || pfad === '/e/dateipruefung.js') return pfad.slice(1);
+  if (/^\/avatare\/\d{2}\.svg$/.test(pfad)) return pfad.slice(1);
+  return null;
+}
+async function statischAusliefern(res, rel) {
+  let inhalt;
+  try { inhalt = await fs.readFile(path.join(STATISCH, rel)); }
+  catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Nicht gefunden'); }
+  res.writeHead(200, { ...STATISCH_KOPF, 'content-type': TYPEN[path.extname(rel)] ?? 'application/octet-stream' });
+  res.end(inhalt);
+}
+/** Erlaubte Herkünfte der App (LEO_ERLAUBT, kommagetrennt, z. B. https://leo.kolacloud.de). Nur für /abgleich/mit/. */
+const erlaubteHerkuenfte = () => String(process.env.LEO_ERLAUBT ?? '').split(',').map((x) => x.trim().replace(/\/+$/, '')).filter(Boolean);
+function corsKopf(req, pfad) {
+  const o = req.headers.origin;
+  if (!o || !pfad.startsWith('/abgleich/mit/') || !erlaubteHerkuenfte().includes(o)) return {};
+  return { 'access-control-allow-origin': o, vary: 'Origin' };
+}
+
+async function anfrage(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const pfad = url.pathname;
+  const nur = nurBriefkasten();
+  const cors = corsKopf(req, pfad);
+  if (req.method === 'OPTIONS' && pfad.startsWith('/abgleich/mit/')) {
+    res.writeHead(cors['access-control-allow-origin'] ? 204 : 403, { ...cors, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-leo-raum, x-leo-nr, x-leo-sitz', 'access-control-max-age': '600' });
+    return res.end();
+  }
+  if (nur && (req.method === 'GET' || req.method === 'HEAD')) {
+    if (pfad === '/m') { res.writeHead(302, { location: '/m/' }); return res.end(); }
+    const rel = statischerPfad(pfad);
+    if (rel) return statischAusliefern(res, rel);
+  }
+  const weg = wege[`${req.method} ${pfad}`];
+  let status = 200;
+  let antwort;
+  try {
+    if (nur && !pfad.startsWith('/abgleich/mit/') && pfad !== '/abgleich/status') throw new Fehler(404, 'Unbekannt');
+    if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
+    if (pfad === '/abgleich/mit/galerie' && req.method === 'POST') antwort = await galerieEmpfangen(req);
+    else if (!weg) throw new Fehler(404, 'Unbekannt');
+    else if (nur && pfad === '/abgleich/status') antwort = { ok: true, kontoAnlegen: false, briefkasten: true, schulcode: !!schulcode(), version: 1 };
+    else antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') || pfad.startsWith('/abgleich/wahl/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
+  } catch (e) {
+    status = e instanceof Fehler ? e.status : 500;
+    antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
+    if (!(e instanceof Fehler)) console.error(e);
+  }
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors });
+  res.end(JSON.stringify(antwort));
+}
 export function dienst() {
-  return http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
-    const pfad = url.pathname;
-    const weg = wege[`${req.method} ${pfad}`];
-    let status = 200;
-    let antwort;
-    try {
-      if (pfad === '/abgleich/datei') return await dateiWeg(req, res, url);
-      if (pfad === '/abgleich/mit/galerie' && req.method === 'POST') antwort = await galerieEmpfangen(req);
-      else if (!weg) throw new Fehler(404, 'Unbekannt');
-      else antwort = await weg(req, req.method === 'POST' ? await koerper(req, pfad.startsWith('/abgleich/selbst/') || pfad.startsWith('/abgleich/exit/') || pfad.startsWith('/abgleich/mit/') || pfad.startsWith('/abgleich/wahl/') ? 64 * 1024 : pfad.startsWith('/abgleich/vertretung/') ? 256 * 1024 : MAX_KOERPER) : {});
-    } catch (e) {
-      status = e instanceof Fehler ? e.status : 500;
-      antwort = { fehler: e instanceof Fehler ? e.message : 'Interner Fehler' };
-      if (!(e instanceof Fehler)) console.error(e);
-    }
-    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(antwort));
-  });
+  return http.createServer(anfrage);
+}
+/** Mit https, wenn LEO_TLS_KEY und LEO_TLS_CERT (Pfade zu PEM-Dateien) gesetzt sind. */
+export async function dienstTls() {
+  const k = process.env.LEO_TLS_KEY, z = process.env.LEO_TLS_CERT;
+  if (!k || !z) return null;
+  return https.createServer({ key: await fs.readFile(k), cert: await fs.readFile(z) }, anfrage);
 }
 
 // ---------- EF5: tägliche Kopie der Konten (nur verschlüsselte Datensätze) ----------
@@ -1431,19 +1520,28 @@ export async function tagesKopie(ordner = ORDNER, jetzt = new Date(), tage = KOP
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e));
-  setInterval(() => tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e)), 3600_000).unref();
-  selbstAufraeumen().catch((e) => console.error(e));
-  geraeteAufraeumen().catch((e) => console.error(e));
-  setInterval(() => geraeteAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
-  setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
-  vertretungAufraeumen().catch((e) => console.error(e));
-  exitAufraeumen().catch((e) => console.error(e));
+  // Im Modus „nur Briefkasten“ gibt es keine Konten und keine Dateien: Pflege der Konten entfällt.
+  if (!nurBriefkasten()) {
+    tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e));
+    setInterval(() => tagesKopie().catch((e) => console.error('L.E.O. Tageskopie fehlgeschlagen', e)), 3600_000).unref();
+    selbstAufraeumen().catch((e) => console.error(e));
+    geraeteAufraeumen().catch((e) => console.error(e));
+    setInterval(() => geraeteAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
+    setInterval(() => selbstAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
+    vertretungAufraeumen().catch((e) => console.error(e));
+    exitAufraeumen().catch((e) => console.error(e));
+  }
   setInterval(boardsAufraeumen, 60_000).unref();
   setInterval(() => mitAufraeumen(), 10 * 60_000).unref();
   setInterval(() => wahlAufraeumen(), 10 * 60_000).unref();
-  setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
-  setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
-  if (einladungSchwach(EINLADUNG_ROH)) console.error(`L.E.O. WARNUNG: LEO_EINLADUNG ist ein Platzhalter oder kürzer als ${EINLADUNG_MIN} Zeichen. Neue Konten anlegen ist deshalb abgeschaltet. Bitte in der compose-Datei einen eigenen, langen Code setzen.`);
-  dienst().listen(PORT, '127.0.0.1', () => console.log(`L.E.O. Abgleich-Dienst auf 127.0.0.1:${PORT}, Daten in ${ORDNER}${EINLADUNG ? '' : einladungSchwach(EINLADUNG_ROH) ? ' (Konto anlegen aus: Einladungscode zu schwach)' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`));
+  if (!nurBriefkasten()) setInterval(() => exitAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
+  if (!nurBriefkasten()) setInterval(() => vertretungAufraeumen().catch((e) => console.error(e)), 6 * 3600_000).unref();
+  if (!nurBriefkasten() && einladungSchwach(EINLADUNG_ROH)) console.error(`L.E.O. WARNUNG: LEO_EINLADUNG ist ein Platzhalter oder kürzer als ${EINLADUNG_MIN} Zeichen. Neue Konten anlegen ist deshalb abgeschaltet. Bitte in der compose-Datei einen eigenen, langen Code setzen.`);
+  const host = process.env.ABGLEICH_HOST ?? '127.0.0.1';
+  if (nurBriefkasten()) {
+    if (!schulcode()) console.error(`L.E.O. WARNUNG: LEO_NUR_BRIEFKASTEN ist an, aber LEO_SCHULCODE fehlt oder ist kürzer als ${SCHULCODE_MIN} Zeichen. Lehrkräfte können so keine Runde öffnen.`);
+    if (host !== '127.0.0.1' && !process.env.LEO_TLS_KEY) console.error('L.E.O. WARNUNG: Ohne LEO_TLS_KEY/LEO_TLS_CERT läuft der Briefkasten über http; Handys brauchen für die Verschlüsselung https (docs/BRIEFKASTEN_SCHULE.md).');
+  }
+  const tls = await dienstTls();
+  (tls ?? dienst()).listen(PORT, host, () => console.log(`L.E.O. Abgleich-Dienst auf ${tls ? 'https' : 'http'}://${host}:${PORT}${nurBriefkasten() ? ' (nur Briefkasten)' : `, Daten in ${ORDNER}${EINLADUNG ? '' : einladungSchwach(EINLADUNG_ROH) ? ' (Konto anlegen aus: Einladungscode zu schwach)' : ' (Konto anlegen aus: LEO_EINLADUNG fehlt)'}`}`));
 }
