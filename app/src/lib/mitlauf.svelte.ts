@@ -15,7 +15,7 @@ const gezeigt = new Map<string, string>(); // Raum → zuletzt an den Server geg
 let holt = false;
 let zuletzt = 0;
 
-const titelFuer = (kurs: Pick<Kurs, 'fach' | 'klasse'>) => `${kurs.fach} · ${kurs.klasse}`.slice(0, 120);
+const titelFuer = (kurs: Pick<Kurs, 'fach' | 'klasse'>) => [kurs.fach, kurs.klasse].filter(Boolean).join(' · ').slice(0, 120);
 export const offeneFrage = (r: MitRaum | undefined): MitFrage | undefined => r?.fragen.findLast((f) => !f.ende);
 export const letzteFrage = (r: MitRaum | undefined): MitFrage | undefined => r?.fragen.at(-1);
 
