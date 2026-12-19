@@ -16,7 +16,7 @@
   import type { Kurs, Lernstoff, MitArt, MitRunde, MitVorlage, Schueler } from '$lib/typen';
 
   // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
-  // ohneKlasse (B3, E252): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
+  // ohneKlasse (B3, E254): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
   let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));

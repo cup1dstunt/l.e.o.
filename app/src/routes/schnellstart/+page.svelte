@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Schnellstart ohne Klasse (B3, E252): Interaktiv für alle, die kein Notenbuch und keine Klassenliste in L.E.O. haben.
+  // Schnellstart ohne Klasse (B3, E254): Interaktiv für alle, die kein Notenbuch und keine Klassenliste in L.E.O. haben.
   // Namen einfügen (Standard) oder anonym, Format wählen oder aus der Sammlung nehmen, QR-Code an die Tafel. Nichts landet in einer Klasse.
   import { untrack } from 'svelte';
   import { app, speichern } from '$lib/speicher.svelte';

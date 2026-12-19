@@ -715,7 +715,7 @@ export interface Einstellungen {
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
-  schnellstart?: { titel: string; lernstoff: Lernstoff }; // Interaktiv ohne Klasse (B3, E252): ein Raum ohne Klasse, Namen nur solange er läuft
+  schnellstart?: { titel: string; lernstoff: Lernstoff }; // Interaktiv ohne Klasse (B3, E254): ein Raum ohne Klasse, Namen nur solange er läuft
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
   klausurVorlage?: { aus: string[]; eigene: string[]; hinweis?: boolean }; // Checkliste der Klausur (E212): ausgeblendete Punkte, eigene Punkte für alle Klausuren, Hinweis auf Heute (fehlt = an)
   korrekturTage?: number; // Korrektur-Uhr (D9, E195): Rückgabe so viele Tage nach der Klausur, Standard 14

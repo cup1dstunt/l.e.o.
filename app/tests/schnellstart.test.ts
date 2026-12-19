@@ -1,4 +1,4 @@
-// Schnellstart ohne Klasse (B3, E252): Namensliste einlesen, Hilfs-Klasse, Einstellungen-Eintrag.
+// Schnellstart ohne Klasse (B3, E254): Namensliste einlesen, Hilfs-Klasse, Einstellungen-Eintrag.
 // Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

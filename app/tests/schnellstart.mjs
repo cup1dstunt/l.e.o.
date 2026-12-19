@@ -1,4 +1,4 @@
-// Browserabnahme Schnellstart ohne Klasse (E252): Seite, Namen einfügen, Meldung ohne Namen; ohne Abgleich-Dienst.
+// Browserabnahme Schnellstart ohne Klasse (E254): Seite, Namen einfügen, Meldung ohne Namen; ohne Abgleich-Dienst.
 // Aufruf: npm run build && node tests/schnellstart.mjs (LEO_BILDER=Ordner für Bilder)
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
