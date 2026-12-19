@@ -301,6 +301,7 @@
       <div class="zeile wrap">
         {#if alle.length}<button class="pille" onclick={() => springe(document.getElementById('sammlungstitel'))}>Meine Sammlung ({alle.length})</button>{/if}
         <button class="chip" onclick={() => (teilen = { modus: 'import' })} data-test="import-datei">Aus Datei importieren</button>
+        <a class="chip" href="/schnellstart" data-test="jetzt-starten" title="Ohne Klasse und ohne Notenbuch: Namen einfügen, Format wählen, QR-Code an die Tafel">Jetzt starten ohne Klasse</a>
       </div>
     </div>
     <div class="direkt">

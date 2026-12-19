@@ -16,7 +16,8 @@
   import type { Kurs, Lernstoff, MitArt, MitRunde, MitVorlage, Schueler } from '$lib/typen';
 
   // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
-  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null) }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null } = $props();
+  // ohneKlasse (B3, E252): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
+  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   const raum = $derived(lernstoff.mitmachen);
@@ -32,7 +33,8 @@
   const fl = $derived(laeuft ? raum!.folge : undefined);
   const flNaechste = $derived(fl && fl.pos + 1 < fl.fragen.length ? fl.fragen[fl.pos + 1] : undefined);
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
-  const namen = $derived(namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
+  const namen = $derived(namenListe ? namensliste(namenListe) : namensliste(anwesend.map((s) => ({ sid: s.id, name: kurzname(s) }))));
+  const keineNamen = $derived(ohneKlasse ? 'Es sind noch keine Namen eingefügt. Namen einfügen oder „anonym“ wählen.' : 'Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
 
   // Eingabe: nur die Arten, die die Lehrkraft unter Interaktiv eingeschaltet hat, nach Gruppen (E177)
   const arten = $derived(artenAn(d.einstellungen.mitArten));
@@ -130,7 +132,7 @@
       const fehlt = rundeFehlt(r);
       if (fehlt) throw new Error(fehlt);
       const anon = ohneNamen(r) || (laeuft ? raum!.anonym : anonym);
-      if (!anon && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
+      if (!anon && !namen.length) throw new Error(keineNamen);
       if (r.art === 'folge') await folgeStarten(kurs, lernstoff, basis, namen, anon, r);
       else await rundeStarten(kurs, lernstoff, basis, namen, anon, r, d.einstellungen.mitTop ?? 5);
       gewaehlt = null;
@@ -143,7 +145,7 @@
       const v = vorlage();
       let r = lernstoff.mitmachen;
       if (!r || r.beendet) {
-        if (!anonym && !namen.length) throw new Error('Niemand ist als anwesend eingetragen. Für eine Runde ohne Namen „anonym“ wählen.');
+        if (!anonym && !namen.length) throw new Error(keineNamen);
         r = await mitOeffnen(kurs, lernstoff, basis, namen, anonym);
       }
       await frageStellen(r, v);
@@ -217,7 +219,7 @@
     {#if laeuft}<span class="klein leise">Code <b>{codeZeigen(raum!.code)}</b> · {mitLauf.dabei} dabei</span>{/if}
   </div>
 
-  {#if raum?.wettkampf?.art === 'quiz' && (raum.wettkampf.ende || raum.beendet)}
+  {#if !ohneKlasse && raum?.wettkampf?.art === 'quiz' && (raum.wettkampf.ende || raum.beendet)}
     {#key raum.wettkampf}<QuizWiederholung {kurs} {raum} />{/key}
   {/if}
   {#if wk}
@@ -364,7 +366,7 @@
           <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
           <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
         </div>
-        <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : `Die ${namen.length} Anwesenden tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
+        <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : `Die ${namen.length} ${ohneKlasse ? "Eingetragenen" : "Anwesenden"} tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
       {/if}
       {#if !abgleich.verbunden}
         <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>
@@ -414,7 +416,7 @@
       </div>
     {/if}
   {:else if raum}
-    <div class="zeile unten"><span class="klein leise raum">Ohne Namen gespeichert, bleibt bei dieser Stunde.</span><button class="link klein" onclick={neueRunde}>Ergebnisse entfernen</button></div>
+    <div class="zeile unten"><span class="klein leise raum">{ohneKlasse ? 'Ohne Namen gespeichert, bleibt hier, bis du die Ergebnisse entfernst.' : 'Ohne Namen gespeichert, bleibt bei dieser Stunde.'}</span><button class="link klein" onclick={neueRunde}>Ergebnisse entfernen</button></div>
   {/if}
   {#if mitLauf.fehler && laeuft}<p class="klein warn-text">{mitLauf.fehler}</p>{/if}
   {#if mitLauf.weg && laeuft}<div class="zeile"><button class="knopf" onclick={wiederOeffnen} disabled={arbeitet}>Runde wieder öffnen</button></div>{/if}

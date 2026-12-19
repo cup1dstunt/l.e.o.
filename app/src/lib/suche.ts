@@ -55,7 +55,7 @@ export function suchen(
   const seiten: [string, string, ModulId?][] = [
     ['Heute', '/'], ['Klassen', '/klassen'], ['Schüler', '/schueler'], ['Halbjahresende', '/halbjahr'],
     ['Stundenplan', '/stundenplan', 'stundenplan'], ['Kalender', '/kalender', 'kalender'],
-    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiver Unterricht (Quiz, Umfragen vorbereiten)', '/planung?reiter=interaktiv', 'interaktiv'], ['Planung · Woche', '/planung', 'planung'],
+    ['Nachschreiben', '/nachschreiben', 'nachschreiben'], ['Interaktiver Unterricht (Quiz, Umfragen vorbereiten)', '/planung?reiter=interaktiv', 'interaktiv'], ['Jetzt starten ohne Klasse (Schnellstart Interaktiv)', '/schnellstart', 'interaktiv'], ['Planung · Woche', '/planung', 'planung'],
     ['Auswertung', '/auswertung', 'statistik'], ['Klassen und Noten übernehmen', '/import', 'import'],
     ['Tafel', '/tafel'], ['Einstellungen und Sicherung', '/mehr']
   ];
