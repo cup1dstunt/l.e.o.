@@ -71,7 +71,7 @@ Fragenfolgen mit je einer Frage. Im Stundenblatt bleibt `lernstoff.runden` (Ids)
 
 ### M4 Ausprobieren (Bild `6-ausprobieren.png`)
 
-**Gebaut (Entwurf, E230, 11.12.2026):** `Probelauf.svelte` mit Tafel und Handy-Rahmen, Probe-Antworten, „Mit eigenem Handy testen“. Leserennen noch ohne Probelauf.
+**Gebaut (Entwurf, E230, 11.12.2026):** `Probelauf.svelte` mit Tafel und Handy-Rahmen, Probe-Antworten, „Mit eigenem Handy testen“. Leserennen: Probelauf seit E255 (20.12.2026, 0.35).
 - Knopf **„Ausprobieren“** an jeder Kachel, im Editor und im Stundenblatt. Öffnet einen **Probelauf** auf diesem Gerät:
   links die Tafel so, wie die Klasse sie sieht, rechts ein Handy zum Selbst-Antippen. Gelbes Band „Probelauf · nichts wird
   gespeichert“.

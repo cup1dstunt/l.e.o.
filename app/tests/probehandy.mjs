@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { probeAnlegen, probeWeiter, probeKlasseFuellen, aktuelleFrage } from '../src/lib/probelauf.ts';
+import { probeAnlegen, probeWeiter, probeKlasseFuellen, aktuelleFrage, frageFuerEchteHandys } from '../src/lib/probelauf.ts';
 import { frageOeffentlich, wertSaeubern, antwortEinsortieren, auswerten } from '../src/lib/mitmachen.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen } from '../src/lib/selbst.ts';
 import { rufen } from '../src/lib/abgleich.ts';
@@ -98,10 +98,47 @@ try {
   pruefe('Raum nach dem Schließen weg', weg);
   await s.getByText('Runde beendet').waitFor({ timeout: 8000 });
   await ctx.close();
+
+  // Leserennen (E255): eigener Probe-Raum, das Handy liest, antwortet, und bekommt nach dem Nachreichen des Stands das Urteil
+  const lese = probeAnlegen({ titel: 'Probe Lesen', folien: [], art: 'lesen', lesetext: 'Mia worked at a school in Leeds.\n\nShe liked it.', aufgaben: [{ art: 'auswahl', text: 'Where did Mia work?', optionen: ['at a bank', 'at a school'], richtig: 1 }, { art: 'wort', text: 'Find the city.', woerter: ['Leeds'] }] });
+  probeWeiter(lese);
+  probeKlasseFuellen(lese);
+  const lid = neueRundenId(), ltk = neuerToken(lid), lpaar = await schluesselpaar(), lk = lpaar.oeffentlich;
+  const { code: lcode } = await lehrer('start', { id: lid, link: await linkHash(ltk), titel: 'Probelauf · Probe Lesen', schluessel: { kty: lk.kty, crv: lk.crv, x: lk.x, y: lk.y }, namen: null });
+  Object.assign(lese.raum, { id: lid, token: ltk, code: lcode, basis: BASIS, privat: lpaar.privat });
+  const lfrage = () => lehrer('frage', { id: lid, frage: frageFuerEchteHandys(frageOeffentlich(aktuelleFrage(lese), lese.raum)) });
+  await lfrage();
+  const lh = await linkHash(lid);
+  let lgeholt = 0;
+  const lholen = async () => {
+    const st = await lehrer('stand', { id: lid, ab: lgeholt });
+    for (const x of st.antworten) {
+      const f = lese.raum.fragen.find((y) => y.nr === x.nr);
+      const roh = await antwortLesen(lpaar.privat, x.antwort, lh);
+      const v = wertSaeubern(f, roh.wert);
+      if (v !== null) antwortEinsortieren(f, { wer: 2000 + x.wer, platz: -1, wert: v, zeit: x.zeit });
+    }
+    lgeholt += st.antworten.length;
+    return st.antworten.length;
+  };
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const lhandy = await ctx2.newPage();
+  lhandy.on('pageerror', (x) => { fehler++; console.log(`FEHLER Programmfehler Handy (Lesen): ${x.message}`); });
+  await lhandy.goto(`${BASIS}/m/#${lcode}`);
+  await lhandy.getByText('Mia worked at a school in Leeds.').waitFor({ timeout: 8000 });
+  await lhandy.getByRole('button', { name: 'Zu den Aufgaben' }).click();
+  await lhandy.getByRole('button', { name: /at a school/ }).click();
+  pruefe('Leserennen: Antwort vom Handy angekommen', await warteAuf(async () => { await lholen(); return aktuelleFrage(lese).antworten.some((a) => a.wer >= 2000); }));
+  await lfrage(); // wie im Probelauf: nach neuen Antworten den Stand neu rechnen und nachreichen
+  await lhandy.getByText(/Richtig/i).first().waitFor({ timeout: 8000 });
+  const mein = aktuelleFrage(lese).antworten.find((a) => a.wer >= 2000);
+  pruefe('Leserennen: Stand des echten Handys gerechnet', JSON.stringify(mein?.wert?.a) === JSON.stringify([1, null]), JSON.stringify(mein?.wert));
+  await lehrer('beenden', { id: lid });
+  await ctx2.close();
 } finally {
   await browser.close();
   ab.close(); web.close();
   rmSync(ordner, { recursive: true, force: true });
 }
-console.log(`probehandy: ${fehler ? fehler + ' Fehler' : 'eigenes Handy tritt bei, antwortet (Umfrage, Wortwolke), Raum nach dem Schließen weg'}`);
+console.log(`probehandy: ${fehler ? fehler + ' Fehler' : 'eigenes Handy tritt bei, antwortet (Umfrage, Wortwolke, Leserennen mit Urteil), Raum nach dem Schließen weg'}`);
 if (fehler) process.exit(1);

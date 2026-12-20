@@ -15,6 +15,7 @@
   let { runde, schliessen }: { runde: MitRunde; schliessen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
   // Plain-Objekt (die reinen Funktionen klonen Vorlagen), Neuzeichnen über einen Zähler
+  const lesen = untrack(() => runde.art === 'lesen');
   const p = untrack(() => probeAnlegen($state.snapshot(runde) as MitRunde, 7));
   if (!quiz) probeWeiter(p);
   let stand = $state(0);
@@ -62,7 +63,7 @@
       await handyOeffnen(p, basis);
       stand++;
       handyUhr = setInterval(async () => {
-        try { const r = await handyHolen(p, handyAb); handyAb = r.ab; handyDabei = r.dabei; stand++; } catch (e) { handyFehler = (e as Error).message; }
+        try { const r = await handyHolen(p, handyAb); const neu_ = r.ab !== handyAb; handyAb = r.ab; handyDabei = r.dabei; stand++; if (neu_) await handyFrage(p); /* Leserennen, Fragenbox, Themen: Stand fürs Handy neu rechnen */ } catch (e) { handyFehler = (e as Error).message; }
       }, 2000);
     } catch (e) { handyFehler = (e as Error).message; }
   }
@@ -87,7 +88,7 @@
     {:else}
       <div class="buehne">
         <section class="tafel" aria-label="Tafel, wie die Klasse sie sieht">
-          <MitTafel {raum} probe />
+          <MitTafel {raum} probe probeEnde={lesen ? () => { probeZeitAb(p); neu(); } : undefined} />
         </section>
         <section class="handy" aria-label="Handy einer Schülerin, eines Schülers">
           <iframe bind:this={rahmen} src="/m/index.html#probe" title="Handy im Probelauf"></iframe>
@@ -95,17 +96,17 @@
         </section>
       </div>
       <div class="leiste zeile wrap" aria-label="Probe-Antworten einspielen">
-        <span class="klein leise">Frage {f?.nr ?? 0} von {p.vorlagen.length}{f ? ` · ${artName(f.art)}` : ''} · {f?.antworten.length ?? 0} Antworten</span>
+        <span class="klein leise">{#if lesen}Leserennen · {f?.antworten.length ?? 0} unterwegs{:else}Frage {f?.nr ?? 0} von {p.vorlagen.length}{f ? ` · ${artName(f.art)}` : ''} · {f?.antworten.length ?? 0} Antworten{/if}</span>
         <button class="chip" disabled={!offen} onclick={() => { probeEinspielen(p, 1); neu(); }}>+1 zufällig</button>
         <button class="chip" disabled={!offen} onclick={() => { probeEinspielen(p, 5); neu(); }}>+5</button>
         <button class="chip" disabled={!offen} onclick={() => { probeKlasseFuellen(p); neu(); }} data-test="klasse-fuellen">Klasse füllen ({PROBE_KLASSE})</button>
         {#if f && gibtRichtig(f)}<button class="chip" disabled={!offen} onclick={() => { probeAlleRichtig(p); neu(); }}>Alle richtig</button>{/if}
-        <button class="chip" disabled={!offen} onclick={() => { probeZeitAb(p); neu(); }} data-test="zeit-ab">Zeit abgelaufen</button>
+        {#if !lesen}<button class="chip" disabled={!offen} onclick={() => { probeZeitAb(p); neu(); }} data-test="zeit-ab">Zeit abgelaufen</button>{/if}
         <span class="frei"></span>
         {#if !p.raum.privat}<button class="knopf" disabled={!abgleich.verbunden} title={abgleich.verbunden ? '' : 'Dafür muss dieses Gerät mit deinem Server verbunden sein'} onclick={eigenesHandy} data-test="eigenes-handy">Mit eigenem Handy testen</button>
         {:else}<span class="klein leise">Eigenes Handy: QR-Code an der Tafel · {handyDabei} dabei</span>{/if}
         {#if ende && !offen}<button class="knopf haupt" onclick={zu}>Probelauf beenden</button>
-        {:else}<button class="knopf haupt" onclick={() => { probeWeiter(p); neu(); }} data-test="probe-weiter">{ende ? 'Frage schließen' : 'Nächste Frage'}</button>{/if}
+        {:else}<button class="knopf haupt" onclick={() => { probeWeiter(p); neu(); }} data-test="probe-weiter">{lesen ? 'Rennen beenden' : ende ? 'Frage schließen' : 'Nächste Frage'}</button>{/if}
       </div>
       {#if handyFehler}<p class="klein warn-text" role="alert">{handyFehler}</p>{/if}
     {/if}

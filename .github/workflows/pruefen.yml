@@ -63,7 +63,9 @@ jobs:
         run: node tests/planungziehen.mjs
       - name: Probelauf mit Tafel und Handy-Rahmen (E230)
         run: node tests/probelauf.mjs
-      - name: Probelauf mit eigenem Handy gegen den Abgleich-Dienst (E230)
+      - name: Probelauf fürs Leserennen mit Tafel und Handy-Rahmen (E255)
+        run: node tests/leseprobe.mjs
+      - name: Probelauf mit eigenem Handy gegen den Abgleich-Dienst (E230, E255)
         run: node tests/probehandy.mjs
       - name: Mitmachfelder für Zuordnen und Themenvergabe
         run: node tests/mitmachfelder.mjs

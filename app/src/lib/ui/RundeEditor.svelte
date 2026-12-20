@@ -5,6 +5,7 @@
   import { untrack } from 'svelte';
   import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN, TEMPO_SCHONFRIST_SEK } from '$lib/wettkampf';
   import QuizProbe from './QuizProbe.svelte';
+  import Probelauf from './Probelauf.svelte';
   import QuizBaukasten from './QuizBaukasten.svelte';
   import LeseBaukasten from './LeseBaukasten.svelte';
   import { aufgabeAusEntwurf, baukastenGeeignet, entwurfAlsText, entwurfAusAufgabe, entwurfAusText, pruefeEntwurf, textGrenzen, type LeseEntwurf } from '$lib/lesebau';
@@ -144,6 +145,9 @@
   async function kiKopieren() {
     try { await navigator.clipboard.writeText(kiVorlage(runde.art === 'lesen' ? 'lesen' : 'quiz', thema, kiWahl)); kopiert = true; setTimeout(() => (kopiert = false), 1800); } catch { /* ohne Zwischenablage: Text steht darunter zum Markieren */ }
   }
+  // Leserennen ausprobieren (E255): mit dem Stand des Editors, ungespeichert
+  const lesenGesperrt = $derived(gesperrt || (!lbau && (!(e.lesetext ?? '').trim() || !e.aufgaben?.length)));
+  const leseProbe = $derived(lesen && probe ? ({ ...$state.snapshot(runde), titel: titel.trim() || 'Leserennen', folien: [], lesezeit, team: team || undefined, ...(lbau ? { lesetext: lesetextE, aufgaben: $state.snapshot(aufgabenE).map(aufgabeAusEntwurf) } : { lesetext: e.lesetext ?? '', aufgaben: structuredClone($state.snapshot(e.aufgaben)) }) } as MitRunde) : null);
   function speichern() {
     if (lbau) {
       if (gesperrt) return;
@@ -178,7 +182,7 @@
 </script>
 
 <section class="karte editor">
-  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if quiz}<button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
+  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if lesen && !probe}<button class="knopf" disabled={lesenGesperrt} onclick={() => probe = true} data-test="lese-probe" title={lesenGesperrt ? 'Erst Lesetext und Aufgaben vervollständigen.' : 'Tafel und Handy ausprobieren, nichts wird gespeichert'}>▷ Ausprobieren</button>{/if}{#if quiz}<button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
   <label class="feld"><span class="klein leise">Titel</span><input class="eingabe" bind:value={titel} maxlength="120" /></label>
 
   {#snippet einstellungen()}
@@ -324,6 +328,7 @@
     <button class="knopf leise" onclick={abbrechen}>Abbrechen</button>
     {#if gesperrt && (lbau || e.fehler.length || textGr.length)}<span class="klein warn">Erst die markierten Stellen beheben.</span>{/if}
   </div>
+{#if leseProbe}<Probelauf runde={leseProbe} schliessen={() => (probe = false)} />{/if}
 </section>
 
 <style>

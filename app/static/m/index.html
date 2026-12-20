@@ -1016,7 +1016,7 @@
   function leseLage(f) {
     const n = f.aufgaben.length;
     if (!z.lr || z.lr.nr !== f.nr) {
-      const alt = (() => { try { return JSON.parse(localStorage.getItem('leo-mit-lr-' + z.r) || 'null'); } catch { return null; } })();
+      const alt = probe ? null : (() => { try { return JSON.parse(localStorage.getItem('leo-mit-lr-' + z.r) || 'null'); } catch { return null; } })();
       z.lr = alt && alt.nr === f.nr && alt.a?.length === n ? { ...alt, pruefe: null } : { nr: f.nr, a: Array(n).fill(null), x: Array(n).fill(0), v: 0, i: 0, ansicht: 'text', ab: Date.now(), sperre: 0, pruefe: null };
     }
     const lr = z.lr;
@@ -1042,7 +1042,7 @@
     z.key = key; z.neuZeichnen = false;
     leseZeigen(f);
   }
-  function merkeLr() { try { const { pruefe, ...rest } = z.lr; localStorage.setItem('leo-mit-lr-' + z.r, JSON.stringify(rest)); } catch {} }
+  function merkeLr() { if (probe) return; try { const { pruefe, ...rest } = z.lr; localStorage.setItem('leo-mit-lr-' + z.r, JSON.stringify(rest)); } catch {} }
   function leseZeigen(f) {
     const lr = z.lr, n = f.aufgaben.length;
     const richtig = [...lr.s].filter((c) => c === 'r').length;

@@ -274,7 +274,7 @@
   });
   // Probelauf: erstes spielbares Element, sonst ein Beispiel-Quiz (nichts wird angelegt oder gespeichert)
   function probieren() {
-    const r = alle.find((x) => x.art !== 'lesen' && !rundeFehlt(x));
+    const r = alle.find((x) => x.art !== 'lesen' && !rundeFehlt(x)); // das Beispiel ist ein Quiz
     if (r) { probe = r; return; }
     const e = rundeAusText(KI_BEISPIEL, 'quiz');
     const jetzt = new Date().toISOString();
@@ -393,7 +393,7 @@
           <span class="klein leise">{rundeKurz(r)}{fehlt ? ` · ${fehlt}` : ''}</span>
           {#if planText(r)}<span class="klein plan">{planText(r)}</span>{/if}
           <div class="kz">
-            {#if r.art !== 'lesen' && !fehlt}<button class="chip" onclick={() => (probe = r)} data-test="ausprobieren">Ausprobieren</button>{/if}
+            {#if !fehlt}<button class="chip" onclick={() => (probe = r)} data-test="ausprobieren">Ausprobieren</button>{/if}
             {#if naechste.length}<button class="chip" aria-expanded={anhangFuer === r.id} onclick={() => (anhangFuer = anhangFuer === r.id ? null : r.id)}>An Stunde hängen</button>{/if}
             <button class="link klein" onclick={() => (bearbeitet = r)}>Bearbeiten</button>
             <button class="link klein" onclick={() => kopie(r)}>Kopie</button>

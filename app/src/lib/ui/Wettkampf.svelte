@@ -9,7 +9,8 @@
   import { avatarUrl } from '$lib/avatare';
   import type { MitRaum } from '$lib/typen';
 
-  let { raum, tafel = false }: { raum: MitRaum; tafel?: boolean } = $props();
+  // probeEnde (E255): im Probelauf schließt „Rennen beenden“ nur den Probe-Raum auf diesem Gerät, ohne Server und ohne Speichern
+  let { raum, tafel = false, probeEnde }: { raum: MitRaum; tafel?: boolean; probeEnde?: () => void } = $props();
   const d = app.d!;
   const wk = $derived(raum.wettkampf!);
   const f = $derived(wkLetzte(raum));
@@ -74,7 +75,7 @@
   const etappeAuswerten = () => tun(() => etappeZeigen(raum, f!));
   const aufloesen = () => tun(() => folieSchliessen(raum, f!));
   const freiFertig = () => tun(() => freiAufloesen(raum, f!));
-  const ende = () => tun(() => wettkampfEnde(raum, d.einstellungen.mitRunden));
+  const ende = () => (probeEnde ? probeEnde() : tun(() => wettkampfEnde(raum, d.einstellungen.mitRunden)));
 </script>
 
 <!-- E221: zufälliger Avatar je Teilnehmer (nur Quiz, Saat je Start) -->
