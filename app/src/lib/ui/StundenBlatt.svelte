@@ -302,7 +302,7 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
                     <option value="">ohne Phase</option>{#each phasenWahl as p}<option value={p}>{p}</option>{/each}
                   </select>
                 {:else if x.phase}<span class="klein leise">{x.phase}</span>{/if}
-                {#if x.r.art !== 'lesen' && !rundeFehlt(x.r)}<button class="chip" onclick={() => (probe = x.r)} data-test="ausprobieren">Ausprobieren</button>{/if}
+                {#if !rundeFehlt(x.r)}<button class="chip" onclick={() => (probe = x.r)} data-test="ausprobieren">Ausprobieren</button>{/if}
                 <button class="los" onclick={() => weg(x.r.id)} aria-label="{x.r.titel} abhängen">×</button>
               </li>
             {/each}

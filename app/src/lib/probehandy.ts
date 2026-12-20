@@ -4,9 +4,9 @@
 import { dienstRufen } from './speicher.svelte';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
 import { antwortEinsortieren, frageZumSenden, wertSaeubern } from './mitmachen';
-import { aktuelleFrage, type Probe } from './probelauf';
+import { aktuelleFrage, frageFuerEchteHandys, HANDY_WER, type Probe } from './probelauf';
 
-export const HANDY_WER = 2000; // Teilnehmer-Nummern echter Handys im Probelauf (getrennt von den eingespielten)
+export { HANDY_WER };
 
 export async function handyOeffnen(p: Probe, basis: string) {
   const id = neueRundenId();
@@ -24,7 +24,7 @@ export async function handyOeffnen(p: Probe, basis: string) {
 export async function handyFrage(p: Probe) {
   const f = aktuelleFrage(p);
   if (!p.raum.privat || !f) return;
-  await dienstRufen('mit/frage', { id: p.raum.id, frage: await frageZumSenden(f, p.raum) });
+  await dienstRufen('mit/frage', { id: p.raum.id, frage: frageFuerEchteHandys(await frageZumSenden(f, p.raum)) });
 }
 
 /** Neue Antworten der echten Handys holen. Gibt die neue Zahl geholter Antworten zurück. */

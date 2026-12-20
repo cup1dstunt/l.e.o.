@@ -3,10 +3,12 @@
 // keine Änderung an den Daten. Ausgewertet wird ausschließlich mit den Funktionen aus mitmachen.ts (Tafel wie im Unterricht).
 import { antwortEinsortieren, frageOeffentlich, mischen, optionen, wertSaeubern, FEEDBACK_KRITERIEN } from './mitmachen.ts';
 import { frageGueltig } from './mitvorbereiten.ts';
-import type { MitFrage, MitRaum, MitRunde, MitVorlage, MitWert } from './typen.ts';
+import { teamsBilden } from './wettkampf.ts';
+import type { LeseAufgabe, LeseWert, MitFrage, MitRaum, MitRunde, MitVorlage, MitWert } from './typen.ts';
 
 export const PROBE_KLASSE = 25; // „Klasse füllen“
 export const ICH = 1000; // Teilnehmer-Nummer des eigenen Handy-Rahmens
+export const HANDY_WER = 2000; // Teilnehmer-Nummern echter Handys im Probelauf (getrennt von den eingespielten)
 
 /** Fester Wortvorrat für Wortwolke, Freitext, Fragenbox und Galerie (deutsch, neutral). */
 export const WORTVORRAT = ['Reisen', 'Stadt', 'Natur', 'Strand', 'Kultur', 'Essen', 'Geld', 'Arbeit', 'Freizeit', 'Umwelt', 'Zukunft', 'Familie', 'Sport', 'Musik', 'Schule'];
@@ -33,15 +35,38 @@ export interface Probe {
   titel: string;
 }
 
-/** Kann dieses Element im Probelauf mit Tafel und Handy laufen? Quiz und Leserennen haben ihr eigenes Probespiel. */
-export const probeFaehig = (r: Pick<MitRunde, 'art'>) => r.art === 'folge';
+/** Kann dieses Element im Probelauf mit Tafel und Handy laufen? Fragenfolgen und Leserennen (E255). Das Quiz hat sein eigenes Probespiel. */
+export const probeFaehig = (r: Pick<MitRunde, 'art'>) => r.art === 'folge' || r.art === 'lesen';
+
+/** Gibt es zu diesem Leserennen etwas zu spielen (Text und mindestens eine Aufgabe)? */
+export const leseSpielbar = (r: Pick<MitRunde, 'lesetext' | 'aufgaben'>) => !!r.lesetext?.trim() && !!r.aufgaben?.length;
 
 /** Probe-Raum anlegen. Ungültige Fragen werden übersprungen (wie in der Stunde: dort würde der Start abbrechen). */
-export function probeAnlegen(r: Pick<MitRunde, 'titel' | 'folien'>, saat = 1, jetzt = new Date()): Probe {
-  const vorlagen = r.folien.map((v) => frageGueltig(structuredClone(v))).filter((v): v is MitVorlage => typeof v !== 'string');
+export function probeAnlegen(r: Pick<MitRunde, 'titel' | 'folien'> & Partial<Pick<MitRunde, 'art' | 'lesetext' | 'aufgaben' | 'lesezeit' | 'team'>>, saat = 1, jetzt = new Date()): Probe {
   const raum: MitRaum = { id: 'probe', token: 'probe', code: '000000', basis: '', anonym: true, namen: [], erstellt: jetzt.toISOString(), fragen: [] };
-  return { raum, vorlagen, pos: -1, wer: 1, zufall: zufallMit(saat), titel: r.titel };
+  const zufall = zufallMit(saat);
+  if (r.art === 'lesen') {
+    // Leserennen (E255): eine einzige „Frage“ mit Text und Aufgaben, so wie mitlauf.rundeStarten sie stellt. Mit Teams bekommen die
+    // Probe-Personen Namen (Probe 1 … 25, dazu „Du“), sonst bleibt der Raum anonym.
+    const vorlagen: MitVorlage[] = [];
+    if (leseSpielbar(r)) {
+      const v: MitVorlage = { art: 'lesen', text: r.titel.slice(0, 300), lesetext: r.lesetext ?? '', aufgaben: structuredClone(r.aufgaben ?? []), ...(r.lesezeit ? { lesezeit: r.lesezeit } : {}) };
+      if (r.team && r.team >= 2) {
+        raum.anonym = false;
+        raum.namen = [...Array.from({ length: PROBE_KLASSE }, (_, i) => ({ sid: 'p' + (i + 1), name: `Probe ${i + 1}` })), { sid: 'du', name: 'Du' }];
+        v.teams = teamsBilden(raum.namen.length, r.team, zufall);
+      }
+      vorlagen.push(v);
+    }
+    raum.wettkampf = { rundeId: 'probe', art: 'lesen', titel: r.titel, folien: [], pos: 0, ab: 1, sek: 0, tempo: false, knapp: true, top: 5, klasse: 'Probe', datum: jetzt.toISOString().slice(0, 10) };
+    return { raum, vorlagen, pos: -1, wer: 1, zufall, titel: r.titel };
+  }
+  const vorlagen = r.folien.map((v) => frageGueltig(structuredClone(v))).filter((v): v is MitVorlage => typeof v !== 'string');
+  return { raum, vorlagen, pos: -1, wer: 1, zufall, titel: r.titel };
 }
+
+/** Platz in der Namensliste des Probe-Raums (nur mit Teams): eingespielte Personen vorn, „Du“ am Ende, echte Handys ohne Platz. */
+export const probePlatz = (p: Pick<Probe, 'raum'>, wer: number) => (!p.raum.namen.length ? -1 : wer === ICH ? p.raum.namen.length - 1 : wer >= 1 && wer <= PROBE_KLASSE ? wer - 1 : -1);
 
 export const aktuelleFrage = (p: Probe): MitFrage | undefined => p.raum.fragen.at(-1);
 export const offen = (p: Probe) => { const f = aktuelleFrage(p); return !!f && !f.ende; };
@@ -67,8 +92,9 @@ export function probeZeitAb(p: Probe, jetzt = new Date()) {
 }
 
 /** Gibt es bei dieser Frage ein Richtig? (für „alle richtig“) */
-export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'optionen'>): boolean {
+export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'optionen'> & Partial<Pick<MitFrage, 'aufgaben'>>): boolean {
   if (f.art==='duell' || f.art==='escape') return true;
+  if (f.art === 'lesen') return !!f.aufgaben?.length;
   if (f.art === 'fehler') return true;
   if (f.art === 'belege') return !!f.loesung?.length;
   if (f.art === 'luecken' || f.art === 'mehrfach') return true;
@@ -81,6 +107,10 @@ export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'o
 /** Richtige Antwort so, wie ein Handy sie schicken würde (Reihenfolge und Zuordnen in Handy-Reihenfolge `misch`). */
 export function richtigerWert(f: MitFrage): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
+  if (f.art === 'lesen') {
+    const a = (f.aufgaben ?? []).map((x): number | string | null => (x.art === 'wort' ? x.woerter?.[0] ?? null : x.richtig ?? null));
+    return { a, v: 1, x: a.map(() => 0) };
+  }
   if (f.art==='duell' || f.art==='escape') {
     const w = (f.antwortenSoll ?? []).map(x=>x.split('|')[0].trim());
     return f.art==='duell' ? [...w,...w] : w;
@@ -95,11 +125,25 @@ export function richtigerWert(f: MitFrage): MitWert | undefined {
   return undefined;
 }
 
+/** Leserennen: eine Person ist irgendwo im Text. Je Aufgabe richtig, falsch (mit Fehlversuchen) oder noch offen. */
+function leseZufall(auf: LeseAufgabe[], z: () => number): LeseWert {
+  const x = auf.map(() => 0);
+  const a = auf.map((g, i): number | string | null => {
+    const r = z();
+    if (r < 0.55) return g.art === 'wort' ? g.woerter?.[0] ?? null : g.richtig ?? null;
+    if (r < 0.7) { x[i] = 1 + Math.floor(z() * 2); return null; } // falsch versucht, wartet auf den nächsten Versuch
+    if (r < 0.8) { x[i] = 1; return g.art === 'wort' ? 'xyz' : ((g.richtig ?? 0) + 1) % Math.max(2, g.art === 'wfn' ? 3 : g.optionen?.length ?? 2); }
+    return null;
+  });
+  return { a, v: 1 + Math.floor(z() * 3), x };
+}
+
 /** Zufällige, gültige Antwort je Art. */
 export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const zahl = (n: number) => Math.floor(z() * n);
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
+    case 'lesen': return leseZufall(f.aufgaben ?? [], z);
     case 'bildpunkt': return [zahl(1001),zahl(1001)];
     case 'mindmap': return Array.from({length:n},()=>WORTVORRAT[zahl(WORTVORRAT.length)]);
     case 'escape': return richtigerWert(f);
@@ -144,7 +188,7 @@ export function probeAntwort(p: Probe, wer: number, roh: unknown, jetzt = new Da
   // Der Probelauf überträgt keine Dateien. Eine Textkarte steht hier für die Abgabe.
   const w = wertSaeubern(f.art === 'galerie' ? { ...f, abgabe: 'text' } : f, roh);
   if (w === null) return false;
-  return antwortEinsortieren(f, { wer, platz: -1, wert: w, zeit: jetzt.toISOString() });
+  return antwortEinsortieren(f, { wer, platz: probePlatz(p, wer), wert: w, zeit: jetzt.toISOString() });
 }
 
 /** Probe-Antworten einspielen: `anzahl` neue Teilnehmer („+1“, „+5“), höchstens bis zur Klassengröße. */
@@ -184,4 +228,12 @@ export function probeLage(p: Probe, wer = ICH) {
     frage: f ? frageOeffentlich(f, p.raum) : null,
     beantwortet: !!f && f.antworten.some((a) => a.wer === wer)
   };
+}
+
+/** Frage für echte Handys: Im Leserennen findet jedes Handy seine Zeile im Stand über die eigene Teilnehmer-Nummer des Servers (1, 2, …).
+ *  Im Probe-Raum tragen echte Handys aber HANDY_WER + Nummer, eingespielte Personen 1 … 25. Darum die echten zurückrechnen und die
+ *  eingespielten außer Reichweite schieben, sonst sähe Handy 1 den Stand von „Probe 1“ (E255). */
+export function frageFuerEchteHandys<T extends { fort?: (number | string)[][] }>(o: T): T {
+  if (!o.fort) return o;
+  return { ...o, fort: o.fort.map((z) => [(z[0] as number) >= HANDY_WER ? (z[0] as number) - HANDY_WER : (z[0] as number) + 100000, ...z.slice(1)]) };
 }

@@ -9,7 +9,7 @@
   import type { MitRaum } from '$lib/typen';
 
   // probe (E230): Probelauf holt nichts selbst; ohne eigenes Handy (kein Schlüssel) auch kein QR-Code
-  let { raum, probe = false }: { raum: MitRaum; probe?: boolean } = $props();
+  let { raum, probe = false, probeEnde }: { raum: MitRaum; probe?: boolean; probeEnde?: () => void } = $props();
   $effect(() => (probe ? undefined : mitBeobachten(() => raum)));
   const f = $derived(letzteFrage(raum));
   const offen = $derived(!!offeneFrage(raum));
@@ -20,7 +20,7 @@
 <main class="mit" class:klein>
   <section class="links">
     {#if wk}
-      <Wettkampf {raum} tafel />
+      <Wettkampf {raum} tafel {probeEnde} />
     {:else if f}
       <p class="art">{artName(f.art)}{offen ? '' : f.aufgeloest ? ' · Auflösung' : ' · geschlossen'}</p>
       <h1>{f.text}</h1>
