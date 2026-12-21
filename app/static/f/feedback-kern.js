@@ -1214,6 +1214,23 @@ export function createFeedback(optionen = {}) {
     fokusComposer();
   }
 
+  /* Erweiterung 0.8.117: neue Meldung mit vorbereitetem Inhalt (z. B. aus dem Handschrift-Sprachfeedback). Auch in L.E.O. übernehmen. */
+  function meldungMit({ titel = '', typ = 'verbesserung', prioritaet = 'normal', text = '' } = {}) {
+    if (!z.ablage) return false;
+    neueMeldungAnlegen();
+    const m = meldungAktiv();
+    if (!m) return false;
+    m.titel = kurz(titel, 120);
+    if (TYPEN.includes(typ)) m.typ = typ;
+    if (PRIORITAETEN.includes(prioritaet)) m.prioritaet = prioritaet;
+    const t = istText(text) ? text.slice(0, MAX_TEXT) : '';
+    if (t.trim()) m.verlauf.push({ id: uid('e'), rolle: 'nutzer', text: t, zeit: jetztIso(o.jetzt()), anhaenge: [] });
+    m.geaendert = jetztIso(o.jetzt());
+    planeSpeichern();
+    renderAlles();
+    return true;
+  }
+
   function meldungOeffnen(id) {
     if (z.aktivId !== id) medienAbbrechen();
     z.aktivId = id; z.ansicht = 'detail'; z.neueSeite = null; neuSeiteEl.hidden = true;
@@ -2127,7 +2144,7 @@ export function createFeedback(optionen = {}) {
 
   return {
     oeffnen, schliessen, umschalten, setzeAktiv, routeGeaendert, pruefen, abmelden, zerstoeren, spuelen: () => { if (speicherTimer) { clearTimeout(speicherTimer); speicherTimer = null; } return speichernJetzt(); },
-    oeffneMeldung: meldungOeffnen, neueMeldung: () => neueMeldungAnlegen(), stoppen: stoppAlles,
+    oeffneMeldung: meldungOeffnen, neueMeldung: () => neueMeldungAnlegen(), meldungMit, stoppen: stoppAlles,
     stand: () => ({ aktiv: z.aktiv, offen: z.offen, ansicht: z.ansicht, konto: z.konto, geladen: z.geladen, anzahl: z.ablage?.meldungen.length ?? 0, speicherArt: z.speicherArt, hinweis: z.hinweis, vorschauZiel: z.vorschau?.ziel || null, laeuft: !!z.vorschau?.laeuft })
   };
 
