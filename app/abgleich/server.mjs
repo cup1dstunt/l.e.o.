@@ -6,6 +6,7 @@
 // Keine Abhängigkeiten, nur Node-Bordmittel. Daten: ein JSON je Konto in ABGLEICH_DATEN (Standard /daten).
 import http from 'node:http';
 import https from 'node:https';
+import tls from 'node:tls';
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -191,9 +192,39 @@ export async function geraeteAufraeumen(jetzt = Date.now()) {
   return n;
 }
 
+// ---------- Warum erreicht der Container WebUntis nicht? (E258) ----------
+// Nur ein TLS-Aufbau zum festen WebUntis-Server: keine Anfrage, keine Zugangsdaten. Das Ergebnis gilt 5 Minuten,
+// damit die Prüfung eine Schutzsperre bei WebUntis nicht selbst verlängert.
+const UNTIS_PRUEF_MS = 5 * 60_000;
+export function untisUrsache(code) {
+  const c = String(code ?? '');
+  if (c === 'ENOTFOUND' || c === 'EAI_AGAIN') return 'dns';
+  if (c === 'ECONNRESET' || c === 'ECONNREFUSED' || c === 'EPIPE') return 'abgewiesen';
+  if (c === 'ETIMEDOUT' || c === 'ENETUNREACH' || c === 'EHOSTUNREACH') return 'zeit';
+  if (/CERT|SIGNATURE|ISSUER|ALTNAME/.test(c)) return 'zertifikat';
+  return 'unbekannt';
+}
+function tlsVersuch(host) {
+  return new Promise((res) => {
+    const s = tls.connect({ host, port: 443, servername: host });
+    const fertig = (ursache) => { s.destroy(); res(ursache); };
+    s.setTimeout(8000, () => fertig('zeit'));
+    s.once('secureConnect', () => fertig('ok'));
+    s.on('error', (e) => fertig(untisUrsache(e.code)));
+  });
+}
+let untisStand; // { zeit, ursache: Promise }
+export async function untisPruefen(versuch = tlsVersuch, jetzt = Date.now()) {
+  if (!untisStand || jetzt - untisStand.zeit >= UNTIS_PRUEF_MS) {
+    untisStand = { zeit: jetzt, ursache: versuch(String(process.env.UNTIS_SERVER ?? '').trim() || 'osz-lus.webuntis.com') };
+  }
+  return { ursache: await untisStand.ursache };
+}
+
 // ---------- Endpunkte ----------
 const wege = {
   'GET /abgleich/status': async () => ({ ok: true, kontoAnlegen: !!EINLADUNG, version: 1 }),
+  'GET /abgleich/untis-pruefen': async () => untisPruefen(),
 
   'POST /abgleich/konto': async (_req, b) => {
     if (!EINLADUNG) throw new Fehler(503, einladungSchwach(EINLADUNG_ROH)
@@ -775,7 +806,9 @@ function mitRaum(id) {
 function absender(req) {
   // Ohne nginx davor (nur Briefkasten, kein LEO_PROXY) ist x-real-ip vom Absender selbst gesetzt und darf nicht gelten.
   if (nurBriefkasten() && !process.env.LEO_PROXY) return String(req.socket?.remoteAddress ?? '').trim();
-  return String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '').trim();
+  // Hinter einem Proxy, der nur X-Forwarded-For setzt (z. B. Caddy), gilt der letzte Eintrag: den hat der Proxy angehängt.
+  const xff = nurBriefkasten() ? String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim() : '';
+  return String(req.headers['x-real-ip'] ?? (xff || req.socket?.remoteAddress) ?? '').trim();
 }
 
 Object.assign(wege, {

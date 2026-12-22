@@ -333,7 +333,7 @@
           <h3>Klassenbucheinträge, neueste zuerst</h3>
           {#if eintraege.length}
             <ul class="liste eintr">{#each eintraege as x, i (i)}<li><span>{nameVon(x.untisId)}</span><span>{dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</span><span>{#if x.art}<span class="chip klein">{x.art}</span> {/if}{x.text}</span></li>{/each}</ul>
-          {:else}<p class="klein leise">{k.eintraege ? 'Keine Einträge im Halbjahr.' : 'WebUntis hat keine Einträge geliefert. Ob das Recht fehlt oder die Abfrage anders heißt, zeigt Mehr › WebUntis › Verbindungstest.'}</p>{/if}
+          {:else}<p class="klein leise">{k.eintraege ? 'Keine Einträge im Halbjahr.' : 'Einträge holt L.E.O. nur beim Abgleich von Hand (Mehr › WebUntis). Kommen auch dann keine, zeigt der Verbindungstest dort, ob das Recht fehlt.'}</p>{/if}
         {/if}
       </section>
     {/if}

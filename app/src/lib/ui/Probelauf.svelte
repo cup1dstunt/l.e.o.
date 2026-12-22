@@ -4,7 +4,7 @@
   // Nichts wird gespeichert: kein speichern(), keine Änderung an app.d. Quiz nutzt das Probespiel (Level, Risiko, Endstand).
   import { onDestroy, untrack } from 'svelte';
   import { app } from '$lib/speicher.svelte';
-  import { abgleich } from '$lib/speicher.svelte';
+  import { mitBereit } from '$lib/speicher.svelte';
   import { artName } from '$lib/mitmachen';
   import { probeAnlegen, probeWeiter, probeZeitAb, probeEinspielen, probeKlasseFuellen, probeAlleRichtig, probeAntwort, probeLage, aktuelleFrage, amEnde, gibtRichtig, ICH, PROBE_KLASSE } from '$lib/probelauf';
   import { handyOeffnen, handyFrage, handyHolen, handyBeenden } from '$lib/probehandy';
@@ -103,7 +103,7 @@
         {#if f && gibtRichtig(f)}<button class="chip" disabled={!offen} onclick={() => { probeAlleRichtig(p); neu(); }}>Alle richtig</button>{/if}
         {#if !lesen}<button class="chip" disabled={!offen} onclick={() => { probeZeitAb(p); neu(); }} data-test="zeit-ab">Zeit abgelaufen</button>{/if}
         <span class="frei"></span>
-        {#if !p.raum.privat}<button class="knopf" disabled={!abgleich.verbunden} title={abgleich.verbunden ? '' : 'Dafür muss dieses Gerät mit deinem Server verbunden sein'} onclick={eigenesHandy} data-test="eigenes-handy">Mit eigenem Handy testen</button>
+        {#if !p.raum.privat}<button class="knopf" disabled={!mitBereit()} title={mitBereit() ? '' : 'Dafür braucht es den Schul-Briefkasten oder deinen Server (Mehr › Daten und Geräte)'} onclick={eigenesHandy} data-test="eigenes-handy">Mit eigenem Handy testen</button>
         {:else}<span class="klein leise">Eigenes Handy: QR-Code an der Tafel · {handyDabei} dabei</span>{/if}
         {#if ende && !offen}<button class="knopf haupt" onclick={zu}>Probelauf beenden</button>
         {:else}<button class="knopf haupt" onclick={() => { probeWeiter(p); neu(); }} data-test="probe-weiter">{lesen ? 'Rennen beenden' : ende ? 'Frage schließen' : 'Nächste Frage'}</button>{/if}

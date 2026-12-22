@@ -1,3 +1,4 @@
+import { durchreicherFehler } from './untisauto.ts';
 import { geburtsdatum } from './untisimport/geburtsdatum.ts';
 // WebUntis-Verbindungstest (V11, Stufe 1: nur lesen).
 // Der Browser spricht WebUntis über den Durchreicher /WebUntis/ im eigenen nginx an (gleiche Adresse, kein CORS-Problem).
@@ -182,6 +183,14 @@ export interface Zugang {
 
 
 const BASIS = '/WebUntis';
+
+/** Den eigenen Server fragen, woran die Verbindung zu WebUntis scheitert (E258). Ohne Antwort: unbekannt. */
+async function ursacheHolen(): Promise<string | undefined> {
+  try {
+    const r = await fetch('/abgleich/untis-pruefen', { cache: 'no-store' });
+    return r.ok ? (await r.json()).ursache : undefined;
+  } catch { return undefined; }
+}
 let zaehler = 0;
 
 async function rpc(pfad: string, schule: string, methode: string, params: unknown, query = ''): Promise<any> {
@@ -200,8 +209,10 @@ async function rpc(pfad: string, schule: string, methode: string, params: unknow
   }
   uhrMessen(r, vorher);
   if (r.status === 404) throw new UntisFehler('durchreicher', 'Durchreicher fehlt (404). Ist das neue Image geladen (Compose Up)?');
-  if (r.status >= 500 && !(r.headers.get('content-type') ?? '').includes('json'))
-    throw new UntisFehler('durchreicher', `Der Container erreicht WebUntis nicht (${r.status}). Netz, DNS oder Zertifikat im Container prüfen.`);
+  if (r.status >= 500 && !(r.headers.get('content-type') ?? '').includes('json')) {
+    const f = durchreicherFehler(r.status, r.status === 502 || r.status === 504 ? await ursacheHolen() : undefined);
+    throw new UntisFehler(f.code, f.text);
+  }
   const typ = r.headers.get('content-type') ?? '';
   if (!typ.includes('json')) throw new UntisFehler(r.status, `Unerwartete Antwort (${r.status}, ${typ || 'ohne Typ'})`);
   const j = await r.json();
@@ -229,7 +240,7 @@ export function fehlerText(code: number | string, text: string): { status: Statu
   if (c === -8520) return { status: 'fehler', text: 'Nicht angemeldet (Sitzung fehlt). Werden Cookies durch den Durchreicher weitergegeben?' };
   if (c === -8509 || c === -8510 || c === 403) return { status: 'verwehrt', text: 'Dein Konto hat dafür keine Berechtigung.' };
   if (c === -32601) return { status: 'verwehrt', text: 'Diese Abfrage gibt es auf diesem Server nicht.' };
-  if (code === 'netz' || code === 'durchreicher' || code === 'html' || code === 'schluesselformat') return { status: 'fehler', text };
+  if (code === 'netz' || code === 'abgewiesen' || code === 'durchreicher' || code === 'html' || code === 'schluesselformat') return { status: 'fehler', text };
   return { status: 'fehler', text: `${text} (Code ${code})` };
 }
 

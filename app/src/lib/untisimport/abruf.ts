@@ -49,6 +49,7 @@ export interface HolenOpt {
   ab?: string; // ISO-Datum: Klassenbuch erst ab hier lesen (kurzer Abgleich); fehlt = ganzes Halbjahr
   bekannt?: Map<string, Set<number>>; // schon bekannte Schüler je Klasse (`klasseId-fachId`), z. B. aus dem Export
   leitung?: { hand: string[]; listen: Record<string, LeitungSchueler[]> }; // Klassenleitung (E179): von Hand genannte Klassen, Klassenlisten aus dem Export; fehlt = nicht abfragen
+  ohneEintraege?: boolean; // Klassenbucheinträge nicht holen (Automatik, E260): der bisherige Stand bleibt
   jetzt?: Date; // feste Uhr für Prüfungen/Proben (z. B. Morgenimport 07:30); fehlt = aktuelle Zeit
 }
 
@@ -496,7 +497,7 @@ export async function holen(sz: Sitzung, melde: (t: string) => void, opt: HolenO
       l.sammler.gesamt.clear();
       const n = einheitenZaehlen(l.st, heuteZahl);
       let eintraege: LeitungKlasse['eintraege'];
-      try {
+      if (!opt.ohneEintraege) try {
         const vonE = abIso ? untisDatumAus(new Date(abIso + 'T12:00')) : von;
         let roh: any[];
         try { roh = alsListe(await sz.r('getClassregEvents', { startDate: vonE, endDate: ende, element: { id: l.k.klasseId, type: 1 } })) as any[]; }

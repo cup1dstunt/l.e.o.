@@ -5,7 +5,7 @@ name: Image bauen
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'design/**', 'docs/testfaelle/**', '.github/workflows/image.yml']
+    paths: ['app/**', 'design/**', 'docs/testfaelle/**', 'briefkasten/**', '.github/workflows/image.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,3 +37,24 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/cup1dstunt/l.e.o.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Schul-Briefkasten (E259): eigenes kleines Image für den Schulserver
+  briefkasten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: briefkasten/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/cup1dstunt/leo-briefkasten:latest
+            ghcr.io/cup1dstunt/leo-briefkasten:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/cup1dstunt/l.e.o.
