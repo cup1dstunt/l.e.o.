@@ -310,26 +310,33 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const kaRoh = mittel(pk.filter((p) => p.zaehlt)), slRoh = mittel(ps.filter((p) => p.zaehlt));
   const kaP = abrunden(kaRoh), slP = abrunden(slRoh);
 
-  // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel (R-09)
+  // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel (R-09).
+  // UE zählt wie überall als 0 % (E256): Der Notenschnitt der übrigen Einträge wird in Prozent umgerechnet und mit ihrem
+  // Gewicht mit den 0 % gemittelt. Als „6“ im Notenschnitt wäre UE sonst 4 % wert und durch die Umrechnung noch milder.
   const zm = zellen('mitarbeit');
-  const maWert = (z: Zelle | undefined) => zellWert('OSZ', z);
+  const maWert = (z: Zelle | undefined) => (z?.status === 'UE' ? 0 : zellWert('OSZ', z)); // bei UE 0 %, sonst die Note
   const pm: SchrittPosten[] = zm.map(({ l, z, gewicht }) => {
     const wert = maWert(z);
     const p = zellProzent(z);
-    const grund = z?.status === 'UE' ? undefined : z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich'
+    const grund = z?.status === 'UE' ? (gewicht <= 0 ? 'Gewicht 0' : undefined) : z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich'
       : wert === null && p === null ? 'noch leer' : gewicht <= 0 ? 'Gewicht 0' : undefined;
-    const anzeige = z?.status === 'UE' ? 'UE = 6' : z?.status ? z.status
+    const anzeige = z?.status === 'UE' ? 'UE = 0 %' : z?.status ? z.status
       : z?.wert !== undefined ? String(z.wert) + (z.prozent !== undefined ? ` (${z.prozent} %)` : '')
       : z?.prozent !== undefined ? `${z.prozent} %` : '·';
     return { name: l.name, anzeige, wert, gewicht, zaehlt: !grund, grund };
   });
-  const maNote = mittel(pm.filter((p) => p.zaehlt && p.wert !== null));
+  const ueGewicht = zm.reduce((a, { z, gewicht }) => a + (z?.status === 'UE' && gewicht > 0 ? gewicht : 0), 0);
+  const mitNote = pm.filter((p, i) => p.zaehlt && p.wert !== null && zm[i].z?.status !== 'UE');
+  const maNote = mittel(mitNote); // Notenschnitt ohne UE
+  const notenGewicht = mitNote.reduce((a, p) => a + p.gewicht, 0);
+  const notenP = maNote === null ? null : notenschnittZuProzent(maNote);
   const mitProzent = zm.filter(({ z }) => maWert(z) !== null || zellProzent(z) !== null);
   const alleProzent = mitProzent.length > 0 && mitProzent.every(({ z }) => z?.prozent !== undefined || z?.status === 'UE');
   const maP = alleProzent
     ? abrunden(mittel(mitProzent.map(({ z, gewicht }) => ({ wert: zellProzent(z), gewicht }))))
-    : maNote === null ? null : notenschnittZuProzent(maNote);
-  const ma = maNote ?? (maP !== null ? prozentZuOszNote(maP) : null);
+    : abrunden(mittel([{ wert: notenP, gewicht: notenGewicht }, { wert: 0, gewicht: ueGewicht }]));
+  // Mit UE gibt es keinen Notenschnitt mehr, angezeigt wird die Note zum Prozentwert
+  const ma = ueGewicht > 0 || maNote === null ? (maP !== null ? prozentZuOszNote(maP) : null) : maNote;
 
   const sonstRoh = mittel([{ wert: maP, gewicht: g.mitarbeit }, { wert: slP, gewicht: g.sl }]);
   const sonstP = abrunden(sonstRoh);
@@ -344,6 +351,7 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   };
   const mformel = maP === null ? 'keine Note, zählt nicht'
     : alleProzent ? `Mittel der eingetragenen Prozente = ${maP} % → Note ${note(maP)}`
+    : ueGewicht > 0 ? `Noten ${formel(mitNote, maNote, null, false)} → ${notenP} %, mit UE = 0 %: (${notenP} × ${dez(notenGewicht)} + 0 × ${dez(ueGewicht)}) : ${dez(notenGewicht + ueGewicht)} → ${maP} % → Note ${note(maP)}`
     : `${formel(pm, maNote, null, false)} → ${maP} % (Notenschnitt in Prozent) → Note ${note(maP)}`;
   const zweig = (name: string, p: number | null, gewicht: number): SchrittPosten => ({
     name, anzeige: p === null ? '·' : `${p} %`, wert: p, gewicht,
@@ -354,14 +362,14 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const ohneKlausur = kaP === null && sonstP !== null;
   const schritte: Schritt[] = [
     { id: 'klausuren', titel: 'Klausuren', roh: kaRoh, wert: note(kaP), prozent: kaP, posten: pk, formel: pformel(pk, kaRoh, kaP) },
-    { id: 'mitarbeit', titel: 'Mündliche Leistungen', roh: maNote, wert: ma, prozent: maP, posten: pm, formel: mformel },
+    { id: 'mitarbeit', titel: 'Mündliche Leistungen', roh: ueGewicht > 0 ? maP : maNote, wert: ma, prozent: maP, posten: pm, formel: mformel },
     { id: 'sl', titel: 'Tests und Sonstiges', roh: slRoh, wert: note(slP), prozent: slP, posten: ps, formel: pformel(ps, slRoh, slP) },
     { id: 'at', titel: 'AT (Sonstige Leistungen)', roh: sonstRoh, wert: note(sonstP), prozent: sonstP, posten: pa, formel: pformel(pa, sonstRoh, sonstP) },
     { id: 'gesamt', titel: ohneKlausur ? 'Gesamtnote (vorläufig, noch keine Klausurnote)' : 'Gesamtnote', roh: gesRoh, wert: gesamt, prozent: gesP, posten: pg, formel: pformel(pg, gesRoh, gesP) }
   ];
   const weg = [
     `Klausuren: ${proz(kaP)}`,
-    `Mündliche Leistungen: ${maP === null ? 'leer, zählt nicht' : alleProzent ? `${maP} %` : `${zahl(maNote)} → ${maP} %`}`,
+    `Mündliche Leistungen: ${maP === null ? 'leer, zählt nicht' : alleProzent || ueGewicht > 0 ? `${maP} %${ueGewicht > 0 ? ' (UE = 0 %)' : ''}` : `${zahl(maNote)} → ${maP} %`}`,
     `Tests und Sonstiges: ${proz(slP)}`,
     `AT = mündlich × ${g.mitarbeit} + Tests × ${g.sl}: ${proz(sonstP)}`,
     ohneKlausur ? `Gesamt vorläufig = nur AT, weil noch keine Klausurnote: ${proz(gesP)} → Note ${gesamt}`

@@ -1,6 +1,8 @@
 // Lokaler Speicher: alle Daten in IndexedDB dieses Browsers.
 // F1 je Objektart, F2 verschlüsselt (über HTTPS oder localhost), F3 Sicherung und Tagesstände,
 // F4 Abgleich mit dem Dienst auf dem Unraid, der nur verschlüsselte Datensätze sieht (docs/FUNDAMENT.md).
+import { pfadMuster } from './fehlerprotokoll.ts';
+import { schnellVergessen } from './schnellnotiz.svelte.ts';
 import { loeschen as loeschenFn } from './loeschen.ts';
 import { beispielDaten } from './beispiel.ts';
 import { testklasseEntfernen } from './stundenzeit.ts';
@@ -121,7 +123,7 @@ export function vorgangMerken(v: string) { letzterVorgang = v; }
 function doppeltProtokollieren(doppelt: { art: string; alt: string; neu: string }[]) {
   try {
     const alt = JSON.parse(localStorage.getItem('leo-doppelt') ?? '[]');
-    const neu = doppelt.map((x) => ({ zeit: new Date().toISOString(), art: x.art, alt: x.alt, neu: x.neu, vorgang: letzterVorgang, pfad: location.pathname }));
+    const neu = doppelt.map((x) => ({ zeit: new Date().toISOString(), art: x.art, alt: x.alt, neu: x.neu, vorgang: letzterVorgang, pfad: pfadMuster(location.pathname) }));
     localStorage.setItem('leo-doppelt', JSON.stringify([...alt, ...neu].slice(-20)));
     console.warn('L.E.O.: doppelte Kennungen repariert', neu);
   } catch { /* nur Protokoll */ }
@@ -208,7 +210,7 @@ async function jetztSpeichern(nachsicht = false): Promise<boolean> {
     // zerlegen macht aus jedem Datensatz ohnehin einen JSON-Text; der ist vom Proxy unabhängig.
     const n = await schreiben(app.d);
     // EF3: Fand die Nachsicht etwas, hat eine Seite speichern() vergessen. Gesichert ist es jetzt, die Stelle bleibt im Protokoll.
-    if (nachsicht && n) console.warn('L.E.O.: ungespeicherte Änderung nachgesichert', { anzahl: n, pfad: location.pathname, vorgang: letzterVorgang });
+    if (nachsicht && n) console.warn('L.E.O.: ungespeicherte Änderung nachgesichert', { anzahl: n, pfad: pfadMuster(location.pathname), vorgang: letzterVorgang });
     letzterVorgang = 'eingabe'; // was danach doppelt wird, kam aus einer normalen Eingabe
     app.gespeichert = true;
     app.fehler = '';
@@ -425,6 +427,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 /** Sperren: offene Änderungen schreiben, dann Schlüssel und Daten aus dem Arbeitsspeicher nehmen. */
 export async function sperren() {
   undoVergessen();
+  schnellVergessen();
   try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();

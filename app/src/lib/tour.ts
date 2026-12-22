@@ -20,7 +20,7 @@ export const TOUR: TourSchritt[] = [
   { id: 'start', pfad: '/', titel: 'Willkommen bei L.E.O.',
     text: 'In zwei Minuten siehst du, wo was ist. Beenden kannst du jederzeit, den Rundgang gibt es unter Mehr wieder.' },
   { id: 'jetzt', pfad: '/', ziel: '[data-tour="jetzt"]', nurMitZiel: true, titel: 'Jetzt',
-    text: 'Hier steht die laufende oder die nächste Stunde mit Stand, Hausaufgabe und Planung. Die Kachel antippen öffnet die Live-Stunde.' },
+    text: 'Hier steht die laufende oder die nächste Stunde mit Stand, Hausaufgabe und Planung. Ein Tipp auf die Kachel öffnet nach dem Rundgang die Live-Stunde.' },
   { id: 'erledigen', pfad: '/', ziel: '[data-tour="erledigen"]', nurMitZiel: true, titel: 'Zu erledigen',
     text: 'Was heute dran ist, das Dringende oben: fehlender Stand, Klassenbuch, Klausuren zur Rückgabe, Frühwarnungen. Mit ✓ abhaken, mit × ausblenden.' },
   { id: 'notiz', pfad: '/', ziel: '.schnellknopf', nurMitZiel: true, titel: 'Schnellnotiz',
@@ -55,6 +55,10 @@ export function weiter(schritte: TourSchritt[], von: number, schritt: 1 | -1, da
   }
   return -1;
 }
+
+/** Tipp auf die hervorgehobene Stelle? Dann geht der Rundgang weiter, statt zu enden (E256). */
+export const imZiel = (ziel: { top: number; left: number; width: number; height: number } | null, x: number, y: number) =>
+  !!ziel && x >= ziel.left && x <= ziel.left + ziel.width && y >= ziel.top && y <= ziel.top + ziel.height;
 
 /** Lage der Sprechblase: unter dem Ziel, wenn dort Platz ist, sonst darüber; waagerecht im Bild gehalten. */
 export function blasenLage(ziel: { top: number; left: number; width: number; height: number } | null, blase: { width: number; height: number }, bild: { width: number; height: number }, rand = 12): { top: number; left: number } {

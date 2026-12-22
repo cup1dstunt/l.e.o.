@@ -144,6 +144,22 @@ for (const s of ref.profile.fos.schueler) {
   gleich('mündlich als Notenschnitt', rechne(m, 'S').mitarbeit, 3.5);
   gleich('mündlich erst am Ende in Prozent', rechne(m, 'S').prozent?.mitarbeit, 55);
 
+  // UE mündlich zählt wie überall als 0 % (E256), nicht als 6 im Notenschnitt
+  const u = leer();
+  u.leistungen = ['m1', 'm2', 'm3'].map((id) => ({ id, name: id, gruppe: 'mitarbeit' as const, art: 'Monatsnote' as const, gewicht: 1 }));
+  u.zellen = { 'm1:S': { wert: 2 }, 'm2:S': { wert: 2 }, 'm3:S': { status: 'UE' } };
+  const eu = rechne(u, 'S'), su = eu.schritte.find((x) => x.id === 'mitarbeit')!;
+  gleich('mündlich 2, 2, UE: (77 × 2 + 0) : 3', eu.prozent?.mitarbeit, 51);
+  gleich('mündlich 2, 2, UE: Note 4', eu.mitarbeit, 4);
+  gleich('mündlich UE im Rechenweg', su.posten[2].anzeige, 'UE = 0 %');
+  gleich('mündlich UE Formel', su.formel, 'Noten (2 + 2) : 2 = 2,00 → 77 %, mit UE = 0 %: (77 × 2 + 0 × 1) : 3 → 51 % → Note 4');
+  u.zellen['m3:S'] = { status: 'UE', gewicht: 0 };
+  gleich('mündlich UE mit Gewicht 0 zählt nicht', [rechne(u, 'S').mitarbeit, rechne(u, 'S').prozent?.mitarbeit].join(), '2,77');
+  u.zellen = { 'm1:S': { status: 'UE' }, 'm2:S': { status: 'E' } };
+  gleich('mündlich nur UE: 0 %, Note 6', [rechne(u, 'S').mitarbeit, rechne(u, 'S').prozent?.mitarbeit].join(), '6,0');
+  u.zellen = { 'm1:S': { wert: 2, prozent: 80 }, 'm2:S': { status: 'UE' } };
+  gleich('mündlich mit Prozenten und UE: gleiche Regel', [rechne(u, 'S').mitarbeit, rechne(u, 'S').prozent?.mitarbeit].join(), '5,40');
+
   // Klassenarbeiten 9 % und 75 %: UPZ 42 % = Note 5, nicht Notenschnitt 3,5
   const k = leer();
   k.leistungen = [{ id: 'k1', name: 'KA 1', gruppe: 'klausuren', art: 'Klausur', gewicht: 1 }, { id: 'k2', name: 'KA 2', gruppe: 'klausuren', art: 'Klausur', gewicht: 1 }];

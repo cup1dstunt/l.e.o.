@@ -1,13 +1,14 @@
 <script lang="ts">
   // Schnellnotiz (D8): Knopf auf jeder Seite, kleines Blatt statt Dialog. L.E.O. schlägt das Ziel vor, ein Tipp ändert es.
   // Schüler → Notizen auf der Schülerkarte, Klasse → „Nicht vergessen“ in der nächsten Stunde, sonst Eingang auf Heute.
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { heuteISO, stundenHeute, name } from '$lib/hilfen';
   import { merkerDazu } from '$lib/stand';
   import { schuelerImText, kursAusPfad, vorschlag, type Ziel } from '$lib/schnellnotiz';
-  import { schnell } from '$lib/schnellnotiz.svelte';
+  import { schnell, schnellKnopf, schnellZu, schnellBeiseite } from '$lib/schnellnotiz.svelte';
 
   let { breite = 1200 }: { breite?: number } = $props();
   const d = $derived(app.d!);
@@ -19,7 +20,7 @@
   let feld = $state<HTMLTextAreaElement>();
   let suche = $state('');
   let gewaehlt = $state<Ziel | null>(null); // null = Vorschlag gilt
-  $effect(() => { if (schnell.offen) { gewaehlt = null; suche = ''; setTimeout(() => feld?.focus(), 30); } });
+  $effect(() => { if (schnell.offen) { gewaehlt = untrack(() => schnell.ziel); suche = ''; setTimeout(() => feld?.focus(), 30); } });
 
   const schuelerSeite = $derived(/^\/schueler\/([^/]+)/.exec(pfad)?.[1]);
   const treffer = $derived(schuelerImText(d, schnell.text));
@@ -45,7 +46,8 @@
   const klasseVon = (sid: string) => d.kurse.find((k) => !k.archiviert && k.schueler.includes(sid))?.klasse ?? '';
   const kursName = (id: string) => { const k = d.kurse.find((x) => x.id === id); return k ? `${k.klasse} ${k.fach}`.trim() || k.name : ''; };
 
-  function zu() { schnell.offen = false; schnell.text = ''; schnell.eingangId = ''; }
+  // Esc und Tipp daneben behalten den Text als Entwurf (E256), × und „Abbrechen“ verwerfen ihn
+  const beiseite = () => schnellBeiseite(gewaehlt, d.eingang?.find((e) => e.id === schnell.eingangId)?.text);
   function sichern() {
     const text = schnell.text.trim();
     if (!text) return;
@@ -64,14 +66,14 @@
     }
     if (schnell.eingangId) d.eingang = (d.eingang ?? []).filter((e) => e.id !== schnell.eingangId);
     speichern();
-    zu();
+    schnellZu();
   }
   function taste(e: KeyboardEvent) {
-    if (e.key === 'Escape' && schnell.offen) zu();
+    if (e.key === 'Escape' && schnell.offen) beiseite();
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && schnell.offen) { e.preventDefault(); sichern(); }
   }
   let blatt = $state<HTMLElement>();
-  function aussen(e: PointerEvent) { if (schnell.offen && blatt && !blatt.contains(e.target as Node) && !(e.target as HTMLElement).closest('.schnellknopf')) zu(); }
+  function aussen(e: PointerEvent) { if (schnell.offen && blatt && !blatt.contains(e.target as Node) && !(e.target as HTMLElement).closest('.schnellknopf')) beiseite(); }
   // Am Handy liegt in der Live-Stunde die Werkzeugleiste unten, der Knopf rückt darüber
   const hoeher = $derived(breite < 720 && pfad.startsWith('/stunde/'));
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
@@ -81,10 +83,10 @@
 
 {#if sichtbar}
   {#if !schnell.offen}
-    <button class="schnellknopf knopf" class:hoeher onclick={() => (schnell.offen = true)} title="Schnellnotiz (Strg+Enter speichert)">＋ Notiz</button>
+    <button class="schnellknopf knopf" class:hoeher onclick={schnellKnopf} title="Schnellnotiz (Strg+Enter speichert)">{schnell.entwurf ? '✎ Entwurf' : '＋ Notiz'}</button>
   {:else}
     <section class="blatt karte" bind:this={blatt} aria-label="Schnellnotiz">
-      <div class="zeile"><b class="raum">Schnellnotiz</b>{#if (d.eingang ?? []).length}<span class="klein leise">Eingang {(d.eingang ?? []).length}</span>{/if}<button class="weg" onclick={zu} aria-label="Schließen">×</button></div>
+      <div class="zeile"><b class="raum">Schnellnotiz</b>{#if (d.eingang ?? []).length}<span class="klein leise">Eingang {(d.eingang ?? []).length}</span>{/if}<button class="weg" onclick={schnellZu} aria-label="Verwerfen und schließen">×</button></div>
       <textarea class="eingabe" rows="3" bind:this={feld} bind:value={schnell.text} placeholder="Was willst du festhalten? Namen im Text erkennt L.E.O."></textarea>
       <p class="klein leise">Wohin damit?</p>
       <div class="ziele">
@@ -103,7 +105,7 @@
       <input class="eingabe suche" bind:value={suche} placeholder="Anderen Schüler suchen …" aria-label="Schüler suchen" />
       <div class="zeile unten">
         <button class="knopf haupt raum" onclick={sichern} disabled={!schnell.text.trim()}>Speichern <kbd class="taste">{mac ? '⌘↵' : 'Strg+↵'}</kbd></button>
-        <button class="knopf leise" onclick={zu}>Abbrechen</button>
+        <button class="knopf leise" onclick={schnellZu}>Abbrechen</button>
       </div>
       <p class="klein leise">{ziel.art === 'schueler' ? 'Landet auf der Schülerkarte unter Notizen.' : ziel.art === 'kurs' ? 'Erscheint in der nächsten Stunde der Klasse unter „Nicht vergessen“.' : 'Liegt im Eingang auf Heute, bis du ihn zuordnest oder abhakst.'} Diktieren geht über die Tastatur des Geräts.</p>
     </section>

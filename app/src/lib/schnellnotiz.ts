@@ -37,3 +37,20 @@ export function vorschlag(treffer: Schueler[], schuelerSeite?: string): Ziel {
   if (schuelerSeite && !treffer.length) return { art: 'schueler', id: schuelerSeite };
   return { art: 'eingang' };
 }
+
+/** Beiseitegelegte Schnellnotiz (E256): Text, dazu der Eintrag aus dem Eingang und das von Hand gewählte Ziel. */
+export interface Entwurf { text: string; eingangId: string; ziel: Ziel | null }
+
+/**
+ * Neuer Entwurf beim Schließen ohne Speichern. Leerer oder unveränderter Text legt nichts an, ein älterer Entwurf bleibt dann.
+ * Liegt schon einer da, wird der neue Text angehängt, damit keiner verloren geht; Ziel und Eingang gelten nur, wenn beide gleich sind.
+ */
+export function entwurfDazu(alt: Entwurf | null, neu: Entwurf, vorher = ''): Entwurf | null {
+  if (!neu.text.trim() || neu.text === vorher) return alt;
+  if (!alt) return neu;
+  return {
+    text: `${alt.text.trimEnd()}\n${neu.text}`,
+    eingangId: alt.eingangId === neu.eingangId ? alt.eingangId : '',
+    ziel: JSON.stringify(alt.ziel) === JSON.stringify(neu.ziel) ? alt.ziel : null
+  };
+}
