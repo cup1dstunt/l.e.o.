@@ -3,6 +3,7 @@
 // Ablauf im Browser: untisauto.svelte.ts. Die erste Übernahme macht die Lehrkraft immer selbst unter Mehr › WebUntis.
 import type { Ergebnis } from './untisimport.ts';
 import type { Fehlzeit } from './typen.ts';
+import { tabelleLesen } from './untisimport/bausteine.ts';
 
 /** Meldung je Ursache, wenn der Server WebUntis nicht erreicht (E258). */
 export function durchreicherFehler(status: number, ursache?: string): { code: 'abgewiesen' | 'durchreicher'; text: string } {
@@ -37,32 +38,78 @@ export function starteUntisAbgleich<T>(daten: object, lauf: () => Promise<T>): P
   }
 }
 
-/** Listen ohne Personen, die sich im Lauf eines Tages praktisch nicht ändern (E260). */
-export const STAMMLISTEN = ['getCurrentSchoolyear', 'getKlassen', 'getSubjects', 'getRooms', 'getHolidays', 'getExamTypes'];
+/** Listen, die sich im Lauf eines Tages praktisch nicht ändern (E260). */
+export const STAMMLISTEN = ['getCurrentSchoolyear', 'getKlassen', 'getSubjects', 'getRooms', 'getHolidays', 'getExamTypes', 'getExams'];
+const TAGES_PFADE = ['reports.do?name=Student', 'api/exams?']; // Klassenlisten der eigenen Klassen, Prüfungen
+
+const BERICHT_SPALTEN = ['id', 'foreName', 'longName', 'name', 'gender', 'klasse.name', 'birthDate', 'birthday', 'birthdate', 'Geburtsdatum', 'attribute.Nachteilsausgleich'];
+const PRUEF_FELDER = ['id', 'name', 'examDate', 'date', 'startTime', 'endTime', 'classes', 'klassen', 'studentClass', 'subject', 'examType', 'typeName'];
+
+/** Vor dem Merken nur behalten, was L.E.O. braucht: keine Schülerlisten aus Prüfungen, keine weiteren Berichtsspalten. */
+export function pruefungenSchlank(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(pruefungenSchlank);
+  if (!x || typeof x !== 'object') return x;
+  const o = x as Record<string, unknown>;
+  if ('examDate' in o || ('date' in o && ('subject' in o || 'examType' in o || 'classes' in o || 'studentClass' in o))) {
+    return Object.fromEntries(PRUEF_FELDER.filter((f) => f in o).map((f) => [f, o[f]]));
+  }
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /student/i.test(k) && k !== 'studentClass' ? undefined : pruefungenSchlank(v)]));
+}
+export function berichtSchlank(text: unknown): unknown {
+  if (typeof text !== 'string') return text;
+  const zeilen = tabelleLesen(text);
+  if (!zeilen.length) return text;
+  const spalten = BERICHT_SPALTEN.filter((s) => s in zeilen[0]);
+  return [spalten.join('\t'), ...zeilen.map((z) => spalten.map((s) => z[s].replace(/[\t\r\n"]/g, ' ')).join('\t'))].join('\n');
+}
+
+export interface MerkerAblage { lesen(): Promise<string>; schreiben(text: string | null): Promise<void> }
 
 /**
- * Die automatischen Abgleiche eines Tages holen die Stammlisten nur einmal (E260). `merker` liegt nur im Arbeitsspeicher;
- * neuer Tag oder anderer Zugang (`wer`) leert ihn. Fehler werden nicht gemerkt. Schülerdaten kommen nie hinein.
+ * Die automatischen Abgleiche holen Stammlisten, Klassenlisten und Prüfungen nur einmal am Tag (E260). Mit `ablage`
+ * (verschlüsselt im Gerät) übersteht das auch Sperren und Neuladen. Neuer Tag oder anderer Zugang (`wer`) fragt neu.
+ * Fehler werden nicht gemerkt. Stundenplan, Fehlzeiten und die Schülerliste kommen jedes Mal frisch.
  */
-export function stammMerker() {
+export function stammMerker(ablage?: MerkerAblage) {
   let marke = '';
+  let geaendert = false;
   const gemerkt = new Map<string, unknown>();
-  const vergessen = () => { marke = ''; gemerkt.clear(); };
-  function mit<S extends { r: (m: string, p?: unknown) => Promise<any> }>(sz: S, wer: string, jetzt = new Date()): S {
-    const neu = `${jetzt.toDateString()}|${wer}`;
-    if (neu !== marke) { gemerkt.clear(); marke = neu; }
-    return {
-      ...sz,
-      r: async (m: string, p?: unknown) => {
-        if (!STAMMLISTEN.includes(m)) return sz.r(m, p);
-        if (gemerkt.has(m)) return gemerkt.get(m);
-        const x = await sz.r(m, p);
-        gemerkt.set(m, x);
-        return x;
-      }
-    };
+  async function vergessen() {
+    marke = ''; geaendert = false; gemerkt.clear();
+    await ablage?.schreiben(null).catch(() => {});
   }
-  return { mit, vergessen };
+  async function sichern() {
+    if (!geaendert) return;
+    geaendert = false;
+    await ablage?.schreiben(JSON.stringify({ marke, werte: [...gemerkt] })).catch(() => {});
+  }
+  async function mit<S extends { r: (m: string, p?: unknown) => Promise<any>; rest?: (pfad: string, mehr?: Record<string, string>) => Promise<any> }>(sz: S, wer: string, jetzt = new Date()): Promise<S> {
+    const neu = `${jetzt.toDateString()}|${wer}`;
+    if (neu !== marke) {
+      gemerkt.clear(); geaendert = false; marke = neu;
+      try {
+        const g = JSON.parse((await ablage?.lesen()) || 'null');
+        if (g?.marke === neu) for (const [k, v] of g.werte) gemerkt.set(k, v);
+      } catch { /* unlesbar: neu holen */ }
+    }
+    async function einmal(schluessel: string, holen: () => Promise<any>, schlank: (x: unknown) => unknown) {
+      if (gemerkt.has(schluessel)) return gemerkt.get(schluessel);
+      const x = schlank(await holen());
+      gemerkt.set(schluessel, x); geaendert = true;
+      return x;
+    }
+    const exams = (m: string) => (m === 'getExams' ? pruefungenSchlank : (x: unknown) => x);
+    const aus = {
+      ...sz,
+      r: (m: string, p?: unknown) => STAMMLISTEN.includes(m) ? einmal(`${m}|${JSON.stringify(p ?? {})}`, () => sz.r(m, p), exams(m)) : sz.r(m, p)
+    };
+    const rest = sz.rest;
+    if (rest) aus.rest = (pfad: string, mehr?: Record<string, string>) => TAGES_PFADE.some((t) => pfad.startsWith(t))
+      ? einmal(`rest|${pfad}`, () => rest(pfad, mehr), pfad.startsWith('api/') ? pruefungenSchlank : berichtSchlank)
+      : rest(pfad, mehr);
+    return aus;
+  }
+  return { mit, sichern, vergessen };
 }
 
 export const ABSTAND_MIN = 30; // Abruf höchstens alle 30 Minuten (WEBUNTIS_ANBINDUNG.md, Abschnitt 4)
