@@ -13,10 +13,67 @@ Adresse: `leolivehandshake.osz-lus.de`. Der Briefkasten belegt **nicht** Port 44
    - `LEO_SCHULCODE`: `openssl rand -base64 32`. Diesen Wert bekommen nur die Lehrkräfte.
    - `LEO_ERLAUBT`: die Adresse der App, zum Beispiel `https://leo.kolacloud.de` (mehrere mit Komma, genau wie im Browser, ohne Pfad).
 3. **Starten:** `docker compose up -d` (holt `ghcr.io/cup1dstunt/leo-briefkasten`; das Image entsteht beim Merge auf `main`. Ist das Paket auf GitHub privat, erst `docker login ghcr.io`, oder im geklonten Repo `docker compose up -d --build`). Prüfen: `curl http://127.0.0.1:8130/abgleich/status` zeigt `"briefkasten":true,"schulcode":true`.
-4. **Proxy:** Im vorhandenen Proxy einen Eintrag für die Adresse anlegen, Ziel `http://127.0.0.1:8130` (läuft der Proxy als Container: gemeinsames Docker-Netz, Ziel `http://leo-briefkasten:8129`, siehe Kommentar in der Compose-Datei), mit Zertifikat. Der Proxy muss Anfragen bis 11 MB durchlassen (Fotos in der Galerie; bei nginx `client_max_body_size 16m;`) und die Absender-Adresse als `X-Real-IP` oder `X-Forwarded-For` mitschicken.
+4. **Proxy:** Im vorhandenen Proxy einen Eintrag für die Adresse anlegen, mit Zertifikat (siehe unten „Eintrag im Proxy“).
 5. **App:** Mehr › Daten und Geräte › Schul-Briefkasten: Adresse ist vorausgefüllt, Schulcode eintragen, „Prüfen und speichern“. Danach laufen neue Mitmach-Runden über den Briefkasten, die QR-Codes zeigen auf ihn.
 
 Aktualisieren: `docker compose pull && docker compose up -d`. Laufende Runden gehen dabei verloren (nur Arbeitsspeicher).
+
+## Eintrag im Proxy
+
+Welcher läuft, zeigt auf dem Server:
+
+```sh
+sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
+sudo ss -tlnp | grep -E ':(80|443) '
+```
+
+Steht bei den Containern `nginx-proxy-manager`, `traefik` oder `caddy` mit Port 443, ist es der. Hält laut `ss` ein Programm `nginx` oder `caddy` den Port (nicht `docker-proxy`), läuft er direkt auf dem Server.
+
+Für alle gilt: Ziel ist `http://127.0.0.1:8130` (Proxy direkt auf dem Server) oder `http://leo-briefkasten:8129` (Proxy als Container: gemeinsames Docker-Netz, siehe Kommentar in `docker-compose.yml`). Anfragen bis 16 MB durchlassen. `X-Real-IP` immer vom Proxy setzen, sonst kann ein Absender die Sperren mit einem selbst gesetzten Kopf umgehen. Die folgenden Einträge sind **nicht auf einem Server erprobt**.
+
+**Nginx Proxy Manager** (Container): Hosts › Proxy Hosts › Add. Domain `leolivehandshake.osz-lus.de`, Scheme `http`, Forward Hostname `leo-briefkasten`, Port `8129`. Reiter SSL: Zertifikat anfordern, „Force SSL“. Reiter Advanced: `client_max_body_size 16m;`. `X-Real-IP` setzt er selbst.
+
+**nginx** (direkt auf dem Server), Zertifikatspfade an die vorhandenen anpassen:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name leolivehandshake.osz-lus.de;
+  ssl_certificate     /etc/letsencrypt/live/leolivehandshake.osz-lus.de/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/leolivehandshake.osz-lus.de/privkey.pem;
+  client_max_body_size 16m;
+  location / {
+    proxy_pass http://127.0.0.1:8130;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+}
+```
+
+**Traefik** (Container): in `docker-compose.yml` beim Dienst `briefkasten` die Zeilen `ports` durch das gemeinsame Netz ersetzen und ergänzen. `proxy`, `websecure` und `letsencrypt` heißen so, wie bei der Terminverwaltung eingetragen:
+
+```yaml
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.leobk.rule=Host(`leolivehandshake.osz-lus.de`)
+      - traefik.http.routers.leobk.entrypoints=websecure
+      - traefik.http.routers.leobk.tls.certresolver=letsencrypt
+      - traefik.http.services.leobk.loadbalancer.server.port=8129
+```
+
+`forwardedHeaders.insecure` darf am Eingang nicht gesetzt sein, dann setzt Traefik `X-Real-Ip` selbst.
+
+**Caddy** (Ziel je nach Aufbau, siehe oben):
+
+```caddy
+leolivehandshake.osz-lus.de {
+  reverse_proxy 127.0.0.1:8130 {
+    header_up X-Real-IP {remote_host}
+  }
+}
+```
 
 ## Wenn die Adresse aus dem Internet erreichbar ist
 
@@ -71,4 +128,4 @@ Gruppenlinks (`mit/board-start`) und Wahl brauchen weiterhin ein Konto und gehen
 
 ## Noch offen
 
-B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten, Prüfliste Schulnetz (Konzept Abschnitt 6). Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.
+B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten. Nach dem Einrichten einmal den [Kurztest](KURZTEST_SCHULNETZ.md) machen. Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.
