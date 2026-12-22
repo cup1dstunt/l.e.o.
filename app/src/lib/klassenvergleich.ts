@@ -9,12 +9,32 @@ const gruppe = (id:string, titel:string) => ({id,titel,ids:new Set<number>()});
 export const prozent = (q:number) => (q*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
 export const unterschied = (punkte:number) => punkte.toLocaleString('de-DE',{signDisplay:'exceptZero',maximumFractionDigits:1})+' Prozentpunkte';
 
+const doppeltSchluessel = (f:{untisId:number; datum:string; beginn:string}) => `${f.untisId}|${f.datum}|${f.beginn}`;
+
+/** CL-07: sagt, woran die Verteilung scheitert, statt drei Bedingungen auf einmal zu nennen. */
+export function vergleichHindernis(k:LeitungKlasse): string {
+  const ohne = 'Verteilung und Zeitvergleich fehlen: ';
+  if (k.planFehlt || !k.basis?.length) return ohne + 'Für diese Klasse liegt kein vollständiger Stundenplan vor.';
+  if (k.schueler.some(s=>!Number.isSafeInteger(s.untisId) || s.untisId<=0)) return ohne + 'Die Klassenliste ist nicht vollständig mit WebUntis verknüpft.';
+  const name = (id:number) => { const s = k.schueler.find(x=>x.untisId===id); return s ? `${s.vorname} ${s.nachname}` : 'einer Person außerhalb der Liste'; };
+  const stelle = (f:{untisId:number; datum:string; beginn:string}) => `${name(f.untisId)} am ${f.datum.split('-').reverse().join('.')} um ${f.beginn}`;
+  const gesehen = new Set<string>();
+  for (const f of k.fehl) {
+    if (gesehen.has(doppeltSchluessel(f))) return ohne + `Eine Fehlzeit steht doppelt da (${stelle(f)}). Bitte in WebUntis prüfen und neu abgleichen.`;
+    gesehen.add(doppeltSchluessel(f));
+  }
+  const nachZeit = new Map(k.basis.map(b=>[`${b.datum}/${b.beginn}`, b]));
+  const schief = k.fehl.find(f=>nachZeit.get(`${f.datum}/${f.beginn}`)?.stunden !== f.stunden);
+  if (schief) return ohne + `Eine Fehlzeit passt nicht zum Stundenplan (${stelle(schief)}).`;
+  return ohne + 'Stundenplan und Fehlzeiten reichen für einen Vergleich noch nicht aus.';
+}
+
 // Alle vergleichen dieselben Wochen der Klasse. Wer zwischenzeitlich eingetreten
 // ist, erhält keine Ersatzwochen aus einem anderen Zeitraum.
 export function klassenvergleich(k:LeitungKlasse, abruf:string, liste=zahlen(k)) {
   if (k.planFehlt || !k.basis?.length || k.schueler.some(s=>!Number.isSafeInteger(s.untisId) || s.untisId<=0)) return null;
   // Dublette (auch identische Kopie), Teilstunde oder unklare Basis: kein stiller Zahlenwert im Vergleich (R-02/R-03)
-  if (new Set(k.fehl.map(f=>`${f.untisId}|${f.datum}|${f.beginn}`)).size !== k.fehl.length) return null;
+  if (new Set(k.fehl.map(doppeltSchluessel)).size !== k.fehl.length) return null;
   const nachZeit = new Map(k.basis.map(b=>[`${b.datum}/${b.beginn}`, b]));
   if (k.basis.some(b=>!(Number.isInteger(b.stunden) && b.stunden>0))) return null;
   if (k.fehl.some(f=>nachZeit.get(`${f.datum}/${f.beginn}`)?.stunden !== f.stunden)) return null;

@@ -4,7 +4,7 @@
   import { fehltermine, prueftage } from '$lib/fehltermine';
   import { freiBerlin } from '$lib/ferien';
   import Klassenvergleich from '$lib/ui/Klassenvergleich.svelte';
-  import { klassenvergleich, prozent, unterschied } from '$lib/klassenvergleich';
+  import { klassenvergleich, vergleichHindernis, prozent, unterschied } from '$lib/klassenvergleich';
   import { tick } from 'svelte';
   import Gespraechsbericht from '$lib/ui/Gespraechsbericht.svelte';
   import { gespraechId } from '$lib/gespraechsbericht';
@@ -283,7 +283,7 @@
       </button>
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'quote'} onclick={() => umschalten('quote')}>
         <span class="ueber">Fehlzeiten-Quote</span>
-        <b class="zahl gross">{belastbar ? ueber30.length : '–'} <span class="warn mittel">ab 30 %</span></b>
+        <b class="zahl gross">{belastbar ? ueber30.length : '–'} <span class="mittel" class:warn={belastbar && ueber30.length > 0}>ab 30 %</span></b>
         <span class="klein leise">{belastbar ? ab20.length + ' zwischen 20 und 30 % · ' + (k.auswertung ? 'individuelle Zeiträume' : k.gehalten + ' gehaltene Stunden') : k.auswertung ? 'Zugehörigkeit und Datenstand prüfen' : 'Vollständiger Abgleich erforderlich'}</span>
       </button>
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'versp'} onclick={() => umschalten('versp')}>
@@ -373,7 +373,7 @@
         {#if vergleich}
           <Klassenvergleich daten={vergleich} {filter} waehlen={filtern} />
         {:else}
-          <p class="klein leise">Für die Verteilung und den Zeitvergleich werden eine vollständige Klassenliste und ein eindeutiger Stundenplan mit passenden Fehlzeiten benötigt.</p>
+          <p class="klein leise sensibel">{vergleichHindernis(k)}</p>
         {/if}
         {#if muster}
           <Fehltermine daten={muster} {filter} waehlen={filtern} />
@@ -603,6 +603,7 @@
   .unten-zeile { justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
   .nta-zeile { padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
   .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+  .link-zeile[aria-expanded] > span { flex: none; color: var(--leo-akzent); font-weight: 600; }
   .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
   .rechts p { margin: 8px 0 0; }
   @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: minmax(0, 1fr); } }

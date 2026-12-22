@@ -282,7 +282,7 @@ try {
   await kachel.getByText(/geplant /).waitFor();
   console.log('angehängt an', stundeText);
   // Woche: Stunde zeigt ▶ 1, Stundenblatt listet das Element
-  await p.getByRole('navigation',{name:'Ansicht'}).getByRole('button',{name:/^Woche/}).click();
+  await p.getByRole('navigation',{name:'Ansicht'}).getByRole('button',{name:/^Vorbereitung/}).click();
   await p.locator('button.st').first().waitFor();
   const st = p.locator('button.st', { hasText: '▶ 1' }).first();
   await st.click();

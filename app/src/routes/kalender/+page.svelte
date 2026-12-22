@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import KalenderMonat from '$lib/ui/KalenderMonat.svelte';
   const start = page.url.searchParams.get('tag') ?? undefined;
+  let tag = $state(start);
 </script>
 
 <svelte:head><title>Kalender</title></svelte:head>
@@ -12,8 +13,8 @@
 <Seitenkopf titel="Kalender" info="Termine, Prüfungen, Ferien und Feiertage" />
 
 <div class="seite">
-  <PlanAnsichten aktiv="kalender" />
-  <KalenderMonat {start} />
+  <PlanAnsichten aktiv="kalender" datum={tag} />
+  <KalenderMonat {start} ontag={(t) => (tag = t)} />
 </div>
 
 <style>

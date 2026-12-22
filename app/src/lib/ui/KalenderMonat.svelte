@@ -11,12 +11,13 @@
   import { ferienHolen, ferienAbruf } from '$lib/ferien.svelte';
 
   // `start`: Tag, der zuerst gewählt ist (z. B. aus dem Stundenplan über ?tag=)
-  let { start }: { start?: string } = $props();
+  let { start, ontag }: { start?: string; ontag?: (datum: string) => void } = $props();
   const d = app.d!;
   const heute = heuteISO();
   const anfang = untrack(() => (start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : heute)); // nur der Anfangswert
   let monat = $state(new Date(+anfang.slice(0, 4), +anfang.slice(5, 7) - 1, 1));
   let gewaehlt = $state(anfang);
+  $effect(() => ontag?.(gewaehlt));
 
   const tage = $derived.by(() => {
     const erster = new Date(monat);

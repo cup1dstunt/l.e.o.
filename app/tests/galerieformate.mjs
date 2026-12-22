@@ -122,7 +122,7 @@ try {
   const stundeText = (await stundeKnopf.innerText()).trim();
   await stundeKnopf.click();
   await kachelNeu.getByText(/geplant /).waitFor();
-  await p.getByRole('navigation', { name: 'Ansicht' }).getByRole('button', { name: /^Woche/ }).click();
+  await p.getByRole('navigation', { name: 'Ansicht' }).getByRole('button', { name: /^Vorbereitung/ }).click();
   await p.locator('.raster').waitFor();
   const angehaengt = p.locator('.raster button.st', { hasText: '▶ 1' }).first();
   await angehaengt.waitFor({ timeout: 10000 });

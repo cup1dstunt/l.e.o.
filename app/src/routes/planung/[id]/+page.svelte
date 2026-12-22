@@ -193,7 +193,7 @@
   <div class="seite kopfband">
     <nav class="reiterband" aria-label="Ansicht">
       <button class="rb" aria-pressed={ansicht === 'halbjahr'} onclick={() => ansichtWechseln('halbjahr')} data-test="reiter-halbjahr"><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Halbjahr und Stunden</b><small>Reihen und Fähigkeiten planen, Klausurtermine festlegen</small></span></button>
-      <button class="rb" aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')} data-test="reiter-woche"><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Woche</b><small>Diese Woche dieser Klasse: was ist vorbereitet, was fehlt</small></span></button>
+      <button class="rb" aria-pressed={ansicht === 'woche'} onclick={() => ansichtWechseln('woche')} data-test="reiter-woche"><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Vorbereitung</b><small>Diese Woche dieser Klasse: was steht, was fehlt</small></span></button>
     </nav>
   </div>
   <div class="seite">
@@ -212,7 +212,7 @@
         <div><b class="zahl">{plan.ausfall}</b><span class="klein leise">fallen aus</span></div>
         <div class:warnfeld={plan.puffer < 0}>
           <b class="zahl">{plan.puffer >= 0 ? plan.puffer : -plan.puffer}</b>
-          <span class="klein" class:leise={plan.puffer >= 0}>{plan.puffer >= 0 ? 'Blöcke Puffer' : 'Blöcke zu wenig'}</span>
+          <span class="klein" class:leise={plan.puffer >= 0}>{plan.puffer >= 0 ? 'Blöcke ohne Reihe' : 'Blöcke überplant'}</span>
         </div>
       </div>
       <div class="strahlrahmen"><ZeitStrahl {kurs} {plan} {heute} onblock={(b) => oeffnen(b.schluessel)} formate={detailsOffen ? formate : []} /></div>
@@ -474,7 +474,7 @@
   .zl.thema .status { color: var(--leo-stern-text); }
   .zl.ka .status { color: inherit; }
   .wochenraster { margin-top: 12px; }
-  .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
+  .seite { padding: 18px 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1500px; }
   .seite > :global(*) { min-width: 0; max-width: 100%; }
   .kennzahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .kennzahlen div { display: flex; flex-direction: column; gap: 2px; }
