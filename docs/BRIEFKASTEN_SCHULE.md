@@ -126,6 +126,17 @@ Gruppenlinks (`mit/board-start`) und Wahl brauchen weiterhin ein Konto und gehen
 - Wer den Schulcode kennt, kann Runden öffnen, aber keine Antworten lesen (die sind für den Schlüssel der jeweiligen Lehrkraft verschlüsselt) und fremde Runden nur mit deren 16-stelliger Raumkennung ansprechen. Der Schulcode gehört trotzdem nur an die Kolleginnen und Kollegen; bei Verdacht neu setzen und Dienst neu starten.
 - Namenslisten liegen, wenn eine Runde mit Namen startet, unverschlüsselt im Arbeitsspeicher des Dienstes (der Name muss am Handy zur Auswahl stehen). Mit Klassenlisten aus dem LUSD-Export ist das eine Entscheidung für Konstantin und die Schule, nicht für diesen Dienst; Konstantin hat die zentrale Liste (nur Vor- und Nachname) freigegeben. Die Anbindung der Listen ist ein späterer Baustein.
 
+## Viele Handys ohne Menschen prüfen
+
+`app/tests/briefkasten-handys.test.ts` spielt Runden mit simulierten Handys durch (Teil von `npm test`: 10 Klassen mit je 30 Handys gegen einen lokalen Briefkasten). Gegen den Schulserver, eine Klasse mit 30 Handys:
+
+```sh
+cd app
+LEO_BK_URL=https://leolivehandshake.osz-lus.de LEO_SCHULCODE=… node --experimental-strip-types tests/briefkasten-handys.test.ts
+```
+
+Das prüft Server und Proxy unter Last, **nicht** das Schul-WLAN und keine echten Handy-Browser.
+
 ## Noch offen
 
-B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten. Nach dem Einrichten einmal den [Kurztest](KURZTEST_SCHULNETZ.md) machen. Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.
+B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten. Nach dem Einrichten die Handy-Punkte auf der Testseite der App (Mehr › Test) durchgehen. Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.
