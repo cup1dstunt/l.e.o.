@@ -3,6 +3,24 @@
 // Ablauf im Browser: untisauto.svelte.ts. Die erste Übernahme macht die Lehrkraft immer selbst unter Mehr › WebUntis.
 import type { Ergebnis } from './untisimport.ts';
 import type { Fehlzeit } from './typen.ts';
+import { tabelleLesen } from './untisimport/bausteine.ts';
+
+/** Meldung je Ursache, wenn der Server WebUntis nicht erreicht (E258). */
+export function durchreicherFehler(status: number, ursache?: string): { code: 'abgewiesen' | 'durchreicher'; text: string } {
+  const code = ursache === 'abgewiesen' ? 'abgewiesen' as const : 'durchreicher' as const;
+  const text = ursache === 'abgewiesen' ? 'WebUntis weist die Verbindung deines Servers ab. Das kann eine vorübergehende Sperre sein; Zugangsdaten und Daten sind nicht die Ursache.'
+    : ursache === 'dns' ? 'Dein Server findet die Adresse von WebUntis nicht (DNS). Netzwerk des Containers prüfen.'
+    : ursache === 'zertifikat' ? 'Dein Server traut dem Zertifikat von WebUntis nicht. Uhrzeit des Servers prüfen und das Image aktualisieren.'
+    : ursache === 'zeit' ? 'WebUntis antwortet deinem Server nicht (Zeitüberschreitung).'
+    : ursache === 'ok' ? `Dein Server erreicht WebUntis, die Anfrage schlug aber fehl (${status}). Wahrscheinlich eine Störung bei WebUntis.`
+    : `Der Container erreicht WebUntis nicht (${status}). Netz, DNS oder Zertifikat im Container prüfen.`;
+  return { code, text };
+}
+
+/** Wächst mit jeder Abweisung in Folge: 1, 3, 6, dann 12 Stunden (E258). Weiter anklopfen kann eine Sperre verlängern. */
+export const PAUSE_ABGEWIESEN_MIN = [60, 180, 360, 720];
+export const pauseNachFehler = (abgewiesenMal = 0): number =>
+  abgewiesenMal > 0 ? PAUSE_ABGEWIESEN_MIN[Math.min(abgewiesenMal, PAUSE_ABGEWIESEN_MIN.length) - 1] : PAUSE_NACH_FEHLER_MIN;
 
 // Alle drei Einstiegspunkte teilen sich diese Sperre im selben Tab.
 // Ein späterer Abruf darf nicht starten, solange der erste noch schreibt.
@@ -20,6 +38,80 @@ export function starteUntisAbgleich<T>(daten: object, lauf: () => Promise<T>): P
   }
 }
 
+/** Listen, die sich im Lauf eines Tages praktisch nicht ändern (E260). */
+export const STAMMLISTEN = ['getCurrentSchoolyear', 'getKlassen', 'getSubjects', 'getRooms', 'getHolidays', 'getExamTypes', 'getExams'];
+const TAGES_PFADE = ['reports.do?name=Student', 'api/exams?']; // Klassenlisten der eigenen Klassen, Prüfungen
+
+const BERICHT_SPALTEN = ['id', 'foreName', 'longName', 'name', 'gender', 'klasse.name', 'birthDate', 'birthday', 'birthdate', 'Geburtsdatum', 'attribute.Nachteilsausgleich'];
+const PRUEF_FELDER = ['id', 'name', 'examDate', 'date', 'startTime', 'endTime', 'classes', 'klassen', 'studentClass', 'subject', 'examType', 'typeName'];
+
+/** Vor dem Merken nur behalten, was L.E.O. braucht: keine Schülerlisten aus Prüfungen, keine weiteren Berichtsspalten. */
+export function pruefungenSchlank(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(pruefungenSchlank);
+  if (!x || typeof x !== 'object') return x;
+  const o = x as Record<string, unknown>;
+  if ('examDate' in o || ('date' in o && ('subject' in o || 'examType' in o || 'classes' in o || 'studentClass' in o))) {
+    return Object.fromEntries(PRUEF_FELDER.filter((f) => f in o).map((f) => [f, o[f]]));
+  }
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /student/i.test(k) && k !== 'studentClass' ? undefined : pruefungenSchlank(v)]));
+}
+export function berichtSchlank(text: unknown): unknown {
+  if (typeof text !== 'string') return text;
+  const zeilen = tabelleLesen(text);
+  if (!zeilen.length) return text;
+  const spalten = BERICHT_SPALTEN.filter((s) => s in zeilen[0]);
+  return [spalten.join('\t'), ...zeilen.map((z) => spalten.map((s) => z[s].replace(/[\t\r\n"]/g, ' ')).join('\t'))].join('\n');
+}
+
+export interface MerkerAblage { lesen(): Promise<string>; schreiben(text: string | null): Promise<void> }
+
+/**
+ * Die automatischen Abgleiche holen Stammlisten, Klassenlisten und Prüfungen nur einmal am Tag (E260). Mit `ablage`
+ * (verschlüsselt im Gerät) übersteht das auch Sperren und Neuladen. Neuer Tag oder anderer Zugang (`wer`) fragt neu.
+ * Fehler werden nicht gemerkt. Stundenplan, Fehlzeiten und die Schülerliste kommen jedes Mal frisch.
+ */
+export function stammMerker(ablage?: MerkerAblage) {
+  let marke = '';
+  let geaendert = false;
+  const gemerkt = new Map<string, unknown>();
+  async function vergessen() {
+    marke = ''; geaendert = false; gemerkt.clear();
+    await ablage?.schreiben(null).catch(() => {});
+  }
+  async function sichern() {
+    if (!geaendert) return;
+    geaendert = false;
+    await ablage?.schreiben(JSON.stringify({ marke, werte: [...gemerkt] })).catch(() => {});
+  }
+  async function mit<S extends { r: (m: string, p?: unknown) => Promise<any>; rest?: (pfad: string, mehr?: Record<string, string>) => Promise<any> }>(sz: S, wer: string, jetzt = new Date()): Promise<S> {
+    const neu = `${jetzt.toDateString()}|${wer}`;
+    if (neu !== marke) {
+      gemerkt.clear(); geaendert = false; marke = neu;
+      try {
+        const g = JSON.parse((await ablage?.lesen()) || 'null');
+        if (g?.marke === neu) for (const [k, v] of g.werte) gemerkt.set(k, v);
+      } catch { /* unlesbar: neu holen */ }
+    }
+    async function einmal(schluessel: string, holen: () => Promise<any>, schlank: (x: unknown) => unknown) {
+      if (gemerkt.has(schluessel)) return gemerkt.get(schluessel);
+      const x = schlank(await holen());
+      gemerkt.set(schluessel, x); geaendert = true;
+      return x;
+    }
+    const exams = (m: string) => (m === 'getExams' ? pruefungenSchlank : (x: unknown) => x);
+    const aus = {
+      ...sz,
+      r: (m: string, p?: unknown) => STAMMLISTEN.includes(m) ? einmal(`${m}|${JSON.stringify(p ?? {})}`, () => sz.r(m, p), exams(m)) : sz.r(m, p)
+    };
+    const rest = sz.rest;
+    if (rest) aus.rest = (pfad: string, mehr?: Record<string, string>) => TAGES_PFADE.some((t) => pfad.startsWith(t))
+      ? einmal(`rest|${pfad}`, () => rest(pfad, mehr), pfad.startsWith('api/') ? pruefungenSchlank : berichtSchlank)
+      : rest(pfad, mehr);
+    return aus;
+  }
+  return { mit, sichern, vergessen };
+}
+
 export const ABSTAND_MIN = 30; // Abruf höchstens alle 30 Minuten (WEBUNTIS_ANBINDUNG.md, Abschnitt 4)
 export const PAUSE_NACH_FEHLER_MIN = 10; // nach einem Fehler nicht gleich wieder versuchen
 
@@ -31,13 +123,14 @@ export interface AutoLage {
   laeuft: boolean;
   abgerufen?: string; // ISO-Zeitpunkt des letzten erfolgreichen Abgleichs
   letzterFehler?: number; // ms-Zeitstempel des letzten fehlgeschlagenen Versuchs
+  abgewiesenMal?: number; // Abweisungen in Folge: längere Pause (E258)
   angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E207)
 }
 
 /** Ist ein automatischer Abgleich jetzt dran? */
 export function faellig(l: AutoLage, jetzt = Date.now()): boolean {
   if (!l.an || !l.zugangGemerkt || !l.erstUebernahme || !l.online || l.laeuft || l.angehalten) return false;
-  if (l.letzterFehler && jetzt - l.letzterFehler < PAUSE_NACH_FEHLER_MIN * 60_000) return false;
+  if (l.letzterFehler && jetzt - l.letzterFehler < pauseNachFehler(l.abgewiesenMal) * 60_000) return false;
   const zuletzt = l.abgerufen ? Date.parse(l.abgerufen) : NaN;
   if (Number.isNaN(zuletzt)) return true;
   return jetzt - zuletzt >= ABSTAND_MIN * 60_000;
@@ -128,7 +221,7 @@ export function standHinweis(abgerufen: string | undefined, jetzt = new Date(), 
 // auch mit einem Schlüssel, den WebUntis gar nicht mehr annimmt. Jetzt: Fehlerart erkennen, auf Heute deutlich warnen,
 // bei abgelehntem Schlüssel nicht weiter anmelden (wiederholte Fehlanmeldungen können das Konto sperren).
 
-export type FehlerArt = 'schluessel' | 'uhr' | 'netz' | 'rechte' | 'sonst';
+export type FehlerArt = 'schluessel' | 'uhr' | 'abgewiesen' | 'netz' | 'rechte' | 'sonst';
 /** Ab dieser Abweichung der Geräteuhr passt der 30-Sekunden-Code aus dem App-Schlüssel nicht mehr sicher. */
 export const UHR_TOLERANZ_MS = 60_000;
 /** Netzfehler erst warnen, wenn sie so lange anhalten (kurze Funklöcher sind normal). */
@@ -140,6 +233,7 @@ export function fehlerArt(code: number | string | undefined, anmeldung: 'schlues
   const uhrFalsch = uhrAbweichung !== undefined && Math.abs(uhrAbweichung) > UHR_TOLERANZ_MS;
   if (c === -8504) return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'schluessel';
   if (code === 'schluesselformat') return 'schluessel';
+  if (code === 'abgewiesen') return 'abgewiesen';
   if (code === 'netz' || code === 'durchreicher' || code === 'html' || (Number.isFinite(c) && c >= 500)) return 'netz';
   if (c === -8509 || c === -8510 || c === 403 || c === 401) return 'rechte';
   return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'sonst';
@@ -202,6 +296,12 @@ export function untisWarnung(l: WarnLage, jetzt = new Date()): Warnung | null {
     stufe: 'stark',
     titel: 'WebUntis-Abgleich klappt nicht',
     text: `${l.fehler ?? 'Unbekannter Fehler'}. ${standKurz} L.E.O. versucht es alle ${PAUSE_NACH_FEHLER_MIN} Minuten wieder.`,
+    knopf: 'erneut'
+  };
+  if (l.art === 'abgewiesen') return {
+    stufe: 'stark',
+    titel: 'WebUntis weist die Verbindung ab',
+    text: `${l.fehler ?? 'Verbindung abgewiesen'} ${standKurz} L.E.O. versucht es von selbst erst mit langen Pausen wieder (1 bis 12 Stunden).`,
     knopf: 'erneut'
   };
   if (l.art === 'netz' && l.seit && jetzt.getTime() - l.seit >= NETZ_WARNEN_NACH_MIN * 60_000) return {

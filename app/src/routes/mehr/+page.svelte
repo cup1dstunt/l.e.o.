@@ -14,6 +14,7 @@
   import ModulAuswahl from '$lib/ui/ModulAuswahl.svelte';
   import { istAn, MODULE, PROFILE, auswahlProfil, passendesProfil, type ProfilId } from '$lib/module';
   import { leitungKlassen } from '$lib/klassenleitung';
+  import BriefkastenKarte from '$lib/ui/BriefkastenKarte.svelte';
   import AbgleichKarte from '$lib/ui/AbgleichKarte.svelte';
   import KonfliktKarte from '$lib/ui/KonfliktKarte.svelte';
   import { fremd, fremdSetzen, loeschenUndAbmelden } from '$lib/fremd.svelte';
@@ -104,7 +105,7 @@
   // Alte Sprungziele (/mehr#sicherung usw.) öffnen die passende Kachel
   const ANKER: Record<string, Gruppe> = {
     darstellung: 'darstellung', module: 'module', muendlich: 'module', schutz: 'schutz', anmeldung: 'schutz',
-    daten: 'daten', sicherung: 'daten', datei: 'daten', abgleich: 'daten', untis: 'untis', webuntis: 'untis',
+    daten: 'daten', sicherung: 'daten', datei: 'daten', abgleich: 'daten', briefkasten: 'daten', untis: 'untis', webuntis: 'untis',
     hilfe: 'hilfe', rundgang: 'hilfe', ueber: 'hilfe', erweitert: 'erweitert', fremd: 'erweitert'
   };
   async function ausAnker() {
@@ -319,6 +320,7 @@
       </div>
       <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
     {/if}
+    <div class="innen" id="briefkasten"><BriefkastenKarte /></div>
     <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
     <div class="innen"><AufbewahrungKarte /></div>
 

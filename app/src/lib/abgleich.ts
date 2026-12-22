@@ -171,13 +171,13 @@ export function uhrAbweichung(dateKopf: string | null, vorher: number, nachher: 
 export const UHR_GRENZE = 2 * 60_000;
 export const uhr = { abweichung: 0 };
 
-export async function rufen<T>(pfad: string, opt: { token?: string; body?: unknown; basis?: string } = {}): Promise<T> {
+export async function rufen<T>(pfad: string, opt: { token?: string; schule?: string; body?: unknown; basis?: string } = {}): Promise<T> {
   let r: Response;
   const vorher = Date.now();
   try {
     r = await fetch((opt.basis ?? '') + '/abgleich/' + pfad, {
       method: opt.body === undefined ? 'GET' : 'POST',
-      headers: { ...(opt.body === undefined ? {} : { 'content-type': 'application/json' }), ...(opt.token ? { authorization: 'Bearer ' + opt.token } : {}) },
+      headers: { ...(opt.body === undefined ? {} : { 'content-type': 'application/json' }), ...(opt.token ? { authorization: 'Bearer ' + opt.token } : opt.schule ? { authorization: 'Schule ' + opt.schule } : {}) },
       body: opt.body === undefined ? undefined : JSON.stringify(opt.body),
       cache: 'no-store'
     });

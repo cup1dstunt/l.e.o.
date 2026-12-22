@@ -6,9 +6,12 @@ import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './un
 import { uhr } from './abgleich';
 import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
 import * as untisImport from './untisimport';
-import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
+import { app, abgleich, abgleichen, speichern, zeige, geheimHolen, geheimSetzen, untisMerkerAblage } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
-import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
+import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, stammMerker, type FehlerArt } from './untisauto';
+const stamm = stammMerker(untisMerkerAblage);
+/** Nach einem Abgleich von Hand holt auch die Automatik die Stammlisten neu (E260). */
+export const untisStammVergessen = () => stamm.vergessen();
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
 const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E214)
@@ -32,14 +35,15 @@ export function untisZugangMerken(z: Pick<Zugang, 'schule' | 'benutzer' | 'art'>
 }
 const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
 
-interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number }
+// Gemerkt werden auch Abweisungen (E258), damit die lange Pause ein Neuladen übersteht
+interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number; zeit?: number; mal?: number }
 function haltLesen(): Halt | null {
   try { return JSON.parse(localStorage.getItem(HALT) ?? 'null'); } catch { return null; }
 }
 const halt0 = typeof localStorage === 'undefined' ? null : haltLesen();
 
 export const untisAuto = $state({
-  laeuft: false, fehler: halt0?.fehler ?? '', versucht: '' as string, letzterFehler: 0,
+  laeuft: false, fehler: halt0?.fehler ?? '', versucht: '' as string, letzterFehler: halt0?.zeit ?? 0, abgewiesenMal: halt0?.mal ?? 0,
   art: (halt0?.art ?? '') as FehlerArt | '', // Art des letzten Fehlers (leer = kein Fehler)
   seit: halt0?.seit ?? 0, // erster Fehler dieser Serie (ms)
   uhrAbweichung: halt0?.uhr as number | undefined,
@@ -48,7 +52,7 @@ export const untisAuto = $state({
 
 /** Nach erfolgreicher Anmeldung (automatisch oder von Hand): Fehler und Halt vergessen. */
 export function untisFehlerWeg() {
-  untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.uhrAbweichung = undefined;
+  untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.abgewiesenMal = 0; untisAuto.uhrAbweichung = undefined;
   try { localStorage.removeItem(HALT); } catch { /* egal */ }
 }
 
@@ -61,8 +65,9 @@ export function untisFehlerMerken(err: unknown, anmeldung: Zugang['art']) {
   untisAuto.art = art;
   untisAuto.uhrAbweichung = abw;
   untisAuto.letzterFehler = Date.now();
+  untisAuto.abgewiesenMal = art === 'abgewiesen' ? untisAuto.abgewiesenMal + 1 : 0;
   try {
-    if (anhalten(art)) localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw } satisfies Halt));
+    if (anhalten(art) || art === 'abgewiesen') localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw, zeit: untisAuto.letzterFehler, mal: untisAuto.abgewiesenMal } satisfies Halt));
     else localStorage.removeItem(HALT);
   } catch { /* egal */ }
 }
@@ -97,9 +102,15 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
     laeuft: untisAuto.laeuft,
     abgerufen: erzwingen ? undefined : d.einstellungen.untis?.abgerufen,
     letzterFehler: untisAuto.letzterFehler,
+    abgewiesenMal: untisAuto.abgewiesenMal,
     angehalten: anhalten(untisAuto.art) && !!haltLesen()
   };
   if (!faellig(lage)) return;
+  // E260: Erst den eigenen Server fragen, ob ein anderes Gerät gerade abgeglichen hat. Dann nicht noch einmal WebUntis.
+  if (!erzwingen && abgleich.verbunden && lage.online) {
+    await abgleichen();
+    if (app.d !== d || !faellig({ ...lage, abgerufen: d.einstellungen.untis?.abgerufen, laeuft: untisAuto.laeuft })) return;
+  }
   await starteUntisAbgleich(d, () => automatischAbgleichen(d, z));
 }
 
@@ -114,12 +125,15 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
-      const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
+      const paket = await holen(await stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ohneEintraege: true, ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
+      await stamm.sichern();
+      untisFehlerWeg(); // Verbindung steht: eine frühere Abweisung zählt nicht mehr
       // Automatik darf niemals eine Identität oder Korrektur bestätigen: vor jeder Änderung anhalten.
       const konflikte = untisImport.identitaetsKonflikte?.(ziel, paket) ?? [];
       if (konflikte.length) {
+        await stamm.vergessen(); // nächstes Mal mit frischen Listen prüfen
         untisAuto.fehler = 'Personen prüfen · Der automatische Abgleich hat vor jeder Änderung gestoppt. Bitte unter Mehr › WebUntis die Konflikte einzeln bestätigen, als andere Person anlegen oder verwerfen. Der bisherige Stand bleibt erhalten.';
         untisAuto.letzterFehler = Date.now();
         zeige(untisAuto.fehler);
@@ -135,6 +149,7 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
       if (text) zeige(text);
     } finally { await sz.abmelden(); }
   } catch (err) {
+    await stamm.vergessen(); // ein gemerkter Stand darf keinen Fehler für den ganzen Tag festhalten
     if (err instanceof Pruefstopp) {
       untisAuto.fehler = 'Datencheck · Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis manuell abgleichen.';
       untisAuto.letzterFehler = Date.now();
@@ -162,6 +177,7 @@ export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, bei
 
 async function anmeldenUndLaden(d: NonNullable<typeof app.d>, z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void) {
   untisZugangMerken(z);
+  await stamm.vergessen(); // von Hand: alles frisch, auch für die nächsten automatischen Abgleiche (E260)
   await geheimSetzen('untis', merken ? z.geheim : null);
   untisAuto.schluesselHier = merken;
   schritt('Anmeldung');

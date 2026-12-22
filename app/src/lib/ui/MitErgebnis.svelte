@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
-  import { speichern, dienstRufen } from '$lib/speicher.svelte';
+  import { speichern, mitRufen } from '$lib/speicher.svelte';
   import { galerieFormat, auswerten, grob, sichtbar, texteVon, zahl, LINIE_POLE, FEEDBACK_STUFEN } from '$lib/mitmachen';
   import type { MitAntwort, MitFrage, MitRaum } from '$lib/typen';
 
@@ -28,7 +28,7 @@
     laden = true;
     dateiFehler = '';
     try {
-      const { bytes } = await dienstRufen<{ bytes: string }>('mit/galerie-holen', { id: raum.id, nr, wer: a.wer });
+      const { bytes } = await mitRufen<{ bytes: string }>(raum, 'mit/galerie-holen', { id: raum.id, nr, wer: a.wer });
       const aes = await crypto.subtle.importKey('raw', bytesVon(key), 'AES-GCM', false, ['decrypt']);
       const daten = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesVon(iv) }, aes, bytesVon(bytes));
       if (!galerieFormat(new Uint8Array(daten), typ)) {

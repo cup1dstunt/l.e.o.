@@ -1,7 +1,8 @@
 // Mitmachen (E174): Verbindung zum eigenen Server für den laufenden Raum der Stunde. Karte in der Live-Stunde und
 // Tafel-Ansicht nutzen denselben Stand, damit nichts doppelt geholt wird. Abfrage alle 2 Sekunden, solange eine Frage offen ist,
 // sonst alle 10 Sekunden (Namen, Nachzügler). Keine stehende Verbindung nötig, darum klappt es auch hinter dem Nginx Proxy Manager.
-import { abgleich, speichern, dienstRufen } from './speicher.svelte';
+import { app, speichern, mitRufen, mitBereit } from './speicher.svelte';
+import { mitZiel } from './briefkasten';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, type GeheimeAntwort } from './selbst';
 import { ohneNamen, antwortEinsortieren, frageOeffentlich, frageZumSenden, fragenListe, namenEntfernen, wertSaeubern, mischen, MIT_ABFRAGE_MS } from './mitmachen';
 import { avatarSaat } from './avatare';
@@ -25,11 +26,12 @@ export async function mitOeffnen(kurs: Kurs, lernstoff: Lernstoff, basis: string
   const token = neuerToken(id);
   const paar = await schluesselpaar();
   const p = paar.oeffentlich;
-  const { code } = await dienstRufen<{ code: string }>('mit/start', {
+  const ziel = mitZiel(app.d!.einstellungen, basis);
+  const { code } = await mitRufen<{ code: string }>(ziel, 'mit/start', {
     id, link: await linkHash(token), titel: titelFuer(kurs), schluessel: { kty: p.kty, crv: p.crv, x: p.x, y: p.y },
     namen: anonym ? null : namen.map((n) => n.name)
   });
-  lernstoff.mitmachen = { id, token, code, basis, privat: paar.privat, anonym, namen: anonym ? [] : namen, erstellt: new Date().toISOString(), fragen: [] };
+  lernstoff.mitmachen = { id, token, code, ...ziel, privat: paar.privat, anonym, namen: anonym ? [] : namen, erstellt: new Date().toISOString(), fragen: [] };
   mitLauf.weg = false;
   ab.set(id, 0);
   speichern();
@@ -43,7 +45,7 @@ export async function namenErgaenzen(kurs: Kurs, raum: MitRaum, neu: { sid: stri
   if (!dazu.length) return 0;
   const namen = [...raum.namen, ...dazu].slice(0, 60);
   const p = await schluesselOeffentlich(raum);
-  await dienstRufen('mit/start', { id: raum.id, link: await linkHash(raum.token), titel: titelFuer(kurs), schluessel: p, namen: namen.map((n) => n.name) });
+  await mitRufen(raum, 'mit/start', { id: raum.id, link: await linkHash(raum.token), titel: titelFuer(kurs), schluessel: p, namen: namen.map((n) => n.name) });
   raum.namen = namen;
   speichern();
   return dazu.length;
@@ -52,14 +54,14 @@ export async function namenErgaenzen(kurs: Kurs, raum: MitRaum, neu: { sid: stri
  *  neuer Code. Geholte Antworten bleiben im Gerät, eine offene Frage wird wieder gestellt. Schüler laden ihre Seite neu. */
 export async function mitWiederOeffnen(kurs: Kurs, raum: MitRaum) {
   if (raum.beendet || !raum.privat) return;
-  const { code } = await dienstRufen<{ code: string }>('mit/start', {
+  const { code } = await mitRufen<{ code: string }>(raum, 'mit/start', {
     id: raum.id, link: await linkHash(raum.token), titel: titelFuer(kurs), schluessel: await schluesselOeffentlich(raum),
     namen: raum.anonym ? null : raum.namen.map((n) => n.name)
   });
   raum.code = code;
   ab.set(raum.id, 0);
   const offen = offeneFrage(raum);
-  if (offen) await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(offen, raum) });
+  if (offen) await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(offen, raum) });
   mitLauf.weg = false;
   mitLauf.fehler = '';
   speichern();
@@ -73,7 +75,7 @@ async function schluesselOeffentlich(raum: MitRaum): Promise<JsonWebKey> {
 export async function frageStellen(raum: MitRaum, v: MitVorlage) {
   const jetzt = new Date().toISOString();
   const f: MitFrage = { ...structuredClone($state.snapshot(v)), nr: (raum.fragen.at(-1)?.nr ?? 0) + 1, start: jetzt, antworten: [] };
-  const r = await dienstRufen<{ start?: string }>('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) });
+  const r = await mitRufen<{ start?: string }>(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) });
   if (r?.start) f.sstart = r.start;
   for (const x of raum.fragen) x.ende ??= jetzt;
   raum.fragen.push(f);
@@ -161,7 +163,7 @@ export async function etappeZeigen(raum: MitRaum, f: MitFrage) {
   const st = etappeEnde(wk, f.wk);
   if (!st) return false;
   wk.etappe = st;
-  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
   return true;
 }
@@ -190,7 +192,7 @@ export async function freiAufloesen(raum: MitRaum, f: MitFrage) {
   if (!f.ende) await folieSchliessen(raum, f);
   if (f.aufgeloest) return;
   f.aufgeloest = true;
-  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
 }
 
@@ -206,7 +208,7 @@ export async function wettkampfEnde(raum: MitRaum, runden: MitRunde[] | undefine
   delete wk.level;
   delete wk.etappe;
   wk.ende = true;
-  if (f) await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
+  if (f) await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   const runde = runden?.find((x) => x.id === wk.rundeId);
   if (runde) {
     let anteil: number | undefined;
@@ -238,19 +240,19 @@ export function wettkampfTakt(raum: MitRaum | undefined) {
 export async function frageSchliessen(raum: MitRaum, f: MitFrage) {
   await mitHolen(raum, false);
   f.ende ??= new Date().toISOString();
-  await dienstRufen('mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch(() => {});
   speichern();
 }
 
 export async function nameFreigeben(raum: MitRaum, platz: number) {
-  await dienstRufen('mit/freigeben', { id: raum.id, platz });
+  await mitRufen(raum, 'mit/freigeben', { id: raum.id, platz });
   mitLauf.belegt = mitLauf.belegt.filter((p) => p !== platz);
 }
 
 /** Beenden: letzte Antworten holen, Raum auf dem Server löschen, Namen und Schlüssel hier entfernen. */
 export async function mitBeenden(raum: MitRaum) {
   await mitHolen(raum, false).catch(() => {});
-  await dienstRufen('mit/beenden', { id: raum.id }).catch((e: any) => { if (e.status !== 404) throw e; });
+  await mitRufen(raum, 'mit/beenden', { id: raum.id }).catch((e: any) => { if (e.status !== 404) throw e; });
   const jetzt = new Date().toISOString();
   for (const f of raum.fragen) f.ende ??= jetzt;
   namenEntfernen(raum, (p) => raum.namen[p]?.name);
@@ -262,14 +264,14 @@ export async function mitBeenden(raum: MitRaum) {
 
 /** Neue Antworten holen und entschlüsseln. `still`: höchstens alle 1,5 Sekunden, Fehler nur merken. */
 export async function mitHolen(raum: MitRaum | undefined, still = true) {
-  if (!raum || raum.beendet || !raum.privat || holt || !abgleich.verbunden) return;
+  if (!raum || raum.beendet || !raum.privat || holt || !mitBereit(raum)) return;
   if (still && Date.now() - zuletzt < 1500) return;
   holt = true;
   zuletzt = Date.now();
   try {
     const von = ab.get(raum.id) ?? 0;
     let s: { code: string; antworten: { nr: number; platz: number; wer: number; zeit: string; antwort: GeheimeAntwort }[]; gesamt: number; belegt: number[]; dabei: number };
-    try { s = await dienstRufen('mit/stand', { id: raum.id, ab: von }); }
+    try { s = await mitRufen(raum, 'mit/stand', { id: raum.id, ab: von }); }
     catch (e: any) {
       if (e.status === 404) { mitLauf.weg = true; mitLauf.fehler = 'Die Runde ist auf dem Server nicht mehr da (Server neu gestartet oder nach 4 Stunden aufgeräumt). Die geholten Antworten bleiben hier. Mit „Runde wieder öffnen“ geht es weiter.'; return; }
       throw e;
@@ -310,7 +312,7 @@ export async function nachreichen(raum: MitRaum) {
   const o = frageOeffentlich(f, raum);
   const k = JSON.stringify(o);
   if (gezeigt.get(raum.id) === k) return;
-  await dienstRufen('mit/frage', { id: raum.id, frage: o });
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: o });
   gezeigt.set(raum.id, k);
 }
 
