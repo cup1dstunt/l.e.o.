@@ -101,7 +101,7 @@ let fehler = 0;
 const pruefe = (name, ja, info = '') => { if (!ja) { fehler++; console.log(`FEHLER ${name} ${info}`); } };
 const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: BILDER ? 2 : 1, serviceWorkers: 'block', acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: ((x) => ({ width: x[0], height: x[1] }))((process.env.LEO_GROESSE ?? '1440x900').split('x').map(Number)), deviceScaleFactor: BILDER ? 2 : 1, serviceWorkers: 'block', acceptDownloads: true });
   await ctx.route(/\/(abgleich|WebUntis)\/|openholidaysapi/, (r) => r.fulfill({ status: 503, body: '{}' }));
   const p = await ctx.newPage();
   p.on('pageerror', (x) => { fehler++; console.log(`FEHLER Programmfehler: ${x.message.split('\n')[0]}`); });
