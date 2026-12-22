@@ -32,14 +32,15 @@ export function untisZugangMerken(z: Pick<Zugang, 'schule' | 'benutzer' | 'art'>
 }
 const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
 
-interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number }
+// Gemerkt werden auch Abweisungen (E258), damit die lange Pause ein Neuladen übersteht
+interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number; zeit?: number; mal?: number }
 function haltLesen(): Halt | null {
   try { return JSON.parse(localStorage.getItem(HALT) ?? 'null'); } catch { return null; }
 }
 const halt0 = typeof localStorage === 'undefined' ? null : haltLesen();
 
 export const untisAuto = $state({
-  laeuft: false, fehler: halt0?.fehler ?? '', versucht: '' as string, letzterFehler: 0,
+  laeuft: false, fehler: halt0?.fehler ?? '', versucht: '' as string, letzterFehler: halt0?.zeit ?? 0, abgewiesenMal: halt0?.mal ?? 0,
   art: (halt0?.art ?? '') as FehlerArt | '', // Art des letzten Fehlers (leer = kein Fehler)
   seit: halt0?.seit ?? 0, // erster Fehler dieser Serie (ms)
   uhrAbweichung: halt0?.uhr as number | undefined,
@@ -48,7 +49,7 @@ export const untisAuto = $state({
 
 /** Nach erfolgreicher Anmeldung (automatisch oder von Hand): Fehler und Halt vergessen. */
 export function untisFehlerWeg() {
-  untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.uhrAbweichung = undefined;
+  untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.abgewiesenMal = 0; untisAuto.uhrAbweichung = undefined;
   try { localStorage.removeItem(HALT); } catch { /* egal */ }
 }
 
@@ -61,8 +62,9 @@ export function untisFehlerMerken(err: unknown, anmeldung: Zugang['art']) {
   untisAuto.art = art;
   untisAuto.uhrAbweichung = abw;
   untisAuto.letzterFehler = Date.now();
+  untisAuto.abgewiesenMal = art === 'abgewiesen' ? untisAuto.abgewiesenMal + 1 : 0;
   try {
-    if (anhalten(art)) localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw } satisfies Halt));
+    if (anhalten(art) || art === 'abgewiesen') localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw, zeit: untisAuto.letzterFehler, mal: untisAuto.abgewiesenMal } satisfies Halt));
     else localStorage.removeItem(HALT);
   } catch { /* egal */ }
 }
@@ -97,6 +99,7 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
     laeuft: untisAuto.laeuft,
     abgerufen: erzwingen ? undefined : d.einstellungen.untis?.abgerufen,
     letzterFehler: untisAuto.letzterFehler,
+    abgewiesenMal: untisAuto.abgewiesenMal,
     angehalten: anhalten(untisAuto.art) && !!haltLesen()
   };
   if (!faellig(lage)) return;
@@ -117,6 +120,7 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
       const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
+      untisFehlerWeg(); // Verbindung steht: eine frühere Abweisung zählt nicht mehr
       // Automatik darf niemals eine Identität oder Korrektur bestätigen: vor jeder Änderung anhalten.
       const konflikte = untisImport.identitaetsKonflikte?.(ziel, paket) ?? [];
       if (konflikte.length) {

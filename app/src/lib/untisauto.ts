@@ -4,6 +4,23 @@
 import type { Ergebnis } from './untisimport.ts';
 import type { Fehlzeit } from './typen.ts';
 
+/** Meldung je Ursache, wenn der Server WebUntis nicht erreicht (E258). */
+export function durchreicherFehler(status: number, ursache?: string): { code: 'abgewiesen' | 'durchreicher'; text: string } {
+  const code = ursache === 'abgewiesen' ? 'abgewiesen' as const : 'durchreicher' as const;
+  const text = ursache === 'abgewiesen' ? 'WebUntis weist die Verbindung deines Servers ab. Das kann eine vorübergehende Sperre sein; Zugangsdaten und Daten sind nicht die Ursache.'
+    : ursache === 'dns' ? 'Dein Server findet die Adresse von WebUntis nicht (DNS). Netzwerk des Containers prüfen.'
+    : ursache === 'zertifikat' ? 'Dein Server traut dem Zertifikat von WebUntis nicht. Uhrzeit des Servers prüfen und das Image aktualisieren.'
+    : ursache === 'zeit' ? 'WebUntis antwortet deinem Server nicht (Zeitüberschreitung).'
+    : ursache === 'ok' ? `Dein Server erreicht WebUntis, die Anfrage schlug aber fehl (${status}). Wahrscheinlich eine Störung bei WebUntis.`
+    : `Der Container erreicht WebUntis nicht (${status}). Netz, DNS oder Zertifikat im Container prüfen.`;
+  return { code, text };
+}
+
+/** Wächst mit jeder Abweisung in Folge: 1, 3, 6, dann 12 Stunden (E258). Weiter anklopfen kann eine Sperre verlängern. */
+export const PAUSE_ABGEWIESEN_MIN = [60, 180, 360, 720];
+export const pauseNachFehler = (abgewiesenMal = 0): number =>
+  abgewiesenMal > 0 ? PAUSE_ABGEWIESEN_MIN[Math.min(abgewiesenMal, PAUSE_ABGEWIESEN_MIN.length) - 1] : PAUSE_NACH_FEHLER_MIN;
+
 // Alle drei Einstiegspunkte teilen sich diese Sperre im selben Tab.
 // Ein späterer Abruf darf nicht starten, solange der erste noch schreibt.
 const aktiv = new WeakSet<object>();
@@ -31,13 +48,14 @@ export interface AutoLage {
   laeuft: boolean;
   abgerufen?: string; // ISO-Zeitpunkt des letzten erfolgreichen Abgleichs
   letzterFehler?: number; // ms-Zeitstempel des letzten fehlgeschlagenen Versuchs
+  abgewiesenMal?: number; // Abweisungen in Folge: längere Pause (E258)
   angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E207)
 }
 
 /** Ist ein automatischer Abgleich jetzt dran? */
 export function faellig(l: AutoLage, jetzt = Date.now()): boolean {
   if (!l.an || !l.zugangGemerkt || !l.erstUebernahme || !l.online || l.laeuft || l.angehalten) return false;
-  if (l.letzterFehler && jetzt - l.letzterFehler < PAUSE_NACH_FEHLER_MIN * 60_000) return false;
+  if (l.letzterFehler && jetzt - l.letzterFehler < pauseNachFehler(l.abgewiesenMal) * 60_000) return false;
   const zuletzt = l.abgerufen ? Date.parse(l.abgerufen) : NaN;
   if (Number.isNaN(zuletzt)) return true;
   return jetzt - zuletzt >= ABSTAND_MIN * 60_000;
@@ -128,7 +146,7 @@ export function standHinweis(abgerufen: string | undefined, jetzt = new Date(), 
 // auch mit einem Schlüssel, den WebUntis gar nicht mehr annimmt. Jetzt: Fehlerart erkennen, auf Heute deutlich warnen,
 // bei abgelehntem Schlüssel nicht weiter anmelden (wiederholte Fehlanmeldungen können das Konto sperren).
 
-export type FehlerArt = 'schluessel' | 'uhr' | 'netz' | 'rechte' | 'sonst';
+export type FehlerArt = 'schluessel' | 'uhr' | 'abgewiesen' | 'netz' | 'rechte' | 'sonst';
 /** Ab dieser Abweichung der Geräteuhr passt der 30-Sekunden-Code aus dem App-Schlüssel nicht mehr sicher. */
 export const UHR_TOLERANZ_MS = 60_000;
 /** Netzfehler erst warnen, wenn sie so lange anhalten (kurze Funklöcher sind normal). */
@@ -140,6 +158,7 @@ export function fehlerArt(code: number | string | undefined, anmeldung: 'schlues
   const uhrFalsch = uhrAbweichung !== undefined && Math.abs(uhrAbweichung) > UHR_TOLERANZ_MS;
   if (c === -8504) return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'schluessel';
   if (code === 'schluesselformat') return 'schluessel';
+  if (code === 'abgewiesen') return 'abgewiesen';
   if (code === 'netz' || code === 'durchreicher' || code === 'html' || (Number.isFinite(c) && c >= 500)) return 'netz';
   if (c === -8509 || c === -8510 || c === 403 || c === 401) return 'rechte';
   return anmeldung === 'schluessel' && uhrFalsch ? 'uhr' : 'sonst';
@@ -202,6 +221,12 @@ export function untisWarnung(l: WarnLage, jetzt = new Date()): Warnung | null {
     stufe: 'stark',
     titel: 'WebUntis-Abgleich klappt nicht',
     text: `${l.fehler ?? 'Unbekannter Fehler'}. ${standKurz} L.E.O. versucht es alle ${PAUSE_NACH_FEHLER_MIN} Minuten wieder.`,
+    knopf: 'erneut'
+  };
+  if (l.art === 'abgewiesen') return {
+    stufe: 'stark',
+    titel: 'WebUntis weist die Verbindung ab',
+    text: `${l.fehler ?? 'Verbindung abgewiesen'} ${standKurz} L.E.O. versucht es von selbst erst mit langen Pausen wieder (1 bis 12 Stunden).`,
     knopf: 'erneut'
   };
   if (l.art === 'netz' && l.seit && jetzt.getTime() - l.seit >= NETZ_WARNEN_NACH_MIN * 60_000) return {
