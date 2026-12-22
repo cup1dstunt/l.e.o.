@@ -21,7 +21,7 @@
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   const raum = $derived(lernstoff.mitmachen);
-  // Läuft eine Runde, zählt ihr Ort (Briefkasten oder eigener Server), sonst: Lässt sich eine neue öffnen? (E257)
+  // Läuft eine Runde, zählt ihr Ort (Briefkasten oder eigener Server), sonst: Lässt sich eine neue öffnen? (E258)
   const bereit = $derived(mitBereit(raum && !raum.beendet ? raum : undefined));
   const laeuft = $derived(!!raum && !raum.beendet);
   const offen = $derived(offeneFrage(raum));

@@ -77,7 +77,7 @@ jobs:
         run: node tests/teilen.mjs
       - name: Meine Sammlung ordnen, Favoriten und Schlagwörter (E244)
         run: node tests/sammlung.mjs
-      - name: Schul-Briefkasten mit App und Handy (E257)
+      - name: Schul-Briefkasten mit App und Handy (E258)
         run: node tests/briefkasten-browser.mjs
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
@@ -98,7 +98,7 @@ jobs:
       - name: Zwei-Geräte-Abgleich (npm run zweigeraete)
         run: npm run zweigeraete
 
-  # E257: Briefkasten-Image bauen, mit den Rechten aus der Compose-Datei starten und kurz abfragen
+  # E258: Briefkasten-Image bauen, mit den Rechten aus der Compose-Datei starten und kurz abfragen
   briefkasten:
     runs-on: ubuntu-latest
     steps:

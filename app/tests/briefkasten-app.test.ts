@@ -1,4 +1,4 @@
-// Prüft die App-Seite des Schul-Briefkastens (B1, E257): Adresse säubern, Ziel einer neuen Runde, Anmeldekopf.
+// Prüft die App-Seite des Schul-Briefkastens (B1, E258): Adresse säubern, Ziel einer neuen Runde, Anmeldekopf.
 // Aufruf: npm test
 import { adresseNormal, briefkastenVon, mitZiel, BRIEFKASTEN_STANDARD } from '../src/lib/briefkasten.ts';
 import { rufen } from '../src/lib/abgleich.ts';

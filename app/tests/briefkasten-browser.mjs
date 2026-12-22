@@ -1,4 +1,4 @@
-// Browserabnahme Schul-Briefkasten (B1, E257): App und Briefkasten auf getrennten Adressen. Lehrkraft ohne Konto trägt den
+// Browserabnahme Schul-Briefkasten (B1, E258): App und Briefkasten auf getrennten Adressen. Lehrkraft ohne Konto trägt den
 // Schulcode ein, startet im Schnellstart eine Umfrage mit Namen, ein Handy antwortet über die Seite des Briefkastens.
 // Aufruf: npm run build && node tests/briefkasten-browser.mjs (LEO_BILDER=Ordner für Bilder)
 import assert from 'node:assert/strict';

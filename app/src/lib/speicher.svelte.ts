@@ -1295,7 +1295,7 @@ export async function dienstRufen<T>(pfad: string, body: unknown): Promise<T> {
   return rufen<T>(pfad, { token: verbindung.token, body });
 }
 
-/** Mitmach-Aufruf für eine Runde (E257): im Schul-Briefkasten mit dem Schulcode, sonst an den eigenen Server.
+/** Mitmach-Aufruf für eine Runde (E258): im Schul-Briefkasten mit dem Schulcode, sonst an den eigenen Server.
  *  Der Schulcode geht nur an die eingetragene Adresse, nie an eine andere. */
 export async function mitRufen<T>(raum: { bk?: boolean; basis: string }, pfad: string, body: unknown): Promise<T> {
   if (!raum.bk) return dienstRufen<T>(pfad, body);
