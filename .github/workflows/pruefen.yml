@@ -5,7 +5,7 @@ name: Prüfen
 
 on:
   pull_request:
-    paths: ['app/**', 'design/**', 'docs/testfaelle/**', '.github/workflows/pruefen.yml']
+    paths: ['app/**', 'briefkasten/**', 'design/**', 'docs/testfaelle/**', '.github/workflows/pruefen.yml']
   workflow_dispatch:
 
 permissions:
@@ -81,6 +81,8 @@ jobs:
         run: node tests/teilen.mjs
       - name: Meine Sammlung ordnen, Favoriten und Schlagwörter (E244)
         run: node tests/sammlung.mjs
+      - name: Schul-Briefkasten mit App und Handy (E259)
+        run: node tests/briefkasten-browser.mjs
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:
@@ -99,3 +101,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Zwei-Geräte-Abgleich (npm run zweigeraete)
         run: npm run zweigeraete
+
+  # E259: Briefkasten-Image bauen, mit den Rechten aus der Compose-Datei starten und kurz abfragen
+  briefkasten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image bauen
+        run: docker build -f briefkasten/Dockerfile -t leo-briefkasten:pruefen .
+      - name: Starten und Schülerseite abrufen
+        run: |
+          docker run -d --name bk --read-only --cap-drop ALL -p 127.0.0.1:8130:8129 -e LEO_SCHULCODE=nur-zum-pruefen-0123456789abcdef -e LEO_PROXY=1 leo-briefkasten:pruefen
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8130/abgleich/status && break; sleep 1; done
+          curl -fs http://127.0.0.1:8130/abgleich/status | grep '"briefkasten":true,"schulcode":true'
+          for u in m/ e/krypto.js e/dateipruefung.js avatare/01.svg; do curl -fs -o /dev/null "http://127.0.0.1:8130/$u"; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8130/abgleich/aenderungen)" = 404
+          docker logs bk

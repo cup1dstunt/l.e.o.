@@ -30,6 +30,8 @@
   import { fehlerMerken, meldungKuerzen } from '$lib/fehlerprotokoll';
   import { version as leoVersion } from '$lib/version';
   import { testhakenSetzen } from '$lib/testhaken';
+  import { LIVE, APP_NAME, livePfad } from '$lib/edition';
+  import LiveStart from '$lib/ui/LiveStart.svelte';
   import { groesseLesen, groesseAnwenden } from '$lib/groesse';
   // EF2: Programmfehler ins Gerät-Protokoll; nach einem Seitenwechsel startet die Fehlergrenze neu
   let fehlerReset: (() => void) | undefined;
@@ -66,7 +68,7 @@
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, aktiv);
     // Abgleich (F4): jede Minute, beim Zurückkehren in den Tab und wenn das Netz wieder da ist
     // WebUntis (WU2): dieselben Anlässe; ob ein Abruf dran ist (30 Minuten), entscheidet untisAutoVersuchen selbst
-    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { nachsichern(); abgleichPlanen(); untisAutoVersuchen(); iservAbgleichen(); dateiPruefen(); } }, 60_000);
+    const ab = setInterval(() => { if (sitzung.entsperrt && !document.hidden) { nachsichern(); abgleichPlanen(); if (!LIVE) { untisAutoVersuchen(); iservAbgleichen(); } dateiPruefen(); } }, 60_000);
     // Datei-Modus (E187): Steht etwas noch in keiner Datei, fragt der Browser vor dem Schließen nach (Text legt der Browser fest)
     const zu = (e: BeforeUnloadEvent) => {
       if (datei.verlassenOk || !sitzung.entsperrt || !dateiModusAn() || !dateiPruefen()) return;
@@ -79,7 +81,7 @@
     const weg = () => { if (app.d) { sofortSichern().catch(() => {}); dateiPruefen(); } };
     const sichtbar = () => {
       if (document.hidden) return weg();
-      if (sitzung.entsperrt) { abgleichPlanen(300); untisAutoVersuchen(); iservAbgleichen(); }
+      if (sitzung.entsperrt) { abgleichPlanen(300); if (!LIVE) { untisAutoVersuchen(); iservAbgleichen(); } }
     };
     document.addEventListener('visibilitychange', sichtbar);
     addEventListener('pagehide', weg);
@@ -99,14 +101,14 @@
     addEventListener('unhandledrejection', fehlerFang);
     addEventListener('online', sichtbar);
     // E214: Zugangsdaten kamen vom Konto (anderes Gerät) oder wurden übernommen: WebUntis und IServ gleich nutzen
-    const zugaenge = () => { if (sitzung.entsperrt) { untisSchluesselPruefen().then(() => untisAutoVersuchen()).catch(() => {}); iservAbgleichen(); } };
+    const zugaenge = () => { if (sitzung.entsperrt && !LIVE) { untisSchluesselPruefen().then(() => untisAutoVersuchen()).catch(() => {}); iservAbgleichen(); } };
     addEventListener('leo-zugaenge', zugaenge);
     return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('leo-zugaenge', zugaenge); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
   });
   $effect(() => {
     try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
     if (!sitzung.entsperrt) untrack(sperren); // verschlüsselt: Schlüssel und Daten aus dem Arbeitsspeicher
-    else if (app.d) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); setTimeout(() => ferienHolen(), 3500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
+    else if (app.d && !LIVE) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); setTimeout(() => ferienHolen(), 3500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
   });
   // Weitermachen (P10, E155): die zuletzt geöffnete Eingabestelle je Gerät merken, Heute bietet sie danach an.
   // Der Titel steht erst nach dem Zeichnen der Seite fest, daher kurz warten. Abmelden am fremden Rechner löscht alles mit „leo“.
@@ -139,12 +141,12 @@
     }, 400);
   });
   function tasten(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && sitzung.entsperrt) {
+    if (!LIVE && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && sitzung.entsperrt) {
       e.preventDefault();
       sitzung.suche = !sitzung.suche;
       return;
     }
-    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyS' || e.key.toLowerCase() === 's') && sitzung.entsperrt) {
+    if (!LIVE && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyS' || e.key.toLowerCase() === 's') && sitzung.entsperrt) {
       e.preventDefault();
       sichtschutzUmschalten();
       return;
@@ -188,7 +190,16 @@
   const binLeitung = $derived(leitungKlassen(app.d?.einstellungen ?? {}).length > 0);
   const planungAn = $derived(istAn(app.d?.einstellungen, 'planung'));
   const sammlungAn = $derived(istAn(app.d?.einstellungen, 'interaktiv'));
-  const nav = $derived(alleNav
+  // Leo Live (B4, E263): eigene, kurze Leiste. Am Handy passen alle außer der Tafel hinein.
+  const liveNav: typeof alleNav = [
+    { href: '/', text: 'Start', icon: 'M4 11l8-7 8 7 M6 9v11h12V9', gruppe: 1 },
+    { href: '/planung?reiter=interaktiv', text: 'Sammlung', icon: 'M5 4h14v17H5z M9 2v4 M15 2v4 M8 10h8 M8 14h5 M8 18h7', gruppe: 2 },
+    { href: '/methoden', text: 'Methoden', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', gruppe: 2 },
+    { href: '/gruppen', text: 'Gruppen', icon: 'M8 8a3 3 0 1 0 0 .1 M17 9a2.5 2.5 0 1 0 0 .1 M3 20c1-4 9-4 10 0 M14 19c.5-3 6-3 7 0', gruppe: 2 },
+    { href: '/tafel', text: 'Tafel', icon: 'M3 4h18v12H3z M12 16v4 M8 20h8 M7 8h6 M7 11h9', gruppe: 3 },
+    { href: '/mehr', text: 'Mehr', icon: 'M5 12h.01 M12 12h.01 M19 12h.01', gruppe: 4 }
+  ];
+  const nav = $derived(LIVE ? liveNav.filter((n) => lage !== 'unten' || n.href !== '/tafel') : alleNav
     .filter((n) => (!n.modul || istAn(app.d?.einstellungen, n.modul)) && (n.href !== '/klassenleitung' || binLeitung) && (n.href !== '/planung' || planungAn || sammlungAn) && (lage !== 'unten' || UNTEN.includes(n.href)))
     .map((n) => (n.href === '/planung' && !planungAn ? { ...n, text: 'Interaktiv', href: '/planung?reiter=interaktiv' } : n)));
   // Seite eines ausgeschalteten Moduls (z. B. alter Link): Hinweis statt leerer Seite
@@ -202,7 +213,8 @@
     speichern();
   }
   const aktiv = (href: string) =>
-    href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
+    LIVE && href === '/' ? page.url.pathname === '/' || page.url.pathname === '/schnellstart'
+    : href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
     // „klassen“ nur als ganzes Wort: /klassenleitung hat einen eigenen Leistenpunkt (E186)
     : href === '/klassen' ? /^\/(klassen|kurs|sitzplan|auswertung|ewh|import|halbjahr|schueler)(\/|$)/.test(page.url.pathname)
     : href.startsWith('/planung') ? /^\/(planung|interaktiv)(\/|$)/.test(page.url.pathname)
@@ -215,17 +227,17 @@
 <svelte:window bind:innerWidth={breite} onkeydown={tasten} />
 
 {#if !app.bereit}
-  <div class="laden">L.E.O. lädt …</div>
+  <div class="laden">{APP_NAME} lädt …</div>
 {:else if !sitzung.entsperrt || !app.d}
   <Anmeldung bind:entsperrt={sitzung.entsperrt} />
-{:else if app.d.einstellungen.eingerichtet === false}
+{:else if app.d.einstellungen.eingerichtet === false && !LIVE}
   <Einrichtung />
   <Hinweisleiste />
 {:else}
   <div class="rahmen {lage}" style:--unten={lage === 'unten' ? '64px' : '0px'}>
     <a class="sprung" href="#hauptinhalt">Zum Inhalt springen</a>
     <nav aria-label="Hauptnavigation">
-      {#if lage !== 'unten'}<a class="logo" href="/" aria-label="L.E.O. Startseite"><img src="/icon.svg" alt="" width="36" height="36" /></a>{/if}
+      {#if lage !== 'unten'}<a class="logo" href="/" aria-label="{APP_NAME} Startseite"><img src={LIVE ? '/live/icon.svg' : '/icon.svg'} alt="" width="36" height="36" /></a>{/if}
       {#each nav as n, i}
         {#if lage !== 'unten' && i > 0 && nav[i - 1].gruppe !== n.gruppe}<span class="trenn" aria-hidden="true"></span>{/if}
         <a href={n.href} class:aktiv={aktiv(n.href)} aria-current={aktiv(n.href) ? 'page' : undefined}>
@@ -233,12 +245,15 @@
           <span>{n.text}</span>
         </a>
       {/each}
+      {#if !LIVE}
  <button class="navknopf" onclick={() => (sitzung.suche = true)} aria-label="Suchen ({mac ? '⌘K' : 'Strg+K'})">
    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
    <span>Suche</span>
    {#if lage !== 'unten'}<kbd class="taste">{mac ? '⌘K' : 'Strg+K'}</kbd>{/if}
  </button>
+      {/if}
       {#if lage !== 'unten'}
+        {#if !LIVE}
         <button class="navknopf sichtschutz-knopf" class:aktiv={sichtschutz.an} aria-pressed={sichtschutz.an} onclick={() => sichtschutzUmschalten()} aria-label={sichtschutz.an ? 'Sichtschutz ausschalten (Alt+S)' : 'Sichtschutz einschalten (Alt+S)'} title="Sichtschutz (Alt+S)">
           {#if sichtschutz.an}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
@@ -247,6 +262,7 @@
           {/if}
           <span>{sichtschutz.an ? 'Verdeckt' : 'Sichtschutz'}</span>
         </button>
+        {:else}<span class="luecke"></span>{/if}
         <button class="navknopf sperre" onclick={() => abmelden()} aria-label={fremd.an ? 'Abmelden und alles von diesem Gerät löschen' : 'Sperren'}>
           {#if fremd.an}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10" /></svg>
@@ -263,7 +279,13 @@
       {#if app.fehler}<div class="fehler">{app.fehler}</div>{/if}
       <DateiLeiste />
       {#if unsicher}<div class="unsicher klein">Diese Adresse ist ohne HTTPS. Hier hat L.E.O. einen eigenen, getrennten Stand und gleicht nicht mit deinen anderen Geräten ab, Stundenplan und Noten können veraltet sein. Öffne L.E.O. über deine HTTPS-Adresse.</div>{/if}
-      {#if gesperrt}
+      {#if LIVE && !livePfad(page.url.pathname)}
+        <section class="karte aus">
+          <h1>Nicht Teil von Leo Live</h1>
+          <p>Diese Seite gehört zum vollen L.E.O.</p>
+          <div class="zeile"><a class="knopf haupt" href="/">Zur Startseite</a></div>
+        </section>
+      {:else if gesperrt}
         <section class="karte aus">
           <h1>{gesperrt.name} ist ausgeschaltet</h1>
           <p>{gesperrt.text}</p>
@@ -273,7 +295,7 @@
       {:else}
         <!-- EF2: Fehler in einer Seite legen nicht die ganze App lahm; Leiste und Navigation bleiben bedienbar -->
         <svelte:boundary onerror={seitenFehler}>
-          {@render children()}
+          {#if LIVE && page.url.pathname === '/'}<LiveStart />{:else}{@render children()}{/if}
           {#snippet failed(fehler, reset)}
             <Fehlerhilfe meldung={meldungKuerzen(fehler)} nochmal={reset} />
           {/snippet}
@@ -281,11 +303,13 @@
       {/if}
     </main>
     <Hinweisleiste />
-    <Schnellnotiz {breite} />
+    {#if !LIVE}<Schnellnotiz {breite} />{/if}
     <Feedback />
   </div>
-  <Suche bind:offen={sitzung.suche} />
-  <Tour />
+  {#if !LIVE}
+    <Suche bind:offen={sitzung.suche} />
+    <Tour />
+  {/if}
   <ErinnerungAlarm />
   {#if datei.warnen}
     <!-- Datei-Modus (E187): Änderungen stehen noch in keiner Datei. Leiste statt Dialog. -->
@@ -327,7 +351,7 @@
   .trenn { width: 52px; height: 1px; background: var(--leo-linie); margin: 2px 0; flex: none; }
   nav a.aktiv, .navknopf.aktiv { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
   .navknopf { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); background: none; border: 0; font-size: 13px; }
-  .sichtschutz-knopf { margin-top: auto; }
+  .sichtschutz-knopf, .luecke { margin-top: auto; }
   .unten .navknopf { width: auto; flex: 1; border-radius: 0; padding: 8px 0; }
   main { flex: 1; min-width: 0; }
   .unten { flex-direction: column; }

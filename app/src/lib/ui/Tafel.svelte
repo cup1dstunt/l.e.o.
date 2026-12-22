@@ -29,11 +29,12 @@
   // Ohne `kurs` (Tafel aus der Navigation ohne laufende Stunde, E171): nur Aufgabe, PDF, Timer und Klausur-Uhr.
   // `material`: Dateiablage der Stunde, ihre PDFs stehen im Reiter PDF zur Auswahl; `datum` merkt sie als gezeigt.
   // `zu`: Tafel liegt über einer Seite (Live-Stunde); „Zurück“ im Auswahlscreen legt sie nur frei, ihr Zustand bleibt.
-  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum, zu }: {
+  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum, zu, kurzVon }: {
     kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer';
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer' | 'aufgabe' | 'zufall' | 'gruppen';
     material?: Material[]; datum?: string; zu?: () => void;
+    kurzVon?: (id: string) => string; // ohne Klasse (E263): Namen kommen aus der eingefügten Liste
   } = $props();
   const vorTitel = typeof document !== 'undefined' ? document.title : '';
   let beendet = $state(false);
@@ -41,7 +42,7 @@
   const mitZufall = untrack(() => !!ziehen);
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs?.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
-  const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
+  const kn = (id: string) => { if (kurzVon) return kurzVon(id); const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
   let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'erinnerung' | 'methode' | 'exit' | 'mitmachen'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
   // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt

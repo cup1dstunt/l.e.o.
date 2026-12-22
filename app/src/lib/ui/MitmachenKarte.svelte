@@ -4,7 +4,7 @@
   // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
   // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
   import { untrack } from 'svelte';
-  import { app, abgleich, speichern, zeige } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, mitBereit } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { ohneNamen, MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste } from '$lib/mitmachen';
   import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten, folgeStarten, folgeWeiter } from '$lib/mitlauf.svelte';
@@ -21,6 +21,8 @@
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   const raum = $derived(lernstoff.mitmachen);
+  // Läuft eine Runde, zählt ihr Ort (Briefkasten oder eigener Server), sonst: Lässt sich eine neue öffnen? (E259)
+  const bereit = $derived(mitBereit(raum && !raum.beendet ? raum : undefined));
   const laeuft = $derived(!!raum && !raum.beendet);
   const offen = $derived(offeneFrage(raum));
   const zuletzt = $derived(letzteFrage(raum));
@@ -271,9 +273,9 @@
         {#if anonym}<p class="klein warn-text">Anonym: Unfug lässt sich niemandem zuordnen. Besser mit Namen.</p>{/if}
       {/if}
       <p class="klein leise">{gewaehlt.art === 'folge' ? 'Die erste Frage erscheint gleich mit QR-Code an der Tafel, danach führt „Als Nächstes“ weiter.' : gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
-      {#if !abgleich.verbunden}<p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>{/if}
+      {#if !bereit}<p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server. <a href="/mehr#briefkasten">Mehr › Daten und Geräte</a></p>{/if}
       <div class="zeile wrap">
-        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
+        <button class="knopf haupt" disabled={arbeitet || !bereit} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
         <button class="link klein" onclick={() => (gewaehlt = null)}>Zurück</button>
       </div>
     </div>
@@ -368,11 +370,11 @@
         </div>
         <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : `Die ${namen.length} ${ohneKlasse ? "Eingetragenen" : "Anwesenden"} tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
       {/if}
-      {#if !abgleich.verbunden}
-        <p class="klein warn-text">Dafür muss dieses Gerät mit deinem Server verbunden sein, denn die Handys öffnen die Runde dort. <a href="/mehr#abgleich">Mehr › Daten und Geräte</a></p>
+      {#if !bereit}
+        <p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server, denn die Handys öffnen die Runde dort. <a href="/mehr#briefkasten">Mehr › Daten und Geräte</a></p>
       {/if}
       <div class="zeile wrap">
-        <button class="knopf haupt" disabled={arbeitet || !abgleich.verbunden || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
+        <button class="knopf haupt" disabled={arbeitet || !bereit || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>
         <button class="knopf leise" disabled={!text.trim()} onclick={merken}>Für später merken</button>
         {#if laeuft}<button class="link klein" onclick={() => (eingabe = false)}>Abbrechen</button>{/if}
       </div>

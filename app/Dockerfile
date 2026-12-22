@@ -10,10 +10,15 @@ COPY docs/testfaelle /repo/docs/testfaelle
 COPY docs/QUIZ_MIT_KI.md /repo/docs/QUIZ_MIT_KI.md
 COPY app ./
 # Versionsnummer (E135): Build-Nummer und Commit kommen aus dem GitHub-Workflow
+# Weitere Briefkasten-Adressen für die CSP (E259), die des OSZ ist schon drin
+ARG LEO_BRIEFKASTEN_CSP=
+ENV LEO_BRIEFKASTEN_CSP=$LEO_BRIEFKASTEN_CSP
 ARG LEO_BUILD=
 ARG LEO_COMMIT=
+# Ausgabe (E263): leer = L.E.O., „live“ = Leo Live ohne Notenbuch
+ARG LEO_EDITION=
 ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT
-RUN npm test && npm run build
+RUN npm test && LEO_EDITION=$LEO_EDITION npm run build
 
 FROM nginx:1.27-alpine
 # Node nur für den kleinen Abgleich-Dienst (F4), der nginx reicht /abgleich/ an ihn durch

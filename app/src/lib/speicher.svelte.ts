@@ -16,6 +16,7 @@ import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammense
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { briefkastenVon } from './briefkasten.ts';
 import { journalVerschluesseln, journalEntschluesseln } from './journal.ts';
 import { datensatzKonflikt, konfliktFingerabdruck, konfliktId, konfliktAnwenden, type Konflikt, type KonfliktFund, type KonfliktSammler } from './konflikte.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
@@ -665,6 +666,21 @@ async function staendeUmschluesseln(alt: Datenschluessel | undefined, neu: Daten
 // Bis E214 lagen sie nur im Speicher „tresor“ dieses Geräts (id `geheim-…`); geheimUebernehmen holt sie von dort.
 const geheimAlt = (name: string) => `leo-${name}-geheim`; // ohne HTTPS (und bis 0.5) unverschlüsselt im localStorage
 const ZUGANG_NAMEN = /^(untis|untis-zugang|iserv|iserv-passwort|iserv-feed-[\w-]+)$/;
+// E260: Tagesmerker des WebUntis-Abgleichs, verschlüsselt und nur auf diesem Gerät (nicht im Abgleich, nicht in Sicherungen).
+export const untisMerkerAblage = {
+  async lesen(): Promise<string> {
+    if (!schluessel) return '';
+    const g = await holen<GeheimText & { id: string }>('tresor', 'untis-merker');
+    return g ? await tresorFn.textEntschluesseln(schluessel, 'leo-untis-merker', g) : '';
+  },
+  async schreiben(text: string | null): Promise<void> {
+    if (angehalten) return;
+    if (text === null) { await vorgang(['tresor'], (t) => t.objectStore('tresor').delete('untis-merker')); return; }
+    if (!schluessel) return;
+    const g = await tresorFn.textVerschluesseln(schluessel, 'leo-untis-merker', text);
+    await vorgang(['tresor'], (t) => t.objectStore('tresor').put({ id: 'untis-merker', ...g }));
+  }
+};
 export async function geheimHolen(name: string): Promise<string> {
   if (schluessel && app.d) {
     const z = app.d.zugaenge?.find((x) => x.id === name);
@@ -1295,4 +1311,19 @@ export const neueId = () => Math.random().toString(36).slice(2, 10);
 export async function dienstRufen<T>(pfad: string, body: unknown): Promise<T> {
   if (!verbindung) throw new DienstFehler(401, 'Nicht mit dem Server verbunden (Mehr › Daten und Geräte)');
   return rufen<T>(pfad, { token: verbindung.token, body });
+}
+
+/** Mitmach-Aufruf für eine Runde (E259): im Schul-Briefkasten mit dem Schulcode, sonst an den eigenen Server.
+ *  Der Schulcode geht nur an die eingetragene Adresse, nie an eine andere. */
+export async function mitRufen<T>(raum: { bk?: boolean; basis: string }, pfad: string, body: unknown): Promise<T> {
+  if (!raum.bk) return dienstRufen<T>(pfad, body);
+  const k = app.d && briefkastenVon(app.d.einstellungen);
+  if (!k) throw new DienstFehler(401, 'Der Schulcode fehlt (Mehr › Daten und Geräte › Schul-Briefkasten)');
+  if (k.adresse !== raum.basis) throw new DienstFehler(409, `Diese Runde läuft in einem anderen Briefkasten (${raum.basis}).`);
+  return rufen<T>(pfad, { basis: k.adresse, schule: k.code, body });
+}
+/** Kann dieses Gerät die Runde bedienen? Ohne Runde: Kann es eine neue öffnen? */
+export function mitBereit(raum?: { bk?: boolean }): boolean {
+  const k = !!app.d && !!briefkastenVon(app.d.einstellungen);
+  return raum ? (raum.bk ? k : abgleich.verbunden) : k || abgleich.verbunden;
 }
