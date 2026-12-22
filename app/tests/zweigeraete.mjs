@@ -463,6 +463,20 @@ try {
   await neuLaden(pc); await neuLaden(ipad);
   for (const g of [pc, ipad]) gleich(`15 nach Neuladen ${g.name}`, await markiert(g), [['samm-1', true, ['B1', 'Outlining']], ['samm-3', null, null], ['samm-4', null, ['B1', 'Outlining']]]);
 
+  // ===== 16. Endlosschleife: Satz, den der Server als gelöscht kennt, wird auf dem Gerät neu angelegt (z. B. WebUntis-Abgleich auf einem anderen Rechner) =====
+  const wiedaId = 'wieda-notiz-16';
+  await tun(pc, (d, a) => { d.notizen.push({ id: a.id, schuelerId: a.s, datum: a.h, text: 'wird gelöscht' }); }, { id: wiedaId, s: K.s[0], h: HEUTE });
+  await angleichen(pc, ipad);
+  await tun(pc, (d, a) => { d.notizen = d.notizen.filter((n) => n.id !== a.id); }, { id: wiedaId });
+  await angleichen(pc, ipad);
+  await tun(ipad, (d, a) => { d.notizen.push({ id: a.id, schuelerId: a.s, datum: a.h, text: 'neu angelegt' }); }, { id: wiedaId, s: K.s[0], h: HEUTE });
+  await angleichen(pc, ipad);
+  const planungen = await ipad.p.evaluate(() => { window.__leo.abgleich.fehler = ''; return window.__leo.abgleich.warten; });
+  await warte(4500); // früher: Abgleich im Sekundentakt, 1 Änderung wartet ständig
+  const zaehler = await ipad.p.evaluate(async () => { const L = window.__leo; await L.abgleichen(); return L.abgleich.warten; });
+  gleich('16 nichts bleibt im Ausgang hängen', [planungen, zaehler], [0, 0]);
+  gleich('16 beide Geräte gleich nach Wiederanlegen', await fingerabdruck(ipad), await fingerabdruck(pc));
+
   // ===== Zum Schluss: beide Geräte gleich, auch nach Neuladen, und keine doppelten Kennungen =====
   await neuLaden(pc); await neuLaden(ipad);
   await angleichen(pc, ipad);

@@ -1,5 +1,5 @@
 // Gemeinsamer Zustand der Schnellnotiz (D8): Heute öffnet sie mit einem Eintrag aus dem Eingang zum Zuordnen.
-// Entwurf (E256): Esc oder ein Tipp daneben schließt nur. Der Text bleibt bis zum Sperren oder Neuladen und kommt über den Knopf wieder.
+// Entwurf (E257): Esc oder ein Tipp daneben schließt nur. Der Text bleibt bis zum Sperren oder Neuladen und kommt über den Knopf wieder.
 import { entwurfDazu, type Entwurf, type Ziel } from './schnellnotiz.ts';
 
 export const schnell = $state<{ offen: boolean; text: string; eingangId: string; ziel: Ziel | null; entwurf: Entwurf | null }>({ offen: false, text: '', eingangId: '', ziel: null, entwurf: null });

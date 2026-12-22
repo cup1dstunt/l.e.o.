@@ -46,7 +46,7 @@
   const klasseVon = (sid: string) => d.kurse.find((k) => !k.archiviert && k.schueler.includes(sid))?.klasse ?? '';
   const kursName = (id: string) => { const k = d.kurse.find((x) => x.id === id); return k ? `${k.klasse} ${k.fach}`.trim() || k.name : ''; };
 
-  // Esc und Tipp daneben behalten den Text als Entwurf (E256), × und „Abbrechen“ verwerfen ihn
+  // Esc und Tipp daneben behalten den Text als Entwurf (E257), × und „Abbrechen“ verwerfen ihn
   const beiseite = () => schnellBeiseite(gewaehlt, d.eingang?.find((e) => e.id === schnell.eingangId)?.text);
   function sichern() {
     const text = schnell.text.trim();

@@ -56,7 +56,7 @@ export function weiter(schritte: TourSchritt[], von: number, schritt: 1 | -1, da
   return -1;
 }
 
-/** Tipp auf die hervorgehobene Stelle? Dann geht der Rundgang weiter, statt zu enden (E256). */
+/** Tipp auf die hervorgehobene Stelle? Dann geht der Rundgang weiter, statt zu enden (E257). */
 export const imZiel = (ziel: { top: number; left: number; width: number; height: number } | null, x: number, y: number) =>
   !!ziel && x >= ziel.left && x <= ziel.left + ziel.width && y >= ziel.top && y <= ziel.top + ziel.height;
 

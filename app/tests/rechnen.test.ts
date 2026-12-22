@@ -144,7 +144,7 @@ for (const s of ref.profile.fos.schueler) {
   gleich('mündlich als Notenschnitt', rechne(m, 'S').mitarbeit, 3.5);
   gleich('mündlich erst am Ende in Prozent', rechne(m, 'S').prozent?.mitarbeit, 55);
 
-  // UE mündlich zählt wie überall als 0 % (E256), nicht als 6 im Notenschnitt
+  // UE mündlich zählt wie überall als 0 % (E257), nicht als 6 im Notenschnitt
   const u = leer();
   u.leistungen = ['m1', 'm2', 'm3'].map((id) => ({ id, name: id, gruppe: 'mitarbeit' as const, art: 'Monatsnote' as const, gewicht: 1 }));
   u.zellen = { 'm1:S': { wert: 2 }, 'm2:S': { wert: 2 }, 'm3:S': { status: 'UE' } };

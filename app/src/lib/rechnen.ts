@@ -311,7 +311,7 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const kaP = abrunden(kaRoh), slP = abrunden(slRoh);
 
   // Mündlich: Notenschnitt; nur wenn alle Einträge Prozente haben (z. B. aus der UPZ übernommen), deren Mittel (R-09).
-  // UE zählt wie überall als 0 % (E256): Der Notenschnitt der übrigen Einträge wird in Prozent umgerechnet und mit ihrem
+  // UE zählt wie überall als 0 % (E257): Der Notenschnitt der übrigen Einträge wird in Prozent umgerechnet und mit ihrem
   // Gewicht mit den 0 % gemittelt. Als „6“ im Notenschnitt wäre UE sonst 4 % wert und durch die Umrechnung noch milder.
   const zm = zellen('mitarbeit');
   const maWert = (z: Zelle | undefined) => (z?.status === 'UE' ? 0 : zellWert('OSZ', z)); // bei UE 0 %, sonst die Note

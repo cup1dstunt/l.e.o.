@@ -18,7 +18,7 @@ fehlerMerken(new Error('eins'), '/kurs/k1?x=Anna', '0.8.1', s);
 const l = fehlerListe(s);
 pruefe('ein Eintrag', l.length === 1);
 pruefe('Pfad ohne Suchteil und Kennung', l[0].pfad === '/kurs/:id');
-// E256: Schüler ohne LUSD-Code tragen den Namen in der Kennung, er darf nicht ins Protokoll
+// E257: Schüler ohne LUSD-Code tragen den Namen in der Kennung, er darf nicht ins Protokoll
 pruefe('Schülername nicht im Pfad', pfadMuster('/schueler/x-bka-muster-anna') === '/schueler/:id');
 pruefe('feste Unterseiten bleiben', pfadMuster('/halbjahr/konferenz/k1#oben') === '/halbjahr/konferenz/:id' && pfadMuster('/') === '/');
 pruefe('Kennung in Backticks raus', meldungKuerzen('duplicate key `x-bka-muster-anna` at 1') === 'duplicate key `…` at 1');

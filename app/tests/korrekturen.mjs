@@ -1,4 +1,4 @@
-// Browserabnahme der Korrekturen vor der Einführung (E256): Schnellnotiz-Entwurf, Rundgang, Sichtschutz auf Gesprächsblatt und
+// Browserabnahme der Korrekturen vor der Einführung (E257): Schnellnotiz-Entwurf, Rundgang, Sichtschutz auf Gesprächsblatt und
 // Notenstand, Tippflächen am Touchgerät. Aufruf: npm run build && node tests/korrekturen.mjs (LEO_BILDER=Ordner für Bilder)
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -117,5 +117,5 @@ try {
   assert.equal(klein, 0, 'Chips unter 44 px');
 
   assert.deepEqual(fehler, []);
-  console.log('Korrekturen E256: Rundgang, Schnellnotiz, Sichtschutz, Tippflächen in Ordnung');
+  console.log('Korrekturen E257: Rundgang, Schnellnotiz, Sichtschutz, Tippflächen in Ordnung');
 } finally { await browser.close(); }

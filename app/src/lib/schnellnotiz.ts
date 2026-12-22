@@ -38,7 +38,7 @@ export function vorschlag(treffer: Schueler[], schuelerSeite?: string): Ziel {
   return { art: 'eingang' };
 }
 
-/** Beiseitegelegte Schnellnotiz (E256): Text, dazu der Eintrag aus dem Eingang und das von Hand gewählte Ziel. */
+/** Beiseitegelegte Schnellnotiz (E257): Text, dazu der Eintrag aus dem Eingang und das von Hand gewählte Ziel. */
 export interface Entwurf { text: string; eingangId: string; ziel: Ziel | null }
 
 /**

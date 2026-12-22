@@ -743,6 +743,7 @@ export function abgleichPlanen(ms = 0) {
   abgleichZeit = setTimeout(() => abgleichen(), ms);
 }
 let laufend: Promise<void> | undefined;
+let abgelehntRunden = 0;
 /** Holt Neues vom Server und schickt eigene Änderungen. Läuft nie doppelt. */
 export function abgleichen(): Promise<void> {
   laufend ??= abgleichJetzt().finally(() => (laufend = undefined));
@@ -776,7 +777,15 @@ async function abgleichJetzt() {
       await verbindungSchreiben();
       if (!a.mehr) break;
     }
-    const wieder = await ausgangSenden(v);
+    let abgelehnt = await ausgangSenden(v);
+    if (abgelehnt.length) {
+      // Der Server hat zu diesen Sätzen etwas Neueres oder eine Löschung, die dieses Gerät nie bekommen hat
+      // (z. B. weil sie vor dem letzten Abgleichstand lag). Genau diese Sätze einmal vollständig holen und neu entscheiden,
+      // sonst bleiben sie für immer im Ausgang und der Abgleich läuft im Sekundentakt weiter.
+      await abgelehnteKlaeren(v, k, new Set(abgelehnt));
+      abgelehnt = (await alle<Ausgang>('ausgang')).map((x) => x.key).filter((key) => abgelehnt.includes(key));
+    }
+    const wieder = abgelehnt.length > 0;
     await dateienSenden(v, k);
     abgleich.zuletzt = new Date().toISOString();
     abgleich.fehler = '';
@@ -785,7 +794,14 @@ async function abgleichJetzt() {
       uhrGewarnt = true;
       zeige(`Die Uhr dieses Geräts geht ${Math.round(Math.abs(uhr.abweichung) / 60_000)} Minuten ${uhr.abweichung > 0 ? 'vor' : 'nach'}. Bitte „Uhrzeit automatisch“ einschalten, sonst kann beim Abgleich eine ältere Eingabe gewinnen.`);
     }
-    if (wieder) abgleichPlanen(1000); // Server hatte inzwischen Neueres: gleich noch einmal holen
+    if (wieder) {
+      // Hat sich nach der Klärung nichts gelöst, nicht im Sekundentakt weiterlaufen
+      abgelehntRunden++;
+      if (abgelehntRunden >= 3) {
+        abgleich.fehler = `${abgelehnt.length} Änderung${abgelehnt.length === 1 ? '' : 'en'} nimmt der Server nicht an (er hat Neueres oder eine Löschung). L.E.O. versucht es in einer Minute erneut.`;
+        abgleichPlanen(60_000);
+      } else abgleichPlanen(1000);
+    } else abgelehntRunden = 0;
   } catch (e) {
     const abgelaufen = e instanceof DienstFehler && e.status === 401;
     abgleich.fehler = abgelaufen ? 'Anmeldung beim Server abgelaufen, bitte unter Mehr › Daten und Geräte neu verbinden.' : (e as Error).message;
@@ -987,10 +1003,24 @@ function imSpeicherEinspielen(art: Art, id: string, satz: Datensatz | null) {
   }
 }
 
-/** Vorgemerkte Änderungen senden. Gibt zurück, ob der Server bei einigen Neueres hatte. */
-async function ausgangSenden(v: Verbindung): Promise<boolean> {
+/** Holt den kompletten Serverstand und entscheidet nur für die abgelehnten Sätze neu. */
+async function abgelehnteKlaeren(v: Verbindung, k: Datenschluessel, keys: Set<string>) {
+  let seit = 0;
+  const treffer: FernSatz[] = [];
+  for (;;) {
+    const a = await rufen<Aenderungen>('aenderungen?seit=' + seit, { token: v.token });
+    for (const f of a.saetze) if (keys.has(`${f.art}|${f.id}`)) treffer.push(f);
+    seit = a.stand;
+    if (!a.mehr) break;
+  }
+  if (verbindung !== v || schluessel !== k) return;
+  await eingang(treffer, k);
+}
+
+/** Vorgemerkte Änderungen senden. Gibt die Schlüssel zurück, bei denen der Server Neueres hatte. */
+async function ausgangSenden(v: Verbindung): Promise<string[]> {
   const aus = await alle<Ausgang>('ausgang');
-  let abgelehnt = false;
+  const abgelehnt: string[] = [];
   for (let i = 0; i < aus.length; i += 300) {
     const saetze: FernSatz[] = [];
     for (const a of aus.slice(i, i + 300)) {
@@ -1000,7 +1030,7 @@ async function ausgangSenden(v: Verbindung): Promise<boolean> {
     }
     if (!saetze.length) continue;
     const r = await rufen<Senden>('aenderungen', { token: v.token, body: { saetze } });
-    if (r.abgelehnt.length) abgelehnt = true;
+    abgelehnt.push(...r.abgelehnt);
     const nochDa = new Map((await alle<Ausgang>('ausgang')).map((x) => [x.key, x]));
     await vorgang(['ausgang'], (t) => {
       for (const s of saetze) {

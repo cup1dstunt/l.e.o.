@@ -17,7 +17,7 @@ gleich(kursAusPfad('/kurs/weg', new URLSearchParams(), [{ id: 'k1' }]), undefine
 gleich(vorschlag([s('a', 'Lena', 'Marx')]), { art: 'schueler', id: 'a' }, 'ein Treffer');
 gleich(vorschlag([s('a', 'L', 'M'), s('c', 'B', 'H')]), { art: 'eingang' }, 'mehrere Treffer: selbst wählen');
 gleich(vorschlag([], 'c'), { art: 'schueler', id: 'c' }, 'offene Schülerkarte');
-// E256: Esc oder Tipp daneben legt den Text als Entwurf beiseite
+// E257: Esc oder Tipp daneben legt den Text als Entwurf beiseite
 const e = (text: string, eingangId = '', ziel: { art: 'schueler'; id: string } | null = null) => ({ text, eingangId, ziel });
 gleich(entwurfDazu(null, e('Lena anrufen', '', { art: 'schueler', id: 'a' })), e('Lena anrufen', '', { art: 'schueler', id: 'a' }), 'Entwurf mit Ziel');
 gleich(entwurfDazu(null, e('  ')), null, 'leer: kein Entwurf');
