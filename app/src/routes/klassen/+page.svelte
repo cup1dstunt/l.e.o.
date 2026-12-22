@@ -234,6 +234,7 @@
 
   .marken { display: flex; flex-wrap: wrap; gap: 6px; }
   .marke { font-size: var(--leo-text-s); font-weight: 600; padding: 3px 10px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); text-decoration: none; }
+  @media (pointer: coarse) { a.marke { display: inline-flex; align-items: center; min-height: 44px; } }
 
   .stand { text-align: left; display: flex; flex-direction: column; gap: 3px; background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie-fein); border-radius: var(--leo-r-m); padding: 10px 14px; color: var(--leo-tinte); cursor: pointer; font: inherit; }
   .stand:hover, .stand[aria-expanded='true'] { border-color: var(--leo-akzent); }

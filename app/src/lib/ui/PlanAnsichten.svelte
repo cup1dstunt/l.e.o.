@@ -8,7 +8,7 @@
   const ziele = ['woche', 'tag', 'kalender'] as const;
   const texte = {
     woche: ['Woche', 'Stunden nebeneinander vergleichen'],
-    tag: ['Tag', 'Unterricht und Pausen im Tagesverlauf'],
+    tag: ['Tag', 'Alle Stunden eines Tages'],
     kalender: ['Kalender', 'Termine, Prüfungen und Ferien im Monat']
   };
 </script>
@@ -26,7 +26,7 @@
       {#if ziel !== 'kalender' && wechseln}
         <button type="button" aria-pressed={aktiv === ziel} onclick={() => wechseln?.(ziel)}>{@render inhalt()}</button>
       {:else}
-        <a aria-current={aktiv === ziel ? 'page' : undefined} href={ziel === 'kalender' ? '/kalender' + (datum ? '?tag=' + datum : '') : '/stundenplan?ansicht=' + ziel}>{@render inhalt()}</a>
+        <a aria-current={aktiv === ziel ? 'page' : undefined} href={(ziel === 'kalender' ? '/kalender' : '/stundenplan?ansicht=' + ziel) + (datum ? (ziel === 'kalender' ? '?' : '&') + 'tag=' + datum : '')}>{@render inhalt()}</a>
       {/if}
     {/if}
   {/each}

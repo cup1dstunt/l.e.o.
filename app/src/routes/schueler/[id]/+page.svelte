@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Torte from '$lib/ui/Torte.svelte';
+  import { hatGeburtstag } from '$lib/geburtstag';
   import { jeSchueler } from '$lib/nachschlagen';
   import { istAn, type ModulId } from '$lib/module';
   // Schülerkarte: jede Kennzahl ist eine Kachel, die ihre Herkunft öffnet (E89).
@@ -145,7 +147,7 @@
 
   <div class="seite">
     <section class="karte person">
-      <h1>{name(s)} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
+      <h1>{name(s)} {#if hatGeburtstag(s.geburt, new Date().toLocaleDateString('sv-SE'))}<Torte />{/if} {#if s.nta}<span class="nta" title={s.nta}>N</span>{/if}</h1>
       <p class="leise">{s.geschlecht === 'w' ? 'weiblich' : s.geschlecht === 'm' ? 'männlich' : 'divers'} · {alter(s) === null ? 'Alter unbekannt' : `${alter(s)} Jahre`} · {kurs.klasse}</p>
       <div class="ueberblick">
         <button class="kz" onclick={() => hin('noten', () => (notenOffen = 'at'))}><b class="zahl sensibel {ost(erg.gesamt)}">{wertText(erg.gesamt)}</b><span class="klein leise">Gesamt{erg.fehlend ? ' · vorläufig' : ''}</span></button>

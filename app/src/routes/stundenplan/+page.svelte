@@ -49,6 +49,12 @@
   });
 
   let tag = $state(Math.min(5, wtVon(start.datum)));
+  // CL-02: Aus dem Kalender oder einer Stunde kommt der gewählte Tag mit (?tag=JJJJ-MM-TT)
+  const gewuenscht = page.url.searchParams.get('tag');
+  if (gewuenscht && /^\d{4}-\d{2}-\d{2}$/.test(gewuenscht) && !Number.isNaN(Date.parse(gewuenscht))) {
+    woche = wochenVersatz(new Date(), gewuenscht);
+    tag = Math.min(5, wtVon(gewuenscht));
+  }
 
   // Handy (KW6, E163): Passt die Woche nicht in die Breite, steht der heutige Tag (bzw. der Bezugstag) beim Öffnen vorn
   let box = $state<HTMLElement>();
@@ -146,7 +152,7 @@
                 {#each da as s}
                   {#if s.kursId}
                     {@const k = kurs(s.kursId)!}
-                    <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)} style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
+                    <a class="st {s.zustand}" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s) + '&von=plan'} style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%">
                       <b>{k.klasse}</b><span>{k.fach}</span>
                       <span class="klein leise">{s.beginn}–{s.ende}{(s.raum || k.raum) ? ` · ${s.raum || k.raum}` : ''}</span>
                       {#if s.zusammen}<span class="klein">zusammen: {s.zusammen}</span>{/if}
@@ -200,7 +206,7 @@
           </svelte:element>
         {:else}
         {@const k = kurs(s.kursId)!}
-        <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s)}>
+        <a class="st stk {s.zustand}" style:--p="{s.zustand === 'jetzt' ? fortschritt(s) : 0}%" href={s.zustand === 'ausfall' ? undefined : stundenAdresse(k.id, s) + '&von=plan'}>
           <span class="uhr zahl">{s.beginn}<br /><span class="klein leise">{s.ende}</span></span>
           <span class="mitte">
             <b>{k.klasse}</b> {k.fach}{#if s.zusammen} <span class="klein">· zusammen: {s.zusammen}</span>{/if}<br />

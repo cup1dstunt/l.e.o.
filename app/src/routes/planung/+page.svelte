@@ -99,7 +99,7 @@
   {#if planungAn}
     <!-- Große Reiter (P30): immer an derselben Stelle, mit Erklärzeile; am Handy nur der Name -->
     <nav class="reiterband" aria-label="Ansicht">
-      <button class="rb" aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Woche</b><small>Vorbereitung für jede Stunde prüfen</small></span></button>
+      <button class="rb" aria-pressed={aktiv === 'woche'} onclick={() => wechseln('woche')}><span class="rico" aria-hidden="true">▦</span><span class="rtext"><b>Vorbereitung</b><small>Diese Woche: was steht, was fehlt</small></span></button>
       <button class="rb" aria-pressed={aktiv === 'klassen'} onclick={() => wechseln('klassen')}><span class="rico" aria-hidden="true">☰</span><span class="rtext"><b>Klassen</b><small>Reihen planen und Klausurtermine festlegen</small></span></button>
       {#if istAn(d.einstellungen, 'interaktiv')}
         <button class="rb" aria-pressed={aktiv === 'interaktiv'} onclick={() => wechseln('interaktiv')} data-test="reiter-interaktiv"><span class="rico" aria-hidden="true">▶</span><span class="rtext"><b><span class="nur-gross">Interaktiver Unterricht</span><span class="nur-handy">Interaktiv</span></b><small>Aktivitäten erstellen, testen und einer Stunde zuordnen</small></span></button>
@@ -137,7 +137,7 @@
         <a class="karte kachel" href="/planung/{x.k.id}">
           <span class="zeile"><b class="raum">{x.k.name}</b><span class="klein leise">{x.k.reihen?.length ?? 0} Reihen</span></span>
           <span class="fort" aria-hidden="true"><i style:width="{x.p.unterricht ? Math.round((x.p.gehalten / x.p.unterricht) * 100) : 0}%"></i></span>
-          <span class="klein leise">{x.p.gehalten} von {x.p.unterricht} Blöcken gehalten · {x.p.puffer >= 0 ? `${x.p.puffer} Puffer` : `${-x.p.puffer} zu wenig`}</span>
+          <span class="klein leise">{x.p.gehalten} von {x.p.unterricht} Blöcken gehalten · {x.p.puffer >= 0 ? `${x.p.puffer} ohne Reihe` : `Reihen ${-x.p.puffer} Blöcke zu lang`}</span>
           <span class="klein" class:offen={x.offen}>{x.bis2 ? (x.offen ? `${x.offen} von ${x.bis2} Stunden der nächsten zwei Wochen noch offen` : `Nächste zwei Wochen fertig vorbereitet`) : 'In den nächsten zwei Wochen kein Unterricht'}</span>
           {#if x.ka}<span class="klein ka">{x.kaName} · {datumKurz(x.ka.datum)}, {x.ka.beginn} Uhr</span>{/if}
         </a>

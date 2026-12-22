@@ -30,9 +30,10 @@
   import { kurznameIn } from '$lib/hilfen';
   import { wochenRueckblick, rueckblickZeit } from '$lib/alltag';
   import UntisWarnung from '$lib/ui/UntisWarnung.svelte';
-  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, klassenbuchLage, klassenbuchAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
+  import { ordnen, sichtbar, jetztArt, notenschlussDring, leitungAufgaben, wiedervorlageAufgaben, fruehAufgaben, korrekturStaende, korrekturAufgaben, klassenbuchLage, klassenbuchAufgaben, SICHTBAR, type Aufgabe } from '$lib/cockpit';
   import { schulprofil } from '$lib/schule';
   import { leitungKlassen } from '$lib/klassenleitung';
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
 
   const d = app.d!;
   // Erste Schritte (UI-Runde 01.12.): kleine Karte für neue Kolleginnen und Kollegen, hakt sich selbst ab und verschwindet.
@@ -300,7 +301,12 @@
     l.push(...klassenbuchAufgaben(kbLagen, d.kurse));
     l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));
-    if (an('klassenleitung')) l.push(...leitungAufgaben(leitungKlassen(d.einstellungen), hISO, d.einstellungen.leitungAus, d.schueler));
+    if (an('klassenleitung')) {
+      const geleitet = leitungKlassen(d.einstellungen);
+      l.push(...leitungAufgaben(geleitet, hISO, d.einstellungen.leitungAus, d.schueler));
+      l.push(...wiedervorlageAufgaben(geleitet, d.einstellungen.leitungGespraeche, d.einstellungen.untis?.schule ?? '', hISO,
+        !(sichtschutz.an && d.einstellungen.sichtschutzMehr), d.einstellungen.leitungAus, d.schueler));
+    }
     // Halbjahresende (E143): Notenschluss in höchstens drei Wochen und noch Klassen offen
     // Löschkonzept (EF13): nach dem Schuljahreswechsel einmal leise erinnern, wenn alte Daten fällig sind
     if (jetzt.getMonth() === 7 || jetzt.getMonth() === 8) {
@@ -343,7 +349,7 @@
 <Seitenkopf titel="Heute" info="{jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {plan.heute.length} {plan.heute.length === 1 ? 'Stunde' : 'Stunden'}">
   {#snippet rechts()}
   {#if an('stunde')}<button class="pille" onclick={teststunde} title="Live-Stunde mit erfundenen Namen ausprobieren, echte Klassen bleiben unberührt">Teststunde</button>{/if}
-  <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Woche</a>
+  <a class="pille" href="/woche" title="Was diese Woche erfasst wurde und was offen ist">Wochenrückblick</a>
   <!-- Suche und Sperren stehen in der Navigation (UI-Runde 01.12.). Am Handy fehlt dort Sperren, daher nur dort hier oben. -->
   <button class="pille nur-handy" onclick={() => abmelden()}>{abmeldeText()}</button>
   {/snippet}
@@ -646,6 +652,7 @@
   .zahlen div, .zahlen a { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; overflow-wrap: anywhere; }
   .titelzeile { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
   .titelzeile .klein { color: var(--leo-akzent); }
+  @media (pointer: coarse) { .titelzeile { min-height: 44px; align-items: center; } .liste li > a { display: inline-flex; align-items: center; min-height: 44px; } }
   .zahlen b { font-size: 26px; font-weight: 750; }
   .laeuft { display: flex; flex-direction: column; gap: 14px; padding: 22px 26px; }
   .laeuft.aktiv { border: 2px solid var(--leo-akzent); }

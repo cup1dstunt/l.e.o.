@@ -10,6 +10,8 @@
   import { druck } from '$lib/druck';
   import Smiley from '$lib/ui/Smiley.svelte';
   import KursKopf from '$lib/ui/KursKopf.svelte';
+  import Torte from '$lib/ui/Torte.svelte';
+  import { hatGeburtstag } from '$lib/geburtstag';
   import type { Stufe, Schueler } from '$lib/typen';
   import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
@@ -614,7 +616,7 @@
 <svelte:window bind:innerWidth={breite} onkeydown={taste} onpointerdown={ohneAussen} />
 
 {#if kurs}
-  <KursKopf {kurs} aktiv="stunde" info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : slot.art === 'vorbei' ? 'Nachtragen' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
+  <KursKopf {kurs} aktiv="stunde" zurueck={page.url.searchParams.get('von') === 'plan' ? { href: `/stundenplan?tag=${page.url.searchParams.get('datum') ?? ''}`, text: 'Stundenplan' } : undefined} info="{slot.art === 'keine' ? 'Heute keine Stunde' : slot.art === 'test' ? 'Teststunde' : nachgetragen ? 'Nachtrag' : slot.art === 'vorbei' ? 'Nachtragen' : 'Live-Stunde'} · Raum {kurs.raum} · {anwesend.length} von {liste.length} da">
     {#snippet rechts()}
       {#if undoVerlauf.n}
         <button class="pille" onclick={rueckgaengig} title="Rückgängig (Strg+Z): {undoVerlauf.text}">↶ Rückgängig{#if undoVerlauf.n > 1} <span class="klein leise">({undoVerlauf.n})</span>{/if}</button>
@@ -630,7 +632,7 @@
       <!-- D14: ein Schalter sagt, wofür ein Tipp gerade zählt (am Handy hinter „⋯“) -->
       <div class="modus" role="group" aria-label="Antippen für">
         <span class="modustitel">Antippen für</span>
-        <button aria-pressed={sitzModus !== 'hausaufgaben'} onclick={() => (sitzModus = 'anwesenheit')}>{muendlichAn ? 'Anwesenheit und Mündlich' : 'Anwesenheit'}</button>
+        <button aria-pressed={sitzModus !== 'hausaufgaben'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit{#if muendlichAn}<span class="und"> und Mündlich</span>{/if}</button>
         <button aria-pressed={sitzModus === 'hausaufgaben'} onclick={() => (sitzModus = 'hausaufgaben')} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>
       </div>
       {/if}
@@ -650,7 +652,7 @@
           </div>
         {/if}
       </div>
-      <button class="pille" aria-pressed={nurMitarbeit} onclick={() => (nurMitarbeit = !nurMitarbeit)}>Nur mündlich</button>
+      <button class="pille nurm" aria-pressed={nurMitarbeit} onclick={() => (nurMitarbeit = !nurMitarbeit)}>Nur mündlich</button>
       {/if}
       {/if}
     {/snippet}
@@ -826,6 +828,7 @@
                     {#if stillVon.has(s.id) && sitzModus !== 'hausaufgaben'}<span class="still" title={stilleText(stillVon.get(s.id)!)}></span>{/if}
                     {#if e}<span class="bewertet" title="heute mündlich bewertet">✓</span>{/if}
                     {#if h}<span class="kennz ha">{HA_TEXT[h]}</span>{:else if sitzModus === 'hausaufgaben' && haZahl(s.id).fehlt >= HA_SCHWELLE}<span class="kennz oft">{haZahl(s.id).fehlt}×</span>{/if}
+                    {#if hatGeburtstag(s.geburt, heute)}<Torte />{/if}
                     {#if v}<span class="kennz">+{v.minuten}′</span>{/if}
                     {#if verschoben(s.id)}<span class="heute">heute</span>{/if}
                   </span>
@@ -855,6 +858,7 @@
             <div class="sk" class:fehlt={!!f} class:gewaehlt={zufallName?.id === s.id}>
               <div class="zeile">
                 <button class="nm" onclick={() => oeffnen(s)} title="Bausteine, Kommentar, Anwesenheit">{vollname(s)}</button>
+                {#if hatGeburtstag(s.geburt, heute)}<Torte />{/if}
                 {#if tr}<span class="trend {tr}" title="mündlich {tr} als im Vormonat">{PFEIL[tr]}</span>{/if}
                 {#if stillVon.has(s.id)}<span class="still" title={stilleText(stillVon.get(s.id)!)}></span>{/if}
                 {#if spaetMonat(s.id).anzahl}<span class="spaetm" title="Verspätungen im Monat: {verspaetungText(spaetMonat(s.id))}">{spaetMonat(s.id).anzahl}× spät</span>{/if}
@@ -1163,7 +1167,7 @@
   .wk.bald { background: var(--leo-stern-hell); border-color: #e2c76d; }
   .wki { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--leo-akzent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .wkn { font-weight: 650; font-size: 14px; margin-top: 2px; }
-  .wks { font-size: 12px; color: var(--leo-leise); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wks { font-size: 12px; line-height: 1.25; color: var(--leo-leise); max-width: 100%; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .wmehr { display: none; }
   .punkt { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); }
   @media (min-width: 1400px) {
@@ -1293,10 +1297,20 @@
   .ohneliste p { margin: 0; padding: 10px 12px; }
   .ohnefilter { gap: 8px; padding: 10px 12px 6px; margin-top: 4px; border-top: 1px solid var(--leo-linie-fein); color: var(--leo-leise); }
   .ohne .kurz { display: none; }
+  /* CL-19: iPad hochkant und quer zeigt alle Knöpfe der Kopfzeile, ohne seitliches Wischen */
+  @media (min-width: 721px) and (max-width: 1100px) {
+    .modustitel, .modus .und, .ohne .lang { display: none; }
+    .ohne .kurz { display: inline; }
+  }
+  @media (min-width: 721px) and (max-width: 900px) {
+    .umschalter button, .modus button, .ohne .pille, .nurm { padding-inline: 10px; font-size: var(--leo-text-s); }
+  }
   .ohnechips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
   /* Link zu den Interaktiv-Einstellungen am Ende der Werkzeuge (E182) */
   .wset { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px; color: var(--leo-akzent); font-size: var(--leo-text-s); font-weight: 600; text-decoration: none; }
   .wset .wki { width: 18px; height: 18px; }
+  /* CL-16: Die Leiste klebt unten, „+ Notiz“ liegt rechts darüber: Platz lassen */
+  @media (min-width: 721px) and (max-width: 1399px) { .wset { margin-right: 130px; } }
   .wset:hover span { text-decoration: underline; }
   @media (max-width: 720px) {
     .ohne .lang { display: none; }

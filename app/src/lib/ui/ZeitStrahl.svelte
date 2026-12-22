@@ -61,6 +61,16 @@
 
   let gewaehlt = $state<string | null>(null);
   let flaeche = $state<HTMLElement>();
+  // CL-09: Passt das Halbjahr nicht in die Breite, steht „heute“ beim Öffnen im Blick
+  let gantt = $state<HTMLElement>();
+  let gescrollt = '';
+  $effect(() => {
+    const el = gantt, stand = `${kurs.id}|${spalten[0]?.b.schluessel ?? ''}`;
+    if (!el || !flaeche || heuteSpalte < 0 || gescrollt === stand || el.scrollWidth <= el.clientWidth + 2) return;
+    gescrollt = stand;
+    const breite = flaeche.getBoundingClientRect().width / Math.max(1, spalten.length);
+    el.scrollLeft = Math.max(0, heuteSpalte * breite - (el.clientWidth - flaeche.offsetLeft) / 2);
+  });
   let zug = $state<{ art: 'rand' | 'balken'; i: number; x0: number; y0: number; dx: number; dy: number } | null>(null);
   let rowH = 44;
   const spaltenBreite = () => (flaeche ? flaeche.getBoundingClientRect().width / Math.max(1, spalten.length) : 30);
@@ -121,7 +131,7 @@
 
 <svelte:window onpointermove={bewegen} onpointerup={ende} onpointercancel={() => (zug = null)} />
 
-<div class="gantt" style:--n={spalten.length}>
+<div class="gantt" bind:this={gantt} style:--n={spalten.length}>
   <div class="zeile kopf">
     <div class="name klein leise">Reihe</div>
     <div class="flaeche monate">

@@ -86,6 +86,8 @@ try {
   // 3) Ziehen auf einen Block der Fähigkeiten-Spur
   const zellen = p.locator('.fkz');
   await zellen.first().waitFor();
+  // Der Zeitstrahl öffnet bei „heute“ (CL-09): für die ersten Blöcke an den Anfang schieben
+  await p.locator('.gantt').first().evaluate((el) => (el.scrollLeft = 0));
   const ziel = zellen.nth(2);
   await ziel.scrollIntoViewIfNeeded();
   const q = await fk.locator('[data-test=fk-chip]').nth(1).boundingBox();

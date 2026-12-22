@@ -1,7 +1,8 @@
 // Heute-Cockpit in drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick.
 // Reine Hilfen ohne Svelte, damit Reihenfolge und Auswahl testbar sind.
 import { offeneTage, ohneAusgeblendete, klasseNorm } from './klassenleitung.ts';
-import type { LeitungKlasse, Kurs, Fehlzeit, FreieZeit } from './typen.ts';
+import type { LeitungKlasse, LeitungGespraech, Kurs, Fehlzeit, FreieZeit } from './typen.ts';
+import { gespraechId } from './gespraechsbericht.ts';
 import { jeSchueler } from './nachschlagen.ts';
 
 /** Ton des Punkts vor einer Zeile. Rot nur, wo es um Grenze, UE oder verpasste Fristen geht (DESIGN 1.4). */
@@ -71,6 +72,29 @@ export function leitungAufgaben(klassen: { name: string; k?: LeitungKlasse }[], 
       unter: ab ? `${ab} mit abgelaufener Frist · E oder UE in WebUntis setzen` : 'E oder UE in WebUntis setzen',
       href: `/klassenleitung?k=${encodeURIComponent(name)}`, aktion: 'Ansehen'
     });
+  }
+  return out;
+}
+
+/** CL-05: fällige Wiedervorlagen aus dem Gesprächsbericht. Ohne `mitNamen` (Sichtschutz) ohne Person. */
+export function wiedervorlageAufgaben(klassen: { name: string; k?: LeitungKlasse }[], gespraeche: Record<string, LeitungGespraech> = {}, schule: string, heute: string,
+  mitNamen = true, aus: Record<string, string[]> = {}, bekannt: Parameters<typeof ohneAusgeblendete>[2] = []): Aufgabe[] {
+  const out: Aufgabe[] = [];
+  for (const { name, k } of klassen) {
+    if (!k) continue;
+    const klasse = ohneAusgeblendete(k, aus, bekannt);
+    for (const s of klasse.schueler) {
+      const id = gespraechId(schule, klasse, s.untisId);
+      const am = id && gespraeche[id]?.wieder;
+      if (!am || am > heute) continue;
+      out.push({
+        schluessel: `wieder|${id}`, art: 'leitung', quelle: `Klassenleitung ${name}`,
+        dring: am === heute ? 3 : 2, ton: 'hinweis',
+        titel: mitNamen ? `Wiedervorlage: ${s.vorname} ${s.nachname}` : 'Wiedervorlage fällig',
+        unter: am === heute ? 'heute' : `seit ${am.split('-').reverse().join('.')}`,
+        href: `/klassenleitung?k=${encodeURIComponent(name)}`, aktion: 'Ansehen'
+      });
+    }
   }
   return out;
 }

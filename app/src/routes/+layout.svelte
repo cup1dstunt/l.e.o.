@@ -213,8 +213,10 @@
     speichern();
   }
   const aktiv = (href: string) =>
+    // CL-03: Eine Stunde, die aus dem Stundenplan geöffnet wurde, bleibt beim Stundenplan
     LIVE && href === '/' ? page.url.pathname === '/' || page.url.pathname === '/schnellstart'
-    : href === '/' ? page.url.pathname === '/' || page.url.pathname.startsWith('/stunde/')
+    : href === '/' ? page.url.pathname === '/' || (page.url.pathname.startsWith('/stunde/') && page.url.searchParams.get('von') !== 'plan')
+    : href === '/stundenplan' ? page.url.pathname.startsWith(href) || (page.url.pathname.startsWith('/stunde/') && page.url.searchParams.get('von') === 'plan')
     // „klassen“ nur als ganzes Wort: /klassenleitung hat einen eigenen Leistenpunkt (E186)
     : href === '/klassen' ? /^\/(klassen|kurs|sitzplan|auswertung|ewh|import|halbjahr|schueler)(\/|$)/.test(page.url.pathname)
     : href.startsWith('/planung') ? /^\/(planung|interaktiv)(\/|$)/.test(page.url.pathname)

@@ -289,7 +289,7 @@ Konstantin: „Das sind genau die QoL-Features, die mir in iDoceo fehlen, davon 
 | Q13 | Zeugnisliste (alle Endnoten eines Kurses) mit einem Tipp kopieren oder exportieren (Entwurf E143) | C | 2 | S |
 | Q14 | Abgaben-Zähler mit „fehlt noch“-Liste (Arbeitsproben, Hausaufgaben) | C | 2 | S |
 | Q15 | Dunkelmodus, Schriftgröße je Gerät | C | 2 | S |
-| Q16 | Geburtstagshinweis: kleine Torte am Geburtstag, auf der Schülerkachel genügt, nicht in der Notenliste (Konstantin 22.12.2026); braucht das Geburtsdatum aus dem Stammdaten-Export | C, K | 3 | S |
+| Q16 | (umgesetzt als Entwurf, E270) Geburtstagshinweis: kleine Torte am Geburtstag, auf der Schülerkachel genügt, nicht in der Notenliste (Konstantin 22.12.2026); braucht das Geburtsdatum aus dem Stammdaten-Export | C, K | 3 | S |
 
 ## E-Mail
 

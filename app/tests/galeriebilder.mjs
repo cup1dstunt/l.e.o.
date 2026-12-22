@@ -119,7 +119,7 @@ try {
   // konnte beim Neuladen abbrechen; der Test prüfte bisher nur den sofortigen UI-Text „geplant“.
   await p.locator('.stand[aria-label*="Die letzte Eingabe"]').waitFor({ timeout: 1500 }).catch(() => {});
   await p.locator('.stand[aria-label^="Alles ist auf diesem Gerät gespeichert"]').waitFor({ timeout: 15000 });
-  await p.getByRole('navigation', { name: 'Ansicht' }).getByRole('button', { name: /^Woche/ }).click();
+  await p.getByRole('navigation', { name: 'Ansicht' }).getByRole('button', { name: /^Vorbereitung/ }).click();
   const raster = p.locator('.raster');
   await raster.waitFor();
   const angehaengt = raster.locator('button.st', { hasText: '▶ 1' }).first();
