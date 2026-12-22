@@ -38,7 +38,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Schul-Briefkasten (E258): eigenes kleines Image für den Schulserver
+  # Schul-Briefkasten (E259): eigenes kleines Image für den Schulserver
   briefkasten:
     runs-on: ubuntu-latest
     steps:

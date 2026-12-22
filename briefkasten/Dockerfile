@@ -1,4 +1,4 @@
-# Schul-Briefkasten (E258): nur der Node-Dienst und die Schülerseite, keine App, keine Konten, keine Noten.
+# Schul-Briefkasten (E259): nur der Node-Dienst und die Schülerseite, keine App, keine Konten, keine Noten.
 # Build-Kontext ist das Repo-Wurzelverzeichnis: docker build -f briefkasten/Dockerfile .
 FROM node:22-alpine
 WORKDIR /briefkasten

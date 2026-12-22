@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Schul-Briefkasten (B1, E258): Adresse und Schulcode einmal eintragen, dann laufen Mitmach-Runden ohne eigenes Konto.
+  // Schul-Briefkasten (B1, E259): Adresse und Schulcode einmal eintragen, dann laufen Mitmach-Runden ohne eigenes Konto.
   import { untrack } from 'svelte';
   import { app, speichern } from '$lib/speicher.svelte';
   import { rufen } from '$lib/abgleich';

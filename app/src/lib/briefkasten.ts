@@ -1,4 +1,4 @@
-// Schul-Briefkasten ohne Konto (B1, E258): Adresse und Schulcode, die eine Lehrkraft einmal einträgt.
+// Schul-Briefkasten ohne Konto (B1, E259): Adresse und Schulcode, die eine Lehrkraft einmal einträgt.
 // Ist beides gesetzt, laufen neue Mitmach-Runden dort statt auf dem eigenen Server des Abgleichs.
 
 /** Adresse des OSZ. Sie steht auch in der CSP der App (svelte.config.js); andere Adressen sperrt der Browser. */
