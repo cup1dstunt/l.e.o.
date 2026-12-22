@@ -27,6 +27,8 @@ services:
       - ./daten:/daten
 ```
 
+Hat der Briefkasten Klassenlisten, wählt man beim Start eine Klasse, statt Namen einzufügen.
+
 Damit Handys mitmachen können, braucht es den [Schul-Briefkasten](BRIEFKASTEN_SCHULE.md). Die Adresse von
 Leo Live muss dort in `LEO_ERLAUBT` stehen (mehrere mit Komma). In Leo Live: Mehr › Schul-Briefkasten.
 

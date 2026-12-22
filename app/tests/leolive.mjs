@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -32,8 +33,11 @@ const app = http.createServer((q, r) => {
 });
 await new Promise((ja) => app.listen(0, '127.0.0.1', ja));
 const APP = `http://127.0.0.1:${app.address().port}`;
+// Erfundene Klassenliste für die Auswahl beim Start (E265)
+const KLASSEN = path.join(mkdtempSync(path.join(tmpdir(), 'leo-live-')), 'klassen.json');
+writeFileSync(KLASSEN, JSON.stringify({ v: 1, stand: '2026-12-14', klassen: [{ name: '2FOS 1', namen: [['Anna', 'Muster'], ['Ben', 'Beispiel']] }] }));
 const dienst = spawn(process.execPath, [path.join(hier, '..', 'abgleich', 'server.mjs')], {
-  env: { PATH: process.env.PATH, LEO_NUR_BRIEFKASTEN: '1', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, ABGLEICH_PORT: String(bkPort) },
+  env: { PATH: process.env.PATH, LEO_NUR_BRIEFKASTEN: '1', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, LEO_KLASSEN: KLASSEN, ABGLEICH_PORT: String(bkPort) },
   stdio: ['ignore', 'ignore', 'inherit']
 });
 for (let i = 0; i < 50; i++) { try { if ((await fetch(BK + '/abgleich/status')).ok) break; } catch { await new Promise((ja) => setTimeout(ja, 100)); } }
@@ -82,11 +86,17 @@ try {
   await karte.getByRole('button', { name: 'Prüfen und speichern' }).click();
   await karte.getByText('Verbunden. Neue Runden').waitFor();
   assert.equal(await p.getByRole('button', { name: /^Module|^WebUntis/ }).count(), 0);
+  await karte.getByText('Klassenlisten für den Briefkasten vorbereiten').click();
+  await karte.locator('input[type=file]').setInputFiles({ name: 'export.csv', mimeType: 'text/csv', buffer: Buffer.from('Klassen_Klassenbezeichnung;Schueler_Vorname;Schueler_Nachname;Schueler_Geburtsdatum\n2FOS 1;Anna;Muster;01.02.2008\n') });
+  const [download] = await Promise.all([p.waitForEvent('download'), karte.getByRole('button', { name: 'klassen.json herunterladen' }).click()]);
+  assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')), { v: 1, stand: '2026-12-14', klassen: [{ name: '2FOS 1', namen: [['Anna', 'Muster']] }] });
   await bild('3-mehr');
 
   // Schnellstart, Handy, PDF
   await geh('/schnellstart');
-  await p.locator('[data-test=schnell-namen]').fill('Anna Muster\nBen Beispiel\n');
+  await p.locator('[data-test=klassenwahl]').selectOption('2FOS 1');
+  await p.waitForFunction(() => document.querySelector('[data-test=schnell-namen]').value === 'Muster, Anna\nBeispiel, Ben');
+  await bild('3b-klassenwahl');
   await p.getByRole('button', { name: 'Umfrage', exact: true }).click();
   await p.getByLabel('Frage', { exact: true }).fill('Wie war die Stunde?');
   await p.getByLabel('Antworten', { exact: true }).fill('gut\nschwierig');

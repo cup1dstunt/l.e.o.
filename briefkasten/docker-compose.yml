@@ -16,6 +16,8 @@ services:
       LEO_SCHULCODE: ${LEO_SCHULCODE:?in .env setzen (mindestens 24 Zeichen)}
       LEO_ERLAUBT: ${LEO_ERLAUBT:?in .env setzen (Adresse der L.E.O.-App)}
       LEO_PROXY: "1" # hinter dem Proxy zählt die Absender-Adresse, die er mitschickt. Entfernen, wenn kein Proxy davorsteht.
+    volumes:
+      - ./klassen:/klassen:ro # klassen.json mit den Klassenlisten (freiwillig, siehe Anleitung)
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

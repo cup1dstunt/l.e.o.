@@ -811,7 +811,45 @@ function absender(req) {
   return String(req.headers['x-real-ip'] ?? (xff || req.socket?.remoteAddress) ?? '').trim();
 }
 
+// ---------- Klassenlisten für Runden (E265) ----------
+// LEO_KLASSEN: Pfad zu klassen.json (in der App aus dem LUSD-Export erzeugt: Klasse, Vorname, Nachname). Nur lesen,
+// nur mit Schulcode. Eine ersetzte Datei gilt sofort, ohne Neustart.
+const KLASSEN_MAX = 4 * 1024 * 1024;
+let klassenCache; // { marke, daten }
+function klassenOk(d) {
+  return d?.v === 1 && typeof d.stand === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.stand) && Array.isArray(d.klassen)
+    && d.klassen.every((k) => istText(k?.name, 40) && Array.isArray(k.namen)
+      && k.namen.every((n) => Array.isArray(n) && n.length === 2 && n.every((t) => typeof t === 'string' && t.length <= 40)));
+}
+async function klassenLaden() {
+  const pfad = String(process.env.LEO_KLASSEN ?? '').trim();
+  if (!pfad) return null;
+  try {
+    const s = await fs.stat(pfad);
+    const marke = `${pfad}|${s.mtimeMs}|${s.size}`;
+    if (klassenCache?.marke === marke) return klassenCache.daten;
+    if (s.size > KLASSEN_MAX) throw new Error('zu groß');
+    const daten = JSON.parse((await fs.readFile(pfad, 'utf8')).replace(/^\uFEFF/, ''));
+    if (!klassenOk(daten)) throw new Error('falscher Aufbau');
+    klassenCache = { marke, daten };
+    return daten;
+  } catch (e) {
+    if (e.code === 'ENOENT') return null; // noch keine Listen hinterlegt
+    console.error('L.E.O. Klassenlisten nicht lesbar:', e.code ?? e.name); // ohne Inhalt: keine Namen ins Protokoll
+    throw new Fehler(500, 'Die Klassenlisten auf dem Server sind nicht lesbar. Bitte der Betreuung des Briefkastens melden.');
+  }
+}
+
 Object.assign(wege, {
+  // Lehrkraft holt die Klassennamen, mit { klasse } die Namen dieser einen Klasse. Nur mit Schulcode, kein Konto nötig.
+  'POST /abgleich/mit/klassen': async (req, b) => {
+    if (!ausSchulcode(req)) throw new Fehler(401, 'Klassenlisten gibt es nur mit dem Schulcode.');
+    const d = await klassenLaden();
+    if (b.klasse === undefined) return { stand: d?.stand, klassen: d?.klassen.map((k) => ({ name: k.name, anzahl: k.namen.length })) ?? [] };
+    const k = d?.klassen.find((x) => x.name === b.klasse);
+    if (!k) throw new Fehler(404, 'Diese Klasse steht nicht in der Liste.');
+    return { namen: k.namen };
+  },
   // Lehrkraft prüft Schulcode (oder Konto) beim Eintragen in der App; sagt auch, ob der Dienst nur Briefkasten ist
   'POST /abgleich/mit/pruefen': async (req) => {
     const { k } = ausSchulcode(req) ?? (nurBriefkasten() ? (() => { throw new Fehler(401, 'Nicht angemeldet'); })() : await ausToken(req));
