@@ -566,6 +566,13 @@ Mitgefunden und behoben (E203): Seit der UI-Runde vom 01.12. versteckte die Rege
 | Y1 | **Wiederherstellungscode:** beim Einrichten zum Ausdrucken, öffnet die Daten bei vergessenem Passwort. Konstantin: „klingt gut“ | C, K | 1 | M |
 | Y2 | **Alte Jahrgänge erst beim Öffnen laden:** Notenlisten bleiben über Jahre nutzbar, ohne den Start zu bremsen. Gemessen mit erfundenen Daten: Start 4,6 s mit einem Jahr, mit fünf Jahren (alle in laufenden Klassen) Abbruch nach 60 s | K | 2 | L |
 
+## WebUntis-Last vor schulweiter Nutzung (22.12.2026, Herkunft K, offen)
+
+Bei schulweiter Nutzung laufen die WebUntis-Anfragen aller Lehrkräfte über eine IP. Am 22.12. wies WebUntis schon Konstantins IP ab (Ursache unbelegt, E258).
+
+- [ ] Vor der Einführung mit Untis bzw. dem WebUntis-Admin klären, welche Abfragemenge und welche Schnittstelle erlaubt sind.
+- [ ] Prüfen, ob sich schulweit gleiche Daten (Schülerliste, Klassen, Fächer, Räume, Ferien) einmal gemeinsam holen lassen, mit Datenschutz und getrennten Rechten je Lehrkraft.
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |

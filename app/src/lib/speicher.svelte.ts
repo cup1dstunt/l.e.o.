@@ -665,6 +665,21 @@ async function staendeUmschluesseln(alt: Datenschluessel | undefined, neu: Daten
 // Bis E214 lagen sie nur im Speicher „tresor“ dieses Geräts (id `geheim-…`); geheimUebernehmen holt sie von dort.
 const geheimAlt = (name: string) => `leo-${name}-geheim`; // ohne HTTPS (und bis 0.5) unverschlüsselt im localStorage
 const ZUGANG_NAMEN = /^(untis|untis-zugang|iserv|iserv-passwort|iserv-feed-[\w-]+)$/;
+// E260: Tagesmerker des WebUntis-Abgleichs, verschlüsselt und nur auf diesem Gerät (nicht im Abgleich, nicht in Sicherungen).
+export const untisMerkerAblage = {
+  async lesen(): Promise<string> {
+    if (!schluessel) return '';
+    const g = await holen<GeheimText & { id: string }>('tresor', 'untis-merker');
+    return g ? await tresorFn.textEntschluesseln(schluessel, 'leo-untis-merker', g) : '';
+  },
+  async schreiben(text: string | null): Promise<void> {
+    if (angehalten) return;
+    if (text === null) { await vorgang(['tresor'], (t) => t.objectStore('tresor').delete('untis-merker')); return; }
+    if (!schluessel) return;
+    const g = await tresorFn.textVerschluesseln(schluessel, 'leo-untis-merker', text);
+    await vorgang(['tresor'], (t) => t.objectStore('tresor').put({ id: 'untis-merker', ...g }));
+  }
+};
 export async function geheimHolen(name: string): Promise<string> {
   if (schluessel && app.d) {
     const z = app.d.zugaenge?.find((x) => x.id === name);

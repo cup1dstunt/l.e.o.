@@ -6,10 +6,10 @@ import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './un
 import { uhr } from './abgleich';
 import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
 import * as untisImport from './untisimport';
-import { app, abgleich, abgleichen, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
+import { app, abgleich, abgleichen, speichern, zeige, geheimHolen, geheimSetzen, untisMerkerAblage } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
 import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, stammMerker, type FehlerArt } from './untisauto';
-const stamm = stammMerker();
+const stamm = stammMerker(untisMerkerAblage);
 /** Nach einem Abgleich von Hand holt auch die Automatik die Stammlisten neu (E260). */
 export const untisStammVergessen = () => stamm.vergessen();
 
@@ -125,13 +125,15 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
-      const paket = await holen(stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ohneEintraege: true, ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
+      const paket = await holen(await stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ohneEintraege: true, ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
+      await stamm.sichern();
       untisFehlerWeg(); // Verbindung steht: eine frühere Abweisung zählt nicht mehr
       // Automatik darf niemals eine Identität oder Korrektur bestätigen: vor jeder Änderung anhalten.
       const konflikte = untisImport.identitaetsKonflikte?.(ziel, paket) ?? [];
       if (konflikte.length) {
+        await stamm.vergessen(); // nächstes Mal mit frischen Listen prüfen
         untisAuto.fehler = 'Personen prüfen · Der automatische Abgleich hat vor jeder Änderung gestoppt. Bitte unter Mehr › WebUntis die Konflikte einzeln bestätigen, als andere Person anlegen oder verwerfen. Der bisherige Stand bleibt erhalten.';
         untisAuto.letzterFehler = Date.now();
         zeige(untisAuto.fehler);
@@ -147,6 +149,7 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
       if (text) zeige(text);
     } finally { await sz.abmelden(); }
   } catch (err) {
+    await stamm.vergessen(); // ein gemerkter Stand darf keinen Fehler für den ganzen Tag festhalten
     if (err instanceof Pruefstopp) {
       untisAuto.fehler = 'Datencheck · Der bisherige Stand bleibt erhalten. Bitte unter Mehr › WebUntis manuell abgleichen.';
       untisAuto.letzterFehler = Date.now();
@@ -174,7 +177,7 @@ export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, bei
 
 async function anmeldenUndLaden(d: NonNullable<typeof app.d>, z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void) {
   untisZugangMerken(z);
-  stamm.vergessen(); // von Hand: alles frisch, auch für die nächsten automatischen Abgleiche (E260)
+  await stamm.vergessen(); // von Hand: alles frisch, auch für die nächsten automatischen Abgleiche (E260)
   await geheimSetzen('untis', merken ? z.geheim : null);
   untisAuto.schluesselHier = merken;
   schritt('Anmeldung');

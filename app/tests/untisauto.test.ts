@@ -1,6 +1,6 @@
 // Prüft, wann der automatische WebUntis-Abgleich läuft und was die Hinweisleiste meldet (WU2).
 // Aufruf: npm test
-import { starteUntisAbgleich, faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS, durchreicherFehler, pauseNachFehler, stammMerker } from '../src/lib/untisauto.ts';
+import { starteUntisAbgleich, faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS, durchreicherFehler, pauseNachFehler, stammMerker, pruefungenSchlank, berichtSchlank } from '../src/lib/untisauto.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -132,19 +132,38 @@ gleich('E258 nach 61 Minuten wieder', faellig({ ...basis, abgewiesenMal: 1, letz
 gleich('E258 Meldung nur bei Abweisung eigene Art', [durchreicherFehler(502, 'abgewiesen').code, durchreicherFehler(502, 'dns').code, durchreicherFehler(502).code], ['abgewiesen', 'durchreicher', 'durchreicher']);
 gleich('E258 Warnung', untisWarnung({ art: 'abgewiesen', auto: true, abgerufen: vor(5) }, new Date(jetzt))?.titel, 'WebUntis weist die Verbindung ab');
 
-// E260: Stammlisten einmal am Tag
+// E260: Stammlisten, Klassenlisten und Prüfungen einmal am Tag
 {
   const rufe: string[] = [];
-  const sz = { r: async (m: string) => { rufe.push(m); return m; } };
-  const s = stammMerker();
+  const sz = {
+    r: async (m: string) => { rufe.push(m); return m === 'getExams' ? [{ id: 1, examDate: 20261222, subject: 'E', students: [1, 2] }] : m; },
+    rest: async (p: string) => { rufe.push(p.split('&')[0].split('?')[0]); return 'id\tforeName\tlongName\tadresse\n7\tA\tB\tStraße'; }
+  };
+  let ablage = '';
+  const speicher = { lesen: async () => ablage, schreiben: async (t: string | null) => { ablage = t ?? ''; } };
   const tag1 = new Date('2026-12-22T08:00:00'), tag2 = new Date('2026-12-23T08:00:00');
-  const lauf = async (wer: string, t: Date) => { const x = s.mit(sz, wer, t); await x.r('getKlassen'); await x.r('getStudents'); };
-  await lauf('a', tag1); await lauf('a', tag1);
-  gleich('E260 Liste einmal, Schüler jedes Mal', rufe, ['getKlassen', 'getStudents', 'getStudents']);
-  rufe.length = 0; await lauf('a', tag2); await lauf('b', tag2);
-  gleich('E260 neuer Tag und anderer Zugang fragen neu', rufe, ['getKlassen', 'getStudents', 'getKlassen', 'getStudents']);
-  rufe.length = 0; s.vergessen(); await lauf('b', tag2);
-  gleich('E260 nach Abgleich von Hand frisch', rufe, ['getKlassen', 'getStudents']);
+  const lauf = async (s: ReturnType<typeof stammMerker>, wer: string, t: Date) => {
+    const x = await s.mit(sz, wer, t);
+    await x.r('getKlassen'); await x.r('getStudents'); await x.r('getExams'); await x.rest('reports.do?name=Student&klasseId=1');
+    await s.sichern();
+  };
+  const alles = ['getKlassen', 'getStudents', 'getExams', 'reports.do'];
+  const erste = stammMerker(speicher);
+  await lauf(erste, 'a', tag1);
+  gleich('E260 erster Abgleich holt alles', rufe, alles);
+  rufe.length = 0; await lauf(erste, 'a', tag1);
+  gleich('E260 danach nur die Schülerliste', rufe, ['getStudents']);
+  rufe.length = 0; await lauf(stammMerker(speicher), 'a', tag1);
+  gleich('E260 gilt auch nach Neuladen', rufe, ['getStudents']);
+  gleich('E260 gemerkt ohne Schülerliste der Prüfung und ohne Adresse', [ablage.includes('students'), ablage.includes('Straße')], [false, false]);
+  rufe.length = 0; await lauf(erste, 'a', tag2);
+  gleich('E260 neuer Tag fragt neu', rufe, alles);
+  rufe.length = 0; await lauf(erste, 'b', tag2);
+  gleich('E260 anderer Zugang fragt neu', rufe, alles);
+  rufe.length = 0; await erste.vergessen(); await lauf(erste, 'b', tag2);
+  gleich('E260 nach Abgleich von Hand frisch', rufe, alles);
+  gleich('E260 Prüfungen der Web-Schnittstelle', pruefungenSchlank({ data: { exams: [{ examDate: 1, studentClass: ['X'], students: [1], assignedStudents: [2] }] } }), { data: { exams: [{ examDate: 1, studentClass: ['X'] }] } });
+  gleich('E260 Bericht behält die Spalten', berichtSchlank('id;foreName;klasse.name;street\n1;A;K1;x'), 'id\tforeName\tklasse.name\n1\tA\tK1');
 }
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);
