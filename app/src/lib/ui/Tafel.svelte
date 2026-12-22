@@ -477,19 +477,22 @@
   .pdfhuelle[hidden] { display: none; }
   .endehg { position: fixed; inset: 0; z-index: 5; background: var(--leo-papier); display: flex; padding: 16px 24px; overflow: auto; }
   .beamer { visibility: visible; pointer-events: auto; } /* bleibt sichtbar, auch wenn das schwebende Werkzeugfenster der Live-Stunde zu ist (E175) */
-  .beamer { position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
+  .beamer { --tt: clamp(16px, min(1.25vw, 2.22vh), 48px); position: fixed; inset: 0; z-index: 60; background: var(--leo-papier); display: flex; flex-direction: column; padding: 16px 24px; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  header b { font-size: clamp(18px, 1vw, 40px); }
-  /* Q4-12: Bedienleiste und Hinweise wachsen mit der Bildschirmbreite (4K bei 100 %), aus fünf Metern lesbar */
-  header .umschalter button { font-size: clamp(14px, .8vw, 32px); min-height: clamp(40px, 2.4vw, 84px); padding: 0 clamp(11px, 1vw, 40px); }
-  header :global(.knopf) { font-size: clamp(14px, .8vw, 32px); min-height: clamp(40px, 2.4vw, 84px); }
-  .ergebnis .leise { font-size: clamp(14px, .8vw, 30px); }
+  header b { font-size: var(--tt); }
+  /* Q4-12, Tafelstandard: Bedienleiste wächst mit der Tafel mit, Tippflächen mindestens 56 px */
+  header .umschalter button { font-size: calc(var(--tt) * .8); min-height: calc(var(--tt) * 2.4); padding: 0 calc(var(--tt) * .7); }
+  header :global(.knopf) { font-size: calc(var(--tt) * .8); min-height: calc(var(--tt) * 2.4); }
+  .ergebnis .leise { font-size: calc(var(--tt) * .8); }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 16px; min-height: 40px; color: var(--leo-leise); }
   .umschalter button { white-space: nowrap; }
   @media (max-width: 520px) { .beamer { padding: 12px 16px; } .umschalter { max-width: 100%; overflow-x: auto; } .umschalter button { padding: 0 11px; } }
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
   main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 16px 0; }
+  /* Tafelstandard: Knöpfe der Tafel-Reiter groß genug zum Antippen */
+  .timer :global(.pille), .timer :global(.knopf), .aufgabe :global(.pille), .aufgabe > .knopf, .gruppen :global(.knopf) { font-size: calc(var(--tt) * .8); min-height: calc(var(--tt) * 2.4); }
+  .timer :global(.pille), .aufgabe :global(.pille) { padding: 0 calc(var(--tt) * .7); }
   .leer { font-size: 28px; color: var(--leo-leise); }
   .radbox { position: relative; width: min(70vh, 90vw); aspect-ratio: 1; }
   .rad { width: 100%; height: 100%; }
@@ -555,5 +558,6 @@
   .eigen input { width: 3.4em; min-height: 26px; border: 0; background: transparent; font: inherit; color: var(--leo-tinte); text-align: right; padding: 0; }
   .eigen input:focus { outline: none; }
   .eigen input::placeholder { color: var(--leo-leise); }
-  .folgeleiste { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); padding: 6px 8px 6px 16px; box-shadow: var(--leo-schatten-pop); font-size: var(--leo-text-s); color: var(--leo-leise); max-width: calc(100vw - 24px); z-index: 5; }
+  .folgeleiste { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); padding: 6px 8px 6px 16px; box-shadow: var(--leo-schatten-pop); font-size: calc(var(--tt) * .7); color: var(--leo-leise); max-width: calc(100vw - 24px); z-index: 5; }
+  .folgeleiste .knopf { font-size: inherit; min-height: calc(var(--tt) * 2.4); }
 </style>

@@ -264,7 +264,7 @@
 {:else if e.art === 'fragenbox'}
   <!-- Fragenbox (E178): meiste Stimmen oben. Karte: wer gefragt hat, ausblenden (Stimmen bleiben, die Frage verschwindet) -->
   <ol class="fbox" class:gross={tafel}>
-    {#each e.eintraege.slice(0, tafel ? 12 : 40) as x (x.i)}
+    {#each e.eintraege.slice(0, tafel ? 60 : 40) as x (x.i)}
       {@const von = frage.antworten.filter((a) => x.wer.includes(a.wer))}
       <li class:aus={!x.zu}><span class="st">▲ {x.stimmen}</span><span class="raum">{x.text}{#if !tafel && !raum.anonym}<span class="leise klein"> · {von.map(nameVon).join(', ')}</span>{/if}</span>
         {#if !tafel}<button class="link klein" onclick={() => { const zu = x.zu; for (const a of von) { a.aus = zu; if (!zu) a.ok = true; } speichern(); }}>{x.zu ? 'Ausblenden' : 'Zeigen'}</button>{/if}</li>
@@ -322,7 +322,7 @@
 {:else if e.art === 'galerie'}
   {#if tafel}
     {#if frage.freigegeben}
-      <div class="karten galerie">{#each e.karten.slice(0, 24) as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
+      <div class="karten galerie">{#each e.karten as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
     {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen erst, wenn deine Lehrkraft sie zeigt.{#if raum.namen.length && !raum.anonym} {frage.antworten.length} von {raum.namen.length} haben abgegeben.{/if}</div>{/if}
   {:else}
     {#if frage.abgabe && frage.abgabe !== 'text'}
@@ -405,7 +405,7 @@
 {:else}
   {#if tafel}
     <div class="karten">
-      {#each e.texte.slice(0, 30) as t}<div class="k">{t.text}</div>{/each}
+      {#each e.texte as t}<div class="k">{t.text}</div>{/each}
       {#if !e.texte.length}<p class="leer">{raum.anonym && !frage.freigegeben && frage.antworten.length ? 'Die Antworten erscheinen, wenn deine Lehrkraft sie freigibt.' : 'Noch keine Antworten.'}</p>{/if}
     </div>
   {:else}

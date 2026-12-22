@@ -182,6 +182,7 @@
   {:else if f && wk.ende}
     <div class="endstand" class:gross={tafel}>
       <p class="art">{wk.titel} · Endstand</p>
+      <div class="haupt">
       {#if tafel}
         <div class="podest">
           {#each [1, 0, 2] as i}{#if rl[i]}<div class="stufe s{rl[i].platz}">{@render av(rl[i].wer, true)}<span class="pn">{rl[i].name}</span><span class="pp">{tausend(rl[i].punkte)}</span><div class="sockel">{rl[i].platz}</div></div>{/if}{/each}
@@ -191,6 +192,8 @@
       {:else}
         <ol class="liste">{#each rl as p}<li><span class="pl">{p.platz}.</span>{@render av(p.wer)}<span class="raum">{p.name}</span><span class="leise klein">{p.richtig} richtig</span><b>{tausend(p.punkte)}</b></li>{/each}</ol>
       {/if}
+      </div>
+      <div class="neben">
       {#if ue?.etappen.length}
         <div class="etappen">
           <p class="art">Etappen</p>
@@ -200,6 +203,7 @@
       {/if}
       {#if rl.length}<button class="knopf csv" onclick={csvLaden}>Ergebnis herunterladen (CSV)</button>
         <p class="leise klein">Nur auf dieses Gerät: Name, Punkte je Level, Gesamt, Anzahl richtig, Platz. Nichts geht an den Server, nichts bleibt in der Runde.</p>{/if}
+      </div>
     </div>
   {:else if f}
     <div class="aufloesung" class:gross={tafel}>
@@ -348,29 +352,34 @@
   .punkte i.r { background: var(--leo-akzent); }
   .punkte i.f { background: var(--leo-warnung); }
 
-  /* Tafel: groß */
-  .gross h1 { font-size: clamp(30px, 3.4vw, 50px); line-height: 1.12; font-weight: 800; margin-bottom: 18px; }
-  .gross h2 { font-size: clamp(22px, 2.2vw, 32px); }
-  .gross .art { font-size: 16px; }
-  .gross .info, .gross .zahl { font-size: 22px; }
-  .gross .uhr { font-size: 64px; line-height: 1; }
-  .gross .zeitbalken { height: 14px; }
-  .gross .optionen { gap: 16px; }
-  .gross .optionen li { font-size: clamp(22px, 2.3vw, 34px); font-weight: 600; padding: 20px 24px; border-radius: 14px; }
-  .gross .liste li { font-size: clamp(20px, 1.9vw, 30px); padding: 8px 0; }
-  .gross .pn { font-size: clamp(22px, 2.2vw, 34px); }
-  .gross .pp { font-size: 22px; }
-  .gross .hoch { font-size: 22px; }
-  .gross .team { grid-template-columns: 160px 1fr 110px; font-size: 28px; }
-  .gross .team .spur { height: 34px; }
-  .gross .ag { grid-template-columns: 44px 1fr 110px; font-size: 22px; }
-  .gross .an { height: 40px; font-size: 20px; }
-  .gross .spur { height: 22px; }
-  .gross .los { min-height: 48px; font-size: 18px; }
-  .lobby.gross .info { font-size: 26px; }
-  .lobby.gross .zahl { font-size: 28px; }
-  .lobby.gross .zahl b { font-size: 56px; }
-  .level.gross .lvl { font-size: clamp(40px, 5vw, 72px); }
-  .level.gross .faktor { font-size: clamp(28px, 3vw, 44px); }
-  .risiko.gross .ansage { font-size: clamp(48px, 6vw, 96px); }
+  /* Tafel: groß. Vielfache der Tafel-Grundschrift --tt (24 px bei 1920×1080) */
+  .gross h1 { font-size: calc(var(--tt, 20px) * 2.2); line-height: 1.12; font-weight: 800; margin-bottom: 18px; }
+  .gross h2 { font-size: calc(var(--tt, 20px) * 1.5); }
+  .gross .art { font-size: calc(var(--tt, 20px) * .85); }
+  .gross .info, .gross .zahl { font-size: calc(var(--tt, 20px) * 1); }
+  .gross .uhr { font-size: calc(var(--tt, 20px) * 3); line-height: 1; }
+  .gross .zeitbalken { height: calc(var(--tt, 20px) * .6); }
+  .gross .optionen { gap: calc(var(--tt, 20px) * .7); }
+  .gross .optionen li { font-size: calc(var(--tt, 20px) * 1.4); font-weight: 600; padding: calc(var(--tt, 20px) * .8) calc(var(--tt, 20px) * 1); border-radius: 14px; }
+  .gross .loesung li { font-size: calc(var(--tt, 20px) * 1.25); }
+  .gross .liste li { font-size: calc(var(--tt, 20px) * 1.2); padding: calc(var(--tt, 20px) * .3) 0; }
+  .gross .pn { font-size: calc(var(--tt, 20px) * 1.4); }
+  .gross .pp { font-size: calc(var(--tt, 20px) * 1); }
+  .gross .hoch { font-size: calc(var(--tt, 20px) * 1); }
+  .gross .team { grid-template-columns: 7em 1fr 4em; font-size: calc(var(--tt, 20px) * 1.2); }
+  .gross .team .spur { height: calc(var(--tt, 20px) * 1.4); }
+  .gross .ag { grid-template-columns: 2em 1fr 5em; font-size: calc(var(--tt, 20px) * 1); }
+  .gross .an { height: calc(var(--tt, 20px) * 1.6); font-size: calc(var(--tt, 20px) * .85); }
+  .gross .spur { height: calc(var(--tt, 20px) * .9); }
+  .endstand.gross { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 calc(var(--tt, 20px) * 1.5); align-items: start; }
+  .endstand.gross > .art { grid-column: 1 / -1; }
+  .gross .podest { margin: 6px 0; }
+  @media (max-width: 900px) { .endstand.gross { display: block; } }
+  .gross .los { min-height: calc(var(--tt, 20px) * 2.4); font-size: calc(var(--tt, 20px) * .85); }
+  .lobby.gross .info { font-size: calc(var(--tt, 20px) * 1.2); }
+  .lobby.gross .zahl { font-size: calc(var(--tt, 20px) * 1.25); }
+  .lobby.gross .zahl b { font-size: calc(var(--tt, 20px) * 2.4); }
+  .level.gross .lvl { font-size: calc(var(--tt, 20px) * 3); }
+  .level.gross .faktor { font-size: calc(var(--tt, 20px) * 1.8); }
+  .risiko.gross .ansage { font-size: calc(var(--tt, 20px) * 4); }
 </style>
