@@ -125,7 +125,7 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
-      const paket = await holen(stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
+      const paket = await holen(stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ohneEintraege: true, ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
       untisFehlerWeg(); // Verbindung steht: eine frühere Abweisung zählt nicht mehr
