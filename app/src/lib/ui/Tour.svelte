@@ -1,13 +1,14 @@
 <script lang="ts">
   // Einführungstour (P16, E198): ein Element nach dem anderen hervorheben, Sprechblase daneben.
-  // Kein Dialog, der etwas verlangt: Daneben tippen oder Esc beendet, „Weiter“ und die Pfeiltasten schalten.
+  // Kein Dialog, der etwas verlangt: Daneben tippen oder Esc beendet, „Weiter“, die Pfeiltasten
+  // und ein Tipp auf die hervorgehobene Stelle schalten weiter.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { sitzung } from '$lib/sitzung.svelte';
   import { istAn } from '$lib/module';
-  import { tourSchritte, weiter, blasenLage } from '$lib/tour';
+  import { tourSchritte, weiter, blasenLage, imZiel } from '$lib/tour';
 
   const schritte = $derived(tourSchritte((m) => istAn(app.d?.einstellungen, m)));
   let nr = $state(0);
@@ -62,6 +63,10 @@
     fertig();
     zeige('Rundgang beendet. Unter Mehr › Rundgang geht es wieder los.', () => { nr = war; sitzung.tour = true; });
   }
+  function tippen(e: MouseEvent) {
+    if ((e.target as HTMLElement).closest('.blase')) return;
+    if (imZiel(ziel, e.clientX, e.clientY)) schalten(1); else abbrechen();
+  }
   function taste(e: KeyboardEvent) {
     if (!sitzung.tour) return;
     if (e.key === 'Escape') { e.preventDefault(); abbrechen(); }
@@ -76,7 +81,7 @@
 
 {#if sitzung.tour && s}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="tour" onclick={(e) => { if (!(e.target as HTMLElement).closest('.blase')) abbrechen(); }}>
+  <div class="tour" onclick={tippen}>
     {#if ziel}
       <div class="loch" style:top="{ziel.top}px" style:left="{ziel.left}px" style:width="{ziel.width}px" style:height="{ziel.height}px"></div>
     {:else}

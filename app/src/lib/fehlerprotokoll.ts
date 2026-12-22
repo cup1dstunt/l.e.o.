@@ -4,16 +4,25 @@ export interface Fehlereintrag { zeit: string; pfad: string; meldung: string; ve
 const SCHLUESSEL = 'leo-fehler';
 const MAX = 20;
 
+// Feste Teile der Adressen (Ordner unter routes/). Alles andere ist eine Kennung und wird zu „:id“: Schüler ohne LUSD-Code
+// heißen „x-<klasse>-<nachname>-<vorname>“, der Name stünde sonst im Protokoll (E257). Neue Seite: hier ergänzen, der Test prüft es.
+export const FESTE_TEILE = new Set(['anmeldungen', 'anwesenheit', 'archiv', 'auswertung', 'ewh', 'gespraech', 'gruppenarbeit', 'halbjahr', 'hilfe', 'import',
+  'interaktiv', 'kalender', 'kannliste', 'klassen', 'klassenleitung', 'klausur', 'konferenz', 'kurs', 'mehr', 'muendlich', 'nachschreiben', 'notenstand',
+  'planung', 'schnellstart', 'schueler', 'sitzplan', 'stunde', 'stundenplan', 'tafel', 'test', 'vertretung', 'webuntis', 'woche']);
+
+/** Seitenpfad ohne Kennungen: „/schueler/x-bka-muster-anna?kurs=k1“ → „/schueler/:id“. */
+export const pfadMuster = (pfad: string) => pfad.split(/[?#]/)[0].split('/').map((t) => (!t || t === ':id' || FESTE_TEILE.has(t) ? t : ':id')).join('/');
+
 /** Meldung kürzen und Namen-artige Inhalte vermeiden: nur die erste Zeile, höchstens 200 Zeichen, Anführungszeichen-Inhalte raus. */
 export function meldungKuerzen(e: unknown): string {
   const roh = e instanceof Error ? `${e.name}: ${e.message}` : typeof e === 'string' ? e : (() => { try { return JSON.stringify(e); } catch { return String(e); } })();
-  return (roh ?? '').split('\n')[0].replace(/(["'„“»«])[^"'„“»«]{1,80}\1/g, '$1…$1').slice(0, 200);
+  return (roh ?? '').split('\n')[0].replace(/(["'`„“»«])[^"'`„“»«]{1,80}\1/g, '$1…$1').slice(0, 200);
 }
 
 export function fehlerMerken(e: unknown, pfad: string, version: string, speicher: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage): Fehlereintrag | undefined {
-  const eintrag: Fehlereintrag = { zeit: new Date().toISOString(), pfad: pfad.split('?')[0], meldung: meldungKuerzen(e), version };
+  const eintrag: Fehlereintrag = { zeit: new Date().toISOString(), pfad: pfadMuster(pfad), meldung: meldungKuerzen(e), version };
   try {
-    const alt = JSON.parse(speicher?.getItem(SCHLUESSEL) ?? '[]') as Fehlereintrag[];
+    const alt = fehlerListe(speicher);
     const letzter = alt[alt.length - 1];
     // gleiche Meldung an gleicher Stelle innerhalb von 10 s nur einmal (Schleifen füllen sonst das Protokoll)
     if (letzter && letzter.meldung === eintrag.meldung && letzter.pfad === eintrag.pfad && Date.parse(eintrag.zeit) - Date.parse(letzter.zeit) < 10_000) return letzter;
@@ -23,7 +32,8 @@ export function fehlerMerken(e: unknown, pfad: string, version: string, speicher
 }
 
 export function fehlerListe(speicher: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Fehlereintrag[] {
-  try { return JSON.parse(speicher?.getItem(SCHLUESSEL) ?? '[]'); } catch { return []; }
+  // Einträge aus älteren Versionen hatten noch den vollen Pfad
+  try { return (JSON.parse(speicher?.getItem(SCHLUESSEL) ?? '[]') as Fehlereintrag[]).map((f) => ({ ...f, pfad: pfadMuster(f.pfad ?? '') })); } catch { return []; }
 }
 
 export const fehlerText = (liste: Fehlereintrag[]) => liste.map((f) => `${f.zeit} ${f.version} ${f.pfad}: ${f.meldung}`).join('\n');

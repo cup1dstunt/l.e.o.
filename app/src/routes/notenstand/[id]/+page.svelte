@@ -4,7 +4,8 @@
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
-  import { app } from '$lib/speicher.svelte';
+  import { app, zeige } from '$lib/speicher.svelte';
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { schuelerVon, namenIn } from '$lib/hilfen';
   import { schulAdresse, mailLink } from '$lib/nachschreiben';
   import { notenstand, notenstandMail, noteText, zahlText } from '$lib/gespraech';
@@ -33,6 +34,8 @@
     return mailLink(an, m.betreff, m.text);
   }
   async function drucken() {
+    // Bei aktivem Sichtschutz kämen die Noten unleserlich aufs Papier
+    if (sichtschutz.an) { zeige('Bitte zuerst den Sichtschutz ausschalten.'); return; }
     await tick();
     window.print();
   }
@@ -81,15 +84,15 @@
           </header>
           <table>
             <tbody>
-              {#each ns.klausuren as p}<tr><td>{p.name}</td><td class="w">{p.anzeige}</td></tr>{/each}
-              <tr><td>Mündliche Leistungen <span class="leise">Ø</span></td><td class="w">{zahlText(ns.erg.mitarbeit, fos)}</td></tr>
+              {#each ns.klausuren as p}<tr><td>{p.name}</td><td class="w"><span class="sensibel">{p.anzeige}</span></td></tr>{/each}
+              <tr><td>Mündliche Leistungen <span class="leise">Ø</span></td><td class="w"><span class="sensibel">{zahlText(ns.erg.mitarbeit, fos)}</span></td></tr>
               {#if ns.tests.length}
-                <tr><td>Tests und Sonstiges <span class="leise">Ø</span><div class="einzeln">{ns.tests.map((p) => `${p.name} ${p.anzeige}`).join(' · ')}</div></td><td class="w">{zahlText(ns.erg.sl, fos)}</td></tr>
+                <tr><td>Tests und Sonstiges <span class="leise">Ø</span><div class="einzeln sensibel">{ns.tests.map((p) => `${p.name} ${p.anzeige}`).join(' · ')}</div></td><td class="w"><span class="sensibel">{zahlText(ns.erg.sl, fos)}</span></td></tr>
               {/if}
             </tbody>
           </table>
           {#if mitGesamt}
-            <div class="gesamt"><span>{n.vorlaeufig ? 'Vorläufige Gesamtnote' : 'Endnote'}</span><b class="zahl">{n.text}</b></div>
+            <div class="gesamt"><span>{n.vorlaeufig ? 'Vorläufige Gesamtnote' : 'Endnote'}</span><b class="zahl sensibel">{n.text}</b></div>
           {/if}
           <footer class="klein leise">{fos ? 'Notenpunkte' : 'Noten'} · {n.vorlaeufig ? 'Zwischenstand, keine Zeugnisnote' : 'festgelegt'}{d.einstellungen.lehrkraft ? ` · ${d.einstellungen.lehrkraft}` : ''}</footer>
         </article>
