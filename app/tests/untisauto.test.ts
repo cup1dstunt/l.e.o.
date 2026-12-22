@@ -1,6 +1,6 @@
 // Prüft, wann der automatische WebUntis-Abgleich läuft und was die Hinweisleiste meldet (WU2).
 // Aufruf: npm test
-import { starteUntisAbgleich, faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS, durchreicherFehler, pauseNachFehler } from '../src/lib/untisauto.ts';
+import { starteUntisAbgleich, faellig, meldung, ABSTAND_MIN, PAUSE_NACH_FEHLER_MIN, abgleichArt, tageZurueck, statusWechsel, standHinweis, fehlerArt, anhalten, untisWarnung, UHR_TOLERANZ_MS, durchreicherFehler, pauseNachFehler, stammMerker } from '../src/lib/untisauto.ts';
 
 let ok = 0;
 let fehler = 0;
@@ -131,6 +131,21 @@ gleich('E258 nach 30 Minuten noch Pause', faellig({ ...basis, abgewiesenMal: 1, 
 gleich('E258 nach 61 Minuten wieder', faellig({ ...basis, abgewiesenMal: 1, letzterFehler: jetzt - 61 * 60_000 }, jetzt), true);
 gleich('E258 Meldung nur bei Abweisung eigene Art', [durchreicherFehler(502, 'abgewiesen').code, durchreicherFehler(502, 'dns').code, durchreicherFehler(502).code], ['abgewiesen', 'durchreicher', 'durchreicher']);
 gleich('E258 Warnung', untisWarnung({ art: 'abgewiesen', auto: true, abgerufen: vor(5) }, new Date(jetzt))?.titel, 'WebUntis weist die Verbindung ab');
+
+// E260: Stammlisten einmal am Tag
+{
+  const rufe: string[] = [];
+  const sz = { r: async (m: string) => { rufe.push(m); return m; } };
+  const s = stammMerker();
+  const tag1 = new Date('2026-12-22T08:00:00'), tag2 = new Date('2026-12-23T08:00:00');
+  const lauf = async (wer: string, t: Date) => { const x = s.mit(sz, wer, t); await x.r('getKlassen'); await x.r('getStudents'); };
+  await lauf('a', tag1); await lauf('a', tag1);
+  gleich('E260 Liste einmal, Schüler jedes Mal', rufe, ['getKlassen', 'getStudents', 'getStudents']);
+  rufe.length = 0; await lauf('a', tag2); await lauf('b', tag2);
+  gleich('E260 neuer Tag und anderer Zugang fragen neu', rufe, ['getKlassen', 'getStudents', 'getKlassen', 'getStudents']);
+  rufe.length = 0; s.vergessen(); await lauf('b', tag2);
+  gleich('E260 nach Abgleich von Hand frisch', rufe, ['getKlassen', 'getStudents']);
+}
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

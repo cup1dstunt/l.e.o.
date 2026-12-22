@@ -6,9 +6,12 @@ import { anmelden, fehlerMeldung, fehlerCode, untisUhr, type Zugang } from './un
 import { uhr } from './abgleich';
 import { holen, bekanntAus, KURZ_TAGE } from './untisimport';
 import * as untisImport from './untisimport';
-import { app, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
+import { app, abgleich, abgleichen, speichern, zeige, geheimHolen, geheimSetzen } from './speicher.svelte';
 import { leitungOpt } from './klassenleitung';
-import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, type FehlerArt } from './untisauto';
+import { starteUntisAbgleich, ABGLEICH_LAEUFT, faellig, meldung, abgleichArt, tageZurueck, statusVorher, fehlerArt, anhalten, stammMerker, type FehlerArt } from './untisauto';
+const stamm = stammMerker();
+/** Nach einem Abgleich von Hand holt auch die Automatik die Stammlisten neu (E260). */
+export const untisStammVergessen = () => stamm.vergessen();
 
 export const MERK = 'leo-untis-zugang'; // Schule, Benutzer, Art (ohne Schlüssel), gemeinsam mit Mehr › WebUntis
 const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E214)
@@ -103,6 +106,11 @@ export async function untisAutoVersuchen(erzwingen = false): Promise<void> {
     angehalten: anhalten(untisAuto.art) && !!haltLesen()
   };
   if (!faellig(lage)) return;
+  // E260: Erst den eigenen Server fragen, ob ein anderes Gerät gerade abgeglichen hat. Dann nicht noch einmal WebUntis.
+  if (!erzwingen && abgleich.verbunden && lage.online) {
+    await abgleichen();
+    if (app.d !== d || !faellig({ ...lage, abgerufen: d.einstellungen.untis?.abgerufen, laeuft: untisAuto.laeuft })) return;
+  }
   await starteUntisAbgleich(d, () => automatischAbgleichen(d, z));
 }
 
@@ -117,7 +125,7 @@ async function automatischAbgleichen(d: NonNullable<typeof app.d>, z: Partial<Zu
     try {
       // einmal am Tag das ganze Halbjahr, sonst nur die letzten Wochen (E119)
       const kurz = abgleichArt(d.einstellungen.untis?.vollAbgerufen) === 'kurz';
-      const paket = await holen(sz, () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
+      const paket = await holen(stamm.mit(sz, `${z.schule}|${z.benutzer}`), () => {}, { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen), ...(kurz ? { ab: tageZurueck(KURZ_TAGE) } : {}) });
       const ziel = app.d;
       if (!ziel || ziel !== d) return; // inzwischen gesperrt
       untisFehlerWeg(); // Verbindung steht: eine frühere Abweisung zählt nicht mehr
@@ -166,6 +174,7 @@ export async function untisAnmeldenUndAbgleichen(z: Zugang, merken: boolean, bei
 
 async function anmeldenUndLaden(d: NonNullable<typeof app.d>, z: Zugang, merken: boolean, beispielEntfernen: boolean, schritt: (t: string) => void) {
   untisZugangMerken(z);
+  stamm.vergessen(); // von Hand: alles frisch, auch für die nächsten automatischen Abgleiche (E260)
   await geheimSetzen('untis', merken ? z.geheim : null);
   untisAuto.schluesselHier = merken;
   schritt('Anmeldung');
