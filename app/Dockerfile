@@ -10,6 +10,9 @@ COPY docs/testfaelle /repo/docs/testfaelle
 COPY docs/QUIZ_MIT_KI.md /repo/docs/QUIZ_MIT_KI.md
 COPY app ./
 # Versionsnummer (E135): Build-Nummer und Commit kommen aus dem GitHub-Workflow
+# Weitere Briefkasten-Adressen für die CSP (E257), die des OSZ ist schon drin
+ARG LEO_BRIEFKASTEN_CSP=
+ENV LEO_BRIEFKASTEN_CSP=$LEO_BRIEFKASTEN_CSP
 ARG LEO_BUILD=
 ARG LEO_COMMIT=
 ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT

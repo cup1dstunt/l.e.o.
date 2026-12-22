@@ -1,0 +1,28 @@
+# Schul-Briefkasten für Leo Live. Anleitung: docs/BRIEFKASTEN_SCHULE.md
+# Zuerst .env aus env.beispiel anlegen. Dann: docker compose up -d
+services:
+  briefkasten:
+    image: ghcr.io/cup1dstunt/leo-briefkasten:latest
+    # Statt das fertige Image zu holen, kann der Server auch selbst bauen (Repo liegt daneben): docker compose up -d --build
+    build:
+      context: ..
+      dockerfile: briefkasten/Dockerfile
+    container_name: leo-briefkasten
+    restart: unless-stopped
+    ports:
+      # Nur für den Reverse-Proxy auf demselben Rechner erreichbar, nicht aus dem Netz. Port 443 bleibt beim Proxy.
+      - "127.0.0.1:8130:8129"
+    environment:
+      LEO_SCHULCODE: ${LEO_SCHULCODE:?in .env setzen (mindestens 24 Zeichen)}
+      LEO_ERLAUBT: ${LEO_ERLAUBT:?in .env setzen (Adresse der L.E.O.-App)}
+      LEO_PROXY: "1" # hinter dem Proxy zählt die Absender-Adresse, die er mitschickt. Entfernen, wenn kein Proxy davorsteht.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+# Läuft der Reverse-Proxy selbst als Container, braucht er statt des Ports ein gemeinsames Netz, zum Beispiel:
+#    networks: [proxy]
+# networks:
+#   proxy:
+#     external: true
+# Proxy-Ziel ist dann http://leo-briefkasten:8129

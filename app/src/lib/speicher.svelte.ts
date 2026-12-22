@@ -14,6 +14,7 @@ import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammense
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
+import { briefkastenVon } from './briefkasten.ts';
 import { journalVerschluesseln, journalEntschluesseln } from './journal.ts';
 import { datensatzKonflikt, konfliktFingerabdruck, konfliktId, konfliktAnwenden, type Konflikt, type KonfliktFund, type KonfliktSammler } from './konflikte.ts';
 import { zeige, undoAenderungMelden, undoVergessen } from './hinweis.svelte.ts';
@@ -1292,4 +1293,19 @@ export const neueId = () => Math.random().toString(36).slice(2, 10);
 export async function dienstRufen<T>(pfad: string, body: unknown): Promise<T> {
   if (!verbindung) throw new DienstFehler(401, 'Nicht mit dem Server verbunden (Mehr › Daten und Geräte)');
   return rufen<T>(pfad, { token: verbindung.token, body });
+}
+
+/** Mitmach-Aufruf für eine Runde (E257): im Schul-Briefkasten mit dem Schulcode, sonst an den eigenen Server.
+ *  Der Schulcode geht nur an die eingetragene Adresse, nie an eine andere. */
+export async function mitRufen<T>(raum: { bk?: boolean; basis: string }, pfad: string, body: unknown): Promise<T> {
+  if (!raum.bk) return dienstRufen<T>(pfad, body);
+  const k = app.d && briefkastenVon(app.d.einstellungen);
+  if (!k) throw new DienstFehler(401, 'Der Schulcode fehlt (Mehr › Daten und Geräte › Schul-Briefkasten)');
+  if (k.adresse !== raum.basis) throw new DienstFehler(409, `Diese Runde läuft in einem anderen Briefkasten (${raum.basis}).`);
+  return rufen<T>(pfad, { basis: k.adresse, schule: k.code, body });
+}
+/** Kann dieses Gerät die Runde bedienen? Ohne Runde: Kann es eine neue öffnen? */
+export function mitBereit(raum?: { bk?: boolean }): boolean {
+  const k = !!app.d && !!briefkastenVon(app.d.einstellungen);
+  return raum ? (raum.bk ? k : abgleich.verbunden) : k || abgleich.verbunden;
 }

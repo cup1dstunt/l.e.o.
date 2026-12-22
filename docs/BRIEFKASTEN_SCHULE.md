@@ -2,9 +2,32 @@
 
 Der Abgleich-Dienst (`app/abgleich/server.mjs`) kann allein als **Briefkasten für „Mitmachen“** laufen: ein Node-Prozess im Schulnetz, ohne nginx, ohne Konten, ohne Datenspeicherung. Runden, Fragen und Antworten liegen nur im Arbeitsspeicher. Antworten sind vom Handy für die Lehrkraft verschlüsselt, der Briefkasten kann sie nicht lesen (siehe [Konzept](konzept/windows-interaktiv/KONZEPT.md), Abschnitt 2 und 4, Variante 1).
 
-**Stand:** Der Dienst ist gebaut und getestet (`app/tests/briefkasten.test.ts`). Die App kann noch keine Briefkasten-Adresse und keinen Schulcode eintragen (B1) und hat noch keinen Schnellstart ohne Klasse (B3). Bis dahin lässt sich der Dienst nur mit eigenen Aufrufen ausprobieren. Im Schulnetz ist nichts getestet.
+**Stand:** Dienst, Feld in der App (Mehr › Daten und Geräte › Schul-Briefkasten) und Docker-Paket (`briefkasten/`) sind gebaut und mit Tests auf einem Rechner geprüft. Auf dem Schulserver, mit dem echten Zertifikat und mit Handys im Schulnetz ist **nichts** getestet.
 
-## Starten
+## Einrichten auf dem Schulserver (Linux mit Docker)
+
+Adresse: `leolivehandshake.osz-lus.de`. Der Briefkasten belegt **nicht** Port 443, sondern läuft hinter dem Reverse-Proxy, der dort schon für die Terminverwaltung das Zertifikat verwaltet.
+
+1. **DNS:** `leolivehandshake.osz-lus.de` auf den Schulserver zeigen lassen.
+2. **Dateien holen:** Repo klonen oder nur den Ordner `briefkasten/` kopieren. Darin `env.beispiel` nach `.env` kopieren und ausfüllen:
+   - `LEO_SCHULCODE`: `openssl rand -base64 32`. Diesen Wert bekommen nur die Lehrkräfte.
+   - `LEO_ERLAUBT`: die Adresse der App, zum Beispiel `https://leo.kolacloud.de` (mehrere mit Komma, genau wie im Browser, ohne Pfad).
+3. **Starten:** `docker compose up -d` (holt `ghcr.io/cup1dstunt/leo-briefkasten`; das Image entsteht beim Merge auf `main`. Ist das Paket auf GitHub privat, erst `docker login ghcr.io`, oder im geklonten Repo `docker compose up -d --build`). Prüfen: `curl http://127.0.0.1:8130/abgleich/status` zeigt `"briefkasten":true,"schulcode":true`.
+4. **Proxy:** Im vorhandenen Proxy einen Eintrag für die Adresse anlegen, Ziel `http://127.0.0.1:8130` (läuft der Proxy als Container: gemeinsames Docker-Netz, Ziel `http://leo-briefkasten:8129`, siehe Kommentar in der Compose-Datei), mit Zertifikat. Der Proxy muss Anfragen bis 11 MB durchlassen (Fotos in der Galerie; bei nginx `client_max_body_size 16m;`) und die Absender-Adresse als `X-Real-IP` oder `X-Forwarded-For` mitschicken.
+5. **App:** Mehr › Daten und Geräte › Schul-Briefkasten: Adresse ist vorausgefüllt, Schulcode eintragen, „Prüfen und speichern“. Danach laufen neue Mitmach-Runden über den Briefkasten, die QR-Codes zeigen auf ihn.
+
+Aktualisieren: `docker compose pull && docker compose up -d`. Laufende Runden gehen dabei verloren (nur Arbeitsspeicher).
+
+## Wenn die Adresse aus dem Internet erreichbar ist
+
+Dann können Handys auch über mobile Daten mitmachen, aber jeder kann den Dienst ansprechen:
+
+- Ohne Schulcode (24 Zeichen oder mehr, zufällig) lässt sich keine Runde öffnen. 10 falsche Versuche je Absender sperren 10 Minuten.
+- Mitmachen geht nur mit QR-Code oder sechsstelligem Code; nach 30 falschen Codes je Absender ist 10 Minuten Pause. Raten ist möglich, aber mühsam. Bei Runden **mit Namen** sieht, wer den Code errät, die Kurznamen („Anna M.“) und könnte einen Platz belegen. Wer das ausschließen will, lässt die Adresse nur im Schulnetz zu (Firewall oder Proxy-Regel).
+- Der Proxy sollte Anfragen je Absender begrenzen, aber großzügig: Im Schul-WLAN kommen alle Handys von derselben Adresse und fragen alle paar Sekunden nach.
+- Der Container läuft ohne Schreibrechte und ohne Sonderrechte und speichert nichts.
+
+## Ohne Docker oder mit eigenem https starten
 
 ```sh
 LEO_NUR_BRIEFKASTEN=1 \
@@ -25,9 +48,11 @@ node app/abgleich/server.mjs
 | `LEO_STATIC` | Ordner `static` der App (dort liegen `m/`, `e/`, `avatare/`) | `../static` neben `server.mjs` |
 | `LEO_ERLAUBT` | Herkünfte der App, die den Briefkasten aufrufen dürfen (CORS, nur unter `/abgleich/mit/`), kommagetrennt | leer |
 | `LEO_MAX_RAEUME` | Offene Runden in der ganzen Schule gleichzeitig | 60 |
-| `LEO_PROXY` | Nur wenn doch ein Proxy davorsteht: dann gilt `X-Real-IP` für die Sperre bei falschen Codes | leer |
+| `LEO_PROXY` | Steht ein Proxy davor, auf `1`: dann gelten `X-Real-IP` oder der letzte Eintrag in `X-Forwarded-For` für die Sperren. Nur setzen, wenn der Dienst nicht direkt erreichbar ist. | leer |
 
-Schulcode oder Zertifikat dürfen nicht ins Repository. Das Zertifikat ist die Aufgabe von Variante 1 (Let’s Encrypt per DNS-01, Konzept Abschnitt 4); erneuern geht alle 60 bis 90 Tage und braucht einen Neustart des Dienstes.
+Schulcode und Zertifikat dürfen nicht ins Repository. Hinter einem Proxy bleiben `LEO_TLS_KEY`/`LEO_TLS_CERT` leer. Ohne Proxy braucht der Dienst selbst ein Zertifikat (Erneuerung mit Neustart).
+
+**Andere Adresse:** Die App darf aus Sicherheitsgründen (CSP) nur `https://leolivehandshake.osz-lus.de` ansprechen. Für eine andere Adresse muss das App-Image mit `LEO_BRIEFKASTEN_CSP=https://andere.adresse` gebaut werden.
 
 ## Was der Dienst im Modus „nur Briefkasten“ beantwortet
 
@@ -46,4 +71,4 @@ Gruppenlinks (`mit/board-start`) und Wahl brauchen weiterhin ein Konto und gehen
 
 ## Noch offen
 
-B1 Adresse und Schulcode in der App, B3 Schnellstart ohne Klasse, B6 Rückfall auf die Cloud-Adresse, CSP der App (`connect-src`) für die Briefkasten-Adresse, Docker-Image/Compose-Beispiel für den Schulserver, Prüfliste Schulnetz (Konzept Abschnitt 6).
+B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten, Prüfliste Schulnetz (Konzept Abschnitt 6). Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.

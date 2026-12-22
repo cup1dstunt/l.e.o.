@@ -1,6 +1,10 @@
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
+// Schul-Briefkasten (E257): die Adresse des OSZ ist fest erlaubt (lib/briefkasten.ts). Weitere Herkünfte beim Bauen
+// mit LEO_BRIEFKASTEN_CSP (mit Leerzeichen oder Komma getrennt), etwa für eine andere Schule oder einen Test.
+const mehrBriefkaesten = (process.env.LEO_BRIEFKASTEN_CSP ?? '').split(/[\s,]+/).filter(Boolean);
+
 /** @type {import('@sveltejs/kit').Config} */
 export default {
   preprocess: vitePreprocess(),
@@ -21,7 +25,7 @@ export default {
         'style-src': ['self', 'unsafe-inline'],
         'img-src': ['self', 'data:', 'blob:'],
         'font-src': ['self', 'data:'],
-        'connect-src': ['self', 'https://openholidaysapi.org'],
+        'connect-src': ['self', 'https://openholidaysapi.org', 'https://leolivehandshake.osz-lus.de', ...mehrBriefkaesten],
         'worker-src': ['self', 'blob:'],
         'frame-src': ['self', 'blob:'],
         'media-src': ['self', 'blob:'],

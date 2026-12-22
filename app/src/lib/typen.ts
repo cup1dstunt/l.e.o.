@@ -311,6 +311,7 @@ export interface MitRaum {
   token: string; // Link-Token (Id + Zufall), steht im QR-Code
   code: string; // sechsstellig, vom Server vergeben
   basis: string;
+  bk?: boolean; // Runde liegt im Schul-Briefkasten (Adresse = basis), Aufrufe mit Schulcode statt Konto (E257)
   privat?: JsonWebKey; // nur auf den Geräten der Lehrkraft, nach „Beenden“ weg
   anonym: boolean;
   namen: { sid: string; name: string }[]; // Platz = Index; leer bei anonym und nach „Beenden“
@@ -739,6 +740,7 @@ export interface Einstellungen {
   selbstMail?: { betreff: string; text: string }; // eigene Vorlage der Einladung zur Selbsteinschätzung (E116)
   selbstErinnerung?: { betreff: string; text: string }; // eigene Vorlage der Erinnerung (E116)
   selbstAdresse?: string; // Adresse für Schüler-Links, fehlt = Adresse dieser App (E116)
+  briefkasten?: { adresse: string; code: string }; // Schul-Briefkasten für Mitmachen ohne Konto (B1, E257)
   raeume?: Raum[]; // Raumaufbau je Raum, für alle Klassen (E146)
   eigeneVorlagen?: EigeneVorlage[]; // Sitzplan-Vorlagen der Lehrkraft (E86), für alle Klassen nutzbar
   bausteine?: Baustein[]; // eigene Textbausteine (E110); fehlt = Startsatz aus bausteine.ts

@@ -775,7 +775,9 @@ function mitRaum(id) {
 function absender(req) {
   // Ohne nginx davor (nur Briefkasten, kein LEO_PROXY) ist x-real-ip vom Absender selbst gesetzt und darf nicht gelten.
   if (nurBriefkasten() && !process.env.LEO_PROXY) return String(req.socket?.remoteAddress ?? '').trim();
-  return String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '').trim();
+  // Hinter einem Proxy, der nur X-Forwarded-For setzt (z. B. Caddy), gilt der letzte Eintrag: den hat der Proxy angehängt.
+  const xff = nurBriefkasten() ? String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim() : '';
+  return String(req.headers['x-real-ip'] ?? (xff || req.socket?.remoteAddress) ?? '').trim();
 }
 
 Object.assign(wege, {
