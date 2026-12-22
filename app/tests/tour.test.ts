@@ -1,4 +1,4 @@
-import { TOUR, tourSchritte, weiter, blasenLage, type TourSchritt } from '../src/lib/tour.ts';
+import { TOUR, tourSchritte, weiter, blasenLage, imZiel, type TourSchritt } from '../src/lib/tour.ts';
 let fehler = 0, ok = 0;
 const gleich = (a: unknown, b: unknown, was: string) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { fehler++; console.log('FEHLER', was, JSON.stringify(a), '!=', JSON.stringify(b)); } };
 
@@ -34,5 +34,8 @@ gleich(blasenLage({ top: 100, left: 300, width: 400, height: 200 }, b, bild), { 
 gleich(blasenLage({ top: 600, left: 300, width: 400, height: 150 }, b, bild), { top: 438, left: 350 }, 'kein Platz unten: darüber');
 gleich(blasenLage({ top: 200, left: 8, width: 80, height: 60 }, b, bild), { top: 155, left: 100 }, 'Seitenleiste: daneben');
 gleich(blasenLage({ top: 730, left: 10, width: 80, height: 60 }, b, { width: 390, height: 800 }).top, 568, 'Handy-Leiste unten: darüber');
+// E257: Tipp auf die hervorgehobene Stelle beendet den Rundgang nicht
+const z1 = { top: 100, left: 50, width: 200, height: 80 };
+gleich([imZiel(z1, 60, 120), imZiel(z1, 40, 120), imZiel(z1, 60, 181), imZiel(null, 60, 120)], [true, false, false, false], 'im Ziel');
 console.log(`tour: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

@@ -289,7 +289,7 @@ Konstantin: „Das sind genau die QoL-Features, die mir in iDoceo fehlen, davon 
 | Q13 | Zeugnisliste (alle Endnoten eines Kurses) mit einem Tipp kopieren oder exportieren (Entwurf E143) | C | 2 | S |
 | Q14 | Abgaben-Zähler mit „fehlt noch“-Liste (Arbeitsproben, Hausaufgaben) | C | 2 | S |
 | Q15 | Dunkelmodus, Schriftgröße je Gerät | C | 2 | S |
-| Q16 | Geburtstagshinweis in „Heute“ (Alter ist ohnehin da) | C | 3 | S |
+| Q16 | Geburtstagshinweis: kleine Torte am Geburtstag, auf der Schülerkachel genügt, nicht in der Notenliste (Konstantin 22.12.2026); braucht das Geburtsdatum aus dem Stammdaten-Export | C, K | 3 | S |
 
 ## E-Mail
 
@@ -558,6 +558,13 @@ Wunsch Konstantin: Beim Antippen einer Notenzelle nicht nur Tastatur, sondern ei
 - **NE2 Notenraster an der Zelle:** Fenster neben der Zelle, Zeilen = Noten 1–6. FOS: Notenpunkte je Note (15 14 13 | 12 11 10 …), ein Tipper. OSZ: Note (zählt als Mitte der Stufe) oder feinere Prozente der Stufe; krumme Werte/Punkte über ⌨. Springt nach dem Tipper zum Nächsten.
 - **NE3 Eintragen am Stück:** Seitenleiste für eine Leistung, Schüler für Schüler mit großen Kacheln, Fortschritt „11 von 28“, OSZ mit Punkte-Schieber (± und Regler, Höchstpunktzahl einmal je Klausur), zurück/überspringen, wischen.
 Mitgefunden und behoben (E203): Seit der UI-Runde vom 01.12. versteckte die Regel `@media (pointer: coarse) { .taste { display: none } }` in app.css auf Touch-Geräten die vorhandene Notenleiste (und die Endnoten-Tasten im Halbjahr sowie ± in der Auswertung). Da die Notenzelle am Tablet keine Tastatur öffnet (inputmode none), ging dort gar keine Eingabe.
+
+## Aus der Durchsicht vom 22.12.2026 (nicht gebaut)
+
+| # | Punkt | Herkunft | Prio | Aufwand |
+|---|---|---|---|---|
+| Y1 | **Wiederherstellungscode:** beim Einrichten zum Ausdrucken, öffnet die Daten bei vergessenem Passwort. Konstantin: „klingt gut“ | C, K | 1 | M |
+| Y2 | **Alte Jahrgänge erst beim Öffnen laden:** Notenlisten bleiben über Jahre nutzbar, ohne den Start zu bremsen. Gemessen mit erfundenen Daten: Start 4,6 s mit einem Jahr, mit fünf Jahren (alle in laufenden Klassen) Abbruch nach 60 s | K | 2 | L |
 
 ## Offen
 

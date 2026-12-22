@@ -7,7 +7,7 @@
   import { untrack } from 'svelte';
   import { app, zeige } from '$lib/speicher.svelte';
   import { sichtschutz, sichtschutzUmschalten } from '$lib/sichtschutz.svelte';
-  import { schnell } from '$lib/schnellnotiz.svelte';
+  import { schnellOeffnen } from '$lib/schnellnotiz.svelte';
   import { suchen, type SuchTreffer } from '$lib/suche';
   import { AUFGABEN, aufgabeZiel, klassenWahl, type Aufgabe } from '$lib/aufgaben';
   import { nachschreibLage } from '$lib/nachschreiben';
@@ -70,8 +70,7 @@
       if (item.aktion.art === 'sichtschutz') {
         sichtschutzUmschalten();
       } else if (item.aktion.art === 'notiz') {
-        schnell.text = item.aktion.text;
-        schnell.offen = true;
+        schnellOeffnen(item.aktion.text);
       }
       return;
     }

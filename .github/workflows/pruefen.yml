@@ -53,6 +53,8 @@ jobs:
       - name: Rundgang (npm run rundgang)
         run: npm run rundgang
 
+      - name: Korrekturen vor der Einführung (E257)
+        run: node tests/korrekturen.mjs
       - name: Quiz-Editor im Browser
         run: node tests/quizbaukasten.mjs
       - name: Mitmachen vorbereiten, anhängen, starten (E229)

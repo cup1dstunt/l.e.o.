@@ -9,6 +9,7 @@
   import { app, speichern, neueId, zeige } from '$lib/speicher.svelte';
   import { heuteISO, datumKurz } from '$lib/hilfen';
   import { zahl } from '$lib/rechnen';
+  import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { konferenzBlatt } from '$lib/konferenz';
   import { mitKonferenz } from '$lib/halbjahr';
   import { haZaehler } from '$lib/unterricht';
@@ -55,6 +56,8 @@
     zeige('Gespräch als Notiz gespeichert');
   }
   async function drucken() {
+    // Bei aktivem Sichtschutz kämen die Noten unleserlich aufs Papier
+    if (sichtschutz.an) { zeige('Bitte zuerst den Sichtschutz ausschalten.'); return; }
     await tick();
     window.print();
   }
@@ -101,10 +104,10 @@
         <section class="ab">
           <h2>Notenstand <span class="klein leise">{fos ? 'Notenpunkte' : 'Noten'}</span></h2>
           <div class="kacheln">
-            <div><span class="klein leise">Klausuren Ø</span><b class="zahl">{zahlText(b.erg.klausuren, fos)}</b></div>
-            <div><span class="klein leise">Mündlich Ø</span><b class="zahl">{zahlText(b.erg.mitarbeit, fos)}</b></div>
-            <div><span class="klein leise">Tests und Sonstiges Ø</span><b class="zahl">{zahlText(b.erg.sl, fos)}</b></div>
-            <div class="ges"><span class="klein">{n.vorlaeufig ? 'Gesamt, vorläufig' : 'Endnote'}</span><b class="zahl">{n.text}</b></div>
+            <div><span class="klein leise">Klausuren Ø</span><b class="zahl sensibel">{zahlText(b.erg.klausuren, fos)}</b></div>
+            <div><span class="klein leise">Mündlich Ø</span><b class="zahl sensibel">{zahlText(b.erg.mitarbeit, fos)}</b></div>
+            <div><span class="klein leise">Tests und Sonstiges Ø</span><b class="zahl sensibel">{zahlText(b.erg.sl, fos)}</b></div>
+            <div class="ges"><span class="klein">{n.vorlaeufig ? 'Gesamt, vorläufig' : 'Endnote'}</span><b class="zahl sensibel">{n.text}</b></div>
           </div>
           <p class="klein leise">Klausuren und sonstige Leistungen zählen je zur Hälfte.{b.erg.nachschreiben.length ? ` Noch nachzuschreiben: ${b.erg.nachschreiben.join(', ')}.` : ''}</p>
         </section>
@@ -115,7 +118,7 @@
           <h2>Leistungen einzeln</h2>
           <table class="tab">
             <thead><tr><th>Leistung</th><th>Datum</th><th class="r">{s.vorname}</th><th class="r">Ø Klasse</th></tr></thead>
-            <tbody>{#each geschrieben as l}<tr><td>{l.name} <span class="klein leise">{l.art}</span></td><td>{l.datum ? datumKurz(l.datum) : ''}</td><td class="r fett">{l.anzeige === 'offen' ? 'fehlt' : l.anzeige}</td><td class="r leise">{l.schnitt === null ? '–' : zahl(l.schnitt, 1)}</td></tr>{/each}</tbody>
+            <tbody>{#each geschrieben as l}<tr><td>{l.name} <span class="klein leise">{l.art}</span></td><td>{l.datum ? datumKurz(l.datum) : ''}</td><td class="r fett"><span class="sensibel">{l.anzeige === 'offen' ? 'fehlt' : l.anzeige}</span></td><td class="r leise"><span class="sensibel">{l.schnitt === null ? '–' : zahl(l.schnitt, 1)}</span></td></tr>{/each}</tbody>
           </table>
         </section>
       {/if}
