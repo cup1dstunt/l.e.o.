@@ -5,3 +5,6 @@ app/build-test/
 app/build-live/
 app/.svelte-kit/
 briefkasten/.env
+
+# Klassenlisten mit Namen (Schul-Briefkasten)
+klassen.json

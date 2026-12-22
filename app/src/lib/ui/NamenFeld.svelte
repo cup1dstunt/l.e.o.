@@ -3,11 +3,13 @@
   import { namenAusText, SCHNELL_MAX_NAMEN } from '$lib/schnellstart';
   import { eingefuegt } from '$lib/namen.svelte';
   import { einteilungVerwerfen } from '$lib/ohneklasse.svelte';
+  import KlassenWahl from '$lib/ui/KlassenWahl.svelte';
   let { leer = '' }: { leer?: string } = $props();
   const anzahl = $derived(namenAusText(eingefuegt.text).length);
   const mehr = $derived(eingefuegt.text.split(/\r?\n/).filter((z) => z.trim()).length > SCHNELL_MAX_NAMEN);
 </script>
 
+<KlassenWahl />
 <label class="feld">Namen einfügen, eine Zeile je Person
   <textarea class="eingabe" rows="6" bind:value={eingefuegt.text} oninput={einteilungVerwerfen} placeholder={'Anna Muster\nMuster, Ben\n…'} data-test="schnell-namen"></textarea>
 </label>
