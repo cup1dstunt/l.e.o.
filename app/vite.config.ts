@@ -9,6 +9,8 @@ const [haupt, neben] = String(paket.version).split('.');
 const build = (process.env.LEO_BUILD ?? '').trim();
 const leoVersion = `${haupt}.${neben}.${build || 'dev'}`;
 const leoCommit = (process.env.LEO_COMMIT ?? '').trim().slice(0, 7);
+// Ausgabe (B4, E263): LEO_EDITION=live baut „Leo Live“
+const edition = process.env.LEO_EDITION === 'live' ? 'live' : '';
 const leoDatum = new Date().toISOString().slice(0, 10);
 
 // design/tokens.css liegt eine Ebene höher und ist die Quelle der Farben (E48)
@@ -18,6 +20,7 @@ const untis = process.env.UNTIS_SERVER ?? 'osz-lus.webuntis.com';
 export default defineConfig({
   plugins: [sveltekit()],
   define: {
+    __LEO_EDITION__: JSON.stringify(edition),
     __LEO_VERSION__: JSON.stringify(leoVersion),
     __LEO_COMMIT__: JSON.stringify(leoCommit),
     __LEO_DATUM__: JSON.stringify(leoDatum)

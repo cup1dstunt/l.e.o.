@@ -1,0 +1,160 @@
+// Browserabnahme Leo Live (B4, E263/E264): frischer Start ohne Klassen, eigene Leiste, Schnellstart mit Schul-Briefkasten und
+// Handy, Ergebnisse als PDF, Methoden, Zufall und Gruppen, Tafel, Sammlung, Mehr, Handybreite.
+// Aufruf: npm run leolive (LEO_BILDER=Ordner für Bilder)
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.join(hier, '..', 'build-live');
+const PW = 'rundgang-1234';
+const CODE = 'schulcode-fuer-den-browsertest-123456';
+const BILDER = process.env.LEO_BILDER;
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst npm run leolive ausführen'); process.exit(1); }
+if (BILDER) mkdirSync(BILDER, { recursive: true });
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const frei = () => new Promise((ja) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ja(port)); }); });
+
+const bkPort = await frei();
+const BK = `http://127.0.0.1:${bkPort}`;
+// Die CSP der gebauten App erlaubt nur die Adresse der Schule; für den Test kommt die lokale dazu
+const app = http.createServer((q, r) => {
+  const datei = path.resolve(BUILD, decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1));
+  const quelle = datei.startsWith(BUILD + path.sep) && existsSync(datei) && statSync(datei).isFile() ? datei : path.join(BUILD, 'index.html');
+  let inhalt = readFileSync(quelle);
+  if (quelle.endsWith('.html')) inhalt = inhalt.toString().replace('connect-src ', `connect-src ${BK} `);
+  r.writeHead(q.url.startsWith('/abgleich/') ? 503 : 200, { 'content-type': TYP[path.extname(quelle)] ?? 'application/octet-stream' });
+  r.end(inhalt);
+});
+await new Promise((ja) => app.listen(0, '127.0.0.1', ja));
+const APP = `http://127.0.0.1:${app.address().port}`;
+const dienst = spawn(process.execPath, [path.join(hier, '..', 'abgleich', 'server.mjs')], {
+  env: { PATH: process.env.PATH, LEO_NUR_BRIEFKASTEN: '1', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, ABGLEICH_PORT: String(bkPort) },
+  stdio: ['ignore', 'ignore', 'inherit']
+});
+for (let i = 0; i < 50; i++) { try { if ((await fetch(BK + '/abgleich/status')).ok) break; } catch { await new Promise((ja) => setTimeout(ja, 100)); } }
+
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP });
+  const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-14T08:05:00') });
+  const fehler = [];
+  p.on('pageerror', (e) => fehler.push(e.message));
+  p.on('console', (m) => { if (/Content Security Policy|CORS/.test(m.text())) fehler.push(m.text()); });
+  const bild = async (name, seite = p) => { if (BILDER) await seite.screenshot({ path: path.join(BILDER, name + '.png') }); };
+  const geh = (u) => p.evaluate((x) => { const a = document.createElement('a'); a.href = x; document.body.append(a); a.click(); }, u);
+  const tafel = p.getByRole('dialog', { name: 'Tafel-Ansicht' });
+  const tafelZu = async () => {
+    await tafel.getByRole('button', { name: 'Beenden', exact: true }).first().click();
+    await p.getByRole('button', { name: /^Zurück/ }).click();
+    await tafel.waitFor({ state: 'detached' });
+  };
+
+  await p.goto(APP);
+  await p.getByRole('img', { name: 'OSZ Wirtschaft und L.E.O. Live' }).waitFor();
+  await bild('1-anmelden');
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.locator('input[type=password]').nth(1).fill(PW);
+  await p.getByRole('button', { name: 'Festlegen und starten' }).click();
+  // Start: keine Einrichtung, kein Notenbuch, keine Suche
+  const nav = p.getByRole('navigation', { name: 'Hauptnavigation' });
+  await p.getByRole('link', { name: /Jetzt starten/ }).waitFor();
+  assert.equal(await p.title(), 'Leo Live');
+  assert.deepEqual(await nav.locator('a:not(.logo)').evaluateAll((l) => l.map((a) => a.querySelector(':scope > span')?.textContent ?? '').filter((t) => ['Start', 'Sammlung', 'Methoden', 'Gruppen', 'Tafel', 'Mehr', 'Heute', 'Klassen', 'Planung', 'Stundenplan', 'Kalender'].includes(t))), ['Start', 'Sammlung', 'Methoden', 'Gruppen', 'Tafel', 'Mehr']);
+  assert.equal(await nav.getByRole('button', { name: /Suchen|Sichtschutz/ }).count(), 0);
+  await p.keyboard.press('Control+k');
+  assert.equal(await p.getByRole('dialog').count(), 0);
+  await bild('2-start');
+  await geh('/klassen');
+  await p.getByRole('heading', { name: 'Nicht Teil von Leo Live' }).waitFor();
+
+  // Mehr: Briefkasten eintragen, keine Module und kein WebUntis
+  await geh('/mehr#briefkasten');
+  const karte = p.locator('[data-test=briefkasten]');
+  await karte.getByLabel('Adresse').fill(BK);
+  await karte.getByLabel('Schulcode').fill(CODE);
+  await karte.getByRole('button', { name: 'Prüfen und speichern' }).click();
+  await karte.getByText('Verbunden. Neue Runden').waitFor();
+  assert.equal(await p.getByRole('button', { name: /^Module|^WebUntis/ }).count(), 0);
+  await bild('3-mehr');
+
+  // Schnellstart, Handy, PDF
+  await geh('/schnellstart');
+  await p.locator('[data-test=schnell-namen]').fill('Anna Muster\nBen Beispiel\n');
+  await p.getByRole('button', { name: 'Umfrage', exact: true }).click();
+  await p.getByLabel('Frage', { exact: true }).fill('Wie war die Stunde?');
+  await p.getByLabel('Antworten', { exact: true }).fill('gut\nschwierig');
+  await p.getByRole('button', { name: 'Starten und an die Tafel' }).click();
+  await tafel.waitFor();
+  await tafelZu();
+  await p.getByRole('button', { name: 'Link kopieren' }).click();
+  const link = await p.evaluate(() => navigator.clipboard.readText());
+  const handy = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  handy.on('pageerror', (e) => fehler.push('Handy: ' + e.message));
+  await handy.goto(link);
+  await handy.getByRole('button', { name: /Anna/ }).click();
+  await handy.getByRole('button', { name: /gut/ }).click();
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await p.clock.runFor(5000);
+  await p.getByText(/1 Antwort/).first().waitFor({ timeout: 15000 });
+  await p.getByRole('button', { name: 'Beenden', exact: true }).click();
+  await p.getByRole('heading', { name: 'Ergebnisse' }).waitFor();
+  await p.evaluate(() => new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.tagName === 'IFRAME') window.__blatt = n.srcdoc; }).observe(document.body, { childList: true }));
+  await p.locator('[data-test=ergebnisse-pdf]').click();
+  const blatt = await p.evaluate(() => window.__blatt);
+  assert.ok(blatt.includes('Wie war die Stunde?') && blatt.includes('<td>gut</td><td>1</td>'), 'Ergebnis steht auf dem Blatt');
+  assert.ok(!blatt.includes('Anna'), 'ohne Namen');
+  await bild('4-schnellstart');
+  if (BILDER) { const b = await ctx.newPage(); await b.setViewportSize({ width: 800, height: 600 }); await b.setContent(blatt); await b.screenshot({ path: path.join(BILDER, '5-pdf-blatt.png') }); await b.close(); }
+
+  // Methoden: Namen sind noch da, Placemat einteilen und an die Tafel
+  await geh('/methoden');
+  await p.getByRole('heading', { name: 'Vorbereiten und drucken' }).waitFor();
+  await p.locator('[data-test=schnell-namen]').fill('Anna Muster\nBen Beispiel\nCem Can\nDana Dorn\nEli Ernst\nFin Fuchs');
+  const methode = p.locator('section.methode');
+  await methode.getByRole('button', { name: 'Placemat' }).click();
+  assert.equal(await methode.getByRole('button', { name: 'leistungsgemischt' }).count(), 0);
+  await methode.getByRole('button', { name: 'Gruppen bilden' }).click();
+  await methode.getByText('Anna', { exact: false }).first().waitFor();
+  await bild('6-methoden');
+  await methode.getByRole('button', { name: 'An die Tafel' }).click();
+  await tafel.getByText('Cem', { exact: false }).first().waitFor();
+  await tafelZu();
+
+  // Zufall und Gruppen
+  await geh('/gruppen');
+  await p.getByRole('button', { name: 'Gruppen an der Tafel' }).click();
+  await tafel.getByRole('button', { name: /bilden|mischen/i }).first().click();
+  await tafel.getByText('Dana', { exact: false }).first().waitFor();
+  await bild('7-gruppen-tafel');
+  await tafelZu();
+
+  // Tafel aus der Leiste: mit den Namen, Auswahl danach ohne Notenbuch-Hinweis
+  await nav.getByRole('link', { name: 'Tafel' }).click();
+  await tafel.getByRole('button', { name: 'Namen ziehen' }).first().waitFor();
+  await tafel.getByRole('button', { name: 'Beenden', exact: true }).click();
+  await p.getByText('Tafel beendet').waitFor();
+  assert.equal(await p.getByText('Notenbuch').count(), 0);
+  await p.getByRole('button', { name: /^Start/ }).click();
+
+  // Sammlung ohne Klassenbezug
+  await nav.getByRole('link', { name: 'Sammlung' }).click();
+  await p.locator('[data-test=jetzt-starten]').waitFor();
+  assert.equal(await p.getByText('Verlauf', { exact: true }).count(), 0);
+  await bild('8-sammlung');
+
+  // Handybreite
+  await p.setViewportSize({ width: 390, height: 844 });
+  await geh('/');
+  await p.getByRole('link', { name: /Jetzt starten|laufenden Runde/ }).waitFor();
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'kein seitliches Scrollen');
+  await bild('9-handy-start');
+  assert.deepEqual(fehler, []);
+  console.log('Leo-Live-Abnahme ok');
+} finally { await browser.close(); dienst.kill(); app.close(); }

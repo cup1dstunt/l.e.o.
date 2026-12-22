@@ -11,6 +11,8 @@
   import { schluesselAm } from '$lib/semester';
   import { untrack } from 'svelte';
   import Tafel from '$lib/ui/Tafel.svelte';
+  import LiveTafel from '$lib/ui/LiveTafel.svelte';
+  import { LIVE } from '$lib/edition';
 
   const d = app.d!;
   const jetzt = new Date();
@@ -27,6 +29,8 @@
 
 <svelte:head><title>Tafel</title></svelte:head>
 
-{#if !umleiten}
+{#if LIVE}
+  <LiveTafel />
+{:else if !umleiten}
   <Tafel {kurs} lernstoff={kurs?.lernstoff[sk]} {material} datum={sk} />
 {/if}
