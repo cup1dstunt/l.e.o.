@@ -37,6 +37,34 @@ export function starteUntisAbgleich<T>(daten: object, lauf: () => Promise<T>): P
   }
 }
 
+/** Listen ohne Personen, die sich im Lauf eines Tages praktisch nicht ändern (E260). */
+export const STAMMLISTEN = ['getCurrentSchoolyear', 'getKlassen', 'getSubjects', 'getRooms', 'getHolidays', 'getExamTypes'];
+
+/**
+ * Die automatischen Abgleiche eines Tages holen die Stammlisten nur einmal (E260). `merker` liegt nur im Arbeitsspeicher;
+ * neuer Tag oder anderer Zugang (`wer`) leert ihn. Fehler werden nicht gemerkt. Schülerdaten kommen nie hinein.
+ */
+export function stammMerker() {
+  let marke = '';
+  const gemerkt = new Map<string, unknown>();
+  const vergessen = () => { marke = ''; gemerkt.clear(); };
+  function mit<S extends { r: (m: string, p?: unknown) => Promise<any> }>(sz: S, wer: string, jetzt = new Date()): S {
+    const neu = `${jetzt.toDateString()}|${wer}`;
+    if (neu !== marke) { gemerkt.clear(); marke = neu; }
+    return {
+      ...sz,
+      r: async (m: string, p?: unknown) => {
+        if (!STAMMLISTEN.includes(m)) return sz.r(m, p);
+        if (gemerkt.has(m)) return gemerkt.get(m);
+        const x = await sz.r(m, p);
+        gemerkt.set(m, x);
+        return x;
+      }
+    };
+  }
+  return { mit, vergessen };
+}
+
 export const ABSTAND_MIN = 30; // Abruf höchstens alle 30 Minuten (WEBUNTIS_ANBINDUNG.md, Abschnitt 4)
 export const PAUSE_NACH_FEHLER_MIN = 10; // nach einem Fehler nicht gleich wieder versuchen
 

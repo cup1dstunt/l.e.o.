@@ -14,7 +14,7 @@
   import type { Schueler } from '$lib/typen';
   import { schulAdresse } from '$lib/nachschreiben';
   import { app, zeige, speichern, geheimHolen, geheimSetzen, leerStarten, abgleich as abgleichStatus } from '$lib/speicher.svelte';
-  import { untisZugangLesen, untisZugangMerken, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
+  import { untisStammVergessen, untisZugangLesen, untisZugangMerken, untisAuto, untisFehlerWeg, untisFehlerMerken } from '$lib/untisauto.svelte';
   import { ABSTAND_MIN, ABGLEICH_LAEUFT, starteUntisAbgleich } from '$lib/untisauto';
   import { BEISPIEL_KURSE } from '$lib/beispiel';
 
@@ -189,6 +189,7 @@
     try {
       const sz = await anmelden(zugang);
       try {
+        untisStammVergessen();
         const paket = await holen(sz, (t) => (schritt = t), { bekannt: bekanntAus(d), leitung: leitungOpt(d.einstellungen) });
         schritt = 'Prüfen';
         if (app.d !== d) return;
