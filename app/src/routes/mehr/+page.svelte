@@ -3,6 +3,7 @@
   import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen, passkeysLesen, passkeyEinrichten, passkeyEntfernen } from '$lib/speicher.svelte';
   import { passkeyMoeglich, type PasskeyEintrag } from '$lib/passkey';
   import { onMount, tick } from 'svelte';
+  import { LIVE } from '$lib/edition';
   import LeitungHand from '$lib/ui/LeitungHand.svelte';
   import { fehlerListe, fehlerText } from '$lib/fehlerprotokoll';
   import { untisAuto } from '$lib/untisauto.svelte';
@@ -92,10 +93,12 @@
   const modulAlle = MODULE.filter((m) => !m.bald).length;
   // Am Handy fehlen diese in der unteren Leiste, daher hier oben
   const handyZiele = $derived([
+    ...(LIVE ? [{ href: '/tafel', titel: 'Tafel', an: true }] : [
     { href: '/stundenplan', titel: 'Stundenplan', an: istAn(d.einstellungen, 'stundenplan') },
     { href: '/kalender', titel: 'Kalender', an: istAn(d.einstellungen, 'kalender') },
     { href: '/tafel', titel: 'Tafel', an: true },
     { href: '/klassenleitung', titel: 'Klassenleitung', an: istAn(d.einstellungen, 'klassenleitung') && leitungKlassen(d.einstellungen).length > 0 }
+    ])
   ].filter((z) => z.an));
 
   // ---------- Mehr-Menü neu (08.12.2026, Variante 1): sechs Kacheln klappen auf, Seltenes unter „Erweitert“ ----------
@@ -160,7 +163,7 @@
 
   type Kachel = { id: Gruppe; titel: string; stand: string; warn?: boolean };
   const konfliktAnzahl = $derived(app.d?.konflikte?.length ?? 0);
-  const kacheln = $derived<Kachel[]>([
+  const alleKacheln = $derived<Kachel[]>([
     { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'} · Schrift ${groesse === 'gross' ? 'groß' : 'normal'}` },
     { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
     { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
@@ -168,6 +171,8 @@
     { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
     { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
   ]);
+  // Leo Live (E263): ohne Module und WebUntis
+  const kacheln = $derived(LIVE ? alleKacheln.filter((k) => k.id !== 'module' && k.id !== 'untis') : alleKacheln);
   // Das aufgeklappte Feld steht direkt unter der Reihe der offenen Kachel
   const reiheEnde = $derived.by(() => {
     const i = kacheln.findIndex((k) => k.id === offen);
@@ -202,7 +207,7 @@
   </div>
 
   <button class="erweitert" class:auf={offen === 'erweitert'} aria-expanded={offen === 'erweitert'} aria-controls="teil-erweitert" onclick={() => umschaltenGruppe('erweitert')}>
-    <span><b>Erweitert</b> <span class="leise">· Fremder Rechner, Neu anfangen, Beispieldaten, Fehlersuche</span></span><span aria-hidden="true">{offen === 'erweitert' ? '▴' : '▾'}</span>
+    <span><b>Erweitert</b> <span class="leise">· {LIVE ? 'Fremder Rechner, Fehlersuche' : 'Fremder Rechner, Neu anfangen, Beispieldaten, Fehlersuche'}</span></span><span aria-hidden="true">{offen === 'erweitert' ? '▴' : '▾'}</span>
   </button>
   {#if offen === 'erweitert'}
     <section class="detail" id="teil-erweitert" aria-label="Erweitert">{@render teil()}</section>
@@ -230,12 +235,14 @@
         <button class="pille" aria-pressed={groesse === w} onclick={() => { groesse = groesseSetzen(w as Groesse); }}>{t}</button>
       {/each}
     </div>
+    {#if !LIVE}
     <p class="klein leise">Sichtschutz (Auge in der Seitenleiste oder Alt+S) verdeckt immer die Noten</p>
     <div class="zeile">
       {#each [[false, 'Nur Noten'], [true, 'Auch Fehlzeiten und Notizen']] as [w, t]}
         <button class="pille" aria-pressed={!!d.einstellungen.sichtschutzMehr === w} onclick={() => { d.einstellungen.sichtschutzMehr = w as boolean; speichern(); }}>{t}</button>
       {/each}
     </div>
+    {/if}
     <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>
     <div class="zeile">
       {#each [['vorname', 'Vorname zuerst: Anna M.'], ['nachname', 'Nachname zuerst: Muster A.']] as [w, t]}
@@ -300,6 +307,10 @@
   {:else if offen === 'daten'}
     <h2>Daten und Geräte</h2>
     <a class="link klein" href="/mehr#hilfe">Fehlerprotokoll unter Hilfe öffnen</a>
+    {#if LIVE}
+      <div class="innen" id="briefkasten"><BriefkastenKarte /></div>
+      <p class="klein leise">Bis der Schul-Briefkasten läuft, geht auch dein eigener L.E.O.-Server („Über meinen Server“). Dann kommt dein ganzer L.E.O.-Stand auf dieses Gerät, Leo Live zeigt davon nur Mitmachen und Methoden.</p>
+    {/if}
     <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
     <div class="innen"><KonfliktKarte /></div>
     <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
@@ -320,9 +331,9 @@
       </div>
       <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
     {/if}
-    <div class="innen" id="briefkasten"><BriefkastenKarte /></div>
+    {#if !LIVE}<div class="innen" id="briefkasten"><BriefkastenKarte /></div>{/if}
     <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
-    <div class="innen"><AufbewahrungKarte /></div>
+    {#if !LIVE}<div class="innen"><AufbewahrungKarte /></div>{/if}
 
   {:else if offen === 'untis'}
     <h2>WebUntis und IServ</h2>
@@ -338,8 +349,10 @@
 
   {:else if offen === 'hilfe'}
     <h2>Hilfe</h2>
+    {#if !LIVE}
     <div class="zeile"><a class="knopf haupt" href="/mehr/test">Testseite (Entwicklungstest)</a><span class="klein leise">Fragenkatalog zum Abhaken, Fehler melden.</span></div>
     <div class="zeile"><a class="knopf" href="/?rundgang=1">Rundgang starten</a><span class="klein leise">Zwei Minuten durch Heute, Klassen, Schülerkarte, Tafel und Suche.</span></div>
+    {/if}
     <p class="klein leise">Als App installieren: im Browser „Zum Home-Bildschirm“ (iPad/iPhone) bzw. „Installieren“ (Chrome/Edge). Das geht nur über HTTPS.</p>
     {#if fehlerAnzahl}
       <p class="klein">Fehlerprotokoll: {fehlerAnzahl} Programmfehler auf diesem Gerät (nur Seite und Meldung, keine Namen). <button class="link klein" onclick={fehlerKopieren}>Kopieren</button> und bei einer Rückmeldung mitschicken.</p>
@@ -347,7 +360,7 @@
       <p class="klein">Fehlerprotokoll: Auf diesem Gerät sind keine Programmfehler gespeichert.</p>
     {/if}
     <p class="klein"><b>{versionLang}</b></p>
-    <p class="klein leise">L.E.O. Prototyp {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
+    <p class="klein leise">{LIVE ? 'Leo Live' : 'L.E.O. Prototyp'} {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
 
   {:else if offen === 'erweitert'}
     <h2>Erweitert</h2>
@@ -359,6 +372,7 @@
     <h3>Feedback-Werkzeug (Entwicklung)</h3>
     <label class="zeile schalter"><input type="checkbox" checked={!!d.einstellungen.feedbackDev} onchange={(e) => { d.einstellungen.feedbackDev = e.currentTarget.checked; speichern(); }} /> <span>Feedback-Knopf unten rechts einblenden (Strg+Umschalt+F)</span></label>
     <p class="klein leise">Deutschsprachiges Feedbackfenster: Meldungen mit Chatverlauf, Diktat (nur lokale Spracherkennung), Screenshot mit Schwärzung, lokales Backlog und Ausgänge zu GitHub, Hermes/DeepSeek, Claude und Codex. Standardmäßig aus. Ein lokaler Schalter allein sendet nichts: GitHub und Übergabe brauchen das freigeschaltete Konto am Abgleich-Dienst; Claude und Codex sind reine Exporte. Nichts davon geht in Schülerakten, Notenexport oder den Abgleich.</p>
+    {#if !LIVE}
     <h3>Neu anfangen</h3>
     <div class="zeile">
       {#if !beispielSicher}
@@ -371,6 +385,7 @@
       <button class="knopf leise" onclick={einrichtungNeu}>Einrichtung noch einmal durchgehen</button>
     </div>
     <p class="klein leise">Alle Klassen löschen und aus WebUntis neu übernehmen, automatischen Abgleich und Klassenbuch-Erinnerung schalten, Verbindung testen und einen Tag prüfen: <a href="/mehr/webuntis">WebUntis im Detail ›</a></p>
+    {/if}
   {/if}
 {/snippet}
 

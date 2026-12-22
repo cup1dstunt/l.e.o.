@@ -4,6 +4,8 @@
   import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden, passkeysLesen, mitPasskeyEntsperren } from '$lib/speicher.svelte';
   import { passkeyMoeglich } from '$lib/passkey';
   import { onMount } from 'svelte';
+  import { LIVE } from '$lib/edition';
+  const marke = LIVE ? '/live/' : '/';
   import { fremd, fremdSetzen } from '$lib/fremd.svelte';
   import { dateiLesen } from '$lib/speicher.svelte';
   import { dateiEinspielen } from '$lib/dateimodus.svelte';
@@ -100,11 +102,11 @@
 <div class="flaeche">
   <form class="karte box" onsubmit={los}>
     <!-- Doppellogo groß (E47, E216): Schullogo unverändert links, feine Linie, L.E.O.-Wortmarke mit Unterzeile rechts -->
-    <div class="logo" role="img" aria-label="OSZ Wirtschaft und L.E.O. – Leistung, Entwicklung, Organisation">
+    <div class="logo" role="img" aria-label={LIVE ? 'OSZ Wirtschaft und L.E.O. Live' : 'OSZ Wirtschaft und L.E.O. – Leistung, Entwicklung, Organisation'} class:live={LIVE}>
       <span class="schule"><img src="/osz.png" alt="" /></span>
       <span class="trenner" aria-hidden="true"></span>
-      <img src="/wortmarke.svg" alt="" class="marke hell" />
-      <img src="/wortmarke-dunkel.svg" alt="" class="marke dunkel" />
+      <img src="{marke}wortmarke.svg" alt="" class="marke hell" />
+      <img src="{marke}wortmarke-dunkel.svg" alt="" class="marke dunkel" />
     </div>
     {#if abgemeldet && neu}<p class="klein abgemeldet">Abgemeldet. Auf diesem Rechner ist nichts mehr von L.E.O. gespeichert.</p>{/if}
     {#if neu && mitDatei}
@@ -160,6 +162,10 @@
   .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 28px; }
   /* Doppellogo: so groß, wie die Karte breit ist (PC/iPad ca. 500 px, Handy volle Breite) */
   .logo { --h: clamp(80px, calc((100vw - 120px) / 3.4), 140px); display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 22px); padding: 4px 0 18px; margin-bottom: 4px; border-bottom: 1px solid var(--leo-linie-fein); }
+  /* Leo Live: die breite Wortmarke steht unter dem Schullogo */
+  .logo.live { flex-direction: column; }
+  .logo.live .trenner { align-self: center; width: 60%; height: 2px; margin: 2px 0; }
+  .logo.live .marke { height: auto; width: min(360px, 100%); margin: 0; }
   .schule { display: block; flex: none; line-height: 0; }
   .schule img { height: var(--h); width: auto; }
   .trenner { flex: none; width: 2px; align-self: stretch; margin: 8% 0; background: var(--leo-linie); border-radius: 1px; }

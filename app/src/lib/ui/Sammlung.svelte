@@ -7,6 +7,7 @@
   import { untrack, tick } from 'svelte';
   import { page } from '$app/state';
   import { istAn } from '$lib/module';
+  import { LIVE } from '$lib/edition';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { neueRunde, rundeKurz, rundeFehlt, rundeAusText, stufenAus, KI_BEISPIEL } from '$lib/wettkampf';
   import RundeEditor from '$lib/ui/RundeEditor.svelte';
@@ -95,7 +96,7 @@
     d.einstellungen.mitRunden = liste.some((x) => x.id === r.id) ? liste.map((x) => (x.id === r.id ? r : x)) : [r, ...liste];
     speichern();
     bearbeitet = null;
-    zeige(`„${r.titel}“ gespeichert. Hänge es an eine Stunde oder starte es in der Live-Stunde.`);
+    zeige(`„${r.titel}“ gespeichert. ${LIVE ? 'Starte es unter „Jetzt starten“.' : 'Hänge es an eine Stunde oder starte es in der Live-Stunde.'}`);
   }
   function kopie(r: MitRunde) {
     const jetzt = new Date().toISOString();
@@ -301,7 +302,7 @@
       <div class="zeile wrap">
         {#if alle.length}<button class="pille" onclick={() => springe(document.getElementById('sammlungstitel'))}>Meine Sammlung ({alle.length})</button>{/if}
         <button class="chip" onclick={() => (teilen = { modus: 'import' })} data-test="import-datei">Aus Datei importieren</button>
-        <a class="chip" href="/schnellstart" data-test="jetzt-starten" title="Ohne Klasse und ohne Notenbuch: Namen einfügen, Format wählen, QR-Code an die Tafel">Jetzt starten ohne Klasse</a>
+        <a class="chip" href="/schnellstart" data-test="jetzt-starten" title="Ohne Klasse und ohne Notenbuch: Namen einfügen, Format wählen, QR-Code an die Tafel">{LIVE ? 'Jetzt starten' : 'Jetzt starten ohne Klasse'}</a>
       </div>
     </div>
     <div class="direkt">
@@ -422,13 +423,13 @@
   {/if}
 
   <details class="karte zu" id="rangliste" bind:open={einstOffen}>
-    <summary><b>Einstellungen</b> <span class="klein leise">· Arten in der Live-Stunde ({an.size} von {MIT_ARTEN.length} an), Rangliste, Namen</span></summary>
+    <summary><b>Einstellungen</b> <span class="klein leise">· Arten {LIVE ? 'beim Start' : 'in der Live-Stunde'} ({an.size} von {MIT_ARTEN.length} an), Rangliste, Namen</span></summary>
     <div class="klein">
       <p>Standard ist „mit Namen“: Du siehst, wer was geschrieben hat, die Tafel nicht. „Anonym“ ist für ehrliche Rückmeldungen. Nach „Beenden“ ist auf dem Server nichts mehr, hier bleiben die Ergebnisse ohne Namen.</p>
     <div class="zeile klein wrap topwahl"><span class="leise">Rangliste an der Tafel</span>{#each [3, 5, 10] as n}<button class="chip" aria-pressed={(d.einstellungen.mitTop ?? 5) === n} onclick={() => top(n)}>erste {n}</button>{/each}<span class="leise">· alle anderen sehen ihren Platz nur am eigenen Handy</span></div>
     </div>
     <section id="arten">
-    <h3>Arten in der Live-Stunde</h3>
+    <h3>Arten {LIVE ? 'beim Start' : 'in der Live-Stunde'}</h3>
     <p class="klein leise">Wähle die Formate für den Schnellzugriff unter „Mitmachen“. Alle anderen findest du unter „Weitere Arten“. Mindestens ein Format bleibt ausgewählt.</p>
     {#each MIT_GRUPPEN as g (g.gruppe)}
       <div class="gruppe">
@@ -446,6 +447,7 @@
     </section>
   </details>
 
+  {#if !LIVE}
   <details class="karte zu" bind:open={verlaufOffen}>
     <summary><b>Verlauf</b> <span class="klein leise">· was schon gelaufen ist ({verlauf.length})</span></summary>
     {#each verlauf as { k, datum, l }}
@@ -464,6 +466,7 @@
       </details>
     {:else}<p class="klein leise">Noch keine Runden.</p>{/each}
   </details>
+  {/if}
   {/if}
 </div>
 {/if}

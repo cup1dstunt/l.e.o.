@@ -9,10 +9,11 @@
   import { METHODEN_HELFER, helfer, geplanteMethode, BUCHSTABEN, puzzleVerteilen, puzzleGruppen, expertengruppen, stammgruppen, tempoTippen, tempoRest, stationenAusText, stationenText, laufzettelHtml, type MethodeArt } from '$lib/interaktiv';
   import type { Kurs, Lernstoff, MethodeStand, Schueler } from '$lib/typen';
 
-  let { kurs, anwesend, lernstoff, datum, anTafel }: { kurs: Kurs; anwesend: Schueler[]; lernstoff: Lernstoff; datum: string; anTafel: () => void } = $props();
+  // `kurzVon` (ohne Klasse, E263): Namen aus der eingefügten Liste, ohne Noten entfällt „leistungsgemischt“
+  let { kurs, anwesend, lernstoff, datum, anTafel, kurzVon }: { kurs: Kurs; anwesend: Schueler[]; lernstoff: Lernstoff; datum: string; anTafel: () => void; kurzVon?: (id: string) => string } = $props();
   const d = app.d!;
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs.schueler.includes(x.id)), d.einstellungen.kurzname));
-  const kn = (id: string) => { const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
+  const kn = (id: string) => { if (kurzVon) return kurzVon(id); const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
   const m = $derived(lernstoff.methode);
   const geplant = $derived(geplanteMethode(lernstoff.methoden));
@@ -115,7 +116,7 @@
         <label class="klein leise" for="pz-n">Themen</label>
         <select id="pz-n" class="eingabe kl" bind:value={themenZahl}>{#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}</select>
         <span class="klein leise">= {puzzleGruppen(anwesend.length, themenZahl)} Stammgruppen</span>
-        <button class="pille" aria-pressed={leistung} onclick={() => (leistung = !leistung)}>leistungsgemischt</button>
+        {#if !kurzVon}<button class="pille" aria-pressed={leistung} onclick={() => (leistung = !leistung)}>leistungsgemischt</button>{/if}
       </div>
       <div class="themen">
         {#each Array.from({ length: themenZahl }) as _, i}
@@ -131,7 +132,7 @@
         <label class="klein leise" for="pm-g">je</label>
         <select id="pm-g" class="eingabe kl" bind:value={groesse}>{#each [3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select>
         <span class="klein leise">Personen</span>
-        <button class="pille" aria-pressed={leistung} onclick={() => (leistung = !leistung)}>leistungsgemischt</button>
+        {#if !kurzVon}<button class="pille" aria-pressed={leistung} onclick={() => (leistung = !leistung)}>leistungsgemischt</button>{/if}
       </div>
       <button class="knopf haupt" disabled={anwesend.length < 2} onclick={placematEinteilen}>Gruppen bilden</button>
     {:else if art === 'stationen'}

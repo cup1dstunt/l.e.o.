@@ -2,6 +2,7 @@
 // Grundsatz: Ausschalten blendet nur aus. Daten, Rechnung und Abgleich bleiben unverändert, Einschalten holt alles zurück.
 // Neues Modul = ein Eintrag in MODULE und an den Stellen, die es zeigen, `istAn(e, 'id')` prüfen.
 import type { Einstellungen } from './typen.ts';
+import { LIVE, LIVE_MODULE } from './edition.ts';
 
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
@@ -103,6 +104,7 @@ const auswahl = (e: Pick<Einstellungen, 'module'> | undefined): Auswahl => (e?.m
 export function gewaehlt(e: Pick<Einstellungen, 'module'> | undefined, id: ModulId): boolean {
   const m = nachId.get(id);
   if (!m) return false;
+  if (LIVE) return LIVE_MODULE.includes(id); // Leo Live: feste Auswahl, die gespeicherte bleibt unberührt (E263)
   if (m.kern) return true;
   if (m.bald) return false;
   return auswahl(e)[id] ?? m.standard;

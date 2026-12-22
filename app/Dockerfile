@@ -15,8 +15,10 @@ ARG LEO_BRIEFKASTEN_CSP=
 ENV LEO_BRIEFKASTEN_CSP=$LEO_BRIEFKASTEN_CSP
 ARG LEO_BUILD=
 ARG LEO_COMMIT=
+# Ausgabe (E263): leer = L.E.O., „live“ = Leo Live ohne Notenbuch
+ARG LEO_EDITION=
 ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT
-RUN npm test && npm run build
+RUN npm test && LEO_EDITION=$LEO_EDITION npm run build
 
 FROM nginx:1.27-alpine
 # Node nur für den kleinen Abgleich-Dienst (F4), der nginx reicht /abgleich/ an ihn durch
