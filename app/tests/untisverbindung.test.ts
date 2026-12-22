@@ -1,4 +1,4 @@
-// E257: Der Server unterscheidet, woran die Verbindung zu WebUntis scheitert, und fragt höchstens alle 5 Minuten nach.
+// E258: Der Server unterscheidet, woran die Verbindung zu WebUntis scheitert, und fragt höchstens alle 5 Minuten nach.
 // Aufruf: npm test
 process.env.ABGLEICH_DATEN ??= '/tmp/leo-untisverbindung';
 const { untisUrsache, untisPruefen } = await import('../abgleich/server.mjs');

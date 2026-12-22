@@ -184,7 +184,7 @@ export interface Zugang {
 
 const BASIS = '/WebUntis';
 
-/** Den eigenen Server fragen, woran die Verbindung zu WebUntis scheitert (E257). Ohne Antwort: unbekannt. */
+/** Den eigenen Server fragen, woran die Verbindung zu WebUntis scheitert (E258). Ohne Antwort: unbekannt. */
 async function ursacheHolen(): Promise<string | undefined> {
   try {
     const r = await fetch('/abgleich/untis-pruefen', { cache: 'no-store' });

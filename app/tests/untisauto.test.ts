@@ -123,14 +123,14 @@ for (const erster of ['manuell', 'automatisch', 'Anmeldung']) {
   }
 }
 
-// E257: abgewiesene Verbindung
-gleich('E257 Art', fehlerArt('abgewiesen', 'schluessel'), 'abgewiesen');
-gleich('E257 nicht angehalten', anhalten('abgewiesen'), false);
-gleich('E257 Pausen', [0, 1, 2, 3, 4, 9].map((n) => pauseNachFehler(n)), [PAUSE_NACH_FEHLER_MIN, 60, 180, 360, 720, 720]);
-gleich('E257 nach 30 Minuten noch Pause', faellig({ ...basis, abgewiesenMal: 1, letzterFehler: jetzt - 30 * 60_000 }, jetzt), false);
-gleich('E257 nach 61 Minuten wieder', faellig({ ...basis, abgewiesenMal: 1, letzterFehler: jetzt - 61 * 60_000 }, jetzt), true);
-gleich('E257 Meldung nur bei Abweisung eigene Art', [durchreicherFehler(502, 'abgewiesen').code, durchreicherFehler(502, 'dns').code, durchreicherFehler(502).code], ['abgewiesen', 'durchreicher', 'durchreicher']);
-gleich('E257 Warnung', untisWarnung({ art: 'abgewiesen', auto: true, abgerufen: vor(5) }, new Date(jetzt))?.titel, 'WebUntis weist die Verbindung ab');
+// E258: abgewiesene Verbindung
+gleich('E258 Art', fehlerArt('abgewiesen', 'schluessel'), 'abgewiesen');
+gleich('E258 nicht angehalten', anhalten('abgewiesen'), false);
+gleich('E258 Pausen', [0, 1, 2, 3, 4, 9].map((n) => pauseNachFehler(n)), [PAUSE_NACH_FEHLER_MIN, 60, 180, 360, 720, 720]);
+gleich('E258 nach 30 Minuten noch Pause', faellig({ ...basis, abgewiesenMal: 1, letzterFehler: jetzt - 30 * 60_000 }, jetzt), false);
+gleich('E258 nach 61 Minuten wieder', faellig({ ...basis, abgewiesenMal: 1, letzterFehler: jetzt - 61 * 60_000 }, jetzt), true);
+gleich('E258 Meldung nur bei Abweisung eigene Art', [durchreicherFehler(502, 'abgewiesen').code, durchreicherFehler(502, 'dns').code, durchreicherFehler(502).code], ['abgewiesen', 'durchreicher', 'durchreicher']);
+gleich('E258 Warnung', untisWarnung({ art: 'abgewiesen', auto: true, abgerufen: vor(5) }, new Date(jetzt))?.titel, 'WebUntis weist die Verbindung ab');
 
 console.log(`${ok} Prüfungen zum automatischen Abgleich bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

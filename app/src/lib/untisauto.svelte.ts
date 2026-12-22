@@ -32,7 +32,7 @@ export function untisZugangMerken(z: Pick<Zugang, 'schule' | 'benutzer' | 'art'>
 }
 const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
 
-// Gemerkt werden auch Abweisungen (E257), damit die lange Pause ein Neuladen übersteht
+// Gemerkt werden auch Abweisungen (E258), damit die lange Pause ein Neuladen übersteht
 interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number; zeit?: number; mal?: number }
 function haltLesen(): Halt | null {
   try { return JSON.parse(localStorage.getItem(HALT) ?? 'null'); } catch { return null; }

@@ -4,7 +4,7 @@
 import type { Ergebnis } from './untisimport.ts';
 import type { Fehlzeit } from './typen.ts';
 
-/** Meldung je Ursache, wenn der Server WebUntis nicht erreicht (E257). */
+/** Meldung je Ursache, wenn der Server WebUntis nicht erreicht (E258). */
 export function durchreicherFehler(status: number, ursache?: string): { code: 'abgewiesen' | 'durchreicher'; text: string } {
   const code = ursache === 'abgewiesen' ? 'abgewiesen' as const : 'durchreicher' as const;
   const text = ursache === 'abgewiesen' ? 'WebUntis weist die Verbindung deines Servers ab. Das kann eine vorübergehende Sperre sein; Zugangsdaten und Daten sind nicht die Ursache.'
@@ -16,7 +16,7 @@ export function durchreicherFehler(status: number, ursache?: string): { code: 'a
   return { code, text };
 }
 
-/** Wächst mit jeder Abweisung in Folge: 1, 3, 6, dann 12 Stunden (E257). Weiter anklopfen kann eine Sperre verlängern. */
+/** Wächst mit jeder Abweisung in Folge: 1, 3, 6, dann 12 Stunden (E258). Weiter anklopfen kann eine Sperre verlängern. */
 export const PAUSE_ABGEWIESEN_MIN = [60, 180, 360, 720];
 export const pauseNachFehler = (abgewiesenMal = 0): number =>
   abgewiesenMal > 0 ? PAUSE_ABGEWIESEN_MIN[Math.min(abgewiesenMal, PAUSE_ABGEWIESEN_MIN.length) - 1] : PAUSE_NACH_FEHLER_MIN;
@@ -48,7 +48,7 @@ export interface AutoLage {
   laeuft: boolean;
   abgerufen?: string; // ISO-Zeitpunkt des letzten erfolgreichen Abgleichs
   letzterFehler?: number; // ms-Zeitstempel des letzten fehlgeschlagenen Versuchs
-  abgewiesenMal?: number; // Abweisungen in Folge: längere Pause (E257)
+  abgewiesenMal?: number; // Abweisungen in Folge: längere Pause (E258)
   angehalten?: boolean; // Schlüssel abgelehnt oder Uhr falsch: erst nach Handeln der Lehrkraft wieder (E207)
 }
 

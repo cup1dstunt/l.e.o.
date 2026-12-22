@@ -192,7 +192,7 @@ export async function geraeteAufraeumen(jetzt = Date.now()) {
   return n;
 }
 
-// ---------- Warum erreicht der Container WebUntis nicht? (E257) ----------
+// ---------- Warum erreicht der Container WebUntis nicht? (E258) ----------
 // Nur ein TLS-Aufbau zum festen WebUntis-Server: keine Anfrage, keine Zugangsdaten. Das Ergebnis gilt 5 Minuten,
 // damit die Prüfung eine Schutzsperre bei WebUntis nicht selbst verlängert.
 const UNTIS_PRUEF_MS = 5 * 60_000;
