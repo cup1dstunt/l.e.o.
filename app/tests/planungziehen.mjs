@@ -125,6 +125,8 @@ try {
   await innen('/planung/f-fos11e?ansicht=halbjahr');
   const balken = p.locator('.balken');
   await balken.first().waitFor();
+  // Der Zeitstrahl rollt beim Öffnen auf „heute“ (E270); gezogen wird an der ersten Reihe ganz links.
+  await p.locator('.gantt').evaluate((e) => { e.scrollLeft = 0; });
   const namen = () => p.locator('.zeile .name .t').allInnerTexts();
   const zahl = () => p.locator('.zeile .name .zahl').first().innerText();
   const b0 = await zahl();
