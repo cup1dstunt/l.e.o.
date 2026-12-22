@@ -31,4 +31,5 @@
   span { min-width: 0;
   }
   button { background: none; border: 0; color: #e2b23c; font-weight: 700; padding: 6px 8px; min-height: 36px; white-space: nowrap; flex: none; }
+  @media (pointer: coarse) { button { min-height: var(--leo-ziel-touch); padding: 6px 12px; } }
 </style>

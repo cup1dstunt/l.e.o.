@@ -38,7 +38,7 @@
             {/each}
             {#if s.posten.length === 0}<li class="aus"><span class="pn">noch keine Leistung angelegt</span></li>{/if}
           </ul>
-          {#if s.id === 'gesamt'}<p class="klein leise">Klausuren : AT ist fest 50 : 50 (Schulvorgabe).{fos ? ' FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).' : ' OSZ: gerechnet wird wie die UPZ mit Prozenten, jede Stufe auf ganze Prozent abgerundet. Noten ohne Punkte zählen mit der Mitte ihrer Stufe, mündlich geht als Notenschnitt ein und wird erst hier in Prozent umgerechnet.'}</p>{/if}
+          {#if s.id === 'gesamt'}<p class="klein leise">Klausuren : AT ist fest 50 : 50 (Schulvorgabe).{fos ? ' FOS: jede Stufe wird kaufmännisch gerundet (wie UPZ).' : ' OSZ: gerechnet wird wie die UPZ mit Prozenten, jede Stufe auf ganze Prozent abgerundet. Noten ohne Punkte zählen mit der Mitte ihrer Stufe, mündlich geht als Notenschnitt ein und wird erst hier in Prozent umgerechnet. UE zählt überall als 0 %.'}</p>{/if}
           {#if s.id === 'at'}<p class="klein leise">Die Gewichtung mündlich : Tests stellst du unter „Profil · Gewichte“ ein.</p>{/if}
         </div>
       {/if}

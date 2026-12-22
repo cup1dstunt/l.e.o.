@@ -202,7 +202,7 @@
               {@const f = fallZu(l.id)}
               <div class="zeilen">
                 <div><span class="leise">Datum</span><b>{l.datum ? datumWt(l.datum) : '–'}</b></div>
-                <div><span class="leise">Eintrag</span><b>{z?.status === 'UE' ? 'UE · zählt als ' + zellWert(kurs.profil, z) : z?.status ? `${z.status === 'E' ? 'E' : 'offen'} · Nachschreiben` : f ? `fehlte (${f.status}) · Nachschreiben` : (z?.wert ?? 'noch leer')}</b></div>
+                <div><span class="leise">Eintrag</span><b>{z?.status === 'UE' ? 'UE · zählt als ' + (kurs.profil === 'OSZ' ? '0 % (Note 6)' : zellWert(kurs.profil, z)) : z?.status ? `${z.status === 'E' ? 'E' : 'offen'} · Nachschreiben` : f ? `fehlte (${f.status}) · Nachschreiben` : (z?.wert ?? 'noch leer')}</b></div>
                 {#if f && an('nachschreiben')}<div><span class="leise">Nachschreibetermin</span><b><a href="/nachschreiben?{f.termin ? `kurs=${kurs.id}` : `fall=${encodeURIComponent(f.key)}`}">{f.termin ? `${datumWt(f.termin.datum)} ${f.termin.beginn}, Raum ${f.termin.raum}` : 'noch keiner, festlegen ›'}</a></b></div>{/if}
                 <div><span class="leise">Klassen-Ø</span><b>{zahl(klassenSchnitt(l.id), 1)}</b></div>
                 {#if z?.gewicht !== undefined}<div><span class="leise">Einzelgewicht</span><b>{z.gewicht}</b></div>{/if}

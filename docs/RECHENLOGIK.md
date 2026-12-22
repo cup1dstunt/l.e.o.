@@ -137,7 +137,7 @@ Alles berechnet, nichts von Hand gepflegt (Leitsatz 8):
 4. AT = mündlich % × Gewicht + Tests % × Gewicht, abgerundet. Gesamt = 0,5 × Klausuren % + 0,5 × AT %, abgerundet. Die Note kommt aus dem OSZ-Schlüssel (ab 85/70/55/45/9 %).
 5. Im Notenbuch steht immer die Note, der Prozentwert klein darunter und im Rechenweg.
 
-Geprüft: alle 14 OSZ-Schüler der Referenzwerte stimmen in Klausur-, SL-, AT- und Zeugnisprozent und Zeugnisnote mit der UPZ überein (`app/tests/rechnen.test.ts`). Abweichungen zur UPZ sind gewollt: Ohne mündlich oder ohne Klausur zeigt L.E.O. eine vorläufige Note (die UPZ keine), und „ue“ zählt überall als 0 %.
+Geprüft: alle 14 OSZ-Schüler der Referenzwerte stimmen in Klausur-, SL-, AT- und Zeugnisprozent und Zeugnisnote mit der UPZ überein (`app/tests/rechnen.test.ts`). Abweichungen zur UPZ sind gewollt: Ohne mündlich oder ohne Klausur zeigt L.E.O. eine vorläufige Note (die UPZ keine), und „ue“ zählt überall als 0 %, seit E257 auch mündlich (vorher dort als 6 im Notenschnitt).
 
 ## 10 KA-Klassen (E213)
 
