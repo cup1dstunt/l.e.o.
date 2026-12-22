@@ -18,6 +18,18 @@ Adresse: `leolivehandshake.osz-lus.de`. Der Briefkasten belegt **nicht** Port 44
 
 Aktualisieren: `docker compose pull && docker compose up -d`. Laufende Runden gehen dabei verloren (nur Arbeitsspeicher).
 
+## Klassenlisten hinterlegen (freiwillig)
+
+Damit Lehrkräfte beim Start eine Klasse wählen, statt Namen einzufügen:
+
+1. In der App: Mehr › (Daten und Geräte ›) Schul-Briefkasten › „Klassenlisten für den Briefkasten vorbereiten“. LUSD-Export wählen (Spalten für Klasse, Vorname, Nachname), `klassen.json` herunterladen. Der Export wird nur im Browser gelesen; in der Datei stehen nur Klasse, Vorname und Nachname. Wer ein erreichtes Abgangsdatum hat („Freigabe zum“), fehlt darin.
+2. Die Datei auf dem Schulserver in den Ordner `klassen/` neben `docker-compose.yml` legen, lesbar für den Container (`chmod 755 klassen; chmod 644 klassen/klassen.json`). Danach die Datei vom eigenen Rechner löschen.
+3. Fertig, ohne Neustart. Zum Aktualisieren die Datei ersetzen, zum Entfernen löschen.
+
+Wer den Briefkasten schon laufen hat, braucht die neue `docker-compose.yml` (Zeile `volumes`) und `docker compose pull && docker compose up -d`.
+
+**Wichtig:** Mit hinterlegten Listen öffnet der Schulcode nicht nur Runden, er zeigt auch die Namen aller Klassen. Die Datei liegt unverschlüsselt auf dem Server. Ist die Adresse aus dem Internet erreichbar, sollte sie auf das Schulnetz beschränkt werden, oder man nimmt in Kauf, dass ein weitergegebener Schulcode die Listen offenlegt. Bei Verdacht den Schulcode neu setzen.
+
 ## Eintrag im Proxy
 
 Welcher läuft, zeigt auf dem Server:
@@ -103,6 +115,7 @@ node app/abgleich/server.mjs
 | `ABGLEICH_HOST`, `ABGLEICH_PORT` | Adresse und Port, auf dem der Dienst lauscht | `127.0.0.1`, `8129` |
 | `LEO_TLS_KEY`, `LEO_TLS_CERT` | PEM-Dateien für https. **Handys brauchen https**, sonst fehlt ihnen `crypto.subtle` (Konzept Abschnitt 2). | aus |
 | `LEO_STATIC` | Ordner `static` der App (dort liegen `m/`, `e/`, `avatare/`) | `../static` neben `server.mjs` |
+| `LEO_KLASSEN` | Pfad zu `klassen.json`; ohne Datei gibt es keine Klassenauswahl. Im Docker-Image `/klassen/klassen.json` | nicht gesetzt |
 | `LEO_ERLAUBT` | Herkünfte der App, die den Briefkasten aufrufen dürfen (CORS, nur unter `/abgleich/mit/`), kommagetrennt | leer |
 | `LEO_MAX_RAEUME` | Offene Runden in der ganzen Schule gleichzeitig | 60 |
 | `LEO_PROXY` | Steht ein Proxy davor, auf `1`: dann gelten `X-Real-IP` oder der letzte Eintrag in `X-Forwarded-For` für die Sperren. Nur setzen, wenn der Dienst nicht direkt erreichbar ist. | leer |
@@ -115,7 +128,7 @@ Schulcode und Zertifikat dürfen nicht ins Repository. Hinter einem Proxy bleibe
 
 - `GET /m/`, `/e/krypto.js`, `/e/dateipruefung.js`, `/avatare/NN.svg`: die Schülerseite. Nur diese feste Liste, nichts anderes aus dem Ordner.
 - `GET /abgleich/status` (für Gesundheitsprüfung und die App): `{ ok, briefkasten: true, schulcode: true|false }`.
-- `POST /abgleich/mit/…`: Schüler-Wege (`oeffnen`, `platz`, `lage`, `antwort`, `galerie`) ohne Anmeldung wie bisher, Lehrkraft-Wege (`start`, `frage`, `stand`, `freigeben`, `beenden`, `galerie-holen`) mit `Authorization: Schule <Schulcode>`. `mit/pruefen` prüft den Schulcode beim Eintragen.
+- `POST /abgleich/mit/…`: Schüler-Wege (`oeffnen`, `platz`, `lage`, `antwort`, `galerie`) ohne Anmeldung wie bisher, Lehrkraft-Wege (`start`, `frage`, `stand`, `freigeben`, `beenden`, `galerie-holen`) mit `Authorization: Schule <Schulcode>`. `mit/pruefen` prüft den Schulcode beim Eintragen, `mit/klassen` liefert die hinterlegten Klassenlisten.
 - Alles andere: 404.
 
 Gruppenlinks (`mit/board-start`) und Wahl brauchen weiterhin ein Konto und gehen im Briefkasten nicht.
@@ -123,8 +136,8 @@ Gruppenlinks (`mit/board-start`) und Wahl brauchen weiterhin ein Konto und gehen
 ## Sicherheit
 
 - Der Schulcode wird zeitkonstant verglichen; 10 falsche Versuche je Absender sperren 10 Minuten (auch den richtigen Code). Ohne `LEO_PROXY` zählt nur die Socket-Adresse, ein gesetztes `X-Real-IP` hilft nicht.
-- Wer den Schulcode kennt, kann Runden öffnen, aber keine Antworten lesen (die sind für den Schlüssel der jeweiligen Lehrkraft verschlüsselt) und fremde Runden nur mit deren 16-stelliger Raumkennung ansprechen. Der Schulcode gehört trotzdem nur an die Kolleginnen und Kollegen; bei Verdacht neu setzen und Dienst neu starten.
-- Namenslisten liegen, wenn eine Runde mit Namen startet, unverschlüsselt im Arbeitsspeicher des Dienstes (der Name muss am Handy zur Auswahl stehen). Mit Klassenlisten aus dem LUSD-Export ist das eine Entscheidung für Konstantin und die Schule, nicht für diesen Dienst; Konstantin hat die zentrale Liste (nur Vor- und Nachname) freigegeben. Die Anbindung der Listen ist ein späterer Baustein.
+- Wer den Schulcode kennt, kann Runden öffnen und hinterlegte Klassenlisten abrufen, aber keine Antworten lesen (die sind für den Schlüssel der jeweiligen Lehrkraft verschlüsselt) und fremde Runden nur mit deren 16-stelliger Raumkennung ansprechen. Der Schulcode gehört trotzdem nur an die Kolleginnen und Kollegen; bei Verdacht neu setzen und Dienst neu starten.
+- Namenslisten liegen, wenn eine Runde mit Namen startet, unverschlüsselt im Arbeitsspeicher des Dienstes (der Name muss am Handy zur Auswahl stehen). Mit Klassenlisten aus dem LUSD-Export ist das eine Entscheidung für Konstantin und die Schule, nicht für diesen Dienst; Konstantin hat die zentrale Liste (nur Vor- und Nachname) freigegeben (siehe „Klassenlisten hinterlegen“). Die Lehrkraft holt immer nur die Namen der gewählten Klasse; in die Runde und auf die Handys gelangen Kurznamen wie „Anna M.“.
 
 ## Viele Handys ohne Menschen prüfen
 
@@ -139,4 +152,4 @@ Das prüft Server und Proxy unter Last, **nicht** das Schul-WLAN und keine echte
 
 ## Noch offen
 
-B6 Rückfall auf die Cloud-Adresse, Klassenlisten mit Vor- und Nachname im Briefkasten. Nach dem Einrichten die Handy-Punkte auf der Testseite der App (Mehr › Test) durchgehen. Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.
+B6 Rückfall auf die Cloud-Adresse. Nach dem Einrichten die Handy-Punkte auf der Testseite der App (Mehr › Test) durchgehen. Gruppenlinks, Wahl, Selbsteinschätzung und Exit-Ticket laufen weiter nur über ein Konto.

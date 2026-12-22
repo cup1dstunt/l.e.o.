@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { app, speichern } from '$lib/speicher.svelte';
   import { rufen } from '$lib/abgleich';
+  import KlassenDatei from '$lib/ui/KlassenDatei.svelte';
   import { adresseNormal, briefkastenVon, BRIEFKASTEN_STANDARD } from '$lib/briefkasten';
 
   const d = app.d!;
@@ -58,6 +59,7 @@
   </form>
   {#if fehler}<p class="klein warn-text" role="alert">{fehler}</p>{/if}
   {#if ok}<p class="klein" role="status">{ok}</p>{/if}
+  <KlassenDatei />
 </section>
 
 <style>
