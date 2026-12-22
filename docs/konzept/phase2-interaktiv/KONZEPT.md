@@ -125,7 +125,7 @@ Reihenfolge: P2-0 → (P2-1, P2-2, P2-6 parallel) → (P2-3, P2-4, P2-5) → (P2
 - **F3** Hilfe: Hilfetexte deutsch, Beispiele fachübergreifend aus Englisch, Deutsch, Mathematik, Politik, Wirtschaft und weiteren Fächern (keine zweisprachige Hilfe).
 - **F6** Entschieden: Ergebnisse an der Tafel werden geblättert statt gescrollt (volle Seiten, „Seite x von y“, große Pfeile). Gilt für T2.
 **Beantwortet (22.12.):**
-- **F1** Zwei Aufbauten: feste Tafeln per Kabel am Raum-Rechner (Bild dupliziert) und mobile Tafeln mit eingebautem Windows-OPS. Hauptmaß **1920×1080 bei 100 %** (für die OPS-Tafeln noch nicht ausdrücklich bestätigt). Der Tafelstandard rechnet die Schrift aus der Fenstergröße und ist zusätzlich bei 2560×1440 und 3840×2160 geprüft.
+- **F1** Zwei Aufbauten: feste Tafeln per Kabel am Raum-Rechner (Bild dupliziert) und mobile Tafeln mit eingebautem Windows-OPS. Pflichtgrößen sind **1920×1080 und 3840×2160, beide bei 100 %** (einige Rechner duplizieren in 4K). Der Tafelstandard rechnet die Schrift aus der Fenstergröße und ist zusätzlich bei 2560×1440 und 3840×2160 geprüft.
 
 - **F4** Galerie darf an der Tafel freigegeben werden (ja). P2-3 wie geplant.
 

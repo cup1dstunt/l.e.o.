@@ -491,7 +491,7 @@
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
   main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 16px 0; }
   /* Tafelstandard: Knöpfe der Tafel-Reiter groß genug zum Antippen */
-  .timer :global(.pille), .timer :global(.knopf), .aufgabe :global(.pille), .aufgabe > .knopf, .gruppen :global(.knopf) { font-size: calc(var(--tt) * .8); min-height: calc(var(--tt) * 2.4); }
+  .timer .link, .timer :global(.pille), .timer :global(.knopf), .aufgabe :global(.pille), .aufgabe > .knopf, .gruppen :global(.knopf) { font-size: calc(var(--tt) * .8); min-height: calc(var(--tt) * 2.4); }
   .timer :global(.pille), .aufgabe :global(.pille) { padding: 0 calc(var(--tt) * .7); }
   .leer { font-size: 28px; color: var(--leo-leise); }
   .radbox { position: relative; width: min(70vh, 90vw); aspect-ratio: 1; }
@@ -560,4 +560,15 @@
   .eigen input::placeholder { color: var(--leo-leise); }
   .folgeleiste { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); padding: 6px 8px 6px 16px; box-shadow: var(--leo-schatten-pop); font-size: calc(var(--tt) * .7); color: var(--leo-leise); max-width: calc(100vw - 24px); z-index: 5; }
   .folgeleiste .knopf { font-size: inherit; min-height: calc(var(--tt) * 2.4); }
+  /* 4K mit 100 % (oder 150 %): Die Reiter außer Mitmachen rechnen in festen Größen und werden als Ganzes vergrößert.
+     Mitmachen wächst schon über --tt mit. Höhen in vh/vw wachsen mit zoom mit, darum durch --z geteilt. */
+  @media (min-width: 2400px) and (min-height: 1300px) { .beamer { --z: 1.333; } }
+  @media (min-width: 3400px) and (min-height: 1900px) { .beamer { --z: 2; } }
+  @media (min-width: 2400px) and (min-height: 1300px) {
+    .beamer :global(main:not(.mit)), .endehg { zoom: var(--z); --tt: 24px; }
+    .radbox { width: min(calc(70vh / var(--z)), calc(90vw / var(--z))); }
+    .qrbox :global(svg) { width: min(calc(62vh / var(--z)), calc(80vw / var(--z))); }
+    .runden { max-height: calc(30vh / var(--z)); }
+    .beamer :global(.analog) { width: min(calc(46vh / var(--z)), calc(80vw / var(--z))); }
+  }
 </style>

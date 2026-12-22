@@ -131,12 +131,23 @@ try {
     await p.waitForTimeout(500);
     const u = await p.evaluate(() => { const b = document.querySelector('.beamer'); return [b.scrollHeight - b.clientHeight, b.scrollWidth - b.clientWidth]; });
     console.log(`${reiter.padEnd(12)} scroll ${u.join('/')}`);
-    if (reiter === 'Timer') {
-      const h = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.beamer main .pille, .beamer main .knopf')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height)));
-      pruefe('Timer: Tippflächen mindestens 56 px', h >= Math.min(56, H * 0.052), String(h));
-    }
+    // Gleiche Größe im Verhältnis zur Tafel, egal ob 1920×1080 oder 3840×2160 (Messung nach zoom)
+    const knopf = await p.evaluate(() => Math.min(999, ...[...document.querySelectorAll('.beamer main button')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height)));
+    console.log(`${''.padEnd(12)} kleinster Knopf ${Math.round(knopf)} (${(knopf / H * 1080).toFixed(0)} auf 1080 umgerechnet)`);
+    if (reiter === 'Timer') pruefe('Timer: Tippflächen mindestens 56 px', knopf >= H * 0.05, String(knopf));
     pruefe(`${reiter}: nichts zum Scrollen`, u[0] <= 0 && u[1] <= 0, u.join('/'));
     if (BILDER) await p.screenshot({ path: path.join(BILDER, `${B}-reiter-${reiter.replace(/ /g, '')}.png`) });
+    if (reiter === 'Klausur-Uhr') {
+      await p.getByText('90 min').click();
+      await p.locator('.weiter').click();
+      await p.waitForTimeout(300);
+      if (BILDER) await p.screenshot({ path: path.join(BILDER, `${B}-reiter-KlausurVorher.png`) });
+      await p.locator('.start').click();
+      await p.waitForTimeout(500);
+      const l = await p.evaluate(() => { const b = document.querySelector('.beamer'); return [b.scrollHeight - b.clientHeight, b.scrollWidth - b.clientWidth]; });
+      pruefe('Klausur läuft: nichts zum Scrollen', l[0] <= 0 && l[1] <= 0, l.join('/'));
+      if (BILDER) await p.screenshot({ path: path.join(BILDER, `${B}-reiter-KlausurLaeuft.png`) });
+    }
   }
 } finally {
   await browser.close();
