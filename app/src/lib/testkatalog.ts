@@ -1,4 +1,4 @@
-// Fragenkatalog für den Test der Interaktiv-Funktionen (E251, Entwicklungstest 22.12.2026).
+// Fragenkatalog für den Test der Interaktiv-Funktionen (E251, gekürzt mit E262): nur, was ein Mensch vor Ort prüfen muss.
 // Jeder Punkt sagt, was zu tun ist und was dabei passieren soll. „Erwartet“ ist aus dem Code gelesen, nicht ausprobiert:
 // stimmt es nicht, ist das ein Befund. Der Stand je Punkt liegt in `einstellungen.testStand`.
 import type { Einstellungen } from './typen.ts';
@@ -27,104 +27,51 @@ export interface TestGruppe {
 
 export const KATALOG: TestGruppe[] = [
   {
-    id: 'start', titel: '1 · Einrichten (5 Minuten)',
-    vorab: 'Nur auf diesem Gerät. Mit „Mehr › Daten und Geräte“ muss der Abgleich mit deinem Server stehen, sonst gehen die Handys später nicht.',
+    id: 'handy', titel: '1 · Mit ein oder zwei Handys (etwa 5 Minuten)',
+    vorab: 'Nur das, was ein echtes Gerät im Schulnetz braucht. Erst möglich, wenn der Briefkasten auf dem Schulserver läuft. Es reichen erfundene Namen.',
     punkte: [
-      { id: 'start-profil', titel: 'Schnellwahl „Interaktiv und Methoden“',
-        tue: 'Mehr › Module › Schnellwahl „Interaktiv und Methoden“ antippen.',
-        erwartet: 'Es bleiben Stunde, Sitzplan, Zufall, Interaktiv, Planung, Ablage und die Kernmodule. Unten erscheint „Rückgängig“ und holt die alte Auswahl zurück.' },
-      { id: 'start-feedback', titel: 'Feedback-Knopf einschalten',
-        tue: 'Oben auf dieser Seite „Feedback-Knopf einschalten“ antippen.',
-        erwartet: 'Unten rechts erscheint der Feedback-Knopf, Strg+Umschalt+F öffnet ihn.' },
-      { id: 'start-klasse', titel: 'Klasse mit erfundenen Namen',
-        tue: 'Unter Klassen eine Klasse zum Ausprobieren haben (Beispieldaten). Falls keine da ist, wie sie sich anlegen lässt, ist das selbst schon ein Befund.',
-        erwartet: 'Eine Klasse mit Namen, mit der du Runden mit Namen testen kannst. Echte Schülernamen bitte nicht verwenden.' },
+      { id: 'briefkasten-verbinden', titel: 'Lehr-PC mit dem Schul-Briefkasten verbinden',
+        tue: 'Am Lehr-PC: Mehr › Daten und Geräte › Schul-Briefkasten, den Schulcode eintragen und prüfen.',
+        erwartet: '„Verbunden“ erscheint.' },
+      { id: 'handy-umfrage', titel: 'QR-Code scannen und beitreten',
+        tue: 'Planung › Interaktiver Unterricht › „Jetzt starten ohne Klasse“, zwei erfundene Namen einfügen, eine Umfrage starten. Am Handy im Schüler-WLAN den QR-Code von der Tafel scannen, Namen antippen, antworten.',
+        erwartet: 'Der QR-Code führt auf leolivehandshake.osz-lus.de, die Seite öffnet sich ohne Zertifikatswarnung, die Antwort erscheint an der Tafel. Notiere bei einem Fehler, in welchem Netz das Handy war.', handy: true },
+      { id: 'handy-neuladen', titel: 'Handy sperren und wieder öffnen',
+        tue: 'In derselben Runde das Handy eine Minute sperren, dann entsperren.',
+        erwartet: 'Das Handy ist noch auf demselben Platz, ohne neue Namenswahl.', handy: true },
+      { id: 'handy-galerie', titel: 'Foto aus der Handykamera abgeben',
+        tue: 'Eine Galerie mit Abgabe „Foto“ starten, am Handy ein Foto aufnehmen und abschicken, dann an der Tafel freigeben.',
+        erwartet: 'Die Kamera öffnet sich, das Foto kommt richtig herum an und ist erst nach der Freigabe für alle sichtbar.', handy: true }
+    ]
+  },
+  {
+    id: 'start', titel: '2 · Am Rechner: verständlich?',
+    punkte: [
       { id: 'start-hilfe', titel: 'Hilfe-Fragezeichen an den Formaten',
         tue: 'Planung › Interaktiver Unterricht › neues Element: an einem Format auf das Fragezeichen tippen, auch per Tastatur (Tab, Enter) und mit Escape schließen.',
-        erwartet: 'Eine Hilfekarte mit Wozu, Vorbereiten, So läuft es, Beispielen. Schließt mit Escape und Tipp daneben. Verständlich für jemanden, der das Format nicht kennt?' }
+        erwartet: 'Eine Hilfekarte mit Wozu, Vorbereiten, So läuft es, Beispielen. Schließt mit Escape und Tipp daneben. Verständlich für jemanden, der das Format nicht kennt?' },
+      { id: 'alltag-finden', titel: 'Wo ist was?',
+        tue: 'Ohne Anleitung: Eine Umfrage vorbereiten, an eine Stunde hängen und starten. Dabei laut denken.',
+        erwartet: 'Du findest den Weg ohne Hilfe. Wo du suchst oder zögerst, ist ein Befund.' },
+      { id: 'alltag-kollegen', titel: 'Würde das eine Kollegin nutzen?',
+        tue: 'Stell dir eine Kollegin vor, die L.E.O. nicht kennt. Was würde sie nicht verstehen?',
+        erwartet: 'Eine Notiz mit den drei größten Hürden.' }
     ]
   },
   {
-    id: 'handy', titel: '2 · Mit Handys mitmachen',
-    vorab: 'Ein Handy im selben WLAN wie die Tafel oder Mobilfunk. Öffne eine Stunde der Beispielklasse (Heute › Stunde).',
-    punkte: [
-      { id: 'handy-umfrage', titel: 'Umfrage mit Namen',
-        tue: 'Live-Stunde › Werkzeuge › Mitmachen › Umfrage mit „mit Namen“ starten. QR-Code an der Tafel scannen, Namen antippen, antworten.',
-        erwartet: 'Das Handy zeigt die Namen der Anwesenden. Nach der Wahl kommt die Frage. Die Tafel zeigt das Ergebnis ohne Namen, du siehst auf deinem Gerät, wer was gewählt hat.', handy: true },
-      { id: 'handy-name-weg', titel: 'Vergebener Name ist gesperrt',
-        tue: 'Auf einem zweiten Handy (oder zweiten Browser) denselben Code öffnen.',
-        erwartet: 'Der schon gewählte Name ist grau und nicht antippbar. Wer sich vertippt hat, kann vom Lehrer freigegeben werden.', handy: true },
-      { id: 'handy-code', titel: 'Code statt QR',
-        tue: 'Auf dem Handy die Startseite des Mitmachens öffnen und den 6-stelligen Code von der Tafel eintippen.',
-        erwartet: 'Dieselbe Runde öffnet sich. Zu viele falsche Codes bremsen.', handy: true },
-      { id: 'handy-anonym', titel: 'Anonym ist deutlich als Wagnis markiert',
-        tue: 'Eine Runde starten und „anonym“ wählen.',
-        erwartet: 'Ein Hinweis in Warnfarbe sagt, dass Unfug sich niemandem zuordnen lässt. „Mit Namen“ ist beim Start vorgewählt.' },
-      { id: 'handy-neuladen', titel: 'Handy neu laden',
-        tue: 'Auf dem Handy mitten in der Runde die Seite neu laden oder kurz sperren und wieder öffnen.',
-        erwartet: 'Das Handy kehrt auf denselben Platz zurück, kein zweiter Name wird belegt.', handy: true },
-      { id: 'handy-quiz', titel: 'Quiz-Wettkampf',
-        tue: 'Ein Quiz aus der Sammlung als Wettkampf starten, mit zwei Handys spielen, eine Etappe zu Ende bringen.',
-        erwartet: 'Rangliste an der Tafel, Etappensieger nach der Etappe, Punkte stimmen mit den Antworten überein.', handy: true },
-      { id: 'handy-lesen', titel: 'Leserennen',
-        tue: 'Ein Leserennen starten (Beispiel aus der Sammlung) und mit einem Handy lesen und antworten.',
-        erwartet: 'Text und Aufgaben auf dem Handy lesbar, Fortschritt an der Tafel.', handy: true },
-      { id: 'handy-galerie', titel: 'Galerie mit Foto',
-        tue: 'Format Galerie starten, vom Handy ein Foto oder einen Text abgeben, an der Tafel freigeben.',
-        erwartet: 'Die Abgabe kommt bei dir an, erst nach Freigabe sehen es alle. Die Freigabe geht auch an der Tafel, nicht nur in der Karte.', handy: true },
-      { id: 'handy-ende', titel: 'Tafel beenden',
-        tue: 'Tafel beenden und im Auswahlbildschirm weitergehen.',
-        erwartet: 'Eine Auswahl mit Kacheln; die Runde bleibt erreichbar oder wird sauber beendet. Das Handy zeigt „Runde beendet“.', handy: true }
-    ]
-  },
-  {
-    id: 'vorbereiten', titel: '3 · Zu Hause vorbereiten',
-    vorab: 'Planung › Interaktiver Unterricht.',
-    punkte: [
-      { id: 'vor-neu', titel: 'Quiz im Baukasten bauen',
-        tue: 'Ein Quiz mit drei Fragen anlegen, Zeit je Frage einstellen, speichern.',
-        erwartet: 'Es erscheint in „Meine Sammlung“ mit Titel und Anzahl der Fragen.' },
-      { id: 'vor-probe', titel: 'Probelauf',
-        tue: 'Das Quiz mit „Ausprobieren“ im Probelauf spielen.',
-        erwartet: 'Tafel und Handy nebeneinander, ohne dass echte Handys nötig sind.' },
-      { id: 'vor-luecke', titel: 'Lückentext mit vielen Lücken',
-        tue: 'Eine Frage Lückentext mit mehr als 8 Lücken (bis 20) schreiben.',
-        erwartet: 'Bis 20 Lücken gehen, die Meldung bei zu vielen steht neben dem Feld und ist verständlich.' },
-      { id: 'vor-anhaengen', titel: 'An Stunde hängen und mit einem Tipp starten',
-        tue: 'Das Quiz an eine kommende Stunde der Beispielklasse hängen, in der Stunde unter Werkzeuge antippen.',
-        erwartet: 'Die Runde startet ohne Zwischenschritt mit den Namen der Anwesenden.' }
-    ]
-  },
-  {
-    id: 'teilen', titel: '4 · Als Datei teilen',
-    vorab: 'Zum Prüfen brauchst du einen zweiten Browser oder ein zweites Profil.',
-    punkte: [
-      { id: 'teilen-aus', titel: 'Aktivität als Datei herunterladen',
-        tue: 'Meine Sammlung › Aktivität › „Als Datei teilen“ › Datei herunterladen.',
-        erwartet: 'Das Fenster nennt, was in der Datei steckt und was nicht. Eine .json-Datei wird geladen.' },
-      { id: 'teilen-ein', titel: 'Datei im zweiten Browser importieren',
-        tue: 'Im zweiten Browser L.E.O. öffnen, „Aus Datei importieren“, die Datei wählen.',
-        erwartet: 'Erst eine Vorschau, dann „In meine Sammlung übernehmen“ legt eine bearbeitbare Kopie an. Abbrechen ändert nichts.' }
-    ]
-  },
-  {
-    id: 'median', titel: '5 · MEDIAN-Methoden und Karten',
-    vorab: 'Planung › Stundenblatt › Methode wählen und Methodenkarten.',
+    id: 'median', titel: '3 · MEDIAN: Inhalt und Papier',
     punkte: [
       { id: 'median-karten', titel: 'Kartenmethoden in der Planung',
         tue: 'Eine Stunde planen und Sortieraufgabe, Dreiergespräch, Partnerinterview, Netzwerkspiel oder Strukturlegen einsetzen.',
         erwartet: 'Jede Methode hat eine kurze, eigene Beschreibung und eine druckbare Vorlage. Stimmen die Beschreibungen mit dem MEDIAN-Material überein?' },
-      { id: 'median-grafiz', titel: 'Grafiz',
-        tue: 'Grafiz als Technik einsetzen und das A4-Blatt ausdrucken.',
-        erwartet: 'Ein A4-Blatt im Papier-und-Petrol-Stil, lesbar auf Papier.' },
-      { id: 'median-druck', titel: 'Methodenkarten drucken',
-        tue: 'Methodenkarten aus der Planung als PDF oder auf Papier ausgeben.',
-        erwartet: 'Eine Karte je Methode, Schrift nicht abgeschnitten.' }
+      { id: 'median-druck', titel: 'Vorlagen auf Papier',
+        tue: 'Eine Methodenkarte und das Grafiz-Blatt ausdrucken.',
+        erwartet: 'Nichts ist abgeschnitten, die Schrift ist auf Papier gut lesbar.' }
     ]
   },
   {
-    id: 'tafel', titel: '6 · Tafel am echten Gerät',
-    vorab: 'Nur am Tafel-PC oder Beamer im Raum. Aus der Planung zum Tafelstandard ist noch nichts gebaut.',
+    id: 'tafel', titel: '4 · Tafel im Raum',
+    vorab: 'Nur am Tafel-PC oder Beamer.',
     punkte: [
       { id: 'tafel-skala', titel: 'Lesbarkeit aus der letzten Reihe',
         tue: 'Eine laufende Runde an der Tafel zeigen und aus der letzten Reihe lesen.',
@@ -133,18 +80,27 @@ export const KATALOG: TestGruppe[] = [
         tue: 'Timer starten, Zufall ziehen, Gruppen bilden (ohne Namensliste auch mit Zahlen).',
         erwartet: 'Alles lässt sich an der Tafel bedienen, auch ohne Handys und ohne Internet.' }
     ]
-  },
-  {
-    id: 'alltag', titel: '7 · Gesamteindruck',
-    punkte: [
-      { id: 'alltag-finden', titel: 'Wo ist was?',
-        tue: 'Ohne Anleitung: Eine Umfrage vorbereiten, an eine Stunde hängen und starten. Dabei laut denken.',
-        erwartet: 'Du findest den Weg ohne Hilfe. Wo du suchst oder zögerst, ist ein Befund.' },
-      { id: 'alltag-kollegen', titel: 'Würde das eine Kollegin nutzen?',
-        tue: 'Stell dir eine Kollegin vor, die L.E.O. nicht kennt. Was würde sie nicht verstehen?',
-        erwartet: 'Eine Notiz mit den drei größten Hürden.' }
-    ]
   }
+];
+
+/** Bis 18.12. auf der Seite, am 22.12. gestrichen (E262): Kennung und Titel bleiben, damit alte Einträge lesbar und im Export sind. */
+export const GESTRICHEN: { id: string; titel: string }[] = [
+  { id: 'start-profil', titel: 'Schnellwahl „Interaktiv und Methoden“' },
+  { id: 'start-feedback', titel: 'Feedback-Knopf einschalten' },
+  { id: 'start-klasse', titel: 'Klasse mit erfundenen Namen' },
+  { id: 'handy-name-weg', titel: 'Vergebener Name ist gesperrt' },
+  { id: 'handy-code', titel: 'Code statt QR' },
+  { id: 'handy-anonym', titel: 'Anonym ist deutlich als Wagnis markiert' },
+  { id: 'handy-quiz', titel: 'Quiz-Wettkampf' },
+  { id: 'handy-lesen', titel: 'Leserennen' },
+  { id: 'handy-ende', titel: 'Tafel beenden' },
+  { id: 'vor-neu', titel: 'Quiz im Baukasten bauen' },
+  { id: 'vor-probe', titel: 'Probelauf' },
+  { id: 'vor-luecke', titel: 'Lückentext mit vielen Lücken' },
+  { id: 'vor-anhaengen', titel: 'An Stunde hängen und mit einem Tipp starten' },
+  { id: 'teilen-aus', titel: 'Aktivität als Datei herunterladen' },
+  { id: 'teilen-ein', titel: 'Datei im zweiten Browser importieren' },
+  { id: 'median-grafiz', titel: 'Grafiz' }
 ];
 
 export const ALLE_PUNKTE: TestPunkt[] = KATALOG.flatMap((g) => g.punkte);
@@ -162,6 +118,17 @@ export function teststand(e: Pick<Einstellungen, 'testStand'> | undefined): Test
   return { ok, fehler, skip, offen: gesamt - ok - fehler - skip, gesamt };
 }
 
+/** Einträge zu gestrichenen Punkten, in der früheren Reihenfolge. */
+export function fruehereEintraege(e: Pick<Einstellungen, 'testStand'> | undefined) {
+  const s = e?.testStand ?? {};
+  return GESTRICHEN.filter((g) => s[g.id]).map((g) => ({ ...g, ...s[g.id] }));
+}
+
+function zeile(titel: string, x: { s?: TestStatus; n?: string } | undefined): string {
+  const zeichen = x?.s === 'ok' ? '[x]' : x?.s === 'fehler' ? '[FEHLER]' : x?.s === 'skip' ? '[übersprungen]' : '[ ]';
+  return `${zeichen} ${titel}${x?.n ? ` – ${x.n.replace(/\s+/g, ' ').trim()}` : ''}`;
+}
+
 /** Zusammenfassung zum Weitergeben (Text, ohne Namen und Zugangsdaten). */
 export function zusammenfassung(e: Pick<Einstellungen, 'testStand'> | undefined, version: string, jetzt = new Date()): string {
   const s = e?.testStand ?? {};
@@ -169,11 +136,13 @@ export function zusammenfassung(e: Pick<Einstellungen, 'testStand'> | undefined,
   const zeilen = [`L.E.O. Testlauf, Version ${version}, ${jetzt.toLocaleDateString('de-DE')}`, `Passt ${z.ok} · Fehler ${z.fehler} · Übersprungen ${z.skip} · Offen ${z.offen} (von ${z.gesamt})`, ''];
   for (const g of KATALOG) {
     zeilen.push(`## ${g.titel}`);
-    for (const p of g.punkte) {
-      const x = s[p.id];
-      const zeichen = x?.s === 'ok' ? '[x]' : x?.s === 'fehler' ? '[FEHLER]' : x?.s === 'skip' ? '[übersprungen]' : '[ ]';
-      zeilen.push(`${zeichen} ${p.titel}${x?.n ? ` – ${x.n.replace(/\s+/g, ' ').trim()}` : ''}`);
-    }
+    for (const p of g.punkte) zeilen.push(zeile(p.titel, s[p.id]));
+    zeilen.push('');
+  }
+  const frueher = fruehereEintraege(e);
+  if (frueher.length) {
+    zeilen.push('## Frühere Punkte (inzwischen gestrichen)');
+    for (const p of frueher) zeilen.push(zeile(p.titel, p));
     zeilen.push('');
   }
   return zeilen.join('\n').trimEnd() + '\n';
