@@ -10,6 +10,7 @@
   import { stundenAdresse } from '$lib/stundenzeit';
   import { sitzung } from '$lib/sitzung.svelte';
   import { untrack } from 'svelte';
+  import { LIVE } from '$lib/edition';
 
   // `zu`: Tafel lag über einer Seite (Live-Stunde), die bleibt mit ihrem Zustand stehen und wird nur freigelegt.
   // `vorTitel`: Name dieser Seite. Ohne `zu` gilt die zuletzt besuchte Seite vor der Tafel (sitzung.vorTafel).
@@ -43,7 +44,8 @@
     else if (v) k.push({ titel: 'Zurück', text: v.titel, los: () => hin(v.pfad), haupt: true });
     if (hierLive && ueberNavigation) k.push({ titel: 'Live-Stunde', text: kursName || 'Diese Stunde', los: () => { ohneTafel(); zu!(); }, haupt: !v });
     else if (live && !hierLive) k.push({ titel: 'Live-Stunde', text: `${kurs!.name}, läuft gerade`, los: () => hin(live) });
-    k.push({ titel: 'Heute', text: 'Startseite mit dem Tagesablauf', los: () => hin('/') });
+    if (LIVE) k.push({ titel: 'Start', text: 'Alle Werkzeuge', los: () => hin('/') }, { titel: 'Sammlung', text: 'Vorbereitete Aktivitäten', los: () => hin('/planung?reiter=interaktiv') });
+    else k.push({ titel: 'Heute', text: 'Startseite mit dem Tagesablauf', los: () => hin('/') });
     if (istAn(d.einstellungen, 'stundenplan')) k.push({ titel: 'Stundenplan', text: 'Woche und Tag', los: () => hin('/stundenplan') });
     return k;
   });
@@ -51,9 +53,11 @@
 
 <div class="ende">
   <h2>Tafel beendet</h2>
-  <p class="hinweis" role="note">
-    Wird der Bildschirm noch auf die Tafel geteilt? Notenbuch und Mündlich erst öffnen, wenn das Bild nicht mehr dort zu sehen ist.
-  </p>
+  {#if !LIVE}
+    <p class="hinweis" role="note">
+      Wird der Bildschirm noch auf die Tafel geteilt? Notenbuch und Mündlich erst öffnen, wenn das Bild nicht mehr dort zu sehen ist.
+    </p>
+  {/if}
   <div class="kacheln">
     {#each kacheln as k}
       <button class="kachel" class:haupt={k.haupt} onclick={k.los}><b>{k.titel}</b><span>{k.text}</span></button>

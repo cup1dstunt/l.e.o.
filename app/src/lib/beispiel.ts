@@ -1,4 +1,5 @@
 // Erfundene Beispieldaten. Keine echten Schülerdaten (CLAUDE.md, Datenschutz).
+import { LIVE } from './edition.ts';
 import { BAUSTEINE } from './bausteine.ts';
 import type { Daten, Kurs, Leistung, Material, MitarbeitEintrag, Fehlzeit, Notiz, Schueler, Stufe, Termin, Verspaetung } from './typen.ts';
 import { ausVorlage, verteilen } from './sitzplan.ts';
@@ -216,8 +217,15 @@ export function beispielDaten(heute = new Date()): Daten {
     ...(t === 2 || t === 4 ? [{ kursId: 'k-fos', tag: t, beginn: '13:30', ende: '15:00' }] : [])
   ]);
 
-  return {
+  const daten: Daten = {
     version: 1, schueler, kurse, mitarbeit, fehlzeiten, verspaetungen, notizen, nachschreiben: [], termine, material, stundenplan,
     einstellungen: { navigation: 'links', theme: 'system', stundenendeHinweis: true, liveAnsicht: 'sitzplan', liveSitzplanStandard: true, sperreMinuten: 15, eingerichtet: false }
   };
+  // Leo Live (E263) kennt keine Klassen und Noten: leer anfangen, ohne Einrichtung
+  if (LIVE) {
+    daten.schueler = []; daten.kurse = []; daten.mitarbeit = []; daten.fehlzeiten = []; daten.verspaetungen = [];
+    daten.notizen = []; daten.termine = []; daten.material = []; daten.stundenplan = [];
+    daten.einstellungen.eingerichtet = true;
+  }
+  return daten;
 }

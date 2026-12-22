@@ -5,6 +5,11 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 // mit LEO_BRIEFKASTEN_CSP (mit Leerzeichen oder Komma getrennt), etwa für eine andere Schule oder einen Test.
 const mehrBriefkaesten = (process.env.LEO_BRIEFKASTEN_CSP ?? '').split(/[\s,]+/).filter(Boolean);
 
+// Name und Symbole in app.html je Ausgabe (B4, E263)
+const live = process.env.LEO_EDITION === 'live';
+process.env.PUBLIC_LEO_NAME = live ? 'Leo Live' : 'L.E.O.';
+process.env.PUBLIC_LEO_ORDNER = live ? 'live/' : '';
+
 /** @type {import('@sveltejs/kit').Config} */
 export default {
   preprocess: vitePreprocess(),

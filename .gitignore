@@ -2,5 +2,6 @@ daten/
 app/node_modules/
 app/build/
 app/build-test/
+app/build-live/
 app/.svelte-kit/
 briefkasten/.env

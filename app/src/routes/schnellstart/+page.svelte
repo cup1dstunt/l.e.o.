@@ -2,9 +2,14 @@
   // Schnellstart ohne Klasse (B3, E254): Interaktiv für alle, die kein Notenbuch und keine Klassenliste in L.E.O. haben.
   // Namen einfügen (Standard) oder anonym, Format wählen oder aus der Sammlung nehmen, QR-Code an die Tafel. Nichts landet in einer Klasse.
   import { untrack } from 'svelte';
+  import { LIVE, APP_NAME } from '$lib/edition';
+  import { eingefuegt } from '$lib/namen.svelte';
+  import { ergebnisHtml, blattDrucken } from '$lib/ergebnisblatt';
+  import { datumKurz, heuteISO } from '$lib/hilfen';
+  import NamenFeld from '$lib/ui/NamenFeld.svelte';
   import { app, speichern } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { schnellstartHolen, schnellKurs, raumNamen, namenAlsText, SCHNELL_MAX_NAMEN } from '$lib/schnellstart';
+  import { schnellstartHolen, schnellKurs, raumNamen, namenAlsText } from '$lib/schnellstart';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import MitmachenKarte from '$lib/ui/MitmachenKarte.svelte';
   import Tafel from '$lib/ui/Tafel.svelte';
@@ -16,15 +21,18 @@
   const laeuft = $derived(!!raum && !raum.beendet);
   const kurs = $derived(schnellKurs(s.titel));
   // Namen aus dem laufenden Raum vorbelegen (nach Neuladen oder auf einem zweiten Gerät)
-  let liste = $state(untrack(() => (raum && !raum.beendet && !raum.anonym ? namenAlsText(raum.namen) : '')));
-  const namen = $derived(raumNamen(liste, d.einstellungen.kurzname));
-  const mehr = $derived(liste.split(/\r?\n/).filter((z) => z.trim()).length > SCHNELL_MAX_NAMEN);
+  untrack(() => { if (!eingefuegt.text && raum && !raum.beendet && !raum.anonym) eingefuegt.text = namenAlsText(raum.namen); });
+  const namen = $derived(raumNamen(eingefuegt.text, d.einstellungen.kurzname));
+  // Ergebnisse als PDF (E264): ohne Namen, außer du willst sie für dich
+  let mitNamen = $state(false);
+  const namenDa = $derived(!!raum && !raum.anonym && (raum.namen.length > 0 || raum.fragen.some((f) => f.antworten.some((a) => a.name))));
+  const pdf = () => blattDrucken(ergebnisHtml($state.snapshot(raum!) as NonNullable<typeof raum>, s.titel.trim() || APP_NAME, datumKurz(heuteISO()), namenDa && mitNamen));
   let tafel = $state(false);
 </script>
 
-<svelte:head><title>Jetzt starten · Interaktiv</title></svelte:head>
+<svelte:head><title>Jetzt starten · {LIVE ? APP_NAME : 'Interaktiv'}</title></svelte:head>
 
-<Seitenkopf titel="Jetzt starten" info="Interaktiv ohne Klasse" zurueck={{ href: '/planung?reiter=interaktiv', text: 'Sammlung' }} />
+<Seitenkopf titel="Jetzt starten" info={LIVE ? 'Alle machen am eigenen Handy mit' : 'Interaktiv ohne Klasse'} zurueck={LIVE ? { href: '/', text: 'Start' } : { href: '/planung?reiter=interaktiv', text: 'Sammlung' }} />
 
 <div class="seite schnell">
   {#if !an}
@@ -36,15 +44,22 @@
         <label class="feld">Titel (optional)
           <input type="text" maxlength="80" bind:value={s.titel} onchange={speichern} placeholder="z. B. Politik, Unit 7, Wiederholung" data-test="schnell-titel" />
         </label>
-        <label class="feld">Namen einfügen, eine Zeile je Person
-          <textarea rows="6" bind:value={liste} placeholder={'Anna Muster\nMuster, Ben\n…'} data-test="schnell-namen"></textarea>
-        </label>
-        <p class="klein leise">Aus Excel oder IServ einfach einfügen. „Vorname Nachname“ oder „Nachname, Vorname“. Auf den Handys erscheint „Anna M.“. {namen.length ? `${namen.length} Name${namen.length === 1 ? '' : 'n'} erkannt.` : 'Ohne Namen wähle unten „anonym“.'}{mehr ? ` Mehr als ${SCHNELL_MAX_NAMEN} Namen gehen nicht, der Rest bleibt weg.` : ''}</p>
-        <p class="klein leise">Die Namen bleiben in diesem Raum und verschwinden beim Beenden. Es entsteht keine Klasse und kein Notenbuch.</p>
+        <NamenFeld leer="Ohne Namen wähle unten „anonym“." />
+        <p class="klein leise">Auf den Handys erscheint „Anna M.“.</p>
+        <p class="klein leise">Die Namen bleiben in diesem Raum und verschwinden beim Beenden. {LIVE ? '' : 'Es entsteht keine Klasse und kein Notenbuch.'}</p>
       </section>
     {/if}
 
     <MitmachenKarte {kurs} lernstoff={s.lernstoff} anwesend={[]} namenListe={namen} ohneKlasse anTafel={() => (tafel = true)} />
+
+    {#if raum?.fragen.length}
+      <section class="karte" aria-label="Ergebnisse sichern">
+        <h2>Ergebnisse</h2>
+        <p class="klein leise">Im Druckfenster „Als PDF speichern“ wählen.{laeuft ? ' Die Runde läuft noch, das Blatt zeigt den Stand von jetzt.' : ''}</p>
+        {#if namenDa}<label class="klein mitn"><input type="checkbox" bind:checked={mitNamen} /> mit Namen (nur für dich, nicht zum Aushängen)</label>{/if}
+        <div><button class="knopf" onclick={pdf} data-test="ergebnisse-pdf">Ergebnisse als PDF</button></div>
+      </section>
+    {/if}
   {/if}
 </div>
 
@@ -53,7 +68,9 @@
 {/if}
 
 <style>
-  .schnell { display: grid; gap: 12px; align-content: start; }
+  .schnell { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: 1100px; }
+  @media (max-width: 900px) { .schnell { padding: 12px 16px 80px; } }
   .feld { display: grid; gap: 4px; margin: 8px 0; }
-  textarea, input[type='text'] { width: 100%; font: inherit; }
+  input[type='text'] { width: 100%; font: inherit; }
+  .mitn { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 </style>
