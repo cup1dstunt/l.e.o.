@@ -4,10 +4,11 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { version } from '$lib/version';
-  import { KATALOG, teststand, zusammenfassung, type TestStatus } from '$lib/testkatalog';
+  import { KATALOG, teststand, zusammenfassung, fruehereEintraege, type TestStatus } from '$lib/testkatalog';
 
   const d = app.d!;
   const stand = $derived(teststand(d.einstellungen));
+  const frueher = $derived(fruehereEintraege(d.einstellungen));
   const feedbackAn = $derived(!!d.einstellungen.feedbackDev);
   let offen = $state<string | null>(KATALOG[0]?.id ?? null);
   let nurOffene = $state(false);
@@ -21,10 +22,10 @@
   }
   function notiz(id: string, text: string) {
     const t = (d.einstellungen.testStand ??= {});
-    const alt = t[id];
-    t[id] = { s: alt?.s ?? 'skip', n: text.trim() || undefined, t: new Date().toISOString() };
-    // Eine Notiz allein ist noch kein „Übersprungen“: ohne Status und ohne Text den Eintrag entfernen
-    if (!alt && !text.trim()) delete t[id];
+    const s = t[id]?.s;
+    // Ohne Status und ohne Text bleibt kein Eintrag zurück; eine Notiz allein lässt den Punkt offen
+    if (!s && !text.trim()) delete t[id];
+    else t[id] = { s, n: text.trim() || undefined, t: new Date().toISOString() };
     speichern();
   }
   function feedbackOeffnen() {
@@ -69,12 +70,12 @@
   </section>
 
   {#each KATALOG as g (g.id)}
-    {@const punkte = g.punkte.filter((p) => !nurOffene || !d.einstellungen.testStand?.[p.id])}
+    {@const punkte = g.punkte.filter((p) => !nurOffene || !d.einstellungen.testStand?.[p.id]?.s)}
     {#if punkte.length}
       <section class="gruppe">
         <button class="kopf" aria-expanded={offen === g.id} onclick={() => (offen = offen === g.id ? null : g.id)}>
           <span>{g.titel}</span>
-          <span class="klein leise">{g.punkte.filter((p) => d.einstellungen.testStand?.[p.id]).length}/{g.punkte.length}</span>
+          <span class="klein leise">{g.punkte.filter((p) => d.einstellungen.testStand?.[p.id]?.s).length}/{g.punkte.length}</span>
         </button>
         {#if offen === g.id}
           {#if g.vorab}<p class="klein leise">{g.vorab}</p>{/if}
@@ -96,6 +97,16 @@
       </section>
     {/if}
   {/each}
+
+  {#if frueher.length}
+    <details class="gruppe">
+      <summary class="kopf">Deine Einträge zu gestrichenen Punkten ({frueher.length})</summary>
+      <ul class="klein">
+        {#each frueher as p (p.id)}<li><span aria-hidden="true">{zeichen(p.s)}</span> {p.titel}: {p.s === 'ok' ? 'passt' : p.s === 'fehler' ? 'Fehler' : p.s === 'skip' ? 'übersprungen' : 'nur Notiz'}{p.n ? ` – ${p.n}` : ''}</li>{/each}
+      </ul>
+      <p class="klein leise">Sie stehen auch in der Zusammenfassung.</p>
+    </details>
+  {/if}
 
   <p class="klein leise">Zurücksetzen löscht nur diesen Testlauf. <button class="link klein" onclick={zuruecksetzen}>Testlauf zurücksetzen</button></p>
 </div>

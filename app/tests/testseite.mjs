@@ -55,12 +55,12 @@ try {
   console.log('Feedback-Fenster oder Knopf da');
   await p.keyboard.press('Escape');
   const erster = p.locator('article.punkt').first();
+  assert.equal(await p.locator('article.punkt').count(), 4, 'erste Gruppe: Lehr-PC und drei Handy-Punkte');
   await erster.getByRole('button',{name:'Passt'}).click();
   await p.locator('article.punkt').nth(1).getByRole('button',{name:'Fehler'}).click();
   await p.locator('article.punkt').nth(1).locator('input.notiz').fill('kaputt');
   await p.locator('article.punkt').nth(1).locator('input.notiz').blur();
   assert.match(await p.locator('.karte .ftext').innerText(), /2 von \d+ erledigt · 1 passt · 1 Fehler/);
-  await p.reload(); await p.locator('input[type=password]').first().fill(PW).catch(() => {});
   if (BILDER) await p.screenshot({path:path.join(BILDER,'testseite-pc.png')});
   assert.deepEqual(fehler, [], 'keine Seitenfehler');
   console.log('Testseite ok');
