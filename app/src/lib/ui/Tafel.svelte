@@ -4,6 +4,7 @@
   // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E183 Konstantins Leo’clock (Repo leo-tafeluhr).
   // Beenden führt auf eine Auswahl ohne Daten (E176, ersetzt E171 „immer Heute“): Der Bildschirm wird gespiegelt,
   // Notenbuch oder Mündlich dürfen danach nicht ungefragt erscheinen.
+  import { einpassen } from './einpassen';
   import { onMount, untrack } from 'svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { app, speichern } from '$lib/speicher.svelte';
@@ -381,14 +382,14 @@
         <div class="ergebnis">
           <p class="name">{dreht ? '…' : gezeigt ? kn(gezeigt) : ''}</p>
           <button class="knopf haupt gross" onclick={drehen} disabled={dreht}>Drehen</button>
-          <p class="leise">Leertaste dreht · nur Anwesende</p>
+          <p class="leise">Leertaste dreht{kurzVon ? '' : ' · nur Anwesende'}</p>
         </div>
       {:else}<p class="leer">Niemand anwesend.</p>{/if}
     </main>
   {:else if reiter === 'gruppen'}
     <main class="gruppen">
       {#if gruppen.length}
-        <div class="graster">
+        <div class="graster" use:einpassen>
           {#each gruppen as g, i}
             <div class="gk"><h3>Gruppe {i + 1}</h3>{#each g as id}<p>{kn(id)}</p>{/each}</div>
           {/each}
@@ -508,10 +509,11 @@
   .name { font-size: clamp(40px, 7vw, 96px); font-weight: 800; margin: 0; min-height: 1.2em; text-align: center; }
   .gross { min-height: 56px; padding: 0 36px; font-size: 20px; }
   .gruppen { flex-direction: column; }
-  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: 100%; }
+  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(240px * var(--gs, 1))), 1fr)); gap: 16px; width: 100%; }
+  .graster:global(.eine-zeile) p { white-space: nowrap; }
   .gk { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 16px 20px; }
-  .gk h3 { margin: 0 0 8px; color: var(--leo-akzent); font-size: 20px; }
-  .gk p { margin: 4px 0; font-size: clamp(20px, 2.4vw, 30px); font-weight: 600; }
+  .gk h3 { margin: 0 0 8px; color: var(--leo-akzent); font-size: calc(20px * var(--gs, 1)); }
+  .gk p { margin: 4px 0; font-size: calc(clamp(20px, 2.4vw, 30px) * var(--gs, 1)); font-weight: 600; }
   .timer { flex-direction: column; gap: 24px; }
   .zeit { font-size: clamp(96px, 22vw, 280px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
   .zeit.aus { color: var(--leo-warnung); }
@@ -571,5 +573,28 @@
     .qrbox :global(svg) { width: min(calc(62vh / var(--z)), calc(80vw / var(--z))); }
     .runden { max-height: calc(30vh / var(--z)); }
     .beamer :global(.analog) { width: min(calc(46vh / var(--z)), calc(80vw / var(--z))); }
+    /* Timer neben und über dem PDF (E273): liegt außerhalb von main. Einzeln mitvergrößert statt mit zoom,
+       damit Verschieben und Position in jedem Browser gleich rechnen. */
+    .schwebe { --sb: calc(300px * var(--z)); --sh: calc(196px * var(--z)); padding: calc(6px * var(--z)) calc(12px * var(--z)) calc(12px * var(--z)); gap: calc(8px * var(--z)); }
+    .schwebe.gross { --sb: calc(440px * var(--z)); --sh: calc(270px * var(--z)); }
+    .schwebe .balken { height: calc(10px * var(--z)); }
+    .sw-leiste, .sw-knoepfe { gap: calc(6px * var(--z)); }
+    .griff { min-width: calc(36px * var(--z)); min-height: calc(40px * var(--z)); }
+    .sw-mini { min-width: calc(36px * var(--z)); min-height: calc(36px * var(--z)); font-size: calc(20px * var(--z)); }
+    .griff svg, .sw-mini svg { zoom: var(--z); }
+    .sw-aufgabe { font-size: calc(15px * var(--z)); }
+    .gross .sw-aufgabe { font-size: calc(19px * var(--z)); }
+    .sw-zeit { font-size: calc(64px * var(--z)); }
+    .gross .sw-zeit { font-size: calc(104px * var(--z)); }
+    .sw-knoepfe :global(.pille), .sw-knoepfe :global(.knopf) { min-height: calc(40px * var(--z)); font-size: calc(15px * var(--z)); }
+    .sw-knoepfe :global(.pille) { padding: 0 calc(10px * var(--z)); }
+    .sw-knoepfe :global(.knopf) { padding: 0 calc(18px * var(--z)); }
+    .daneben { flex-basis: clamp(calc(240px * var(--z)), 22vw, calc(420px * var(--z))); gap: calc(14px * var(--z)); }
+    .dan-zeit { font-size: clamp(calc(64px * var(--z)), 8vw, calc(160px * var(--z))); }
+    .dan-aufgabe { font-size: clamp(calc(18px * var(--z)), 1.8vw, calc(32px * var(--z))); }
+    .daneben .balken { height: calc(16px * var(--z)); }
+    .daneben .pille, .daneben .knopf, .daneben .link { min-height: calc(40px * var(--z)); font-size: calc(15px * var(--z)); }
+    .daneben .pille { padding: 0 calc(12px * var(--z)); }
+    .daneben .knopf { padding: 0 calc(18px * var(--z)); }
   }
 </style>

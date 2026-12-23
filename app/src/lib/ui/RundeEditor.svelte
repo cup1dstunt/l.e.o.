@@ -3,6 +3,7 @@
   // daneben die fertigen Fragen zur Kontrolle. Antippen einer Antwort in der Vorschau macht sie zur richtigen (antippen statt tippen).
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
   import { untrack } from 'svelte';
+  import { app } from '$lib/speicher.svelte';
   import { rundeAusText, rundeAlsText, kiVorlage, stufenAus, stufeVon, faktorText, WK_SEK, WFN, LESE_SPERRE_S, STUFEN_FAKTOR, MAX_FOLIEN, TEMPO_SCHONFRIST_SEK } from '$lib/wettkampf';
   import QuizProbe from './QuizProbe.svelte';
   import Probelauf from './Probelauf.svelte';
@@ -15,6 +16,8 @@
   let { runde, fertig, abbrechen }: { runde: MitRunde; fertig: (r: MitRunde) => void; abbrechen: () => void } = $props();
   const quiz = untrack(() => runde.art === 'quiz');
   const lesen = untrack(() => runde.art === 'lesen');
+  // E272: was noch nicht in der Sammlung liegt, wird „erstellt“, nicht „bearbeitet“
+  const neuAngelegt = untrack(() => !app.d?.einstellungen.mitRunden?.some((x) => x.id === runde.id));
   let titel = $state(untrack(() => runde.titel));
   type Ansicht = 'Baukasten' | 'Studio' | 'Text' | 'Mit KI';
   function gemerkt(): Ansicht {
@@ -182,7 +185,7 @@
 </script>
 
 <section class="karte editor">
-  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} bearbeiten</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if lesen && !probe}<button class="knopf" disabled={lesenGesperrt} onclick={() => probe = true} data-test="lese-probe" title={lesenGesperrt ? 'Erst Lesetext und Aufgaben vervollständigen.' : 'Tafel und Handy ausprobieren, nichts wird gespeichert'}>▷ Ausprobieren</button>{/if}{#if quiz}<button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
+  <div class="zeile kopf"><h2 class="raum">{quiz ? 'Quiz-Wettkampf' : 'Leserennen'} {neuAngelegt ? 'erstellen' : 'bearbeiten'}</h2>{#if ansicht === 'Studio' && !probe}<button class="knopf" disabled={!!e.fehler.length} onclick={() => probe = true}>▷ Probespiel</button>{/if}{#if lesen && !probe}<button class="knopf" disabled={lesenGesperrt} onclick={() => probe = true} data-test="lese-probe" title={lesenGesperrt ? 'Erst Lesetext und Aufgaben vervollständigen.' : 'Tafel und Handy ausprobieren, nichts wird gespeichert'}>▷ Ausprobieren</button>{/if}{#if quiz}<button class="knopf haupt" disabled={gesperrt} onclick={speichern}>Speichern</button>{/if}<button class="link klein" onclick={abbrechen}>Abbrechen</button></div>
   <label class="feld"><span class="klein leise">Titel</span><input class="eingabe" bind:value={titel} maxlength="120" /></label>
 
   {#snippet einstellungen()}

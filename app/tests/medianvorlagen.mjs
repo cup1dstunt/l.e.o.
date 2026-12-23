@@ -86,10 +86,10 @@ try {
   for (const [name, liste, anzahl] of faelle) {
     const mp = await waehlen(name);
     // ohne Einträge: Hinweis statt Vorschau
-    await mp.locator('[data-test=karten-oeffnen]').click();
+    await mp.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
     assert.equal(await p.locator('[data-test=karten-dialog]').count(), 0, name + ' leer');
     await mp.locator('textarea').first().fill(liste);
-    await mp.locator('[data-test=karten-oeffnen]').click();
+    await mp.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
     await dlg.waitFor();
     assert.equal(await dlg.locator('.vorschau article').count(), anzahl, name + ' Karten');
     assert.equal(await dlg.locator('.vorschau article').first().locator('ol li').count() >= 3, true, name + ' Ablaufkarte');
@@ -103,7 +103,7 @@ try {
 
   // Grafiz: leeres Blatt ohne Eintrag, ein Blatt je Zeile, immer eine Karte pro Seite
   const gz = await waehlen('Grafiz (Lernbild)');
-  await gz.locator('[data-test=karten-oeffnen]').click();
+  await gz.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt').count(), 1);
   assert.equal(await dlg.getByLabel(/Kompakt \(/).count(), 0, 'keine Kartendarstellung beim Blatt');
@@ -113,7 +113,7 @@ try {
   await druck('grafiz-leer.pdf');
   await p.keyboard.press('Escape');
   await gz.locator('textarea').first().fill('Der Kreislauf von Angebot und Nachfrage – Zeichne die Zusammenhänge\nAufbau einer Argumentation');
-  await gz.locator('[data-test=karten-oeffnen]').click();
+  await gz.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt').count(), 2);
   assert.match(await dlg.innerText(), /Kreislauf von Angebot/);
@@ -125,7 +125,7 @@ try {
   const pm = await waehlen('Placemat');
   await pm.getByLabel('Gruppengröße').fill('4');
   await pm.getByLabel('Arbeitsauftrag').fill('Sammelt Ideen zum Thema Overtourism.');
-  await pm.locator('[data-test=karten-oeffnen]').click();
+  await pm.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt').count(), 1);
   assert.equal(await dlg.locator('.vorschau .aussen').count(), 4);
@@ -135,17 +135,17 @@ try {
   await druck('placemat.pdf');
   await p.keyboard.press('Escape');
   await pm.getByLabel('Gruppengröße').fill('3');
-  await pm.locator('[data-test=karten-oeffnen]').click();
+  await pm.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau .aussen').count(), 3);
   await p.keyboard.press('Escape');
   console.log('Placemat ok');
 
   const op = await waehlen('Mit Operatoren arbeiten');
-  await op.locator('[data-test=karten-oeffnen]').click(); // ohne Eintrag: Hinweis
+  await op.locator('xpath=..').locator('[data-test=karten-oeffnen]').click(); // ohne Eintrag: Hinweis
   assert.equal(await p.locator('[data-test=karten-dialog]').count(), 0);
   await op.getByRole('button', { name: 'Beispiel einsetzen' }).click();
-  await op.locator('[data-test=karten-oeffnen]').click();
+  await op.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 10);
   if (BILDER) await p.screenshot({ path: path.join(BILDER, 'operatoren-vorschau-pc.png') });
@@ -154,13 +154,13 @@ try {
   console.log('Operatoren ok');
 
   const kr = await waehlen('Reflexion nach Klausur oder Test');
-  await kr.locator('[data-test=karten-oeffnen]').click();
+  await kr.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 6);
   assert.match(await dlg.innerText(), /Fehleranalyse/i);
   await p.keyboard.press('Escape');
   await kr.getByRole('button', { name: 'Beispiel einsetzen' }).click();
-  await kr.locator('[data-test=karten-oeffnen]').click();
+  await kr.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article.blatt table tbody tr').count(), 4);
   if (BILDER) await p.screenshot({ path: path.join(BILDER, 'reflexion-vorschau-pc.png') });

@@ -1,6 +1,7 @@
 // Interaktiver Unterricht geführt (P30): Zähler und nächster Schritt
 // Aufruf: npm test
-import { kommendeMit, fuehrung } from '../src/lib/interaktivfuehrung.ts';
+import { readFileSync } from 'node:fs';
+import { kommendeMit, fuehrung, stundenZweiWochen } from '../src/lib/interaktivfuehrung.ts';
 import type { Lernstoff, MitRunde } from '../src/lib/typen.ts';
 
 let ok = 0;
@@ -42,6 +43,13 @@ const fh = fuehrung(e, heuteStunde, '2026-12-17');
 gleich('Schritt 3: heute ist etwas bereit', [fh.schritt, fh.heuteBereit?.klasse, fh.naechsteOhne], [3, 'A', undefined]);
 const alle = fuehrung(e, kommendeMit(e, [stunde(a, '2026-12-17', '08:00')], '2026-12-11'), '2026-12-11');
 gleich('Schritt 4: alles angehängt, nichts heute', [alle.schritt, alle.ohne], [4, 0]);
+
+// Ferien (E273): liegt in dieser und der nächsten Woche kein Unterricht mehr, kommt die erste Unterrichtswoche dazu
+const daten = JSON.parse(readFileSync(new URL('../../docs/testfaelle/fantasie-sicherung.json', import.meta.url), 'utf8'));
+const kommt = (heute: string) => stundenZweiWochen(daten, daten.kurse, heute).filter((x) => x.block.zustand === 'unterricht' && x.block.datum >= heute).map((x) => x.block.datum);
+gleich('Ferien: erste Stunde nach den Ferien', kommt('2026-12-23')[0], '2027-01-04');
+gleich('Letzte Tage vor den Ferien ohne Unterricht', kommt('2026-12-22')[0], '2027-01-04');
+gleich('Schulzeit: nur diese und nächste Woche', kommt('2026-12-07').every((t) => t <= '2026-12-18'), true);
 
 console.log(fehler ? `${fehler} Fehler, ${ok} ok` : `Interaktiv geführt: ${ok} Prüfungen ok`);
 if (fehler) process.exit(1);

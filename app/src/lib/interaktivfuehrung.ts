@@ -55,8 +55,15 @@ export function fuehrung(e: Pick<Einstellungen, 'mitRunden'>, kommende: StundeMi
   return { sammlung, stunden: kommende.length, mit, ohne, naechsteOhne, heuteBereit, schritt };
 }
 
-/** Unterrichtsstunden dieser und der nächsten Woche (Grundlage für „Kommende Stunden“ und den Hinweis am Reiter). */
+/** Unterrichtsstunden dieser und der nächsten Woche (Grundlage für „Kommende Stunden“ und den Hinweis am Reiter).
+ *  Liegt darin nach heute kein Unterricht mehr (Ferien, E273), kommt die nächste Woche mit Unterricht dazu. */
 export function stundenZweiWochen(d: Daten, kurse: Kurs[], heute: string): StundeIn[] {
   const mo = montag(heute);
-  return [...wocheStunden(d, kurse, mo, heute), ...wocheStunden(d, kurse, plusTage(mo, 7), heute)];
+  const zwei = [...wocheStunden(d, kurse, mo, heute), ...wocheStunden(d, kurse, plusTage(mo, 7), heute)];
+  if (zwei.some((x) => x.block.zustand === 'unterricht' && x.block.datum > heute)) return zwei;
+  for (let w = 2; w <= 10; w++) { // 10 Wochen reichen auch über die Sommerferien
+    const woche = wocheStunden(d, kurse, plusTage(mo, 7 * w), heute);
+    if (woche.some((x) => x.block.zustand === 'unterricht')) return [...zwei, ...woche];
+  }
+  return zwei;
 }

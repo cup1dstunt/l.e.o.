@@ -58,8 +58,12 @@ try {
   const mplan = methode.locator('details.mplan',{hasText:'Stationenlernen'});
   await mplan.locator('> summary').click();
 
+  // E272 (CL-17): der Knopf ist auch bei zugeklappten Details sichtbar und klappt sie bei leerer Liste auf
+  await mplan.locator('> summary').click();
+  assert.equal(await mplan.evaluate((e) => e.open), false);
+  assert.equal(await mplan.locator('xpath=..').locator('[data-test=karten-oeffnen]').isVisible(), true);
   // Leere Methode: „Karten drucken“ führt zur Bearbeitung, keine Vorschau
-  await mplan.locator('[data-test=karten-oeffnen]').click();
+  await mplan.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   assert.equal(await p.locator('[data-test=karten-dialog]').count(), 0);
   assert.equal(await mplan.locator('textarea').first().evaluate((e) => e === document.activeElement), true);
 
@@ -69,7 +73,7 @@ try {
   await mplan.locator('textarea').first().fill(liste);
   await mplan.getByLabel('Arbeitsauftrag').fill('Arbeitet leise und '+'sehr ausführlich, '.repeat(40)+'bis zum Schluss.');
   await mplan.getByLabel('Material oder Link').fill('Arbeitsblatt 3 und https://schule.intern/pad?token=geheim');
-  await mplan.locator('[data-test=karten-oeffnen]').click();
+  await mplan.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   const dlg = p.locator('[data-test=karten-dialog]');
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article').count(), 7);
@@ -114,7 +118,7 @@ try {
   await mplan.locator('textarea').first().fill(['Vokabeln – Ordne die Begriffe zum Thema Tourismus den Bildern zu · 10 Min.', 'Lesetext – Lies den Text und unterstreiche drei Kernaussagen · 10 Min.', 'Hörverstehen – Höre das Interview und notiere zwei Zahlen · 8 Min.', 'Grammatik – Ergänze die Lücken im Present Perfect · 7 Min.', 'Schreiben – Formuliere drei Sätze zu deiner Meinung · 10 Min. *', 'Quiz am Tablet · 5 Min. *', 'Reflexion – Was fiel dir leicht, was schwer? · 5 Min.'].join('\n'));
   await mplan.getByLabel('Arbeitsauftrag').fill('Arbeite in deinem Tempo. Hake die Station auf dem Laufzettel ab.');
   await mplan.getByLabel('Material oder Link').fill('Ordner „Stationen“ auf dem Lehrertisch');
-  await mplan.locator('[data-test=karten-oeffnen]').click();
+  await mplan.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   if (BILDER) await p.screenshot({path:path.join(BILDER,'1-vorschau-pc.png')});
   await p.emulateMedia({media:'print'});
@@ -127,7 +131,7 @@ try {
   const gp = methode.locator('details.mplan',{hasText:'Gruppenpuzzle'});
   await gp.locator('> summary').click();
   await gp.locator('textarea').first().fill('Tourismus und Jobs – Fasse die Chancen zusammen\nUmweltkosten\nAnwohner');
-  await gp.locator('[data-test=karten-oeffnen]').click();
+  await gp.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   assert.equal(await dlg.locator('.vorschau article').count(), 3);
   assert.doesNotMatch(await dlg.innerText(), /Zurück in der Stammgruppe/);
@@ -136,7 +140,7 @@ try {
   await p.emulateMedia({media:'screen'});
   await dlg.getByRole('button',{name:'Schließen'}).click();
   await gp.getByLabel(/Rückkehr in die Stammgruppe/).fill('Erklärt euer Thema in drei Sätzen.');
-  await gp.locator('[data-test=karten-oeffnen]').click();
+  await gp.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   await dlg.locator('.vorschau article .rueck').first().waitFor();
   assert.equal(await dlg.locator('.vorschau article .rueck').count(), 3);
@@ -147,7 +151,7 @@ try {
   const ro = methode.locator('details.mplan',{hasText:'Gruppenarbeit mit Rollen'});
   await ro.locator('> summary').click();
   await ro.locator('textarea').first().fill('Moderation – Leitet das Gespräch\nZeitkontrolle\nSprachbeobachtung – Notiert Fachwörter');
-  await ro.locator('[data-test=karten-oeffnen]').click();
+  await ro.locator('xpath=..').locator('[data-test=karten-oeffnen]').click();
   await dlg.waitFor();
   await dlg.getByLabel('Sätze drucken').fill('3');
   await dlg.getByLabel('Sätze drucken').blur();

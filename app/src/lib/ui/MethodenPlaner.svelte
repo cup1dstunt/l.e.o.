@@ -36,8 +36,9 @@
     if (!kartenMethode(id)) return;
     if (blattOhneListe(id)) { karten = { id, plan: { ...plan } }; return; } // ohne Eintrag: leeres Blatt
     if (!plan?.liste?.split('\n').some((z) => z.trim())) {
-      const feld = (ev.currentTarget as HTMLElement).closest('details.mplan')?.querySelector<HTMLTextAreaElement>('textarea');
-      feld?.focus();
+      const details = (ev.currentTarget as HTMLElement).closest('.mzeile')?.querySelector<HTMLDetailsElement>('details.mplan');
+      if (details) details.open = true;
+      details?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
       zeige('Trage zuerst ' + (PLANMETHODEN.find((x) => x.id === id)?.feld ?? 'Einträge') + ' ein, dann entstehen die Karten.');
       return;
     }
@@ -127,6 +128,8 @@
         {@const plan = eintrag.methodenPlan?.[m.id]}
         {@const liste = plan?.liste ?? ''}
         {@const zeilen = liste.split('\n').filter((x) => x.trim())}
+        <!-- E272 (CL-17): „Karten drucken“ steht direkt bei der gewählten Methode, auch wenn die Details zu sind -->
+        <div class="mzeile">
         <details class="mplan">
           <summary>{methodeName(m.id)} · {zeilen.length ? zeilen.length + ' ' + m.feld : 'Details ergänzen'}</summary>
           <div class="inhalt">
@@ -168,9 +171,6 @@
               <label class="feld"><span>Auftrag für die Rückkehr in die Stammgruppe (optional)</span><textarea rows="2" class="eingabe" value={plan?.rueckkehr ?? ''} oninput={(ev) => feld(m.id, 'rueckkehr', ev.currentTarget.value)}></textarea></label>
             {/if}
             <label class="feld"><span>Gruppengröße</span><input class="eingabe" placeholder="z. B. 3–4" value={plan?.groesse ?? ''} oninput={(ev) => feld(m.id, 'groesse', ev.currentTarget.value)} /></label>
-            {#if kartenMethode(m.id)}
-              <button type="button" class="link" style="align-self:start" onclick={(ev) => kartenOeffnen(m.id, ev)} data-test="karten-oeffnen">{istBlatt(m.id) ? 'Blatt drucken' : 'Karten drucken'}</button>
-            {/if}
             {#if plan}
               <div class="speichern">
                 <input class="eingabe" maxlength="80" aria-label="Name der Vorlage" placeholder="Name der Vorlage" bind:value={titel[m.id]} />
@@ -179,6 +179,10 @@
             {/if}
           </div>
         </details>
+        {#if kartenMethode(m.id)}
+          <button type="button" class="link" onclick={(ev) => kartenOeffnen(m.id, ev)} data-test="karten-oeffnen">{istBlatt(m.id) ? 'Blatt drucken' : 'Karten drucken'}</button>
+        {/if}
+        </div>
       {/if}
     {/each}
     <div class="chips">
@@ -215,6 +219,9 @@
   small { display:block; font-size:13px; font-weight:400; color:var(--leo-leise); margin-top:3px; }
   .chips, .paar, .speichern { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .paar { padding:0 0 0 10px; max-width:100%; overflow-wrap:anywhere; }
+  .mzeile { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; min-width:0; }
+  .mzeile > .mplan { flex:1 1 220px; min-width:0; }
+  .mzeile > .mplan[open] { flex-basis:100%; }
   .mplan { background:var(--leo-flaeche-leise); border-radius:var(--leo-r-m); padding:0 12px; }
   .station { display:grid; grid-template-columns:1fr 78px 80px 42px 42px; align-items:center; gap:4px; }
   .station span { overflow-wrap:anywhere; }

@@ -1,12 +1,13 @@
 // Schnellstart ohne Klasse (B3, E254): Interaktiv für Kolleginnen und Kollegen ohne Notenbuch und ohne Klassenliste.
 // Ein Raum ohne Klasse: Titel frei, Namen aus einer eingefügten Liste (Standard) oder anonym. Nichts landet in einer Klasse.
 // Der Raum liegt als eigener Lernstoff in den Einstellungen (`schnellstart`), nicht unter `kurse`, und taucht in keiner Klassenliste auf.
+import { APP_NAME } from './edition.ts';
 import { kursAnlegen } from './import.ts';
 import { kurznameIn } from './hilfen.ts';
 import type { Einstellungen, Kurs, KurznameArt, Lernstoff, Schueler } from './typen.ts';
 
 export const SCHNELL_ID = 'schnellstart';
-export const SCHNELL_TITEL = 'Interaktiv';
+export const SCHNELL_TITEL = APP_NAME === 'L.E.O.' ? 'Interaktiv' : APP_NAME; // steht an der Tafel und auf den Handys
 export const SCHNELL_MAX_NAMEN = 60; // wie die Raumgröße im Briefkasten (namensliste)
 
 /** Einstellungen-Eintrag: lazily angelegt, damit alte Daten unberührt bleiben. */

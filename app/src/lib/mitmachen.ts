@@ -664,3 +664,13 @@ export function vorlageMerken(liste: MitVorlage[] | undefined, v: MitVorlage): M
 
 // Die Formatkontrolle steht in static/e/dateipruefung.js, damit Schülerseite und Lehrkraft-App dieselbe Logik nutzen.
 // Grenzen: nur äußere Struktur (Signatur, Rahmen, Längen, Abschluss), kein Virenscanner, keine Bilddekodierung.
+
+/** E272: Kategorien der Formate, gemeinsam für die Galerie und die Liste im Editor (CL-15). */
+export const FORMAT_BEREICHE: { titel: string; farbe: string; arten: string[] }[] = [
+  { titel: 'Meinungen & Stimmungsbilder', farbe: '#20776e', arten: ['umfrage','janein','skala','ampel','linie','budget'] },
+  { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
+  { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
+  { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
+  { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview'] },
+  { titel: 'Zusammenarbeit & Feedback', farbe: '#477443', arten: ['galerie','themen','peer','feedback'] }
+];
