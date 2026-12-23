@@ -1,7 +1,7 @@
 <script lang="ts">
   // Aufklappbarer Rechenweg (Feedback 18.11.): jede Stufe zeigt ihr Ergebnis, ein Tipp öffnet die Zahlen dazu.
   import type { Ergebnis, Schritt } from '$lib/rechnen';
-  import { zahl, bestanden } from '$lib/rechnen';
+  import { zahl, stufeUnter } from '$lib/rechnen';
   import type { Profil } from '$lib/typen';
   let { erg, profil, nur, offen = [] }: { erg: Ergebnis; profil: Profil; nur?: Schritt['id'][]; offen?: Schritt['id'][] } = $props();
   const fos = $derived(profil === 'FOS');
@@ -12,7 +12,7 @@
   // svelte-ignore state_referenced_locally
   let auf = $state<Record<string, boolean>>(Object.fromEntries(offen.map((id) => [id, true])));
   const wert = (s: Schritt) => (s.wert === null ? '–' : fos ? String(s.wert) : `${s.id === 'mitarbeit' ? zahl(s.wert) : s.wert}${s.prozent != null ? ` · ${s.prozent} %` : ''}`);
-  const warn = (s: Schritt) => s.wert !== null && !bestanden(profil, s.wert);
+  const warn = (s: Schritt) => stufeUnter(profil, s.wert, s.prozent);
   // Klausuren, mündlich, Tests sind die Zutaten; AT und Gesamt bauen darauf auf
   const ebene = (s: Schritt) => (s.id === 'mitarbeit' || s.id === 'sl' ? 1 : 0);
 </script>

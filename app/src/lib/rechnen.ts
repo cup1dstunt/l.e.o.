@@ -87,6 +87,12 @@ export function zellProzent(z: Zelle | undefined): number | null {
   return z.wert !== undefined ? OSZ_MITTE[z.wert] ?? null : null;
 }
 
+/** Unter der Grenze? In der OSZ zählt die Note, zu der die Stufe wird: mündlich 4,50 sind 45 % und damit noch eine 4. */
+export function stufeUnter(profil: Profil, wert: number | null, prozent?: number | null): boolean {
+  if (wert === null) return false;
+  return !bestanden(profil, profil === 'OSZ' && prozent != null ? prozentZuOszNote(prozent) : wert);
+}
+
 export interface Posten {
   wert: number | null;
   gewicht: number;
@@ -163,6 +169,16 @@ export function formel(posten: SchrittPosten[], roh: number | null, gerundet: nu
   return `(${zaehler}) : ${nenner} = ${ende}`;
 }
 
+/** Spaltengewicht. Fehlt es (Feld war beim Tippen kurz leer, so gespeichert), zählt die Spalte normal mit 1. */
+export const spaltenGewicht = (l: { gewicht?: number | null }) => l.gewicht ?? 1;
+
+/** Zahl aus einem Gewichtsfeld („0,5“, „2“). Leer oder unsinnig = null, dann bleibt das alte Gewicht stehen. */
+export function gewichtAus(roh: string): number | null {
+  const t = roh.trim().replace(',', '.');
+  const n = Number(t);
+  return t !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 export function zellSchluessel(leistungId: string, schuelerId: string) {
   return `${leistungId}:${schuelerId}`;
 }
@@ -172,7 +188,7 @@ export function gruppenPosten(kurs: Kurs, schuelerId: string, gruppe: Gruppe): P
     .filter((l) => l.gruppe === gruppe)
     .map((l) => {
       const z = kurs.zellen[zellSchluessel(l.id, schuelerId)];
-      return { wert: zellWert(kurs.profil, z), gewicht: z?.gewicht ?? l.gewicht };
+      return { wert: zellWert(kurs.profil, z), gewicht: z?.gewicht ?? spaltenGewicht(l) };
     });
 }
 
@@ -197,7 +213,7 @@ export function rechne(kurs: Kurs, schuelerId: string): Ergebnis {
     kurs.leistungen.filter((l) => l.gruppe === gruppe).map((l) => {
       const z = kurs.zellen[zellSchluessel(l.id, schuelerId)];
       const wert = zellWert(kurs.profil, z);
-      const gewicht = z?.gewicht ?? l.gewicht;
+      const gewicht = z?.gewicht ?? spaltenGewicht(l);
       const anzeige = z?.status === 'UE' ? `UE = ${wert}` : z?.status ?? (z?.wert !== undefined ? String(z.wert) : '·');
       const grund = z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich' : wert === null ? 'noch leer' : gewicht <= 0 ? 'Gewicht 0' : undefined;
       return { name: l.name, anzeige, wert, gewicht, zaehlt: !grund, grund };
@@ -292,7 +308,7 @@ function rechneOsz(kurs: Kurs, schuelerId: string): Ergebnis {
   const g = { ...kurs.gewichte, klausuren: 0.5, sonstige: 0.5 };
   const zellen = (gruppe: Gruppe) => kurs.leistungen.filter((l) => l.gruppe === gruppe).map((l) => {
     const z = kurs.zellen[zellSchluessel(l.id, schuelerId)];
-    return { l, z, gewicht: z?.gewicht ?? l.gewicht };
+    return { l, z, gewicht: z?.gewicht ?? spaltenGewicht(l) };
   });
   const grundVon = (z: Zelle | undefined, wert: number | null, gewicht: number) =>
     z?.status === 'E' ? 'E, Nachschreiben offen' : z?.status === 'offen' ? 'Status offen, Nachschreiben möglich' : wert === null ? 'noch leer' : gewicht <= 0 ? 'Gewicht 0' : undefined;

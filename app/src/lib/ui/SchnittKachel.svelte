@@ -1,6 +1,6 @@
 <script lang="ts">
   // Ø-Kachel (Feedback 9, E89): zeigt, welche Noten in den Durchschnitt eingehen, mit Was-wäre-wenn.
-  import { zellSchluessel, zellWert, zahl, bestanden } from '$lib/rechnen';
+  import { zellSchluessel, zellWert, zellProzent, bestanden } from '$lib/rechnen';
   import type { Gruppe, Kurs } from '$lib/typen';
   import WasWaereWenn from './WasWaereWenn.svelte';
   let { kurs, sid, gruppe, mitWenn = true }: { kurs: Kurs; sid: string; gruppe: Gruppe; mitWenn?: boolean } = $props();
@@ -12,16 +12,18 @@
       return { l, z, w, gew, zaehlt: w !== null && gew > 0 };
     })
   );
+  const osz = $derived(kurs.profil === 'OSZ' && gruppe !== 'mitarbeit');
   const summeG = $derived(zeilen.filter((r) => r.zaehlt).reduce((a, r) => a + r.gew, 0));
 </script>
 
 <table class="zahl">
-  <thead><tr><th>Leistung</th><th>Wert</th><th>Gewicht</th><th>Anteil</th></tr></thead>
+  <thead><tr><th>Leistung</th><th>Wert</th>{#if osz}<th>zählt als</th>{/if}<th>Gewicht</th><th>Anteil</th></tr></thead>
   <tbody>
     {#each zeilen as r}
       <tr class:aus={!r.zaehlt}>
         <td>{r.l.name}{#if r.z?.stern}<span class="stern" title={r.z.stern}> ★</span>{/if}</td>
-        <td class:warn={r.w !== null && !bestanden(kurs.profil, r.w)}>{r.z?.status ? r.z.status : (r.z?.wert ?? '·')}{r.z?.status === 'UE' ? ` (= ${r.w})` : ''}</td>
+        <td class:warn={r.w !== null && !bestanden(kurs.profil, r.w)}>{r.z?.status ? r.z.status : (r.z?.wert ?? '·')}{r.z?.status === 'UE' && !osz ? ` (= ${r.w})` : ''}</td>
+        {#if osz}<td>{zellProzent(r.z) === null ? '·' : `${zellProzent(r.z)} %`}</td>{/if}
         <td>{r.gew.toLocaleString('de-DE')}{r.z?.gewicht !== undefined ? ' (einzeln)' : ''}</td>
         <td>{r.zaehlt ? Math.round((r.gew / summeG) * 100) + ' %' : r.z?.status === 'E' || r.z?.status === 'offen' ? 'Nachschreiben' : 'zählt nicht'}</td>
       </tr>

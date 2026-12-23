@@ -1,6 +1,6 @@
 <script lang="ts">
   // Was-wäre-wenn (I36, Feedback 9 und 10): Werte für offene Leistungen annehmen, auch zusätzliche Leistungen. Speichert nichts.
-  import { rechne, rechneAngenommen, noetigeNote, zellSchluessel, zahl, SKALA, bestanden, stufenText } from '$lib/rechnen';
+  import { rechne, rechneAngenommen, noetigeNote, zellSchluessel, zahl, SKALA, bestanden, stufenText, spaltenGewicht } from '$lib/rechnen';
   import type { Gruppe, Kurs } from '$lib/typen';
   let { kurs, sid, gruppe }: { kurs: Kurs; sid: string; gruppe?: Gruppe } = $props();
 
@@ -48,10 +48,11 @@
   </div>
   {#each offen as l}
     {@const ist = eingetragen(l.id)}
-    {@const n = ist ? null : noetigeNote(kurs, sid, l.id, zielWert)}
+    {@const ohne = (kurs.zellen[zellSchluessel(l.id, sid)]?.gewicht ?? spaltenGewicht(l)) <= 0}
+    {@const n = ist || ohne ? null : noetigeNote(kurs, sid, l.id, zielWert)}
     <div class="zeile zl">
       <span class="raum">{l.name}{#if !gruppe}<span class="leise klein">&nbsp;· {GRUPPEN.find((x) => x.g === l.gruppe)?.text}</span>{/if}</span>
-      <span class="klein leise">{ist ? `eingetragen: ${ist}` : n === 'schon' ? 'Ziel schon erreicht' : n === 'unmoeglich' ? 'allein nicht erreichbar' : `nötig: ${n}`}</span>
+      <span class="klein leise">{ohne ? 'zählt nicht' : ist ? `eingetragen: ${ist}` : n === 'schon' ? 'Ziel schon erreicht' : n === 'unmoeglich' ? 'allein nicht erreichbar' : `nötig: ${n}`}</span>
       <select class="eingabe kl" bind:value={annahmen[l.id]} aria-label="Annahme {l.name}">
         <option value="">–</option>{#each skala.werte as w}<option value={String(w)}>{w}</option>{/each}
       </select>
