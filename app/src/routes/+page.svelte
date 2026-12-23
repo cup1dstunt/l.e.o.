@@ -331,7 +331,11 @@
   const RUECK = 'leo-rueckblick-offen';
   let rueckOffen = $state(false);
   onMount(() => { try { rueckOffen = localStorage.getItem(RUECK) === '1'; } catch { /* privat */ } });
+  // E271: Auf großen Bildschirmen steht der Rückblick offen in einer eigenen Spalte. Das ändert die gemerkte Wahl nicht.
+  let fensterBreite = $state(0);
+  const mitSeite = $derived(fensterBreite >= 2100);
   function rueckUmschalten(e: Event) {
+    if (mitSeite) return;
     rueckOffen = (e.currentTarget as HTMLDetailsElement).open;
     try { localStorage.setItem(RUECK, rueckOffen ? '1' : '0'); } catch { /* privat */ }
   }
@@ -369,7 +373,10 @@
     </section>
 {/snippet}
 
-<div class="seite">
+<svelte:window bind:innerWidth={fensterBreite} />
+
+<div class="seite" class:dreispaltig={rueckDa}>
+  <div class="haupt">
   <UntisWarnung {jetzt} leise={plan.heute.length > 0} />
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
@@ -558,8 +565,10 @@
     {/if}
   </div>
 
+  </div>
+
   {#if rueckDa}
-  <details class="karte rueck" open={rueckOffen} ontoggle={rueckUmschalten}>
+  <details class="karte rueck" open={mitSeite || rueckOffen} ontoggle={rueckUmschalten}>
     <summary><b>Rückblick</b><span class="klein leise">{rueckKurz}</span></summary>
     <div class="rueckinhalt">
       {#if heuteErfasst}
@@ -707,6 +716,16 @@
   .rueckinhalt > div { padding: 14px 16px; border-left: 1px solid var(--leo-linie-fein); min-width: 0; }
   .rueckinhalt > div:first-child { border-left: 0; }
   .rueckinhalt h3 { margin: 0; font-size: 14px; }
+  /* E271: ab 2100 px eine dritte Spalte statt breiterer Kacheln. Die linke Spalte behält die bisherige Breite (1500 px minus Rand). */
+  @media (min-width: 2100px) {
+    .seite.dreispaltig { display: grid; grid-template-columns: minmax(0, 1436px) 460px; gap: 0 20px; align-content: start; align-items: start; max-width: 1980px; }
+    .haupt { grid-column: 1; grid-row: 1; min-width: 0; }
+    .dreispaltig .rueck { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
+    .dreispaltig > .erste { grid-column: 1; grid-row: 2; }
+    .dreispaltig .rueckinhalt { grid-template-columns: minmax(0, 1fr); }
+    .dreispaltig .rueckinhalt > div { border-left: 0; border-top: 1px solid var(--leo-linie-fein); }
+    .dreispaltig .rueckinhalt > div:first-child { border-top: 0; }
+  }
   @media (max-width: 900px) { .zonen, .zonen.einzeln { grid-template-columns: minmax(0, 1fr); gap: 18px; } .seite { padding: 16px; } .rueckinhalt > div { border-left: 0; border-top: 1px solid var(--leo-linie-fein); } .rueckinhalt > div:first-child { border-top: 0; } }
   /* Handy: über dem ersten Scrollen nur Jetzt und Zu erledigen; „+ Leistung“ und „Noten“ stehen in den Klassen-Reitern */
   @media (max-width: 720px) { .nur-gross { display: none !important; } .laeuft { padding: 16px; gap: 10px; } .kursname { font-size: 24px; } }
