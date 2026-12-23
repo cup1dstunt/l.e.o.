@@ -4,6 +4,7 @@
   // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E183 Konstantins Leo’clock (Repo leo-tafeluhr).
   // Beenden führt auf eine Auswahl ohne Daten (E176, ersetzt E171 „immer Heute“): Der Bildschirm wird gespiegelt,
   // Notenbuch oder Mündlich dürfen danach nicht ungefragt erscheinen.
+  import { einpassen } from './einpassen';
   import { onMount, untrack } from 'svelte';
   import { kurznameIn } from '$lib/hilfen';
   import { app, speichern } from '$lib/speicher.svelte';
@@ -388,7 +389,7 @@
   {:else if reiter === 'gruppen'}
     <main class="gruppen">
       {#if gruppen.length}
-        <div class="graster">
+        <div class="graster" use:einpassen>
           {#each gruppen as g, i}
             <div class="gk"><h3>Gruppe {i + 1}</h3>{#each g as id}<p>{kn(id)}</p>{/each}</div>
           {/each}
@@ -508,10 +509,11 @@
   .name { font-size: clamp(40px, 7vw, 96px); font-weight: 800; margin: 0; min-height: 1.2em; text-align: center; }
   .gross { min-height: 56px; padding: 0 36px; font-size: 20px; }
   .gruppen { flex-direction: column; }
-  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: 100%; }
+  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(240px * var(--gs, 1))), 1fr)); gap: 16px; width: 100%; }
+  .graster:global(.eine-zeile) p { white-space: nowrap; }
   .gk { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 16px 20px; }
-  .gk h3 { margin: 0 0 8px; color: var(--leo-akzent); font-size: 20px; }
-  .gk p { margin: 4px 0; font-size: clamp(20px, 2.4vw, 30px); font-weight: 600; }
+  .gk h3 { margin: 0 0 8px; color: var(--leo-akzent); font-size: calc(20px * var(--gs, 1)); }
+  .gk p { margin: 4px 0; font-size: calc(clamp(20px, 2.4vw, 30px) * var(--gs, 1)); font-weight: 600; }
   .timer { flex-direction: column; gap: 24px; }
   .zeit { font-size: clamp(96px, 22vw, 280px); font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1; }
   .zeit.aus { color: var(--leo-warnung); }

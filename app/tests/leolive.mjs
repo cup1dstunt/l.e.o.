@@ -145,6 +145,9 @@ try {
   await geh('/gruppen');
   await p.getByRole('button', { name: 'Gruppen an der Tafel' }).click();
   await tafel.getByText('Dana', { exact: false }).first().waitFor();
+  // Die Namen nutzen den freien Platz, ohne dass die Tafel scrollt (E275)
+  await p.waitForFunction(() => +document.querySelector('.beamer .graster').style.getPropertyValue('--gs') > 1.3);
+  assert.ok(await p.evaluate(() => { const b = document.querySelector('.beamer'); return b.scrollHeight <= b.clientHeight + 1; }), 'ohne Scrollen');
   await bild('7-gruppen-tafel');
   await tafelZu();
 

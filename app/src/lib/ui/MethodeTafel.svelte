@@ -1,6 +1,7 @@
 <script lang="ts">
   // Methode groß an der Tafel (P15, E167): Gruppenpuzzle mit Stamm- und Expertengruppen, Lerntempoduett zum Antippen
   // (auch direkt an der interaktiven Tafel), Placemat mit Phasen, Stationen. Nur Namen, nie Noten.
+  import { einpassen } from './einpassen';
   import { speichern } from '$lib/speicher.svelte';
   import { helfer, BUCHSTABEN, expertengruppen, stammgruppen, tempoTippen } from '$lib/interaktiv';
   import type { Lernstoff, Schueler } from '$lib/typen';
@@ -31,13 +32,13 @@
 
   {#if m.art === 'puzzle'}
     {#if m.phase === 'experten'}
-      <div class="graster">
+      <div class="graster" use:einpassen>
         {#each expertengruppen(m) as e}
           <div class="gk"><h3><span class="bu">{BUCHSTABEN[e.thema]}{e.teile > 1 ? e.teil : ''}</span> {m.themen[e.thema]}</h3>{#each e.sids as sid}<p>{kn(sid)}</p>{/each}</div>
         {/each}
       </div>
     {:else}
-      <div class="graster">
+      <div class="graster" use:einpassen>
         {#each stammgruppen(m) as g, i}
           <div class="gk"><h3>Gruppe {i + 1}</h3>
             {#each g.mitglieder as x}<p><span class="bu">{BUCHSTABEN[x.thema]}</span> {kn(x.sid)}</p>{/each}
@@ -62,7 +63,7 @@
       </div>
     {/if}
   {:else if m.art === 'placemat'}
-    <div class="graster">
+    <div class="graster" use:einpassen>
       {#each m.gruppen as g, i}<div class="gk"><h3>Gruppe {i + 1}</h3>{#each g as sid}<p>{kn(sid)}</p>{/each}</div>{/each}
     </div>
   {:else if m.art === 'stationen'}
@@ -77,16 +78,17 @@
   .mt { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 16px 0; }
   h2 { margin: 0; font-size: clamp(26px, 3.4vw, 44px); text-align: center; }
   .schritte { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .schritt { flex: 1 1 220px; max-width: 420px; text-align: left; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-xl); padding: 10px 14px; font-size: clamp(15px, 1.5vw, 20px); color: var(--leo-leise); cursor: pointer; }
+  .schritt { flex: 1 1 220px; max-width: 560px; text-align: left; border: 1px solid var(--leo-linie); background: var(--leo-karte); border-radius: var(--leo-r-xl); padding: 10px 14px; font-size: clamp(15px, 1.7vw, 28px); color: var(--leo-leise); cursor: pointer; }
   .schritt b { display: inline-block; min-width: 1.4em; color: var(--leo-akzent); }
   .schritt[aria-pressed='true'] { border: 2px solid var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-tinte); font-weight: 650; }
   .liste { margin: 0 auto; max-width: 900px; font-size: clamp(16px, 1.8vw, 24px); display: flex; flex-direction: column; gap: 4px; }
-  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%; }
+  .graster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(220px * var(--gs, 1))), 1fr)); gap: 14px; width: 100%; }
+  .graster:global(.eine-zeile) p { white-space: nowrap; }
   .gk { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-xl); padding: 14px 18px; }
-  .gk h3 { margin: 0 0 6px; color: var(--leo-akzent); font-size: clamp(17px, 1.8vw, 22px); }
-  .gk p { margin: 4px 0; font-size: clamp(18px, 2.2vw, 28px); font-weight: 600; }
+  .gk h3 { margin: 0 0 6px; color: var(--leo-akzent); font-size: calc(clamp(17px, 1.8vw, 22px) * var(--gs, 1)); }
+  .gk p { margin: 4px 0; font-size: calc(clamp(18px, 2.2vw, 28px) * var(--gs, 1)); font-weight: 600; }
   .bu { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; padding: 0 4px; border-radius: 6px; background: var(--leo-akzent); color: var(--leo-auf-akzent); font-size: .8em; font-weight: 750; vertical-align: .1em; }
-  .gk p.fehlt { font-size: clamp(14px, 1.3vw, 17px); font-weight: 500; color: var(--leo-leise); margin-top: 8px; }
+  .gk p.fehlt { white-space: normal; font-size: clamp(14px, 1.3vw, 17px); font-weight: 500; color: var(--leo-leise); margin-top: 8px; }
   .legende { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; margin: 0; font-size: clamp(16px, 1.6vw, 22px); }
   .hinweis { text-align: center; font-size: clamp(22px, 2.8vw, 36px); font-weight: 700; margin: 0; }
   .namen { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
