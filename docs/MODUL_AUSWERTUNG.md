@@ -59,7 +59,8 @@ Richtung also nur **EWH → L.E.O., nur die Note**. Keine Teilpunkte, keine Komm
    „mehr als ein Drittel unter der Grenze“ (Genehmigung, wie die Einreichen-Vordrucke in UPZ und EWH).
 5. **Genauer hinsehen:** leise Hinweise je Schüler, keine Bewertung, Link zur Schülerkarte:
    - Leistungsabfall: letzte datierte Note mindestens 3 NP (OSZ 1 Note) unter dem eigenen Schnitt davor, mindestens 2 Noten davor
-   - mündlich still: früher Einträge, seit 21 Tagen keiner
+   - mündlich still: früher Einträge, dann 21 Tage keiner, während die Klasse welche bekam (ohne Ferien und Feiertage, E277)
+   - Eigener Abschnitt „Knapp an der nächsten Note“ (E277), auch im Notenschluss
    - Fehlzeiten ab 20 %
    - Gesamtnote unter der Grenze oder auf der Kippe (dieselbe Regel wie die Warnampel im Notenbuch)
 

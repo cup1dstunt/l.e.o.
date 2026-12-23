@@ -1,6 +1,6 @@
 // Prüft das Modul Auswertung (Notenspiegel, Leistungen, mündlich je Monat, Hinweise) und die EWH-Übernahme (N4).
 // Aufruf: npm test. Alle Namen erfunden.
-import { spiegel, leistungsStatistik, gesamtStatistik, muendlichVerlauf, hinweise, klassenVergleich, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, anwesenheitKurz } from '../src/lib/auswertung.ts';
+import { spiegel, leistungsStatistik, gesamtStatistik, muendlichVerlauf, hinweise, klassenVergleich, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, anwesenheitKurz, knappDavor, tageOhneFerien } from '../src/lib/auswertung.ts';
 import { ewhLesen, zuordnen, vorschau, uebernehmen, csvZeilen } from '../src/lib/ewh.ts';
 
 let ok = 0;
@@ -85,6 +85,35 @@ const oszKurs: any = { ...kurs, id: 'o', profil: 'OSZ', zellen: { 'k1:a': { wert
 const ho = hinweise({ ...d, kurse: [oszKurs] }, oszKurs, ['a', 'c'], '2026-11-26');
 gleich('OSZ: Note 4 = Vorwarnung, 3,5 nicht', [ho.some((x) => x.sid === 'a' && x.art === 'grenze'), ho.some((x) => x.sid === 'c' && x.art === 'grenze')], [true, false]);
 gleich('OSZ: Grenze 3,5 trifft auch c', hinweise({ ...d, kurse: [oszKurs] }, oszKurs, ['c'], '2026-11-26', { ...SCHWELLEN_STANDARD, grenzeNote: 3.5 }).some((x) => x.art === 'grenze'), true);
+
+// ---------- mündlich still: ohne Ferien, nicht die ganze Klasse ----------
+gleich('Tage ohne Herbstferien', tageOhneFerien('2026-10-09', '2026-11-05', [{ name: 'Herbstferien', von: '2026-10-19', bis: '2026-10-31' }]), 14);
+gleich('b still mit Ferienabzug', hinweise(d, kurs, ['a', 'b'], '2026-11-05').some((x) => x.art === 'verstummt'), false);
+const alleGleich = { ...d, mitarbeit: d.mitarbeit.slice(0, 2).map((m: any) => ({ ...m, zeit: '2026-10-09T09:00' })) };
+gleich('lange nach dem letzten Eintrag der Klasse: a nicht still', hinweise(d, kurs, ['a', 'b'], '2027-03-01').some((x) => x.sid === 'a' && x.art === 'verstummt'), false);
+gleich('niemand hat seither einen Eintrag: kein Hinweis', hinweise(alleGleich, kurs, kurs.schueler, '2026-11-26').some((x) => x.art === 'verstummt'), false);
+
+// ---------- Knapp an der nächsten Note ----------
+const kn: any = {
+  id: 'kn', name: 'x', klasse: 'FOS 1', profil: 'FOS', schueler: ['a', 'b'], gewichte: { klausuren: 0.5, sonstige: 0.5, mitarbeit: 1, sl: 1 },
+  leistungen: [{ id: 'k1', name: 'Klausur 1', gruppe: 'klausuren', art: 'Klausur', gewicht: 1 }, { id: 't1', name: 'Test 1', gruppe: 'sl', art: 'Test', gewicht: 1 }, { id: 't2', name: 'Test 2', gruppe: 'sl', art: 'Test', gewicht: 1 }],
+  zellen: { 'k1:a': { wert: 8 }, 't1:a': { wert: 9 }, 't2:a': { wert: 8 }, 'k1:b': { wert: 8 }, 't1:b': { wert: 8 } }, endnoten: {}
+};
+// a: Klausur 8, Tests 8,5 → 9, gesamt (8+9)/2 = 8,5 → 9, ungerundet 8,25: nicht knapp
+gleich('FOS: aufgerundet ist nicht knapp', knappDavor(kn, ['a', 'b']), []);
+kn.zellen['k1:a'] = { wert: 9 }; kn.zellen['t1:a'] = { wert: 8 }; kn.zellen['t2:a'] = { wert: 7 };
+// a: Klausur 9, Tests 7,5 → 8, gesamt 8,5 → 9, ungerundet 8,25
+gleich('FOS: über der Stufe nicht knapp', knappDavor(kn, ['a']), []);
+const oszK: any = { ...kn, profil: 'OSZ', klasse: 'EH 1', zellen: { 'k1:a': { wert: 3, prozent: 68 }, 't1:a': { wert: 3, prozent: 68 } } };
+gleich('OSZ: 68 % fehlen 2 %-Punkte zur 2, leere Leistung genannt', knappDavor(oszK, ['a']).map((k) => [k.ziel, k.text]), [['2', '68 %, es fehlen 2 %-Punkte · in Test 2 reicht eine 2']]);
+oszK.zellen = { 'k1:a': { wert: 3, prozent: 60 }, 't1:a': { wert: 3, prozent: 60 } };
+gleich('OSZ: 60 % ist nicht knapp', knappDavor(oszK, ['a']), []);
+const fhr: any = { ...kn, profil: 'FHR', klasse: 'KA 1', zellen: { 'k1:a': { wert: 3 }, 't1:a': { wert: 3 }, 't2:a': { wert: 3 } } };
+gleich('FHR: glatte 3 ist nicht knapp', knappDavor(fhr, ['a']), []);
+
+const stufen: any = { ...kn, leistungen: ['k1', 'k2', 'k3', 't1', 't2', 't3'].map((id) => ({ id, name: id, gruppe: id[0] === 'k' ? 'klausuren' : 'sl', art: 'Test', gewicht: 1 })),
+  zellen: Object.fromEntries([['k1', 9], ['k2', 8], ['k3', 8], ['t1', 9], ['t2', 8], ['t3', 8]].map(([id, w]) => [`${id}:a`, { wert: w }])) };
+gleich('FOS: zweimal abgerundet, ungerundet 8,33: knapp an 9', knappDavor(stufen, ['a']).map((k) => [k.ziel, k.text]), [['9 NP', 'ungerundet 8,33, es gilt 8']]);
 
 // ---------- Verlauf (A2) ----------
 const vl = notenVerlauf(kurs, kurs.schueler, 'a');
