@@ -381,7 +381,7 @@
         <div class="ergebnis">
           <p class="name">{dreht ? '…' : gezeigt ? kn(gezeigt) : ''}</p>
           <button class="knopf haupt gross" onclick={drehen} disabled={dreht}>Drehen</button>
-          <p class="leise">Leertaste dreht · nur Anwesende</p>
+          <p class="leise">Leertaste dreht{kurzVon ? '' : ' · nur Anwesende'}</p>
         </div>
       {:else}<p class="leer">Niemand anwesend.</p>{/if}
     </main>
