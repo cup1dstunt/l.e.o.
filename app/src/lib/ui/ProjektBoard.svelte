@@ -62,10 +62,19 @@
     speichern();
   }
   function entfernen(k: ProjektKarte) {
-    if (!gruppe || archiv || !confirm('„' + k.titel + '“ löschen?')) return;
-    gruppe.karten = karten.filter(x => x.id !== k.id);
+    if (!gruppe || archiv) return;
+    const g = gruppe, stelle = karten.findIndex(x => x.id === k.id);
+    if (stelle < 0) return;
+    const alt = $state.snapshot(karten[stelle]) as ProjektKarte;
+    g.karten = karten.filter(x => x.id !== k.id);
     entwurf = null;
     speichern();
+    zeige('„' + alt.titel + '“ gelöscht', () => {
+      if (g.karten?.some(x => x.id === alt.id)) return;
+      g.karten ??= [];
+      g.karten.splice(stelle, 0, alt);
+      speichern();
+    });
   }
   function bewegen(k: ProjektKarte, status: string) {
     const s = spalten.find(x => x === status);

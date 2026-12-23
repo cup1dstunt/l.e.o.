@@ -95,6 +95,10 @@ Bildnummern = Dateien `docs/konzept/notenbuch-<Nr>-*.png`.
 6. Tastatur am PC mitdenken (E45).
 7. Neue Bausteine hier eintragen, bevor sie zweimal gebaut werden.
 
+**Zugelassene Ausnahmen** (Konstantin, 24.12.2026):
+- Zu Regel 2: In gleichartigen Kacheln (Klassen, Halbjahresende) darf jede Kachel ihren eigenen Hauptknopf haben, damit sichtbar bleibt, wo es weitergeht.
+- Zu Regel 3: „Interaktiver Unterricht“ behält eigene Kategoriefarben, weil sie beim Finden helfen. Sie gelten nur dort.
+
 ## 7 Ergänzungen vom 09.11.2026 (E49–E58)
 
 Nach der Auswahl von Richtung A. Vollständige Vorgaben, Bausteine und Prototyp-Plan: [DESIGN_SYSTEM_PROTOTYP.md](DESIGN_SYSTEM_PROTOTYP.md). Mockups: [konzept/mockups-v2/](konzept/mockups-v2/).

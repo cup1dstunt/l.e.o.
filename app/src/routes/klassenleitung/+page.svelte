@@ -43,12 +43,16 @@
   const zeiten = $derived(e.leitungZeiten?.[zeitKey]);
   const k = $derived(original && klassenstand(original,zeiten,e.leitung?.abgerufen ?? '',roh?.schueler));
   function zeitenSpeichern(wert?: Klassenzeiten) {
+    const key = zeitKey;
+    const alt = $state.snapshot(e.leitungZeiten?.[key]);
     const neu = {...e.leitungZeiten};
-    if (wert) neu[zeitKey] = wert;
-    else delete neu[zeitKey];
+    if (wert) neu[key] = wert;
+    else delete neu[key];
     e.leitungZeiten = neu;
     filter = 'alle';
     speichern();
+    // Zurücksetzen ohne Nachfrage, dafür mit „Rückgängig“ (DESIGN 1: nichts unterbricht)
+    if (!wert && alt) zeige('Zeiträume zurückgesetzt', () => { e.leitungZeiten = {...e.leitungZeiten, [key]: alt}; speichern(); });
   }
   const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
   let ausZeigen = $state(false);
@@ -139,12 +143,14 @@
   }
   function sichern(id: string, wert?: LeitungGespraech) {
     if (!id) return;
+    const alt = $state.snapshot(e.leitungGespraeche?.[id]);
     const neu = {...e.leitungGespraeche};
     if (wert) neu[id] = wert;
     else delete neu[id];
     e.leitungGespraeche = neu;
     speichern();
-    zeige(wert ? 'Gespräch gespeichert' : 'Gespräch gelöscht');
+    if (wert) zeige('Gespräch gespeichert');
+    else zeige('Gespräch gelöscht', alt && (() => { e.leitungGespraeche = {...e.leitungGespraeche, [id]: alt}; speichern(); }));
   }
 
   // Nachteilsausgleich bearbeiten: gilt in L.E.O. auch für eigene Kurse mit diesem Schüler
