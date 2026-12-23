@@ -18,7 +18,7 @@
   import SchlagwortEditor from '$lib/ui/SchlagwortEditor.svelte';
   import { sammlungFiltern, schlagwoerterAlle, mitFavorit, mitSchlagwoertern, kopieVon, KEIN_FILTER } from '$lib/sammlung';
   import { datumKurz, datumWt, heuteISO } from '$lib/hilfen';
-  import { PLAN_ARTEN, MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis } from '$lib/mitmachen';
+  import { PLAN_ARTEN, MIT_ARTEN, MIT_GRUPPEN, artName, artenAn, artUmschalten, kurzErgebnis, FORMAT_BEREICHE } from '$lib/mitmachen';
   import { exitAuswertung } from '$lib/interaktiv';
   import { elementArt, geplant, neueFolge, anhaengen } from '$lib/mitvorbereiten';
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
@@ -231,14 +231,7 @@
     { art: 'ablauf', name: 'Ablauf erstellen', starten: ablaufNeu },
     ...PLAN_ARTEN.map((a) => ({ art: a.art, name: a.name, starten: () => neuFolge(a.art) }))
   ];
-  const bereiche = [
-    { titel: 'Meinungen & Stimmungsbilder', farbe: '#20776e', arten: ['umfrage','janein','skala','ampel','linie','budget'] },
-    { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
-    { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
-    { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
-    { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview'] },
-    { titel: 'Zusammenarbeit & Feedback', farbe: '#477443', arten: ['galerie','themen','peer','feedback'] }
-  ];
+  const bereiche = FORMAT_BEREICHE.map((b) => ({ ...b }));
   const katalog = new Map(kacheln.map(k => [k.art,k]));
   // Neue Formate bleiben bis zur redaktionellen Einordnung erreichbar.
   const weitere = kacheln.filter(k => k.art !== 'ablauf' && !bereiche.some(b => b.arten.includes(k.art)));
