@@ -977,7 +977,7 @@
   .konfliktzeile select { max-width: 100%; }
   .bestaetigen label { gap: 10px; min-height: var(--leo-ziel-touch); cursor: pointer; }
   .bestaetigen input { width: 20px; height: 20px; flex: none; }
-  .seite { padding: 24px 32px; max-width: calc(900px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 24px 32px; max-width: 900px; display: flex; flex-direction: column; gap: 16px; }
   section p { line-height: 1.55; }
   .form { display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin-top: 12px; }
   .wrap { flex-wrap: wrap; gap: 8px; }

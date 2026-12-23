@@ -301,7 +301,7 @@
 {/snippet}
 
 <style>
-  .seite { padding: 16px 24px 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: calc(1180px * var(--leo-weit, 1)); }
+  .seite { padding: 16px 24px 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1180px; }
   .wahl, .ergebnis { grid-column: 1 / -1; }
   .wahl { display: flex; gap: 8px; flex-wrap: wrap; }
   h2 { font-size: var(--leo-text-m); margin: 0 0 10px; }

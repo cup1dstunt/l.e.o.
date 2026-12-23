@@ -28,7 +28,7 @@
 </div>
 
 <style>
-  .seite { padding: 24px 32px; max-width: calc(900px * var(--leo-weit, 1)); }
+  .seite { padding: 24px 32px; max-width: 900px; }
   .suche { width: 100%; margin-bottom: 16px; }
   .liste { padding: 0 18px; }
   .liste a { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--leo-linie-fein); text-decoration: none; color: var(--leo-tinte); flex-wrap: wrap; }

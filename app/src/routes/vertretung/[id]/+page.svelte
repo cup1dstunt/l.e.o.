@@ -151,7 +151,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: calc(980px * var(--leo-weit, 1)); }
+  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
   .eingabe, .teilen { display: flex; flex-direction: column; gap: 10px; }
   .felder { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 10px; }
   .feld { display: flex; flex-direction: column; gap: 4px; }

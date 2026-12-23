@@ -479,7 +479,7 @@
 </div>
 
 <style>
-  .seite { padding: 24px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: calc(1500px * var(--leo-weit, 1)); }
+  .seite { padding: 24px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: 1500px; }
   .spalte { display: grid; gap: 16px; }
   .karte h2 { margin-bottom: 6px; }
   .gruppe { border-top: 1px dashed var(--leo-linie); padding: 10px 0; }

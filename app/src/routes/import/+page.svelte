@@ -333,7 +333,7 @@
 </div>
 
 <style>
-  .seite { padding: 24px 32px 40px; max-width: calc(1100px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 24px 32px 40px; max-width: 1100px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; margin: 10px 0; }
   .quellen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 8px 0; }
   .quellen p { margin: 4px 0 0; }

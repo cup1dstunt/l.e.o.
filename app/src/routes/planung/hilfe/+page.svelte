@@ -88,7 +88,7 @@
 </div>
 
 <style>
-  .seite { padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 16px; max-width: calc(980px * var(--leo-weit, 1)); }
+  .seite { padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 16px; max-width: 980px; }
   .inhalt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .inhalt a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--leo-r-pill); border: 1px solid var(--leo-linie); color: var(--leo-tinte); text-decoration: none; font-size: 14px; }
   .inhalt a:hover { border-color: var(--leo-akzent); }

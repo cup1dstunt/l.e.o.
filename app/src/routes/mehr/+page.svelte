@@ -394,7 +394,7 @@
 {/snippet}
 
 <style>
-  .seite { padding: 24px 32px; max-width: calc(880px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 24px 32px; max-width: 880px; display: flex; flex-direction: column; gap: 16px; }
   .ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ziel { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; text-decoration: none; color: var(--leo-tinte); }
   .raster { display: grid; grid-template-columns: repeat(var(--spalten), 1fr); gap: 10px; }

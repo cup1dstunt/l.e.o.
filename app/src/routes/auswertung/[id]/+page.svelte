@@ -279,7 +279,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: calc(1500px * var(--leo-weit, 1)); }
+  .seite { padding: 16px 32px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; max-width: 1500px; }
   .seite > section { min-width: 0; overflow-x: auto; }
   .breit { grid-column: 1 / -1; }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }

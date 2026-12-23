@@ -205,8 +205,8 @@
   .reiter { display: flex; gap: 28px; margin-top: 6px; }
   .reiter a { padding: 10px 2px 12px; text-decoration: none; color: var(--leo-leise); border-bottom: 3px solid transparent; white-space: nowrap; }
   .reiter a.aktiv { color: var(--leo-tinte); font-weight: 700; border-color: var(--leo-akzent); }
-  .seite { padding: 18px 32px 80px; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; max-width: calc(1280px * var(--leo-weit, 1)); }
-  .seite.eng { display: block; max-width: calc(1100px * var(--leo-weit, 1)); }
+  .seite { padding: 18px 32px 80px; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1280px; }
+  .seite.eng { display: block; max-width: 1100px; }
   p { margin: 0; line-height: 1.5; }
   .liste { padding: 12px 8px; position: sticky; top: 140px; max-height: calc(100dvh - 160px); display: flex; flex-direction: column; }
   .filter { display: flex; gap: 6px; padding: 0 6px 10px; flex-wrap: wrap; }

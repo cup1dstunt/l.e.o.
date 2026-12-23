@@ -322,7 +322,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: calc(1000px * var(--leo-weit, 1)); }
+  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: 1000px; }
   .umbruch { flex-wrap: wrap; gap: 8px; }
   .feld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .feld > span { font-size: var(--leo-text-s); color: var(--leo-leise); }

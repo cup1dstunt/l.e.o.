@@ -167,7 +167,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 32px 40px; max-width: calc(980px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 16px 32px 40px; max-width: 980px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; margin: 10px 0; }
   .neu { max-width: 360px; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }

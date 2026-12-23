@@ -49,7 +49,7 @@
 </div>
 
 <style>
-  .seite { padding: 24px 32px 40px; max-width: calc(1200px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 12px; }
+  .seite { padding: 24px 32px 40px; max-width: 1200px; display: flex; flex-direction: column; gap: 12px; }
   .karte { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: var(--leo-text-s); color: var(--leo-leise); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--leo-linie); white-space: nowrap; }

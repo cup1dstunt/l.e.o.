@@ -134,7 +134,7 @@
 </form>
 
 <style>
-  .seite { padding: 24px 32px; max-width: calc(1040px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 24px 32px; max-width: 1040px; display: flex; flex-direction: column; gap: 16px; }
   .einleitung { margin: 0; line-height: 1.55; max-width: 760px; }
   .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .dienst { display: flex; flex-direction: column; gap: 12px; }

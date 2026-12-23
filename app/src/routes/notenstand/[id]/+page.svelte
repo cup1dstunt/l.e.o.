@@ -104,7 +104,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: calc(1180px * var(--leo-weit, 1)); }
+  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: 1180px; }
   .umbruch { flex-wrap: wrap; }
   .schalter input, .sl input { width: 20px; height: 20px; accent-color: var(--leo-akzent); }
   .sl { list-style: none; padding: 0; margin: 12px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }

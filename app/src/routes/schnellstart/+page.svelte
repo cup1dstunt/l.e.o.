@@ -68,7 +68,7 @@
 {/if}
 
 <style>
-  .schnell { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: calc(1100px * var(--leo-weit, 1)); }
+  .schnell { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: 1100px; }
   @media (max-width: 900px) { .schnell { padding: 12px 16px 80px; } }
   .feld { display: grid; gap: 4px; margin: 8px 0; }
   input[type='text'] { width: 100%; font: inherit; }
