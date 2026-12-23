@@ -320,8 +320,8 @@
   .mini { min-height: 26px; padding: 0 10px; font-size: var(--leo-text-xs); margin-left: 8px; }
   .gchip { margin-left: 6px; border: 1px solid var(--leo-linie); background: var(--leo-flaeche-leise); color: var(--leo-akzent); border-radius: var(--leo-r-pill); font: inherit; font-size: var(--leo-text-xs); font-weight: 600; padding: 1px 7px; cursor: pointer; }
   .spaet { color: var(--leo-warnung); font-weight: 600; }
-  .marke.spaetm { background: var(--leo-stern-hell); color: #8a6200; font-weight: 600; }
-  .hinweis-spaet { background: var(--leo-stern-hell); color: #8a6200; border-radius: var(--leo-r-m); padding: 6px 10px; margin: 4px 0; font-weight: 600; }
+  .marke.spaetm { background: var(--leo-stern-hell); color: var(--leo-stern-text); font-weight: 600; }
+  .hinweis-spaet { background: var(--leo-stern-hell); color: var(--leo-stern-text); border-radius: var(--leo-r-m); padding: 6px 10px; margin: 4px 0; font-weight: 600; }
   .marke.selbstm { border: 1px solid var(--leo-akzent); color: var(--leo-akzent); font-weight: 600; }
   .stufe { position: relative; }
   .stufe.selbst { box-shadow: inset 0 0 0 2px var(--leo-stern); }

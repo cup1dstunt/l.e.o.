@@ -312,7 +312,7 @@
   .kennzahlen { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
   .kennzahlen div { display: flex; flex-direction: column; }
   .kennzahlen b { font-size: var(--leo-text-xl); line-height: 1.2; }
-  .vorl { flex-basis: 100%; margin: 0; color: #8a6200; }
+  .vorl { flex-basis: 100%; margin: 0; color: var(--leo-stern-text); }
   .saeulen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
   .sp { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 1px solid transparent; border-radius: var(--leo-r-s); padding: 6px 2px; cursor: pointer; color: var(--leo-tinte); min-height: var(--leo-ziel-touch); }
   .sp.an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); }

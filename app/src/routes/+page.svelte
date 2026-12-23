@@ -678,10 +678,10 @@
   .liste li:first-child { border-top: 0; }
   .liste a { text-decoration: none; color: var(--leo-tinte); }
   .rot { color: var(--leo-warnung); font-weight: 600; }
-  .gold { color: #8a6200; font-weight: 600; }
+  .gold { color: var(--leo-stern-text); font-weight: 600; }
   .mini2 { margin-left: auto; }
   .block { display: block; font-weight: 500; }
-  .marke-auf { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); white-space: nowrap; }
+  .marke-auf { font-size: var(--leo-text-xs); font-weight: 700; padding: 1px 8px; border-radius: var(--leo-r-pill); background: var(--leo-warnung-hell); color: var(--leo-warnung); white-space: nowrap; }
   /* Drei Zonen (UI-01, E192): PC und iPad quer nebeneinander, darunter eine Spalte */
   .zonen { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
   .zonen.einzeln { grid-template-columns: minmax(0, 760px); }

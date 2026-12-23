@@ -259,12 +259,12 @@
   a.pille { text-decoration: none; }
   .termin { display: flex; flex-direction: column; }
   .ttitel { overflow: hidden; text-overflow: ellipsis; }
-  .tklasse { font-size: 11px; font-weight: 650; color: var(--leo-leise); overflow: hidden; text-overflow: ellipsis; }
+  .tklasse { font-size: var(--leo-text-xs); font-weight: 650; color: var(--leo-leise); overflow: hidden; text-overflow: ellipsis; }
   .termin.gross { display: block; }
   .termin.gross .tklasse { display: inline; font-size: inherit; }
   .termin.gross .tklasse::before { content: ' · '; }
   .termin.fremd { border-left-style: dashed; background: transparent; border: 1px dashed var(--leo-linie); border-left: 3px dashed var(--leo-leise); }
-  .termin { font-size: 11.5px; font-weight: 500; padding: 1px 6px; border-radius: 4px; background: var(--leo-taste); border-left: 3px solid var(--leo-leise); color: var(--leo-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+  .termin { font-size: var(--leo-text-xs); font-weight: 500; padding: 1px 6px; border-radius: 4px; background: var(--leo-taste); border-left: 3px solid var(--leo-leise); color: var(--leo-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
   .termin.klausur { background: var(--leo-stern-hell); border-color: var(--leo-stern); }
   .termin.ferien { border-color: var(--leo-linie); color: var(--leo-leise); }
   .termin.ufrei { border-color: var(--leo-warnung); }

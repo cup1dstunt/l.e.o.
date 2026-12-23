@@ -28,6 +28,7 @@
   --leo-stern: #c58b00;         /* Vorbehalt, Hinweis-Schritte (Rahmen, Flächen) */
   --leo-stern-text: #8a6000;    /* EF8: Stern-Ton als Schrift, lesbar auf hell und auf stern-hell */
   --leo-stern-hell: #fff8e3;
+  --leo-balken-leise: #c9d9da; /* neutrale Balken (Wochentage, Monate, Notenspiegel) */
   --leo-auswahl: #fff6d6;       /* aktuelle Zeile / aktueller Schüler */
 
   /* Marke (nur im Logo, nie in der Bedienung) */
@@ -69,7 +70,7 @@
     --leo-linie: #343a3f; --leo-linie-fein: #2b3035;
     --leo-akzent: #6fa8ad; --leo-akzent-hell: #24393b; --leo-auf-akzent: #15181b;
     --leo-warnung: #ef7d6b; --leo-warnung-hell: #3a2420;
-    --leo-stern: #e2b23c; --leo-stern-text: #e2b23c; --leo-stern-hell: #3a3220; --leo-auswahl: #3a3524;
+    --leo-stern: #e2b23c; --leo-stern-text: #e2b23c; --leo-stern-hell: #3a3220; --leo-auswahl: #3a3524; --leo-balken-leise: #3d5659;
   }
 }
 :root[data-theme="dunkel"] {
@@ -78,5 +79,5 @@
   --leo-linie: #343a3f; --leo-linie-fein: #2b3035;
   --leo-akzent: #6fa8ad; --leo-akzent-hell: #24393b; --leo-auf-akzent: #15181b;
   --leo-warnung: #ef7d6b; --leo-warnung-hell: #3a2420;
-  --leo-stern: #e2b23c; --leo-stern-text: #e2b23c; --leo-stern-hell: #3a3220; --leo-auswahl: #3a3524;
+  --leo-stern: #e2b23c; --leo-stern-text: #e2b23c; --leo-stern-hell: #3a3220; --leo-auswahl: #3a3524; --leo-balken-leise: #3d5659;
 }

@@ -452,7 +452,7 @@
   .chip.runde { min-height: 40px; gap: 6px; }
   /* Die Regeln oben sind genauer als die gemeinsame Touch-Regel in app.css, deshalb hier noch einmal (E173) */
   @media (pointer: coarse) { .arten .chip, .weitere .chip, .chip.runde { min-height: var(--leo-ziel-touch); } }
-  .rt { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
+  .rt { font-size: var(--leo-text-xs); font-weight: 700; padding: 1px 6px; border-radius: var(--leo-r-pill); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .rt.lesen { background: var(--leo-stern-hell); color: var(--leo-stern); }
   .mehr { color: var(--leo-akzent); font-weight: 600; }
   @media (max-width: 520px) { .sammlung { grid-template-columns: 1fr; gap: 0; } }

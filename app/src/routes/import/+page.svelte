@@ -185,7 +185,7 @@
     <section class="karte">
       <h2>1 · Datei wählen</h2>
       <div class="quellen">
-        <div><b>UPZ</b><p class="klein leise">Die Excel-Datei der Schule (eine Klasse, ein Fach). L.E.O. liest Namen, Klassenarbeiten bzw. Klausuren, sonstige Leistungen mit Gewichten und die mündliche Mitarbeit und rechnet mit denselben Schlüsseln (OSZ, IHK, FOS).</p></div>
+        <div><b>UPZ</b><p class="klein leise">Die Excel-Datei der Schule (eine Klasse, ein Fach). L.E.O. liest Namen, Klassenarbeiten bzw. Klausuren, sonstige Leistungen mit Gewichten und die mündlichen Leistungen und rechnet mit denselben Schlüsseln (OSZ, IHK, FOS).</p></div>
         <div><b>Eigene Excel-Tabelle</b><p class="klein leise">.xlsx oder .csv, eine Zeile je Schüler, oben die Spaltentitel. Spalten wie „Klausur 1“, „Test“, „Okt“ erkennt L.E.O., alles andere stellst du unten ein.</p></div>
       </div>
       <div class="zeile wrap">

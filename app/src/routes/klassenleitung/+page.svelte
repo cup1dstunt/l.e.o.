@@ -526,7 +526,7 @@
           {:else}
             <button class="link klein" type="button" onclick={() => (ntaNeu = true)}>+ Nachteilsausgleich eintragen</button>
           {/if}
-          <p class="klein leise">Aus dem WebUntis-Export oder hier eingetragen. Gilt in L.E.O. auch für deine eigenen Kurse mit diesen Schüler:innen (E36).</p>
+          <p class="klein leise">Aus dem WebUntis-Export oder hier eingetragen. Gilt in L.E.O. auch für deine eigenen Klassen mit diesen Schüler:innen (E36).</p>
         </section>
 
         {#if eintraege.length}
@@ -562,7 +562,7 @@
   .stern { color: var(--leo-stern); }
   .tage { display: flex; gap: 6px; align-items: flex-end; height: 44px; margin: 6px 0 16px; }
   .tage > span { flex: 1; background: var(--leo-akzent); opacity: .75; border-radius: 3px 3px 0 0; position: relative; }
-  .tage i { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: 11px; font-style: normal; color: var(--leo-leise); }
+  .tage i { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: var(--leo-text-xs); font-style: normal; color: var(--leo-leise); }
   .detail h3 { margin: 0 0 8px; font-size: var(--leo-text-m); }
   .detail p { margin: 8px 0 0; line-height: 1.5; }
   .liste { list-style: none; margin: 0 0 8px; padding: 0; }

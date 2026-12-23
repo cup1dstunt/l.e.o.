@@ -632,7 +632,7 @@
       <!-- D14: ein Schalter sagt, wofür ein Tipp gerade zählt (am Handy hinter „⋯“) -->
       <div class="modus" role="group" aria-label="Antippen für">
         <span class="modustitel">Antippen für</span>
-        <button aria-pressed={sitzModus !== 'hausaufgaben'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit{#if muendlichAn}<span class="und"> und Mündlich</span>{/if}</button>
+        <button aria-pressed={sitzModus !== 'hausaufgaben'} onclick={() => (sitzModus = 'anwesenheit')}>Anwesenheit{#if muendlichAn}<span class="und">&nbsp;und Mündlich</span>{/if}</button>
         <button aria-pressed={sitzModus === 'hausaufgaben'} onclick={() => (sitzModus = 'hausaufgaben')} title="Hausaufgaben kontrollieren: nur antippen, wer sie nicht hat">Hausaufgaben</button>
       </div>
       {/if}
@@ -1110,7 +1110,7 @@
   .nm { flex: 1; min-width: 0; overflow-wrap: break-word; text-align: left; background: none; border: 0; font-weight: 650; font-size: 15px; padding: 6px 0; min-height: 36px; }
   .anw { min-width: 44px; min-height: 32px; border-radius: var(--leo-r-s); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-size: 12px; font-weight: 700; }
   .anw.fehlt { background: var(--leo-warnung-hell); color: var(--leo-warnung); border-color: transparent; }
-  .anw.spaet { background: var(--leo-stern-hell); color: #8a6200; border-color: transparent; }
+  .anw.spaet { background: var(--leo-stern-hell); color: var(--leo-stern-text); border-color: transparent; }
   .smileys { display: flex; justify-content: space-between; }
   .sm { border: 0; background: none; padding: 3px; border-radius: 50%; line-height: 0; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
   .sm.an { box-shadow: 0 0 0 2px var(--leo-akzent); }
@@ -1147,7 +1147,7 @@
   .platz.verschoben { border: 1.5px dashed var(--leo-akzent); }
   .platz[draggable='true'] { cursor: grab; }
   .bewertet { width: 20px; height: 20px; border-radius: 50%; background: var(--leo-akzent-hell); color: var(--leo-akzent); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
-  .heute { font-size: 11px; color: var(--leo-akzent); font-weight: 650; margin-left: auto; }
+  .heute { font-size: var(--leo-text-xs); color: var(--leo-akzent); font-weight: 650; margin-left: auto; }
   .nir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-flaeche-leise); }
   .nchip { min-height: 40px; padding: 0 12px; border-radius: var(--leo-r-pill); border: 0; background: var(--leo-taste); color: var(--leo-leise); display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
   .nchip b { color: var(--leo-akzent); font-size: 12px; font-weight: 650; }
@@ -1216,8 +1216,8 @@
   .einzel .weg { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); }
   .platz.fehlt { background: var(--leo-taste); color: var(--leo-leise); }
   .platz.spaet { border-color: #e3bf3c; }
-  .spaetm { font-size: var(--leo-text-xs); background: var(--leo-stern-hell); color: #8a6200; font-weight: 600; border-radius: var(--leo-r-pill); padding: 2px 8px; white-space: nowrap; }
-  .spaethinweis { background: var(--leo-stern-hell); color: #8a6200; border-radius: var(--leo-r-m); padding: 6px 10px; font-weight: 600; }
+  .spaetm { font-size: var(--leo-text-xs); background: var(--leo-stern-hell); color: var(--leo-stern-text); font-weight: 600; border-radius: var(--leo-r-pill); padding: 2px 8px; white-space: nowrap; }
+  .spaethinweis { background: var(--leo-stern-hell); color: var(--leo-stern-text); border-radius: var(--leo-r-m); padding: 6px 10px; font-weight: 600; }
   .sitzkopf { margin-bottom: 10px; flex-wrap: wrap; min-height: 44px; align-items: center; }
   .zurueck { border: 1px dashed var(--leo-akzent); color: var(--leo-akzent); background: var(--leo-akzent-hell); font-weight: 600; }
   .nir { margin-top: 8px; }
@@ -1264,7 +1264,7 @@
   .haleiste .raum { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
   .haknopf { min-height: 44px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-weight: 600; }
   .ohneha { background: var(--leo-warnung-hell) !important; color: var(--leo-warnung) !important; border-color: var(--leo-warnung) !important; }
-  .teilsha { background: var(--leo-stern-hell) !important; color: #8a6200 !important; border-color: #e3bf3c !important; }
+  .teilsha { background: var(--leo-stern-hell) !important; color: var(--leo-stern-text) !important; border-color: #e3bf3c !important; }
   .kennz.ha { font-size: 11px; font-weight: 700; }
   .kennz.oft { font-size: 11px; color: var(--leo-warnung); font-weight: 700; }
   .haoft { color: var(--leo-warnung); font-weight: 600; }

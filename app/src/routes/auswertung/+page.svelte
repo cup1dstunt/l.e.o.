@@ -58,7 +58,7 @@
   .r { text-align: right; white-space: nowrap; }
   .ms { display: inline-flex; align-items: center; gap: 6px; }
   .warn { color: var(--leo-warnung); font-weight: 600; }
-  .gold { color: #8a6200; font-weight: 600; }
+  .gold { color: var(--leo-stern-text); font-weight: 600; }
   @media (max-width: 720px) { .seite { padding: 16px; } td, th { padding: 6px 4px; } }
   @media print {
     :global(nav), .nicht-drucken { display: none !important; }
