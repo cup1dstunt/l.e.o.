@@ -8,7 +8,7 @@
   import { schuelerFiltern, schuelerSortieren, FILTER_TEXT, type SortierArt, type FilterArt } from '$lib/notenbuchFilter';
   import { schuelerVon, name, verspaetungenImMonat, verspaetungText, alter, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
   import { nachschreibLage, fallSchluessel } from '$lib/nachschreiben';
-  import { rechne, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText, wertText } from '$lib/rechnen';
+  import { rechne, stufeUnter, kaufm, mittel, zellSchluessel, zahl, bestanden, SKALA, monatsVorschlag, zellWert, warnungen, prozentAusPunkten, prozentZuOszNote, stufenText, wertText, spaltenGewicht, gewichtAus } from '$lib/rechnen';
   import { prozentZuNp } from '$lib/import';
   import { einschaetzungVon, rasterErgebnis, rasterDerEinschaetzung, mindestSmileys, monatsId } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
@@ -78,7 +78,7 @@
   const angezeigteListe = $derived(schuelerSortieren(schuelerFiltern(liste, kurs, ergebnisse, sichtAlle, filter), kurs, ergebnisse, sortierung));
   const g = $derived(kurs.gewichte);
   const pz = (a: number, b: number) => Math.round((a / (a + b || 1)) * 100) + ' %';
-  const gewText = (x: number) => (x === 1 ? '' : '×' + x.toLocaleString('de-DE'));
+  const gewText = (x: number | null | undefined) => ((x ?? 1) === 1 ? '' : '×' + x!.toLocaleString('de-DE'));
 
   // ---------- Zellen bearbeiten ----------
   const zelle = (l: Leistung, s: Schueler): Zelle | undefined => kurs.zellen[zellSchluessel(l.id, s.id)];
@@ -302,7 +302,7 @@
     const anzahl = kurs.leistungen.filter((l) => l.art === neu.art).length + 1;
     // Verspätungstest ohne Datum: heute, sonst weiß „Alle füllen“ nicht, wer zu spät war (E155)
     const datum = neu.datum || (neu.art === VERSPAETUNGSTEST ? heuteISO() : undefined);
-    const l: Leistung = { id: neueId(), name: neu.name.trim() || `${neu.art} ${anzahl}`, art: neu.art, gruppe: a.gruppe, gewicht: Number(neu.gewicht) || 1, datum };
+    const l: Leistung = { id: neueId(), name: neu.name.trim() || `${neu.art} ${anzahl}`, art: neu.art, gruppe: a.gruppe, gewicht: gewichtAus(String(neu.gewicht ?? '')) ?? 1, datum };
     const letzte = kurs.leistungen.findLastIndex((x) => x.gruppe === a.gruppe);
     kurs.leistungen.splice(letzte + 1, 0, l);
     speichern();
@@ -334,19 +334,26 @@
     })
   );
   let geaendert = $state<Record<string, string>>({});
+  /** Was „Alle übernehmen“ einträgt: nur leere Felder und selbst geänderte Vorschläge. Vorhandene Noten bleiben, ✓ ersetzt einzeln. */
+  const monatStand = (sid: string) => monatSpalte && kurs.zellen[zellSchluessel(monatSpalte.id, sid)];
+  const monatOffen = $derived(vorschlaege.filter((r) => {
+    const z = monatStand(r.s.id);
+    return !!geaendert[r.s.id] || (!!r.v && z?.wert === undefined && !z?.status);
+  }));
   function monatUebernehmen(sid?: string) {
+    const ziel = sid ? vorschlaege.filter((r) => r.s.id === sid) : monatOffen;
+    if (!ziel.length) return;
     let l = monatSpalte;
     if (!l) {
       l = { id: monatsId(kurs, monat, neueId), name: new Date(monat + '-01').toLocaleDateString('de-DE', { month: 'short' }).replace('.', ''), art: 'Monatsnote', gruppe: 'mitarbeit', gewicht: 1, monat };
       kurs.leistungen.splice(kurs.leistungen.findLastIndex((x) => x.gruppe === 'mitarbeit') + 1, 0, l);
     }
-    for (const r of vorschlaege) {
-      if (sid && r.s.id !== sid) continue;
+    for (const r of ziel) {
       const w = geaendert[r.s.id] ?? (r.v ? String(r.v.wert) : '');
       if (w !== '') setzen(l, r.s, w);
     }
     speichern();
-    if (!sid) { dlg = null; zeige(`Monatsnoten ${l.name} übernommen`); }
+    if (!sid) { dlg = null; zeige(`Monatsnoten ${l.name}: ${ziel.length} eingetragen`); }
   }
   if (page.url.searchParams.has('monatsnote')) dlg = 'monat';
   // Aus der Tagesübersicht: neue Leistung für heute anlegen
@@ -556,7 +563,7 @@
                   {/each}
                   {@const w = gi === 0 ? e.klausuren : gi === 1 ? e.mitarbeit : e.sl}
                   {@const gr = (['klausuren', 'mitarbeit', 'sl'] as const)[gi]}
-                  <td class="schnitt"><button class="ber sensibel {ost(w)}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{/if}</button></td>
+                  <td class="schnitt"><button class="ber sensibel {stufeUnter(kurs.profil, w, e.prozent?.[gr]) ? 'warn' : ''}" onclick={(ev) => kachelAuf(ev, s, gr, true)} onmouseenter={(ev) => kachelAuf(ev, s, gr, false)} onmouseleave={kachelWeg}>{#if w === null}·{:else if !fos && gr !== 'mitarbeit' && e.prozent?.[gr] != null}{w}<span class="pzs">{e.prozent[gr]} %</span>{:else}{zahl(w)}{#if fos && !Number.isInteger(w)}<span class="pzs">→ {kaufm(w)}</span>{/if}{/if}</button></td>
                 {/each}
                 <td class="ges fest-r">
                   <button class="gesb sensibel" onclick={() => (dlg = { s })}>
@@ -693,9 +700,10 @@
           <h2>Monatsnote vorschlagen</h2>
           <p class="klein leise">Monatsnote der mündlichen Leistungen aus den Smileys des Monats: Smiley 1 bis 5 = Note 1 bis 5{fos ? ', umgerechnet in Notenpunkte (Note 1 = 14, 2 = 11, 3 = 8, 4 = 5, 5 = 2)' : ''}. Gibt es für den Monat eine Raster-Einschätzung, gilt deren Ergebnis. Du kannst jeden Vorschlag ändern.</p>
           <div class="zeile">
-            <label class="feld raum"><span>Monat</span><input type="month" bind:value={monat} /></label>
-            <button class="knopf haupt" onclick={() => monatUebernehmen()}>Alle übernehmen</button>
+            <label class="feld raum"><span>Monat</span><input type="month" bind:value={monat} oninput={() => (geaendert = {})} /></label>
+            <button class="knopf haupt" disabled={!monatOffen.length} onclick={() => monatUebernehmen()}>Alle übernehmen ({monatOffen.length})</button>
           </div>
+          <p class="klein leise">„Alle übernehmen“ füllt nur leere Felder und deine geänderten Vorschläge. Eine vorhandene Note ersetzt du einzeln mit ✓.</p>
           <table class="mtab zahl">
             <tbody>
               {#each vorschlaege as r}
@@ -716,7 +724,9 @@
           <div class="formular">
             <label class="feld"><span>Name</span><input bind:value={l.name} oninput={speichern} /></label>
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Datum</span><input type="date" bind:value={l.datum} oninput={speichern} /></label>{/if}
-            <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" bind:value={l.gewicht} oninput={speichern} /></label>
+            <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" value={spaltenGewicht(l)}
+              oninput={(e) => { const n = gewichtAus(e.currentTarget.value); if (n !== null) { l.gewicht = n; speichern(); } }}
+              onblur={(e) => (e.currentTarget.value = String(spaltenGewicht(l)))} /></label>
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Höchstpunktzahl (für „Erreicht“, leer = keine)</span><input inputmode="decimal" value={l.maxPunkte !== undefined ? String(l.maxPunkte).replace('.', ',') : ''} onchange={(e) => maxSetzen(l, (e.currentTarget as HTMLInputElement).value)} /></label>{/if}
           </div>
           {#if l.gruppe === 'klausuren' && l.datum && istAn(d.einstellungen, 'planung')}

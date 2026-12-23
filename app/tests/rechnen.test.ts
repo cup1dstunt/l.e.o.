@@ -1,7 +1,7 @@
 // Prüft den Rechenkern gegen RECHENLOGIK.md (Abschnitt 5) und die UPZ-Referenzwerte (FOS).
 // Aufruf: npm test
 import { readFileSync } from 'node:fs';
-import { mittel, rechne, kaufm, monatsVorschlag, noetigeNote, rechneAngenommen, notenschnittZuProzent, prozentAusPunkten, prozentZuOszNote, zellProzent } from '../src/lib/rechnen.ts';
+import { mittel, rechne, kaufm, monatsVorschlag, noetigeNote, rechneAngenommen, notenschnittZuProzent, prozentAusPunkten, prozentZuOszNote, zellProzent, gewichtAus, spaltenGewicht, stufeUnter } from '../src/lib/rechnen.ts';
 import type { Kurs } from '../src/lib/typen.ts';
 
 let ok = 0;
@@ -206,6 +206,16 @@ for (const s of ref.profile.fos.schueler) {
   }
   gleich('UPZ OSZ alle Zeugnisnoten gleich', treffer, ref.profile.osz.schueler.length);
 }
+
+// Bedienprüfung 23.12.: Gewichtsfeld leer bzw. „0,5“, Warnfarbe mündlich in der OSZ
+gleich('gewichtAus leer', gewichtAus(''), null);
+gleich('gewichtAus 0', gewichtAus('0'), 0);
+gleich('gewichtAus Komma', gewichtAus('0,5'), 0.5);
+gleich('gewichtAus negativ', gewichtAus('-1'), null);
+gleich('fehlendes Gewicht zählt als 1', spaltenGewicht({ gewicht: null }), 1);
+gleich('OSZ mündlich 4,50 = 45 % ist nicht unter der Grenze', stufeUnter('OSZ', 4.5, 45), false);
+gleich('OSZ 44 % ist unter der Grenze', stufeUnter('OSZ', 4.51, 44), true);
+gleich('FOS 4 NP ist unter der Grenze', stufeUnter('FOS', 4), true);
 
 console.log(`${ok} bestanden, ${fehler} fehlgeschlagen`);
 if (fehler) process.exit(1);

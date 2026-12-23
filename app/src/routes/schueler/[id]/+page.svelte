@@ -7,7 +7,7 @@
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { mitarbeitTrend, PFEIL, name, alter, fehlzeitenVon, basisText, verspaetungenVon, prozent, datumWt, datumKurz, heuteISO, nachWochentag, WOCHENTAGE } from '$lib/hilfen';
-  import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel, wertText } from '$lib/rechnen';
+  import { rechne, zahl, zellSchluessel, bestanden, zellWert, mittel, wertText, stufeUnter } from '$lib/rechnen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { mindestSmileys, einschaetzungVon } from '$lib/raster';
   import { nachschreibLage, schulAdresse } from '$lib/nachschreiben';
@@ -177,7 +177,7 @@
           <button class="kz" aria-expanded={notenOffen === l.id} onclick={() => umschalten(l.id)}><span class="klein leise">{l.name}</span><b class="zahl {wert(l.id) === 'UE' ? 'warn' : ost(zellWert(kurs.profil, zelle(l.id)))}">{wert(l.id)}</b></button>
         {/each}
         <button class="kz" aria-expanded={notenOffen === 'at'} onclick={() => umschalten('at')}><span class="klein leise">Sonstige Leistungen (AT)</span><b class="zahl ber {ost(erg.sonstige)}">{zahl(erg.sonstige)}</b></button>
-        <button class="kz" aria-expanded={notenOffen === 'mitarbeit'} onclick={() => umschalten('mitarbeit')}><span class="klein leise">mündlich Ø</span><b class="zahl ber {ost(erg.mitarbeit)}">{zahl(erg.mitarbeit)}</b></button>
+        <button class="kz" aria-expanded={notenOffen === 'mitarbeit'} onclick={() => umschalten('mitarbeit')}><span class="klein leise">mündlich Ø</span><b class="zahl ber {kurs && stufeUnter(kurs.profil, erg.mitarbeit, erg.prozent?.mitarbeit) ? 'warn' : ''}">{zahl(erg.mitarbeit)}</b></button>
         <button class="kz" aria-expanded={notenOffen === 'sl'} onclick={() => umschalten('sl')}><span class="klein leise">Tests/Sonstiges Ø</span><b class="zahl ber {ost(erg.sl)}">{zahl(erg.sl)}</b></button>
       </div>
       {#if notenOffen}

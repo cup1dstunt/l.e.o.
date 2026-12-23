@@ -3,7 +3,7 @@
 // Fehlzeiten und Verspätungen kommen hier nur als Kurzfassung vor, die Einzelheiten stehen im Reiter „Anwesenheit“.
 
 import type { Daten, Einstellungen, Kurs, Leistung, Profil } from './typen.ts';
-import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA } from './rechnen.ts';
+import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht } from './rechnen.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
 import { fehlVerlauf, fehltMehr, fehltMehrText } from './alltag.ts';
 import { jeSchueler } from './nachschlagen.ts';
@@ -196,7 +196,7 @@ export const istStandard = (s: Schwellen) => (Object.keys(SCHWELLEN_STANDARD) as
 export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: Schwellen = SCHWELLEN_STANDARD): Hinweis[] {
   const fos = kurs.profil === 'FOS';
   const schwelle = fos ? s.abfallNP : s.abfallNote;
-  const datiert = kurs.leistungen.filter((l) => l.gruppe !== 'mitarbeit' && l.datum).sort((a, b) => a.datum!.localeCompare(b.datum!));
+  const datiert = kurs.leistungen.filter((l) => l.gruppe !== 'mitarbeit' && l.datum && spaltenGewicht(l) > 0).sort((a, b) => a.datum!.localeCompare(b.datum!));
   const raus: Hinweis[] = [];
   const zeigeNote = (x: number) => (fos ? `${Math.round(x)} NP` : x.toLocaleString('de-DE', { maximumFractionDigits: 1 }));
   for (const sid of ids) {
