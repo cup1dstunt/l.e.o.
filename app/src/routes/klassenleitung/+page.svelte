@@ -80,7 +80,10 @@
   const dt = (iso: string, mitTag = true) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { ...(mitTag ? { weekday: 'short' } : {}), day: '2-digit', month: '2-digit' });
   const pr = (q: number | null) => (q === null ? '–' : (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %');
   const belastbar = $derived(!!k?.gehalten && !k.teilstand && !k.planFehlt && !k.auswertung?.gesperrt.length && (!k.auswertung || Object.values(k.auswertung.soll).some(n=>n>0)));
-  let statistikOffen = $state(false);
+  // E272: drei Reiter statt einer langen Seite (CL-08). „Übersicht“ und „Organisation“ bleiben beim Wechsel erhalten
+  // (ungespeicherter Bericht, laufende Wahl), die Statistik wird erst beim Öffnen gerechnet.
+  const BEREICHE = [['uebersicht', 'Übersicht'], ['statistik', 'Statistik'], ['organisation', 'Organisation']] as const;
+  let bereich = $state<(typeof BEREICHE)[number][0]>('uebersicht');
   const zeitpunkt = $derived(k?.planFehlt ? k.letzterPlan : e.leitung?.abgerufen);
   const stand = $derived(zeitpunkt ? new Date(zeitpunkt).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -185,7 +188,7 @@
     (ev.currentTarget as HTMLInputElement).value = '';
   }
 
-  function reiter(name: string) { filter = 'alle'; aufgeklappt = ''; statistikOffen = false; goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
+  function reiter(name: string) { filter = 'alle'; aufgeklappt = ''; goto(`/klassenleitung?k=${encodeURIComponent(name)}`, { replaceState: true, noScroll: true, keepFocus: true }); }
 </script>
 
 {#snippet statistik(klasse: LeitungKlasse, person?: number)}
@@ -273,8 +276,13 @@
     {:else if k.teilstand}
       <p class="hinweis">Der kurze Abgleich deckt nur einen Teil des Zeitraums ab. Für Fehlquoten bitte vollständig abgleichen.</p>
     {/if}
-    {#key k.name}<Klassenplan klasse={original ?? k} {heute} />{/key}
-    {#if !k.planFehlt || k.letzterPlan}
+    {#if k.planFehlt && !k.letzterPlan}
+      {#key k.name}<Klassenplan klasse={original ?? k} {heute} />{/key}
+    {:else}
+    <nav class="bereiche" aria-label="Bereiche der Klassenleitung">
+      {#each BEREICHE as [id, titel] (id)}<button type="button" class:aktiv={bereich === id} aria-current={bereich === id ? 'page' : undefined} onclick={() => { bereich = id; offenKachel = ''; }}>{titel}</button>{/each}
+    </nav>
+    <div class="bereich" hidden={bereich !== 'uebersicht'}>
     <div class="kacheln">
       <button type="button" class="karte kachel" aria-expanded={offenKachel === 'offen'} onclick={() => umschalten('offen')}>
         <span class="ueber">Offene Entschuldigungen</span>
@@ -338,12 +346,6 @@
       </section>
     {/if}
 
-    <section class="karte">
-      <button class="link-zeile" aria-expanded={statistikOffen} onclick={() => (statistikOffen = !statistikOffen)}>
-        <b>Fehlzeiten der Klasse · Tagesmuster, Verlauf und Fächer</b><span>{statistikOffen ? 'Schließen ▴' : 'Anzeigen ▾'}</span>
-      </button>
-      {#if statistikOffen}{@render statistik(k)}{/if}
-    </section>
     {#if termine.length}
       <section class="karte sensibel">
         <h3 class="ueber">Wiedervorlagen im Halbjahr</h3>
@@ -356,19 +358,7 @@
         </div>
       </section>
     {/if}
-    <section class="karte">
-      {#key [zeitKey, k.schueler.map(s=>s.untisId).join(',')].join('|')}
-        <KlassenzeitenDialog klasse={original ?? k} {zeiten} speichern={zeitenSpeichern} />
-      {/key}
-      {#if k.auswertung}
-        {#if k.auswertung.bis}
-          <p class="klein">Statistik bis {k.auswertung.bis.split('-').reverse().join('.')} · Der Abrufstag bleibt offen. Der Klassenplan und die Entschuldigungsfristen bleiben aktuell.</p>
-        {/if}
-        {#each k.auswertung.hinweise as hinweis}<p class="klein warn sensibel">{hinweis}</p>{/each}
-      {/if}
-    </section>
-    <div class="spalten">
-      <section class="karte tabelle-karte">
+    <section class="karte tabelle-karte">
         <h3 class="ueber">Schüler:innen · alle Fächer</h3>
         {#if vergleich}
           <Klassenvergleich daten={vergleich} {filter} waehlen={filtern} />
@@ -491,8 +481,30 @@
         {/if}
         {#if !liste.length}<p class="klein leise">Noch keine Schüler bekannt. Klassenliste einlesen: LUSD-Export (.xlsx, ganze Schule geht auch) oder WebUntis › Stammdaten › Schüler › Klasse {k.name} › Bericht › CSV. <label class="link">Datei wählen<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={exportEinlesen} hidden /></label></p>{/if}
       </section>
+    </div>
 
-      <div class="rechts">
+    {#if bereich === 'statistik'}
+    <div class="bereich">
+    {#key k.name}<Klassenplan klasse={original ?? k} {heute} />{/key}
+    <section class="karte">
+      <h3 class="ueber">Fehlzeiten der Klasse · Tagesmuster, Verlauf und Fächer</h3>
+      {@render statistik(k)}
+    </section>
+    <section class="karte">
+      {#key [zeitKey, k.schueler.map(s=>s.untisId).join(',')].join('|')}
+        <KlassenzeitenDialog klasse={original ?? k} {zeiten} speichern={zeitenSpeichern} />
+      {/key}
+      {#if k.auswertung}
+        {#if k.auswertung.bis}
+          <p class="klein">Statistik bis {k.auswertung.bis.split('-').reverse().join('.')} · Der Abrufstag bleibt offen. Der Klassenplan und die Entschuldigungsfristen bleiben aktuell.</p>
+        {/if}
+        {#each k.auswertung.hinweise as hinweis}<p class="klein warn sensibel">{hinweis}</p>{/each}
+      {/if}
+    </section>
+    </div>
+    {/if}
+
+    <div class="bereich organisation" hidden={bereich !== 'organisation'}>
         <WahlKarte klasse={k.name} schueler={k.schueler} />
 
         <section class="karte">
@@ -523,7 +535,6 @@
             {#each eintraege.slice(0, 3) as x, i (i)}<div class="nta-zeile klein sensibel-mehr">{#if x.art}<span class="chip klein">{x.art}</span> {/if}{nameVon(x.untisId)} · {dt(x.datum)}{x.fach ? ` · ${x.fach}` : ''}</div>{/each}
           </section>
         {/if}
-      </div>
     </div>
     {/if}
   {/if}
@@ -557,11 +568,15 @@
   .liste { list-style: none; margin: 0 0 8px; padding: 0; }
   .liste li { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
   .eintr li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
-  .spalten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
-  .rechts { display: flex; flex-direction: column; gap: 14px; }
+  .bereiche { display: flex; gap: 4px; border-bottom: 1px solid var(--leo-linie); overflow-x: auto; }
+  .bereiche button { min-height: 44px; padding: 0 16px; background: none; border: 0; border-bottom: 3px solid transparent; font: inherit; font-weight: 600; color: var(--leo-leise); cursor: pointer; }
+  .bereiche button.aktiv { color: var(--leo-akzent); border-bottom-color: var(--leo-akzent); }
+  .bereich { display: flex; flex-direction: column; gap: 14px; }
+  .bereich[hidden] { display: none; }
+  .organisation { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
   .auswahl { margin:8px 0; gap:8px }
   .auswahl select { width:auto; max-width:100%; min-height:44px }
-  .spalten, .spalten > *, .seite > *, .profil { min-width:0 }
+  .bereich > *, .seite > *, .profil { min-width:0 }
   .tabelle-karte { container-type:inline-size }
   .tabelle { overflow-x:auto; max-width:100% }
   @container (max-width:760px) {
@@ -603,14 +618,13 @@
   .unten-zeile { justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
   .nta-zeile { padding: 7px 0; border-bottom: 1px solid var(--leo-linie-fein); }
   .link-zeile { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
-  .link-zeile[aria-expanded] > span { flex: none; color: var(--leo-akzent); font-weight: 600; }
   .neu { margin: 8px 0; max-height: 180px; overflow: auto; }
-  .rechts p { margin: 8px 0 0; }
-  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spalten { grid-template-columns: minmax(0, 1fr); } }
+  .organisation p { margin: 8px 0 0; }
+  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) { .seite { padding: 12px 16px 96px; } .gross { font-size: 24px; } .liste li { grid-template-columns: 1fr; gap: 2px; } .bal { display: none; } th, td { padding-left: 5px; padding-right: 5px; } }
   /* Nur große Desktopfenster. Entscheidend ist die Breite nach Zoom und Skalierung. */
   @media (min-width: 1921px) {
-    .seite { max-width: 3200px; margin-inline: auto; }
-    .spalten { grid-template-columns: minmax(0, 1fr) clamp(420px, 28vw, 780px); }
+    /* E272: mit Reitern steht nichts mehr nebeneinander, darum nicht mehr auf die volle Breite ziehen */
+    .seite { max-width: 1800px; margin-inline: auto; }
   }
 </style>

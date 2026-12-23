@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import HilfeKnopf from './HilfeKnopf.svelte';
   import { app } from '$lib/speicher.svelte';
-  import { PLAN_ARTEN, MIT_GRUPPEN, artName, optionen } from '$lib/mitmachen';
+  import { PLAN_ARTEN, FORMAT_BEREICHE, artName, optionen } from '$lib/mitmachen';
   import { folgePruefen, leereFrage } from '$lib/mitvorbereiten';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
   import { lieferfall } from '$lib/lieferfall';
@@ -27,6 +27,11 @@
   const einzeln = $derived(folien.length === 1 && !!f);
   const formatTitel = $derived(einzeln && f ? artName(f.art) : 'Ablauf');
   const BLITZ = PLAN_ARTEN.filter((a) => a.art !== 'lesen' && a.art !== 'einsatz');
+  // Dieselben Kategorien und dieselbe Reihenfolge wie in der Galerie; noch nicht einsortierte Formate stehen am Ende
+  const GRUPPEN = [
+    ...FORMAT_BEREICHE.map((b) => ({ titel: b.titel, formate: b.arten.flatMap((art) => BLITZ.filter((a) => a.art === art)) })),
+    { titel: 'Weitere Formate', formate: BLITZ.filter((a) => !FORMAT_BEREICHE.some((b) => b.arten.includes(a.art))) }
+  ].filter((g) => g.formate.length);
 
   function fallLaden() {
     if (folien.length) return;
@@ -70,8 +75,9 @@
   const vorschau = $derived(f ? (['tps','interview','peer','werkstatt','belege','karten','fehler'].includes(f.art) || f.art === 'mehrfach' || f.art === 'budget' || f.art === 'quiz' || f.art === 'reihenfolge' || f.art === 'zuordnen' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback' ? (f.optionen ?? []).filter((x) => x.trim()) : optionen(f)) : []);
 </script>
 {#snippet formate()}
-  {#each MIT_GRUPPEN as g (g.gruppe)}
-    <div class="chips">{#each BLITZ.filter((a) => a.gruppe === g.gruppe) as a (a.art)}<span class="chipmit"><button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
+  {#each GRUPPEN as g (g.titel)}
+    <span class="klein leise gruppe">{g.titel}</span>
+    <div class="chips">{#each g.formate as a (a.art)}<span class="chipmit"><button class="chip" onclick={() => dazu(a.art)} title={a.hilfe}>{a.name}</button><HilfeKnopf art={a.art} klein /></span>{/each}</div>
   {/each}
 {/snippet}
 
@@ -204,6 +210,7 @@
   .griff { touch-action: none; cursor: grab; }
   .mini { display: inline-flex; gap: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .gruppe { display: block; flex-basis: 100%; margin-top: 6px; font-weight: 650; }
   .mitte { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .mitte h3 { margin: 0; }
   .vorschau { display: flex; flex-direction: column; gap: 6px; }
