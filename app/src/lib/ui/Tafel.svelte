@@ -571,5 +571,28 @@
     .qrbox :global(svg) { width: min(calc(62vh / var(--z)), calc(80vw / var(--z))); }
     .runden { max-height: calc(30vh / var(--z)); }
     .beamer :global(.analog) { width: min(calc(46vh / var(--z)), calc(80vw / var(--z))); }
+    /* Timer neben und über dem PDF (E273): liegt außerhalb von main. Einzeln mitvergrößert statt mit zoom,
+       damit Verschieben und Position in jedem Browser gleich rechnen. */
+    .schwebe { --sb: calc(300px * var(--z)); --sh: calc(196px * var(--z)); padding: calc(6px * var(--z)) calc(12px * var(--z)) calc(12px * var(--z)); gap: calc(8px * var(--z)); }
+    .schwebe.gross { --sb: calc(440px * var(--z)); --sh: calc(270px * var(--z)); }
+    .schwebe .balken { height: calc(10px * var(--z)); }
+    .sw-leiste, .sw-knoepfe { gap: calc(6px * var(--z)); }
+    .griff { min-width: calc(36px * var(--z)); min-height: calc(40px * var(--z)); }
+    .sw-mini { min-width: calc(36px * var(--z)); min-height: calc(36px * var(--z)); font-size: calc(20px * var(--z)); }
+    .griff svg, .sw-mini svg { zoom: var(--z); }
+    .sw-aufgabe { font-size: calc(15px * var(--z)); }
+    .gross .sw-aufgabe { font-size: calc(19px * var(--z)); }
+    .sw-zeit { font-size: calc(64px * var(--z)); }
+    .gross .sw-zeit { font-size: calc(104px * var(--z)); }
+    .sw-knoepfe :global(.pille), .sw-knoepfe :global(.knopf) { min-height: calc(40px * var(--z)); font-size: calc(15px * var(--z)); }
+    .sw-knoepfe :global(.pille) { padding: 0 calc(10px * var(--z)); }
+    .sw-knoepfe :global(.knopf) { padding: 0 calc(18px * var(--z)); }
+    .daneben { flex-basis: clamp(calc(240px * var(--z)), 22vw, calc(420px * var(--z))); gap: calc(14px * var(--z)); }
+    .dan-zeit { font-size: clamp(calc(64px * var(--z)), 8vw, calc(160px * var(--z))); }
+    .dan-aufgabe { font-size: clamp(calc(18px * var(--z)), 1.8vw, calc(32px * var(--z))); }
+    .daneben .balken { height: calc(16px * var(--z)); }
+    .daneben .pille, .daneben .knopf, .daneben .link { min-height: calc(40px * var(--z)); font-size: calc(15px * var(--z)); }
+    .daneben .pille { padding: 0 calc(12px * var(--z)); }
+    .daneben .knopf { padding: 0 calc(18px * var(--z)); }
   }
 </style>

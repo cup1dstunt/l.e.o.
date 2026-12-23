@@ -121,7 +121,7 @@
     zeige(`„${r.titel}“ entfernt`, () => { d.einstellungen.mitRunden = alt; speichern(); });
   }
   function top(n: number) { d.einstellungen.mitTop = n; speichern(); }
-  // Kommende Stunden (diese und nächste Woche), echte Klassen (Testklassen nur, wenn es keine echten gibt)
+  // Kommende Stunden (diese und nächste Woche, in den Ferien bis zur ersten Unterrichtswoche), echte Klassen (Testklassen nur, wenn es keine echten gibt)
   const kurseAktiv = $derived.by(() => { const a = d.kurse.filter((k) => !k.archiviert); const e = a.filter((k) => !istTestKurs(k)); return e.length ? e : a; });
   const stundenAlle = $derived(istAn(d.einstellungen, 'planung') || istAn(d.einstellungen, 'interaktiv') ? stundenZweiWochen(d, kurseAktiv, heute) : []);
   const naechste = $derived(stundenAlle.filter((x) => x.block.zustand === 'unterricht' && x.block.datum >= heute).slice(0, 12));
