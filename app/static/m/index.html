@@ -158,7 +158,8 @@
   const probeWarten = new Map();
   let probeNr = 0;
   if (probe) window.addEventListener('message', (e) => {
-    if (e.source !== window.parent || e.origin !== location.origin || !e.data || !e.data.leoProbe) return;
+    // WebKit nennt als Absender manchmal das eigene Fenster statt des Probelaufs (E273); gleiche Herkunft bleibt Pflicht.
+    if ((e.source !== window.parent && e.source !== window) || e.origin !== location.origin || !e.data || !e.data.leoProbe) return;
     const w = probeWarten.get(e.data.leoProbe);
     if (!w) return;
     probeWarten.delete(e.data.leoProbe);

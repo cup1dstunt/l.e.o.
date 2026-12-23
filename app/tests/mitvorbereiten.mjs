@@ -240,7 +240,7 @@ try {
     await editor.getByRole('button', {name:'Abbrechen'}).click();
   }
   await direkt.getByRole('button', { name: /^Neues Leserennen/ }).click();
-  await p.getByRole('heading', { name: 'Leserennen bearbeiten' }).waitFor();
+  await p.getByRole('heading', { name: 'Leserennen erstellen' }).waitFor();
   await p.getByLabel('Lesetext und Aufgaben').waitFor();
   await p.getByRole('button', { name: 'Abbrechen', exact: true }).first().click();
   await direkt.getByRole('button', { name: /^Galerie/ }).click();
