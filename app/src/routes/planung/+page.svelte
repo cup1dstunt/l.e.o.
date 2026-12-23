@@ -11,6 +11,7 @@
   import MeineReihen from '$lib/ui/MeineReihen.svelte';
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
+  import { LIVE } from '$lib/edition';
   import { heuteISO, datumKurz } from '$lib/hilfen';
   import { istTestKurs } from '$lib/stundenzeit';
   import { semesterPlan, aktuellesHalbjahr, type PlanBlock } from '$lib/semester';
@@ -87,11 +88,12 @@
   }));
 </script>
 
-<svelte:head><title>Planung</title></svelte:head>
+<svelte:head><title>{LIVE ? 'Sammlung' : 'Planung'}</title></svelte:head>
 
-<Seitenkopf titel={planungAn ? 'Planung' : 'Interaktiv'} info={aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Interaktiver Unterricht'}>
+<Seitenkopf titel={LIVE ? 'Sammlung' : planungAn ? 'Planung' : 'Interaktiv'} info={LIVE ? 'Vorbereiten und wiederverwenden' : aktiv === 'woche' ? `Woche ab ${datumKurz(mo)}` : aktiv === 'klassen' ? hj.name : 'Interaktiver Unterricht'}>
   {#snippet rechts()}
-    <a class="fragez" href="/planung/hilfe" data-test="planung-hilfe" title="Anleitung zur Planung"><span aria-hidden="true">?</span> Hilfe zur Planung</a>
+    <!-- Die Anleitung erklärt die Klassenplanung, die Leo Live nicht hat -->
+    {#if !LIVE}<a class="fragez" href="/planung/hilfe" data-test="planung-hilfe" title="Anleitung zur Planung"><span aria-hidden="true">?</span> Hilfe zur Planung</a>{/if}
   {/snippet}
 </Seitenkopf>
 

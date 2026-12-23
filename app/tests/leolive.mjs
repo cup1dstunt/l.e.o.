@@ -75,6 +75,9 @@ try {
   await p.keyboard.press('Control+k');
   assert.equal(await p.getByRole('dialog').count(), 0);
   await bild('2-start');
+  // Ohne Schulcode steht oben auf „Jetzt starten“, was fehlt
+  await geh('/schnellstart');
+  await p.locator('[data-test=ohne-briefkasten]').waitFor();
   await geh('/klassen');
   await p.getByRole('heading', { name: 'Nicht Teil von Leo Live' }).waitFor();
 
@@ -108,6 +111,7 @@ try {
   const handy = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   handy.on('pageerror', (e) => fehler.push('Handy: ' + e.message));
   await handy.goto(link);
+  await handy.getByRole('heading', { name: 'Leo Live: Wer bist du?' }).waitFor();
   await handy.getByRole('button', { name: /Anna/ }).click();
   await handy.getByRole('button', { name: /gut/ }).click();
   await handy.getByRole('button', { name: 'Abschicken' }).click();
@@ -140,8 +144,10 @@ try {
   // Zufall und Gruppen
   await geh('/gruppen');
   await p.getByRole('button', { name: 'Gruppen an der Tafel' }).click();
-  await tafel.getByRole('button', { name: /bilden|mischen/i }).first().click();
   await tafel.getByText('Dana', { exact: false }).first().waitFor();
+  // Die Namen nutzen den freien Platz, ohne dass die Tafel scrollt (E275)
+  await p.waitForFunction(() => +document.querySelector('.beamer .graster').style.getPropertyValue('--gs') > 1.3);
+  assert.ok(await p.evaluate(() => { const b = document.querySelector('.beamer'); return b.scrollHeight <= b.clientHeight + 1; }), 'ohne Scrollen');
   await bild('7-gruppen-tafel');
   await tafelZu();
 
@@ -156,6 +162,9 @@ try {
   // Sammlung ohne Klassenbezug
   await nav.getByRole('link', { name: 'Sammlung' }).click();
   await p.locator('[data-test=jetzt-starten]').waitFor();
+  assert.equal(await p.title(), 'Sammlung');
+  await p.getByRole('heading', { name: 'Sammlung', level: 1 }).waitFor();
+  assert.equal(await p.locator('[data-test=planung-hilfe]').count(), 0, 'keine Anleitung zur Klassenplanung');
   assert.equal(await p.getByText('Verlauf', { exact: true }).count(), 0);
   await bild('8-sammlung');
 

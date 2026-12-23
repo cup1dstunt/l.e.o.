@@ -6,6 +6,7 @@
   import { neuerStand, ziehe } from '$lib/zufall';
   import { bilden } from '$lib/gruppen';
   import Tafel from './Tafel.svelte';
+  import { untrack } from 'svelte';
 
   let { start, zu }: { start?: 'methode' | 'zufall' | 'gruppen' | 'aufgabe' | 'mitmachen'; zu?: () => void } = $props();
   const x = ohneKlasse(); // beim Öffnen festgelegt, wie die Anwesenden in der Live-Stunde
@@ -16,6 +17,8 @@
   const neuBilden = () => {
     gebildet.gruppen = bilden(x.liste.map((s) => ({ id: s.id, geschlecht: s.geschlecht, staerke: null })), { art: 'groesse', zahl: gebildet.je, leistung: false, geschlecht: false });
   };
+  // „Gruppen an der Tafel“ soll Gruppen zeigen, nicht erst einen leeren Reiter
+  if (untrack(() => start === 'gruppen' && mit && !gebildet.gruppen.length)) neuBilden();
 </script>
 
 <Tafel kurs={mit ? x.kurs : undefined} anwesend={x.liste} lernstoff={x.s.lernstoff} kurzVon={x.kurzVon}

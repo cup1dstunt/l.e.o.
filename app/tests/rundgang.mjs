@@ -188,8 +188,10 @@ for (const g of BREITEN) {
   if(await liste.inputValue()!=='10bis20'||await p.locator('.zeile-klick').count()!==1) fehler.push('Quotenfilter');
   await verteilung.getByRole('button',{name:/10 bis unter 20 % 1/}).click();
   if(await liste.inputValue()!=='alle'||await p.locator('.zeile-klick').count()!==5) fehler.push('Quotenfilter zurücksetzen');
-  await p.getByRole('button',{name:/Fehlzeiten der Klasse/}).click();
-  const muster=p.locator('.muster').first();
+  // E272: die Klassenleitung hat drei Reiter
+  const bereich=(name)=>p.locator('.bereiche').getByRole('button',{name,exact:true}).click();
+  await bereich('Statistik');
+  const muster=p.locator('.bereich:visible .muster').first();
   await muster.locator('[data-test=tagesmuster]').waitFor();
   await muster.getByLabel('Fach für Tagesmuster').selectOption({label:'Mathematik'});
   await muster.getByText('Fehlzeiten nach Wochentag und Uhrzeit').click();
@@ -197,6 +199,7 @@ for (const g of BREITEN) {
   await muster.getByText(/Mo 09:00 Uhr · 4 Termine/).waitFor();
   await muster.getByLabel('Zeitraum für Tagesmuster').selectOption({label:'Letzte 8 Wochen'});
   if(await muster.locator('tbody tr').count()!==1 || await muster.locator('.wochen button').count()!==8) fehler.push('Tagesmuster: Zeitraum oder Fach');
+  await bereich('Übersicht');
   await p.getByRole('button',{name:'Test1, Ada'}).click();
   const einzel=p.locator('.unter [data-test=tagesmuster]');
   await einzel.getByText('4 / 60 Stunden',{exact:true}).waitFor();
@@ -204,16 +207,21 @@ for (const g of BREITEN) {
     await p.setViewportSize({width,height:1080});
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
-      const breit=await p.evaluate(()=>[...document.querySelectorAll('.seite,.seite > *,.spalten > *')].map(e=>[e.className,e.clientWidth,e.scrollWidth]));
+      const breit=await p.evaluate(()=>[...document.querySelectorAll('.seite,.seite > *,.bereich > *')].map(e=>[e.className,e.clientWidth,e.scrollWidth]));
       fehler.push('Tagesmuster zu breit bei '+width+' '+JSON.stringify(breit));
     }
   }
+  await bereich('Statistik');
   await p.getByRole('button',{name:'Klassenzugehörigkeit'}).click();
   const zeiten=p.getByRole('dialog',{name:'Klassenzugehörigkeit'});
   await zeiten.getByLabel('Von',{exact:true}).nth(1).fill('2026-10-05');
   await zeiten.getByRole('checkbox').check();
   await zeiten.getByRole('button',{name:'Zeiträume übernehmen'}).click();
   await p.getByText('Bestätigte Zeiträume',{exact:true}).waitFor();
+  await bereich('Organisation');
+  await p.getByText('Nachteilsausgleich',{exact:true}).waitFor();
+  if (await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) fehler.push('Organisation zu breit');
+  await bereich('Übersicht');
   await p.getByRole('button',{name:'Test2, Ada'}).click();
   await p.locator('.unter .kennwerte').getByText('0 / 60',{exact:true}).waitFor();
   await p.getByRole('button',{name:'Test1, Ada'}).click();

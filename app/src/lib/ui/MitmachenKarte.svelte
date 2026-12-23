@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LIVE } from '$lib/edition';
   import QuizWiederholung from './QuizWiederholung.svelte';
   import HilfeKnopf from './HilfeKnopf.svelte';
   // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
@@ -18,6 +19,7 @@
   // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
   // ohneKlasse (B3, E254): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
   let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
+  const BK_LINK = LIVE ? 'Schulcode eintragen' : 'Mehr › Daten und Geräte';
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   const raum = $derived(lernstoff.mitmachen);
@@ -161,7 +163,7 @@
       frageMerken(d.einstellungen, vorlage());
       fehler = '';
       speichern();
-      zeige('Frage gemerkt. Sie liegt unter Planung › Interaktiver Unterricht und lässt sich an Stunden hängen.');
+      zeige(LIVE ? 'Frage gemerkt. Sie liegt in der Sammlung.' : 'Frage gemerkt. Sie liegt unter Planung › Interaktiver Unterricht und lässt sich an Stunden hängen.');
     } catch (e) { fehler = (e as Error).message; }
   }
   const schliessen = () => mitFehler(async () => { if (offen) await frageSchliessen(raum!, offen); });
@@ -259,7 +261,7 @@
 
   {#if (eingabe || !laeuft) && gewaehlt}
     <div class="eingabe-block gewaehlt">
-      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus „Interaktiver Unterricht“</p>
+      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus {LIVE ? 'der Sammlung' : '„Interaktiver Unterricht“'}</p>
       <p class="ftext">{gewaehlt.titel}</p>
       <p class="klein">{rundeKurz(gewaehlt)}</p>
       {#if ohneNamen(gewaehlt)}
@@ -273,7 +275,7 @@
         {#if anonym}<p class="klein warn-text">Anonym: Unfug lässt sich niemandem zuordnen. Besser mit Namen.</p>{/if}
       {/if}
       <p class="klein leise">{gewaehlt.art === 'folge' ? 'Die erste Frage erscheint gleich mit QR-Code an der Tafel, danach führt „Als Nächstes“ weiter.' : gewaehlt.art === 'quiz' ? 'Die Tafel zeigt erst die Startseite mit QR-Code. Wenn alle drin sind, startest du die erste Frage.' : 'Alle bekommen den Text aufs Handy und arbeiten im eigenen Tempo. Die Tafel zeigt den Fortschritt.'}{gewaehlt.art === 'lesen' && gewaehlt.team && (laeuft ? raum!.anonym : anonym) ? ' Teams gehen nur mit Namen, anonym spielen alle einzeln.' : ''}</p>
-      {#if !bereit}<p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server. <a href="/mehr#briefkasten">Mehr › Daten und Geräte</a></p>{/if}
+      {#if !bereit}<p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server. <a href="/mehr#briefkasten">{BK_LINK}</a></p>{/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={arbeitet || !bereit} onclick={rundeLos}>{arbeitet ? 'Starte …' : 'Starten und an die Tafel'}</button>
         <button class="link klein" onclick={() => (gewaehlt = null)}>Zurück</button>
@@ -368,10 +370,10 @@
           <button class="chip" aria-pressed={!anonym} onclick={() => (anonym = false)}>mit Namen</button>
           <button class="chip" aria-pressed={anonym} onclick={() => (anonym = true)}>anonym</button>
         </div>
-        <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : `Die ${namen.length} ${ohneKlasse ? "Eingetragenen" : "Anwesenden"} tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
+        <p class="klein" class:leise={!anonym} class:warn-text={anonym}>{anonym ? 'Anonym: Du kannst Unfug niemandem zuordnen, auch du siehst nicht, wer was schreibt. Freie Antworten zeigst du an der Tafel erst nach Freigabe. Besser mit Namen.' : !namen.length ? keineNamen : `Die ${namen.length} ${ohneKlasse ? "Eingetragenen" : "Anwesenden"} tippen ihren Namen an. Du siehst, wer was geschrieben hat, die Tafel nicht.`}</p>
       {/if}
       {#if !bereit}
-        <p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server, denn die Handys öffnen die Runde dort. <a href="/mehr#briefkasten">Mehr › Daten und Geräte</a></p>
+        <p class="klein warn-text">Dafür braucht es den Schul-Briefkasten (Schulcode) oder deinen Server, denn die Handys öffnen die Runde dort. <a href="/mehr#briefkasten">{BK_LINK}</a></p>
       {/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={arbeitet || !bereit || (textNoetig && !text.trim())} onclick={starten}>{arbeitet ? 'Starte …' : laeuft ? 'Frage stellen' : 'Starten und an die Tafel'}</button>

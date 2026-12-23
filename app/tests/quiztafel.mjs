@@ -104,6 +104,7 @@ try {
   const ctx = await browser.newContext({ viewport: ((x) => ({ width: x[0], height: x[1] }))((process.env.LEO_GROESSE ?? '1440x900').split('x').map(Number)), deviceScaleFactor: BILDER ? 2 : 1, serviceWorkers: 'block', acceptDownloads: true });
   await ctx.route(/\/(abgleich|WebUntis)\/|openholidaysapi/, (r) => r.fulfill({ status: 503, body: '{}' }));
   const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-15T09:50:00') }); // feste Zeit: Dienstag mit Stunde in der Testklasse, sonst hängt der Test an Ferien und Wochentag
   p.on('pageerror', (x) => { fehler++; console.log(`FEHLER Programmfehler: ${x.message.split('\n')[0]}`); });
   await p.goto(BASIS + '/');
   await p.getByText('Ich habe eine L.E.O.-Datei').click();
@@ -115,8 +116,8 @@ try {
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
   const kursId = await p.evaluate(() => { const d = window.__leo.app.d; return (d.kurse.find((k) => k.id === 'f-fos11w') ?? d.kurse[0]).id; });
-  const datum = new Date().toLocaleDateString('sv-SE');
-  await p.goto(`${BASIS}/stunde/${kursId}?datum=${datum}&beginn=08:00`);
+  const datum = '2026-12-15';
+  await p.goto(`${BASIS}/stunde/${kursId}?datum=${datum}&beginn=09:45`);
   await p.waitForTimeout(1500);
   const setzen = (z) => p.evaluate(({ z, kursId, NAMEN }) => {
     const d = window.__leo.app.d;

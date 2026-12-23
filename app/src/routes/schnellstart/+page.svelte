@@ -7,7 +7,7 @@
   import { ergebnisHtml, blattDrucken } from '$lib/ergebnisblatt';
   import { datumKurz, heuteISO } from '$lib/hilfen';
   import NamenFeld from '$lib/ui/NamenFeld.svelte';
-  import { app, speichern } from '$lib/speicher.svelte';
+  import { app, speichern, mitBereit } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { schnellstartHolen, schnellKurs, raumNamen, namenAlsText } from '$lib/schnellstart';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
@@ -38,6 +38,10 @@
   {#if !an}
     <p class="klein leise">Das Modul „Interaktiv“ ist ausgeschaltet. Unter Mehr › Module kannst du es einschalten.</p>
   {:else}
+    <!-- Gleich oben sagen, was fehlt, nicht erst unter dem ausgefüllten Formular -->
+    {#if LIVE && !laeuft && !mitBereit()}
+      <p class="karte klein" data-test="ohne-briefkasten">Damit Handys mitmachen können, trage zuerst einmal den Schulcode ein. <a href="/mehr#briefkasten">Zum Schul-Briefkasten</a></p>
+    {/if}
     {#if !laeuft}
       <section class="karte" aria-label="Wer macht mit">
         <h2>Wer macht mit?</h2>
