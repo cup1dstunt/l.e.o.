@@ -11,6 +11,7 @@
   import { name, datumWt } from '$lib/hilfen';
   import { SKALA, bestanden, zahl } from '$lib/rechnen';
   import { endProfil } from '$lib/bildungsgang';
+  import { knappDavor } from '$lib/auswertung';
   import { klassenSchluss, eindeutigeUebernehmen, mitKonferenz, prozent, type SchuelerSchluss } from '$lib/halbjahr';
 
   const d = app.d!;
@@ -25,6 +26,7 @@
   const sichtbar = $derived((lage?.zeilen ?? []).filter((z) => filter === 'alle' || (filter === 'offen' ? z.endnote === undefined : z.endnote === undefined && !z.eindeutig)));
   let wahlId = $state<string | null>(null);
   const aktuell = $derived(lage?.zeilen.find((z) => z.s.id === wahlId) ?? sichtbar[0] ?? lage?.zeilen[0]);
+  const knapp = $derived(kurs && aktuell ? knappDavor(kurs, [aktuell.s.id])[0] : undefined);
   const pos = $derived(aktuell ? sichtbar.indexOf(aktuell) : -1);
 
   function gehe(dx: number) {
@@ -154,6 +156,8 @@
               <span class="klein leise" title="auch entschuldigte Stunden, Verspätungen zählen nicht">{z.fz.stunden} von {z.fz.gehalten} Std.</span>
             </div>
           </div>
+
+          {#if knapp}<p class="klein sensibel"><b>Knapp an {knapp.ziel.endsWith('NP') ? '' : 'der '}{knapp.ziel}:</b> {knapp.text}</p>{/if}
 
           {#if z.fz.hoch || z.n}
             <div class="hinweis n">

@@ -2,8 +2,10 @@
 // Alles rechnet das Gerät aus den eigenen Daten. Nichts verlässt das Gerät, Noten sieht nur die Lehrkraft (E29).
 // Fehlzeiten und Verspätungen kommen hier nur als Kurzfassung vor, die Einzelheiten stehen im Reiter „Anwesenheit“.
 
-import type { Daten, Einstellungen, Kurs, Leistung, Profil } from './typen.ts';
-import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht } from './rechnen.ts';
+import type { Daten, Einstellungen, FreieZeit, Kurs, Leistung, Profil } from './typen.ts';
+import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht, noetigeNote, OSZ_AB, zahl } from './rechnen.ts';
+import { freiBerlin } from './ferien.ts';
+import { istKA, npTendenz } from './bildungsgang.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
 import { fehlVerlauf, fehltMehr, fehltMehrText } from './alltag.ts';
 import { jeSchueler } from './nachschlagen.ts';
@@ -186,11 +188,23 @@ export function schwelleSchritt(s: Schwellen, k: keyof Schwellen, richtung: 1 | 
 
 export const istStandard = (s: Schwellen) => (Object.keys(SCHWELLEN_STANDARD) as (keyof Schwellen)[]).every((k) => s[k] === SCHWELLEN_STANDARD[k]);
 
+/** Tage nach `von` bis einschließlich `bis`, Ferien und Feiertage nicht mitgezählt (Wochenenden außerhalb der Ferien zählen). */
+export function tageOhneFerien(von: string, bis: string, frei: FreieZeit[]): number {
+  let n = 0;
+  for (let t = Date.parse(von + 'T12:00Z') + TAG; t <= Date.parse(bis + 'T12:00Z'); t += TAG) {
+    const iso = new Date(t).toISOString().slice(0, 10);
+    if (!frei.some((f) => iso >= f.von && iso <= f.bis)) n++;
+  }
+  return n;
+}
+
 /** Wer braucht einen zweiten Blick? Leise Hinweise, keine Bewertung (PLANUNG M „Mustererkennung“).
  *  Standard (einstellbar, Schwellen):
  *  - abfall: letzte Note deutlich schlechter als der eigene Schnitt davor (FOS 3 NP, OSZ 1 Note), mindestens 2 Noten davor
  *  - grenze: letzte Note an oder unter der Grenze (FOS 5 NP oder weniger, OSZ Note 4 oder schlechter), zum Vorwarnen
- *  - verstummt: früher mündliche Einträge, seit 21 Tagen keiner
+ *  - verstummt: früher mündliche Einträge, dann 21 Tage (ohne Ferien und Feiertage) keiner, während die Klasse weiter
+ *    welche bekam. Gezählt wird bis zum letzten Eintrag der Klasse, nicht bis heute: Sonst stünde nach Ferien oder einer
+ *    Pause beim Bewerten die halbe Klasse da.
  *  - fehlzeiten: ab 20 %
  *  - unter / kippe: wie die Warnampel im Notenbuch (fest) */
 export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: Schwellen = SCHWELLEN_STANDARD): Hinweis[] {
@@ -199,6 +213,10 @@ export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: 
   const datiert = kurs.leistungen.filter((l) => l.gruppe !== 'mitarbeit' && l.datum && spaltenGewicht(l) > 0).sort((a, b) => a.datum!.localeCompare(b.datum!));
   const raus: Hinweis[] = [];
   const zeigeNote = (x: number) => (fos ? `${Math.round(x)} NP` : x.toLocaleString('de-DE', { maximumFractionDigits: 1 }));
+  const letzterTag = (sid: string) => jeSchueler(d.mitarbeit, kurs.id, sid).reduce((a, m) => (m.zeit.slice(0, 10) > a ? m.zeit.slice(0, 10) : a), '');
+  const klasseZuletzt = ids.reduce((a, sid) => { const t = letzterTag(sid); return t > a && t <= heute ? t : a; }, '');
+  const aeltester = ids.reduce((a, sid) => { const t = letzterTag(sid); return t && (!a || t < a) ? t : a; }, '');
+  const frei = aeltester && aeltester < klasseZuletzt ? freiBerlin(aeltester, klasseZuletzt, d.einstellungen?.ferienBerlin, d.einstellungen?.ferien) : [];
   for (const sid of ids) {
     const e = rechne(kurs, sid);
     for (const w of warnungen(kurs, e)) {
@@ -217,11 +235,10 @@ export function hinweise(d: Daten, kurs: Kurs, ids: string[], heute: string, s: 
       const anGrenze = fos ? letzte.w <= s.grenzeNP + 1e-9 : letzte.w >= s.grenzeNote - 1e-9;
       if (anGrenze) raus.push({ sid, art: 'grenze', text: `${letzte.l.name}: ${zeigeNote(letzte.w)}` });
     }
-    const eigene = jeSchueler(d.mitarbeit, kurs.id, sid);
-    if (eigene.length) {
-      const zuletzt = eigene.reduce((a, m) => (m.zeit > a ? m.zeit : a), '');
-      const tage = Math.floor((Date.parse(heute + 'T12:00') - Date.parse(zuletzt.slice(0, 10) + 'T12:00')) / TAG);
-      if (tage >= s.stillTage) raus.push({ sid, art: 'verstummt', text: `seit ${tage} Tagen kein Eintrag bei den mündlichen Leistungen` });
+    const zuletzt = letzterTag(sid);
+    if (zuletzt && zuletzt < klasseZuletzt) {
+      const tage = tageOhneFerien(zuletzt, klasseZuletzt, frei);
+      if (tage >= s.stillTage) raus.push({ sid, art: 'verstummt', text: `${tage} Tage (ohne Ferien) ohne Eintrag bei den mündlichen Leistungen, während die Klasse weiter welche bekam` });
     }
     const fz = fehlzeitenVon(d, kurs.id, sid);
     if (fz.quote !== null && fz.quote >= s.fehlzeitenAb / 100 - 1e-9) raus.push({ sid, art: 'fehlzeiten', text: `Fehlzeiten ${Math.round(fz.quote * 100)} %` });
@@ -242,6 +259,66 @@ export function brauchtAufmerksamkeit(h: Hinweis[]): { sid: string; note: Hinwei
     if (fehlt && note.length) raus.push({ sid, note, fehlt });
   }
   return raus;
+}
+
+// ---------- Knapp an der nächsten Note (vor dem Notenschluss) ----------
+/** Ab wann „knapp“: OSZ so viele Prozentpunkte, FOS ungerundet so weit über der geltenden Punktzahl, FHR so viel im Notenschnitt. */
+export const KNAPP = { oszProzent: 3, fosExakt: 0.25, fhr: 0.2 };
+
+export interface Knapp {
+  sid: string;
+  ziel: string; // „3“ bzw. „9 NP“
+  text: string; // warum knapp, mit den Zahlen
+  abstand: number; // zum Sortieren, kleiner = näher dran
+}
+
+/** Wem fehlt wenig zur nächstbesseren Note? Ändert keine Note und keine Rechnung, liest nur das Ergebnis von `rechne`.
+ *  Gibt es für die Person noch eine leere Leistung, steht dabei, welcher Wert dort reicht (wie „Was wäre, wenn“). */
+export function knappDavor(kurs: Kurs, ids: string[]): Knapp[] {
+  const raus: Knapp[] = [];
+  const dez = (x: number) => zahl(x);
+  for (const sid of ids) {
+    const e = rechne(kurs, sid);
+    const g = e.gesamt;
+    if (g === null) continue;
+    let k: Omit<Knapp, 'sid'> | null = null;
+    let zielWert: number | null = null; // im Maß der Rechnung, für die leere Leistung
+    if (kurs.profil === 'OSZ') {
+      const p = e.prozent?.gesamt;
+      if (g > 1 && p != null) {
+        const fehlt = OSZ_AB[7 - g] - p;
+        if (fehlt <= KNAPP.oszProzent) k = { ziel: String(g - 1), abstand: fehlt / KNAPP.oszProzent, text: `${p} %, es ${fehlt === 1 ? 'fehlt 1 %-Punkt' : `fehlen ${fehlt} %-Punkte`}` };
+        zielWert = g - 1;
+      }
+    } else if (kurs.profil === 'FHR') {
+      const note = g - Math.floor(g) >= 0.5 - 1e-9 ? Math.ceil(g - 1e-9) : Math.floor(g);
+      const fehlt = g - (note - 0.51);
+      if (note > 1 && fehlt <= KNAPP.fhr + 1e-9) {
+        const halb = Math.abs(g - (note - 0.5)) < 0.005;
+        k = { ziel: String(note - 1), abstand: fehlt / KNAPP.fhr, text: halb ? `Schnitt ${dez(g)}, genau dazwischen: du entscheidest` : `Schnitt ${dez(g)}, bis ${dez(note - 0.51)} wird es die ${note - 1}` };
+        zielWert = note - 0.51;
+      }
+    } else if (istKA(kurs.klasse)) {
+      // KA mit Punkten: Halbjahresnote 1–6 mit Tendenz (E213)
+      const t = npTendenz(g, e.gesamtExakt);
+      if (t.tendenz !== null && t.tendenz < t.note) k = { ziel: String(t.tendenz), abstand: 0.5, text: t.text };
+    } else if (g < 15 && e.gesamtExakt !== null && e.gesamtExakt - g >= KNAPP.fosExakt - 1e-9) {
+      k = { ziel: `${g + 1} NP`, abstand: Math.max(0, g + 0.5 - e.gesamtExakt), text: `ungerundet ${dez(e.gesamtExakt)}, es gilt ${g}` };
+      zielWert = g + 1;
+    }
+    if (!k) continue;
+    if (zielWert !== null) {
+      for (const l of kurs.leistungen) {
+        const z = kurs.zellen[zellSchluessel(l.id, sid)];
+        if (l.gruppe === 'mitarbeit' || l.sammel || (z?.gewicht ?? spaltenGewicht(l)) <= 0 || (z && (z.wert !== undefined || z.status === 'UE'))) continue;
+        const n = noetigeNote(kurs, sid, l.id, zielWert);
+        if (typeof n === 'number') { k.text += kurs.profil === 'FOS' ? ` · in ${l.name} ${n === 1 ? 'reicht 1 Punkt' : `reichen ${n} Punkte`}` : ` · in ${l.name} reicht eine ${n}`; break; }
+      }
+    }
+    if (e.klausuren === null) k.text += ' · noch keine Klausurnote';
+    raus.push({ sid, ...k });
+  }
+  return raus.sort((a, b) => a.abstand - b.abstand);
 }
 
 // ---------- Verlauf (A2): Noten der Klasse und eines Schülers über die Zeit ----------

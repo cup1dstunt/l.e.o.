@@ -6,7 +6,8 @@
   import { istAn } from '$lib/module';
   import { schuelerVon, kurznameIn, name, datumKurz, heuteISO, prozent } from '$lib/hilfen';
   import { zahl } from '$lib/rechnen';
-  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
+  import { istKA } from '$lib/bildungsgang';
+  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, knappDavor, KNAPP, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
   import { monatsNameLang } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import Smiley from '$lib/ui/Smiley.svelte';
@@ -27,6 +28,7 @@
   const schw = $derived(schwellenVon(d.einstellungen));
   const anw = $derived(anwesenheitKurz(d, kurs, ids, schw));
   const hinw = $derived(hinweiseJeSchueler(hinweise(d, kurs, ids, heuteISO(), schw)));
+  const knapp = $derived(knappDavor(kurs, ids));
   const ewhAn = $derived(istAn(d.einstellungen, 'ewh'));
   const anwAn = $derived(istAn(d.einstellungen, 'anwesenheit'));
   const nachAn = $derived(istAn(d.einstellungen, 'nachschreiben'));
@@ -54,7 +56,7 @@
   const SCHWELLE_TEXT: { k: keyof Schwellen; text: string; zeige: (w: number) => string }[] = [
     { k: 'abfallNP', text: 'Leistungsabfall FOS', zeige: (w) => `${w} NP` },
     { k: 'abfallNote', text: 'Leistungsabfall OSZ', zeige: (w) => `${zahl(w, 1)} ${w === 1 ? 'Note' : 'Noten'}` },
-    { k: 'stillTage', text: 'Mündlich still seit', zeige: (w) => `${w} Tagen` },
+    { k: 'stillTage', text: 'Mündlich still nach', zeige: (w) => `${w} Tagen` },
     { k: 'fehlzeitenAb', text: 'Fehlzeiten ab', zeige: (w) => `${w} %` },
     { k: 'grenzeNP', text: 'Letzte Note FOS bis', zeige: (w) => `${w} NP` },
     { k: 'grenzeNote', text: 'Letzte Note OSZ ab', zeige: (w) => `Note ${zahl(w, w % 1 ? 1 : 0)}` }
@@ -242,8 +244,27 @@
     </section>
 
     <section class="karte breit">
+      <h2>Knapp an der nächsten Note</h2>
+      <p class="klein leise">Vor dem Notenschluss: {kurs.profil === 'OSZ' ? `höchstens ${KNAPP.oszProzent} %-Punkte unter der besseren Note` : kurs.profil === 'FHR' ? `Notenschnitt höchstens ${zahl(KNAPP.fhr)} über der Grenze` : istKA(kurs.klasse) ? 'oben in der Notenstufe' : `ungerundet mindestens ${zahl(KNAPP.fosExakt)} über der geltenden Punktzahl`}. Die Rechnung bleibt, wie sie ist.</p>
+      {#if knapp.length}
+        <ul class="hl">
+          {#each knapp as k (k.sid)}
+            {@const s = wer(k.sid)}
+            {#if s}
+              <li>
+                <a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>
+                <span class="chips"><span class="hchip sensibel">{kurs.profil === 'FOS' && !istKA(kurs.klasse) ? `zu ${k.ziel}` : `zur ${k.ziel}`}</span></span>
+                <span class="klein leise sensibel">{k.text}{kurs.endnoten[k.sid] !== undefined ? ` · festgelegt: ${kurs.endnoten[k.sid]}` : ''}</span>
+              </li>
+            {/if}
+          {/each}
+        </ul>
+      {:else}<p class="klein leise">Gerade ist niemand knapp davor.</p>{/if}
+    </section>
+
+    <section class="karte breit">
       <div class="zeile"><h2 class="raum">Genauer hinsehen</h2><button class="pille nicht-drucken" aria-pressed={schwellenOffen} onclick={() => (schwellenOffen = !schwellenOffen)}>Schwellen anpassen</button></div>
-      <p class="klein leise">Leise Hinweise, keine Bewertung: Leistungsabfall (letzte Note {abfallText} unter dem eigenen Schnitt), letzte Note an der Grenze ({grenzeText}, zum Vorwarnen), seit {schw.stillTage} Tagen mündlich still, Fehlzeiten ab {schw.fehlzeitenAb} %, zuletzt öfter gefehlt (mindestens 4 Std. in 4 Wochen, mehr als anderthalbmal so viel wie davor), Gesamtnote unter der Grenze oder auf der Kippe.</p>
+      <p class="klein leise">Leise Hinweise, keine Bewertung: Leistungsabfall (letzte Note {abfallText} unter dem eigenen Schnitt), letzte Note an der Grenze ({grenzeText}, zum Vorwarnen), mündlich still ({schw.stillTage} Tage ohne Eintrag, während die Klasse welche bekam; Ferien zählen nicht), Fehlzeiten ab {schw.fehlzeitenAb} %, zuletzt öfter gefehlt (mindestens 4 Std. in 4 Wochen, mehr als anderthalbmal so viel wie davor), Gesamtnote unter der Grenze oder auf der Kippe.</p>
       {#if schwellenOffen}
         <div class="detail schwellen nicht-drucken">
           {#each SCHWELLE_TEXT as x (x.k)}
