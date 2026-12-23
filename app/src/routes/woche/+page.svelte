@@ -92,7 +92,7 @@
 </div>
 
 <style>
-  .seite { padding: 20px 32px 40px; max-width: 1100px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .seite { padding: 20px 32px 40px; max-width: calc(1100px * var(--leo-weit, 1)); display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   @media (max-width: 900px) { .seite { grid-template-columns: 1fr; padding: 16px; } }
   .zahlen { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
   .zahlen div { display: flex; flex-direction: column; }

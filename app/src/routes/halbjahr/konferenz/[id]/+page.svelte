@@ -137,7 +137,7 @@
 {/if}
 
 <style>
-  .seite { padding: 18px 32px 80px; display: flex; flex-direction: column; gap: 16px; max-width: 1180px; }
+  .seite { padding: 18px 32px 80px; display: flex; flex-direction: column; gap: 16px; max-width: calc(1180px * var(--leo-weit, 1)); }
   p { margin: 0; line-height: 1.5; }
   .hinweis { border-left: 4px solid var(--leo-stern); display: flex; flex-direction: column; gap: 8px; }
   .uebersicht { display: flex; flex-direction: column; gap: 10px; }

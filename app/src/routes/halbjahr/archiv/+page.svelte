@@ -66,7 +66,7 @@
 </div>
 
 <style>
-  .seite { padding: 20px 32px 60px; display: flex; flex-direction: column; gap: 16px; max-width: 900px; }
+  .seite { padding: 20px 32px 60px; display: flex; flex-direction: column; gap: 16px; max-width: calc(900px * var(--leo-weit, 1)); }
   p { margin: 6px 0 0; line-height: 1.5; }
   .liste { list-style: none; margin: 10px 0 0; padding: 0; }
   .liste li { border-top: 1px solid var(--leo-linie-fein); }

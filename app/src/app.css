@@ -1,6 +1,10 @@
 @import '../../design/tokens.css';
 @import '@fontsource-variable/inter';
 
+/* E271: Auf großen Desktopfenstern (Breite nach Zoom und Skalierung) werden begrenzte Seiten etwas breiter, nicht randlos. */
+:root { --leo-weit: 1; }
+@media (min-width: 1921px) { :root { --leo-weit: 1.3; } }
+
 /* Mitarbeitsfarben (E52, E60): nur auf Smiley-Gesicht und im Mitarbeitsverlauf */
 :root {
   --leo-mit-1: #d5e8da; --leo-mit-2: #e6efd9; --leo-mit-3: #faf0c4; --leo-mit-4: #fbe0c6; --leo-mit-5: #f9e3de;

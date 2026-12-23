@@ -106,7 +106,7 @@
   .reiter { display: flex; gap: 28px; margin-top: 6px; }
   .reiter button { padding: 10px 2px 12px; background: none; border: 0; color: var(--leo-leise); border-bottom: 3px solid transparent; white-space: nowrap; }
   .reiter button.aktiv { color: var(--leo-tinte); font-weight: 700; border-color: var(--leo-akzent); }
-  .seite { padding: 18px 32px 80px; display: flex; flex-direction: column; gap: 12px; max-width: 1280px; }
+  .seite { padding: 18px 32px 80px; display: flex; flex-direction: column; gap: 12px; max-width: calc(1280px * var(--leo-weit, 1)); }
   .hjwahl { flex-wrap: wrap; gap: 6px; }
   .hjwahl .an { border-color: var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); }
   .tabwrap { padding: 0; overflow: auto; }

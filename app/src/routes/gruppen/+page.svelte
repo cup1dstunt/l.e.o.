@@ -32,7 +32,7 @@
 {/if}
 
 <style>
-  .gruppen { padding: 16px 24px 80px; max-width: 1100px; display: grid; gap: 12px; align-content: start; }
+  .gruppen { padding: 16px 24px 80px; max-width: calc(1100px * var(--leo-weit, 1)); display: grid; gap: 12px; align-content: start; }
   .wrap { flex-wrap: wrap; gap: 8px; align-items: center; }
   select { width: auto; }
   @media (max-width: 900px) { .gruppen { padding: 12px 16px 80px; } }

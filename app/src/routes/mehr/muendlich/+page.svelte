@@ -206,7 +206,7 @@
 <style>
   .median { border-top: 1px solid var(--leo-linie-fein); padding-top: 10px; }
   .median summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .seite { padding: 24px 32px; max-width: 980px; display: flex; flex-direction: column; gap: 16px; }
+  .seite { padding: 24px 32px; max-width: calc(980px * var(--leo-weit, 1)); display: flex; flex-direction: column; gap: 16px; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: var(--leo-text-s); color: var(--leo-leise); font-weight: 600; padding: 6px 4px; }
   td { padding: 4px; vertical-align: middle; }

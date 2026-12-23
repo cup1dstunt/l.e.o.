@@ -186,7 +186,7 @@
 {/if}
 
 <style>
-  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
+  .seite { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 14px; max-width: calc(900px * var(--leo-weit, 1)); }
   .umbruch { flex-wrap: wrap; }
   .steuer .zeile { gap: 8px; }
   .blatt { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; }

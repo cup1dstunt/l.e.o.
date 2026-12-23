@@ -143,7 +143,7 @@
 </div>
 
 <style>
-  .seite { padding: 20px 32px 60px; display: flex; flex-direction: column; gap: 16px; max-width: 1280px; }
+  .seite { padding: 20px 32px 60px; display: flex; flex-direction: column; gap: 16px; max-width: calc(1280px * var(--leo-weit, 1)); }
   p { margin: 0; line-height: 1.5; }
   .termin { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 24px; align-items: start; }
   .tz { display: flex; flex-direction: column; gap: 8px; }

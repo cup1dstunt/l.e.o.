@@ -636,7 +636,7 @@
   @media (max-width: 720px) { .schritte { grid-template-columns: 1fr 1fr; } .schritte a .klein { display: none; } .schritte li { padding: 8px 10px; } }
   .leer { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
   .leer p { margin: 0; }
-  .seite { padding: 20px 32px 40px; max-width: 1500px; }
+  .seite { padding: 20px 32px 40px; max-width: calc(1500px * var(--leo-weit, 1)); }
   .leiste { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 2px; }
   .stunde { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 12px 18px; text-decoration: none; color: var(--leo-tinte); display: flex; flex-direction: column; gap: 2px; min-height: 72px; }
   .stunde b { font-size: 16px; }
