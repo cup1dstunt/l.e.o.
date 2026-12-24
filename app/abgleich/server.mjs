@@ -428,7 +428,15 @@ function kannBogenOk(b) {
   if (!Array.isArray(b.punkte) || b.punkte.length < 1 || b.punkte.length > 60) return false;
   if (!b.punkte.every((p) => p && istText(p.id, 60) && istText(p.text, 240) && [1, 2, 3].includes(p.level) && ['fach', 'ueber'].includes(p.bereich))) return false;
   if (!Array.isArray(b.fragen) || b.fragen.length > 5 || !b.fragen.every((f) => istText(f, 200))) return false;
+  if (b.weg !== undefined && !wegOk(b.weg)) return false;
   return schluesselOk(b.schluessel);
+}
+/** Lernlandkarte (E279): Etappen mit Stationen, nur Texte und https-Links. */
+function wegOk(w) {
+  const kurz = (x, max) => typeof x === 'string' && x.length <= max;
+  return Array.isArray(w) && w.length <= 12 && w.every((e) => e && kurz(e.titel, 80) && Array.isArray(e.stationen) && e.stationen.length <= 40 &&
+    e.stationen.every((s) => s && istText(s.id, 60) && istText(s.titel, 120) && ['pflicht', 'wahl', 'extra'].includes(s.art) &&
+      (s.links === undefined || (Array.isArray(s.links) && s.links.length <= 5 && s.links.every((l) => l && kurz(l.titel, 80) && istText(l.url, 500) && /^https?:\/\//i.test(l.url))))));
 }
 function bogenOk(b) {
   if (!b || typeof b !== 'object' || !istText(b.titel, 120) || !istDatum(b.frist)) return false;
@@ -496,7 +504,7 @@ Object.assign(wege, {
   // Schüler öffnet den Bogen (ohne Anmeldung, nur mit Link)
   'POST /abgleich/selbst/bogen': async (_req, b) => {
     const { r, h } = await rundeVomLink(b.t);
-    return { ...r.bogen, abgegeben: !!r.links[h].abgegeben, abgelaufen: heute() > r.frist };
+    return { ...r.bogen, abgegeben: !!r.links[h].abgegeben, abgelaufen: heute() > r.frist, ...(r.links[h].eigen ? { eigen: r.links[h].eigen } : {}) };
   },
   // Schüler gibt ab: einmal, bis zur Frist
   'POST /abgleich/selbst/abgeben': async (_req, b) => {
@@ -504,9 +512,12 @@ Object.assign(wege, {
     const { r: r0 } = await rundeVomLink(b.t);
     return nacheinander('selbst:' + r0.id, async () => {
       const { r, h } = await rundeVomLink(b.t);
-      if (r.links[h].abgegeben) throw new Fehler(409, 'Du hast schon abgegeben. Ändern geht nicht mehr.');
+      if (r.links[h].abgegeben && !r.bogen.aenderbar) throw new Fehler(409, 'Du hast schon abgegeben. Ändern geht nicht mehr.');
       if (heute() > r.frist) throw new Fehler(410, 'Die Frist ist abgelaufen.');
       r.links[h] = { abgegeben: new Date().toISOString(), antwort: { epk: { kty: 'EC', crv: 'P-256', x: b.antwort.epk.x, y: b.antwort.epk.y }, iv: b.antwort.iv, geheim: b.antwort.geheim } };
+      // Lernlandkarte: eigene Kopie, mit dem Schlüssel hinter ~ im Link verschlüsselt (den der Server nie sieht)
+      const e = b.eigen;
+      if (r.bogen.aenderbar && e && istText(e.iv, 40) && istText(e.geheim, 24000)) r.links[h].eigen = { iv: e.iv, geheim: e.geheim };
       await rundeSichern(r);
       return { ok: true };
     });

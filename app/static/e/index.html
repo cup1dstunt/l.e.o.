@@ -70,7 +70,8 @@
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
-  const token = decodeURIComponent(location.hash.slice(1));
+  // Lernlandkarte: hinter ~ steht der Schlüssel für die eigene Kopie, er geht nie an den Server
+  const [token, eigenSchluessel] = decodeURIComponent(location.hash.slice(1)).split('~');
   // Token aus der Adresszeile nehmen, damit er nicht im Verlauf geteilter Bildschirme steht
   history.replaceState(null, '', location.pathname);
 
@@ -97,9 +98,13 @@
     let bogen;
     try { bogen = await rufen('bogen', { t: token }); }
     catch (e) { return meldung('Bogen nicht verfügbar', e.message); }
-    if (bogen.abgegeben) return meldung('Schon abgegeben', 'Du hast diese Selbsteinschätzung schon abgeschickt. Ändern geht nicht mehr.', 'hinweis');
+    if (bogen.abgegeben && !bogen.aenderbar) return meldung('Schon abgegeben', 'Du hast diese Selbsteinschätzung schon abgeschickt. Ändern geht nicht mehr.', 'hinweis');
     if (bogen.abgelaufen) return meldung('Frist abgelaufen', `Die Selbsteinschätzung ging bis ${fristLang(bogen.frist)}. Sprich bitte deine Lehrkraft an.`);
     const hash = await linkHash(token);
+    if (bogen.weg) {
+      const { karte } = await import('/e/karte.js');
+      return karte({ bogen, hash, token, eigenSchluessel, seite, $, esc, rufen, verschluesseln, fristLang });
+    }
     if (bogen.art === 'kann') return kannListe(bogen, hash);
     const wahl = {};
     const n = bogen.kriterien.length;

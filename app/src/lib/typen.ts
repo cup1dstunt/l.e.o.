@@ -534,6 +534,7 @@ export interface KannRunde {
   privat: JsonWebKey;
   links: Record<string, SelbstLink>; // Schüler-id → Link
   antworten: Record<string, KannAntwort>;
+  karte?: string; // Lernlandkarte (E279): Antworten sind bis zur Frist änderbar
   erstellt: string;
   geholt?: string;
   beendet?: string;
@@ -555,7 +556,7 @@ export interface SelbstRunde {
   geholt?: string; // letzter Abruf der Antworten
   beendet?: string; // Runde auf dem Server gelöscht, Antworten bleiben hier
 }
-export interface SelbstLink { token: string; mail?: string; erinnert?: string }
+export interface SelbstLink { token: string; mail?: string; erinnert?: string; eigen?: string } // eigen: Schlüssel für die eigene Kopie (E279), steht nur hinter ~ im Link
 export interface SelbstAntwort { stufen: Record<string, 1 | 2 | 3 | 4>; kommentar?: string; zeit: string }
 
 /** Kriterienraster (E110): Bereiche mit Gewicht, Kriterien mit 4 Stufen (Index 0 = Stufe 4 = beste). */
