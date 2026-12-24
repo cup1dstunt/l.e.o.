@@ -7,7 +7,7 @@
   import { schuelerVon, kurznameIn, name, datumKurz, heuteISO, prozent } from '$lib/hilfen';
   import { zahl } from '$lib/rechnen';
   import { istKA } from '$lib/bildungsgang';
-  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, knappDavor, KNAPP, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
+  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, knappDavor, KNAPP, klausurGegenMuendlich, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
   import { monatsNameLang } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import Smiley from '$lib/ui/Smiley.svelte';
@@ -29,6 +29,12 @@
   const anw = $derived(anwesenheitKurz(d, kurs, ids, schw));
   const hinw = $derived(hinweiseJeSchueler(hinweise(d, kurs, ids, heuteISO(), schw)));
   const knapp = $derived(knappDavor(kurs, ids));
+  const schere = $derived(klausurGegenMuendlich(kurs, ids, schw));
+  const schereGruppen = $derived([
+    { titel: 'Mündlich stärker', liste: schere.liste.filter((x) => x.staerker === 'muendlich') },
+    { titel: 'In Klausuren stärker', liste: schere.liste.filter((x) => x.staerker === 'klausur') }
+  ]);
+  const abstandText = (x: number) => (fos ? `${zahl(x, 1)} NP` : `${zahl(x, 1)} ${zahl(x, 1) === '1,0' ? 'Note' : 'Noten'}`);
   const ewhAn = $derived(istAn(d.einstellungen, 'ewh'));
   const anwAn = $derived(istAn(d.einstellungen, 'anwesenheit'));
   const nachAn = $derived(istAn(d.einstellungen, 'nachschreiben'));
@@ -59,7 +65,9 @@
     { k: 'stillTage', text: 'Mündlich still nach', zeige: (w) => `${w} Tagen` },
     { k: 'fehlzeitenAb', text: 'Fehlzeiten ab', zeige: (w) => `${w} %` },
     { k: 'grenzeNP', text: 'Letzte Note FOS bis', zeige: (w) => `${w} NP` },
-    { k: 'grenzeNote', text: 'Letzte Note OSZ ab', zeige: (w) => `Note ${zahl(w, w % 1 ? 1 : 0)}` }
+    { k: 'grenzeNote', text: 'Letzte Note OSZ ab', zeige: (w) => `Note ${zahl(w, w % 1 ? 1 : 0)}` },
+    { k: 'schereNP', text: 'Klausur/mündlich FOS', zeige: (w) => `${w} NP` },
+    { k: 'schereNote', text: 'Klausur/mündlich OSZ', zeige: (w) => `${zahl(w, 1)} ${w === 1 ? 'Note' : 'Noten'}` }
   ];
   const grenzeText = $derived(fos ? `${schw.grenzeNP} NP oder weniger` : `Note ${zahl(schw.grenzeNote, schw.grenzeNote % 1 ? 1 : 0)} oder schlechter`);
   const ewhAdresse = $derived(d.einstellungen.ewhAdresse?.trim() || '');
@@ -262,6 +270,38 @@
       {:else}<p class="klein leise">Gerade ist niemand knapp davor.</p>{/if}
     </section>
 
+    <section class="karte breit" data-test="schere">
+      <h2>Klausur gegen mündlich</h2>
+      <p class="klein leise">Wer liegt in einem der beiden Bereiche mindestens {abstandText(fos ? schw.schereNP : schw.schereNote)} vorn? Verglichen werden Klausurschnitt und mündliche Noten aus dem Notenbuch, ohne Tests.{kurs.profil === 'OSZ' ? ' Die Klausurprozente werden dafür auf die Notenskala umgerechnet.' : ''} Die Schwelle stellst du unten bei „Schwellen anpassen“ ein.</p>
+      {#if schere.klasse}
+        <p class="klein">Klasse im Schnitt ({schere.anzahl} mit beidem): Klausuren <b class="zahl sensibel">{schnitt(schere.klasse.klausur)}</b>, mündlich <b class="zahl sensibel">{schnitt(schere.klasse.muendlich)}</b></p>
+        {#if schere.liste.length}
+          <div class="schere">
+            {#each schereGruppen as g (g.titel)}
+              <div>
+                <h3>{g.titel} <span class="klein leise">({g.liste.length})</span></h3>
+                {#if g.liste.length}
+                  <ul class="hl">
+                    {#each g.liste as x (x.sid)}
+                      {@const s = wer(x.sid)}
+                      {#if s}
+                        <li>
+                          <a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a>
+                          <span class="chips"><span class="hchip sensibel">+ {abstandText(x.abstand)}</span></span>
+                          <span class="klein leise sensibel">{x.text}</span>
+                        </li>
+                      {/if}
+                    {/each}
+                  </ul>
+                {:else}<p class="klein leise">Niemand.</p>{/if}
+              </div>
+            {/each}
+          </div>
+        {:else}<p class="klein leise">Bei niemandem liegen die beiden Bereiche so weit auseinander.</p>{/if}
+        {#if schere.ohne.length}<p class="klein leise">Nicht verglichen, weil Klausur- oder mündliche Note fehlt: {namen(schere.ohne)}</p>{/if}
+      {:else}<p class="klein leise">Noch nicht vergleichbar: Dafür braucht es je Person eine Klausurnote und eine mündliche Note im Notenbuch.</p>{/if}
+    </section>
+
     <section class="karte breit">
       <div class="zeile"><h2 class="raum">Genauer hinsehen</h2><button class="pille nicht-drucken" aria-pressed={schwellenOffen} onclick={() => (schwellenOffen = !schwellenOffen)}>Schwellen anpassen</button></div>
       <p class="klein leise">Leise Hinweise, keine Bewertung: Leistungsabfall (letzte Note {abfallText} unter dem eigenen Schnitt), letzte Note an der Grenze ({grenzeText}, zum Vorwarnen), mündlich still ({schw.stillTage} Tage ohne Eintrag, während die Klasse welche bekam; Ferien zählen nicht), Fehlzeiten ab {schw.fehlzeitenAb} %, zuletzt öfter gefehlt (mindestens 4 Std. in 4 Wochen, mehr als anderthalbmal so viel wie davor), Gesamtnote unter der Grenze oder auf der Kippe.</p>
@@ -335,6 +375,9 @@
   .mb.schlecht { background: var(--leo-warnung); opacity: .55; }
   .hl li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; }
   .hl a { min-width: 150px; }
+  .schere { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin-top: 8px; }
+  .schere h3 { margin: 4px 0 0; font-size: var(--leo-text-m, 16px); }
+  .schere .hl a { min-width: 120px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .hchip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--leo-r-pill); background: var(--leo-taste); color: var(--leo-tinte); }
   .hchip.unter, .hchip.abfall { background: var(--leo-warnung-hell); color: var(--leo-warnung); }
@@ -373,6 +416,7 @@
     .sz { grid-template-columns: 1fr auto 80px auto; }
     .sz > .klein { grid-column: 1 / -1; }
     .seite { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 40px; }
+    .schere { grid-template-columns: minmax(0, 1fr); }
     .lz { grid-template-columns: 1fr 80px; row-gap: 4px; }
     .lz .mini { display: none; }
     td, th { padding: 6px 4px; }

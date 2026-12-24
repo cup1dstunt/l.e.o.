@@ -3,7 +3,7 @@
 // Fehlzeiten und Verspätungen kommen hier nur als Kurzfassung vor, die Einzelheiten stehen im Reiter „Anwesenheit“.
 
 import type { Daten, Einstellungen, FreieZeit, Kurs, Leistung, Profil } from './typen.ts';
-import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht, noetigeNote, OSZ_AB, zahl } from './rechnen.ts';
+import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht, noetigeNote, OSZ_AB, zahl, prozentZuNotenschnitt, notenschnittZuProzent, zellProzent } from './rechnen.ts';
 import { freiBerlin } from './ferien.ts';
 import { istKA, npTendenz } from './bildungsgang.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
@@ -156,8 +156,10 @@ export interface Schwellen {
   fehlzeitenAb: number; // Fehlzeiten ab diesem Prozentwert
   grenzeNP: number; // FOS: letzte Note so viele Notenpunkte oder weniger (Vorwarnung)
   grenzeNote: number; // OSZ: letzte Note so schlecht oder schlechter
+  schereNP: number; // FOS: Klausuren und mündlich liegen so viele Notenpunkte auseinander
+  schereNote: number; // OSZ und FHR: so viele Noten auseinander
 }
-export const SCHWELLEN_STANDARD: Schwellen = { abfallNP: 3, abfallNote: 1, stillTage: 21, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4 };
+export const SCHWELLEN_STANDARD: Schwellen = { abfallNP: 3, abfallNote: 1, stillTage: 21, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4, schereNP: 3, schereNote: 1 };
 /** Erlaubte Bereiche und Schritte für die Plus/Minus-Knöpfe. */
 export const SCHWELLEN_BEREICH: Record<keyof Schwellen, { min: number; max: number; schritt: number }> = {
   abfallNP: { min: 1, max: 8, schritt: 1 },
@@ -165,7 +167,9 @@ export const SCHWELLEN_BEREICH: Record<keyof Schwellen, { min: number; max: numb
   stillTage: { min: 7, max: 60, schritt: 7 },
   fehlzeitenAb: { min: 5, max: 30, schritt: 5 },
   grenzeNP: { min: 0, max: 8, schritt: 1 },
-  grenzeNote: { min: 3, max: 5, schritt: 0.5 }
+  grenzeNote: { min: 3, max: 5, schritt: 0.5 },
+  schereNP: { min: 2, max: 8, schritt: 1 },
+  schereNote: { min: 0.5, max: 3, schritt: 0.5 }
 };
 
 /** Schwellen aus den Einstellungen, fehlende oder unsinnige Werte fallen auf den Standard zurück. */
@@ -319,6 +323,54 @@ export function knappDavor(kurs: Kurs, ids: string[]): Knapp[] {
     raus.push({ sid, ...k });
   }
   return raus.sort((a, b) => a.abstand - b.abstand);
+}
+
+// ---------- Klausur gegen mündlich ----------
+export interface Schere {
+  sid: string;
+  staerker: 'muendlich' | 'klausur';
+  abstand: number; // FOS in Notenpunkten, sonst in Noten
+  text: string; // beide Werte, mit der Anzahl der Noten dahinter
+}
+
+/** Wer ist in Klausuren oder mündlich deutlich stärker? Verglichen wird, was im Notenbuch steht: Klausurschnitt gegen
+ *  Schnitt der mündlichen Noten, beide ungerundet. Tests und Sonstiges bleiben außen vor. OSZ: Die Klausurprozente
+ *  werden dafür auf die Notenskala zurückgerechnet. Ändert keine Note und keine Rechnung.
+ *  `ohne`: Personen, bei denen eine der beiden Seiten noch keine Note hat. */
+export function klausurGegenMuendlich(kurs: Kurs, ids: string[], s: Schwellen = SCHWELLEN_STANDARD) {
+  const fos = kurs.profil === 'FOS';
+  const schwelle = fos ? s.schereNP : s.schereNote;
+  const liste: Schere[] = [];
+  const ohne: string[] = [];
+  let summeKa = 0, summeMu = 0, anzahl = 0;
+  const einer = (x: number) => zahl(x, 1);
+  for (const sid of ids) {
+    const e = rechne(kurs, sid);
+    let ka = e.klausuren, mu = e.mitarbeit;
+    if (kurs.profil === 'OSZ') {
+      const kaP = e.prozent?.klausuren, muP = e.prozent?.mitarbeit;
+      ka = kaP == null ? null : prozentZuNotenschnitt(kaP);
+      // Der Notenschnitt ist genauer als die abgeschnittenen Prozente. Nur mit UE oder eigenen Prozenten gelten diese.
+      mu = muP == null ? null : mu !== null && notenschnittZuProzent(mu) === muP ? mu : prozentZuNotenschnitt(muP);
+    }
+    if (ka === null || mu === null) { ohne.push(sid); continue; }
+    summeKa += ka;
+    summeMu += mu;
+    anzahl++;
+    const vor = fos ? mu - ka : ka - mu; // positiv: mündlich stärker (OSZ: kleinere Note ist besser)
+    if (Math.abs(vor) < schwelle - 1e-9) continue;
+    const noten = (gruppe: 'klausuren' | 'mitarbeit') => {
+      const zellen = kurs.leistungen.filter((l) => l.gruppe === gruppe && (kurs.zellen[zellSchluessel(l.id, sid)]?.gewicht ?? spaltenGewicht(l)) > 0).map((l) => kurs.zellen[zellSchluessel(l.id, sid)]);
+      const n = zellen.filter((z) => (kurs.profil === 'OSZ' ? zellProzent(z) !== null || zellWert('OSZ', z) !== null : zellWert(kurs.profil, z) !== null)).length;
+      const ue = zellen.some((z) => z?.status === 'UE');
+      return `${n === 1 ? '1 Note' : `${n} Noten`}${ue ? ', mit UE' : ''}`;
+    };
+    const kaText = kurs.profil === 'OSZ' ? `${e.prozent!.klausuren} % (Note ${e.klausuren})` : fos ? `${einer(ka)} NP` : zahl(ka);
+    const muText = fos ? `${einer(mu)} NP` : zahl(mu);
+    liste.push({ sid, staerker: vor > 0 ? 'muendlich' : 'klausur', abstand: Math.abs(vor), text: `Klausuren ${kaText} aus ${noten('klausuren')} · mündlich ${muText} aus ${noten('mitarbeit')}` });
+  }
+  liste.sort((a, b) => b.abstand - a.abstand);
+  return { liste, ohne, anzahl, klasse: anzahl ? { klausur: summeKa / anzahl, muendlich: summeMu / anzahl } : null };
 }
 
 // ---------- Verlauf (A2): Noten der Klasse und eines Schülers über die Zeit ----------

@@ -792,7 +792,7 @@ export interface Einstellungen {
   kalender?: KalenderAbgleich; // Abgleich mit IServ und WebUntis (K3, K10, V17)
   lehrkraft?: string; // eigener Name für Vordrucke (Klausurauswertung, E156)
   ewhAdresse?: string; // Adresse der eigenen EWH-Installation, nur für den Link „in EWH ansehen“ (optional, V16)
-  auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
+  auswertung?: Partial<{ abfallNP: number; abfallNote: number; stillTage: number; fehlzeitenAb: number; grenzeNP: number; grenzeNote: number; schereNP: number; schereNote: number }>; // eigene Hinweisschwellen (auswertung.ts), fehlt = Standard
   leitung?: LeitungStand; // Klassenleitung (E179): Stand der eigenen Klasse(n) aus WebUntis, keine Noten
   leitungZeiten?: Record<string, Klassenzeiten>;
   leitungGespraeche?: Record<string, LeitungGespraech>;
