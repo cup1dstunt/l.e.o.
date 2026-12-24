@@ -59,6 +59,11 @@
   .ampel .a1[aria-pressed="true"] { border-color: var(--leo-stern); background: var(--leo-stern-hell); }
   .ampel .a2[aria-pressed="true"] { border-color: var(--leo-warnung); background: var(--leo-warnung-hell); }
   .unter { font-size: 15px; margin: 20px 0 8px; }
+  .partner h2 { margin: 0 0 8px; font-size: 17px; color: var(--leo-akzent); }
+  .partner p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
+  .partner p:last-child { margin: 0; }
+  .gruppe-kopf { margin: 0 0 8px; }
+  .geheim { margin: 0 0 8px; padding: 10px 14px; border-style: dashed; white-space: pre-wrap; }
   .stimmen button { min-height: 52px; font-size: 16px; }
   .stimmen .st { flex: none; min-width: 3.2em; font-weight: 800; color: var(--leo-akzent); }
   .wahl .frei { margin-left: auto; font-size: 13px; color: var(--leo-leise); font-variant-numeric: tabular-nums; }
@@ -279,6 +284,7 @@
     z.name = l.name;
     z.wer = l.wer;
     const f = l.frage;
+    if (f && (f.art === 'infogap' || f.art === 'rollen')) return partnerLage(f, l);
     if (f?.art==='bildpunkt') {
       if (f.bild) z.bild={nr:f.nr, bild:f.bild};
       if (!z.bild || z.bild.nr!==f.nr) { z.bild=null; z.key=''; return; }
@@ -443,6 +449,67 @@
       req.onerror = req.onabort = req.ontimeout = () => nein(new Error('Übertragung unterbrochen. Bitte erneut versuchen.'));
       req.send(new Blob([JSON.stringify(antwort) + '\n', bytes], { type: 'application/octet-stream' }));
     });
+  }
+  // ---------- Partnerkarten (E281): Info-Gap und Rollenspiel, jedes Handy hat seine eigene Karte ----------
+  function partnerLage(f, l) {
+    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet]);
+    if (key === z.key) return; // nichts geändert: beim Lesen und Tippen nicht stören
+    z.key = key;
+    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '' };
+    z.nr = f.nr;
+    if (!f.karte) return warten(f.offen ? 'Gleich bekommst du deine Karte. Schau solange zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
+    partnerZeigen(f, l);
+  }
+  function partnerZeigen(f, l) {
+    const k = f.karte, m = z.karte;
+    const mit = f.mit || [];
+    const namen = mit.filter((x) => x.name).map((x) => `${x.name} (${x.rolle})`);
+    const teile = [
+      $(`<p class="gruppe-kopf"><b>Gruppe ${f.gruppe}</b> <span class="leise">${esc(!mit.length ? 'Warte auf deine Gruppe …' : namen.length ? 'mit ' + namen.join(', ') : 'Finde die anderen aus Gruppe ' + f.gruppe)}</span></p>`),
+      $(`<h1>${esc(f.text)}</h1>`),
+      $(`<section class="karte partner"><h2>${esc(k.name)}</h2>${k.text ? `<p>${esc(k.text)}</p>` : ''}</section>`)
+    ];
+    if (k.ziel) {
+      const b = $(`<button class="leiser geheim" type="button" aria-expanded="${m.ziel}"></button>`);
+      const malen = () => { b.textContent = m.ziel ? 'Geheimes Ziel: ' + k.ziel + ' (antippen zum Verstecken)' : 'Geheimes Ziel zeigen'; b.setAttribute('aria-expanded', String(m.ziel)); };
+      b.onclick = () => { m.ziel = !m.ziel; malen(); };
+      malen();
+      teile.push(b);
+    }
+    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.'}</p>`));
+    // Antwort: Info-Gap die Lösung, im Rollenspiel nur die Beobachtung
+    if (f.offen && (f.art === 'infogap' || k.beobachter)) {
+      const los = $(`<button class="los" type="button">${l.beantwortet ? 'Noch einmal senden' : f.art === 'infogap' ? 'Lösung senden' : 'Beobachtung senden'}</button>`);
+      const info = $(`<p class="leise klein" role="status">${l.beantwortet ? 'Angekommen.' : ''}</p>`);
+      const feld = $(`<textarea maxlength="${f.art === 'infogap' ? 300 : 280}" style="min-height:72px" placeholder="${f.art === 'infogap' ? 'Eure Lösung (freiwillig)' : 'Ein Tipp für die Gruppe (freiwillig)'}"></textarea>`);
+      feld.value = m.text;
+      const wert = () => (f.art === 'infogap' ? feld.value.trim() : { p: [...m.punkte], t: feld.value.trim() });
+      const pruefen = () => { los.disabled = f.art === 'infogap' ? !feld.value.trim() : !m.punkte.size && !feld.value.trim(); };
+      feld.oninput = () => { m.text = feld.value; pruefen(); };
+      if (k.beobachter) {
+        const liste = $(`<div class="wahl" role="group" aria-label="Checkliste"></div>`);
+        (k.punkte || []).forEach((t, i) => {
+          const b = $(`<button type="button" aria-pressed="${m.punkte.has(i)}"><span class="bu">${m.punkte.has(i) ? '✓' : ''}</span><span>${esc(t)}</span></button>`);
+          b.onclick = () => { m.punkte.has(i) ? m.punkte.delete(i) : m.punkte.add(i); b.setAttribute('aria-pressed', String(m.punkte.has(i))); b.firstElementChild.textContent = m.punkte.has(i) ? '✓' : ''; pruefen(); };
+          liste.append(b);
+        });
+        teile.push(liste);
+      }
+      los.onclick = async () => {
+        los.disabled = true;
+        try { await senden(f, wert()); info.textContent = 'Angekommen.'; los.textContent = 'Noch einmal senden'; pruefen(); }
+        catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; pruefen(); }
+      };
+      pruefen();
+      teile.push(feld, los, info);
+    }
+    if (!f.offen && !f.alle) teile.push($(`<section class="karte hinweis klein">Die Gesprächszeit ist vorbei. Schau zur Tafel.</section>`));
+    if (f.alle) {
+      teile.push($(`<h2 class="unter">Aufgedeckt</h2>`));
+      for (const x of f.alle) if (!x.beobachter && x.name !== k.name) teile.push($(`<section class="karte partner"><h2>${esc(x.name)}</h2><p>${esc(x.text)}</p>${x.ziel ? `<p><b>Geheimes Ziel:</b> ${esc(x.ziel)}</p>` : ''}</section>`));
+      if (f.aufloesung) teile.push($(`<section class="karte hinweis partner"><p>${esc(f.aufloesung)}</p></section>`));
+    }
+    zeigen(...teile);
   }
   function frageZeigen(f) {
     let wert, datei;

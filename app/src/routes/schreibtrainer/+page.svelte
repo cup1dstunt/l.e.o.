@@ -109,6 +109,7 @@
 
 <style>
   .st { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: 900px; }
+  .st .karte { display: grid; gap: 8px; }
   @media (max-width: 900px) { .st { padding: 12px 16px 80px; } }
   .tafel { position: fixed; inset: 0; z-index: 100; background: var(--leo-papier); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; padding: 3vmin; text-align: center; overflow: auto; }
   .tafel h1 { margin: 0; font-size: 6vmin; }

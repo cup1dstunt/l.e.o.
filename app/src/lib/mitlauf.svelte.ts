@@ -168,6 +168,28 @@ export async function etappeZeigen(raum: MitRaum, f: MitFrage) {
   return true;
 }
 
+/** Partnerkarten (E281): Karten austeilen. Die Einteilung macht der Briefkasten, weil nur er alle Angemeldeten kennt. */
+export async function kartenVerteilen(raum: MitRaum, f: MitFrage) {
+  f.verteilt = true;
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch((e) => { delete f.verteilt; throw e; });
+  speichern();
+  await mitHolen(raum, false);
+}
+/** Neue Runde mit denselben Karten: `tauschen` reicht die Rollen in der Gruppe weiter, sonst werden die Gruppen neu gemischt. */
+export async function kartenNeueRunde(raum: MitRaum, f: MitFrage, tauschen: boolean) {
+  const { nr: _n, start: _s, sstart: _t, ende: _e, antworten: _a, aufgeloest: _g, gruppen: _gr, drehung, ...v } = $state.snapshot(f) as MitFrage;
+  await frageStellen(raum, { ...v, ...(tauschen ? { drehung: (drehung ?? 0) + 1 } : {}), verteilt: true } as MitVorlage);
+  await mitHolen(raum, false);
+}
+/** Gespräch beenden und alle Karten samt geheimen Zielen und Lösung auf Tafel und Handys zeigen. */
+export async function kartenAufdecken(raum: MitRaum, f: MitFrage) {
+  await mitHolen(raum, false);
+  f.ende ??= new Date().toISOString();
+  f.aufgeloest = true;
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) });
+  speichern();
+}
+
 let schliesst = false;
 /** Wettkampf-Frage schließen und gleich auflösen: Handys bekommen Punkte und Platz, die Tafel den Zwischenstand.
  *  Freitext (E219): nur schließen; aufgelöst wird erst, wenn die Lehrkraft die Antworten geprüft hat (freiAufloesen). */
@@ -270,7 +292,7 @@ export async function mitHolen(raum: MitRaum | undefined, still = true) {
   zuletzt = Date.now();
   try {
     const von = ab.get(raum.id) ?? 0;
-    let s: { code: string; antworten: { nr: number; platz: number; wer: number; zeit: string; antwort: GeheimeAntwort }[]; gesamt: number; belegt: number[]; dabei: number };
+    let s: { gruppen?: MitFrage['gruppen']; gruppenNr?: number; code: string; antworten: { nr: number; platz: number; wer: number; zeit: string; antwort: GeheimeAntwort }[]; gesamt: number; belegt: number[]; dabei: number };
     try { s = await mitRufen(raum, 'mit/stand', { id: raum.id, ab: von }); }
     catch (e: any) {
       if (e.status === 404) { mitLauf.weg = true; mitLauf.fehler = 'Die Runde ist auf dem Server nicht mehr da (Server neu gestartet oder nach 4 Stunden aufgeräumt). Die geholten Antworten bleiben hier. Mit „Runde wieder öffnen“ geht es weiter.'; return; }
@@ -294,6 +316,8 @@ export async function mitHolen(raum: MitRaum | undefined, still = true) {
       } catch { /* nicht lesbar */ }
     }
     ab.set(raum.id, von + s.antworten.length);
+    const mitGruppen = s.gruppen && raum.fragen.find((x) => x.nr === s.gruppenNr);
+    if (mitGruppen && JSON.stringify(mitGruppen.gruppen) !== JSON.stringify(s.gruppen)) { mitGruppen.gruppen = s.gruppen; neu = true; }
     for (const f of raum.fragen) if (fragenListe(f)) neu = true;
     if (neu) speichern();
     await nachreichen(raum);

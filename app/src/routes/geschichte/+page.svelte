@@ -103,6 +103,11 @@
       meldung = (e as Error).message;
     } finally { arbeitet = false; }
   }
+  async function linkKopieren() {
+    if (!raum) return;
+    try { await navigator.clipboard.writeText(mitLink(raum.basis, raum.token)); meldung = 'Link kopiert.'; }
+    catch { meldung = 'Kopieren ging nicht. Nutze den QR-Code.'; }
+  }
   async function schliessen() { await abstimmungZu(); spiel = null; }
   async function rundeBeenden() {
     if (!raum) return;
@@ -230,6 +235,7 @@
           <div class="qr"><QrCode text={mitLink(raum.basis, raum.token)} groesse={240} titel="QR-Code zum Mitmachen" /></div>
           <p>{mitAdresse(raum.basis)}</p>
           <p class="code">{codeZeigen(raum.code)}</p>
+          <button class="link klein" onclick={linkKopieren}>Link kopieren</button>
           <button class="link klein" onclick={rundeBeenden}>Handy-Runde beenden</button>
         </aside>
       {/if}
@@ -239,6 +245,7 @@
 
 <style>
   .eg { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: 900px; }
+  .eg .karte { display: grid; gap: 8px; align-content: start; }
   @media (max-width: 900px) { .eg { padding: 12px 16px 80px; } }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
   .wahlzeile { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 6px; }

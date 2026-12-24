@@ -4,8 +4,9 @@
   import { speichern, mitRufen } from '$lib/speicher.svelte';
   import { galerieFormat, auswerten, grob, sichtbar, texteVon, zahl, LINIE_POLE, FEEDBACK_STUFEN } from '$lib/mitmachen';
   import type { MitAntwort, MitFrage, MitRaum } from '$lib/typen';
+  import PartnerErgebnis from './PartnerErgebnis.svelte';
 
-  let { raum, frage, tafel = false }: { raum: MitRaum; frage: MitFrage; tafel?: boolean } = $props();
+  let { raum, frage, tafel = false, probe = false }: { raum: MitRaum; frage: MitFrage; tafel?: boolean; probe?: boolean } = $props();
   const e = $derived(auswerten(raum, frage, tafel));
   const verdeckt = $derived((frage.art === 'quiz' || frage.art === 'reihenfolge' || frage.art === 'zuordnen') && !frage.aufgeloest); // erst bei der Auflösung
   const buchstabe = (i: number) => String.fromCharCode(65 + i);
@@ -74,7 +75,9 @@
   });
 </script>
 
-{#if e.art==='bildpunkt'}
+{#if e.art === 'partner'}
+  <PartnerErgebnis {raum} {frage} {e} {tafel} {probe} />
+{:else if e.art==='bildpunkt'}
   <div class="bildplan">
     <img src={frage.bild} alt={frage.text} />
     {#each e.punkte as punkt}

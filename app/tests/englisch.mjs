@@ -84,12 +84,11 @@ try {
   await buehne.getByRole('button', { name: 'Am Handy abstimmen' }).click();
   await buehne.locator('aside .code').waitFor();
   await bild('1-geschichte-tafel');
-  const link = await p.evaluate(() => null);
   await buehne.locator('aside').getByRole('button', { name: 'Handy-Runde beenden' }).waitFor();
   const handy = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   handy.on('pageerror', (e) => fehler.push('Handy: ' + e.message));
-  const code = (await buehne.locator('aside .code').innerText()).replace(/\D/g, '');
-  await handy.goto(APP + '/m/#' + code);
+  await buehne.getByRole('button', { name: 'Link kopieren' }).click();
+  await handy.goto(await p.evaluate(() => navigator.clipboard.readText()));
   await handy.getByRole('button', { name: /really sorry/ }).click();
   await handy.getByRole('button', { name: 'Abschicken' }).click();
   await p.clock.runFor(5000);

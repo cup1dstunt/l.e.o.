@@ -231,10 +231,15 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
 export type MitArt = 'bildpunkt' | 'mindmap' | 'escape' | 'duell' | 'tps' | 'interview' | 'peer' | 'werkstatt' | 'belege' | 'fehler' | 'argumente' | 'karten' | 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
+  | 'infogap' | 'rollen' // Partnerkarten (E281): jedes Handy bekommt eine andere Karte
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
 export type GalerieTyp = 'pdf' | 'pptx' | 'odp' | 'docx' | 'jpg' | 'png';
 export interface GalerieDatei { typ: GalerieTyp; key: string; iv: string }
+/** Karte eines Info-Gap oder Rollenspiels (E281). `ziel` ist verdeckt, `punkte` ist die Checkliste der beobachtenden Person. */
+export interface MitKarte { name: string; text: string; ziel?: string; punkte?: string[]; beobachter?: boolean }
 export interface MitVorlage {
+  karten?: MitKarte[]; // Info-Gap: Partner A und B; Rollenspiel: 2 bis 4 Rollen
+  aufloesung?: string; // Lösung oder Gesprächsimpuls, erst nach dem Auflösen auf Tafel und Handys
   bild?: string; // kompaktes JPEG
   antwortenSoll?: string[]; // Escape und Duell, nur Lehrgerät
   tipps?: string[];
@@ -331,10 +336,14 @@ export interface MitFrage extends MitVorlage {
   sstart?: string; // Startzeit laut Server (für den Tempo-Bonus, die Antwortzeiten kommen auch vom Server)
   liste?: string[]; // Fragenbox: eingegangene Fragen in Reihenfolge des Eingangs (Nummer = Index, für Stimmen)
   antworten: MitAntwort[];
+  verteilt?: boolean; // Partnerkarten: Karten sind ausgeteilt
+  drehung?: number; // Partnerkarten: so oft wurden die Rollen in der Gruppe weitergereicht
+  gruppen?: { wer: number; platz: number; karte: number }[][]; // Partnerkarten: Einteilung laut Briefkasten
 }
 /** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
  *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
-export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string; datei?: GalerieDatei } | LeseWert;
+export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string; datei?: GalerieDatei } | LeseWert
+  | { p: number[]; t?: string }; // Rollenspiel (E281): abgehakte Punkte der Beobachtung
 /** Leserennen: alle Antworten bisher (Zahl = Auswahl, Text = Wort, null = offen), Fassung v, Fehlversuche x je Aufgabe. */
 export interface LeseWert { a: (number | string | null)[]; v: number; x: number[] }
 export interface MitAntwort {

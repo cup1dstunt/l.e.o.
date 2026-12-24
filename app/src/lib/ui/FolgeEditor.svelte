@@ -166,6 +166,7 @@
         {:else if f?.art === 'tps'}<span class="opt leise">Think → Pair → Share</span>
         {:else if f?.art === 'interview'}<span class="opt leise">A antwortet · Rollen wechseln · B antwortet</span>
         {:else if f?.art === 'peer'}<span class="opt leise">Rückmeldung schreiben und gemeinsam lesen</span>
+        {:else if f?.karten}<span class="opt"><b>{f.karten[0].name}</b></span><span class="opt leise" style="white-space:pre-line">{f.karten[0].text || 'Text der Karte'}</span>{#if f.karten[0].ziel}<span class="opt leise">Geheimes Ziel: antippen</span>{/if}
         {:else if f?.art === 'werkstatt'}<span class="opt leise">Entwurf → Überarbeitung → anonyme Abgabe</span>
         {:else if f?.art === 'argumente'}<span class="opt">Pro / Contra</span><span class="opt leise">Argument und Beleg</span>
         {:else if f?.art === 'belege'}<span class="opt leise">Passende Textstellen antippen</span>

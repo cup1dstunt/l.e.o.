@@ -54,7 +54,9 @@ export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
   { art: 'karten', name: 'Karten sortieren', hilfe: 'Karten frei gruppieren und Einordnungen vergleichen', gruppe: 'organisieren' },
   { art: 'mehrfach', name: 'Mehrfachauswahl', hilfe: 'Mehrere richtige Antworten mit Teilpunkten', gruppe: 'ueben' },
   { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
-  { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' }
+  { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' },
+  { art: 'infogap', name: 'Info-Gap', hilfe: 'Zwei Handys, zwei Informationen: Die Lösung gibt es nur durchs Reden', gruppe: 'ueben' },
+  { art: 'rollen', name: 'Rollenspiel', hilfe: 'Jedes Handy zeigt eine Rolle mit geheimem Ziel, eine Person beobachtet', gruppe: 'ueben' }
 ];
 export const dialogImpulse: Partial<Record<MitArt, string[]>> = {
   tps: ['Was ist deine erste Idee?', 'Vergleicht eure Ideen. Wo seid ihr euch einig?', 'Formuliert eure gemeinsame Antwort.'],
@@ -191,6 +193,12 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'bildpunkt') o.bild = f.bild;
   if (f.art === 'escape') o.tipps = f.tipps;
   if (f.art === 'budget') o.budget = f.budget;
+  if (f.karten) {
+    o.karten = f.karten;
+    if (f.verteilt) o.verteilt = true;
+    if (f.drehung) o.drehung = f.drehung;
+    if (f.aufgeloest) { o.aufgedeckt = true; if (f.aufloesung) o.aufloesung = f.aufloesung; }
+  }
   if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
   if (f.kategorien) o.kategorien = f.kategorien;
   if (f.plaetze) o.plaetze = f.plaetze;
@@ -267,6 +275,16 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
 export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'infogap': {
+      const t = typeof roh === 'string' ? roh.trim().slice(0, 300) : '';
+      return t || null;
+    }
+    case 'rollen': {
+      const r = roh as { p?: unknown; t?: unknown } | null;
+      if (!r || !Array.isArray(r.p) || r.p.length > 8 || !r.p.every((x) => Number.isInteger(x) && x >= 0 && x < 8)) return null;
+      const t = typeof r.t === 'string' ? r.t.trim().slice(0, 280) : '';
+      return r.p.length || t ? { p: [...new Set(r.p as number[])], ...(t ? { t } : {}) } : null;
+    }
     case 'bildpunkt':
       return Array.isArray(roh) && roh.length===2 && [roh[0],roh[1]].every(x=>Number.isInteger(x) && x>=0 && x<=1000) ? [roh[0],roh[1]] : null;
     case 'mindmap': case 'escape': case 'duell': {
@@ -395,7 +413,8 @@ export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>):
   if (dialogImpulse[f.art]) return Array.isArray(w) ? w : [String(w)];
   if (f.art === 'argumente') return Array.isArray(w) ? w.slice(1) : [];
   if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
-  if (f.art === 'frei') return [String(w)];
+  if (f.art === 'frei' || f.art === 'infogap') return [String(w)];
+  if (f.art === 'rollen') return w?.t ? [w.t] : [];
   if (f.art === 'fragen') return w?.f ? [w.f] : [];
   if (f.art === 'feedback') return w?.t ? [w.t] : [];
   if (f.art === 'galerie') return [w?.g, w?.t].filter(Boolean);
@@ -420,6 +439,12 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'infogap') return { art: 'partner' as const, anzahl, loesungen: liste.filter((a) => !texteVon(f, a).some(grob) || a.ok).map((a) => ({ wer: a.wer, text: String(a.wert) })) };
+  if (f.art === 'rollen') {
+    const werte = liste.map((a) => a.wert as { p: number[]; t?: string });
+    const punkte = (f.karten?.find((k) => k.beobachter)?.punkte ?? []).map((text, i) => ({ text, zahl: werte.filter((w) => w.p.includes(i)).length }));
+    return { art: 'partner' as const, anzahl, punkte, kommentare: liste.map((a) => ({ wer: a.wer, text: (a.wert as { t?: string }).t ?? '' })).filter((x) => x.text && !grob(x.text)) };
+  }
   if (f.art==='bildpunkt') return { art:'bildpunkt' as const, anzahl, punkte:liste.map(a=>a.wert as number[]) };
   if (f.art==='mindmap') {
     const aeste = (f.optionen ?? []).map((titel,i)=>{
@@ -671,6 +696,6 @@ export const FORMAT_BEREICHE: { titel: string; farbe: string; arten: string[] }[
   { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
   { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
   { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
-  { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview'] },
+  { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview','infogap','rollen'] },
   { titel: 'Zusammenarbeit & Feedback', farbe: '#477443', arten: ['galerie','themen','peer','feedback'] }
 ];

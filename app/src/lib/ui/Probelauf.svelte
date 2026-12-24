@@ -25,6 +25,7 @@
   const ende = $derived.by(() => { void stand; return amEnde(p); });
   const offen = $derived(!!f && !f.ende);
   let rahmen = $state<HTMLIFrameElement>();
+  let karte = $state(0); // Partnerkarten: welche Karte das Probe-Handy zeigt
 
   // Briefkasten für den Handy-Rahmen (gleiche Antworten wie app/abgleich/server.mjs)
   import { frageZumSenden } from '$lib/mitmachen';
@@ -35,7 +36,7 @@
     if (pfad === 'oeffnen') return zurueck({ r: 'probe', titel: runde.titel, schluessel: null, namen: null });
     if (pfad === 'platz') return zurueck({ sitz: 'probe', name: null });
     if (pfad === 'lage') {
-      const lage = probeLage(p,ICH);
+      const lage = probeLage(p,ICH,karte);
       const frage = aktuelleFrage(p);
       if (frage && (frage.art==='duell'||frage.art==='escape')) lage.frage = await frageZumSenden(frage,p.raum);
       return zurueck(lage);
@@ -92,6 +93,11 @@
         </section>
         <section class="handy" aria-label="Handy einer Schülerin, eines Schülers">
           <iframe bind:this={rahmen} src="/m/index.html#probe" title="Handy im Probelauf"></iframe>
+          {#if f?.karten && !p.raum.privat}
+            <div class="zeile wrap" role="group" aria-label="Karte ansehen">
+              {#each f.karten as k, i}<button class="chip" aria-pressed={karte === i} onclick={() => (karte = i)}>{k.name}</button>{/each}
+            </div>
+          {/if}
           <p class="klein leise">Hier selbst antippen wie am Handy.</p>
         </section>
       </div>

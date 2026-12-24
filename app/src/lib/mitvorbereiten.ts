@@ -1,7 +1,7 @@
 // Mitmach-Elemente vorbereiten, an Stunden hängen, mit einem Tipp starten (P29, E229).
 // Ein Element ist eine MitRunde: Quiz, Leserennen oder Fragenfolge (art 'folge': Blitzfragen jeder Art, ohne Punkte).
 // Reine Funktionen, ohne Browser testbar (tests/mitvorbereiten.test.ts).
-import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitRunde, MitVorlage } from './typen.ts';
+import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitKarte, MitRunde, MitVorlage } from './typen.ts';
 import { artName, frageAus, dialogImpulse, MAX_LUECKEN } from './mitmachen.ts';
 import { ablaufLesen } from './ablauf.ts';
 
@@ -138,6 +138,8 @@ export function leereFrage(art: MitArt): MitVorlage {
   if (impulse) return { art, text: '', optionen: [...impulse] };
   switch (art) {
     case 'mindmap': return {art,text:'',optionen:['','','']};
+    case 'infogap': return { art, text: '', karten: [{ name: 'Partner A', text: '' }, { name: 'Partner B', text: '' }] };
+    case 'rollen': return { art, text: '', karten: [{ name: 'Rolle 1', text: '', ziel: '' }, { name: 'Rolle 2', text: '', ziel: '' }, { name: 'Beobachtung', text: '', beobachter: true, punkte: ['', ''] }] };
     case 'duell': case 'escape': return {art,text:'',optionen:['',''],antwortenSoll:['',''],tipps:['','']};
     case 'belege': return { art, text: '', optionen: ['', ''], loesung: [] };
     case 'fehler': return { art, text: '', optionen: ['', ''], korrekturen: ['', ''] };
@@ -159,6 +161,7 @@ export function leereFrage(art: MitArt): MitVorlage {
 /** Eine Frage der Folge mit der Prüfung der Live-Stunde (frageAus) prüfen. Gibt die fertige Vorlage oder die Meldung zurück. */
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
+  if (v.art === 'infogap' || v.art === 'rollen') return kartenGueltig(v);
   if (['bildpunkt','mindmap','duell','escape'].includes(v.art)) {
     const text = v.text.trim();
     if (!text || text.length>300) return 'Bitte einen Auftrag oder ein Thema eintragen.';
@@ -238,6 +241,37 @@ export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const fertig = frageAus(v.art, v.text, o.join('\n'), v.art === 'schaetzen' ? v.richtig : v.richtig, v.art === 'themen' ? v.plaetze : v.max);
   if (typeof fertig !== 'string' && v.art === 'galerie' && (v.abgabe === 'beides' || v.abgabe === 'datei')) fertig.abgabe = v.abgabe;
   return fertig;
+}
+
+/** Info-Gap und Rollenspiel (E281): leere Zeilen der Checkliste fallen weg, alles andere muss ausgefüllt sein. */
+function kartenGueltig(v: MitVorlage): MitVorlage | string {
+  const rollen = v.art === 'rollen';
+  const text = v.text.trim();
+  if (!text || text.length > 300) return rollen ? 'Bitte die Situation beschreiben (bis 300 Zeichen).' : 'Bitte den gemeinsamen Auftrag eintragen (bis 300 Zeichen).';
+  const k = v.karten ?? [];
+  if (k.length < 2 || k.length > (rollen ? 4 : 2)) return rollen ? 'Ein Rollenspiel braucht 2 bis 4 Rollen.' : 'Ein Info-Gap hat genau zwei Karten.';
+  if (k.filter((x) => !x.beobachter).length < 2 || k.filter((x) => x.beobachter).length > (rollen ? 1 : 0)) return 'Bitte mindestens zwei spielende Rollen und höchstens eine Beobachtung.';
+  const karten: MitKarte[] = [];
+  for (const x of k) {
+    const name = x.name.trim();
+    const inhalt = x.text.trim();
+    if (!name || name.length > 40) return 'Jede Karte braucht einen Namen (bis 40 Zeichen).';
+    if (x.beobachter) {
+      const punkte = (x.punkte ?? []).map((p) => p.trim()).filter(Boolean);
+      if (!punkte.length || punkte.length > 8 || punkte.some((p) => p.length > 120)) return 'Für die Beobachtung 1 bis 8 Punkte der Checkliste eintragen.';
+      if (inhalt.length > 800) return 'Den Text einer Karte auf 800 Zeichen kürzen.';
+      karten.push({ name, text: inhalt, beobachter: true, punkte });
+      continue;
+    }
+    if (!inhalt || inhalt.length > 800) return `Bitte die Karte „${name}“ ausfüllen (bis 800 Zeichen).`;
+    const ziel = x.ziel?.trim() ?? '';
+    if (ziel.length > 300) return 'Geheime Ziele auf 300 Zeichen kürzen.';
+    karten.push({ name, text: inhalt, ...(rollen && ziel ? { ziel } : {}) });
+  }
+  if (new Set(karten.map((x) => x.name.toLowerCase())).size !== karten.length) return 'Die Karten brauchen verschiedene Namen.';
+  const aufloesung = v.aufloesung?.trim() ?? '';
+  if (aufloesung.length > 600) return 'Die Auflösung auf 600 Zeichen kürzen.';
+  return { art: v.art, text, karten, ...(aufloesung ? { aufloesung } : {}) };
 }
 
 /** Alle Fragen einer Folge prüfen: Fehler je Frage (Index → Meldung) und die bereinigten Fragen. */

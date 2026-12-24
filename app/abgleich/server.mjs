@@ -650,7 +650,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['bildpunkt','mindmap','escape','duell','tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz']);
+const MIT_ARTEN = new Set(['bildpunkt','mindmap','escape','duell','tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz', 'infogap', 'rollen']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 // Kurzlebige Gruppenlinks. Nur verschlüsselte Inhalte und nummerierte Statuswerte im RAM.
@@ -781,11 +781,67 @@ function mitFrageOk(f) {
     if (f.teamzahl !== undefined && !ganz(f.teamzahl, 1, 30)) return false;
     if (!Array.isArray(f.fort) || f.fort.length > 120 || !f.fort.every((x) => Array.isArray(x) && x.length === 5 && ganz(x[0], 0, 1e6) && ganz(x[1], 0, 1e6) && typeof x[2] === 'string' && /^[rf-]{0,30}$/.test(x[2]) && ganz(x[3], -1, 30) && ganz(x[4], 1, 200))) return false;
   } else if (f.lesetext !== undefined || f.aufgaben !== undefined || f.fort !== undefined) return false;
+  // Partnerkarten (E281): Info-Gap genau 2 Karten, Rollenspiel 2 bis 4 Rollen mit höchstens einer Beobachtung
+  if (f.art === 'infogap' || f.art === 'rollen') {
+    const k = f.karten;
+    if (!Array.isArray(k) || k.length < 2 || k.length > (f.art === 'infogap' ? 2 : 4)) return false;
+    if (!k.every((x) => x && typeof x === 'object' && istText(x.name, 40) && typeof x.text === 'string' && x.text.length <= 800
+      && (x.ziel === undefined || (typeof x.ziel === 'string' && x.ziel.length <= 300))
+      && (x.punkte === undefined || (Array.isArray(x.punkte) && x.punkte.length <= 8 && x.punkte.every((p) => istText(p, 120))))
+      && (x.beobachter === undefined || x.beobachter === true))) return false;
+    if (k.filter((x) => x.beobachter).length > (f.art === 'rollen' && k.length > 2 ? 1 : 0)) return false;
+    if (f.verteilt !== undefined && f.verteilt !== true) return false;
+    if (f.drehung !== undefined && !(Number.isInteger(f.drehung) && f.drehung >= 0 && f.drehung <= 20)) return false;
+    if (f.aufgedeckt !== undefined && f.aufgedeckt !== true) return false;
+    if (f.aufloesung !== undefined && !(typeof f.aufloesung === 'string' && f.aufloesung.length <= 600)) return false;
+  } else if (f.karten !== undefined) return false;
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe'];
+const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
+// ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
+// Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.
+/** Gruppen bilden: so groß wie die Zahl der Karten. Rest: kleine Gruppe ohne Beobachtung, sonst zu den anderen dazu. */
+export function kartenGruppen(sitze, karten, zufall = Math.random) {
+  const alle = [...sitze];
+  for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
+  if (!alle.length) return [];
+  const rollen = karten.map((_, i) => i);
+  const aktiv = rollen.filter((i) => !karten[i].beobachter);
+  const gruppen = [];
+  while (alle.length >= karten.length) gruppen.push({ sitze: alle.splice(0, karten.length), karten: [...rollen] });
+  if (alle.length >= aktiv.length || (alle.length && !gruppen.length)) gruppen.push({ sitze: [...alle], karten: aktiv.slice(0, alle.length) });
+  else for (const s of alle) kartenDazu(gruppen, s, karten);
+  return gruppen;
+}
+/** Nachzügler: zuerst eine Gruppe mit unbesetzter Rolle, sonst als Beobachtung oder Doppelbesetzung in die kleinste. */
+export function kartenDazu(gruppen, sitz, karten) {
+  const aktiv = karten.map((_, i) => i).filter((i) => !karten[i].beobachter);
+  const beob = karten.findIndex((k) => k.beobachter);
+  if (!gruppen.length) { gruppen.push({ sitze: [sitz], karten: [aktiv[0]] }); return; }
+  const fehlt = (g) => aktiv.find((i) => !g.karten.includes(i));
+  const klein = [...gruppen].sort((a, b) => Number(fehlt(b) !== undefined) - Number(fehlt(a) !== undefined) || a.sitze.length - b.sitze.length)[0];
+  klein.karten.push(fehlt(klein) ?? (beob >= 0 ? beob : aktiv[klein.sitze.length % aktiv.length]));
+  klein.sitze.push(sitz);
+}
+/** Karte eines Sitzes, mit Rollentausch: Position in der Gruppe plus Drehung. */
+const karteIn = (g, i, drehung = 0) => g.karten[(i + drehung) % g.karten.length];
+function kartenPlatz(r, sitz) {
+  if (!r.gruppen.some((g) => g.sitze.includes(sitz))) kartenDazu(r.gruppen, sitz, r.frage.karten);
+  const nr = r.gruppen.findIndex((g) => g.sitze.includes(sitz));
+  return { nr, g: r.gruppen[nr], i: r.gruppen[nr].sitze.indexOf(sitz) };
+}
+/** Was ein Handy von einer Partnerkarten-Frage sieht. */
+function kartenFuerSitz(r, sitz, o) {
+  const { karten, ...rest } = o;
+  if (!r.frage.verteilt || !r.gruppen) return rest;
+  const { nr, g, i } = kartenPlatz(r, sitz);
+  const meine = karteIn(g, i, r.frage.drehung);
+  const mit = g.sitze.map((s, j) => ({ s, k: karteIn(g, j, r.frage.drehung) })).filter((x) => x.s !== sitz)
+    .map((x) => ({ name: r.namen ? r.namen[r.sitze.get(x.s)?.platz] ?? null : null, rolle: karten[x.k].name }));
+  return { ...rest, karte: karten[meine], gruppe: nr + 1, mit, ...(r.frage.aufgedeckt ? { alle: karten } : {}) };
+}
 const schuleVersuche = new Map(); // Absender → { n, bis } (falscher Schulcode)
 /** Schulcode aus dem Kopf prüfen. null = kein Schulcode-Kopf gesendet. */
 function ausSchulcode(req) {
@@ -898,6 +954,12 @@ Object.assign(wege, {
     // Startzeit einer neuen Frage merken: Antwortzeiten und Start kommen so von derselben Uhr (Tempo-Bonus, E181)
     if (b.frage && (!r.frage || r.frage.nr !== b.frage.nr)) r.start = new Date().toISOString();
     if (b.frage?.art === 'werkstatt') r.werkstatt = true;
+    if (b.frage?.karten && b.frage.verteilt && r.gruppenNr !== b.frage.nr) {
+      // Rollen tauschen (drehung > 0) behält die Gruppen, sonst wird neu gemischt
+      if (!(b.frage.drehung && r.gruppen && r.gruppenKarten === b.frage.karten.length)) r.gruppen = kartenGruppen([...r.sitze.keys()], b.frage.karten);
+      r.gruppenNr = b.frage.nr;
+      r.gruppenKarten = b.frage.karten.length;
+    }
     r.frage = b.frage;
     r.zuletzt = Date.now();
     return { ok: true, start: r.start };
@@ -907,7 +969,11 @@ Object.assign(wege, {
     const { r } = await mitVomKonto(req, b.id);
     if (!r) throw new Fehler(404, 'Runde nicht gefunden (beendet oder Server neu gestartet)');
     const ab = Number.isInteger(b.ab) && b.ab >= 0 ? b.ab : 0;
-    return { code: r.code, antworten: r.antworten.slice(ab).map(({ sitz, ...a }) => a), gesamt: r.antworten.length, belegt: [...new Set([...r.sitze.values()].map((x) => x.platz))].filter((p) => p >= 0), dabei: r.sitze.size };
+    // Partnerkarten: Einteilung für die Tafel (Teilnehmer-Nummer und Platz, keine Namen)
+    const gruppen = r.frage?.karten && r.frage.verteilt && r.gruppen
+      ? r.gruppen.map((g) => g.sitze.map((s, i) => ({ wer: r.sitze.get(s)?.wer ?? 0, platz: r.sitze.get(s)?.platz ?? -1, karte: karteIn(g, i, r.frage.drehung) })))
+      : undefined;
+    return { ...(gruppen ? { gruppen, gruppenNr: r.frage.nr } : {}), code: r.code, antworten: r.antworten.slice(ab).map(({ sitz, ...a }) => a), gesamt: r.antworten.length, belegt: [...new Set([...r.sitze.values()].map((x) => x.platz))].filter((p) => p >= 0), dabei: r.sitze.size };
   },
   // Lehrkraft gibt einen Namen wieder frei (falls jemand den falschen angetippt hat)
   'POST /abgleich/mit/freigeben': async (req, b) => {
@@ -965,7 +1031,7 @@ Object.assign(wege, {
     // Leserennen: Text und Aufgaben nur einmal schicken (das Handy merkt sie sich), danach nur den Stand
     const o = oeffentlicheFrage(f);
     if (o && b.hat === f.nr) { delete o.bild; delete o.lesetext; delete o.aufgaben; }
-    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o, beantwortet };
+    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o?.karten ? kartenFuerSitz(r, b.sitz, o) : o, beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
   'POST /abgleich/mit/galerie-holen': async (req, b) => {
