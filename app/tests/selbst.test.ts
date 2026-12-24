@@ -142,6 +142,32 @@ try {
     await rufen('selbst/beenden', { basis: b, token: lk, body: { id: id3 } });
   }
 
+  // Lernlandkarte (E279): Straße zum Abhaken, mehrfach änderbar, eigene Kopie für den Schüler
+  {
+    const { kannBogen, standJeStation } = await import('../src/lib/kannliste.ts');
+    const karte: any = { id: 'lk', titel: 'Job application', etappen: [{ id: 'e1', titel: 'Start', stationen: [{ id: 's1', titel: 'Anzeige lesen', art: 'pflicht', bloecke: [{ art: 'link', url: 'https://example.org', titel: 'Beispiel' }] }, { id: 's2', titel: 'Extra', art: 'extra', bloecke: [] }] }] };
+    const kl: any = { id: 'kl', titel: 'Job application', punkte: [{ id: 'p1', text: 'Ich kann Anzeigen lesen', level: 1, bereich: 'fach', stationId: 's1' }], fragen: [] };
+    const kb = kannBogen({ fach: 'Englisch', klasse: 'FOS-X' }, kl, zukunft, paar.oeffentlich, karte);
+    gleich('Kartenbogen ist änderbar und trägt den Weg', [kb.aenderbar, kb.weg?.[0].stationen.map((x) => x.id), kb.punkte[0].stationId], [true, ['s1', 's2'], 's1']);
+    const id4 = neueRundenId();
+    const t4 = neuerToken(id4);
+    const h4 = await linkHash(t4);
+    const boese = { ...kb, weg: [{ titel: 'x', stationen: [{ id: 's1', titel: 'x', art: 'pflicht', links: [{ url: 'javascript:alert(1)', titel: 'x' }] }] }] };
+    gleich('Weg mit javascript:-Link abgelehnt', await status(() => rufen('selbst/runde', { basis: b, token: lk, body: { id: id4, bogen: boese, links: [h4] } })), 400);
+    gleich('Kartenbogen anlegen', await status(() => rufen('selbst/runde', { basis: b, token: lk, body: { id: id4, bogen: kb, links: [h4] } })), 200);
+    const eins = await verschluesseln(paar.oeffentlich, h4, { kann: { p1: 1 }, fragen: [] });
+    const zwei = await verschluesseln(paar.oeffentlich, h4, { kann: { p1: 3 }, fragen: [] });
+    const eigen = { iv: 'a'.repeat(16), geheim: 'b'.repeat(40) };
+    gleich('Abhaken', await status(() => rufen('selbst/abgeben', { basis: b, body: { t: t4, antwort: eins, eigen } })), 200);
+    gleich('Ändern geht', await status(() => rufen('selbst/abgeben', { basis: b, body: { t: t4, antwort: zwei, eigen: { ...eigen, geheim: 'c'.repeat(40) } } })), 200);
+    const g4 = await rufen<any>('selbst/bogen', { basis: b, body: { t: t4 } });
+    gleich('eigene Kopie kommt zurück', [g4.abgegeben, g4.eigen?.geheim], [true, 'c'.repeat(40)]);
+    const x4 = (await rufen<any>('selbst/antworten', { basis: b, token: lk, body: { id: id4 } })).antworten[h4];
+    gleich('Lehrkraft liest den letzten Stand', (await antwortLesen(paar.privat, x4.antwort, h4) as any).kann, { p1: 3 });
+    gleich('Klassenstand je Station', [...standJeStation({ punkte: kl.punkte, runde: { antworten: { a: { kann: { p1: 3 }, fragen: [], zeit: '' }, b: { kann: { p1: 1 }, fragen: [], zeit: '' } } } } as any)], [['s1', { sicher: 1, n: 2 }]]);
+    await rufen('selbst/beenden', { basis: b, token: lk, body: { id: id4 } });
+  }
+
   // Beenden
   gleich('fremdes Konto darf nicht beenden', await status(() => rufen('selbst/beenden', { basis: b, token: andere, body: { id } })), 403);
   await rufen('selbst/beenden', { basis: b, token: lk, body: { id } });

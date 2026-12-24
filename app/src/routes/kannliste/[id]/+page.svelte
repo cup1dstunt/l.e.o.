@@ -11,7 +11,7 @@
   import { schuelerVon, namenIn, heuteISO } from '$lib/hilfen';
   import { schulAdresse, mailLink } from '$lib/nachschreiben';
   import { semesterPlan, aktuellesHalbjahr } from '$lib/semester';
-  import { neueRundenId, neuerToken, linkHash, schluesselpaar, antwortLesen, fristIn, fristText, type GeheimeAntwort } from '$lib/selbst';
+  import { neueRundenId, neuerSchluessel, neuerToken, linkHash, schluesselpaar, antwortLesen, fristIn, fristText, type GeheimeAntwort } from '$lib/selbst';
   import {
     neueKannListe, ichKann, vorschlaegeAusThemen, kannBogen, kannAntwortSaeubern, klassenStand, wiederholen, fragenAntworten,
     rundenStandKann, kannMail, MAX_PUNKTE, LEVEL, LEVEL_TEXT, EINSCHAETZUNG
@@ -32,7 +32,10 @@
   const offeneAntworten = $derived(kl ? fragenAntworten(kl) : []);
   const runde = $derived(kl?.runde);
   const rs = $derived(runde && kurs ? rundenStandKann(runde, kurs.schueler) : null);
-  let fristTage = $state(7);
+  // Gehört die Liste zu einer Lernlandkarte (E279)? Dann zeigt der Link die Straße und bleibt bis zur Frist änderbar
+  const karte = $derived(kurs?.lernkarten?.find((k) => k.kannId === kl?.id));
+  let alsKarte = $state(true);
+  let fristTage = $state(page.url.searchParams.has('karte') ? 42 : 7);
   let arbeitet = $state(false);
   let fehler = $state('');
 
@@ -102,17 +105,18 @@
     try { await f(); } catch (e) { fehler = (e as Error).message; } finally { arbeitet = false; }
   }
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
-  const oeffentlich = (p: JsonWebKey): JsonWebKey => ({ kty: p.kty, crv: p.crv, x: p.x, y: p.y });
+  const oeffentlich = (p: JsonWebKey): JsonWebKey => ({ kty: p.kty, crv: p.crv, x: p.x, y: p.y }); // ohne d
   function verschicken() {
     return mitFehler(async () => {
       if (!kurs || !kl) return;
       if (!kl.punkte.some((p) => p.text.trim().length > 8)) throw new Error('Bitte zuerst Punkte eintragen.');
       const id = neueRundenId();
       const paar = await schluesselpaar();
-      const links = Object.fromEntries(kurs.schueler.map((sid) => [sid, { token: neuerToken(id) }]));
+      const mitKarte = alsKarte ? karte : undefined;
+      const links = Object.fromEntries(kurs.schueler.map((sid) => [sid, { token: neuerToken(id), ...(mitKarte ? { eigen: neuerSchluessel() } : {}) }]));
       const frist = fristIn(fristTage);
-      await dienstRufen('selbst/runde', { id, bogen: kannBogen(kurs, kl, frist, paar.oeffentlich), links: await Promise.all(Object.values(links).map((l) => linkHash(l.token))) });
-      kl.runde = { id, frist, basis, privat: paar.privat, links, antworten: {}, erstellt: new Date().toISOString() };
+      await dienstRufen('selbst/runde', { id, bogen: kannBogen(kurs, kl, frist, paar.oeffentlich, mitKarte), links: await Promise.all(Object.values(links).map((l) => linkHash(l.token))) });
+      kl.runde = { id, frist, basis, privat: paar.privat, links, antworten: {}, erstellt: new Date().toISOString(), ...(mitKarte ? { karte: mitKarte.id } : {}) };
       speichern();
       zeige(`${Object.keys(links).length} Links erstellt. Jetzt die Mails öffnen.`);
     });
@@ -128,15 +132,25 @@
       }
       let n = 0;
       for (const [sid, l] of Object.entries(r.links)) {
-        if (r.antworten[sid]) continue;
         const h = await linkHash(l.token);
         const x = a.antworten[h];
-        if (!x) continue;
+        if (!x || x.abgegeben === r.antworten[sid]?.zeit) continue;
         try { r.antworten[sid] = kannAntwortSaeubern((await antwortLesen(r.privat, x.antwort, h)) as never, kl!.punkte.map((p) => p.id), kl!.fragen.length, x.abgegeben); n++; } catch { /* nicht lesbar */ }
       }
       r.geholt = new Date().toISOString();
       speichern();
       if (!still || n) zeige(n ? `${n} neue Antwort${n === 1 ? '' : 'en'}` : 'Keine neuen Antworten');
+    });
+  }
+  // Neue Stationen oder Punkte auf die schon verschickten Links bringen; Antworten bleiben
+  function aktualisieren() {
+    return mitFehler(async () => {
+      const r = kl!.runde!;
+      const k = kurs!.lernkarten?.find((x) => x.id === r.karte);
+      if (!k) throw new Error('Die Lernlandkarte zu diesen Links gibt es nicht mehr.');
+      const pub = oeffentlich(r.privat);
+      await dienstRufen('selbst/runde', { id: r.id, bogen: kannBogen(kurs!, kl!, r.frist, pub, k), links: await Promise.all(Object.values(r.links).map((l) => linkHash(l.token))) });
+      zeige('Die Links zeigen jetzt den aktuellen Stand der Karte.');
     });
   }
   function beenden() {
@@ -252,8 +266,9 @@
         {#if !runde}
           <p class="klein leise">Jeder Schüler bekommt einen eigenen Link an die Schulmail. Der Server sieht keine Namen und kann die Antworten nicht lesen; geholt und entschlüsselt wird hier. Du siehst den Stand der Klasse je Punkt und die Antworten auf die Schlussfragen ohne Namen.</p>
           <div class="zeile umbruch">
+            {#if karte}<button class="pille" aria-pressed={alsKarte} onclick={() => { alsKarte = !alsKarte; fristTage = alsKarte ? 42 : 7; }}>Als Lernlandkarte zum Abhaken</button>{/if}
             <span class="klein">Frist</span>
-            {#each [3, 7, 14] as t}<button class="pille" aria-pressed={fristTage === t} onclick={() => (fristTage = t)}>{t} Tage</button>{/each}
+            {#each karte && alsKarte ? [14, 42, 84] : [3, 7, 14] as t}<button class="pille" aria-pressed={fristTage === t} onclick={() => (fristTage = t)}>{t < 14 || !(karte && alsKarte) ? `${t} Tage` : `${t / 7} Wochen`}</button>{/each}
             <button class="knopf haupt" disabled={arbeitet} onclick={verschicken}>Links erstellen</button>
           </div>
         {:else}
@@ -262,6 +277,7 @@
             <span class="raum"></span>
             {#if !runde.beendet}
               <button class="knopf" disabled={arbeitet} onclick={() => holen()}>Antworten holen</button>
+              {#if runde.karte}<button class="knopf leise" disabled={arbeitet} onclick={aktualisieren}>Karte auf den Links aktualisieren</button>{/if}
               <button class="knopf leise" disabled={arbeitet} onclick={beenden}>Beenden</button>
             {/if}
           </div>
@@ -270,7 +286,7 @@
               {#each liste.filter((s) => runde.links[s.id]) as s (s.id)}
                 <li>
                   <span>{nameVon(s)}</span>
-                  {#if runde.antworten[s.id]}<span class="klein ok">✓ zurück</span>
+                  {#if runde.antworten[s.id]}<span class="klein ok">✓ {runde.karte ? 'abgehakt' : 'zurück'}</span>
                   {:else}<a class="pille klein" href={mailHref(s.id)} onclick={() => gesendet(s.id)}>{runde.links[s.id].mail ? 'nochmal' : 'Mail öffnen'}</a>{/if}
                 </li>
               {/each}
