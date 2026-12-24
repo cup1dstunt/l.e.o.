@@ -60,7 +60,7 @@ export const MODULE: Modul[] = [
   { id: 'selbst', name: 'Selbsteinschätzung', text: 'Schüler schätzen sich per Link ein, du siehst das Selbstbild neben deinem Raster. Braucht den eigenen Server.', bereich: 'unterricht', standard: true,
     braucht: ['muendlich'] },
   { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
-    pfade: ['/kannliste/'] },
+    pfade: ['/kannliste/'], reiter: { text: 'Kann-Liste', pfad: '/kannliste/', aktiv: 'kannliste' } },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Tafel-Ansicht.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
   { id: 'interaktiv', name: 'Interaktiv', text: 'Mitmachen am eigenen Handy (Umfrage, Wortwolke, Skala, freie Antwort, Schätzen, Quizfrage, Reihenfolge, Zuordnen, Fragenbox, Galerie, Verständnis-Ampel, Meinungslinie, Feedback, Themenvergabe; Arten einzeln wählbar; per QR-Code über deinen Server, du siehst, wer was schrieb), Quiz-Wettkampf mit Rangliste und Leserennen aus der eigenen Sammlung, Exit-Ticket (anonym) und Methodenhelfer in der Live-Stunde: Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel.', bereich: 'unterricht', standard: true,
