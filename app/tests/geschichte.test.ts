@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GESCHICHTEN_VORLAGEN, erreichbar, geschichteFehler, geschichteKopie } from '../src/lib/geschichte.ts';
 import { aufgabeFehler, fuersHandy, verpacken, type Schreibaufgabe } from '../src/lib/schreibaufgabe.ts';
+import { REGISTER } from '../src/lib/berufsenglisch.ts';
+import { einstiegFolien } from '../src/lib/einstiege.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
 
 test('Vorlagen sind spielbar, alle Stationen erreichbar, Antworten passen in eine Umfrage', () => {
@@ -33,4 +35,16 @@ test('Abgleich führt Geschichten und Schreibaufgaben je Eintrag zusammen', () =
   const m: any = einstellungenMischen(lokal, fern, true, basis);
   assert.deepEqual(m.geschichten.map((g: any) => g.id).sort(), ['a', 'b', 'c']);
   assert.equal(m.schreibaufgaben.length, 1);
+});
+test('Mediation und Telefonnotiz: Prüfung, Ansage nie im Link (E285, E286)', () => {
+  const m: Schreibaufgabe = { id: 'm', art: 'mediation', titel: 'M', auftrag: 'Write to Alex.', quelle: 'Hallo', punkte: ['a', '', 'b'], geaendert: '' };
+  assert.equal(aufgabeFehler(m), null);
+  assert.deepEqual((fuersHandy(m) as any).p, ['a', 'b']);
+  assert.ok(aufgabeFehler({ ...m, quelle: ' ' }));
+  const t: Schreibaufgabe = { id: 't', art: 'telefon', titel: 'T', nachricht: 'GEHEIM call me', geaendert: '' };
+  assert.equal(aufgabeFehler(t), null);
+  assert.ok(!Buffer.from(verpacken(t), 'base64url').toString().includes('GEHEIM'));
+});
+test('Register-Vorlagen bestehen die Prüfung der Fragenfolge (E284)', () => {
+  for (const e of REGISTER) assert.equal(einstiegFolien(e).length, 4, e.id);
 });
