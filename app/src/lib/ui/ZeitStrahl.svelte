@@ -212,7 +212,7 @@
   .monate { align-items: stretch; }
   .monat { font-size: 12px; font-weight: 650; color: var(--leo-leise); padding: 5px 6px; border-left: 1px solid var(--leo-linie-fein); white-space: nowrap; overflow: hidden; }
   .monat.fe { font-weight: 400; }
-  .sp { all: unset; box-sizing: border-box; font-size: 11px; color: var(--leo-leise); text-align: center; padding: 5px 0; border-left: 1px solid var(--leo-linie-fein); cursor: pointer; font-variant-numeric: tabular-nums; height: 100%; }
+  .sp { all: unset; box-sizing: border-box; font-size: var(--leo-text-xs); color: var(--leo-leise); text-align: center; padding: 5px 0; border-left: 1px solid var(--leo-linie-fein); cursor: pointer; font-variant-numeric: tabular-nums; height: 100%; }
   .sp:focus-visible { outline: 2px solid var(--leo-akzent); }
   .sp.frei { background: repeating-linear-gradient(135deg, var(--leo-linie-fein) 0 5px, transparent 5px 10px); cursor: default; }
   .sp.ka { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 700; }

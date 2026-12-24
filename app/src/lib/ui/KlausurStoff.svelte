@@ -222,7 +222,7 @@
   .leise-flaeche { background: var(--leo-flaeche-leise); }
   .box p { margin: 0; }
   .box > .mini { align-self: flex-start; }
-  .marke { font-size: 11px; font-weight: 650; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-pill); padding: 2px 8px; }
+  .marke { font-size: var(--leo-text-xs); font-weight: 650; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-pill); padding: 2px 8px; }
   .warnton { color: var(--leo-stern-text); font-weight: 600; }
   @media (max-width: 1100px) { .raster { grid-template-columns: 1fr; } }
   @media (max-width: 700px) {

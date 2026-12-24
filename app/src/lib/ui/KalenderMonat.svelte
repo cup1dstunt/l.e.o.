@@ -230,7 +230,7 @@
   .tag.gewaehlt { outline: 2px solid var(--leo-akzent); outline-offset: -1px; }
   .nr { font-weight: 650; font-size: 13px; align-self: flex-start; }
   .fname { margin-top: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ev { font-size: 11.5px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; background: var(--leo-taste); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--leo-leise); }
+  .ev { font-size: var(--leo-text-xs); line-height: 1.3; padding: 1px 5px; border-radius: 4px; background: var(--leo-taste); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--leo-leise); }
   .ev.klausur, .marke.klausur { border-color: var(--leo-stern); }
   .ev.klausur { background: var(--leo-stern-hell); }
   .ev.test, .marke.test, .ev.abgabe, .marke.abgabe { border-color: var(--leo-akzent); }

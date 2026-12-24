@@ -505,7 +505,7 @@
   .check .fertig { color: var(--leo-akzent); font-weight: 600; }
   .eintrag .aktionen { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .kennz.ok { background: var(--leo-akzent-hell); color: var(--leo-akzent); }
-  .gold { color: #8a6200; font-weight: 600; }
+  .gold { color: var(--leo-stern-text); font-weight: 600; }
   .akzent { color: var(--leo-akzent); }
   .aendern { margin-top: 10px; }
   .aendern summary { cursor: pointer; color: var(--leo-leise); min-height: 32px; }

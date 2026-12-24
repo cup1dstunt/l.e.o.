@@ -43,12 +43,16 @@
   const zeiten = $derived(e.leitungZeiten?.[zeitKey]);
   const k = $derived(original && klassenstand(original,zeiten,e.leitung?.abgerufen ?? '',roh?.schueler));
   function zeitenSpeichern(wert?: Klassenzeiten) {
+    const key = zeitKey;
+    const alt = $state.snapshot(e.leitungZeiten?.[key]);
     const neu = {...e.leitungZeiten};
-    if (wert) neu[zeitKey] = wert;
-    else delete neu[zeitKey];
+    if (wert) neu[key] = wert;
+    else delete neu[key];
     e.leitungZeiten = neu;
     filter = 'alle';
     speichern();
+    // Zurücksetzen ohne Nachfrage, dafür mit „Rückgängig“ (DESIGN 1: nichts unterbricht)
+    if (!wert && alt) zeige('Zeiträume zurückgesetzt', () => { e.leitungZeiten = {...e.leitungZeiten, [key]: alt}; speichern(); });
   }
   const ausgeblendet = $derived(roh ? roh.schueler.filter((s) => (e.leitungAus?.[klasseNorm(roh.name)] ?? []).includes(ausSchluessel(s))) : []);
   let ausZeigen = $state(false);
@@ -139,12 +143,14 @@
   }
   function sichern(id: string, wert?: LeitungGespraech) {
     if (!id) return;
+    const alt = $state.snapshot(e.leitungGespraeche?.[id]);
     const neu = {...e.leitungGespraeche};
     if (wert) neu[id] = wert;
     else delete neu[id];
     e.leitungGespraeche = neu;
     speichern();
-    zeige(wert ? 'Gespräch gespeichert' : 'Gespräch gelöscht');
+    if (wert) zeige('Gespräch gespeichert');
+    else zeige('Gespräch gelöscht', alt && (() => { e.leitungGespraeche = {...e.leitungGespraeche, [id]: alt}; speichern(); }));
   }
 
   // Nachteilsausgleich bearbeiten: gilt in L.E.O. auch für eigene Kurse mit diesem Schüler
@@ -526,7 +532,7 @@
           {:else}
             <button class="link klein" type="button" onclick={() => (ntaNeu = true)}>+ Nachteilsausgleich eintragen</button>
           {/if}
-          <p class="klein leise">Aus dem WebUntis-Export oder hier eingetragen. Gilt in L.E.O. auch für deine eigenen Kurse mit diesen Schüler:innen (E36).</p>
+          <p class="klein leise">Aus dem WebUntis-Export oder hier eingetragen. Gilt in L.E.O. auch für deine eigenen Klassen mit diesen Schüler:innen (E36).</p>
         </section>
 
         {#if eintraege.length}
@@ -562,7 +568,7 @@
   .stern { color: var(--leo-stern); }
   .tage { display: flex; gap: 6px; align-items: flex-end; height: 44px; margin: 6px 0 16px; }
   .tage > span { flex: 1; background: var(--leo-akzent); opacity: .75; border-radius: 3px 3px 0 0; position: relative; }
-  .tage i { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: 11px; font-style: normal; color: var(--leo-leise); }
+  .tage i { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: var(--leo-text-xs); font-style: normal; color: var(--leo-leise); }
   .detail h3 { margin: 0 0 8px; font-size: var(--leo-text-m); }
   .detail p { margin: 8px 0 0; line-height: 1.5; }
   .liste { list-style: none; margin: 0 0 8px; padding: 0; }

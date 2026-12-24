@@ -165,7 +165,7 @@
   .teilen h2, .teil h2 { font-size: var(--leo-text-m); margin: 0; }
   .linkzeile { display: flex; gap: 8px; }
   .linkzeile input { flex: 1; min-width: 0; font: inherit; font-size: var(--leo-text-s); padding: 8px 10px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-papier); color: var(--leo-tinte); }
-  .fehler { color: var(--leo-rot, #b3261e); margin: 0; }
+  .fehler { color: var(--leo-warnung); margin: 0; }
   .blatt { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
   .bkopf { display: flex; justify-content: space-between; gap: 12px; }
   .bkopf h1 { font-size: var(--leo-text-xl); margin: 4px 0 2px; }

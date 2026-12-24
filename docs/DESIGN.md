@@ -31,6 +31,7 @@ Grundsätze: nicht an iDoceo orientiert (E34), viel drin, nichts überladen (E38
 | **Warnung** | `--leo-warnung` | #b23a2a | Werte unter 5 (bzw. über 4 bei 1–6), UE |
 | **Stern** | `--leo-stern` | #c58b00 | Vorbehalt ★, Hinweis-Schritte. Nur für Symbole, nicht für Text (Kontrast zu gering) |
 | Auswahl | `--leo-auswahl` | #fff6d6 | aktuelle Zeile / aktueller Schüler bei der Eingabe |
+| Balken neutral | `--leo-balken-leise` | #c9d9da | Wochentags-, Monats- und Notenspiegel-Balken (dunkel: #3d5659) |
 | Textmarker | nur in `PdfTafel.svelte` | #ffd83d / #8ee08e / #ff9fcf | Gelb, Grün, Rosa zum Hervorheben im PDF an der Tafel (E171), nur auf dem immer weißen Blatt, multipliziert wie ein echter Marker. Sonst nirgends |
 | Marke Grau / Rot | `--leo-marke-*` | #868889 / #b10814 | **nur im Logo**. Das Schulrot wird in der Bedienung nicht benutzt, damit es nicht wie eine Warnung wirkt |
 
@@ -93,6 +94,10 @@ Bildnummern = Dateien `docs/konzept/notenbuch-<Nr>-*.png`.
 5. Auf Handy prüfen: Liste statt Tabelle (E44), Tippziele ≥ 44 px.
 6. Tastatur am PC mitdenken (E45).
 7. Neue Bausteine hier eintragen, bevor sie zweimal gebaut werden.
+
+**Zugelassene Ausnahmen** (Konstantin, 24.12.2026):
+- Zu Regel 2: In gleichartigen Kacheln (Klassen, Halbjahresende) darf jede Kachel ihren eigenen Hauptknopf haben, damit sichtbar bleibt, wo es weitergeht.
+- Zu Regel 3: „Interaktiver Unterricht“ behält eigene Kategoriefarben, weil sie beim Finden helfen. Sie gelten nur dort.
 
 ## 7 Ergänzungen vom 09.11.2026 (E49–E58)
 

@@ -153,7 +153,7 @@
   .text b { font-weight: 600; }
   .erledigt .text b { color: var(--leo-leise); }
   .rechts { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .auto { font-size: 11px; color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-pill); padding: 2px 8px; font-weight: 600; }
+  .auto { font-size: var(--leo-text-xs); color: var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-pill); padding: 2px 8px; font-weight: 600; }
   .frist { color: var(--leo-leise); white-space: nowrap; }
   .frist.bald { color: var(--leo-stern-text); background: var(--leo-stern-hell); font-weight: 650; padding: 3px 9px; border-radius: var(--leo-r-pill); }
   .mini { min-height: 32px; padding: 0 12px; }

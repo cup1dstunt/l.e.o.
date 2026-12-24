@@ -47,7 +47,7 @@
         <button type="button" class="knopf leise" onclick={drucken}>Drucken / PDF</button>
         {#if eintrag}
           <button type="button" class="link" onclick={()=>{
-            if(confirm('Gespräch und Wiedervorlage löschen?')){sichern();dialog.close();}
+            sichern();dialog.close();
           }}>Eintrag löschen</button>
         {/if}
       </form>
