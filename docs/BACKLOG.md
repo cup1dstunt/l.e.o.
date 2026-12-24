@@ -598,6 +598,7 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 | P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | offen |
 | P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | Berufsschule (spielerisch) | offen |
 | P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | Berufsschule (spielerisch) | offen |
+| P45 | **Warm-up-Sammlung:** die Warm-ups unten als fertige Vorlagen mit Filter nach Zielgruppe (FOS, Berufsschule, IT) und Dauer | beide | offen |
 
 ### Warm-ups (3 bis 10 Minuten)
 
