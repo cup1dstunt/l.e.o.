@@ -8,6 +8,7 @@
   import StundenBlatt from '$lib/ui/StundenBlatt.svelte';
   import BlattRahmen from '$lib/ui/BlattRahmen.svelte';
   import Sammlung from '$lib/ui/Sammlung.svelte';
+  import LernKarten from '$lib/ui/LernKarten.svelte';
   import MeineReihen from '$lib/ui/MeineReihen.svelte';
   import { app } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
@@ -148,6 +149,7 @@
     <MeineReihen />
   {:else}
     <Sammlung />
+    {#if istAn(d.einstellungen, 'lernlandkarte')}<LernKarten />{/if}
   {/if}
 </div>
 

@@ -425,7 +425,7 @@ function schluesselOk(s) {
 }
 /** Kann-Liste (P19, E161): Punkte mit Level und Bereich, offene Schlussfragen. Gleicher Weg wie der Bogen. */
 function kannBogenOk(b) {
-  if (!Array.isArray(b.punkte) || b.punkte.length < 1 || b.punkte.length > 30) return false;
+  if (!Array.isArray(b.punkte) || b.punkte.length < 1 || b.punkte.length > 60) return false;
   if (!b.punkte.every((p) => p && istText(p.id, 60) && istText(p.text, 240) && [1, 2, 3].includes(p.level) && ['fach', 'ueber'].includes(p.bereich))) return false;
   if (!Array.isArray(b.fragen) || b.fragen.length > 5 || !b.fragen.every((f) => istText(f, 200))) return false;
   return schluesselOk(b.schluessel);

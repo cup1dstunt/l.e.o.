@@ -126,6 +126,7 @@ export interface Kurs {
   einschaetzungen?: Record<string, RasterEinschaetzung>; // Schlüssel `${monat}:${schuelerId}`
   selbst?: Record<string, SelbstRunde>; // Selbsteinschätzung per Link (FB7b, E116), Schlüssel = Monat
   kannListen?: KannListe[]; // Kann-Listen je Reihe oder Klausur (P19, E161), neueste zuerst
+  lernkarten?: Lernkarte[]; // Lernlandkarten der Klasse (E278), Punkte liegen in der verknüpften Kann-Liste
   vertretungen?: Record<string, { id: string; schluessel: string; basis: string; erstellt: string }>; // Vertretungslinks (P13, E158), Schlüssel = Datum
   schulExcel?: import('./schulexcel.ts').SchulExcelWahl; // Schul-Excel der Klasse (P3, E170): Blatt, Halbjahr, Zuordnung der Zeilen 4–43
   projekte?: Projekt[]; // Gruppenarbeit über mehrere Stunden (P9, E118), neueste zuerst
@@ -502,7 +503,29 @@ export interface KannListe {
   erstellt: string;
   gedruckt?: string; // ISO-Datum, zuletzt gedruckt (Checkliste der Klausur, E212)
 }
-export interface KannPunkt { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber'; inhaltId?: string } // inhaltId: aus dem Klausurstoff (E212)
+export interface KannPunkt { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber'; inhaltId?: string; stationId?: string } // inhaltId: aus dem Klausurstoff (E212), stationId: Station der Lernlandkarte (E278)
+/** Lernlandkarte (E278, lib/lernkarte.ts): Etappen mit Stationen, automatisch angeordnet. */
+export interface Lernkarte {
+  id: string;
+  titel: string;
+  fach?: string;
+  reiheId?: string; // gehört zu einer Unterrichtsreihe der Klasse
+  kannId?: string; // Kann-Liste der Klasse mit den „Ich kann“-Punkten
+  punkte?: KannPunkt[]; // nur Karten ohne Klasse
+  etappen: LernEtappe[];
+  erstellt: string;
+}
+export interface LernEtappe { id: string; titel: string; stationen: LernStation[] }
+export interface LernStation {
+  id: string;
+  titel: string;
+  art: 'pflicht' | 'wahl' | 'extra';
+  block?: number; // Block der Reihe (ab 1)
+  blockBis?: number;
+  links?: { titel: string; url: string }[];
+  materialIds?: string[]; // Dateiablage der Klasse
+  rundeId?: string; // Quiz oder Leserennen aus „Meine Sammlung“
+}
 /** Runde wie bei der Selbsteinschätzung: Server sieht nur Punkte ohne Namen, Hashes der Links, verschlüsselte Antworten. */
 export interface KannRunde {
   id: string;
@@ -715,6 +738,7 @@ export interface Einstellungen {
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
+  lernkarten?: Lernkarte[]; // Lernlandkarten in „Meine Sammlung“ (E278), ohne Klasse, Punkte in der Karte
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
   schnellstart?: { titel: string; lernstoff: Lernstoff }; // Interaktiv ohne Klasse (B3, E254): ein Raum ohne Klasse, Namen nur solange er läuft
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1

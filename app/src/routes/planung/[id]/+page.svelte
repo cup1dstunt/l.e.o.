@@ -30,6 +30,8 @@
   import LernfeldExport from '$lib/ui/LernfeldExport.svelte';
   import Faehigkeiten from '$lib/ui/Faehigkeiten.svelte';
   import { lernfeldLesen, type Lernfeld } from '$lib/curriculum';
+  import { istAn as modulAn } from '$lib/module';
+  import { entwurfAusReihe } from '$lib/lernkarte';
   import { formateFuer } from '$lib/klausurplan';
 
   const d = app.d!;
@@ -87,6 +89,21 @@
     kurs.reihen = [...(kurs.reihen ?? []), ...neu];
     beispieleOffen = false;
     speichern();
+  }
+  // Lernlandkarte der Reihe (E278): vorhandene öffnen, sonst Entwurf aus den Themen der Blöcke anlegen
+  async function lernkarte(r: Reihe) {
+    let k = kurs.lernkarten?.find((x) => x.reiheId === r.id);
+    if (!k) {
+      const themen = Array.from({ length: r.bloecke }, () => '');
+      for (const h of hjs) for (const b of semesterPlan(d, kurs, h, heute).bloecke)
+        if (b.reihe?.id === r.id && b.nr) themen[b.nr - 1] ||= kurs.lernstoff[b.schluessel]?.text ?? '';
+      k = entwurfAusReihe(neueId, r.titel, r.id, themen, !!r.vorKlausur);
+      const liste = kurs.kannListen?.find((l) => l.reiheId === r.id); // vorhandene Kann-Liste der Reihe mitnutzen
+      if (liste) k.kannId = liste.id;
+      kurs.lernkarten = [...(kurs.lernkarten ?? []), k];
+      speichern();
+    }
+    await goto(`/lernkarte/${k.id}?k=${kurs.id}`);
   }
   async function reiheNeu() {
     kurs.reihen ??= [];
@@ -275,6 +292,9 @@
             </span>
             <span class="aktionen">
               {#if r.herkunft}<button class="pille" aria-expanded={offenHerkunft === r.id} onclick={() => (offenHerkunft = offenHerkunft === r.id ? null : r.id)} title="Angaben aus dem schulinternen Curriculum">Curriculum</button>{/if}
+              {#if modulAn(d.einstellungen, 'lernlandkarte') && !r.puffer}
+                <button class="pille" onclick={() => lernkarte(r)} title="Der Weg durch die Reihe als Karte" data-test="reihe-lernkarte">Lernlandkarte</button>
+              {/if}
               {#if ablageAn}
                 {@const n = eigenesMaterial.filter((m) => m.ort === 'reihe' && m.reiheId === r.id).length}
                 <button class="pille" aria-expanded={offenReihe === r.id} onclick={() => (offenReihe = offenReihe === r.id ? null : r.id)} title="Material der Reihe">Material{n ? ` ${n}` : ''}</button>

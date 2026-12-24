@@ -131,7 +131,7 @@ export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?:
       grund: konfliktGrund(verworfen, behalten), verworfen, behalten
     })
     : undefined;
-  const verschachtelt = new Set(['zellen', 'endnoten', 'lernstoff', 'leistungen', 'schueler', 'einschaetzungen', 'merker', 'hausaufgaben', 'nVermerk', 'selbst']);
+  const verschachtelt = new Set(['zellen', 'endnoten', 'lernstoff', 'leistungen', 'schueler', 'einschaetzungen', 'merker', 'hausaufgaben', 'nVermerk', 'selbst', 'lernkarten']);
   for (const k of new Set([...Object.keys(l), ...Object.keys(f)])) {
     if (verschachtelt.has(k)) continue; // werden unten eintragsweise gemischt
     const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b, melde(k));
@@ -152,6 +152,8 @@ export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?:
     out.nVermerk = mischenNachSchluessel(basis?.nVermerk, lokal.nVermerk, fern.nVermerk, fernNeuer, (key, v, h) => melde('nVermerk', key)?.(v, h));
   if (lokal.selbst || fern.selbst) // Selbsteinschätzung je Monat (E116)
     out.selbst = mischenNachSchluessel(basis?.selbst, lokal.selbst, fern.selbst, fernNeuer, (key, v, h) => melde('selbst', key)?.(v, h));
+  if (lokal.lernkarten || fern.lernkarten) // Lernlandkarten (E278) je Karte, nicht als ein Block
+    out.lernkarten = mischenListe(basis?.lernkarten, lokal.lernkarten ?? [], fern.lernkarten ?? [], (x) => x.id, fernNeuer, (key, v, h) => melde('lernkarten', key)?.(v, h));
   return out as Kurs;
 }
 
@@ -270,7 +272,7 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
     // Mit gemeinsamem Stand auch die übrigen Einstellungen je Feld zusammenführen, damit unabhängige Änderungen
     // (z. B. Name hier, Sperrzeit dort) nicht still von der Gesamtfassung der anderen Seite überschrieben werden.
     out = {};
-    const spezial = new Set<string>([...LEITUNG_KARTEN, 'untis', 'leitung']);
+    const spezial = new Set<string>([...LEITUNG_KARTEN, 'untis', 'leitung', 'lernkarten']);
     const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
     for (const k of keys) {
       if (spezial.has(k)) continue;
@@ -290,6 +292,11 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
     const mitBasis = hat(basis, key);
     const gemischt = kartenMischen(bk, lk, fk, fernNeuer, mitBasis, konflikte, key);
     out[key] = gemischt;
+  }
+  // Lernlandkarten der Sammlung (E278) je Karte zusammenführen
+  if ((lokal as any)?.lernkarten || (fern as any)?.lernkarten) {
+    out.lernkarten = mischenListe<{ id: string }>((basis as any)?.lernkarten, (lokal as any)?.lernkarten ?? [], (fern as any)?.lernkarten ?? [], (x) => x.id, fernNeuer,
+      konflikte ? (key, verworfen, behalten) => konflikte({ art: 'einstellungen', datensatzId: 'einstellungen', feld: 'lernkarten', schluessel: key, grund: konfliktGrund(verworfen, behalten), verworfen, behalten }) : undefined);
   }
   const lu = lokal?.untis?.abgerufen ?? '';
   const fu = fern?.untis?.abgerufen ?? '';
