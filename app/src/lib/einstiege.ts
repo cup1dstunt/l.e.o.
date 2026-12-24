@@ -15,6 +15,9 @@ export interface Einstieg {
   /** Art der Vorlage: eine Methode zum Anpassen oder ein ausgefülltes Beispiel. */
   sorte: 'vorlage' | 'beispiel';
   fach?: string;
+  /** Nur Warm-ups (P45): für wen und höchstens wie lange. */
+  ziel?: ('fos' | 'bs' | 'it')[];
+  minuten?: number;
   folien: MitVorlage[];
 }
 

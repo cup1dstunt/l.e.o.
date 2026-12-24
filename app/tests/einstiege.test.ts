@@ -47,7 +47,7 @@ test('Hilfekarte des Fehlerdetektivs ist ausführlich und fachübergreifend', ()
 });
 
 test('Warm-ups bestehen die Prüfung, eigene Ids, keine Links', () => {
-  assert.equal(WARMUPS.length, 6);
+  assert.equal(WARMUPS.length, 12);
   for (const e of WARMUPS) assert.ok(einstiegFolien(e).length >= 1 && e.fach === 'Englisch', e.id);
   assert.equal(new Set([...EINSTIEGE, ...WARMUPS].map((e) => e.id)).size, EINSTIEGE.length + WARMUPS.length);
   assert.ok(!/https?:\/\//.test(JSON.stringify(WARMUPS)));

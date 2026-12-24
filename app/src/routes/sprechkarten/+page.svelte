@@ -1,0 +1,143 @@
+<script lang="ts">
+  // Sprechkarten (E290): an der Tafel ziehen, Uhr läuft. Kein Handy und kein Netz nötig.
+  import { LIVE } from '$lib/edition';
+  import { app, speichern, zeige } from '$lib/speicher.svelte';
+  import { istAn } from '$lib/module';
+  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
+  import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+
+  const d = app.d!;
+  const an = $derived(istAn(d.einstellungen, 'interaktiv'));
+  const eigene = $derived(d.einstellungen.sprechkarten ?? []);
+  let entwurf = $state<{ art: Sprechart; satz: Sprechsatz; texte: string[]; redemittel: string } | null>(null);
+  let tafel = $state<{ art: Sprechart; satz: Sprechsatz } | null>(null);
+  let karte = $state<string[]>([]);
+  let benutzt: string[][] = [];
+  let rest = $state(0);
+  let ende = 0;
+  let uhr: ReturnType<typeof setInterval> | undefined;
+
+  const fertig = (s: { art: Sprechart; satz: Sprechsatz; texte: string[]; redemittel: string }): Sprechsatz => ({
+    ...s.satz, listen: s.satz.listen.map((l, i) => ({ name: l.name, eintraege: zeilen(s.texte[i] ?? '') })), redemittel: zeilen(s.redemittel)
+  });
+  const fehler = $derived(entwurf ? satzFehler(fertig(entwurf)) : null);
+
+  function bearbeiten(art: Sprechart) {
+    const satz = structuredClone($state.snapshot(satzFuer(art, eigene))) as Sprechsatz;
+    entwurf = { art, satz, texte: satz.listen.map((l) => l.eintraege.join('\n')), redemittel: satz.redemittel.join('\n') };
+  }
+  function sichern() {
+    if (!entwurf || fehler) return;
+    const s = { ...$state.snapshot(fertig(entwurf)), geaendert: new Date().toISOString() } as Sprechsatz;
+    d.einstellungen.sprechkarten = [...eigene.filter((x) => x.id !== s.id), s];
+    speichern();
+    zeige(`„${entwurf.art.titel}“ gespeichert.`);
+    entwurf = null;
+  }
+  function zuruecksetzen(art: Sprechart) {
+    const alt = [...eigene];
+    d.einstellungen.sprechkarten = alt.filter((x) => x.id !== art.id);
+    speichern();
+    entwurf = null;
+    zeige('Beispiele wiederhergestellt.', () => { d.einstellungen.sprechkarten = alt; speichern(); });
+  }
+  function stopp() { clearInterval(uhr); uhr = undefined; }
+  function neueKarte() {
+    if (!tafel) return;
+    stopp();
+    const z = ziehen(tafel.satz, benutzt);
+    karte = z.karte;
+    benutzt = z.benutzt;
+    rest = tafel.satz.sekunden;
+  }
+  function start() {
+    stopp();
+    if (!rest) rest = tafel!.satz.sekunden;
+    ende = Date.now() + rest * 1000;
+    uhr = setInterval(() => { rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000)); if (!rest) stopp(); }, 200);
+  }
+  $effect(() => () => stopp());
+  function zeigen(art: Sprechart) { tafel = { art, satz: satzFuer(art, eigene) }; benutzt = []; neueKarte(); }
+  function zu() { stopp(); tafel = null; }
+  const zeit = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+</script>
+
+<svelte:head><title>Sprechkarten · {LIVE ? 'Leo Live' : 'L.E.O.'}</title></svelte:head>
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape') zu(); }} />
+
+<Seitenkopf titel="Sprechkarten" info="Ziehen und sprechen" zurueck={LIVE ? { href: '/', text: 'Start' } : { href: '/planung?reiter=interaktiv', text: 'Sammlung' }} />
+
+<div class="seite sk">
+  {#if !an}
+    <p class="klein leise">Das Modul „Interaktiv“ ist ausgeschaltet. Unter Mehr › Module kannst du es einschalten.</p>
+  {:else if entwurf}
+    <section class="karte" aria-label="Karten bearbeiten">
+      <h2>{entwurf.art.titel}</h2>
+      {#each entwurf.satz.listen as l, i}
+        <label class="feld"><span>{l.name}, eine Zeile je Karte{entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : ''}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
+      {/each}
+      <label class="feld"><span>Redemittel, eines je Zeile</span><textarea rows="5" bind:value={entwurf.redemittel}></textarea></label>
+      <div class="zeile wrap" role="group" aria-label="Zeit">
+        {#each [30, 60, 90, 120, 180] as s}<button type="button" class="pille" aria-pressed={entwurf.satz.sekunden === s} onclick={() => (entwurf!.satz.sekunden = s)}>{zeit(s)}</button>{/each}
+      </div>
+      {#if fehler}<p class="klein" role="status">{fehler}</p>{/if}
+      <div class="zeile wrap">
+        <button class="knopf haupt" disabled={!!fehler} onclick={sichern}>Speichern</button>
+        <button class="knopf leise" onclick={() => (entwurf = null)}>Abbrechen</button>
+        {#if eigene.some((x) => x.id === entwurf!.art.id)}<button class="link klein" onclick={() => zuruecksetzen(entwurf!.art)}>Beispiele wiederherstellen</button>{/if}
+      </div>
+    </section>
+  {:else}
+    {#each SPRECHARTEN as a (a.id)}
+      <section class="karte" data-sprechart={a.id}>
+        <b>{a.titel}</b>
+        <p class="klein leise">{a.fuer}. {a.kurz}</p>
+        <div class="zeile wrap">
+          <button class="knopf haupt" onclick={() => zeigen(a)} data-test="zeigen">An die Tafel</button>
+          <button class="link klein" onclick={() => bearbeiten(a)}>Karten bearbeiten</button>
+        </div>
+      </section>
+    {/each}
+  {/if}
+</div>
+
+{#if tafel}
+  <div class="tafel" role="dialog" aria-label={tafel.art.titel}>
+    <p class="auftrag" lang="en">{tafel.art.anleitung}</p>
+    <div class="ziehung" lang="en" aria-live="polite">
+      {#each karte as k, i}
+        {#if tafel.art.id === 'verboten'}
+          <h1>{teilen(k).wort}</h1>
+          <p class="gesperrt"><s>{teilen(k).gesperrt.join('  ·  ')}</s></p>
+        {:else}
+          <p class="name">{tafel.satz.listen[i]?.name}</p>
+          <h1>{k}</h1>
+        {/if}
+      {/each}
+    </div>
+    <p class="uhr" class:um={!rest} role="timer">{rest ? zeit(rest) : 'Time is up'}</p>
+    <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
+    <div class="zeile wrap mitte">
+      <button class="knopf haupt" onclick={start} data-test="start">Zeit starten</button>
+      <button class="knopf" onclick={neueKarte} data-test="ziehen">Neue Karte</button>
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .sk { display: grid; gap: 12px; align-content: start; padding: 16px 24px 80px; max-width: 900px; }
+  .sk .karte { display: grid; gap: 8px; }
+  @media (max-width: 900px) { .sk { padding: 12px 16px 80px; } }
+  .tafel { position: fixed; inset: 0; z-index: 100; background: var(--leo-papier); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2.5vmin; padding: 3vmin; text-align: center; overflow: auto; }
+  .tafel h1 { margin: 0; font-size: 7vmin; line-height: 1.15; }
+  .tafel p { margin: 0; }
+  .auftrag { font-size: 3.5vmin; color: var(--leo-leise); }
+  .ziehung { display: grid; gap: 1.5vmin; }
+  .name { font-size: 2.5vmin; color: var(--leo-leise); }
+  .gesperrt { font-size: 4.5vmin; color: var(--leo-warnung); }
+  .uhr { font-size: 12vmin; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .uhr.um { color: var(--leo-warnung); font-size: 8vmin; }
+  .redemittel { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1vmin 3vmin; font-size: 3vmin; }
+  .mitte { justify-content: center; }
+</style>

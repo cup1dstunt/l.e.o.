@@ -8,7 +8,7 @@ const MAX = 20;
 // heißen „x-<klasse>-<nachname>-<vorname>“, der Name stünde sonst im Protokoll (E257). Neue Seite: hier ergänzen, der Test prüft es.
 export const FESTE_TEILE = new Set(['anmeldungen', 'anwesenheit', 'archiv', 'auswertung', 'ewh', 'gespraech', 'geschichte', 'gruppen', 'gruppenarbeit', 'halbjahr', 'hilfe', 'import', 'lernkarte',
   'interaktiv', 'kalender', 'kannliste', 'klassen', 'klassenleitung', 'klausur', 'konferenz', 'kurs', 'mehr', 'methoden', 'muendlich', 'nachschreiben', 'notenstand',
-  'planung', 'schnellstart', 'schreibtrainer', 'schueler', 'sitzplan', 'stunde', 'stundenplan', 'tafel', 'test', 'vertretung', 'webuntis', 'woche']);
+  'planung', 'schnellstart', 'schreibtrainer', 'schueler', 'sitzplan', 'sprechkarten', 'stunde', 'stundenplan', 'tafel', 'test', 'vertretung', 'webuntis', 'woche']);
 
 /** Seitenpfad ohne Kennungen: „/schueler/x-bka-muster-anna?kurs=k1“ → „/schueler/:id“. */
 export const pfadMuster = (pfad: string) => pfad.split(/[?#]/)[0].split('/').map((t) => (!t || t === ':id' || FESTE_TEILE.has(t) ? t : ':id')).join('/');

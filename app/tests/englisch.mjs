@@ -231,9 +231,34 @@ try {
   await bild('12-register-probe');
   await p.keyboard.press('Escape');
 
+  // Warm-up-Filter (E289) und Sprechkarten (E290)
+  await geh('/planung?reiter=interaktiv');
+  if (!(await p.locator('#warmups').getAttribute('open') !== null)) await p.locator('#warmups summary').click();
+  assert.equal(await p.locator('#warmups [data-einstieg]').count(), 12);
+  await p.locator('#warmups').getByRole('button', { name: 'IT', exact: true }).click();
+  assert.equal(await p.locator('#warmups [data-einstieg]').count(), 2);
+  await geh('/sprechkarten');
+  await p.locator('[data-sprechart=verboten] [data-test=zeigen]').click();
+  const karten = p.getByRole('dialog', { name: 'Say it without' });
+  await karten.getByText('1:00').waitFor();
+  await karten.locator('[data-test=start]').click();
+  await p.clock.runFor(61_000);
+  await karten.getByText('Time is up').waitFor();
+  await karten.locator('[data-test=ziehen]').click();
+  await karten.getByText('1:00').waitFor();
+  await bild('15-sprechkarte');
+  await p.keyboard.press('Escape');
+  await p.locator('[data-sprechart=minute]').getByRole('button', { name: 'Karten bearbeiten' }).click();
+  await p.getByLabel(/Topic, eine Zeile/).fill('Own topic');
+  await bild('16-sprechkarten-editor');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-sprechart=minute] [data-test=zeigen]').click();
+  await p.getByRole('dialog', { name: '60-second talk' }).getByText('Own topic').waitFor();
+  await p.keyboard.press('Escape');
+
   // Handybreite der Lehrerseiten
   await p.setViewportSize({ width: 390, height: 844 });
-  for (const u of ['/geschichte', '/schreibtrainer']) {
+  for (const u of ['/geschichte', '/schreibtrainer', '/sprechkarten']) {
     await geh(u);
     await p.locator('.seite').first().waitFor();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), u + ' ohne Querlauf');

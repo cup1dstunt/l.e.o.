@@ -751,6 +751,7 @@ export interface Einstellungen {
   lernkarten?: Lernkarte[]; // Lernlandkarten in „Meine Sammlung“ (E278), ohne Klasse, Punkte in der Karte
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
   geschichten?: import('./geschichte.ts').Geschichte[]; // Entscheidungsgeschichten (P35, E282)
+  sprechkarten?: import('./sprechkarten.ts').Sprechsatz[]; // eigene Sprechkarten (E290)
   schreibaufgaben?: import('./schreibaufgabe.ts').Schreibaufgabe[]; // Schreibtrainer (P36, E283)
   schnellstart?: { titel: string; lernstoff: Lernstoff }; // Interaktiv ohne Klasse (B3, E254): ein Raum ohne Klasse, Namen nur solange er läuft
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
