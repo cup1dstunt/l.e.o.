@@ -227,6 +227,7 @@ export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fer
 }
 
 const LEITUNG_KARTEN = ['leitungGespraeche', 'leitungZeiten', 'leitungNta', 'leitungAus'] as const;
+const EIGENE_LISTEN = ['geschichten', 'schreibaufgaben'] as const;
 const istLeer = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x as object).length === 0;
 const hat = (o: any, k: string) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
@@ -272,7 +273,7 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
     // Mit gemeinsamem Stand auch die übrigen Einstellungen je Feld zusammenführen, damit unabhängige Änderungen
     // (z. B. Name hier, Sperrzeit dort) nicht still von der Gesamtfassung der anderen Seite überschrieben werden.
     out = {};
-    const spezial = new Set<string>([...LEITUNG_KARTEN, 'untis', 'leitung', 'lernkarten']);
+    const spezial = new Set<string>([...LEITUNG_KARTEN, 'untis', 'leitung', 'lernkarten', ...EIGENE_LISTEN]);
     const keys = new Set<string>([...Object.keys(lokal ?? {}), ...Object.keys(fern ?? {}), ...Object.keys(basis ?? {})]);
     for (const k of keys) {
       if (spezial.has(k)) continue;
@@ -297,6 +298,12 @@ export function einstellungenMischen<T extends { untis?: { abgerufen?: string };
   if ((lokal as any)?.lernkarten || (fern as any)?.lernkarten) {
     out.lernkarten = mischenListe<{ id: string }>((basis as any)?.lernkarten, (lokal as any)?.lernkarten ?? [], (fern as any)?.lernkarten ?? [], (x) => x.id, fernNeuer,
       konflikte ? (key, verworfen, behalten) => konflikte({ art: 'einstellungen', datensatzId: 'einstellungen', feld: 'lernkarten', schluessel: key, grund: konfliktGrund(verworfen, behalten), verworfen, behalten }) : undefined);
+  }
+  // Entscheidungsgeschichten und Schreibaufgaben je Eintrag (E282, E283)
+  for (const feld of EIGENE_LISTEN) {
+    const l = (lokal as any)?.[feld], f = (fern as any)?.[feld];
+    if (l || f) out[feld] = mischenListe<{ id: string }>((basis as any)?.[feld], l ?? [], f ?? [], (x) => x.id, fernNeuer,
+      konflikte ? (key, verworfen, behalten) => konflikte({ art: 'einstellungen', datensatzId: 'einstellungen', feld, schluessel: key, grund: konfliktGrund(verworfen, behalten), verworfen, behalten }) : undefined);
   }
   const lu = lokal?.untis?.abgerufen ?? '';
   const fu = fern?.untis?.abgerufen ?? '';

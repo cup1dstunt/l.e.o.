@@ -588,8 +588,8 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 |---|---|---|---|
 | P33 | **Info-Gap A/B:** zwei Handys mit verschiedenen Infos (Termine, Bestellung, Buchung), Lösung nur durch Reden | beide | umgesetzt als Entwurf, E281 |
 | P34 | **Rollenspiel mit geheimen Rollen:** Rolle und verdecktes Ziel je Handy (Reklamation, Verhandlung, Bewerbung), dritte Person mit Beobachtungsliste | Berufsschule, FOS ruhig am Platz | umgesetzt als Entwurf, E281 |
-| P35 | **Entscheidungsgeschichte:** Kundengespräch oder Kulturkonflikt (DE und UK/US) an der Tafel, Klasse stimmt über die nächste Antwort ab und sieht die Folgen | Berufsschule, FOS | offen |
-| P36 | **Schreibtrainer FOS:** Argumente nach Point, Explanation, Example bauen; Outline mit Einleitungssatz und Wortzähler | FOS | offen |
+| P35 | **Entscheidungsgeschichte:** Kundengespräch oder Kulturkonflikt (DE und UK/US) an der Tafel, Klasse stimmt über die nächste Antwort ab und sieht die Folgen | Berufsschule, FOS | umgesetzt als Entwurf, E282 |
+| P36 | **Schreibtrainer FOS:** Argumente nach Point, Explanation, Example bauen; Outline mit Einleitungssatz und Wortzähler | FOS | umgesetzt als Entwurf, E283 |
 | P37 | **Register-Vergleich:** dieselbe Mail an Vorgesetzte, Kollegen und Kundschaft, Klasse bewertet den Ton | Berufsschule | offen |
 | P38 | **Mediation:** deutsche Infos für einen bestimmten Empfänger auf Englisch weitergeben (nicht in der FOS-Prüfung) | Berufsschule | offen |
 | P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | offen |

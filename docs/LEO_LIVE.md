@@ -1,7 +1,8 @@
 # Leo Live
 
 Leo Live ist die Ausgabe von L.E.O. nur für interaktiven Unterricht (E263): Jetzt starten, Sammlung, Methoden,
-Zufall und Gruppen, Tafel. Kein Notenbuch, keine Klassen, keine Live-Stunde, kein WebUntis oder IServ.
+Zufall und Gruppen, Tafel,
+Entscheidungsgeschichte (E282) und Schreibtrainer (E283). Kein Notenbuch, keine Klassen, keine Live-Stunde, kein WebUntis oder IServ.
 
 ## Bauen und starten
 

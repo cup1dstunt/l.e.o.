@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- L.E.O. Schreibtrainer für Schüler (P36, E283). Eigenständige Seite: die Aufgabe steht im Link hinter #,
+     nichts wird gesendet. Der Entwurf bleibt nur in diesem Tab. Gegenstück: src/lib/schreibaufgabe.ts.
+     Regeln für Outline und PEE nach dem Formatwissen der FOS. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Writing trainer</title>
+<style>
+  :root { --papier: #f5f3ee; --karte: #fff; --tinte: #1d2125; --leise: #6b7074; --linie: #e3dfd6; --akzent: #2f5d62; --hell: #e3eeee; --auf: #fff; --warn: #b23a2a; --warnhell: #fbeae6; }
+  @media (prefers-color-scheme: dark) { :root { --papier: #15181b; --karte: #1d2125; --tinte: #eceae4; --leise: #9aa0a4; --linie: #343b40; --akzent: #7fb5b9; --hell: #233638; --auf: #10181a; --warn: #ec8b7c; --warnhell: #3a2420; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papier); color: var(--tinte); font: 16px/1.45 "Inter", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { font-size: 22px; margin: 8px 0; line-height: 1.25; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px; margin: 12px 0; }
+  label { display: block; font-weight: 650; margin: 10px 0 4px; }
+  .tipp { color: var(--leise); font-size: 14px; margin: 0 0 6px; font-weight: 400; }
+  input, textarea { width: 100%; font: inherit; color: inherit; background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 10px; }
+  textarea { min-height: 76px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--akzent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  button { font: inherit; color: inherit; background: var(--karte); border: 1px solid var(--linie); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; }
+  button.haupt { background: var(--akzent); color: var(--auf); border-color: var(--akzent); font-weight: 650; }
+  #vorschau { white-space: pre-wrap; min-height: 2em; }
+  #zahl { font-weight: 700; }
+  #zahl.zu { color: var(--warn); }
+  ul { margin: 6px 0; padding-left: 20px; }
+  #hinweise li { color: var(--warn); }
+  .gut { color: var(--akzent); font-weight: 650; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titel">Writing trainer</h1>
+  <div id="inhalt"></div>
+</main>
+<script>
+(() => {
+  const inhalt = document.getElementById('inhalt');
+  const el = (tag, attr = {}, ...kinder) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attr)) k === 'text' ? (e.textContent = v) : e.setAttribute(k, v); e.append(...kinder); return e; };
+  let a;
+  try {
+    const roh = atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
+    a = JSON.parse(new TextDecoder().decode(Uint8Array.from(roh, (c) => c.charCodeAt(0))));
+    if (a.a !== 'pee' && a.a !== 'outline') throw 0;
+  } catch {
+    inhalt.append(el('p', { class: 'karte', text: 'This link is not complete. Please scan the QR code again.' }));
+    return;
+  }
+  document.getElementById('titel').textContent = String(a.t || 'Writing trainer');
+  const SPEICHER = 'leo-schreiben-' + location.hash.slice(1, 60);
+  let stand = {};
+  try { stand = JSON.parse(sessionStorage.getItem(SPEICHER) || '{}'); } catch { /* ohne Speicher geht es auch */ }
+  const felder = {};
+  let aktiv = null;
+  function feld(ziel, id, name, tipp, gross) {
+    const f = el(gross ? 'textarea' : 'input', { id });
+    f.value = stand[id] || '';
+    f.addEventListener('input', () => { stand[id] = f.value; try { sessionStorage.setItem(SPEICHER, JSON.stringify(stand)); } catch { /* egal */ } neu(); });
+    f.addEventListener('focus', () => { aktiv = f; });
+    ziel.append(el('label', { for: id, text: name }));
+    if (tipp) ziel.append(el('p', { class: 'tipp', text: tipp }));
+    ziel.append(f);
+    felder[id] = f;
+    return f;
+  }
+  function phrasen(ziel, id, liste) {
+    const box = el('div', { class: 'chips' });
+    for (const p of liste) {
+      const b = el('button', { type: 'button', text: p });
+      b.addEventListener('click', () => { const f = felder[id]; f.value = (f.value ? f.value.replace(/\s*$/, ' ') : '') + p + ' '; f.dispatchEvent(new Event('input')); f.focus(); });
+      box.append(b);
+    }
+    ziel.append(box);
+  }
+  const wert = (id) => (felder[id] ? felder[id].value.trim().replace(/\s+/g, ' ') : '');
+  const zaehlen = (t) => (t.match(/[\p{L}\p{N}]+(?:['’.\-][\p{L}\p{N}]+)*/gu) || []).length;
+  const satz = (t) => (!t ? '' : /[.!?]$/.test(t) ? t : t + '.');
+
+  const oben = el('div', { class: 'karte' });
+  inhalt.append(oben);
+  if (a.a === 'pee') {
+    oben.append(el('p', { class: 'tipp', text: 'Build one argument: Point, Explanation, Example.' }), el('p', { text: String(a.th || '') }));
+    feld(oben, 'point', 'Point', 'Your topic sentence: one clear claim.', true);
+    phrasen(oben, 'point', ['First of all,', 'One important aspect is that', 'Furthermore,', 'On the other hand,']);
+    feld(oben, 'explanation', 'Explanation', 'Why is that so?', true);
+    phrasen(oben, 'explanation', ['This is because', 'As a result,', 'This means that', 'Therefore,']);
+    feld(oben, 'example', 'Example', 'One concrete example or fact.', true);
+    phrasen(oben, 'example', ['For example,', 'For instance,', 'A good example of this is']);
+  } else {
+    oben.append(el('p', { class: 'tipp', text: 'Outline: only the author’s points, in your own words. No opinion, no conclusion.' }));
+    oben.append(el('h2', { text: 'Introductory sentence' }));
+    feld(oben, 'genre', 'Genre', 'article, blog post, interview …');
+    feld(oben, 'at', 'Title');
+    feld(oben, 'autor', 'Author', 'Leave empty if the text does not name one.');
+    feld(oben, 'quelle', 'Source');
+    feld(oben, 'datum', 'Date of publication', 'Leave empty if the text does not give one.');
+    feld(oben, 'thema', 'The text deals with …', 'What is it about in general? In your own words.');
+    (a.as || []).forEach((asp, i) => {
+      feld(oben, 'a' + i, 'Paragraph: ' + asp, 'What does the author say about this? Full sentences.', true);
+      phrasen(oben, 'a' + i, ['According to the author,', 'The author states that', 'Furthermore,', 'The author also points out that']);
+    });
+  }
+  function einleitung() {
+    const g = wert('genre') || 'text';
+    let s = 'The ' + g + (wert('at') ? ' “' + wert('at') + '”' : '');
+    const teile = [];
+    if (wert('autor')) teile.push('written by ' + wert('autor'));
+    if (wert('quelle')) teile.push('published by ' + wert('quelle') + (wert('datum') ? ' on ' + wert('datum') : ''));
+    else if (wert('datum')) teile.push('published on ' + wert('datum'));
+    if (teile.length) s += ', ' + teile.join(', ') + ',';
+    return satz(s + ' deals with ' + (wert('thema') || '…'));
+  }
+  function text() {
+    if (a.a === 'pee') return ['point', 'explanation', 'example'].map((k) => satz(wert(k))).filter(Boolean).join(' ');
+    return [einleitung(), ...(a.as || []).map((_, i) => satz(wert('a' + i)))].filter(Boolean).join('\n\n');
+  }
+
+  const unten = el('div', { class: 'karte' });
+  const vorschau = el('p', { id: 'vorschau' });
+  const zahl = el('p', { id: 'zahl' });
+  const hinweise = el('ul', { id: 'hinweise' });
+  const kopieren = el('button', { type: 'button', class: 'haupt', text: 'Copy text' });
+  const meldung = el('p', { class: 'tipp', role: 'status' });
+  kopieren.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text()); meldung.textContent = 'Copied.'; }
+    catch { getSelection().selectAllChildren(vorschau); meldung.textContent = 'Text is selected. Copy it from the menu.'; }
+  });
+  unten.append(el('h2', { text: 'Your text' }), vorschau, zahl, hinweise, kopieren, meldung);
+  inhalt.append(unten);
+
+  function neu() {
+    const t = text();
+    vorschau.textContent = t;
+    const h = [];
+    let n = zaehlen(t);
+    if (a.a === 'pee') {
+      for (const [k, name] of [['point', 'Point'], ['explanation', 'Explanation'], ['example', 'Example']]) if (!wert(k)) h.push(name + ' is still missing.');
+      if (t && !/\b(because|therefore|for example|for instance|furthermore|moreover|however|as a result|this means|first of all|on the other hand|consequently)\b/i.test(t)) h.push('Add a linking word.');
+      zahl.textContent = n + ' words';
+    } else {
+      // Titel und Autorname zählen nicht zur Wortgrenze
+      n -= zaehlen(wert('at')) + zaehlen(wert('autor'));
+      const rumpf = (a.as || []).map((_, i) => wert('a' + i)).join(' ');
+      for (const [k, name] of [['genre', 'Genre'], ['at', 'Title'], ['quelle', 'Source'], ['thema', 'Topic']]) if (!wert(k)) h.push(name + ' is still missing in the introductory sentence.');
+      (a.as || []).forEach((asp, i) => { if (!wert('a' + i)) h.push('The paragraph about “' + asp + '” is still empty.'); });
+      const alles = wert('thema') + ' ' + rumpf;
+      if (/\b(I|my|me|we|our)\b/.test(alles) || /\bin my (opinion|view)\b/i.test(alles)) h.push('An outline has no opinion: avoid “I”, “my”, “we”.');
+      if (/["“”„]/.test(rumpf)) h.push('No quotations: use your own words.');
+      if ((a.as || []).some((_, i) => /(^|\n)\s*[-•*]\s/.test(felder['a' + i].value))) h.push('No bullet points: write full sentences.');
+      if (/\b(in conclusion|to sum up|all in all|to conclude)\b/i.test(rumpf)) h.push('An outline has no conclusion.');
+      if (n > a.w) h.push('Too long: cut ' + (n - a.w) + ' words.');
+      zahl.textContent = n + ' of ' + Number(a.w) + ' words (without title and author)';
+      zahl.className = n > a.w ? 'zu' : '';
+    }
+    hinweise.replaceChildren(...(h.length ? h.map((x) => el('li', { text: x })) : [el('li', { class: 'gut', style: 'color: var(--akzent)', text: 'Structure looks complete. Now read it once more.' })]));
+  }
+  neu();
+})();
+</script>
+</body>
+</html>

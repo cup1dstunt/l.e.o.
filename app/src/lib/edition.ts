@@ -10,5 +10,5 @@ export const APP_NAME = LIVE ? 'Leo Live' : 'L.E.O.';
 export const LIVE_MODULE = ['stunde', 'zufall', 'interaktiv'];
 
 /** Seiten von Leo Live. Alles andere (alte Links, Adresszeile) zeigt nur einen Hinweis. */
-const LIVE_PFADE = ['/', '/schnellstart', '/planung', '/interaktiv', '/methoden', '/gruppen', '/tafel', '/mehr'];
+const LIVE_PFADE = ['/', '/schnellstart', '/planung', '/interaktiv', '/methoden', '/gruppen', '/tafel', '/mehr', '/geschichte', '/schreibtrainer'];
 export const livePfad = (pfad: string) => LIVE_PFADE.includes(pfad.replace(/(.)\/+$/, '$1'));
