@@ -5,6 +5,8 @@
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import KursKopf from '$lib/ui/KursKopf.svelte';
+  import { istAn } from '$lib/module';
   import { app, speichern, zeige, neueId, dienstRufen } from '$lib/speicher.svelte';
   import { schuelerVon, namenIn, heuteISO } from '$lib/hilfen';
   import { schulAdresse, mailLink } from '$lib/nachschreiben';
@@ -170,11 +172,11 @@
 {#if !kurs}
   <Seitenkopf titel="Klasse nicht gefunden" zurueck={{ href: '/klassen', text: 'Klassen' }} />
 {:else}
-  <Seitenkopf titel="Kann-Liste" info="{kurs.klasse || kurs.name} · {kurs.fach}" zurueck={{ href: `/kurs/${kurs.id}`, text: 'Notenbuch' }} klein>
+  <KursKopf {kurs} aktiv="kannliste" zurueck={kl?.reiheId && istAn(d.einstellungen, 'planung') ? { href: `/planung/${kurs.id}`, text: 'Planung' } : { href: `/kurs/${kurs.id}`, text: 'Notenbuch' }}>
     {#snippet rechts()}
       {#if kl}<button class="knopf" onclick={drucken}>Drucken</button>{/if}
     {/snippet}
-  </Seitenkopf>
+  </KursKopf>
 
   <div class="seite">
     <div class="zeile umbruch nicht-drucken">

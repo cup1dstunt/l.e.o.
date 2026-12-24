@@ -24,7 +24,7 @@
   import KlausurKarte from '$lib/ui/KlausurKarte.svelte';
   import KlausurTermin from '$lib/ui/KlausurTermin.svelte';
   import { stoffDerStunde } from '$lib/klausurstoff';
-  import { LEVEL } from '$lib/kannliste';
+  import { LEVEL, neueKannListe } from '$lib/kannliste';
   import KlausurAssistent from '$lib/ui/KlausurAssistent.svelte';
   import LernfeldImport from '$lib/ui/LernfeldImport.svelte';
   import LernfeldExport from '$lib/ui/LernfeldExport.svelte';
@@ -87,6 +87,18 @@
     kurs.reihen = [...(kurs.reihen ?? []), ...neu];
     beispieleOffen = false;
     speichern();
+  }
+  // Kann-Liste direkt an der Reihe: vorhandene öffnen, sonst anlegen und gleich dorthin
+  const kannAn = $derived(istAn(d.einstellungen, 'kannliste'));
+  const kannZu = (r: Reihe) => kurs.kannListen?.find((l) => l.reiheId === r.id);
+  function kannListeZu(r: Reihe) {
+    let l = kannZu(r);
+    if (!l) {
+      l = neueKannListe(neueId(), r.titel || 'Neue Kann-Liste', { reiheId: r.id });
+      kurs.kannListen = [l, ...(kurs.kannListen ?? [])];
+      speichern();
+    }
+    goto(`/kannliste/${kurs.id}?l=${l.id}`);
   }
   async function reiheNeu() {
     kurs.reihen ??= [];
@@ -305,6 +317,9 @@
                     <button class="pille" title={f.beschreibung ?? f.name} onclick={() => { eingabe = ''; faehigkeitBei = r.id; }}>{f.name}</button>
                   {/each}
                 {/if}
+                {#if kannAn && faehigkeitBei !== r.id}
+                  <button class="pille kann" data-test="reihe-kannliste" onclick={() => kannListeZu(r)} title="„Ich kann …“-Sätze zum Ankreuzen für die Klasse">{kannZu(r) ? 'Kann-Liste öffnen' : '+ Kann-Liste erstellen'}</button>
+                {/if}
               </div>
             {/if}
             {#if offenHerkunft === r.id && r.herkunft}
@@ -503,6 +518,7 @@
   .reihenziele form { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
   .reihenziele form input { width: 180px; max-width: 100%; }
   .reihenziele button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .reihenziele .kann { border-color: var(--leo-akzent); color: var(--leo-akzent); font-weight: 600; }
   .reihenziele [aria-pressed=true] { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .reihen { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
   .reihen li + li { border-top: 1px solid var(--leo-linie-fein); padding-top: 10px; }
