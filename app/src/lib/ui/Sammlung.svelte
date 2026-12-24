@@ -25,6 +25,7 @@
   import { istTestKurs } from '$lib/stundenzeit';
   import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
   import { WARMUPS } from '$lib/warmups';
+  import { REGISTER } from '$lib/berufsenglisch';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
@@ -370,6 +371,12 @@
       {#each EINSTIEGE as e (e.id)}{@render vorlage(e)}{/each}
     </div>
   </section>
+  <details class="karte zu" id="register">
+    <summary><h2>Berufsschule Englisch <span class="leise klein">· Register-Vergleich, {REGISTER.length} Vorlagen</span></h2></summary>
+    <div class="kacheln">
+      {#each REGISTER as e (e.id)}{@render vorlage(e)}{/each}
+    </div>
+  </details>
   <details class="karte zu" id="warmups">
     <summary><h2>Warm-ups Englisch <span class="leise klein">· {WARMUPS.length} Vorlagen, 3 bis 10 Minuten</span></h2></summary>
     <p class="klein leise">Du bekommst eine eigene Kopie und trägst aktuelle Inhalte selbst ein.</p>

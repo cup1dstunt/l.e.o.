@@ -148,6 +148,40 @@ try {
   await handy.reload();
   assert.equal(await handy.getByLabel('Genre').inputValue(), 'article', 'Entwurf übersteht Neuladen');
 
+  // Mediation: Vorlage speichern, Handy schreibt, Selbstkontrolle
+  await p.locator('[data-test=neu-mediation]').click();
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await handy.goto(APP + await p.locator('[data-aufgabe=mediation] a', { hasText: 'Schülerseite' }).getAttribute('href'));
+  await handy.getByText('Messestand').waitFor();
+  await handy.getByLabel('Your message').fill('Dear Alex, the set-up moves to Tuesday. Kind regards, Kim');
+  await handy.getByText('Structure looks complete').waitFor();
+  await handy.getByLabel('Parking permits from Ms Demir').check();
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '9-handy-mediation.png'), fullPage: true });
+  // Telefonnotiz: Tafel mit Abspielen und Lösung, Handy nur Notizzettel
+  await p.locator('[data-test=neu-telefon]').click();
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-aufgabe=telefon] [data-test=zeigen]').click();
+  const qrBild = p.getByRole('dialog', { name: 'QR-Code für die Klasse' });
+  await qrBild.locator('[data-test=abspielen]').click();
+  await qrBild.getByRole('button', { name: /Text zeigen/ }).click();
+  await qrBild.getByText('Priya Shah').waitFor();
+  await bild('10-telefon-tafel');
+  await p.keyboard.press('Escape');
+  await handy.goto(APP + await p.locator('[data-aufgabe=telefon] a', { hasText: 'Schülerseite' }).getAttribute('href'));
+  await handy.getByLabel('Caller').fill('Priya Shah');
+  await handy.getByText('Phone number is still missing').waitFor();
+  assert.equal(await handy.getByText('Greenfield').count(), 0, 'Ansage steht nicht am Handy');
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '11-handy-telefon.png'), fullPage: true });
+
+  // Register-Vorlagen in der Sammlung
+  await geh('/planung?reiter=interaktiv');
+  await p.locator('#register summary').click();
+  assert.equal(await p.locator('#register [data-einstieg]').count(), 2);
+  await p.locator('[data-einstieg=register-deadline]').getByRole('button', { name: 'Ausprobieren' }).click();
+  await p.getByText(/How does this sound/).first().waitFor();
+  await bild('12-register-probe');
+  await p.keyboard.press('Escape');
+
   // Handybreite der Lehrerseiten
   await p.setViewportSize({ width: 390, height: 844 });
   for (const u of ['/geschichte', '/schreibtrainer']) {

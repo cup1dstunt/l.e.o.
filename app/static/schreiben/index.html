@@ -40,13 +40,14 @@
 </main>
 <script>
 (() => {
+  addEventListener('hashchange', () => location.reload()); // neue Aufgabe im selben Tab
   const inhalt = document.getElementById('inhalt');
   const el = (tag, attr = {}, ...kinder) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attr)) k === 'text' ? (e.textContent = v) : e.setAttribute(k, v); e.append(...kinder); return e; };
   let a;
   try {
     const roh = atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
     a = JSON.parse(new TextDecoder().decode(Uint8Array.from(roh, (c) => c.charCodeAt(0))));
-    if (a.a !== 'pee' && a.a !== 'outline') throw 0;
+    if (!['pee', 'outline', 'mediation', 'telefon'].includes(a.a)) throw 0;
   } catch {
     inhalt.append(el('p', { class: 'karte', text: 'This link is not complete. Please scan the QR code again.' }));
     return;
@@ -55,12 +56,14 @@
   const SPEICHER = 'leo-schreiben-' + location.hash.slice(1, 60);
   let stand = {};
   try { stand = JSON.parse(sessionStorage.getItem(SPEICHER) || '{}'); } catch { /* ohne Speicher geht es auch */ }
+  const merken = () => { try { sessionStorage.setItem(SPEICHER, JSON.stringify(stand)); } catch { /* egal */ } };
+  const NOTIZ = [['caller', 'Caller'], ['company', 'Company'], ['number', 'Phone number'], ['for', 'Message for'], ['msg', 'Message'], ['action', 'What to do, and by when']];
   const felder = {};
   let aktiv = null;
   function feld(ziel, id, name, tipp, gross) {
     const f = el(gross ? 'textarea' : 'input', { id });
     f.value = stand[id] || '';
-    f.addEventListener('input', () => { stand[id] = f.value; try { sessionStorage.setItem(SPEICHER, JSON.stringify(stand)); } catch { /* egal */ } neu(); });
+    f.addEventListener('input', () => { stand[id] = f.value; merken(); neu(); });
     f.addEventListener('focus', () => { aktiv = f; });
     ziel.append(el('label', { for: id, text: name }));
     if (tipp) ziel.append(el('p', { class: 'tipp', text: tipp }));
@@ -91,6 +94,25 @@
     phrasen(oben, 'explanation', ['This is because', 'As a result,', 'This means that', 'Therefore,']);
     feld(oben, 'example', 'Example', 'One concrete example or fact.', true);
     phrasen(oben, 'example', ['For example,', 'For instance,', 'A good example of this is']);
+  } else if (a.a === 'mediation') {
+    oben.append(el('p', { text: String(a.au || '') }), el('p', { class: 'tipp', text: 'Pass on what matters, in English and in your own words. Do not translate word for word.' }));
+    oben.append(el('p', { lang: 'de', id: 'quelle', text: String(a.q || '') }));
+    feld(oben, 'nachricht', 'Your message', 'Greeting, the important facts, a closing line.', true);
+    phrasen(oben, 'nachricht', ['Dear', 'I am writing to let you know that', 'Please note that', 'Could you', 'Kind regards']);
+    if ((a.p || []).length) {
+      const liste = el('div', { class: 'karte', id: 'check' }, el('b', { text: 'Check: is this in your message?' }));
+      a.p.forEach((p, i) => {
+        const haken = el('input', { type: 'checkbox', id: 'p' + i, style: 'width:auto;margin-right:8px' });
+        haken.checked = !!stand['p' + i];
+        haken.addEventListener('change', () => { stand['p' + i] = haken.checked; merken(); });
+        liste.append(el('label', { for: 'p' + i, style: 'font-weight:400' }, haken, document.createTextNode(String(p))));
+      });
+      oben.append(liste);
+    }
+  } else if (a.a === 'telefon') {
+    if (a.au) oben.append(el('p', { text: String(a.au) }));
+    oben.append(el('p', { class: 'tipp', text: 'Listen to the voicemail and take notes. Short notes are fine.' }));
+    for (const [id, name] of NOTIZ) feld(oben, id, name, '', id === 'msg');
   } else {
     oben.append(el('p', { class: 'tipp', text: 'Outline: only the author’s points, in your own words. No opinion, no conclusion.' }));
     oben.append(el('h2', { text: 'Introductory sentence' }));
@@ -117,6 +139,8 @@
   }
   function text() {
     if (a.a === 'pee') return ['point', 'explanation', 'example'].map((k) => satz(wert(k))).filter(Boolean).join(' ');
+    if (a.a === 'mediation') return felder.nachricht.value.trim();
+    if (a.a === 'telefon') return NOTIZ.filter(([k]) => wert(k)).map(([k, name]) => name + ': ' + wert(k)).join('\n');
     return [einleitung(), ...(a.as || []).map((_, i) => satz(wert('a' + i)))].filter(Boolean).join('\n\n');
   }
 
@@ -142,6 +166,17 @@
       for (const [k, name] of [['point', 'Point'], ['explanation', 'Explanation'], ['example', 'Example']]) if (!wert(k)) h.push(name + ' is still missing.');
       if (t && !/\b(because|therefore|for example|for instance|furthermore|moreover|however|as a result|this means|first of all|on the other hand|consequently)\b/i.test(t)) h.push('Add a linking word.');
       zahl.textContent = n + ' words';
+    } else if (a.a === 'mediation') {
+      if (!t) h.push('Your message is still empty.');
+      else {
+        if (!/^(dear|hi|hello)\b/i.test(t)) h.push('Start with a greeting.');
+        if (!/(regards|best wishes|cheers|sincerely|thank you|thanks)\b[^.!?]{0,40}$/i.test(t)) h.push('Add a closing line.');
+        if (/[äöüß]/i.test(t.replace(/\b\p{Lu}[\p{L}-]*/gu, ''))) h.push('There still seems to be German in your message.');
+      }
+      zahl.textContent = n + ' words';
+    } else if (a.a === 'telefon') {
+      for (const [k, name] of NOTIZ) if (!wert(k)) h.push(name + ' is still missing.');
+      zahl.textContent = '';
     } else {
       // Titel und Autorname zählen nicht zur Wortgrenze
       n -= zaehlen(wert('at')) + zaehlen(wert('autor'));
