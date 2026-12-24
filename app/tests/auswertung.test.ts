@@ -1,6 +1,6 @@
 // Prüft das Modul Auswertung (Notenspiegel, Leistungen, mündlich je Monat, Hinweise) und die EWH-Übernahme (N4).
 // Aufruf: npm test. Alle Namen erfunden.
-import { spiegel, leistungsStatistik, gesamtStatistik, muendlichVerlauf, hinweise, klassenVergleich, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, anwesenheitKurz, knappDavor, tageOhneFerien } from '../src/lib/auswertung.ts';
+import { spiegel, leistungsStatistik, gesamtStatistik, muendlichVerlauf, hinweise, klassenVergleich, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, anwesenheitKurz, knappDavor, tageOhneFerien, klausurGegenMuendlich } from '../src/lib/auswertung.ts';
 import { ewhLesen, zuordnen, vorschau, uebernehmen, csvZeilen } from '../src/lib/ewh.ts';
 
 let ok = 0;
@@ -63,12 +63,12 @@ const kv = klassenVergleich(d)[0];
 gleich('Vergleich', [kv.unter, kv.verspaetungen, kv.muendlich, kv.leistungen], [1, 1, 1, 3]);
 
 // ---------- Schwellen der Hinweise (einstellbar) ----------
-gleich('Schwellen Standard', schwellenVon({}), { abfallNP: 3, abfallNote: 1, stillTage: 21, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4 });
-gleich('Schwellen begrenzt, Unsinn = Standard', schwellenVon({ auswertung: { stillTage: 999, fehlzeitenAb: NaN, abfallNP: 0 } }), { abfallNP: 1, abfallNote: 1, stillTage: 60, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4 });
+gleich('Schwellen Standard', schwellenVon({}), { abfallNP: 3, abfallNote: 1, stillTage: 21, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4, schereNP: 3, schereNote: 1 });
+gleich('Schwellen begrenzt, Unsinn = Standard', schwellenVon({ auswertung: { stillTage: 999, fehlzeitenAb: NaN, abfallNP: 0 } }), { abfallNP: 1, abfallNote: 1, stillTage: 60, fehlzeitenAb: 20, grenzeNP: 5, grenzeNote: 4, schereNP: 3, schereNote: 1 });
 gleich('Schritt Tage +7', schwelleSchritt(SCHWELLEN_STANDARD, 'stillTage', 1), 28);
 gleich('Schritt Note −0,5 am Rand', schwelleSchritt({ ...SCHWELLEN_STANDARD, abfallNote: 0.5 }, 'abfallNote', -1), 0.5);
 gleich('istStandard', [istStandard(SCHWELLEN_STANDARD), istStandard({ ...SCHWELLEN_STANDARD, fehlzeitenAb: 25 })], [true, false]);
-const streng = { abfallNP: 6, abfallNote: 1, stillTage: 60, fehlzeitenAb: 30, grenzeNP: 5, grenzeNote: 4 };
+const streng = { abfallNP: 6, abfallNote: 1, stillTage: 60, fehlzeitenAb: 30, grenzeNP: 5, grenzeNote: 4, schereNP: 3, schereNote: 1 };
 const h2 = hinweise(d, kurs, kurs.schueler, '2026-11-26', streng);
 gleich('Abfall 5,5 NP < 6: kein Hinweis', h2.some((x) => x.sid === 'a' && x.art === 'abfall'), false);
 gleich('b 48 Tage < 60: nicht still', h2.some((x) => x.sid === 'b' && x.art === 'verstummt'), false);
@@ -200,6 +200,38 @@ const osz: any = { ...kurs, profil: 'OSZ', zellen: {}, leistungen: [] };
 const v4 = vorschau(osz, null, [zu[0]]);
 const u4 = uebernehmen(osz, { neu: { id: 'n', name: 'Klausur 2', datum: '2026-11-10' } }, v4, { titel: 'Klausur 2', geholt: '2026-11-26' });
 gleich('OSZ neue Spalte, 9 NP = Note 3', [osz.leistungen.length, osz.zellen['n:a'], u4.leistung.gruppe], [1, { wert: 3 }, 'klausuren']);
+
+// ---------- Klausur gegen mündlich ----------
+{
+  const bau = (profil: string, zellen: any) => ({
+    id: 's', name: 'x', klasse: 'x', profil, schueler: [], gewichte: { klausuren: 0.5, sonstige: 0.5, mitarbeit: 1, sl: 1 }, endnoten: {}, zellen,
+    leistungen: [{ id: 'k1', name: 'K1', gruppe: 'klausuren', gewicht: 1 }, { id: 'k2', name: 'K2', gruppe: 'klausuren', gewicht: 1 }, { id: 'm', name: 'M', gruppe: 'mitarbeit', gewicht: 1 }, { id: 't', name: 'T', gruppe: 'sl', gewicht: 1 }]
+  }) as any;
+  const kurz = (k: any, ids: string[]) => klausurGegenMuendlich(k, ids).liste.map((x) => [x.sid, x.staerker, Math.round(x.abstand * 100) / 100]);
+  const f = bau('FOS', {
+    'k1:a': { wert: 5 }, 'k2:a': { wert: 7 }, 'm:a': { wert: 11 }, // mündlich 5 NP vor
+    'k1:b': { wert: 12 }, 'm:b': { wert: 9 }, // Klausur genau 3 vor
+    'k1:c': { wert: 10 }, 'm:c': { wert: 12 }, // 2: noch nicht
+    'k1:d': { wert: 10 }, 't:d': { wert: 2 } // keine mündliche Note
+  });
+  gleich('Schere FOS', kurz(f, ['a', 'b', 'c', 'd']), [['a', 'muendlich', 5], ['b', 'klausur', 3]]);
+  gleich('Schere FOS ohne', klausurGegenMuendlich(f, ['a', 'b', 'c', 'd']).ohne, ['d']);
+  gleich('Schere FOS Text', klausurGegenMuendlich(f, ['a']).liste[0].text, 'Klausuren 6,0 NP aus 2 Noten · mündlich 11,0 NP aus 1 Note');
+  gleich('Schere FOS Schwelle', klausurGegenMuendlich(f, ['a', 'b', 'c'], { ...SCHWELLEN_STANDARD, schereNP: 4 }).liste.map((x) => x.sid), ['a']);
+  const o = bau('OSZ', {
+    'k1:a': { wert: 3 }, 'm:a': { wert: 2 }, // genau eine Note
+    'k1:b': { prozent: 30 }, 'm:b': { wert: 4 }, // 30 % liegen nahe an der 5, nicht 20 Noten-Prozent weiter
+    'k1:c': { wert: 2 }, 'm:c': { wert: 4 },
+    'k1:d': { wert: 2 }, 'k2:d': { status: 'UE' }, 'm:d': { wert: 2 },
+    'k1:e': { status: 'E' }, 'm:e': { wert: 2 }
+  });
+  const erg = klausurGegenMuendlich(o, ['a', 'b', 'c', 'd', 'e']);
+  gleich('Schere OSZ Richtung', erg.liste.map((x) => [x.sid, x.staerker]), [['d', 'muendlich'], ['c', 'klausur'], ['a', 'muendlich']]);
+  gleich('Schere OSZ ohne', erg.ohne, ['e']);
+  gleich('Schere OSZ UE genannt', erg.liste[0].text.includes('mit UE'), true);
+  gleich('Schere OSZ Text', erg.liste[2].text, 'Klausuren 62 % (Note 3) aus 1 Note · mündlich 2,00 aus 1 Note');
+  gleich('Schere leer', klausurGegenMuendlich(bau('OSZ', {}), ['a']).klasse, null);
+}
 
 console.log(`Auswertung/EWH: ${ok} ok, ${fehler} Fehler`);
 if (fehler) process.exit(1);

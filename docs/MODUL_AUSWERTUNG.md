@@ -61,6 +61,7 @@ Richtung also nur **EWH → L.E.O., nur die Note**. Keine Teilpunkte, keine Komm
    - Leistungsabfall: letzte datierte Note mindestens 3 NP (OSZ 1 Note) unter dem eigenen Schnitt davor, mindestens 2 Noten davor
    - mündlich still: früher Einträge, dann 21 Tage keiner, während die Klasse welche bekam (ohne Ferien und Feiertage, E277)
    - Eigener Abschnitt „Knapp an der nächsten Note“ (E277), auch im Notenschluss
+   - Eigener Abschnitt „Klausur gegen mündlich“ (E280): ab 3 NP (FOS) bzw. 1 Note (OSZ, FHR), einstellbar
    - Fehlzeiten ab 20 %
    - Gesamtnote unter der Grenze oder auf der Kippe (dieselbe Regel wie die Warnampel im Notenbuch)
 

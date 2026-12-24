@@ -72,6 +72,16 @@ export function notenschnittZuProzent(n: number): number {
   return ANKER[ANKER.length - 1][1];
 }
 
+/** Umkehrung dazu: an welcher Stelle der Notenskala liegt ein Prozentwert? Nur zum Vergleichen, nie für eine Note.
+ *  Prozente selbst taugen dafür nicht, weil die Stufen verschieden breit sind (die 5 reicht von 9 bis 44 %). */
+export function prozentZuNotenschnitt(p: number): number {
+  for (let i = 1; i < ANKER.length; i++) {
+    const [n1, p1] = ANKER[i - 1], [n2, p2] = ANKER[i];
+    if (p >= p2) return n2 - ((Math.min(p, p1) - p2) / (p1 - p2)) * (n2 - n1);
+  }
+  return ANKER[ANKER.length - 1][0];
+}
+
 /** Prozent aus Punkten wie die UPZ: erreicht ÷ Höchstpunktzahl, auf ganze Prozent abgerundet. */
 export function prozentAusPunkten(erreicht: number, max: number): number | null {
   if (!(max > 0) || erreicht < 0) return null;
