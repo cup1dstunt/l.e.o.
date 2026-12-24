@@ -78,6 +78,7 @@ export function probeWeiter(p: Probe, jetzt = new Date()): boolean {
   probeZeitAb(p, jetzt);
   p.pos++;
   const f: MitFrage = { ...structuredClone(p.vorlagen[p.pos]), nr: p.pos + 1, start: jetzt.toISOString(), antworten: [] };
+  if (f.karten) f.verteilt = true; // E281: im Probelauf sind die Karten gleich ausgeteilt
   p.raum.fragen.push(f);
   return true;
 }
@@ -88,7 +89,7 @@ export function probeZeitAb(p: Probe, jetzt = new Date()) {
   if (!f || f.ende) return;
   f.ende = jetzt.toISOString();
   if (['mindmap','argumente','tps','interview','peer','werkstatt'].includes(f.art) && !p.raum.privat) for (const a of f.antworten) a.ok = true; // nur im lokalen Probelauf
-  if (f.art === 'belege' || f.art === 'karten' || gibtRichtig(f)) f.aufgeloest = true;
+  if (f.art === 'belege' || f.art === 'karten' || f.karten || gibtRichtig(f)) f.aufgeloest = true;
 }
 
 /** Gibt es bei dieser Frage ein Richtig? (für „alle richtig“) */
@@ -144,6 +145,8 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
     case 'lesen': return leseZufall(f.aufgaben ?? [], z);
+    case 'infogap': return SAETZE[zahl(SAETZE.length)];
+    case 'rollen': return { p: (f.karten?.find((k) => k.beobachter)?.punkte ?? []).flatMap((_, i) => (z() < .6 ? [i] : [])), t: SAETZE[zahl(SAETZE.length)] };
     case 'bildpunkt': return [zahl(1001),zahl(1001)];
     case 'mindmap': return Array.from({length:n},()=>WORTVORRAT[zahl(WORTVORRAT.length)]);
     case 'escape': return richtigerWert(f);
@@ -219,13 +222,20 @@ export function probeAlleRichtig(p: Probe, jetzt = new Date()): number {
 }
 
 /** Was der Briefkasten dem Handy auf „lage“ antworten würde (gleiches Format wie app/abgleich/server.mjs). */
-export function probeLage(p: Probe, wer = ICH) {
+export function probeLage(p: Probe, wer = ICH, karte = 0) {
   const f = aktuelleFrage(p);
+  let frage = f ? frageOeffentlich(f, p.raum) : null;
+  // Partnerkarten: wie der Briefkasten nur die eigene Karte, hier die im Probelauf gewählte
+  if (f?.karten && frage) {
+    const { karten, ...rest } = frage as Record<string, unknown> & { karten: NonNullable<typeof f.karten> };
+    const i = Math.min(karte, karten.length - 1);
+    frage = { ...rest, karte: karten[i], gruppe: 1, mit: karten.filter((_, j) => j !== i).map((k) => ({ name: null, rolle: k.name })), ...(f.aufgeloest ? { alle: karten } : {}) };
+  }
   return {
     titel: p.titel,
     name: null,
     wer,
-    frage: f ? frageOeffentlich(f, p.raum) : null,
+    frage,
     beantwortet: !!f && f.antworten.some((a) => a.wer === wer)
   };
 }

@@ -4,6 +4,7 @@
   import type { MitVorlage } from '$lib/typen';
   import { dialogImpulse, MAX_LUECKEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN } from '$lib/mitmachen';
   import EntdeckerFelder from './EntdeckerFelder.svelte';
+  import PartnerFelder from './PartnerFelder.svelte';
   import QuizFelder from './QuizFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
@@ -39,7 +40,9 @@
   }
 </script>
 
-{#if ['bildpunkt','mindmap','escape','duell'].includes(f.art)}
+{#if f.art === 'infogap' || f.art === 'rollen'}
+  <PartnerFelder bind:f />
+{:else if ['bildpunkt','mindmap','escape','duell'].includes(f.art)}
   <EntdeckerFelder bind:f />
 {:else}
 {#if ['belege','fehler','argumente','karten','mehrfach','budget','luecken'].includes(f.art) && !f.text && !f.optionen?.some(Boolean) && !f.luecken?.some(Boolean) || dialogImpulse[f.art] && !f.text && JSON.stringify(f.optionen) === JSON.stringify(dialogImpulse[f.art])}

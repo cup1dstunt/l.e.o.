@@ -41,6 +41,8 @@ function inhalt(raum: MitRaum, f: MitFrage, mitNamen: boolean): string {
     case 'budget': return tabelle(e.werte.map((w) => [w.text, `${w.punkte} Punkte`]));
     case 'teilpunkte': return tabelle(e.zeilen.map((z) => [(f.art === 'mehrfach' && z.richtig ? '✓ ' : '') + z.text.split('|').join(' / '), `${z.zahl} von ${e.anzahl}`]), [f.art === 'luecken' ? 'Lücke' : 'Antwort', f.art === 'luecken' ? 'richtig' : 'gewählt'])
       + (e.anzahl ? `<p>Ø ${n(e.mittel)} von ${e.maximum} Punkten</p>` : '');
+    case 'partner': return (f.aufgeloest ? tabelle((f.karten ?? []).filter((k) => !k.beobachter).map((k) => [k.name, k.text, ...(f.art === 'rollen' ? [k.ziel ?? ''] : [])])) + (f.aufloesung ? `<p>${h(f.aufloesung)}</p>` : '') : '')
+      + ('punkte' in e ? tabelle(e.punkte!.map((p) => [p.text, `${p.zahl}×`]), ['Beobachtet', 'wie oft']) + liste(e.kommentare!.map((k) => k.text)) : liste(e.loesungen!.map((l) => l.text)));
     case 'lesen': return `<p>${e.fertig} von ${e.personen.length} fertig</p>`;
   }
 }
