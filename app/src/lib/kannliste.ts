@@ -6,7 +6,7 @@ import type { KannAntwort, KannListe, KannPunkt, KannRunde, Kurs, Schueler } fro
 import { fuellen } from './nachschreiben.ts';
 import { linkFuer } from './selbst.ts';
 
-export const MAX_PUNKTE = 30;
+export const MAX_PUNKTE = 60;
 export const LEVEL = ['', 'I', 'II', 'III'] as const;
 export const LEVEL_TEXT = ['', 'Grundlagen', 'Anwenden', 'Weiterdenken'] as const;
 export const EINSCHAETZUNG = [

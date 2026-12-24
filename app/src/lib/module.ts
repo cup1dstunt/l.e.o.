@@ -6,7 +6,7 @@ import { LIVE, LIVE_MODULE } from './edition.ts';
 
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
-  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'kannliste', 'sitzplan', 'zufall', 'interaktiv', 'gruppenarbeit',
+  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'kannliste', 'lernlandkarte', 'sitzplan', 'zufall', 'interaktiv', 'gruppenarbeit',
   'anwesenheit', 'klassenleitung', 'nachschreiben', 'klausur', 'gespraech', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
@@ -61,6 +61,8 @@ export const MODULE: Modul[] = [
     braucht: ['muendlich'] },
   { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
     pfade: ['/kannliste/'], reiter: { text: 'Kann-Liste', pfad: '/kannliste/', aktiv: 'kannliste' } },
+  { id: 'lernlandkarte', name: 'Lernlandkarte', text: 'Der Weg durch eine Reihe als Etappen mit Stationen und „Ich kann“-Punkten. Für die Tafel und als A4-Blatt zum Ausmalen. Keine Note.', bereich: 'unterricht', standard: true,
+    pfade: ['/lernkarte/'] },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Tafel-Ansicht.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
   { id: 'interaktiv', name: 'Interaktiv', text: 'Mitmachen am eigenen Handy (Umfrage, Wortwolke, Skala, freie Antwort, Schätzen, Quizfrage, Reihenfolge, Zuordnen, Fragenbox, Galerie, Verständnis-Ampel, Meinungslinie, Feedback, Themenvergabe; Arten einzeln wählbar; per QR-Code über deinen Server, du siehst, wer was schrieb), Quiz-Wettkampf mit Rangliste und Leserennen aus der eigenen Sammlung, Exit-Ticket (anonym) und Methodenhelfer in der Live-Stunde: Gruppenpuzzle, Lerntempoduett, Placemat, Stationen mit Laufzettel.', bereich: 'unterricht', standard: true,
@@ -166,7 +168,7 @@ export interface Startweg {
   tipps: string[];
 }
 
-const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'radar', 'hausaufgaben', 'zufall', 'gruppenarbeit'];
+const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'radar', 'hausaufgaben', 'zufall', 'gruppenarbeit', 'lernlandkarte'];
 
 export const STARTWEGE: Startweg[] = [
   { id: 'papier', name: 'Papier und Stift', text: 'Notenheft, Klassenliste, Kreuze am Rand.',
