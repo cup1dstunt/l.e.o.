@@ -60,7 +60,7 @@ export const MODULE: Modul[] = [
   { id: 'selbst', name: 'Selbsteinschätzung', text: 'Schüler schätzen sich per Link ein, du siehst das Selbstbild neben deinem Raster. Braucht den eigenen Server.', bereich: 'unterricht', standard: true,
     braucht: ['muendlich'] },
   { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
-    pfade: ['/kannliste/'] },
+    pfade: ['/kannliste/'], reiter: { text: 'Kann-Liste', pfad: '/kannliste/', aktiv: 'kannliste' } },
   { id: 'lernlandkarte', name: 'Lernlandkarte', text: 'Der Weg durch eine Reihe als Etappen mit Stationen und „Ich kann“-Punkten. Für die Tafel und als A4-Blatt zum Ausmalen. Keine Note.', bereich: 'unterricht', standard: true,
     pfade: ['/lernkarte/'] },
   { id: 'zufall', name: 'Zufall und Gruppen', text: 'Wer ist dran (ohne Wiederholung), Gruppen bilden, Tafel-Ansicht.', bereich: 'unterricht', standard: true,
