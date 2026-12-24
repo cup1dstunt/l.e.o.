@@ -1,0 +1,162 @@
+// Browserabnahme Entscheidungsgeschichte (E282) und Schreibtrainer (E283) in Leo Live: Vorlage spielen, am Handy abstimmen,
+// eigene Geschichte anlegen, Schreibaufgabe mit QR-Code, Schülerseite am Handy. Aufruf: npm run englisch (LEO_BILDER=Ordner)
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFileSync, existsSync, statSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const hier = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = path.join(hier, '..', 'build-live');
+const PW = 'rundgang-1234';
+const CODE = 'schulcode-fuer-den-browsertest-123456';
+const BILDER = process.env.LEO_BILDER;
+if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst npm run englisch ausführen'); process.exit(1); }
+if (BILDER) mkdirSync(BILDER, { recursive: true });
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const frei = () => new Promise((ja) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ja(port)); }); });
+
+const bkPort = await frei();
+const BK = `http://127.0.0.1:${bkPort}`;
+// Die CSP der gebauten App erlaubt nur die Adresse der Schule; für den Test kommt die lokale dazu
+const app = http.createServer((q, r) => {
+  let datei = path.resolve(BUILD, decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1));
+  if (datei.startsWith(BUILD + path.sep) && existsSync(datei) && statSync(datei).isDirectory()) datei = path.join(datei, 'index.html');
+  const quelle = datei.startsWith(BUILD + path.sep) && existsSync(datei) && statSync(datei).isFile() ? datei : path.join(BUILD, 'index.html');
+  let inhalt = readFileSync(quelle);
+  if (quelle.endsWith('.html')) inhalt = inhalt.toString().replace('connect-src ', `connect-src ${BK} `);
+  r.writeHead(q.url.startsWith('/abgleich/') ? 503 : 200, { 'content-type': TYP[path.extname(quelle)] ?? 'application/octet-stream' });
+  r.end(inhalt);
+});
+await new Promise((ja) => app.listen(0, '127.0.0.1', ja));
+const APP = `http://127.0.0.1:${app.address().port}`;
+// Erfundene Klassenliste für die Auswahl beim Start (E265)
+const KLASSEN = path.join(mkdtempSync(path.join(tmpdir(), 'leo-englisch-')), 'klassen.json');
+writeFileSync(KLASSEN, JSON.stringify({ v: 1, stand: '2026-12-14', klassen: [{ name: '2FOS 1', namen: [['Anna', 'Muster'], ['Ben', 'Beispiel']] }] }));
+const dienst = spawn(process.execPath, [path.join(hier, '..', 'abgleich', 'server.mjs')], {
+  env: { PATH: process.env.PATH, LEO_NUR_BRIEFKASTEN: '1', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, LEO_KLASSEN: KLASSEN, ABGLEICH_PORT: String(bkPort) },
+  stdio: ['ignore', 'ignore', 'inherit']
+});
+for (let i = 0; i < 50; i++) { try { if ((await fetch(BK + '/abgleich/status')).ok) break; } catch { await new Promise((ja) => setTimeout(ja, 100)); } }
+
+const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP });
+  const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-14T08:05:00') });
+  const fehler = [];
+  p.on('pageerror', (e) => fehler.push(e.message));
+  p.on('console', (m) => { if (/Content Security Policy|CORS/.test(m.text())) fehler.push(m.text()); });
+  const bild = async (name, seite = p) => { if (BILDER) await seite.screenshot({ path: path.join(BILDER, name + '.png') }); };
+  const geh = (u) => p.evaluate((x) => { const a = document.createElement('a'); a.href = x; document.body.append(a); a.click(); }, u);
+  const tafel = p.getByRole('dialog', { name: 'Tafel-Ansicht' });
+  const tafelZu = async () => {
+    await tafel.getByRole('button', { name: 'Beenden', exact: true }).first().click();
+    await p.getByRole('button', { name: /^Zurück/ }).click();
+    await tafel.waitFor({ state: 'detached' });
+  };
+
+  await p.goto(APP);
+  await p.getByRole('img', { name: 'OSZ Wirtschaft und L.E.O. Live' }).waitFor();
+  await bild('1-anmelden');
+  await p.locator('input[type=password]').first().fill(PW);
+  await p.locator('input[type=password]').nth(1).fill(PW);
+  await p.getByRole('button', { name: 'Festlegen und starten' }).click();
+  await p.getByRole('link', { name: /Entscheidungsgeschichte/ }).waitFor();
+  await geh('/mehr#briefkasten');
+  const karte = p.locator('[data-test=briefkasten]');
+  await karte.getByLabel('Adresse').fill(BK);
+  await karte.getByLabel('Schulcode').fill(CODE);
+  await karte.getByRole('button', { name: 'Prüfen und speichern' }).click();
+  await karte.getByText('Verbunden. Neue Runden').waitFor();
+
+  // Geschichte: Vorlage an die Tafel, per Handzeichen, Schritt zurück, dann am Handy abstimmen
+  await geh('/geschichte');
+  await p.locator('[data-vorlage=vorlage-client]').getByRole('button', { name: 'An die Tafel' }).click();
+  const buehne = p.getByRole('dialog', { name: 'The unhappy client' });
+  await buehne.locator('[data-wahl="1"]').click();
+  await buehne.getByText(/want to speak to your manager/).waitFor();
+  await buehne.getByRole('button', { name: 'Einen Schritt zurück' }).click();
+  await buehne.getByRole('button', { name: 'Am Handy abstimmen' }).click();
+  await buehne.locator('aside .code').waitFor();
+  await bild('1-geschichte-tafel');
+  const link = await p.evaluate(() => null);
+  await buehne.locator('aside').getByRole('button', { name: 'Handy-Runde beenden' }).waitFor();
+  const handy = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  handy.on('pageerror', (e) => fehler.push('Handy: ' + e.message));
+  const code = (await buehne.locator('aside .code').innerText()).replace(/\D/g, '');
+  await handy.goto(APP + '/m/#' + code);
+  await handy.getByRole('button', { name: /really sorry/ }).click();
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await p.clock.runFor(5000);
+  await buehne.locator('[data-wahl="0"] em', { hasText: '1' }).waitFor({ timeout: 15000 });
+  await bild('2-geschichte-stimmen');
+  await bild('3-handy-abstimmen', handy);
+  await buehne.locator('[data-wahl="0"]').click();
+  await buehne.locator('[data-wahl="0"]').click();
+  await buehne.getByText('Gut gelaufen').waitFor();
+  await bild('4-geschichte-ende');
+  await buehne.getByRole('button', { name: 'Handy-Runde beenden' }).click();
+  await buehne.locator('aside').waitFor({ state: 'detached' });
+  await buehne.getByRole('button', { name: 'Schließen' }).click();
+
+  // Eigene Geschichte: zwei Antworten führen zu neuen Enden
+  await p.locator('[data-test=neu]').click();
+  await p.getByLabel('Titel').fill('Mein Test');
+  const s1 = p.locator('[data-station="1"]');
+  await s1.getByLabel('Situation').fill('Start');
+  await s1.getByLabel('Antwort A').fill('links');
+  await s1.getByLabel('Antwort B').fill('rechts');
+  await s1.getByLabel('führt zu').nth(0).selectOption('+');
+  await s1.getByLabel('führt zu').nth(1).selectOption('+');
+  await p.locator('[data-station="2"]').getByLabel('Was passiert am Ende?').fill('Ende links');
+  assert.equal(await p.getByRole('button', { name: 'Speichern' }).isDisabled(), true);
+  await p.locator('[data-station="3"]').getByLabel('Was passiert am Ende?').fill('Ende rechts');
+  await bild('5-editor');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-geschichte]').getByText('Mein Test').waitFor();
+
+  // Schreibtrainer: Outline anlegen, QR-Code, Schülerseite
+  await geh('/schreibtrainer');
+  await p.locator('[data-test=neu-outline]').click();
+  await p.getByRole('button', { name: '120 Wörter' }).click();
+  await bild('6-schreibtrainer-editor');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-test=zeigen]').click();
+  await p.getByRole('dialog', { name: 'QR-Code für die Klasse' }).waitFor();
+  await p.keyboard.press('Escape');
+  const href = await p.locator('[data-aufgabe=outline] a', { hasText: 'Schülerseite' }).getAttribute('href');
+  await handy.goto(APP + href);
+  await handy.getByRole('heading', { name: 'Outline trainer' }).waitFor();
+  await handy.getByLabel('Genre').fill('article');
+  await handy.getByLabel('Title').fill('Too many tourists');
+  await handy.getByLabel('Author').fill('Jane Doe');
+  await handy.getByLabel('Source').fill('The Example Times');
+  await handy.getByLabel('The text deals with …').fill('overtourism in European cities');
+  await handy.getByLabel('Paragraph: reasons').fill('I think cheap flights are a reason');
+  await handy.getByText('An outline has no opinion').waitFor();
+  await handy.getByLabel('Paragraph: reasons').fill('According to the author, cheap flights bring more visitors');
+  await handy.getByLabel('Paragraph: consequences').fill('Furthermore, rents are rising');
+  await handy.getByText('Structure looks complete').waitFor();
+  assert.match(await handy.locator('#vorschau').innerText(), /The article “Too many tourists”, written by Jane Doe, published by The Example Times, deals with overtourism/);
+  assert.match(await handy.locator('#zahl').innerText(), /of 120 words/);
+  assert.ok(await handy.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Schülerseite ohne Querlauf');
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '7-handy-outline.png'), fullPage: true });
+  await handy.reload();
+  assert.equal(await handy.getByLabel('Genre').inputValue(), 'article', 'Entwurf übersteht Neuladen');
+
+  // Handybreite der Lehrerseiten
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const u of ['/geschichte', '/schreibtrainer']) {
+    await geh(u);
+    await p.locator('.seite').first().waitFor();
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), u + ' ohne Querlauf');
+    await bild('8-handy' + u.replace('/', '-'));
+  }
+  assert.deepEqual(fehler, []);
+  console.log('Englisch-Abnahme ok');
+} finally { await browser.close(); dienst.kill(); app.close(); }

@@ -10,6 +10,8 @@
   const kacheln = $derived([
     { href: '/schnellstart', titel: laeuft ? 'Zur laufenden Runde' : 'Jetzt starten', text: laeuft ? `Code ${codeZeigen(raum!.code)}` : 'Frage, Quiz oder Umfrage, alle antworten am Handy', haupt: true },
     { href: '/planung?reiter=interaktiv', titel: 'Sammlung', text: sammlung ? `${sammlung} vorbereitet, Neues anlegen oder importieren` : 'Quiz, Leserennen und Abläufe vorbereiten' },
+    { href: '/geschichte', titel: 'Entscheidungsgeschichte', text: 'Die Klasse wählt, wie es weitergeht' },
+    { href: '/schreibtrainer', titel: 'Schreibtrainer', text: 'Argument und Outline am Handy bauen' },
     { href: '/methoden', titel: 'Methoden', text: 'Gruppenpuzzle, Placemat, Stationen, Karten drucken' },
     { href: '/gruppen', titel: 'Zufall und Gruppen', text: 'Namen ziehen, Gruppen bilden' },
     { href: '/tafel', titel: 'Tafel', text: 'Aufgabe, PDF, Timer, Klausur-Uhr' }

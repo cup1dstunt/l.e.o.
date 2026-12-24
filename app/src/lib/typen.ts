@@ -741,6 +741,8 @@ export interface Einstellungen {
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
   lernkarten?: Lernkarte[]; // Lernlandkarten in „Meine Sammlung“ (E278), ohne Klasse, Punkte in der Karte
   mitRunden?: MitRunde[]; // Meine Sammlung: Quiz-Wettkämpfe und Leserennen (E181)
+  geschichten?: import('./geschichte.ts').Geschichte[]; // Entscheidungsgeschichten (P35, E282)
+  schreibaufgaben?: import('./schreibaufgabe.ts').Schreibaufgabe[]; // Schreibtrainer (P36, E283)
   schnellstart?: { titel: string; lernstoff: Lernstoff }; // Interaktiv ohne Klasse (B3, E254): ein Raum ohne Klasse, Namen nur solange er läuft
   aufbewahrung?: number; // Löschkonzept (EF13): Schuljahre nach Ende des Schuljahres, in dem ein Eintrag entstand; fehlt = 1
   klausurVorlage?: { aus: string[]; eigene: string[]; hinweis?: boolean }; // Checkliste der Klausur (E212): ausgeblendete Punkte, eigene Punkte für alle Klausuren, Hinweis auf Heute (fehlt = an)

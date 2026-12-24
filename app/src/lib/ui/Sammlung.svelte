@@ -354,6 +354,13 @@
           {/if}
         </article>
   {/snippet}
+  <section class="karte" id="englisch" aria-label="Geschichten und Schreibtraining">
+    <h2>Geschichten und Schreiben <span class="leise klein">· Englisch</span></h2>
+    <div class="zeile wrap">
+      <a class="pille" href="/geschichte">Entscheidungsgeschichte</a>
+      <a class="pille" href="/schreibtrainer">Schreibtrainer</a>
+    </div>
+  </section>
   <section class="karte" id="einstiege" aria-label="Einstieg in die Stunde">
     <h2>Stundeneinstieg <span class="leise klein">· fertige Vorlagen</span></h2>
     <p class="klein leise">Keine neuen Formate, sondern ausgefüllte Beispiele. Du bekommst eine eigene Kopie und änderst die Texte.</p>
