@@ -14,7 +14,24 @@ export interface Schreibaufgabe {
   punkte?: string[]; // mediation: was ankommen muss (Selbstkontrolle)
   nachricht?: string; // telefon: Ansage, bleibt auf dem Lehrgerät und kommt nie in den Link (E286)
   audio?: { id: string; name: string; typ: string; groesse: number }; // telefon: Aufnahme oder Datei statt Computerstimme, nie im Link (E287)
+  stimme?: StimmenName; // telefon: mitgelieferte Stimme (E288)
   geaendert: string;
+}
+
+// Mitgelieferte Ansagen (E288): mit Kokoro (Apache 2.0) erzeugt, liegen als Datei in static/stimmen/.
+// Eine Datei passt nur zu genau ihrem Text; ändert die Lehrkraft ihn, liest wieder die Computerstimme.
+const ansage = (wer: string) => `Hello, this is ${wer} from Greenfield Events. I am calling for Tom Becker about our flyers. We need to change the date on the front page from the twelfth to the nineteenth of May. Could Tom call me back before four o’clock today? My number is 030 555 0142. Thank you, bye.`;
+export const STIMMEN = {
+  emma: { name: 'Emma (britisch)', text: ansage('Priya Shah') },
+  fable: { name: 'Fable (britisch)', text: ansage('David Shah') },
+  heart: { name: 'Heart (amerikanisch)', text: ansage('Priya Shah') }
+};
+export type StimmenName = keyof typeof STIMMEN;
+
+/** Adresse der mitgelieferten Datei, wenn sie zur Aufgabe passt und keine eigene Aufnahme vorgeht. */
+export function mitgeliefert(a: Schreibaufgabe): string | null {
+  const s = a.stimme ? STIMMEN[a.stimme] : undefined;
+  return a.art === 'telefon' && !a.audio && s && a.nachricht?.trim() === s.text ? `/stimmen/${a.stimme}.mp3` : null;
 }
 
 export const LIMITS = [120, 130, 140];

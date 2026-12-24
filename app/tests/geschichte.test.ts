@@ -1,8 +1,9 @@
 // Entscheidungsgeschichte (E282) und Schreibtrainer-Aufgabe (E283). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import { GESCHICHTEN_VORLAGEN, erreichbar, geschichteFehler, geschichteKopie } from '../src/lib/geschichte.ts';
-import { aufgabeFehler, fuersHandy, verpacken, type Schreibaufgabe } from '../src/lib/schreibaufgabe.ts';
+import { aufgabeFehler, fuersHandy, verpacken, mitgeliefert, STIMMEN, type Schreibaufgabe } from '../src/lib/schreibaufgabe.ts';
 import { REGISTER } from '../src/lib/berufsenglisch.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 import { einstellungenMischen } from '../src/lib/abgleich.ts';
@@ -44,6 +45,15 @@ test('Mediation und Telefonnotiz: Prüfung, Ansage nie im Link (E285, E286)', ()
   const t: Schreibaufgabe = { id: 't', art: 'telefon', titel: 'T', nachricht: 'GEHEIM call me', geaendert: '' };
   assert.equal(aufgabeFehler(t), null);
   assert.ok(!Buffer.from(verpacken(t), 'base64url').toString().includes('GEHEIM'));
+});
+test('Mitgelieferte Stimme gilt nur zum passenden Text (E288)', () => {
+  for (const id of ['emma', 'fable', 'heart'] as const) {
+    const a: Schreibaufgabe = { id: 't', art: 'telefon', titel: 'T', stimme: id, nachricht: STIMMEN[id].text, geaendert: '' };
+    assert.equal(mitgeliefert(a), `/stimmen/${id}.mp3`);
+    assert.ok(existsSync(new URL(`../static/stimmen/${id}.mp3`, import.meta.url)), id);
+    assert.equal(mitgeliefert({ ...a, nachricht: a.nachricht + ' Again.' }), null);
+    assert.equal(mitgeliefert({ ...a, audio: { id: 'd1', name: 'x.mp3', typ: 'audio/mpeg', groesse: 1 } }), null);
+  }
 });
 test('Register-Vorlagen bestehen die Prüfung der Fragenfolge (E284)', () => {
   for (const e of REGISTER) assert.equal(einstiegFolien(e).length, 4, e.id);

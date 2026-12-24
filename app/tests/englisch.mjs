@@ -16,7 +16,7 @@ const CODE = 'schulcode-fuer-den-browsertest-123456';
 const BILDER = process.env.LEO_BILDER;
 if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst npm run englisch ausführen'); process.exit(1); }
 if (BILDER) mkdirSync(BILDER, { recursive: true });
-const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const frei = () => new Promise((ja) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ja(port)); }); });
 
 const bkPort = await frei();
@@ -170,7 +170,11 @@ try {
   await p.getByRole('button', { name: 'Speichern' }).click();
   await p.locator('[data-aufgabe=telefon] [data-test=zeigen]').click();
   const qrBild = p.getByRole('dialog', { name: 'QR-Code für die Klasse' });
+  // Mitgelieferte Stimme (E288): die Datei spielt, nicht die Computerstimme
+  const ton = p.waitForRequest((r) => r.url().endsWith('/stimmen/emma.mp3'));
   await qrBild.locator('[data-test=abspielen]').click();
+  await ton;
+  await qrBild.getByText('1-mal abgespielt').waitFor();
   await qrBild.getByRole('button', { name: /Text zeigen/ }).click();
   await qrBild.getByText('Priya Shah').waitFor();
   await bild('10-telefon-tafel');
@@ -180,6 +184,14 @@ try {
   await handy.getByText('Phone number is still missing').waitFor();
   assert.equal(await handy.getByText('Greenfield').count(), 0, 'Ansage steht nicht am Handy');
   await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '11-handy-telefon.png'), fullPage: true });
+
+  // Andere mitgelieferte Stimme wählen
+  await p.locator('[data-aufgabe=telefon]').getByRole('button', { name: 'Bearbeiten' }).click();
+  await p.getByRole('button', { name: 'Fable (britisch)' }).click();
+  assert.match(await p.getByLabel(/Ansage, die vorgelesen wird/).inputValue(), /David Shah/);
+  await bild('14-telefon-stimmen');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-aufgabe=telefon]').getByText('Stimme Fable').waitFor();
 
   // Eigene Aufnahme (E287): Datei statt Computerstimme, ohne Lösungstext
   await p.locator('[data-test=neu-telefon]').click();

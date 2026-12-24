@@ -3,7 +3,7 @@
   import { LIVE } from '$lib/edition';
   import { app, speichern, zeige, neueId, dateiHolen } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { aufgabeFehler, schreibLink, ART_NAME, LIMITS, MAX_PUNKTE, MAX_QUELLE, type Schreibaufgabe, type SchreibArt } from '$lib/schreibaufgabe';
+  import { aufgabeFehler, schreibLink, mitgeliefert, STIMMEN, ART_NAME, LIMITS, MAX_PUNKTE, MAX_QUELLE, type Schreibaufgabe, type SchreibArt, type StimmenName } from '$lib/schreibaufgabe';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import QrCode from '$lib/ui/QrCode.svelte';
   import AudioFeld from '$lib/ui/AudioFeld.svelte';
@@ -33,10 +33,21 @@
       telefon: {
         titel: 'Voicemail',
         auftrag: 'You work at Northlight Media. Take a note for your team.',
-        nachricht: 'Hello, this is Priya Shah from Greenfield Events. I am calling for Tom Becker about our flyers. We need to change the date on the front page from the twelfth to the nineteenth of May. Could Tom call me back before four o’clock today? My number is 030 555 0142. Thank you, bye.'
+        stimme: 'emma',
+        nachricht: STIMMEN.emma.text
       }
     };
     entwurf = { id: neueId(), art, titel: '', geaendert: '', ...structuredClone(vorgabe[art]) };
+  }
+  function stimmeWaehlen(s: StimmenName) {
+    entwurf!.stimme = s;
+    entwurf!.nachricht = STIMMEN[s].text;
+    entwurf!.audio = undefined;
+  }
+  function probehoeren(pfad: string) {
+    stumm();
+    spieler = new Audio(pfad);
+    spieler.play().catch(() => zeige('Die Ansage lässt sich auf diesem Gerät nicht abspielen.'));
   }
   function punkteSetzen(text: string) { entwurf!.punkte = text.split('\n'); }
 
@@ -69,6 +80,8 @@
   }
   async function grossZeigen(a: Schreibaufgabe) {
     gross = a; textSichtbar = false; abgespielt = 0; aufnahmeUrl = ''; aufnahmeFehlt = '';
+    const fest = mitgeliefert(a);
+    if (fest) { aufnahmeUrl = fest; return; }
     if (a.art !== 'telefon' || !a.audio) return;
     try {
       const url = URL.createObjectURL(await dateiHolen(a.audio.id, a.audio.typ));
@@ -76,7 +89,7 @@
       else URL.revokeObjectURL(url);
     } catch (e) { if (gross?.id === a.id) aufnahmeFehlt = (e as Error).message; }
   }
-  function grossZu() { stumm(); if (aufnahmeUrl) URL.revokeObjectURL(aufnahmeUrl); aufnahmeUrl = ''; gross = null; }
+  function grossZu() { stumm(); if (aufnahmeUrl.startsWith('blob:')) URL.revokeObjectURL(aufnahmeUrl); aufnahmeUrl = ''; gross = null; }
   $effect(() => stumm);
   function bearbeiten(a: Schreibaufgabe) { entwurf = structuredClone($state.snapshot(a)) as Schreibaufgabe; }
   function sichern() {
@@ -122,10 +135,15 @@
         <p class="klein leise">Die Klasse liest den deutschen Text am Handy, schreibt auf Englisch und hakt die Punkte selbst ab.</p>
       {:else if entwurf.art === 'telefon'}
         <label class="feld"><span>Wo arbeitet die Klasse? (auf Englisch, optional)</span><input type="text" maxlength="300" bind:value={entwurf.auftrag} /></label>
+        <div class="zeile wrap" role="group" aria-label="Mitgelieferte Ansage">
+          <span class="klein">Fertige Ansage mit Stimme:</span>
+          {#each Object.entries(STIMMEN) as [id, s]}<button type="button" class="pille" aria-pressed={!!mitgeliefert(entwurf) && entwurf.stimme === id} onclick={() => stimmeWaehlen(id as StimmenName)}>{s.name}</button>{/each}
+          {#if mitgeliefert(entwurf)}<button type="button" class="chip" onclick={() => probehoeren(mitgeliefert(entwurf!)!)}>Probehören</button>{/if}
+        </div>
         <label class="feld"><span>Ansage, die vorgelesen wird (auf Englisch)</span><textarea rows="6" maxlength="900" bind:value={entwurf.nachricht}></textarea></label>
         <AudioFeld bind:audio={entwurf.audio} bind:laeuft={aufnahmeLaeuft} />
         <p class="klein leise">Die Ansage kommt nicht aufs Handy. Du spielst sie an der Tafel ab, die Klasse füllt am Handy nur den Notizzettel aus. Der Text ist die Lösung{entwurf.audio ? ' und kann bei eigener Aufnahme leer bleiben' : ''}.</p>
-        {#if kannSprechen && !entwurf.audio && entwurf.nachricht?.trim()}<div><button type="button" class="chip" onclick={() => vorlesen(entwurf!)}>Computerstimme probehören</button></div>{/if}
+        {#if kannSprechen && !entwurf.audio && !mitgeliefert(entwurf) && entwurf.nachricht?.trim()}<div><button type="button" class="chip" onclick={() => vorlesen(entwurf!)}>Computerstimme probehören</button></div>{/if}
       {:else}
         {#each [0, 1, 2] as i}
           <label class="feld"><span>Aspekt {i + 1}{i ? ' (optional)' : ''}</span><input type="text" maxlength="60" bind:value={() => entwurf!.aspekte?.[i] ?? '', (v) => { const l = [...(entwurf!.aspekte ?? [])]; while (l.length <= i) l.push(''); l[i] = v; entwurf!.aspekte = l; }} /></label>
@@ -156,7 +174,7 @@
     {#each liste as a (a.id)}
       <section class="karte" data-aufgabe={a.art}>
         <b>{a.titel}</b>
-        <p class="klein leise">{a.art === 'pee' ? a.these : a.art === 'outline' ? `Outline: ${a.aspekte?.join(', ')} · ${a.woerter} Wörter` : `${ART_NAME[a.art]}: ${a.auftrag || a.nachricht || 'eigene Aufnahme'}${a.audio ? ' · mit Aufnahme' : ''}`}</p>
+        <p class="klein leise">{a.art === 'pee' ? a.these : a.art === 'outline' ? `Outline: ${a.aspekte?.join(', ')} · ${a.woerter} Wörter` : `${ART_NAME[a.art]}: ${a.auftrag || a.nachricht || 'eigene Aufnahme'}${a.audio ? ' · mit Aufnahme' : mitgeliefert(a) ? ` · Stimme ${STIMMEN[a.stimme!].name}` : ''}`}</p>
         <div class="zeile wrap">
           <button class="knopf haupt" onclick={() => grossZeigen(a)} data-test="zeigen">An die Tafel</button>
           <button class="chip" onclick={() => linkKopieren(a)}>Link kopieren</button>
