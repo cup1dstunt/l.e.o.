@@ -2,7 +2,7 @@
 // überfachlich. Schüler schätzen sich ein (vollständig / teilweise / noch nicht), nicht benotet. Idee aus dem
 // MEDIAN-Methodenhandbuch, Texte selbst formuliert. Per Link läuft es wie die Selbsteinschätzung (E116): gleiche
 // Server-Wege, gleiche Verschlüsselung, der Bogen hat nur die Art „kann“. Reine Funktionen, tests/kannliste.test.ts.
-import type { KannAntwort, KannListe, KannPunkt, KannRunde, Kurs, Schueler } from './typen.ts';
+import type { KannAntwort, KannListe, KannPunkt, KannRunde, Kurs, Lernkarte, Schueler } from './typen.ts';
 import { fuellen } from './nachschreiben.ts';
 import { linkFuer } from './selbst.ts';
 
@@ -47,18 +47,30 @@ export interface KannBogen {
   art: 'kann';
   titel: string;
   frist: string;
-  punkte: { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber' }[];
+  punkte: { id: string; text: string; level: 1 | 2 | 3; bereich: 'fach' | 'ueber'; stationId?: string }[];
   fragen: string[];
   schluessel: JsonWebKey;
+  aenderbar?: true; // Lernlandkarte (E279): bis zur Frist mehrfach abhaken
+  weg?: KartenWeg[];
+}
+/** Die Straße, wie sie aufs Handy geht: nur Titel, Art und Links, keine Namen, keine Dateien. */
+export interface KartenWeg { titel: string; stationen: { id: string; titel: string; art: 'pflicht' | 'wahl' | 'extra'; links?: { titel: string; url: string }[] }[] }
+export function kartenWeg(karte: Pick<Lernkarte, 'etappen'>): KartenWeg[] {
+  return karte.etappen.slice(0, 12).map((e) => ({
+    titel: e.titel.slice(0, 80),
+    stationen: e.stationen.map((s) => ({ id: s.id, titel: (s.titel || 'Station').slice(0, 120), art: s.art,
+      ...(s.links?.length ? { links: s.links.slice(0, 5).map((x) => ({ titel: x.titel.slice(0, 80), url: x.url.slice(0, 500) })) } : {}) }))
+  }));
 }
 
 /** Bogen ohne Namen: Fach, Klasse, Titel, Punkte, Schlussfragen, öffentlicher Schlüssel. */
-export function kannBogen(kurs: Pick<Kurs, 'fach' | 'klasse'>, l: KannListe, frist: string, schluessel: JsonWebKey): KannBogen {
+export function kannBogen(kurs: Pick<Kurs, 'fach' | 'klasse'>, l: KannListe, frist: string, schluessel: JsonWebKey, karte?: Lernkarte): KannBogen {
   return {
+    ...(karte ? { aenderbar: true as const, weg: kartenWeg(karte) } : {}),
     art: 'kann',
-    titel: `${kurs.fach} · ${kurs.klasse} · ${l.titel}`.slice(0, 120),
+    titel: `${kurs.fach} · ${kurs.klasse} · ${karte?.titel || l.titel}`.slice(0, 120),
     frist,
-    punkte: l.punkte.filter((p) => p.text.trim()).map((p) => ({ id: p.id, text: p.text.trim().slice(0, 240), level: p.level, bereich: p.bereich })),
+    punkte: l.punkte.filter((p) => p.text.trim()).map((p) => ({ id: p.id, text: p.text.trim().slice(0, 240), level: p.level, bereich: p.bereich, ...(karte && p.stationId ? { stationId: p.stationId } : {}) })),
     fragen: l.fragen.map((f) => f.trim()).filter(Boolean).slice(0, 5).map((f) => f.slice(0, 200)),
     schluessel: { kty: schluessel.kty, crv: schluessel.crv, x: schluessel.x, y: schluessel.y }
   };
@@ -105,6 +117,20 @@ export function rundenStandKann(r: KannRunde, schueler: string[]) {
   };
 }
 
+/** Stand der Klasse je Station: Anteil der „vollständig“-Kreuze an allen Kreuzen zu ihren Punkten. */
+export function standJeStation(l: KannListe): Map<string, { sicher: number; n: number }> {
+  const raus = new Map<string, { sicher: number; n: number }>();
+  for (const x of klassenStand(l)) {
+    const id = x.punkt.stationId;
+    if (!id || !x.n) continue;
+    const s = raus.get(id) ?? { sicher: 0, n: 0 };
+    s.sicher += x.voll;
+    s.n += x.n;
+    raus.set(id, s);
+  }
+  return raus;
+}
+
 // ---------- Mail ----------
 export const KANN_MAIL = {
   betreff: 'Kann-Liste {fach}: {titel}',
@@ -116,13 +142,23 @@ export const KANN_MAIL = {
     'Viele Grüße'
 };
 
-export function kannMail(l: KannListe, kurs: Pick<Kurs, 'fach' | 'klasse'>, s: Pick<Schueler, 'id' | 'vorname' | 'nachname'>, vorlage = KANN_MAIL) {
+export const KARTE_MAIL = {
+  betreff: 'Deine Lernlandkarte {fach}: {titel}',
+  text:
+    'Hallo {vorname},\n\n' +
+    'hier ist deine Lernlandkarte zu „{titel}“ in {fach} ({klasse}). Hake ab, was du schon kannst. Du kannst den Link immer wieder öffnen und deine Kreuze ändern, bis {frist}:\n\n' +
+    '{link}\n\n' +
+    'Heb dir diese Mail auf. Das ist keine Note.\n\n' +
+    'Viele Grüße'
+};
+
+export function kannMail(l: KannListe, kurs: Pick<Kurs, 'fach' | 'klasse'>, s: Pick<Schueler, 'id' | 'vorname' | 'nachname'>, vorlage = l.runde?.karte ? KARTE_MAIL : KANN_MAIL) {
   const r = l.runde!;
   const link = r.links[s.id];
   const w: Record<string, string> = {
     vorname: s.vorname, nachname: s.nachname, fach: kurs.fach, klasse: kurs.klasse, titel: l.titel,
     frist: new Date(r.frist + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }),
-    link: link ? linkFuer(r.basis, link.token) : '(kein Link)'
+    link: link ? linkFuer(r.basis, link.token) + (link.eigen ? '~' + link.eigen : '') : '(kein Link)'
   };
   return { betreff: fuellen(vorlage.betreff, w), text: fuellen(vorlage.text, w) };
 }

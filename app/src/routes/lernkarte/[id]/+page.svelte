@@ -10,7 +10,8 @@
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { heuteISO } from '$lib/hilfen';
   import { semesterPlan, aktuellesHalbjahr } from '$lib/semester';
-  import { LEVEL } from '$lib/kannliste';
+  import { LEVEL, standJeStation } from '$lib/kannliste';
+  import { istAn } from '$lib/module';
   import { materialOeffnen } from '$lib/speicher/dateien';
   import {
     punkteVon, punkteJeStation, reihenweise, verschieben, neueStation, stationen, blockText, hier, kopie, inKlasse,
@@ -22,6 +23,9 @@
   const kurs = $derived(d.kurse.find((k) => k.id === page.url.searchParams.get('k')));
   const karte = $derived((kurs ? kurs.lernkarten : d.einstellungen.lernkarten)?.find((k) => k.id === page.params.id));
   const punkte = $derived(karte ? punkteVon(karte, kurs) : []);
+  const liste = $derived(kurs?.kannListen?.find((l) => l.id === karte?.kannId));
+  const klasse = $derived(liste ? standJeStation(liste) : new Map<string, { sicher: number; n: number }>());
+  const sicher = (id: string) => { const s = klasse.get(id); return s ? `Klasse ${Math.round((s.sicher / s.n) * 100)} % sicher` : ''; };
   const verteilt = $derived(karte ? punkteJeStation(karte, punkte) : { je: new Map(), ohne: [] });
   const reihe = $derived(kurs?.reihen?.find((r) => r.id === karte?.reiheId));
   const heute = $derived.by(() => {
@@ -164,7 +168,7 @@
                       <button type="button" class="station {s.art}" class:an={offen === s.id} draggable="true" ondragstart={(ev) => { zieht = s.id; ev.dataTransfer?.setData('text/plain', s.id); }} ondrop={(ev) => ablegen(ev, e, s.id)} onclick={() => (offen = s.id)} data-test="station">
                         <b>{s.titel || 'Neue Station'}</b>
                         <span class="chips">
-                          {#each [s.art === 'pflicht' ? '' : ART_NAME[s.art], n ? `${n} × Ich kann` : '', s.materialIds?.length || s.links?.length ? 'Material' : '', s.rundeId ? 'Quiz' : '', blockText(s)].filter(Boolean) as c}<span>{c}</span>{/each}
+                          {#each [s.art === 'pflicht' ? '' : ART_NAME[s.art], n ? `${n} × Ich kann` : '', s.materialIds?.length || s.links?.length ? 'Material' : '', s.rundeId ? 'Quiz' : '', blockText(s), sicher(s.id)].filter(Boolean) as c}<span>{c}</span>{/each}
                           {#if hier(s, heute)}<span class="hier">heute hier</span>{/if}
                         </span>
                       </button>
@@ -181,7 +185,9 @@
           <button class="pille" onclick={teilen} title="Als Datei für Kolleginnen und Kollegen, ohne Klasse und ohne Namen">Als Datei teilen</button>
           {#if kurs}
             <button class="pille" onclick={inSammlung}>Kopie in Meine Sammlung</button>
-            {#if karte.kannId && punkte.length}<a class="pille" href="/kannliste/{kurs.id}?l={karte.kannId}">Als Kann-Liste öffnen</a>{/if}
+            {#if karte.kannId && punkte.length}
+              {#if istAn(d.einstellungen, 'kannliste')}<a class="pille" href="/kannliste/{kurs.id}?l={karte.kannId}&karte=1" data-test="karte-link">{liste?.runde && !liste.runde.beendet ? 'Antworten der Klasse holen' : 'Link zum Abhaken verschicken'}</a>{/if}
+            {/if}
           {:else}
             <label class="klein">In Klasse verwenden
               <select class="eingabe" value="" onchange={(e) => verwenden(e.currentTarget.value)}>

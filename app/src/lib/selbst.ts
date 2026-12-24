@@ -16,6 +16,8 @@ const hex = (u: Uint8Array) => [...u].map((x) => x.toString(16).padStart(2, '0')
 
 /** Id einer Runde: 16 Hex-Zeichen Zufall, verrät nichts über Klasse oder Lehrkraft. */
 export const neueRundenId = () => hex(zufall(8));
+/** Schlüssel für die eigene Kopie eines Schülers (Lernlandkarte, E279): 256 Bit, steht nur im Link. */
+export const neuerSchluessel = () => b64(zufall(32));
 /** Einmal-Link-Token: Runde + 128 Bit Zufall. Nicht zu erraten, Kurz-Link-Dienste sind nicht nötig. */
 export const neuerToken = (rundeId: string) => `${rundeId}.${b64(zufall(16))}`;
 /** So kennt der Server einen Link: nur als Hash. Dient auch als Zusatzdaten der Verschlüsselung (gegen Vertauschen). */
