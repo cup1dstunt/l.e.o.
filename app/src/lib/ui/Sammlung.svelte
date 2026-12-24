@@ -24,6 +24,7 @@
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
   import { istTestKurs } from '$lib/stundenzeit';
   import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
+  import { WARMUPS } from '$lib/warmups';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
@@ -333,11 +334,7 @@
       </div>
     </div>
   </section>
-  <section class="karte" id="einstiege" aria-label="Einstieg in die Stunde">
-    <h2>Stundeneinstieg <span class="leise klein">· fertige Vorlagen</span></h2>
-    <p class="klein leise">Keine neuen Formate, sondern ausgefüllte Beispiele. Du bekommst eine eigene Kopie und änderst die Texte.</p>
-    <div class="kacheln">
-      {#each EINSTIEGE as e (e.id)}
+  {#snippet vorlage(e: Einstieg)}
         <article class="ekachel" data-einstieg={e.id}>
           <div class="kk"><span class="typ folge">{e.sorte === 'vorlage' ? 'Vorlage' : 'Beispiel'}</span>{#if e.fach}<span class="klein leise">{e.fach}</span>{/if}</div>
           <b class="kt">{e.titel}</b>
@@ -356,9 +353,21 @@
             </div>
           {/if}
         </article>
-      {/each}
+  {/snippet}
+  <section class="karte" id="einstiege" aria-label="Einstieg in die Stunde">
+    <h2>Stundeneinstieg <span class="leise klein">· fertige Vorlagen</span></h2>
+    <p class="klein leise">Keine neuen Formate, sondern ausgefüllte Beispiele. Du bekommst eine eigene Kopie und änderst die Texte.</p>
+    <div class="kacheln">
+      {#each EINSTIEGE as e (e.id)}{@render vorlage(e)}{/each}
     </div>
   </section>
+  <details class="karte zu" id="warmups">
+    <summary><h2>Warm-ups Englisch <span class="leise klein">· {WARMUPS.length} Vorlagen, 3 bis 10 Minuten</span></h2></summary>
+    <p class="klein leise">Du bekommst eine eigene Kopie und trägst aktuelle Inhalte selbst ein.</p>
+    <div class="kacheln">
+      {#each WARMUPS as e (e.id)}{@render vorlage(e)}{/each}
+    </div>
+  </details>
   {#if !alle.length}
     <div class="zeile wrap" data-test="leer">
       <span class="klein leise">Noch keine Aktivitäten. Teste ein Beispiel mit Tafel und Handy ohne Klasse.</span>

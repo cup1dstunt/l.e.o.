@@ -573,6 +573,58 @@ Bei schulweiter Nutzung laufen die WebUntis-Anfragen aller Lehrkräfte über ein
 - [ ] Vor der Einführung mit Untis bzw. dem WebUntis-Admin klären, welche Abfragemenge und welche Schnittstelle erlaubt sind.
 - [ ] Prüfen, ob sich schulweit gleiche Daten (Schülerliste, Klassen, Fächer, Räume, Ferien) einmal gemeinsam holen lassen, mit Datenschutz und getrennten Rechten je Lehrkraft.
 
+## Englisch: Sprechen, Hören, Handeln und Warm-ups (24.12.2026, Herkunft C, von Konstantin ins Backlog)
+
+Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, Popkultur, Filmen, Serien, Musik, IT-Azubis an Technik und Computerspielen). Konstantin, 24.12.: alle Ideen umsetzen bzw. ins Backlog, dazu Warm-ups von etwa 3 bis 10 Minuten.
+
+**Gilt für jede Aufgabe hier:**
+- Der Editor für Lehrkräfte ist übersichtlich und ohne Anleitung verständlich (Konstantins Vorgabe). Vorschlag: fertiges Beispiel zum Überschreiben, wenige Felder, Vorschau von Handy und Tafel, Probelauf.
+- Aktuelle Inhalte (Schlagzeile, Bild, Zitat, Songzeile) trägt die Lehrkraft ein. L.E.O. liefert keine fremden Texte, Bilder oder Songzeilen mit.
+- FOS bis Juli 2027: keine Spiele, Wettbewerbe, Bewegung oder Requisiten. „Spielerisch“ heißt unten: vorerst nur Berufsschule.
+
+### Aktivitäten
+
+| # | Idee | Für | Stand |
+|---|---|---|---|
+| P33 | **Info-Gap A/B:** zwei Handys mit verschiedenen Infos (Termine, Bestellung, Buchung), Lösung nur durch Reden | beide | in Arbeit (eigener Auftrag) |
+| P34 | **Rollenspiel mit geheimen Rollen:** Rolle und verdecktes Ziel je Handy (Reklamation, Verhandlung, Bewerbung), dritte Person mit Beobachtungsliste | Berufsschule, FOS ruhig am Platz | in Arbeit (eigener Auftrag) |
+| P35 | **Entscheidungsgeschichte:** Kundengespräch oder Kulturkonflikt (DE und UK/US) an der Tafel, Klasse stimmt über die nächste Antwort ab und sieht die Folgen | Berufsschule, FOS | offen |
+| P36 | **Schreibtrainer FOS:** Argumente nach Point, Explanation, Example bauen; Outline mit Einleitungssatz und Wortzähler | FOS | offen |
+| P37 | **Register-Vergleich:** dieselbe Mail an Vorgesetzte, Kollegen und Kundschaft, Klasse bewertet den Ton | Berufsschule | offen |
+| P38 | **Mediation:** deutsche Infos für einen bestimmten Empfänger auf Englisch weitergeben (nicht in der FOS-Prüfung) | Berufsschule | offen |
+| P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | offen |
+| P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | Berufsschule (spielerisch) | offen |
+| P41 | **Diktogloss:** Text zweimal hören, zu zweit rekonstruieren, mit dem Original vergleichen | beide | offen |
+| P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | offen |
+| P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | Berufsschule (spielerisch) | offen |
+| P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | Berufsschule (spielerisch) | offen |
+| P45 | **Warm-up-Sammlung:** die Warm-ups unten als fertige Vorlagen mit Filter nach Zielgruppe (FOS, Berufsschule, IT) und Dauer | beide | offen |
+
+### Warm-ups (3 bis 10 Minuten)
+
+Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer (P45). „Vorlage“ heißt: geht mit vorhandenen Arten, es fehlen nur Text und Beispiel.
+
+| # | Warm-up | Min. | Für | Aufwand |
+|---|---|---|---|---|
+| W1 | **Hot Take:** Schlagzeile oder These, Meinungslinie, dann ein Satz Begründung, nach kurzem Austausch erneut | 5–8 | beide | Vorlage (umgesetzt als Entwurf, E280) |
+| W2 | **Echt oder erfunden:** drei Schlagzeilen, eine ist erfunden; abstimmen und begründen | 5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
+| W3 | **Emoji-Plot:** Film, Serie, Song oder Spiel aus Emojis erraten und in zwei Sätzen beschreiben | 3–5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
+| W4 | **Was passiert als Nächstes:** eigenes Standbild oder Plakat, Vermutung als Wortwolke oder Satz | 3–5 | beide | Vorlage |
+| W5 | **Would you rather:** zwei Möglichkeiten, wählen und begründen | 3–5 | beide | Vorlage |
+| W6 | **Wort der Woche:** neuer Ausdruck (doomscrolling, side quest), Bedeutung raten, eigener Satz | 5 | beide | Vorlage |
+| W7 | **Bug Hunt:** typische Fehler und falsche Freunde im Satz finden | 5 | beide | Vorlage |
+| W8 | **Sieben-Wörter-Schlagzeile:** ein Ereignis der Woche oder die letzte Stunde in höchstens sieben Wörtern | 3–5 | beide | Vorlage |
+| W9 | **Bild in 60 Sekunden:** Cartoon beschreiben, dann eine Deutung in einem Satz (übt die Bildanalyse) | 5 | FOS | Vorlage (umgesetzt als Entwurf, E280) |
+| W10 | **Explain it simply:** Fachbegriff (cache, API, lag) ohne Fachwörter erklären, gemeinsam die klarste Erklärung wählen | 5–8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
+| W11 | **Patch Notes:** eine Alltagsnervigkeit als Update-Hinweise eines Spiels oder einer App formulieren | 8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
+| W12 | **Songzeile mit Lücke:** selbst eingetragene Zeile ergänzen und über die Aussage sprechen | 5 | beide | Vorlage |
+| W13 | **Rangfolge verteidigen:** fünf Apps, Serien oder Erfindungen ordnen, Klassenmittel zeigen, Abweichungen begründen | 5–8 | beide | neu: Reihenfolge ohne Lösung |
+| W14 | **Vier Gruppen:** 16 Begriffe in vier versteckte Gruppen sortieren | 5–8 | Berufsschule, IT | neu oder Ausbau Zuordnen |
+| W15 | **Kettengeschichte:** jedes Handy sieht nur den letzten Satz und schreibt weiter | 8 | beide | neu |
+| W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | neu (nutzt Zufall und Timer) |
+| W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | neu (nutzt Zufall und Timer) |
+| W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | ohne App, Karte genügt |
+
 ## Offen
 
 | # | Punkt | Herkunft | Prio |

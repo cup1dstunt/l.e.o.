@@ -87,10 +87,15 @@ try {
   for (const [name, vp] of [['PC', { width: 1440, height: 960 }], ['Handy', { width: 390, height: 844 }]]) {
     const X = await profil(name, [], vp);
     const p = X.p;
-    assert.equal(await p.locator('[data-einstieg]').count(), 5, name + ': fünf Einstiege');
+    assert.equal(await p.locator('#einstiege [data-einstieg]').count(), 5, name + ': fünf Einstiege');
     assert.equal(await p.locator('article.kachel').count(), 0, name + ': Einstiege zählen nicht als eigene Aktivitäten');
     assert.ok(await kein(p), name + ': kein Querlauf');
     await bild(p, name.toLowerCase() + '-1-einstiege', p.locator('#einstiege'));
+    // Warm-ups: eingeklappt, sechs Vorlagen
+    await p.locator('#warmups summary').click();
+    assert.equal(await p.locator('#warmups [data-einstieg]').count(), 6, name + ': sechs Warm-ups');
+    assert.ok(await kein(p), name + ': kein Querlauf mit Warm-ups');
+    await bild(p, name.toLowerCase() + '-1b-warmups', p.locator('#warmups'));
     // Hilfe
     const fe = p.locator('[data-einstieg=einstieg-beispiel-fehler]');
     await fe.getByRole('button', { name: 'So läuft es' }).click();
