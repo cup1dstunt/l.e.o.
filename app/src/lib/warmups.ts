@@ -1,4 +1,4 @@
-// Warm-ups Englisch, 3 bis 10 Minuten (E280, E289, Backlog W1–W12). Wie die Stundeneinstiege: keine neuen Formate,
+// Warm-ups Englisch, 3 bis 10 Minuten (E280, E289, E291, Backlog W1–W13, P40, P44). Wie die Stundeneinstiege: keine neuen Formate,
 // sondern ausgefüllte Fragenfolgen aus vorhandenen Arten. Aktuelle Inhalte (Schlagzeilen, Bild) trägt die Lehrkraft ein,
 // es liegen keine fremden Texte oder Bilder bei. Reine Daten (tests/einstiege.test.ts).
 import type { Einstieg } from './einstiege.ts';
@@ -160,6 +160,47 @@ export const WARMUPS: Einstieg[] = [
       ablauf: { du: 'Ergänzen lassen, auflösen, ggf. die Stelle abspielen und über die Aussage sprechen.', klasse: 'Wort eintippen, dann einen Satz schreiben.', tafel: 'Die Vorschläge, danach die Deutungen.' },
       beispiele: [b('Musik', 'ein aktueller Song, den die Klasse kennt')],
       dauer: '5'
+    }
+  },
+  {
+    id: 'warmup-ranking', sorte: 'vorlage', fach: 'Englisch', ziel: ['fos', 'bs'], minuten: 8, titel: 'Defend your ranking', kurz: 'Berufsschule und FOS · 5 bis 8 Min. Punkte auf fünf Dinge verteilen und Abweichungen begründen.',
+    folien: [
+      { art: 'budget', text: 'What could you not live without? Give your 10 points: the more you need it, the more points.', optionen: ['Smartphone', 'Streaming', 'Headphones', 'Coffee', 'Public transport'], budget: 10 },
+      { art: 'frei', text: 'Where do you disagree with the class ranking? Why?' }
+    ],
+    hilfe: {
+      zweck: 'Prioritäten setzen und eine abweichende Meinung begründen.',
+      vorbereitung: ['Frage und bis zu sechs Einträge anpassen.'],
+      ablauf: { du: 'Verteilen lassen, die Rangfolge der Klasse zeigen, dann Abweichungen begründen lassen.', klasse: '10 Punkte verteilen, dann einen Satz schreiben.', tafel: 'Die Rangfolge der Klasse.' },
+      beispiele: [b('Popkultur', 'fünf Serien'), b('IT', 'fünf Apps oder Erfindungen')],
+      dauer: '5 bis 8'
+    }
+  },
+  {
+    id: 'warmup-balloon', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 10, titel: 'Balloon debate', kurz: 'Berufsschule · 10 Min. Jede Rolle verteidigt ihren Platz im Ballon, die Klasse stimmt ab.',
+    folien: [
+      { art: 'umfrage', text: 'The balloon is losing height. Who has to leave?', optionen: ['The nurse', 'The software developer', 'The chef', 'The comedian'] },
+      { art: 'frei', text: 'Which argument convinced you most? One sentence.' }
+    ],
+    hilfe: {
+      zweck: 'Überzeugend sprechen und auf andere Argumente reagieren.',
+      vorbereitung: ['Rollen anpassen, gern bekannte Berufe aus den Ausbildungsgängen.', 'Vier Freiwillige übernehmen je eine Rolle und bekommen zwei Minuten Vorbereitung.'],
+      ablauf: { du: 'Jede Rolle spricht 45 Sekunden vom Platz aus, dann abstimmen.', klasse: 'Zuhören, abstimmen, einen Satz schreiben.', tafel: 'Die Stimmen je Rolle.' },
+      beispiele: [b('Medien', 'producer, editor, influencer, camera operator'), b('IT', 'admin, designer, tester, developer')],
+      dauer: '10'
+    }
+  },
+  {
+    id: 'warmup-sentence-auction', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 10, titel: 'Sentence auction', kurz: 'Berufsschule · 8 bis 10 Min. Auf die Sätze bieten, die man für richtig hält.',
+    folien: [
+      { art: 'budget', text: 'You have 10 coins. Bid only on the sentences you think are correct.', optionen: ['I look forward to hearing from you.', 'Please send me the informations.', 'We have been waiting since Monday.', 'I am interesting in your offer.', 'Could you tell me where the office is?', 'He suggested me to call you.'], budget: 10 }
+    ],
+    hilfe: {
+      zweck: 'Genau lesen und über Richtigkeit diskutieren.',
+      vorbereitung: ['Sätze anpassen: einige richtig, einige mit typischem Fehler (höchstens 80 Zeichen).', 'Vorher merken, welche richtig sind. Die Auswertung löst nicht selbst auf.'],
+      ablauf: { du: 'Zu zweit beraten lassen, bieten, dann auflösen und die falschen Sätze gemeinsam verbessern.', klasse: '10 Münzen auf die Sätze verteilen.', tafel: 'Die Sätze nach gebotenen Münzen.' },
+      beispiele: [b('E-Mail', 'Sätze aus Geschäftsmails'), b('Grammar', 'since und for, Gerund')],
+      dauer: '8 bis 10'
     }
   }
 ];

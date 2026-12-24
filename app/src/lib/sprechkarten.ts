@@ -8,7 +8,9 @@ export interface Sprechsatz {
   geaendert: string;
 }
 export interface Sprechart {
-  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten';
+  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette';
+  /** Fehlt = Karte ziehen mit Uhr. */
+  tafel?: 'gruppen' | 'kette';
   titel: string;
   kurz: string;
   /** Spielerische Formate sind bis Juli 2027 nur für die Berufsschule gedacht. */
@@ -35,7 +37,17 @@ export const SPRECHARTEN: Sprechart[] = [
   { id: 'verboten', titel: 'Say it without', kurz: 'Einen Begriff erklären, ohne die gesperrten Wörter zu nennen.', fuer: 'Berufsschule',
     anleitung: 'Explain the word to your partner. Do not say the words below it.',
     vorgabe: { sekunden: 60, listen: [{ name: 'Word', eintraege: ['cloud: sky, data, server', 'deadline: date, time, finish', 'invoice: money, pay, bill', 'password: secret, log in, letters', 'meeting: talk, people, room'] }],
-      redemittel: ['It is something that …', 'You use it when …', 'It is similar to …'] } }
+      redemittel: ['It is something that …', 'You use it when …', 'It is similar to …'] } },
+  { id: 'zeichnen', titel: 'Describe and draw', kurz: 'Eine Person beschreibt, die andere zeichnet. Danach vergleichen.', fuer: 'FOS und Berufsschule',
+    anleitung: 'A describes, B draws without showing the paper. Then compare.',
+    vorgabe: { sekunden: 180, listen: [{ name: 'Describe', eintraege: ['your desk at home', 'the home screen of your phone', 'your ideal office', 'a gadget you use every day', 'the view from a window you know well'] }],
+      redemittel: ['In the middle there is …', 'To the left of …', 'Above / below …', 'It is shaped like …', 'Could you repeat that?'] } },
+  { id: 'gruppen', tafel: 'gruppen', titel: 'Four groups', kurz: '16 Begriffe an der Tafel, vier versteckte Gruppen finden.', fuer: 'Berufsschule',
+    anleitung: 'Find four words that belong together.',
+    vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'Groups', eintraege: ['Parts of an email: subject, greeting, signature, attachment', 'Things at a trade fair: booth, badge, brochure, giveaway', 'Computer hardware: keyboard, router, drive, monitor', 'Words before “meeting”: team, board, kick-off, follow-up'] }] } },
+  { id: 'kette', tafel: 'kette', titel: 'Chain story', kurz: 'Reihum weitererzählen, an der Tafel steht immer nur der letzte Satz.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Continue the story with one sentence. You only see the last one.',
+    vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'First sentence', eintraege: ['When I opened my laptop on Monday, there was a message from myself.', 'Nobody noticed that the new colleague never took off the headphones.', 'The train stopped between two stations, and the lights went out.'] }] } }
 ];
 
 /** Gespeicherte Fassung der Lehrkraft, sonst die Vorgabe. */
@@ -43,7 +55,20 @@ export function satzFuer(art: Sprechart, eigene: Sprechsatz[] | undefined): Spre
   return eigene?.find((s) => s.id === art.id) ?? { id: art.id, geaendert: '', ...structuredClone(art.vorgabe) };
 }
 export const zeilen = (text: string) => text.split('\n').map((z) => z.trim()).filter(Boolean);
+export interface Gruppe { name: string; worte: string[] }
+export const gruppenLesen = (eintraege: string[]): Gruppe[] => eintraege.filter((e) => e.trim()).map((e) => { const t = teilen(e); return { name: t.wort, worte: t.gesperrt }; });
+/** Vier angetippte Wörter prüfen: welche Gruppe ist es, oder fehlt nur eines? */
+export function gruppePruefen(gruppen: Gruppe[], wahl: string[]): { treffer: number | null; knapp: boolean } {
+  const n = gruppen.map((g) => wahl.filter((w) => g.worte.includes(w)).length);
+  const treffer = wahl.length === 4 ? n.indexOf(4) : -1;
+  return { treffer: treffer < 0 ? null : treffer, knapp: treffer < 0 && n.includes(3) };
+}
 export function satzFehler(s: Sprechsatz): string | null {
+  if (s.id === 'gruppen') {
+    const g = gruppenLesen(s.listen[0]?.eintraege ?? []);
+    if (g.length !== 4 || g.some((x) => !x.name || x.worte.length !== 4)) return 'Es braucht vier Zeilen, jede als „Gruppenname: Wort, Wort, Wort, Wort“.';
+    return new Set(g.flatMap((x) => x.worte.map((w) => w.toLowerCase()))).size === 16 ? null : 'Jedes der 16 Wörter darf nur einmal vorkommen.';
+  }
   const leer = s.listen.find((l) => !l.eintraege.some((e) => e.trim()));
   return leer ? `Die Liste „${leer.name}“ braucht mindestens eine Zeile.` : null;
 }

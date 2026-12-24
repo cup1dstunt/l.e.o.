@@ -3,8 +3,10 @@
   import { LIVE } from '$lib/edition';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
+  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, gruppenLesen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import VierGruppen from '$lib/ui/VierGruppen.svelte';
+  import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -63,7 +65,8 @@
 </script>
 
 <svelte:head><title>Sprechkarten · {LIVE ? 'Leo Live' : 'L.E.O.'}</title></svelte:head>
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') zu(); }} />
+<!-- Bei Gruppen und Geschichte schließt Escape nicht: der Stand ginge verloren -->
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && !tafel?.art.tafel) zu(); }} />
 
 <Seitenkopf titel="Sprechkarten" info="Ziehen und sprechen" zurueck={LIVE ? { href: '/', text: 'Start' } : { href: '/planung?reiter=interaktiv', text: 'Sammlung' }} />
 
@@ -74,12 +77,14 @@
     <section class="karte" aria-label="Karten bearbeiten">
       <h2>{entwurf.art.titel}</h2>
       {#each entwurf.satz.listen as l, i}
-        <label class="feld"><span>{l.name}, eine Zeile je Karte{entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : ''}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
+        <label class="feld"><span>{l.name}, eine Zeile je {entwurf.art.id === 'gruppen' ? 'Gruppe (Gruppenname: Wort, Wort, Wort, Wort)' : entwurf.art.id === 'kette' ? 'möglichem Anfang' : `Karte${entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : ''}`}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
       {/each}
+      {#if !entwurf.art.tafel}
       <label class="feld"><span>Redemittel, eines je Zeile</span><textarea rows="5" bind:value={entwurf.redemittel}></textarea></label>
       <div class="zeile wrap" role="group" aria-label="Zeit">
         {#each [30, 60, 90, 120, 180] as s}<button type="button" class="pille" aria-pressed={entwurf.satz.sekunden === s} onclick={() => (entwurf!.satz.sekunden = s)}>{zeit(s)}</button>{/each}
       </div>
+      {/if}
       {#if fehler}<p class="klein" role="status">{fehler}</p>{/if}
       <div class="zeile wrap">
         <button class="knopf haupt" disabled={!!fehler} onclick={sichern}>Speichern</button>
@@ -104,6 +109,13 @@
 {#if tafel}
   <div class="tafel" role="dialog" aria-label={tafel.art.titel}>
     <p class="auftrag" lang="en">{tafel.art.anleitung}</p>
+    {#if tafel.art.tafel === 'gruppen'}
+      <VierGruppen gruppen={gruppenLesen(tafel.satz.listen[0].eintraege)} />
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else if tafel.art.tafel === 'kette'}
+      <Kettengeschichte anfang={karte[0]} />
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else}
     <div class="ziehung" lang="en" aria-live="polite">
       {#each karte as k, i}
         {#if tafel.art.id === 'verboten'}
@@ -122,6 +134,7 @@
       <button class="knopf" onclick={neueKarte} data-test="ziehen">Neue Karte</button>
       <button class="knopf leise" onclick={zu}>Schließen</button>
     </div>
+    {/if}
   </div>
 {/if}
 
