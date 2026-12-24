@@ -84,6 +84,7 @@ const r = structuredClone(liste);
 gleich('Reihe entfernt: Material bleibt', reiheEntfernt(r, 'k1', 'r1'), 1);
 gleich('liegt jetzt bei der Klasse', [r[1].ort, r[1].reiheId], ['klasse', undefined]);
 gleich('Dateien in Benutzung', [...dateienInBenutzung([k1, k2, { ...k1, id: 'z' }])], ['dA']);
+gleich('Aufnahmen aus dem Schreibtrainer zählen mit (E287)', [...dateienInBenutzung([k1], [{ audio: { id: 'dTon' } }, {}])], ['dA', 'dTon']);
 gleich('Ortstext', [ortText(liste[2], undefined, (x) => x), ortText(liste[0], undefined, (x) => x.slice(5)), ortText({ ...liste[1], reiheId: 'r2' }, d.kurse[0], (x) => x)], ['Klasse', 'Stunde 12-01', 'Reihe Unit 6 · Media and society']);
 
 // ---------- Ablage F1: neue Datenart rundweg ----------

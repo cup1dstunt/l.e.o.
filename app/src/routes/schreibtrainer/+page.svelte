@@ -1,11 +1,12 @@
 <script lang="ts">
   // Schreibtrainer (P36, E283): Aufgabe in wenigen Feldern anlegen, QR-Code zeigen. Die Klasse schreibt am Handy.
   import { LIVE } from '$lib/edition';
-  import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, neueId, dateiHolen } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { aufgabeFehler, schreibLink, ART_NAME, LIMITS, MAX_PUNKTE, MAX_QUELLE, type Schreibaufgabe, type SchreibArt } from '$lib/schreibaufgabe';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import QrCode from '$lib/ui/QrCode.svelte';
+  import AudioFeld from '$lib/ui/AudioFeld.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -13,6 +14,10 @@
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
   let entwurf = $state<Schreibaufgabe | null>(null);
   let gross = $state<Schreibaufgabe | null>(null);
+  let aufnahmeLaeuft = $state(false);
+  let aufnahmeUrl = $state('');
+  let aufnahmeFehlt = $state('');
+  let spieler: HTMLAudioElement | null = null;
   const fehler = $derived(entwurf ? aufgabeFehler(entwurf) : null);
 
   function neu(art: SchreibArt) {
@@ -35,7 +40,7 @@
   }
   function punkteSetzen(text: string) { entwurf!.punkte = text.split('\n'); }
 
-  // Ansage vorlesen (Telefonnotiz): Stimme des Geräts, nichts geht ins Netz. Ohne Stimme liest die Lehrkraft selbst.
+  // Ansage (Telefonnotiz): eigene Aufnahme, sonst Stimme des Geräts. Ohne beides liest die Lehrkraft selbst.
   const kannSprechen = typeof window !== 'undefined' && 'speechSynthesis' in window;
   let textSichtbar = $state(false);
   let abgespielt = $state(0);
@@ -50,9 +55,29 @@
     speechSynthesis.speak(u);
     abgespielt++;
   }
-  function grossZeigen(a: Schreibaufgabe) { gross = a; textSichtbar = false; abgespielt = 0; }
-  function grossZu() { if (kannSprechen) speechSynthesis.cancel(); gross = null; }
-  $effect(() => () => { if (kannSprechen) speechSynthesis.cancel(); });
+  function abspielen(tempo = 1) {
+    if (!aufnahmeUrl) return;
+    spieler ??= new Audio(aufnahmeUrl);
+    spieler.currentTime = 0;
+    spieler.playbackRate = tempo;
+    spieler.play().then(() => abgespielt++).catch(() => zeige('Die Aufnahme lässt sich auf diesem Gerät nicht abspielen.'));
+  }
+  function stumm() {
+    if (kannSprechen) speechSynthesis.cancel();
+    spieler?.pause();
+    spieler = null;
+  }
+  async function grossZeigen(a: Schreibaufgabe) {
+    gross = a; textSichtbar = false; abgespielt = 0; aufnahmeUrl = ''; aufnahmeFehlt = '';
+    if (a.art !== 'telefon' || !a.audio) return;
+    try {
+      const url = URL.createObjectURL(await dateiHolen(a.audio.id, a.audio.typ));
+      if (gross?.id === a.id) aufnahmeUrl = url;
+      else URL.revokeObjectURL(url);
+    } catch (e) { if (gross?.id === a.id) aufnahmeFehlt = (e as Error).message; }
+  }
+  function grossZu() { stumm(); if (aufnahmeUrl) URL.revokeObjectURL(aufnahmeUrl); aufnahmeUrl = ''; gross = null; }
+  $effect(() => stumm);
   function bearbeiten(a: Schreibaufgabe) { entwurf = structuredClone($state.snapshot(a)) as Schreibaufgabe; }
   function sichern() {
     if (!entwurf || fehler) return;
@@ -98,8 +123,9 @@
       {:else if entwurf.art === 'telefon'}
         <label class="feld"><span>Wo arbeitet die Klasse? (auf Englisch, optional)</span><input type="text" maxlength="300" bind:value={entwurf.auftrag} /></label>
         <label class="feld"><span>Ansage, die vorgelesen wird (auf Englisch)</span><textarea rows="6" maxlength="900" bind:value={entwurf.nachricht}></textarea></label>
-        <p class="klein leise">Die Ansage bleibt auf deinem Gerät. Du spielst sie an der Tafel ab oder liest sie vor, die Handys zeigen nur den Notizzettel.</p>
-        {#if kannSprechen}<div><button type="button" class="chip" onclick={() => vorlesen(entwurf!)}>Probehören</button></div>{/if}
+        <AudioFeld bind:audio={entwurf.audio} bind:laeuft={aufnahmeLaeuft} />
+        <p class="klein leise">Die Ansage kommt nicht aufs Handy. Du spielst sie an der Tafel ab, die Klasse füllt am Handy nur den Notizzettel aus. Der Text ist die Lösung{entwurf.audio ? ' und kann bei eigener Aufnahme leer bleiben' : ''}.</p>
+        {#if kannSprechen && !entwurf.audio && entwurf.nachricht?.trim()}<div><button type="button" class="chip" onclick={() => vorlesen(entwurf!)}>Computerstimme probehören</button></div>{/if}
       {:else}
         {#each [0, 1, 2] as i}
           <label class="feld"><span>Aspekt {i + 1}{i ? ' (optional)' : ''}</span><input type="text" maxlength="60" bind:value={() => entwurf!.aspekte?.[i] ?? '', (v) => { const l = [...(entwurf!.aspekte ?? [])]; while (l.length <= i) l.push(''); l[i] = v; entwurf!.aspekte = l; }} /></label>
@@ -111,7 +137,7 @@
       {/if}
       {#if fehler}<p class="klein" role="status">{fehler}</p>{/if}
       <div class="zeile wrap">
-        <button class="knopf haupt" disabled={!!fehler} onclick={sichern}>Speichern</button>
+        <button class="knopf haupt" disabled={!!fehler || aufnahmeLaeuft} onclick={sichern}>Speichern</button>
         <button class="knopf leise" onclick={() => (entwurf = null)}>Abbrechen</button>
         {#if !fehler}<a class="link klein" href={schreibLink('', entwurf)} target="_blank" rel="noopener">Schülerseite ansehen</a>{/if}
       </div>
@@ -130,7 +156,7 @@
     {#each liste as a (a.id)}
       <section class="karte" data-aufgabe={a.art}>
         <b>{a.titel}</b>
-        <p class="klein leise">{a.art === 'pee' ? a.these : a.art === 'outline' ? `Outline: ${a.aspekte?.join(', ')} · ${a.woerter} Wörter` : `${ART_NAME[a.art]}: ${a.auftrag || a.nachricht}`}</p>
+        <p class="klein leise">{a.art === 'pee' ? a.these : a.art === 'outline' ? `Outline: ${a.aspekte?.join(', ')} · ${a.woerter} Wörter` : `${ART_NAME[a.art]}: ${a.auftrag || a.nachricht || 'eigene Aufnahme'}${a.audio ? ' · mit Aufnahme' : ''}`}</p>
         <div class="zeile wrap">
           <button class="knopf haupt" onclick={() => grossZeigen(a)} data-test="zeigen">An die Tafel</button>
           <button class="chip" onclick={() => linkKopieren(a)}>Link kopieren</button>
@@ -150,12 +176,16 @@
     <p>Scan and write on your phone.</p>
     {#if gross.art === 'telefon'}
       <div class="zeile wrap mitte">
-        {#if kannSprechen}
+        {#if aufnahmeUrl}
+          <button class="knopf haupt" onclick={() => abspielen()} data-test="abspielen">Nachricht abspielen</button>
+          <button class="knopf" onclick={() => abspielen(0.75)}>Langsam</button>
+        {:else if kannSprechen && gross.nachricht?.trim() && (!gross.audio || aufnahmeFehlt)}
           <button class="knopf haupt" onclick={() => vorlesen(gross!)} data-test="abspielen">Nachricht abspielen</button>
           <button class="knopf" onclick={() => vorlesen(gross!, 0.7)}>Langsam</button>
         {/if}
-        <button class="knopf" aria-expanded={textSichtbar} onclick={() => (textSichtbar = !textSichtbar)}>{textSichtbar ? 'Text verbergen' : 'Text zeigen (Lösung)'}</button>
+        {#if gross.nachricht?.trim()}<button class="knopf" aria-expanded={textSichtbar} onclick={() => (textSichtbar = !textSichtbar)}>{textSichtbar ? 'Text verbergen' : 'Text zeigen (Lösung)'}</button>{/if}
       </div>
+      {#if aufnahmeFehlt}<p class="klein" role="status">{aufnahmeFehlt}{gross.nachricht?.trim() ? ' Solange liest die Computerstimme.' : ''}</p>{/if}
       {#if abgespielt}<p class="klein leise">{abgespielt}-mal abgespielt</p>{/if}
       {#if textSichtbar}<p class="ansage" lang="en">{gross.nachricht}</p>{/if}
     {/if}

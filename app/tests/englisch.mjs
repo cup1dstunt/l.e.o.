@@ -42,10 +42,18 @@ const dienst = spawn(process.execPath, [path.join(hier, '..', 'abgleich', 'serve
 });
 for (let i = 0; i < 50; i++) { try { if ((await fetch(BK + '/abgleich/status')).ok) break; } catch { await new Promise((ja) => setTimeout(ja, 100)); } }
 
-const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
+// Kurze stille WAV-Datei
+function wav(sekunden) {
+  const n = 8000 * sekunden, b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b;
+}
+
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {}) });
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write', 'microphone'], { origin: APP });
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-12-14T08:05:00') });
   const fehler = [];
@@ -172,6 +180,35 @@ try {
   await handy.getByText('Phone number is still missing').waitFor();
   assert.equal(await handy.getByText('Greenfield').count(), 0, 'Ansage steht nicht am Handy');
   await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '11-handy-telefon.png'), fullPage: true });
+
+  // Eigene Aufnahme (E287): Datei statt Computerstimme, ohne Lösungstext
+  await p.locator('[data-test=neu-telefon]').click();
+  await p.getByLabel('Titel').fill('Own recording');
+  await p.getByLabel(/Ansage, die vorgelesen wird/).fill('');
+  await p.locator('.audio input[type=file]').setInputFiles({ name: 'ansage.wav', mimeType: 'audio/wav', buffer: wav(1) });
+  await p.locator('.audio audio').waitFor();
+  await bild('13-telefon-editor');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  const eigen = p.locator('[data-aufgabe=telefon]', { hasText: 'Own recording' });
+  await eigen.getByText('mit Aufnahme').waitFor();
+  await eigen.locator('[data-test=zeigen]').click();
+  await qrBild.locator('[data-test=abspielen]').click();
+  await qrBild.getByText('1-mal abgespielt').waitFor();
+  assert.equal(await qrBild.getByRole('button', { name: /Text zeigen/ }).count(), 0);
+  await p.keyboard.press('Escape');
+
+  // Einsprechen mit dem (im Test künstlichen) Mikrofon
+  await eigen.getByRole('button', { name: 'Bearbeiten' }).click();
+  await p.getByRole('button', { name: 'Neu einsprechen' }).click();
+  await p.getByText('Aufnahme läuft').waitFor();
+  await new Promise((ja) => setTimeout(ja, 800));
+  await p.getByRole('button', { name: 'Aufnahme beenden' }).click();
+  await p.getByText('Ansage.webm').waitFor();
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await eigen.locator('[data-test=zeigen]').click();
+  await qrBild.locator('[data-test=abspielen]').click();
+  await qrBild.getByText('1-mal abgespielt').waitFor();
+  await p.keyboard.press('Escape');
 
   // Register-Vorlagen in der Sammlung
   await geh('/planung?reiter=interaktiv');

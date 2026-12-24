@@ -592,7 +592,7 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 | P36 | **Schreibtrainer FOS:** Argumente nach Point, Explanation, Example bauen; Outline mit Einleitungssatz und Wortzähler | FOS | umgesetzt als Entwurf, E283 |
 | P37 | **Register-Vergleich:** dieselbe Mail an Vorgesetzte, Kollegen und Kundschaft, Klasse bewertet den Ton | Berufsschule | umgesetzt als Entwurf, E284 |
 | P38 | **Mediation:** deutsche Infos für einen bestimmten Empfänger auf Englisch weitergeben (nicht in der FOS-Prüfung) | Berufsschule | umgesetzt als Entwurf, E285 |
-| P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | umgesetzt als Entwurf, E286 |
+| P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | umgesetzt als Entwurf, E286; eigene Aufnahme E287 |
 | P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | Berufsschule (spielerisch) | offen |
 | P41 | **Diktogloss:** Text zweimal hören, zu zweit rekonstruieren, mit dem Original vergleichen | beide | offen |
 | P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | offen |
