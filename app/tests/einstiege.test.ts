@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EINSTIEGE, einstiegAlsRunde, einstiegFolien } from '../src/lib/einstiege.ts';
+import { WARMUPS } from '../src/lib/warmups.ts';
 import { MIT_HILFE } from '../src/lib/mithilfe.ts';
 
 test('jede Vorlage besteht die Prüfung der Fragenfolge', () => {
@@ -43,4 +44,11 @@ test('Hilfekarte des Fehlerdetektivs ist ausführlich und fachübergreifend', ()
   assert.ok(h.vorbereitung.length >= 3);
   assert.ok(new Set(h.beispiele.map((x) => x.fach)).size >= 5);
   assert.ok(h.ergebnis.length > 60);
+});
+
+test('Warm-ups bestehen die Prüfung, eigene Ids, keine Links', () => {
+  assert.equal(WARMUPS.length, 6);
+  for (const e of WARMUPS) assert.ok(einstiegFolien(e).length >= 1 && e.fach === 'Englisch', e.id);
+  assert.equal(new Set([...EINSTIEGE, ...WARMUPS].map((e) => e.id)).size, EINSTIEGE.length + WARMUPS.length);
+  assert.ok(!/https?:\/\//.test(JSON.stringify(WARMUPS)));
 });

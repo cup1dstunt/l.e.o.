@@ -606,17 +606,17 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 
 | # | Warm-up | Min. | Für | Aufwand |
 |---|---|---|---|---|
-| W1 | **Hot Take:** Schlagzeile oder These, Meinungslinie, dann ein Satz Begründung, nach kurzem Austausch erneut | 5–8 | beide | Vorlage |
-| W2 | **Echt oder erfunden:** drei Schlagzeilen, eine ist erfunden; abstimmen und begründen | 5 | Berufsschule | Vorlage |
-| W3 | **Emoji-Plot:** Film, Serie, Song oder Spiel aus Emojis erraten und in zwei Sätzen beschreiben | 3–5 | Berufsschule | Vorlage |
+| W1 | **Hot Take:** Schlagzeile oder These, Meinungslinie, dann ein Satz Begründung, nach kurzem Austausch erneut | 5–8 | beide | Vorlage (umgesetzt als Entwurf, E280) |
+| W2 | **Echt oder erfunden:** drei Schlagzeilen, eine ist erfunden; abstimmen und begründen | 5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
+| W3 | **Emoji-Plot:** Film, Serie, Song oder Spiel aus Emojis erraten und in zwei Sätzen beschreiben | 3–5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
 | W4 | **Was passiert als Nächstes:** eigenes Standbild oder Plakat, Vermutung als Wortwolke oder Satz | 3–5 | beide | Vorlage |
 | W5 | **Would you rather:** zwei Möglichkeiten, wählen und begründen | 3–5 | beide | Vorlage |
 | W6 | **Wort der Woche:** neuer Ausdruck (doomscrolling, side quest), Bedeutung raten, eigener Satz | 5 | beide | Vorlage |
 | W7 | **Bug Hunt:** typische Fehler und falsche Freunde im Satz finden | 5 | beide | Vorlage |
 | W8 | **Sieben-Wörter-Schlagzeile:** ein Ereignis der Woche oder die letzte Stunde in höchstens sieben Wörtern | 3–5 | beide | Vorlage |
-| W9 | **Bild in 60 Sekunden:** Cartoon beschreiben, dann eine Deutung in einem Satz (übt die Bildanalyse) | 5 | FOS | Vorlage |
-| W10 | **Explain it simply:** Fachbegriff (cache, API, lag) ohne Fachwörter erklären, Klasse wählt die klarste Erklärung | 5–8 | IT | Vorlage |
-| W11 | **Patch Notes:** eine Alltagsnervigkeit als Update-Hinweise eines Spiels oder einer App formulieren | 8 | IT | Vorlage |
+| W9 | **Bild in 60 Sekunden:** Cartoon beschreiben, dann eine Deutung in einem Satz (übt die Bildanalyse) | 5 | FOS | Vorlage (umgesetzt als Entwurf, E280) |
+| W10 | **Explain it simply:** Fachbegriff (cache, API, lag) ohne Fachwörter erklären, gemeinsam die klarste Erklärung wählen | 5–8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
+| W11 | **Patch Notes:** eine Alltagsnervigkeit als Update-Hinweise eines Spiels oder einer App formulieren | 8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
 | W12 | **Songzeile mit Lücke:** selbst eingetragene Zeile ergänzen und über die Aussage sprechen | 5 | beide | Vorlage |
 | W13 | **Rangfolge verteidigen:** fünf Apps, Serien oder Erfindungen ordnen, Klassenmittel zeigen, Abweichungen begründen | 5–8 | beide | neu: Reihenfolge ohne Lösung |
 | W14 | **Vier Gruppen:** 16 Begriffe in vier versteckte Gruppen sortieren | 5–8 | Berufsschule, IT | neu oder Ausbau Zuordnen |
