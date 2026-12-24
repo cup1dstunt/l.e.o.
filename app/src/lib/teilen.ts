@@ -8,6 +8,7 @@
 import type { LeseAufgabe, MitArt, MitRunde, MitVorlage } from './typen.ts';
 import { MAX_FOLIEN, MAX_AUFGABEN, MAX_LESETEXT } from './wettkampf.ts';
 import { MAX_LUECKEN } from './mitmachen.ts';
+import { frageGueltig } from './mitvorbereiten.ts';
 
 export const FORMAT = 'leo-aktivitaeten';
 export const VERSION = 1;
@@ -45,7 +46,8 @@ const FELDER: Record<string, string[]> = {
   escape: ['optionen', 'antwortenSoll', 'tipps'], duell: ['optionen', 'antwortenSoll'],
   tps: ['optionen'], interview: ['optionen'], peer: ['optionen'], werkstatt: ['optionen'],
   belege: ['optionen', 'loesung'], fehler: ['optionen', 'korrekturen'], argumente: [], karten: ['optionen', 'kategorien'],
-  mehrfach: ['optionen', 'loesung'], budget: ['optionen', 'budget'], luecken: ['luecken']
+  mehrfach: ['optionen', 'loesung'], budget: ['optionen', 'budget'], luecken: ['luecken'],
+  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung']
 };
 /** Arten im Quiz-Wettkampf (E219) und die Zusatzfelder, die nur dort gelten. */
 const QUIZ_ARTEN = ['quiz', 'schaetzen', 'reihenfolge', 'zuordnen', 'frei'];
@@ -178,6 +180,18 @@ function frage(c: Ctx, roh: unknown, wo: string, quiz: boolean): MitVorlage | un
     else if (l && l.some((x) => x.split('|').some((s) => !s.trim() || s.trim().length > 60))) c.melde(wo, 'Lückenlösungen: Varianten mit | und je höchstens 60 Zeichen.');
     else if (l) v.luecken = l;
   }
+  if (art === 'infogap' || art === 'rollen') {
+    const k = roh.karten;
+    const zeichen = (x: unknown, max: number) => x === undefined || (typeof x === 'string' && x.length <= max);
+    if (!Array.isArray(k) || k.length < 2 || k.length > (art === 'rollen' ? 4 : 2) || !k.every((x) => objekt(x) && typeof x.name === 'string' && typeof x.text === 'string' && zeichen(x.ziel, 300) && (x.punkte === undefined || (Array.isArray(x.punkte) && x.punkte.every((p) => typeof p === 'string'))))) c.melde(wo, 'Die Karten sind unvollständig.');
+    else if (!zeichen(roh.aufloesung, 600)) c.melde(wo, 'Die Auflösung ist zu lang.');
+    else {
+      const karten = (k as Record<string, any>[]).map((x) => ({ name: x.name, text: x.text, ...(x.ziel ? { ziel: x.ziel } : {}), ...(x.punkte ? { punkte: x.punkte } : {}), ...(x.beobachter === true ? { beobachter: true } : {}) }));
+      const g = frageGueltig({ art, text: v.text, karten, ...(typeof roh.aufloesung === 'string' ? { aufloesung: roh.aufloesung } : {}) });
+      if (typeof g === 'string') c.melde(wo, g);
+      else Object.assign(v, g);
+    }
+  }
   if (quiz) {
     const sek = ganz(c, wo, 'Zeit', roh.sek, 0, 300); if (sek !== undefined) v.sek = sek;
     const st = ganz(c, wo, 'Level', roh.stufe, 1, 5); if (st !== undefined) v.stufe = st;
@@ -286,7 +300,7 @@ export type ExportErgebnis =
 function hatLoesung(a: Aktivitaet): boolean {
   if (a.art === 'lesen') return true;
   // Bei Reihenfolge ist die Lösungsreihenfolge direkt in den Optionen enthalten.
-  return a.folien.some((f) => f.art === 'reihenfolge' || f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken);
+  return a.folien.some((f) => f.art === 'reihenfolge' || f.richtig !== undefined || f.loesung || f.muster || f.antwortenSoll || f.korrekturen || f.luecken || f.karten);
 }
 const einheiten = (a: Aktivitaet) => (a.art === 'lesen' ? a.aufgaben?.length ?? 0 : a.folien.length);
 

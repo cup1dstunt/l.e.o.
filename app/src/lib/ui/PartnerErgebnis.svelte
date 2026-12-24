@@ -1,0 +1,90 @@
+<script lang="ts">
+  // Info-Gap und Rollenspiel (E281): Gruppen, Austeilen, Aufdecken. An der Tafel (`tafel`) wie auf der Karte der Lehrkraft.
+  // Geheime Ziele und die Karten erscheinen erst nach dem Aufdecken.
+  import { kartenVerteilen, kartenNeueRunde, kartenAufdecken, mitLauf } from '$lib/mitlauf.svelte';
+  import type { MitFrage, MitRaum } from '$lib/typen';
+  import type { auswerten } from '$lib/mitmachen';
+
+  type Ergebnis = Extract<ReturnType<typeof auswerten>, { art: 'partner' }>;
+  let { raum, frage, e, tafel = false, probe = false }: { raum: MitRaum; frage: MitFrage; e: Ergebnis; tafel?: boolean; probe?: boolean } = $props();
+  const rollen = $derived(frage.art === 'rollen');
+  // Steuern nur bei der aktuellen Frage der laufenden Runde
+  const steuern = $derived(!probe && !raum.beendet && !!raum.privat && raum.fragen.at(-1)?.nr === frage.nr);
+  const karten = $derived(frage.karten ?? []);
+  const nameVon = (m: { wer: number; platz: number }) => (m.platz >= 0 ? raum.namen[m.platz]?.name : undefined);
+  let arbeitet = $state(false);
+  let fehler = $state('');
+  async function tun(f: () => Promise<void>) {
+    fehler = '';
+    arbeitet = true;
+    try { await f(); } catch (x) { fehler = (x as Error).message; } finally { arbeitet = false; }
+  }
+</script>
+
+<div class="partner" class:tafel>
+  {#if !frage.verteilt}
+    <p class="wartet"><b>{mitLauf.dabei}</b> dabei. Verteile die Karten, sobald alle da sind.</p>
+    <p class="leise">{karten.map((k) => k.name).join(' · ')}</p>
+  {:else if !frage.aufgeloest}
+    {#if frage.gruppen?.length}
+      <ul class="gruppen">
+        {#each frage.gruppen as g, i}
+          <li><b>Gruppe {i + 1}</b>
+            {#if raum.anonym}<span>{g.length} {g.length === 1 ? 'Person' : 'Personen'}</span>
+            {:else}{#each g as m}<span>{nameVon(m) ?? '?'} <small>{karten[m.karte]?.name}</small></span>{/each}{/if}
+          </li>
+        {/each}
+      </ul>
+    {:else}<p class="leise">Die Karten sind auf den Handys.</p>{/if}
+    {#if e.anzahl}<p class="klein leise">{e.anzahl} {rollen ? (e.anzahl === 1 ? 'Beobachtung' : 'Beobachtungen') : e.anzahl === 1 ? 'Lösung' : 'Lösungen'} eingegangen</p>{/if}
+  {:else}
+    <div class="karten">
+      {#each karten.filter((k) => !k.beobachter) as k}
+        <section><h3>{k.name}</h3><p>{k.text}</p>{#if k.ziel}<p class="ziel"><b>Geheimes Ziel:</b> {k.ziel}</p>{/if}</section>
+      {/each}
+    </div>
+    {#if frage.aufloesung}<p class="loesung">{frage.aufloesung}</p>{/if}
+    {#if e.punkte?.length}
+      <h3>Beobachtet · {e.anzahl} {e.anzahl === 1 ? 'Rückmeldung' : 'Rückmeldungen'}</h3>
+      <ul class="punkte">{#each e.punkte as p}<li><b>{p.zahl}×</b> {p.text}</li>{/each}</ul>
+      {#each e.kommentare ?? [] as k}<p class="beitrag">{k.text}</p>{/each}
+    {/if}
+    {#if e.loesungen?.length}
+      <h3>Eure Lösungen</h3>
+      {#each e.loesungen as l}<p class="beitrag">{l.text}</p>{/each}
+    {/if}
+  {/if}
+
+  {#if steuern}
+    <div class="zeile wrap steuern">
+      {#if !frage.verteilt}
+        <button class="knopf haupt" disabled={arbeitet || mitLauf.dabei < 2 || !!frage.ende} onclick={() => tun(() => kartenVerteilen(raum, frage))} data-test="karten-verteilen">Karten verteilen</button>
+        {#if mitLauf.dabei < 2}<span class="klein leise">ab 2 Handys</span>{/if}
+      {:else}
+        {#if !frage.aufgeloest}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenAufdecken(raum, frage))} data-test="karten-aufdecken">{rollen ? 'Ziele aufdecken' : 'Karten aufdecken'}</button>{/if}
+        <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, true))} data-test="rollen-tauschen">Rollen tauschen</button>
+        <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, false))}>Gruppen neu mischen</button>
+      {/if}
+    </div>
+    {#if fehler}<p class="klein warn-text" role="alert">{fehler}</p>{/if}
+  {/if}
+</div>
+
+<style>
+  .partner { display: flex; flex-direction: column; gap: .6em; min-width: 0; }
+  p, h3 { margin: 0; }
+  h3 { font-size: 1em; color: var(--leo-akzent); }
+  .wartet b { color: var(--leo-akzent); font-size: 1.6em; }
+  .gruppen { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); }
+  .gruppen li { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: .4em .6em; background: var(--leo-karte); }
+  small { color: var(--leo-leise); font-size: .75em; }
+  .karten { display: grid; gap: .6em; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); }
+  .karten section { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: .5em .7em; background: var(--leo-karte); display: flex; flex-direction: column; gap: .4em; }
+  .karten p, .loesung, .beitrag { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ziel { border-top: 1px dashed var(--leo-linie); padding-top: .4em; }
+  .loesung { border-left: 4px solid var(--leo-akzent); padding-left: .6em; }
+  .punkte { list-style: none; margin: 0; padding: 0; }
+  .punkte b { color: var(--leo-akzent); display: inline-block; min-width: 2.2em; }
+  .partner:not(.tafel) { font-size: var(--leo-text-s); }
+  .steuern { margin-top: .4em; }
+</style>

@@ -205,6 +205,22 @@ export const MIT_HILFE: Partial<Record<MitArt, MitHilfe>> = {
     beispiele: [b('Englisch', 'Talk about your last holiday'), b('Wirtschaft', 'Interview zum Praktikum'), b('Politik', 'Meinungen zu einem Gesetz')],
     dauer: '5 bis 10'
   },
+  infogap: {
+    zweck: 'Zwei Personen haben verschiedene Informationen und lösen die Aufgabe nur, indem sie miteinander sprechen.',
+    vorbereitung: ['Einen gemeinsamen Auftrag formulieren.', 'Für jede Karte die Infos, die nur diese Person kennt.', 'Freiwillig: die Lösung für die Besprechung.'],
+    ablauf: { du: 'Starten, warten bis alle da sind, „Karten verteilen“, danach aufdecken.', klasse: 'Eigene Karte lesen, nicht zeigen, erzählen und fragen, Lösung eintragen.', tafel: 'Die Gruppen, nach dem Aufdecken beide Karten und die Lösungen.' },
+    ergebnis: 'Die eingetragenen Lösungen. Geübt wird das Sprechen, es gibt keine Note.',
+    beispiele: [b('Englisch', 'Find a time for a meeting with two diaries'), b('Wirtschaft', 'Compare an order with a delivery note'), b('Politik', 'Zwei Quellen zum selben Ereignis zusammenführen')],
+    dauer: '5 bis 10'
+  },
+  rollen: {
+    zweck: 'Jede Person bekommt eine Rolle mit geheimem Ziel. Eine Person beobachtet mit Checkliste.',
+    vorbereitung: ['Die Situation beschreiben.', 'Je Rolle die Ausgangslage und ein geheimes Ziel.', 'Checkliste für die Beobachtung.'],
+    ablauf: { du: 'Starten, „Karten verteilen“, spielen lassen, Ziele aufdecken, Rollen tauschen.', klasse: 'Karte lesen, geheimes Ziel antippen, spielen. Die Beobachtung hakt ab.', tafel: 'Die Gruppen, nach dem Aufdecken Ziele und Checkliste.' },
+    ergebnis: 'Wie oft die Punkte der Checkliste beobachtet wurden und die Kommentare.',
+    beispiele: [b('Englisch', 'Complaint about a late delivery'), b('Wirtschaft', 'Gehaltsverhandlung im Betrieb'), b('Politik', 'Anhörung zu einem Bauprojekt')],
+    dauer: '8 bis 15'
+  },
   peer: {
     zweck: 'Rückmeldung geben und besprechen, am gemeinsamen Gerät.',
     vorbereitung: ['Fragen oder Kriterien für das Feedback.'],

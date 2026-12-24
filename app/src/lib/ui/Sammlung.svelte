@@ -174,6 +174,8 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "infogap": ["Zwei Handys, zwei Infos: nur durchs Reden lösbar","M3 4h8v16H3zM13 4h8v16h-8zM5.500 9h3M5.500 13h3M15.500 11h3M15.500 15h3"],
+    "rollen": ["Rollen mit geheimen Zielen spielen","M10 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M2 20v-2a5 5 0 0 1 10 0v2M12 20v-2a5 5 0 0 1 10 0v2"],
     "bildpunkt": ["Eine Stelle im Bild markieren","M3 5h12v14H3zM3 16l5-6 4 5 3-3M18 3v10M13 8h10M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
     "mindmap": ["Begriffe nach Oberthemen ordnen","M9 10h6v4H9zM3 3h6v4H3zM16 3h5v4h-5zM9 18h6v3H9zM6 7l4 3m8-3-4 3m-2 4v4"],
     "escape": ["Rätsel nacheinander lösen","M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3M3 4l2 1m15-1-2 1"],
@@ -240,7 +242,7 @@
   const begriffe: Record<string,string> = {
     wettkampf:'Wettkampf Rangliste', galerie:'Präsentation Abgabe PowerPoint Upload', umfrage:'Abstimmung',
     tps:'Partnerarbeit TPS', lesen:'Leseverständnis Reading', luecken:'Cloze', budget:'Voting',
-    mehrfach:'Multiple Choice', quiz:'Single Choice', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
+    mehrfach:'Multiple Choice', quiz:'Single Choice', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
   };
   const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
   let formatsuche = $state('');

@@ -25,8 +25,8 @@
     {:else if f}
       <p class="art">{artName(f.art)}{offen ? '' : f.aufgeloest ? ' · Auflösung' : ' · geschlossen'}</p>
       <h1 class:lang={f.text.length > 120}>{f.text}</h1>
-      {#key f.nr}<Seiten><MitErgebnis {raum} frage={f} tafel /></Seiten>{/key}
-      {#if !(f.art === 'galerie' && !f.freigegeben)}<p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>{/if}
+      {#key f.nr}<Seiten><MitErgebnis {raum} frage={f} tafel {probe} /></Seiten>{/key}
+      {#if !f.karten && !(f.art === 'galerie' && !f.freigegeben)}<p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>{/if}
     {:else}
       <h1>Gleich geht es los</h1>
       {#if !probe}<p class="zahl"><b>{mitLauf.dabei}</b> dabei</p>{/if}
