@@ -359,18 +359,18 @@
   .linie { fill: none; stroke: var(--leo-akzent); stroke-width: 2.5; }
   .punkt { fill: var(--leo-karte); stroke: var(--leo-akzent); stroke-width: 2.5; }
   .grenze { stroke: var(--leo-warnung); stroke-dasharray: 4 4; opacity: .5; }
-  .wert { font-size: 11px; font-weight: 700; fill: var(--leo-tinte); }
-  .achse { font-size: 10px; fill: var(--leo-leise); }
+  .wert { font-size: var(--leo-text-xs); font-weight: 700; fill: var(--leo-tinte); }
+  .achse { font-size: var(--leo-text-xs); fill: var(--leo-leise); }
   .quote { position: relative; height: 10px; background: var(--leo-taste); border-radius: 99px; margin: 6px 0 22px; }
   .qv { height: 100%; border-radius: 99px; background: var(--leo-akzent); }
   .qv.hoch { background: var(--leo-warnung); }
-  .mark { position: absolute; top: 12px; transform: translateX(-50%); font-size: 10px; color: var(--leo-leise); border-left: 1px solid var(--leo-leise); padding-left: 3px; }
+  .mark { position: absolute; top: 12px; transform: translateX(-50%); font-size: var(--leo-text-xs); color: var(--leo-leise); border-left: 1px solid var(--leo-leise); padding-left: 3px; }
   .umschalter { display: inline-flex; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); overflow: hidden; }
   .umschalter button { border: 0; background: var(--leo-karte); padding: 0 12px; min-height: 32px; color: var(--leo-leise); font-size: 12px; }
   .umschalter button[aria-pressed='true'] { background: var(--leo-akzent); color: var(--leo-auf-akzent); font-weight: 600; }
   .wt { display: flex; gap: 8px; align-items: flex-end; height: 110px; }
   .wts { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; height: 100%; }
-  .wtb { width: 100%; background: #c9d9da; border-radius: 6px 6px 0 0; }
+  .wtb { width: 100%; background: var(--leo-balken-leise); border-radius: 6px 6px 0 0; }
   .wtb.max { background: var(--leo-akzent); }
   .muster { background: var(--leo-stern-hell); border: 1px solid #ecd28a; border-radius: var(--leo-r-m); padding: 10px 12px; margin-top: 12px; }
   .fl, .le { list-style: none; padding: 0; margin: 0; }
@@ -398,7 +398,7 @@
   @media (max-width: 900px) { .seite { grid-template-columns: 1fr; padding: 12px 16px 40px; } .kopf { padding: 12px 16px 0; } }
   .adresse { margin: 8px 0 4px; }
   .adresse input { min-height: 38px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 6px 10px; background: var(--leo-karte); min-width: 0; }
-  .gold { color: #8a6200; font-weight: 600; }
+  .gold { color: var(--leo-stern-text); font-weight: 600; }
   .nachliste { list-style: none; padding: 8px 12px; margin: 10px 0 0; border: 1px solid var(--leo-stern); background: var(--leo-stern-hell); border-radius: var(--leo-r-m); }
   .nachliste li { display: flex; gap: 10px; align-items: center; padding: 4px 0; flex-wrap: wrap; }
   .nachliste a { font-weight: 600; }

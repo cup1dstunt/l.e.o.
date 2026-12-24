@@ -100,13 +100,13 @@
   .th.leer { color: var(--leo-stern-text); font-weight: 600; }
   .st.aus { background: repeating-linear-gradient(135deg, var(--leo-taste) 0 6px, var(--leo-flaeche-leise) 6px 12px); border-left-color: var(--leo-linie); color: var(--leo-leise); }
   .st.ka { background: var(--leo-akzent); color: var(--leo-auf-akzent); border-color: var(--leo-akzent); border-left-color: var(--leo-tinte); }
-  .kamarke { display: inline-block; font-size: 11px; font-weight: 800; border: 1.5px solid currentColor; border-radius: 6px; padding: 0 5px; margin-right: 2px; }
+  .kamarke { display: inline-block; font-size: var(--leo-text-xs); font-weight: 800; border: 1.5px solid currentColor; border-radius: 6px; padding: 0 5px; margin-right: 2px; }
   .st.vorbei:not(.ka):not(.aus) { background: var(--leo-flaeche-leise); border-style: dotted; border-left-style: solid; }
   .huelle { overflow-x: auto; }
   @media (max-width: 720px) { .raster { min-width: 620px; } }
   .st.wahl { outline: 2px solid var(--leo-akzent); outline-offset: 2px; }
   .pk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
-  .pk i { max-width:100%; overflow-wrap:anywhere; font-style: normal; font-size: 11px; border-radius: 999px; padding: 1px 7px; background: var(--leo-taste); color: var(--leo-leise); }
+  .pk i { max-width:100%; overflow-wrap:anywhere; font-style: normal; font-size: var(--leo-text-xs); border-radius: 999px; padding: 1px 7px; background: var(--leo-taste); color: var(--leo-leise); }
   .pk i.an { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 600; }
   .legende { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
   .legende span { display: inline-flex; align-items: center; gap: 6px; }

@@ -107,12 +107,18 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 @media (pointer: coarse) {
   .umschalter > button, .anw, .nm, button.link, .mini, .pille.mat, .ms, .mname, .mz, .klapp, .x, .weg { min-height: var(--leo-ziel-touch) !important; }
   .mini, .ms, .x, .weg { min-width: var(--leo-ziel-touch) !important; }
+  /* Prüfung 24.12.: Schalter, Zurück-Links, Auswahlfelder und Termine, die noch unter 44 px lagen */
+  .modus > button, .wset, .knopf.beenden, .knopf.gk, .knopf.leise, .aufklapp, a.termin, select.eingabe, input.eingabe, a.zurueck { min-height: var(--leo-ziel-touch) !important; }
+  .wset, a.termin, a.zurueck { display: inline-flex; align-items: center; }
+  /* „?“ bleibt klein, bekommt aber eine unsichtbare Tippfläche */
+  .hk.klein { position: relative; }
+  .hk.klein::after { content: ''; position: absolute; inset: -8px; }
 }
 /* D2 (E194): Textlinks im Fließtext („Archiv“, „Schülerkarte ›“, „Sitzplan bearbeiten“) behalten ihre Zeilenhöhe,
    bekommen am Touchgerät aber eine unsichtbare Tippfläche von rund 44 px Höhe. */
 @media (pointer: coarse) {
-  :where(p, li, .klein) > a:not(.knopf):not(.pille) { position: relative; }
-  :where(p, li, .klein) > a:not(.knopf):not(.pille)::after { content: ''; position: absolute; inset: -13px -4px; }
+  :where(p, li, td, .klein) > a:not(.knopf):not(.pille) { position: relative; }
+  :where(p, li, td, .klein) > a:not(.knopf):not(.pille)::after { content: ''; position: absolute; inset: -13px -4px; }
 }
 [hidden] { display: none !important; }
 
@@ -207,8 +213,8 @@ body:has(.notenleiste) .schnellknopf { display: none; }
 .fb-nr { flex: none; min-width: 22px; height: 22px; border-radius: 50%; background: var(--fb-flaeche); color: var(--fb-leise); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .fb-eintrag-text { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: var(--fb-text); cursor: pointer; padding: 0; display: flex; flex-direction: column; gap: 4px; font: inherit; }
 .fb-eintrag-text strong { font-weight: 600; overflow-wrap: anywhere; }
-.fb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; }
-.fb-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 11px; background: var(--fb-flaeche); color: var(--fb-leise); white-space: nowrap; }
+.fb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--leo-text-xs); }
+.fb-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: var(--leo-text-xs); background: var(--fb-flaeche); color: var(--fb-leise); white-space: nowrap; }
 .fb-chip.typ-fehler, .fb-chip.prio-kritisch, .fb-chip.status-fehler { background: var(--fb-warn-hell); color: var(--fb-warn); }
 .fb-chip.typ-verbesserung, .fb-chip.status-bereit, .fb-chip.status-gesendet { background: var(--fb-akzent-hell); color: var(--fb-akzent); }
 .fb-chip.typ-idee, .fb-chip.prio-hoch, .fb-chip.status-exportiert { background: var(--fb-stern-hell); color: var(--fb-stern); }
@@ -226,14 +232,14 @@ body:has(.notenleiste) .schnellknopf { display: none; }
 .fb-nachricht { padding: 6px 9px; border-left: 3px solid var(--fb-line); border-radius: var(--fb-radius); background: var(--fb-flaeche); overflow-wrap: anywhere; }
 .fb-nachricht.fb-nutzer { border-left-color: var(--fb-akzent); }
 .fb-nachricht p { margin: 0 0 3px; white-space: pre-wrap; }
-.fb-nachricht small { color: var(--fb-leise); font-size: 11px; }
+.fb-nachricht small { color: var(--fb-leise); font-size: var(--leo-text-xs); }
 .fb-nachricht .fb-text { margin-bottom: 4px; min-height: 48px; }
 .fb-link { border: 0; background: none; color: var(--fb-akzent); cursor: pointer; padding: 0 2px; font: inherit; text-decoration: underline; }
 .fb-anhang-bild { display: block; max-width: 100%; max-height: 180px; border-radius: var(--fb-radius); margin-top: 4px; border: 1px solid var(--fb-line); }
 .fb-bilder { display: flex; flex-wrap: wrap; gap: 8px; }
 .fb-bild { margin: 0; border: 1px solid var(--fb-line); border-radius: var(--fb-radius); padding: 5px; display: flex; flex-direction: column; gap: 3px; max-width: 130px; }
 .fb-bild img { border-radius: 4px; max-width: 100%; height: auto; }
-.fb-bild figcaption { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--fb-leise); }
+.fb-bild figcaption { display: flex; flex-direction: column; gap: 3px; font-size: var(--leo-text-xs); color: var(--fb-leise); }
 .fb-bild-knoepfe { display: flex; gap: 4px; flex-wrap: wrap; }
 .fb-kontext { margin: 0; color: var(--fb-leise); font-size: 12px; overflow-wrap: anywhere; }
 .fb-kontextbox { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius); background: var(--fb-flaeche); font-size: 12px; color: var(--fb-leise); overflow-wrap: anywhere; }

@@ -102,7 +102,7 @@
   .liste li:first-child { border-top: 0; }
   .liste a { text-decoration: none; color: var(--leo-tinte); font-weight: 600; }
   .namen { flex-basis: 100%; color: var(--leo-leise); }
-  .gold { color: #8a6200; font-weight: 600; }
+  .gold { color: var(--leo-stern-text); font-weight: 600; }
   .gruen { color: var(--leo-akzent); font-weight: 600; }
   .titelzeile { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
   .titelzeile .klein { color: var(--leo-akzent); }

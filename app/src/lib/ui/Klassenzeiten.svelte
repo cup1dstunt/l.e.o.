@@ -69,9 +69,7 @@
       <button class="knopf haupt" disabled={!bestaetigt}>Zeiträume übernehmen</button>
     {/if}
     {#if zeiten}
-      <button class="knopf leise" type="button" onclick={()=>{
-        if(confirm('Gespeicherte Zeiträume dieser Klasse löschen und wieder das ganze Halbjahr auswerten?')){speichern();dialog.close();}
-      }}>Zeiträume zurücksetzen</button>
+      <button class="knopf leise" type="button" title="Wertet wieder das ganze Halbjahr aus" onclick={()=>{speichern();dialog.close();}}>Zeiträume zurücksetzen</button>
     {/if}
   </form>
 </dialog>

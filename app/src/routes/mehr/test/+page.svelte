@@ -113,18 +113,18 @@
 
 <style>
   .test { display: grid; gap: 12px; max-width: 760px; padding: 0 16px 48px; }
-  .balken { height: 8px; border-radius: 4px; background: var(--rand, #d9d4c7); overflow: hidden; margin: 8px 0 12px; }
-  .balken span { display: block; height: 100%; background: var(--petrol, #1f6f6b); }
+  .balken { height: 8px; border-radius: 4px; background: var(--leo-linie); overflow: hidden; margin: 8px 0 12px; }
+  .balken span { display: block; height: 100%; background: var(--leo-akzent); }
   .wrap { flex-wrap: wrap; gap: 8px; }
-  .gruppe { border: 1px solid var(--rand, #d9d4c7); border-radius: 10px; padding: 4px 12px 8px; background: var(--papier, #fff); }
+  .gruppe { border: 1px solid var(--leo-linie); border-radius: 10px; padding: 4px 12px 8px; background: var(--leo-karte); }
   .kopf { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; font-weight: 600; cursor: pointer; }
-  .kopf:focus-visible { outline: 2px solid var(--petrol, #1f6f6b); outline-offset: 2px; }
-  .punkt { border-top: 1px solid var(--rand, #d9d4c7); padding: 10px 0; }
+  .kopf:focus-visible { outline: 2px solid var(--leo-akzent); outline-offset: 2px; }
+  .punkt { border-top: 1px solid var(--leo-linie); padding: 10px 0; }
   .punkt h3 { margin: 0 0 4px; font-size: 1rem; }
   .punkt p { margin: 2px 0; }
   .zk { display: inline-block; width: 1.2em; text-align: center; }
-  .punkt[data-status='ok'] .zk { color: var(--petrol, #1f6f6b); }
-  .punkt[data-status='fehler'] .zk { color: #b3261e; font-weight: 700; }
-  .etikett { font-size: 0.75rem; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--rand, #d9d4c7); font-weight: 400; }
+  .punkt[data-status='ok'] .zk { color: var(--leo-akzent); }
+  .punkt[data-status='fehler'] .zk { color: var(--leo-warnung); font-weight: 700; }
+  .etikett { font-size: 0.75rem; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--leo-linie); font-weight: 400; }
   .notiz { width: 100%; margin-top: 8px; box-sizing: border-box; min-height: 40px; }
 </style>

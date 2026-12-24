@@ -582,7 +582,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <th class="name leise fest">Ø Kurs</th>
+              <th class="name leise fest">Ø Klasse</th>
               {#each [sicht.klausuren, sicht.mitarbeit, sicht.sl] as gruppe}
                 {#each gruppe as l}
                   {@const f = fehlend[l.id] ?? []}
@@ -820,7 +820,7 @@
   .sammelliste li { display: flex; align-items: center; gap: 10px; }
   .sammelliste li span { flex: 1; }
   .sammelliste .weg { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--leo-linie); background: var(--leo-karte); }
-  .fehlt { display: block; margin: 2px auto 0; padding: 1px 6px; border: 0; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: #8a6200; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+  .fehlt { display: block; margin: 2px auto 0; padding: 1px 6px; border: 0; border-radius: var(--leo-r-pill); background: var(--leo-stern-hell); color: var(--leo-stern-text); font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
   .leer { margin-bottom: 14px; }
   .filterleiste { justify-content: space-between; gap: 10px 18px; margin-bottom: 10px; }
   .filterleiste .gruppe { gap: 6px; }
@@ -938,7 +938,7 @@
   .kauswertung { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 10px 14px; border: 1px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-akzent-hell); color: var(--leo-akzent); text-decoration: none; }
   .kauswertung .gen { color: var(--leo-warnung); font-weight: 600; }
   .abg { color: var(--leo-akzent); font-weight: 700; }
-  .w-kippe, .w-ohneKlausur { color: #8a6200; font-weight: 600; }
+  .w-kippe, .w-ohneKlausur { color: var(--leo-stern-text); font-weight: 600; }
   .w-wenig { color: var(--leo-leise); font-style: italic; }
 
   .mtab { width: 100%; margin-top: 12px; }
@@ -946,7 +946,7 @@
   .klein-in { width: 70px; text-align: center; }
   .dialog p { margin: 12px 0 6px; }
   @media (max-width: 720px) { .seite { padding: 12px 12px 200px; } .formular.zwei { grid-template-columns: 1fr; } .kacheln { grid-template-columns: 1fr 1fr; } }
-  .spaet-m { color: #8a6200; font-weight: 600; }
+  .spaet-m { color: var(--leo-stern-text); font-weight: 600; }
   .fuellen { border: 1px solid var(--leo-akzent); background: var(--leo-akzent-hell); border-radius: var(--leo-r-m); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .fuellen p { margin: 0; }
   .fliste { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }

@@ -123,7 +123,7 @@
   .punkt { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
   .rollen { overflow-x: auto; max-width: 100%; }
   .gitter { display: grid; gap: 6px 0; min-width: min-content; grid-auto-rows: auto; }
-  .spalte { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 11px; color: var(--leo-leise); background: var(--leo-flaeche-leise); border-left: 1px solid var(--leo-linie-fein); text-align: center; line-height: 1.25; }
+  .spalte { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: var(--leo-text-xs); color: var(--leo-leise); background: var(--leo-flaeche-leise); border-left: 1px solid var(--leo-linie-fein); text-align: center; line-height: 1.25; }
   .spalte b { color: var(--leo-tinte); font-size: 12px; }
   .spalte.heute { background: var(--leo-auswahl); }
   .spalte.ferien, .zelle.ferien { background: repeating-linear-gradient(135deg, var(--leo-taste) 0 6px, var(--leo-flaeche-leise) 6px 12px); }
@@ -145,7 +145,7 @@
   .stoff .t { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .stoff.ueber { border-left-color: color-mix(in srgb, var(--leo-akzent) 38%, var(--leo-karte)); }
   .stoff.gewaehlt { border-color: var(--leo-akzent); box-shadow: 0 0 0 2px var(--leo-akzent); }
-  .lv { font-weight: 700; font-size: 11px; color: var(--leo-akzent); margin-right: 4px; }
+  .lv { font-weight: 700; font-size: var(--leo-text-xs); color: var(--leo-akzent); margin-right: 4px; }
   .hier { border: 1.5px dashed var(--leo-akzent); background: var(--leo-akzent-hell); color: var(--leo-akzent); border-radius: 7px; min-height: 32px; font-weight: 600; }
   .vorrat { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; margin-top: 10px; border: 1px dashed var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-flaeche-leise); }
   .vorrat .stoff { max-width: 260px; }
