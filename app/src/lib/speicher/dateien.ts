@@ -67,7 +67,7 @@ export async function dateiHolen(id: string, typ: string): Promise<Blob> {
 /** Nicht mehr gebrauchte Inhalte entfernen (beim Entsperren, damit „Rückgängig“ in der Sitzung noch geht). */
 export async function dateienAufraeumen() {
   if (!app.d) return;
-  const gebraucht = dateienInBenutzung(app.d.material ?? []);
+  const gebraucht = dateienInBenutzung(app.d.material ?? [], app.d.einstellungen.schreibaufgaben);
   const alleD = await alle<DateiSatz>('dateien');
   const weg = alleD.filter((x) => !x.weg && !gebraucht.has(x.id));
   if (!weg.length) return;
@@ -78,7 +78,7 @@ export async function dateienAufraeumen() {
 
 /** Neu abgelegte Inhalte hochladen, gelöschte auf dem Server entfernen. Nur verschlüsselte verlassen das Gerät. */
 export async function dateienSenden(v: Verbindung, k: Datenschluessel) {
-  const gebraucht = app.d ? dateienInBenutzung(app.d.material ?? []) : new Set<string>();
+  const gebraucht = app.d ? dateienInBenutzung(app.d.material ?? [], app.d.einstellungen.schreibaufgaben) : new Set<string>();
   for (const x of await alle<DateiSatz>('dateien')) {
     if (geoeffnet().verbindung !== v || geoeffnet().schluessel !== k) return;
     const url = '/abgleich/datei?id=' + encodeURIComponent(x.id);

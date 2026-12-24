@@ -122,8 +122,8 @@ export function reiheEntfernt(liste: Material[], kursId: string, reiheId: string
 }
 
 /** Welche Dateiinhalte werden noch gebraucht? Alles andere darf aus dem Speicher. */
-export function dateienInBenutzung(liste: Material[]): Set<string> {
-  return new Set(liste.flatMap((m) => (m.datei ? [m.datei.id] : [])));
+export function dateienInBenutzung(liste: Material[], sonst: { audio?: { id: string } }[] = []): Set<string> {
+  return new Set([...liste.flatMap((m) => (m.datei ? [m.datei.id] : [])), ...sonst.flatMap((x) => (x.audio ? [x.audio.id] : []))]);
 }
 
 /** Ortsangabe für die Liste, z. B. „Reihe Unit 6“ oder „Stunde Do 03.12.“. */

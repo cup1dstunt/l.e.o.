@@ -13,6 +13,7 @@ export interface Schreibaufgabe {
   quelle?: string; // mediation: deutscher Ausgangstext
   punkte?: string[]; // mediation: was ankommen muss (Selbstkontrolle)
   nachricht?: string; // telefon: Ansage, bleibt auf dem Lehrgerät und kommt nie in den Link (E286)
+  audio?: { id: string; name: string; typ: string; groesse: number }; // telefon: Aufnahme oder Datei statt Computerstimme, nie im Link (E287)
   geaendert: string;
 }
 
@@ -28,7 +29,7 @@ export function aufgabeFehler(a: Schreibaufgabe): string | null {
     if (!a.auftrag?.trim()) return 'Beschreibe die Lage und wer die Nachricht bekommt.';
     return a.quelle?.trim() ? null : 'Trag den deutschen Ausgangstext ein.';
   }
-  if (a.art === 'telefon') return a.nachricht?.trim() ? null : 'Schreib die Ansage, die vorgelesen wird.';
+  if (a.art === 'telefon') return a.nachricht?.trim() || a.audio ? null : 'Schreib die Ansage oder füge eine Aufnahme hinzu.';
   const n = (a.aspekte ?? []).filter((x) => x.trim()).length;
   return n >= 1 && n <= 3 ? null : 'Trag ein bis drei Aspekte ein, nach denen die Aufgabe fragt.';
 }
