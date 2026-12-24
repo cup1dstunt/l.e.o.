@@ -108,7 +108,7 @@
       {#each karte as k, i}
         {#if tafel.art.id === 'verboten'}
           <h1>{teilen(k).wort}</h1>
-          <p class="gesperrt"><s>{teilen(k).gesperrt.join('  ·  ')}</s></p>
+          <p class="gesperrt">Not: {teilen(k).gesperrt.join(' · ')}</p>
         {:else}
           <p class="name">{tafel.satz.listen[i]?.name}</p>
           <h1>{k}</h1>
