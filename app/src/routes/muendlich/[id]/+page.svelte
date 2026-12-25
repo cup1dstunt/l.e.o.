@@ -10,6 +10,7 @@
     alleRaster, rasterFuer, mindestSmileys, rasterErgebnis, einschaetzungSchluessel, smileysImMonat, belege,
     monatsSpalte, monatsNameLang, STANDARD_MINDEST, rasterDerEinschaetzung, kriteriumAktiv, kriteriumGewicht, rasterVorschlaege, vorschlaegeEinsetzen
   } from '$lib/raster';
+  import { haZaehler, haText } from '$lib/unterricht';
   import type { Schueler } from '$lib/typen';
   import { projektHinweise } from '$lib/projekt';
   import KursKopf from '$lib/ui/KursKopf.svelte';
@@ -249,6 +250,10 @@
           <button class="knopf leise klein" aria-expanded={wegOffen} onclick={() => (wegOffen = !wegOffen)}>{wegOffen ? '▾' : '▸'} Rechenweg</button>
           {#if wegOffen}<ol class="weg klein zahl">{#each erg.weg as w}<li>{w}</li>{/each}</ol>{/if}
           <p class="klein" class:hinweis-spaet={akt.spaet.anzahl} class:leise={!akt.spaet.anzahl}>{akt.spaet.anzahl ? `Verspätungen im Monat: ${verspaetungText(akt.spaet)}` : 'Keine Verspätung im Monat.'}</p>
+          {#if Object.keys(kurs.hausaufgaben ?? {}).length}
+            {@const ha = haZaehler(kurs, akt.s.id, `${monat}-01`, `${monat}-31`)}
+            <p class="klein" class:hinweis-spaet={ha.fehlt || ha.teils} class:leise={!ha.fehlt && !ha.teils}>{ha.fehlt || ha.teils ? `Hausaufgaben im Monat: ${haText(ha)}` : 'Hausaufgaben im Monat: nichts vermerkt.'}</p>
+          {/if}
           <button class="knopf haupt" disabled={erg.note === null} onclick={uebernehmen}>Als Monatsnote übernehmen</button>
           {#if akt.steht !== undefined}<p class="klein leise">Steht schon: {anzeige(akt.steht)}{akt.schnitt !== null ? ` · aus Smileys wäre es ${anzeige(monatsVorschlag(kurs.profil, smileysImMonat(d, kurs.id, akt.s.id, monat).map((e) => e.stufe))?.wert)}` : ''}</p>{/if}
           {#if akt.ein}<button class="knopf leise" onclick={verwerfen}>Einschätzung verwerfen</button>{/if}
