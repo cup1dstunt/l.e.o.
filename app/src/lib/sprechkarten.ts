@@ -8,12 +8,11 @@ export interface Sprechsatz {
   geaendert: string;
 }
 export interface Sprechart {
-  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette';
+  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette' | 'werbinich' | 'impostor' | 'alibi' | 'truths';
   /** Fehlt = Karte ziehen mit Uhr. */
   tafel?: 'gruppen' | 'kette';
   titel: string;
   kurz: string;
-  /** Spielerische Formate sind bis Juli 2027 nur für die Berufsschule gedacht. */
   fuer: string;
   anleitung: string;
   vorgabe: Omit<Sprechsatz, 'id' | 'geaendert'>;
@@ -28,13 +27,13 @@ export const SPRECHARTEN: Sprechart[] = [
     anleitung: 'Keep the conversation going until the time is up.',
     vorgabe: { sekunden: 120, listen: [{ name: 'Situation', eintraege: ['In the lift with a new colleague', 'At a trade fair stand', 'Waiting for a video call to start', 'Lunch with a visitor from abroad', 'At the coffee machine on Monday morning'] }],
       redemittel: ['How was your …?', 'Oh really? Tell me more.', 'That reminds me of …', 'What about you?', 'It was nice talking to you.'] } },
-  { id: 'pitch', titel: 'Pitch it', kurz: 'Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung.', fuer: 'Berufsschule',
+  { id: 'pitch', titel: 'Pitch it', kurz: 'Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung.', fuer: 'FOS und Berufsschule',
     anleitung: 'Sell the product to this target group.',
     vorgabe: { sekunden: 30, listen: [
       { name: 'Product', eintraege: ['a smart water bottle', 'a podcast app', 'noise-cancelling headphones', 'a four-day-week planner', 'a reusable coffee cup'] },
       { name: 'Target group', eintraege: ['busy parents', 'retired people', 'gamers', 'your boss', 'first-year apprentices'] }],
       redemittel: ['Have you ever …?', 'Imagine …', 'What makes it special is …', 'Try it today.'] } },
-  { id: 'verboten', titel: 'Say it without', kurz: 'Einen Begriff erklären, ohne die gesperrten Wörter zu nennen.', fuer: 'Berufsschule',
+  { id: 'verboten', titel: 'Say it without', kurz: 'Einen Begriff erklären, ohne die gesperrten Wörter zu nennen.', fuer: 'FOS und Berufsschule',
     anleitung: 'Explain the word to your partner. Do not say the words below it.',
     vorgabe: { sekunden: 60, listen: [{ name: 'Word', eintraege: ['cloud: sky, data, server', 'deadline: date, time, finish', 'invoice: money, pay, bill', 'password: secret, log in, letters', 'meeting: talk, people, room'] }],
       redemittel: ['It is something that …', 'You use it when …', 'It is similar to …'] } },
@@ -42,7 +41,23 @@ export const SPRECHARTEN: Sprechart[] = [
     anleitung: 'A describes, B draws without showing the paper. Then compare.',
     vorgabe: { sekunden: 180, listen: [{ name: 'Describe', eintraege: ['your desk at home', 'the home screen of your phone', 'your ideal office', 'a gadget you use every day', 'the view from a window you know well'] }],
       redemittel: ['In the middle there is …', 'To the left of …', 'Above / below …', 'It is shaped like …', 'Could you repeat that?'] } },
-  { id: 'gruppen', tafel: 'gruppen', titel: 'Four groups', kurz: '16 Begriffe an der Tafel, vier versteckte Gruppen finden.', fuer: 'Berufsschule',
+  { id: 'werbinich', titel: 'Who am I?', kurz: 'Den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten. An der Tafel oder mit Handys.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Find out who you are. Ask yes/no questions only.',
+    vorgabe: { sekunden: 120, listen: [{ name: 'Name', eintraege: ['Albert Einstein', 'Taylor Swift', 'Sherlock Holmes', 'Super Mario', 'Marie Curie', 'Darth Vader', 'Lionel Messi', 'Wednesday Addams', 'Homer Simpson', 'Beyoncé', 'Spider-Man', 'Cleopatra'] }],
+      redemittel: ['Am I a real person?', 'Am I still alive?', 'Am I from a film, series or game?', 'Am I famous for music or sport?', 'Would I be a good colleague?'] } },
+  { id: 'impostor', titel: 'Find the Impostor', kurz: 'Mit Handys in Vierergruppen: eine Person hat ein anderes Wort. Wer ist es?', fuer: 'FOS und Berufsschule',
+    anleitung: 'One person in your group has a different word. Describe yours without saying it.',
+    vorgabe: { sekunden: 0, listen: [{ name: 'Words', eintraege: ['laptop, tablet', 'coffee, tea', 'train, bus', 'boss, teacher', 'password, PIN code', 'cinema, theatre', 'app, website', 'holiday, business trip'] }],
+      redemittel: ['You can find it …', 'People use it when …', 'It is usually …', 'I think it is you because …'] } },
+  { id: 'alibi', titel: 'Alibi', kurz: 'Zwei Verdächtige sprechen sich ab, die Klasse befragt sie einzeln und sucht Widersprüche.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Two suspects agree on an alibi. Question them one by one and find differences.',
+    vorgabe: { sekunden: 180, listen: [{ name: 'Case', eintraege: ['Last Friday evening, all the chargers disappeared from the office.', 'Yesterday at lunchtime, someone ate the birthday cake.', 'On Saturday night, the company mascot went missing.', 'On Monday morning, the boss’s chair was found on the roof.'] }],
+      redemittel: ['Where were you at …?', 'What did you do after that?', 'Who paid?', 'What were you wearing?', 'But your partner said …'] } },
+  { id: 'truths', titel: 'Two truths and a lie', kurz: 'Drei Aussagen über sich, die anderen fragen nach und finden die erfundene.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Say three things about the topic. One is a lie. The others ask questions and guess.',
+    vorgabe: { sekunden: 180, listen: [{ name: 'Topic', eintraege: ['Travel', 'School and work', 'Food', 'Films and music', 'Childhood', 'Sport and free time', 'Phones and games'] }],
+      redemittel: ['I have never …', 'When I was …, I …', 'Can you tell me more about …?', 'I think the second one is a lie because …'] } },
+  { id: 'gruppen', tafel: 'gruppen', titel: 'Four groups', kurz: '16 Begriffe an der Tafel, vier versteckte Gruppen finden.', fuer: 'FOS und Berufsschule',
     anleitung: 'Find four words that belong together.',
     vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'Groups', eintraege: ['Parts of an email: subject, greeting, signature, attachment', 'Things at a trade fair: booth, badge, brochure, giveaway', 'Computer hardware: keyboard, router, drive, monitor', 'Words before “meeting”: team, board, kick-off, follow-up'] }] } },
   { id: 'kette', tafel: 'kette', titel: 'Chain story', kurz: 'Reihum weitererzählen, an der Tafel steht immer nur der letzte Satz.', fuer: 'FOS und Berufsschule',
@@ -69,6 +84,7 @@ export function satzFehler(s: Sprechsatz): string | null {
     if (g.length !== 4 || g.some((x) => !x.name || x.worte.length !== 4)) return 'Es braucht vier Zeilen, jede als „Gruppenname: Wort, Wort, Wort, Wort“.';
     return new Set(g.flatMap((x) => x.worte.map((w) => w.toLowerCase()))).size === 16 ? null : 'Jedes der 16 Wörter darf nur einmal vorkommen.';
   }
+  if (s.id === 'impostor' && s.listen[0]?.eintraege.some((e) => e.trim() && !wortpaar(e))) return 'Jede Zeile braucht zwei verschiedene Begriffe mit Komma dazwischen.';
   const leer = s.listen.find((l) => !l.eintraege.some((e) => e.trim()));
   return leer ? `Die Liste „${leer.name}“ braucht mindestens eine Zeile.` : null;
 }
@@ -123,3 +139,55 @@ export function kettenAus(fragen: KettenFrage[]): string[][] {
 }
 /** Die Sätze für die nächste Runde, weitergedreht, damit man nicht die eigene Geschichte bekommt. */
 export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map((_, i) => g[(i + runde - 1) % g.length].at(-1)!);
+
+/** „Wer bin ich?“ an den Handys (E312): gemischte Namen. Jeder rückt gegenüber der letzten Runde weiter. */
+export function namenMischen(namen: string[], vorher: string[] = [], rnd: () => number = Math.random): string[] {
+  const alle = [...new Set(namen.map((n) => n.trim().slice(0, MAX_SATZ)).filter(Boolean))].slice(0, MAX_GESCHICHTEN);
+  for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
+  // Kein Handy soll denselben Namen wie eben bekommen
+  for (let dreh = 0; dreh < alle.length; dreh++) {
+    const neu = alle.map((_, i) => alle[(i + dreh) % alle.length]);
+    if (neu.every((n, i) => n !== vorher[i])) return neu;
+  }
+  return alle;
+}
+
+// Find the Impostor (E313): läuft als Rollenspiel-Frage mit vier Karten, je Handy nur die eigene.
+export function wortpaar(zeile: string): [string, string] | null {
+  const t = zeile.split(',').map((w) => w.trim().slice(0, 60)).filter(Boolean);
+  return t.length === 2 && t[0].toLowerCase() !== t[1].toLowerCase() ? [t[0], t[1]] : null;
+}
+export function impostorKarten(paar: [string, string], dabei: number, rnd: () => number = Math.random) {
+  const [wort, anders] = rnd() < 0.5 ? paar : [paar[1], paar[0]];
+  // Ab vier Handys Karte C oder D: fünfte und sechste Person einer Gruppe bekommen A und B doppelt
+  const i = dabei >= 4 ? 2 + Math.floor(rnd() * 2) : Math.floor(rnd() * Math.max(1, dabei));
+  return ['A', 'B', 'C', 'D'].map((b, j) => ({ name: `Player ${b}`, text: `Your word: ${j === i ? anders : wort}` }));
+}
+
+// Tabu-Karten aus der Klasse (E314). Jede Antwort ist eine Karte „Wort: a, b, c“.
+type KartenFrage = { tabu?: number; antworten: { wer: number; wert: unknown; aus?: boolean }[] };
+/** Gültig: Begriff, genug verschiedene Wörter, keines enthält den Begriff. */
+export function klassenKarte(text: unknown, anzahl: number): { wort: string; gesperrt: string[] } | null {
+  if (typeof text !== 'string') return null;
+  const { wort, gesperrt } = teilen(text.slice(0, MAX_SATZ));
+  const w = wort.toLowerCase();
+  const g = gesperrt.map((x) => x.toLowerCase());
+  return w && g.length === anzahl && new Set(g).size === anzahl && !g.some((x) => x.includes(w) || w.includes(x)) ? { wort, gesperrt } : null;
+}
+/** Alle brauchbaren Karten aus den Schreibrunden, je Begriff die erste, ohne ausgeblendete. */
+export function klassenKarten(fragen: KartenFrage[]): string[] {
+  const karten = new Map<string, string>();
+  for (const f of fragen) {
+    if (!f.tabu) continue;
+    for (const a of f.antworten) {
+      const k = a.aus ? null : klassenKarte(a.wert, f.tabu);
+      if (k && !karten.has(k.wort.toLowerCase())) karten.set(k.wort.toLowerCase(), `${k.wort}: ${k.gesperrt.join(', ')}`);
+    }
+  }
+  return [...karten.values()];
+}
+/** Neue Karten zur Liste der Lehrkraft, gleiche Begriffe nur einmal (die neue gewinnt). */
+export const kartenDazunehmen = (alt: string[], neu: string[]): string[] => {
+  const da = new Set(neu.map((e) => teilen(e).wort.toLowerCase()));
+  return [...alt.filter((e) => e.trim() && !da.has(teilen(e).wort.toLowerCase())), ...neu];
+};

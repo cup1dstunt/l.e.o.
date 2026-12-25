@@ -263,6 +263,15 @@ try {
   const k1 = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });
   const k2 = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p2.sitz } });
   gleich('je Handy ein Satz, nie die Liste', [k1.frage.vorher, k2.frage.vorher, k1.frage.kette], ['one', 'two', undefined]);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 91, art: 'frei', text: 'Who am I?', kette: ['one', 'two'], stirn: true, offen: true } } });
+  const w = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p2.sitz } });
+  gleich('Who am I: nur der eigene Name', [w.frage.stirn, w.frage.vorher, w.frage.kette], [true, 'two', undefined]);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 92, art: 'frei', text: 'Make a card.', tabu: 3, regel: 'Only nouns', offen: true } } });
+  const tb = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });
+  gleich('Tabu-Karten: Anzahl und Regel kommen an', [tb.frage.tabu, tb.frage.regel], [3, 'Only nouns']);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 93, art: 'frei', text: 'Explain.', kette: ['a: b, c'], nurIch: true, offen: true } } });
+  const ni = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });
+  gleich('Tabu: eigene Karte', [ni.frage.nurIch, ni.frage.vorher], [true, 'a: b, c']);
   gleich('Kette nur bei freier Antwort', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, kette: ['x'] } } })), 400);
   await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: null } });
   gleich('Frage mit falscher Art abgelehnt', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, art: 'quatsch' } } })), 400);

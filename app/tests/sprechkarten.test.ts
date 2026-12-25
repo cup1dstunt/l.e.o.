@@ -1,7 +1,7 @@
 // Sprechkarten (E290) und Warm-up-Filter (E289). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze } from '../src/lib/sprechkarten.ts';
+import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze, namenMischen, wortpaar, impostorKarten, klassenKarte, klassenKarten, kartenDazunehmen } from '../src/lib/sprechkarten.ts';
 import { WARMUPS, warmupsGefiltert } from '../src/lib/warmups.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 
@@ -48,4 +48,30 @@ test('Kettengeschichte: Sätze wandern weiter, ausgeblendete und fehlende zähle
   g = kettenAus([r1, { kette, ketteRunde: 2, antworten: [a(1, 'A2.'), a(3, 'C2.'), a(4, 'zu spät dabei')] }]);
   assert.deepEqual(g, [['Start.', 'A1.', 'C2.'], ['Start.', 'B1.', 'A2.'], ['Start.', 'C1.']]);
   assert.deepEqual(kettenAus([]), []);
+});
+test('Who am I: jedes Handy bekommt jede Runde einen anderen Namen, ohne Doppelte (E312)', () => {
+  const namen = ['A', 'B', 'C', 'A', ' '];
+  const eins = namenMischen(namen);
+  assert.deepEqual([...eins].sort(), ['A', 'B', 'C']);
+  let vorher = eins;
+  for (let i = 0; i < 20; i++) { const neu = namenMischen(namen, vorher); assert.ok(neu.every((n, j) => n !== vorher[j])); vorher = neu; }
+  assert.deepEqual(namenMischen(['nur einer'], ['nur einer']), ['nur einer']);
+});
+test('Impostor: Wortpaare werden geprüft, genau eine Karte weicht ab und bleibt auch in kleinen Gruppen dabei (E313)', () => {
+  assert.deepEqual(wortpaar('coffee, tea'), ['coffee', 'tea']);
+  for (const z of ['coffee', 'tea, Tea', 'a, b, c']) assert.equal(wortpaar(z), null, z);
+  for (const dabei of [1, 2, 3, 4, 25]) for (let n = 0; n < 40; n++) {
+    const k = impostorKarten(['coffee', 'tea'], dabei);
+    const texte = k.map((x) => x.text);
+    const anders = texte.findIndex((t) => texte.filter((u) => u === t).length === 1);
+    assert.ok(anders >= (dabei >= 4 ? 2 : 0) && anders < Math.min(4, dabei), `${dabei}: ${anders}`);
+  }
+});
+test('Tabu-Karten der Klasse: Regeln, Doppelte, Ausgeblendete (E314)', () => {
+  assert.deepEqual(klassenKarte('cloud: sky, data', 2), { wort: 'cloud', gesperrt: ['sky', 'data'] });
+  for (const k of ['cloud: sky', 'cloud: sky, sky', 'cloud: sky, clouds', ': sky, data', 7]) assert.equal(klassenKarte(k, 2), null, String(k));
+  const a = (wer: number, wert: string, aus?: boolean) => ({ wer, wert, aus });
+  const k = klassenKarten([{ tabu: 2, antworten: [a(1, 'cloud: sky, data'), a(2, 'Cloud: rain, air'), a(3, 'bus: road, ride', true)] }, { antworten: [a(1, 'x: y, z')] }]);
+  assert.deepEqual(k, ['cloud: sky, data']);
+  assert.deepEqual(kartenDazunehmen(['Cloud: old, words', 'bus: a, b'], k), ['bus: a, b', 'cloud: sky, data']);
 });

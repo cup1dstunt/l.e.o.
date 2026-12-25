@@ -487,7 +487,7 @@
       malen();
       teile.push(b);
     }
-    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.'}</p>`));
+    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : k.ziel ? 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.' : 'Zeig dein Handy nicht.'}</p>`));
     // Antwort: Info-Gap die Lösung, im Rollenspiel nur die Beobachtung
     if (f.offen && (f.art === 'infogap' || k.beobachter)) {
       const los = $(`<button class="los" type="button">${l.beantwortet ? 'Noch einmal senden' : f.art === 'infogap' ? 'Lösung senden' : 'Beobachtung senden'}</button>`);
@@ -527,8 +527,37 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
+    if (f.nurIch) { // Tabu (E314): die eigene Karte, nur für diese Person
+      const t = String(f.vorher ?? ''), i = t.indexOf(':');
+      const karte = $(`<section class="karte" lang="en"><p data-hinweis>Only you look. Explain the word without saying the words below it.</p><div data-name hidden style="text-align:center;overflow-wrap:anywhere;margin:8vh 0"><p style="font-size:2.4rem;font-weight:700">${esc(t.slice(0, i))}</p>${t.slice(i + 1).split(',').map((w) => `<p style="font-size:1.4rem">${esc(w.trim())}</p>`).join('')}</div></section>`);
+      const knopf = $(`<button class="los" type="button">Show my card</button>`);
+      const innen = karte.querySelector('[data-name]');
+      knopf.onclick = () => { innen.hidden = !innen.hidden; knopf.textContent = innen.hidden ? 'Show my card' : 'Hide my card'; };
+      return zeigen(...teile, karte, knopf);
+    }
+    if (f.stirn) { // „Wer bin ich?“ (E312): Name erst nach dem Tipp, dann zu den anderen halten
+      const karte = $(`<section class="karte" lang="en"><p data-hinweis>Do not look! Turn your screen to your partner, then tap.</p><p data-name hidden style="font-size:clamp(2.2rem,13vw,4rem);font-weight:700;text-align:center;overflow-wrap:anywhere;margin:18vh 0"></p></section>`);
+      const knopf = $(`<button class="los" type="button">Show the name</button>`);
+      const name = karte.querySelector('[data-name]');
+      name.textContent = f.vorher ?? '';
+      knopf.onclick = () => { name.hidden = !name.hidden; karte.querySelector('[data-hinweis]').hidden = !name.hidden; knopf.textContent = name.hidden ? 'Show the name' : 'Hide the name'; };
+      return zeigen(...teile, karte, knopf);
+    }
     if (f.vorher) teile.push($(`<section class="karte" lang="en" data-vorher>${esc(f.vorher)}</section>`)); // Kettengeschichte (E294)
-    if (f.art==='bildpunkt') {
+    if (f.tabu) { // Tabu-Karten schreiben (E314): die Antwort ist „Wort: a, b, c“
+      const kopf = $(`<section class="karte" lang="en"><p>1. Choose a word from the topic.</p><p>2. Add ${Number(f.tabu)} words your classmates must not say.</p><p>3. Do not use the word or parts of it.</p>${f.regel ? `<p><b>${esc(f.regel)}</b></p>` : ''}</section>`);
+      const felder = Array.from({ length: f.tabu + 1 }, (_, i) => $(`<input class="feld" maxlength="30" autocomplete="off" lang="en" aria-label="${i ? 'Forbidden word ' + i : 'Word'}" placeholder="${i ? 'Forbidden word ' + i : 'Word'}">`));
+      const info = $(`<p class="leise klein" role="status"></p>`);
+      felder.forEach((x) => { x.oninput = () => {
+        const [wort, ...rest] = felder.map((y) => y.value.replace(/[:,]/g, ' ').trim());
+        const [w, ...r] = [wort, ...rest].map((y) => y.toLowerCase());
+        const voll = w && r.every(Boolean);
+        info.textContent = !voll ? '' : r.some((y) => y.includes(w) || w.includes(y)) ? 'A forbidden word must not contain the word.' : new Set(r).size < r.length ? 'Use different forbidden words.' : '';
+        wert = `${wort}: ${rest.join(', ')}`;
+        bereit(voll && !info.textContent);
+      }; });
+      teile.push(kopf, ...felder, info);
+    } else if (f.art==='bildpunkt') {
       const bild=$('<button type="button" class="zielbild" aria-label="Punkt im Bild setzen"><img alt="" draggable="false"><i hidden></i></button>');
       bild.querySelector('img').src=f.bild;
       const punkt=bild.querySelector('i');
