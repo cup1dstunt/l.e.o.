@@ -48,7 +48,7 @@ const FELDER: Record<string, string[]> = {
   tps: ['optionen'], interview: ['optionen'], peer: ['optionen'], werkstatt: ['optionen'],
   belege: ['optionen', 'loesung'], fehler: ['optionen', 'korrekturen'], argumente: [], karten: ['optionen', 'kategorien'],
   mehrfach: ['optionen', 'loesung'], budget: ['optionen', 'budget'], luecken: ['luecken'],
-  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung'], graph: ['graph'], zufall: ['zufall'], daten: []
+  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung', 'vorbereitung', 'telefon', 'wendung', 'wendungAn'], graph: ['graph'], zufall: ['zufall'], daten: []
 };
 /** Arten im Quiz-Wettkampf (E219) und die Zusatzfelder, die nur dort gelten. */
 const QUIZ_ARTEN = ['quiz', 'schaetzen', 'reihenfolge', 'zuordnen', 'frei'];
@@ -197,8 +197,10 @@ function frage(c: Ctx, roh: unknown, wo: string, quiz: boolean): MitVorlage | un
     if (!Array.isArray(k) || k.length < 2 || k.length > (art === 'rollen' ? 4 : 2) || !k.every((x) => objekt(x) && typeof x.name === 'string' && typeof x.text === 'string' && zeichen(x.ziel, 300) && (x.punkte === undefined || (Array.isArray(x.punkte) && x.punkte.every((p) => typeof p === 'string'))))) c.melde(wo, 'Die Karten sind unvollständig.');
     else if (!zeichen(roh.aufloesung, 600)) c.melde(wo, 'Die Auflösung ist zu lang.');
     else {
-      const karten = (k as Record<string, any>[]).map((x) => ({ name: x.name, text: x.text, ...(x.ziel ? { ziel: x.ziel } : {}), ...(x.punkte ? { punkte: x.punkte } : {}), ...(x.beobachter === true ? { beobachter: true } : {}) }));
-      const g = frageGueltig({ art, text: v.text, karten, ...(typeof roh.aufloesung === 'string' ? { aufloesung: roh.aufloesung } : {}) });
+      const karten = (k as Record<string, any>[]).map((x) => ({ name: x.name, text: x.text, ...(x.ziel ? { ziel: x.ziel } : {}), ...(typeof x.redemittel === 'string' ? { redemittel: x.redemittel } : {}), ...(x.punkte ? { punkte: x.punkte } : {}), ...(x.beobachter === true ? { beobachter: true } : {}) }));
+      const g = frageGueltig({ art, text: v.text, karten, ...(typeof roh.aufloesung === 'string' ? { aufloesung: roh.aufloesung } : {}),
+        ...(typeof roh.vorbereitung === 'number' ? { vorbereitung: roh.vorbereitung } : {}), ...(roh.telefon === true ? { telefon: true } : {}),
+        ...(typeof roh.wendung === 'string' ? { wendung: roh.wendung } : {}), ...(typeof roh.wendungAn === 'number' ? { wendungAn: roh.wendungAn } : {}) });
       if (typeof g === 'string') c.melde(wo, g);
       else Object.assign(v, g);
     }

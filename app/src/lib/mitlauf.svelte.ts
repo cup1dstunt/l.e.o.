@@ -171,15 +171,24 @@ export async function etappeZeigen(raum: MitRaum, f: MitFrage) {
 /** Partnerkarten (E281): Karten austeilen. Die Einteilung macht der Briefkasten, weil nur er alle Angemeldeten kennt. */
 export async function kartenVerteilen(raum: MitRaum, f: MitFrage) {
   f.verteilt = true;
+  f.verteiltUm = new Date().toISOString();
   await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch((e) => { delete f.verteilt; throw e; });
   speichern();
   await mitHolen(raum, false);
 }
 /** Neue Runde mit denselben Karten: `tauschen` reicht die Rollen in der Gruppe weiter, sonst werden die Gruppen neu gemischt. */
 export async function kartenNeueRunde(raum: MitRaum, f: MitFrage, tauschen: boolean) {
-  const { nr: _n, start: _s, sstart: _t, ende: _e, antworten: _a, aufgeloest: _g, gruppen: _gr, drehung, ...v } = $state.snapshot(f) as MitFrage;
+  const { nr: _n, start: _s, sstart: _t, ende: _e, antworten: _a, aufgeloest: _g, gruppen: _gr, drehung, los: _l, gewendet: _w, verteiltUm: _u, ...v } = $state.snapshot(f) as MitFrage;
   await frageStellen(raum, { ...v, ...(tauschen ? { drehung: (drehung ?? 0) + 1 } : {}), verteilt: true } as MitVorlage);
+  const neu = raum.fragen.at(-1);
+  if (neu?.karten) neu.verteiltUm = new Date().toISOString();
   await mitHolen(raum, false);
+}
+/** Rollenspiel (E311): nach der Vorbereitung das Gespräch starten oder mittendrin die Wendung senden. */
+export async function kartenSchritt(raum: MitRaum, f: MitFrage, schritt: 'los' | 'gewendet') {
+  f[schritt] = true;
+  await mitRufen(raum, 'mit/frage', { id: raum.id, frage: await frageZumSenden(f, raum) }).catch((e) => { delete f[schritt]; throw e; });
+  speichern();
 }
 /** Gespräch beenden und alle Karten samt geheimen Zielen und Lösung auf Tafel und Handys zeigen. */
 export async function kartenAufdecken(raum: MitRaum, f: MitFrage) {

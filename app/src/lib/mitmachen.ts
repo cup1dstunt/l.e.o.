@@ -204,6 +204,10 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
     o.karten = f.karten;
     if (f.verteilt) o.verteilt = true;
     if (f.drehung) o.drehung = f.drehung;
+    if (f.telefon) o.telefon = true;
+    if (f.vorbereitung && !f.los && !f.aufgeloest) o.vorbereiten = true;
+    // Die Wendung verlässt das Lehrgerät erst, wenn sie gesendet wird
+    if (f.wendung && f.gewendet) { o.wendung = f.wendung; if (f.wendungAn !== undefined) o.wendungAn = f.wendungAn; }
     if (f.aufgeloest) { o.aufgedeckt = true; if (f.aufloesung) o.aufloesung = f.aufloesung; }
   }
   if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
@@ -289,7 +293,9 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       return t || null;
     }
     case 'rollen': {
-      const r = roh as { p?: unknown; t?: unknown } | null;
+      const r = roh as { p?: unknown; t?: unknown; z?: unknown } | null;
+      // Spielende Rollen melden nur, ob sie ihr geheimes Ziel erreicht haben: 0 nein, 1 teilweise, 2 ja
+      if (r && r.z !== undefined) return r.z === 0 || r.z === 1 || r.z === 2 ? { z: r.z } : null;
       if (!r || !Array.isArray(r.p) || r.p.length > 8 || !r.p.every((x) => Number.isInteger(x) && x >= 0 && x < 8)) return null;
       const t = typeof r.t === 'string' ? r.t.trim().slice(0, 280) : '';
       return r.p.length || t ? { p: [...new Set(r.p as number[])], ...(t ? { t } : {}) } : null;
@@ -465,9 +471,11 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
   }
   if (f.art === 'infogap') return { art: 'partner' as const, anzahl, loesungen: liste.filter((a) => !texteVon(f, a).some(grob) || a.ok).map((a) => ({ wer: a.wer, text: String(a.wert) })) };
   if (f.art === 'rollen') {
-    const werte = liste.map((a) => a.wert as { p: number[]; t?: string });
+    const beob = liste.filter((a) => (a.wert as { z?: number }).z === undefined);
+    const ziele = liste.flatMap((a) => { const z = (a.wert as { z?: number }).z; return z === undefined ? [] : [{ wer: a.wer, z }]; });
+    const werte = beob.map((a) => a.wert as { p: number[]; t?: string });
     const punkte = (f.karten?.find((k) => k.beobachter)?.punkte ?? []).map((text, i) => ({ text, zahl: werte.filter((w) => w.p.includes(i)).length }));
-    return { art: 'partner' as const, anzahl, punkte, kommentare: liste.map((a) => ({ wer: a.wer, text: (a.wert as { t?: string }).t ?? '' })).filter((x) => x.text && !grob(x.text)) };
+    return { art: 'partner' as const, anzahl: beob.length, ziele, punkte, kommentare: beob.map((a) => ({ wer: a.wer, text: (a.wert as { t?: string }).t ?? '' })).filter((x) => x.text && !grob(x.text)) };
   }
   if (f.art==='bildpunkt') return { art:'bildpunkt' as const, anzahl, punkte:liste.map(a=>a.wert as number[]) };
   if (f.art==='mindmap') {

@@ -79,7 +79,7 @@ export function probeWeiter(p: Probe, jetzt = new Date()): boolean {
   probeZeitAb(p, jetzt);
   p.pos++;
   const f: MitFrage = { ...structuredClone(p.vorlagen[p.pos]), nr: p.pos + 1, start: jetzt.toISOString(), antworten: [] };
-  if (f.karten) f.verteilt = true; // E281: im Probelauf sind die Karten gleich ausgeteilt
+  if (f.karten) { f.verteilt = true; f.los = true; f.gewendet = true; } // E281: im Probelauf läuft das Gespräch gleich, samt Wendung
   p.raum.fragen.push(f);
   return true;
 }
@@ -238,9 +238,9 @@ export function probeLage(p: Probe, wer = ICH, karte = 0) {
   let frage = f ? frageOeffentlich(f, p.raum) : null;
   // Partnerkarten: wie der Briefkasten nur die eigene Karte, hier die im Probelauf gewählte
   if (f?.karten && frage) {
-    const { karten, ...rest } = frage as Record<string, unknown> & { karten: NonNullable<typeof f.karten> };
+    const { karten, wendung, wendungAn, ...rest } = frage as Record<string, unknown> & { karten: NonNullable<typeof f.karten> };
     const i = Math.min(karte, karten.length - 1);
-    frage = { ...rest, karte: karten[i], gruppe: 1, mit: karten.filter((_, j) => j !== i).map((k) => ({ name: null, rolle: k.name })), ...(f.aufgeloest ? { alle: karten } : {}) };
+    frage = { ...rest, ...(wendung && (wendungAn === undefined || wendungAn === i) ? { wendung } : {}), karte: karten[i], gruppe: 1, mit: karten.filter((_, j) => j !== i).map((k) => ({ name: null, rolle: k.name })), ...(f.aufgeloest ? { alle: karten } : {}) };
   }
   return {
     titel: p.titel,

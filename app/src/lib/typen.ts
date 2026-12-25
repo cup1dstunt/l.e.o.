@@ -248,11 +248,15 @@ export type MitArt = 'bildpunkt' | 'mindmap' | 'escape' | 'duell' | 'tps' | 'int
 export type GalerieTyp = 'pdf' | 'pptx' | 'odp' | 'docx' | 'jpg' | 'png';
 export interface GalerieDatei { typ: GalerieTyp; key: string; iv: string }
 /** Karte eines Info-Gap oder Rollenspiels (E281). `ziel` ist verdeckt, `punkte` ist die Checkliste der beobachtenden Person. */
-export interface MitKarte { name: string; text: string; ziel?: string; punkte?: string[]; beobachter?: boolean }
+export interface MitKarte { name: string; text: string; ziel?: string; redemittel?: string; punkte?: string[]; beobachter?: boolean }
 export interface MitVorlage {
   kette?: string[]; // Kettengeschichte (E294): letzter Satz je Geschichte, jedes Handy sieht nur einen
   ketteRunde?: number; // ab 1, nur Lehrgerät
   karten?: MitKarte[]; // Info-Gap: Partner A und B; Rollenspiel: 2 bis 4 Rollen
+  vorbereitung?: number; // Rollenspiel (E311): Minuten Vorbereitung, bevor das Gespräch startet
+  telefon?: boolean; // Rollenspiel: als Anruf, Rücken an Rücken
+  wendung?: string; // Rollenspiel: Ereignis, das die Lehrkraft mittendrin sendet
+  wendungAn?: number; // nur an diese Karte, fehlt = an alle
   aufloesung?: string; // Lösung oder Gesprächsimpuls, erst nach dem Auflösen auf Tafel und Handys
   bild?: string; // kompaktes JPEG
   antwortenSoll?: string[]; // Escape und Duell, nur Lehrgerät
@@ -355,11 +359,15 @@ export interface MitFrage extends MitVorlage {
   verteilt?: boolean; // Partnerkarten: Karten sind ausgeteilt
   drehung?: number; // Partnerkarten: so oft wurden die Rollen in der Gruppe weitergereicht
   gruppen?: { wer: number; platz: number; karte: number }[][]; // Partnerkarten: Einteilung laut Briefkasten
+  verteiltUm?: string; // nur Lehrgerät: Beginn der Vorbereitungszeit
+  los?: boolean; // Gespräch gestartet
+  gewendet?: boolean; // Wendung gesendet
 }
 /** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
  *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
 export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string; datei?: GalerieDatei } | LeseWert
-  | { p: number[]; t?: string }; // Rollenspiel (E281): abgehakte Punkte der Beobachtung
+  | { p: number[]; t?: string } // Rollenspiel (E281): abgehakte Punkte der Beobachtung
+  | { z: number }; // Rollenspiel (E311): geheimes Ziel erreicht? 0 nein, 1 teilweise, 2 ja
 /** Leserennen: alle Antworten bisher (Zahl = Auswahl, Text = Wort, null = offen), Fassung v, Fehlversuche x je Aufgabe. */
 export interface LeseWert { a: (number | string | null)[]; v: number; x: number[] }
 export interface MitAntwort {
