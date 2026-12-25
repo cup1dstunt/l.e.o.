@@ -50,7 +50,13 @@
   }
   // Mail an die Fehlenden: Adressen nur als Blindkopie, damit niemand sieht, wer sonst fehlt
   const adressen = $derived(liste.filter((s) => fehlt.includes(s.id)).map((s) => schulAdresse(s, d.schueler).adresse).filter(Boolean));
-  const mail = $derived(akt ? `mailto:?bcc=${adressen.map(encodeURIComponent).join(',').replace(/%40/g, '@')}&subject=${encodeURIComponent('Abgabe: ' + akt.titel)}&body=${encodeURIComponent(`Hallo,\n\ndeine Abgabe „${akt.titel}“ (Frist: ${datumText(akt.frist)}) fehlt mir noch. Bitte reiche sie bald ein.\n\nViele Grüße`)}` : '');
+  // BD1: erst Vorschau, Betreff und Text lassen sich vorher ändern
+  let vorschau = $state<{ id: string; betreff: string; text: string } | null>(null);
+  const offen = $derived(vorschau && vorschau.id === akt?.id ? vorschau : null);
+  function vorschauOeffnen() {
+    if (akt) vorschau = { id: akt.id, betreff: `Abgabe: ${akt.titel}`, text: `Hallo,\n\ndeine Abgabe „${akt.titel}“ (Frist: ${datumText(akt.frist)}) fehlt mir noch. Bitte reiche sie bald ein.\n\nViele Grüße` };
+  }
+  const mail = $derived(offen ? `mailto:?bcc=${adressen.map(encodeURIComponent).join(',').replace(/%40/g, '@')}&subject=${encodeURIComponent(offen.betreff)}&body=${encodeURIComponent(offen.text)}` : '');
   const ohneAdresse = $derived(fehlt.length - adressen.length);
 </script>
 
@@ -88,12 +94,20 @@
           {/each}
         </div>
         <div class="zeile wrap">
-          {#if fehlt.length && adressen.length}<a class="knopf" href={mail}>Mail an {adressen.length} Fehlende</a>{/if}
+          {#if fehlt.length && adressen.length}<button class="knopf" aria-expanded={!!offen} onclick={() => (offen ? (vorschau = null) : vorschauOeffnen())}>Erinnerung an {adressen.length} Fehlende</button>{/if}
           {#if ohneAdresse > 0}<span class="klein leise">{ohneAdresse} ohne Adresse</span>{/if}
           <span class="raum"></span>
           <button class="knopf leise" onclick={fertig}>{akt.fertig ? 'Wieder öffnen' : 'Abschließen'}</button>
           <button class="knopf leise" onclick={entfernen}>Entfernen</button>
         </div>
+        {#if offen && fehlt.length && adressen.length}
+          <div class="vorschau">
+            <p class="klein leise">An {adressen.length} als Blindkopie: {liste.filter((s) => fehlt.includes(s.id) && schulAdresse(s, d.schueler).adresse).map((s) => nameVon(s)).join(', ')}</p>
+            <label class="feld"><span>Betreff</span><input bind:value={offen.betreff} /></label>
+            <label class="feld"><span>Text</span><textarea class="eingabe" rows="6" bind:value={offen.text}></textarea></label>
+            <a class="knopf haupt" href={mail}>Im Mailprogramm öffnen</a>
+          </div>
+        {/if}
       </section>
     {:else if !neuOffen}
       <p class="leise">Noch keine Abgabe. Lege eine mit Frist an; nach der Frist erinnert dich Heute, falls jemand fehlt.</p>
@@ -113,6 +127,8 @@
   section { display: flex; flex-direction: column; gap: 12px; }
   section h2, section p { margin: 0; }
   .kopf input { width: auto; }
+  .vorschau { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .vorschau a { align-self: flex-start; }
   .warn { color: var(--leo-warnung); }
   .namen { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .kachel { min-height: 48px; text-align: left; padding: 8px 12px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-tinte); font: inherit; cursor: pointer; }
