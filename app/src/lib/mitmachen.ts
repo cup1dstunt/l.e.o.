@@ -199,11 +199,19 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'budget') o.budget = f.budget;
   if (f.art === 'graph') o.graph = f.graph;
   if (f.art === 'zufall') o.zufall = f.zufall;
-  if (f.art === 'frei' && f.kette) o.kette = f.kette; // der Briefkasten gibt jedem Handy nur einen davon (E294)
+  if (f.art === 'frei' && f.kette) o.kette = f.kette;
+  if (o.kette && f.stirn) o.stirn = true;
+  if (o.kette && f.nurIch) o.nurIch = true;
+  if (f.art === 'frei' && f.tabu) { o.tabu = f.tabu; if (f.regel) o.regel = f.regel; } // der Briefkasten gibt jedem Handy nur einen davon (E294)
   if (f.karten) {
     o.karten = f.karten;
     if (f.verteilt) o.verteilt = true;
     if (f.drehung) o.drehung = f.drehung;
+    if (f.telefon) o.telefon = true;
+    if (f.vorbereitung && !f.los && !f.aufgeloest) o.vorbereiten = true;
+    if (f.nachfass && f.nachgefasst) { o.nachfass = f.nachfass; if (f.nachfassSprache) o.nachfassSprache = true; }
+    // Die Wendung verlässt das Lehrgerät erst, wenn sie gesendet wird
+    if (f.wendung && f.gewendet) { o.wendung = f.wendung; if (f.wendungAn !== undefined) o.wendungAn = f.wendungAn; }
     if (f.aufgeloest) { o.aufgedeckt = true; if (f.aufloesung) o.aufloesung = f.aufloesung; }
   }
   if (f.art === 'galerie' && f.abgabe) o.abgabe = f.abgabe;
@@ -289,7 +297,15 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       return t || null;
     }
     case 'rollen': {
-      const r = roh as { p?: unknown; t?: unknown } | null;
+      const r = roh as { p?: unknown; t?: unknown; z?: unknown; m?: unknown } | null;
+      // Spielende Rollen melden nur, ob sie ihr geheimes Ziel erreicht haben: 0 nein, 1 teilweise, 2 ja
+      // Beides kommt in einer Antwort, weil je Person nur die letzte zählt
+      if (r && !r.p && (r.z !== undefined || r.m !== undefined)) {
+        const z = r.z === 0 || r.z === 1 || r.z === 2 ? r.z : undefined;
+        const mail = typeof r.m === 'string' ? r.m.trim().slice(0, 600) : '';
+        if (r.z !== undefined && z === undefined) return null;
+        return z !== undefined || mail ? { ...(z !== undefined ? { z } : {}), ...(mail ? { m: mail } : {}) } : null;
+      }
       if (!r || !Array.isArray(r.p) || r.p.length > 8 || !r.p.every((x) => Number.isInteger(x) && x >= 0 && x < 8)) return null;
       const t = typeof r.t === 'string' ? r.t.trim().slice(0, 280) : '';
       return r.p.length || t ? { p: [...new Set(r.p as number[])], ...(t ? { t } : {}) } : null;
@@ -424,7 +440,7 @@ export function texteVon(f: Pick<MitFrage, 'art'>, a: Pick<MitAntwort, 'wert'>):
   if (f.art === 'argumente') return Array.isArray(w) ? w.slice(1) : [];
   if (f.art === 'wortwolke') return Array.isArray(w) ? w : [];
   if (f.art === 'frei' || f.art === 'infogap') return [String(w)];
-  if (f.art === 'rollen') return w?.t ? [w.t] : [];
+  if (f.art === 'rollen') return [w?.t, w?.m].filter((x): x is string => !!x);
   if (f.art === 'fragen') return w?.f ? [w.f] : [];
   if (f.art === 'feedback') return w?.t ? [w.t] : [];
   if (f.art === 'galerie') return [w?.g, w?.t].filter(Boolean);
@@ -465,9 +481,13 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
   }
   if (f.art === 'infogap') return { art: 'partner' as const, anzahl, loesungen: liste.filter((a) => !texteVon(f, a).some(grob) || a.ok).map((a) => ({ wer: a.wer, text: String(a.wert) })) };
   if (f.art === 'rollen') {
-    const werte = liste.map((a) => a.wert as { p: number[]; t?: string });
+    const beob = liste.filter((a) => !!(a.wert as { p?: number[] }).p);
+    const spiel = liste.filter((a) => !(a.wert as { p?: number[] }).p).map((a) => ({ wer: a.wer, ...(a.wert as { z?: number; m?: string }), ok: a.ok }));
+    const ziele = spiel.flatMap((a) => (a.z === undefined ? [] : [{ wer: a.wer, z: a.z }]));
+    const mails = spiel.flatMap((a) => (a.m && (a.ok || !grob(a.m)) ? [{ wer: a.wer, text: a.m }] : []));
+    const werte = beob.map((a) => a.wert as { p: number[]; t?: string });
     const punkte = (f.karten?.find((k) => k.beobachter)?.punkte ?? []).map((text, i) => ({ text, zahl: werte.filter((w) => w.p.includes(i)).length }));
-    return { art: 'partner' as const, anzahl, punkte, kommentare: liste.map((a) => ({ wer: a.wer, text: (a.wert as { t?: string }).t ?? '' })).filter((x) => x.text && !grob(x.text)) };
+    return { art: 'partner' as const, anzahl: beob.length, ziele, mails, punkte, kommentare: beob.map((a) => ({ wer: a.wer, text: (a.wert as { t?: string }).t ?? '' })).filter((x) => x.text && !grob(x.text)) };
   }
   if (f.art==='bildpunkt') return { art:'bildpunkt' as const, anzahl, punkte:liste.map(a=>a.wert as number[]) };
   if (f.art==='mindmap') {

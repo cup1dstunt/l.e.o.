@@ -21,7 +21,7 @@ export const WARMUPS: Einstieg[] = [
     }
   },
   {
-    id: 'warmup-real-or-fake', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 5, titel: 'Real or fake?', kurz: 'Berufsschule · 5 Min. Drei Schlagzeilen, eine ist erfunden. Abstimmen und begründen.',
+    id: 'warmup-real-or-fake', sorte: 'vorlage', fach: 'Englisch', ziel: ['fos', 'bs'], minuten: 5, titel: 'Real or fake?', kurz: 'Berufsschule und FOS · 5 Min. Drei Schlagzeilen, eine ist erfunden. Abstimmen und begründen.',
     folien: [
       { art: 'umfrage', text: 'Which headline is fake?', optionen: ['A: replace with a real headline', 'B: replace with a real headline', 'C: replace with your invented one'] },
       { art: 'frei', text: 'What made you suspicious? One sentence.' }
@@ -35,7 +35,7 @@ export const WARMUPS: Einstieg[] = [
     }
   },
   {
-    id: 'warmup-emoji-plot', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 5, titel: 'Emoji plot', kurz: 'Berufsschule · 3 bis 5 Min. Film, Serie oder Spiel aus Emojis erraten und beschreiben.',
+    id: 'warmup-emoji-plot', sorte: 'vorlage', fach: 'Englisch', ziel: ['fos', 'bs'], minuten: 5, titel: 'Emoji plot', kurz: 'Berufsschule und FOS · 3 bis 5 Min. Film, Serie oder Spiel aus Emojis erraten und beschreiben.',
     folien: [{ art: 'frei', text: '🦁👑🌅 Which film is it? Name it and sum up the plot in two sentences.' }],
     hilfe: {
       zweck: 'Kurz zusammenfassen, was man kennt, mit present simple.',
@@ -177,7 +177,7 @@ export const WARMUPS: Einstieg[] = [
     }
   },
   {
-    id: 'warmup-balloon', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 10, titel: 'Balloon debate', kurz: 'Berufsschule · 10 Min. Jede Rolle verteidigt ihren Platz im Ballon, die Klasse stimmt ab.',
+    id: 'warmup-balloon', sorte: 'vorlage', fach: 'Englisch', ziel: ['fos', 'bs'], minuten: 10, titel: 'Balloon debate', kurz: 'Berufsschule und FOS · 10 Min. Jede Rolle verteidigt ihren Platz im Ballon, die Klasse stimmt ab.',
     folien: [
       { art: 'umfrage', text: 'The balloon is losing height. Who has to leave?', optionen: ['The nurse', 'The software developer', 'The chef', 'The comedian'] },
       { art: 'frei', text: 'Which argument convinced you most? One sentence.' }
@@ -191,7 +191,7 @@ export const WARMUPS: Einstieg[] = [
     }
   },
   {
-    id: 'warmup-sentence-auction', sorte: 'vorlage', fach: 'Englisch', ziel: ['bs'], minuten: 10, titel: 'Sentence auction', kurz: 'Berufsschule · 8 bis 10 Min. Auf die Sätze bieten, die man für richtig hält.',
+    id: 'warmup-sentence-auction', sorte: 'vorlage', fach: 'Englisch', ziel: ['fos', 'bs'], minuten: 10, titel: 'Sentence auction', kurz: 'Berufsschule und FOS · 8 bis 10 Min. Auf die Sätze bieten, die man für richtig hält.',
     folien: [
       { art: 'budget', text: 'You have 10 coins. Bid only on the sentences you think are correct.', optionen: ['I look forward to hearing from you.', 'Please send me the informations.', 'We have been waiting since Monday.', 'I am interesting in your offer.', 'Could you tell me where the office is?', 'He suggested me to call you.'], budget: 10 }
     ],

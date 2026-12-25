@@ -771,6 +771,7 @@ function mitFrageOk(f) {
   if (f.art === 'zufall' ? !(f.zufall && ['muenze','wuerfel','summe'].includes(f.zufall.typ) && [1,5,10,20,50].includes(f.zufall.wuerfe)) : f.zufall !== undefined) return false;
   if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
   if (f.kette !== undefined && !(f.art === 'frei' && Array.isArray(f.kette) && f.kette.length >= 1 && f.kette.length <= 120 && f.kette.every((x) => istText(x, 300)))) return false; // Kettengeschichte (E294)
+  if (f.tabu !== undefined && !(f.art === 'frei' && Number.isInteger(f.tabu) && f.tabu >= 2 && f.tabu <= 6 && (f.regel === undefined || istText(f.regel, 200)))) return false; // Tabu-Karten (E314)
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 21)) return false; // höchstens 20 Lücken (MAX_LUECKEN in mitmachen.ts)
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
@@ -827,7 +828,14 @@ function mitFrageOk(f) {
     if (!k.every((x) => x && typeof x === 'object' && istText(x.name, 40) && typeof x.text === 'string' && x.text.length <= 800
       && (x.ziel === undefined || (typeof x.ziel === 'string' && x.ziel.length <= 300))
       && (x.punkte === undefined || (Array.isArray(x.punkte) && x.punkte.length <= 8 && x.punkte.every((p) => istText(p, 120))))
+      && (x.redemittel === undefined || (typeof x.redemittel === 'string' && x.redemittel.length <= 600))
       && (x.beobachter === undefined || x.beobachter === true))) return false;
+    if (f.telefon !== undefined && f.telefon !== true) return false;
+    if (f.nachfass !== undefined && !(typeof f.nachfass === 'string' && f.nachfass.length <= 300)) return false;
+    if (f.nachfassSprache !== undefined && f.nachfassSprache !== true) return false;
+    if (f.vorbereiten !== undefined && f.vorbereiten !== true) return false;
+    if (f.wendung !== undefined && !(typeof f.wendung === 'string' && f.wendung.length <= 300)) return false;
+    if (f.wendungAn !== undefined && !(Number.isInteger(f.wendungAn) && f.wendungAn >= 0 && f.wendungAn < k.length)) return false;
     if (k.filter((x) => x.beobachter).length > (f.art === 'rollen' && k.length > 2 ? 1 : 0)) return false;
     if (f.verteilt !== undefined && f.verteilt !== true) return false;
     if (f.drehung !== undefined && !(Number.isInteger(f.drehung) && f.drehung >= 0 && f.drehung <= 20)) return false;
@@ -837,7 +845,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['zufall', 'kette', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
+const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'telefon', 'vorbereiten', 'wendung', 'wendungAn', 'nachfass', 'nachfassSprache', 'graph'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.
@@ -878,13 +886,13 @@ function ketteFuerSitz(wer, o) {
   return { ...rest, vorher: kette[(wer - 1) % kette.length] };
 }
 function kartenFuerSitz(r, sitz, o) {
-  const { karten, ...rest } = o;
+  const { karten, wendung, wendungAn, ...rest } = o;
   if (!r.frage.verteilt || !r.gruppen) return rest;
   const { nr, g, i } = kartenPlatz(r, sitz);
   const meine = karteIn(g, i, r.frage.drehung);
   const mit = g.sitze.map((s, j) => ({ s, k: karteIn(g, j, r.frage.drehung) })).filter((x) => x.s !== sitz)
     .map((x) => ({ name: r.namen ? r.namen[r.sitze.get(x.s)?.platz] ?? null : null, rolle: karten[x.k].name }));
-  return { ...rest, karte: karten[meine], gruppe: nr + 1, mit, ...(r.frage.aufgedeckt ? { alle: karten } : {}) };
+  return { ...rest, ...(wendung && (wendungAn === undefined || wendungAn === meine) ? { wendung } : {}), karte: karten[meine], gruppe: nr + 1, mit, ...(r.frage.aufgedeckt ? { alle: karten } : {}) };
 }
 const schuleVersuche = new Map(); // Absender → { n, bis } (falscher Schulcode)
 /** Schulcode aus dem Kopf prüfen. null = kein Schulcode-Kopf gesendet. */
@@ -1609,7 +1617,7 @@ const STATISCH = process.env.LEO_STATIC ?? new URL('../static/', import.meta.url
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const STATISCH_KOPF = {
   'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+  'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 };
 /** Freigegebene Dateien: /m/, /e/krypto.js, /e/dateipruefung.js, /e/mathe.js, /avatare/NN.svg. Alles andere ist kein Briefkasten-Pfad. */
 export function statischerPfad(pfad) {

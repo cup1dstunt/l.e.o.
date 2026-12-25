@@ -580,7 +580,7 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 **Gilt für jede Aufgabe hier:**
 - Der Editor für Lehrkräfte ist übersichtlich und ohne Anleitung verständlich (Konstantins Vorgabe). Vorschlag: fertiges Beispiel zum Überschreiben, wenige Felder, Vorschau von Handy und Tafel, Probelauf.
 - Aktuelle Inhalte (Schlagzeile, Bild, Zitat, Songzeile) trägt die Lehrkraft ein. L.E.O. liefert keine fremden Texte, Bilder oder Songzeilen mit.
-- FOS bis Juli 2027: keine Spiele, Wettbewerbe, Bewegung oder Requisiten. „Spielerisch“ heißt unten: vorerst nur Berufsschule.
+- Spiele sind seit 25.12. auch für die FOS erlaubt (Konstantin hat die befristete Regel gestrichen).
 
 ### Aktivitäten
 
@@ -593,11 +593,11 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 | P37 | **Register-Vergleich:** dieselbe Mail an Vorgesetzte, Kollegen und Kundschaft, Klasse bewertet den Ton | Berufsschule | umgesetzt als Entwurf, E284 |
 | P38 | **Mediation:** deutsche Infos für einen bestimmten Empfänger auf Englisch weitergeben (nicht in der FOS-Prüfung) | Berufsschule | umgesetzt als Entwurf, E285 |
 | P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | umgesetzt als Entwurf, E286; eigene Aufnahme E287 |
-| P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | Berufsschule (spielerisch) | umgesetzt als Entwurf, E291 |
+| P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | beide | umgesetzt als Entwurf, E291 |
 | P41 | **Diktogloss:** Text zweimal hören, zu zweit rekonstruieren, mit dem Original vergleichen | beide | umgesetzt als Entwurf, E293 |
 | P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | umgesetzt als Entwurf, E290 |
-| P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | Berufsschule (spielerisch) | umgesetzt als Entwurf, E290 |
-| P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | Berufsschule (spielerisch) | umgesetzt als Entwurf, E291 |
+| P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | beide | umgesetzt als Entwurf, E290 |
+| P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | beide | umgesetzt als Entwurf, E291 |
 | P45 | **Warm-up-Sammlung:** die Warm-ups unten als fertige Vorlagen mit Filter nach Zielgruppe (FOS, Berufsschule, IT) und Dauer | beide | umgesetzt als Entwurf, E289 |
 
 ### Warm-ups (3 bis 10 Minuten)
@@ -624,10 +624,15 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
+| W19 | **Who am I?:** den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten, an der Tafel oder mit Handys | 5–10 | beide | umgesetzt als Entwurf, E312 |
+| W20 | **Two Truths and a Lie:** drei Aussagen über sich, die anderen finden die erfundene | 5–10 | beide | umgesetzt als Entwurf, E313 |
+| W21 | **Find the Impostor:** alle haben dasselbe Wort, eine Person ein anderes; reihum beschreiben und abstimmen | 8 | beide | umgesetzt als Entwurf, E313 |
+| W22 | **Alibi:** zwei Verdächtige stimmen sich ab, die Klasse befragt sie einzeln und sucht Widersprüche | 10 | beide | umgesetzt als Entwurf, E313 |
+| W23 | **Say it without mit eigenen Karten:** die Klasse schreibt Karten zu einem Themenbereich nach Regeln, dann wird an Tafel oder Handys gespielt | 10–15 | beide | umgesetzt als Entwurf, E314 |
 
 ## Mathe-Aktivitäten (25.12.2026, Herkunft C, von Konstantin angefragt: „auch für Mathe“)
 
-Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Pflicht: Rechentechniken, ganzrationale Funktionen, Differential- und Integralrechnung, Stochastik). FOS bis Juli 2027 ohne Spiele und Wettbewerbe. Für die Berufsschule ist der Bedarf noch offen.
+Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Pflicht: Rechentechniken, ganzrationale Funktionen, Differential- und Integralrechnung, Stochastik). Für die Berufsschule ist der Bedarf noch offen.
 
 | # | Idee | Stand |
 |---|---|---|

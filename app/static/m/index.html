@@ -59,6 +59,10 @@
   .ampel .a1[aria-pressed="true"] { border-color: var(--leo-stern); background: var(--leo-stern-hell); }
   .ampel .a2[aria-pressed="true"] { border-color: var(--leo-warnung); background: var(--leo-warnung-hell); }
   .unter { font-size: 15px; margin: 20px 0 8px; }
+  .redemittel summary { color: var(--leo-akzent); font-weight: 600; }
+  .wendung { border: 2px solid var(--leo-akzent); }
+  .anruf { text-align: center; }
+  .anruf b { display: block; font-size: 22px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
   .partner h2 { margin: 0 0 8px; font-size: 17px; color: var(--leo-akzent); }
   .partner p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
   .partner p:last-child { margin: 0; }
@@ -464,10 +468,10 @@
   }
   // ---------- Partnerkarten (E281): Info-Gap und Rollenspiel, jedes Handy hat seine eigene Karte ----------
   function partnerLage(f, l) {
-    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet]);
+    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet, f.vorbereiten, f.wendung, f.nachfass, f.nachfassSprache]);
     if (key === z.key) return; // nichts geändert: beim Lesen und Tippen nicht stören
     z.key = key;
-    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '' };
+    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '', hilfe: true, erreicht: null, mail: '', gesendet: false, ton: '', rekorder: null, anruf: 0, aufgelegt: 0, wendung: '' };
     z.nr = f.nr;
     if (!f.karte) return warten(f.offen ? 'Gleich bekommst du deine Karte. Schau solange zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
     partnerZeigen(f, l);
@@ -481,6 +485,11 @@
       $(`<h1>${esc(f.text)}</h1>`),
       $(`<section class="karte partner"><h2>${esc(k.name)}</h2>${k.text ? `<p>${esc(k.text)}</p>` : ''}</section>`)
     ];
+    // Rollenspiel (E311): Wendung zuoberst, damit sie mitten im Gespräch auffällt
+    if (f.wendung && !f.alle) {
+      teile.splice(1, 0, $(`<section class="karte partner wendung" role="alert"><h2>Neu: Das hat sich geändert</h2><p lang="en">${esc(f.wendung)}</p></section>`));
+      if (m.wendung !== f.wendung) { m.wendung = f.wendung; navigator.vibrate?.(200); }
+    }
     if (k.ziel) {
       const b = $(`<button class="leiser geheim" type="button" aria-expanded="${m.ziel}"></button>`);
       const malen = () => { b.textContent = m.ziel ? 'Geheimes Ziel: ' + k.ziel + ' (antippen zum Verstecken)' : 'Geheimes Ziel zeigen'; b.setAttribute('aria-expanded', String(m.ziel)); };
@@ -488,7 +497,17 @@
       malen();
       teile.push(b);
     }
-    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.'}</p>`));
+    if (k.redemittel && !f.alle) {
+      const d = $(`<details class="karte partner redemittel"${m.hilfe ? ' open' : ''}><summary>Useful phrases</summary><p lang="en">${esc(k.redemittel)}</p></details>`);
+      d.ontoggle = () => { m.hilfe = d.open; };
+      teile.push(d);
+    }
+    if (f.offen && f.vorbereiten) {
+      teile.push($(`<section class="karte hinweis klein">Vorbereitungszeit: Lies deine Karte und überlege dir, was du sagst. Noch nicht sprechen.</section>`));
+      return zeigen(...teile);
+    }
+    if (f.offen && f.telefon && !k.beobachter) teile.push(anrufZeigen(f, m));
+    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : k.ziel ? 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.' : 'Zeig dein Handy nicht.'}</p>`));
     // Antwort: Info-Gap die Lösung, im Rollenspiel nur die Beobachtung
     if (f.offen && (f.art === 'infogap' || k.beobachter)) {
       const los = $(`<button class="los" type="button">${l.beantwortet ? 'Noch einmal senden' : f.art === 'infogap' ? 'Lösung senden' : 'Beobachtung senden'}</button>`);
@@ -515,6 +534,24 @@
       pruefen();
       teile.push(feld, los, info);
     }
+    // Zweite Runde (E315): Mail an die Tafel oder Sprachnachricht, die auf dem Handy bleibt
+    if (f.offen && f.nachfass && !k.beobachter) teile.push(nachfassZeigen(f, m));
+    // Spielende Rollen: nach dem Gespräch selbst einschätzen, ob das geheime Ziel erreicht ist
+    if (f.offen && f.art === 'rollen' && k.ziel) {
+      const box = $(`<section class="karte"><p>Nach dem Gespräch: Hast du dein Ziel erreicht?</p><div class="wahl" role="group" aria-label="Ziel erreicht?"></div><p class="leise klein" role="status">${l.beantwortet && m.erreicht !== null ? 'Angekommen.' : ''}</p></section>`);
+      const gruppe = box.querySelector('.wahl'), info = box.querySelector('[role=status]');
+      const malen = () => [...gruppe.children].forEach((b, i) => { const an = m.erreicht === 2 - i; b.setAttribute('aria-pressed', String(an)); b.firstElementChild.textContent = an ? '✓' : ''; });
+      ['Ja', 'Teilweise', 'Nein'].forEach((t, i) => {
+        const b = $(`<button type="button"><span class="bu"></span><span>${t}</span></button>`);
+        b.onclick = async () => {
+          try { await senden(f, spielAntwort(m, { z: 2 - i })); m.erreicht = 2 - i; info.textContent = 'Angekommen.'; malen(); }
+          catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; }
+        };
+        gruppe.append(b);
+      });
+      malen();
+      teile.push(box);
+    }
     if (!f.offen && !f.alle) teile.push($(`<section class="karte hinweis klein">Die Gesprächszeit ist vorbei. Schau zur Tafel.</section>`));
     if (f.alle) {
       teile.push($(`<h2 class="unter">Aufgedeckt</h2>`));
@@ -523,13 +560,118 @@
     }
     zeigen(...teile);
   }
+  // Telefonat (E311): nur auf dem Bildschirm, gesprochen wird im Raum, Rücken an Rücken
+  let anrufUhr;
+  function anrufZeigen(f, m) {
+    const box = $(`<section class="karte anruf"><b role="timer"></b><button class="los" type="button"></button><p class="leise klein">Setzt euch Rücken an Rücken. Ihr hört euch nur.</p></section>`);
+    const zeit = box.querySelector('b'), knopf = box.querySelector('button');
+    const malen = () => {
+      const s = m.anruf ? Math.floor(((m.aufgelegt || Date.now()) - m.anruf) / 1000) : 0;
+      zeit.textContent = !m.anruf ? '📞 Telefonat' : `${m.aufgelegt ? 'Beendet' : 'Im Gespräch'} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      knopf.textContent = !m.anruf || m.aufgelegt ? 'Gespräch beginnen' : 'Auflegen';
+    };
+    knopf.onclick = () => {
+      if (!m.anruf || m.aufgelegt) { m.anruf = Date.now(); m.aufgelegt = 0; } else m.aufgelegt = Date.now();
+      malen();
+    };
+    clearInterval(anrufUhr);
+    anrufUhr = setInterval(() => { if (!box.isConnected) return clearInterval(anrufUhr); malen(); }, 500);
+    malen();
+    return box;
+  }
+  // Je Person zählt nur die letzte Antwort, deshalb gehen Ziel und Mail immer gemeinsam
+  function spielAntwort(m, neu) {
+    const z = neu.z ?? m.erreicht, mail = neu.m ?? (m.gesendet ? m.mail.trim() : '');
+    return { ...(z !== null && z !== undefined ? { z } : {}), ...(mail ? { m: mail } : {}) };
+  }
+  function nachfassZeigen(f, m) {
+    const box = $(`<section class="karte partner nachfass"><h2>Zweite Runde: ${f.nachfassSprache ? 'Sprachnachricht' : 'Mail'}</h2><p lang="en">${esc(f.nachfass)}</p></section>`);
+    const info = $(`<p class="leise klein" role="status"></p>`);
+    if (!f.nachfassSprache) {
+      const feld = $(`<textarea maxlength="600" style="min-height:120px" lang="en" placeholder="Dear …"></textarea>`);
+      const los = $(`<button class="los" type="button">Mail senden</button>`);
+      feld.value = m.mail;
+      los.disabled = !m.mail.trim();
+      info.textContent = m.gesendet ? 'Angekommen.' : '';
+      feld.oninput = () => { m.mail = feld.value; los.disabled = !m.mail.trim(); };
+      los.onclick = async () => {
+        los.disabled = true;
+        try { await senden(f, spielAntwort(m, { m: m.mail.trim() })); m.gesendet = true; info.textContent = 'Angekommen.'; }
+        catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; }
+        los.disabled = false;
+      };
+      box.append(feld, los, info);
+      return box;
+    }
+    const knopf = $(`<button class="los" type="button"></button>`);
+    const ton = $(`<audio controls style="width:100%;margin-top:8px" aria-label="Deine Aufnahme"></audio>`);
+    info.textContent = 'Die Aufnahme bleibt auf diesem Handy. Spiel sie deiner Gruppe vor.';
+    const malen = () => {
+      knopf.textContent = m.rekorder ? 'Aufnahme beenden' : m.ton ? 'Neu aufnehmen' : 'Aufnehmen';
+      ton.hidden = !m.ton || !!m.rekorder;
+      if (m.ton && ton.getAttribute('src') !== m.ton) ton.src = m.ton;
+    };
+    knopf.onclick = async () => {
+      if (m.rekorder) return m.rekorder.stop();
+      try {
+        const strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const teile = [], r = new MediaRecorder(strom);
+        const ende = setTimeout(() => r.state !== 'inactive' && r.stop(), 60000);
+        r.ondataavailable = (e) => teile.push(e.data);
+        r.onstop = () => {
+          clearTimeout(ende);
+          strom.getTracks().forEach((t) => t.stop());
+          if (m.ton) URL.revokeObjectURL(m.ton);
+          m.ton = URL.createObjectURL(new Blob(teile, { type: r.mimeType }));
+          m.rekorder = null;
+          m.malen();
+        };
+        m.rekorder = r;
+        r.start();
+        m.malen();
+      } catch { info.textContent = 'Kein Zugriff aufs Mikrofon. Sprich deine Nachricht einfach direkt vor.'; }
+    };
+    m.malen = malen; // die Seite kann während der Aufnahme neu gezeichnet werden
+    malen();
+    box.append(knopf, ton, info);
+    return box;
+  }
   function frageZeigen(f) {
     let wert, datei;
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
+    if (f.nurIch) { // Tabu (E314): die eigene Karte, nur für diese Person
+      const t = String(f.vorher ?? ''), i = t.indexOf(':');
+      const karte = $(`<section class="karte" lang="en"><p data-hinweis>Only you look. Explain the word without saying the words below it.</p><div data-name hidden style="text-align:center;overflow-wrap:anywhere;margin:8vh 0"><p style="font-size:2.4rem;font-weight:700">${esc(t.slice(0, i))}</p>${t.slice(i + 1).split(',').map((w) => `<p style="font-size:1.4rem">${esc(w.trim())}</p>`).join('')}</div></section>`);
+      const knopf = $(`<button class="los" type="button">Show my card</button>`);
+      const innen = karte.querySelector('[data-name]');
+      knopf.onclick = () => { innen.hidden = !innen.hidden; knopf.textContent = innen.hidden ? 'Show my card' : 'Hide my card'; };
+      return zeigen(...teile, karte, knopf);
+    }
+    if (f.stirn) { // „Wer bin ich?“ (E312): Name erst nach dem Tipp, dann zu den anderen halten
+      const karte = $(`<section class="karte" lang="en"><p data-hinweis>Do not look! Turn your screen to your partner, then tap.</p><p data-name hidden style="font-size:clamp(2.2rem,13vw,4rem);font-weight:700;text-align:center;overflow-wrap:anywhere;margin:18vh 0"></p></section>`);
+      const knopf = $(`<button class="los" type="button">Show the name</button>`);
+      const name = karte.querySelector('[data-name]');
+      name.textContent = f.vorher ?? '';
+      knopf.onclick = () => { name.hidden = !name.hidden; karte.querySelector('[data-hinweis]').hidden = !name.hidden; knopf.textContent = name.hidden ? 'Show the name' : 'Hide the name'; };
+      return zeigen(...teile, karte, knopf);
+    }
     if (f.vorher) teile.push($(`<section class="karte" lang="en" data-vorher>${esc(f.vorher)}</section>`)); // Kettengeschichte (E294)
-    if (f.art==='bildpunkt') {
+    if (f.tabu) { // Tabu-Karten schreiben (E314): die Antwort ist „Wort: a, b, c“
+      const kopf = $(`<section class="karte" lang="en"><p>1. Choose a word from the topic.</p><p>2. Add ${Number(f.tabu)} words your classmates must not say.</p><p>3. Do not use the word or parts of it.</p>${f.regel ? `<p><b>${esc(f.regel)}</b></p>` : ''}</section>`);
+      const felder = Array.from({ length: f.tabu + 1 }, (_, i) => $(`<input class="feld" maxlength="30" autocomplete="off" lang="en" aria-label="${i ? 'Forbidden word ' + i : 'Word'}" placeholder="${i ? 'Forbidden word ' + i : 'Word'}">`));
+      const info = $(`<p class="leise klein" role="status"></p>`);
+      felder.forEach((x) => { x.oninput = () => {
+        const [wort, ...rest] = felder.map((y) => y.value.replace(/[:,]/g, ' ').trim());
+        const [w, ...r] = [wort, ...rest].map((y) => y.toLowerCase());
+        const voll = w && r.every(Boolean);
+        info.textContent = !voll ? '' : r.some((y) => y.includes(w) || w.includes(y)) ? 'A forbidden word must not contain the word.' : new Set(r).size < r.length ? 'Use different forbidden words.' : '';
+        wert = `${wort}: ${rest.join(', ')}`;
+        bereit(voll && !info.textContent);
+      }; });
+      teile.push(kopf, ...felder, info);
+    } else if (f.art==='bildpunkt') {
       const bild=$('<button type="button" class="zielbild" aria-label="Punkt im Bild setzen"><img alt="" draggable="false"><i hidden></i></button>');
       bild.querySelector('img').src=f.bild;
       const punkt=bild.querySelector('i');

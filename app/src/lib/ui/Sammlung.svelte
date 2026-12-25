@@ -251,7 +251,7 @@
   const begriffe: Record<string,string> = {
     wettkampf:'Wettkampf Rangliste', galerie:'Präsentation Abgabe PowerPoint Upload', umfrage:'Abstimmung',
     tps:'Partnerarbeit TPS', lesen:'Leseverständnis Reading', luecken:'Cloze', budget:'Voting',
-    mehrfach:'Multiple Choice', quiz:'Single Choice', graph:'Funktion Parabel Gerade Mathe Graph Regler', zufall:'Würfel Münze Wahrscheinlichkeit Häufigkeit Stochastik Mathe', daten:'Statistik Median Mittelwert Boxplot Quartile Mathe Erhebung', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
+    mehrfach:'Multiple Choice', quiz:'Single Choice', graph:'Funktion Parabel Gerade Mathe Graph Regler', zufall:'Würfel Münze Wahrscheinlichkeit Häufigkeit Stochastik Mathe', daten:'Statistik Median Mittelwert Boxplot Quartile Mathe Erhebung', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung Telefonat Phone Call Business Englisch Small Talk Kultur', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
   };
   const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
   let formatsuche = $state('');

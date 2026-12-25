@@ -283,12 +283,21 @@ function kartenGueltig(v: MitVorlage): MitVorlage | string {
     if (!inhalt || inhalt.length > 800) return `Bitte die Karte „${name}“ ausfüllen (bis 800 Zeichen).`;
     const ziel = x.ziel?.trim() ?? '';
     if (ziel.length > 300) return 'Geheime Ziele auf 300 Zeichen kürzen.';
-    karten.push({ name, text: inhalt, ...(rollen && ziel ? { ziel } : {}) });
+    const redemittel = x.redemittel?.trim() ?? '';
+    if (redemittel.length > 600) return 'Die Redemittel einer Karte auf 600 Zeichen kürzen.';
+    karten.push({ name, text: inhalt, ...(rollen && ziel ? { ziel } : {}), ...(rollen && redemittel ? { redemittel } : {}) });
   }
   if (new Set(karten.map((x) => x.name.toLowerCase())).size !== karten.length) return 'Die Karten brauchen verschiedene Namen.';
   const aufloesung = v.aufloesung?.trim() ?? '';
   if (aufloesung.length > 600) return 'Die Auflösung auf 600 Zeichen kürzen.';
-  return { art: v.art, text, karten, ...(aufloesung ? { aufloesung } : {}) };
+  const wendung = rollen ? v.wendung?.trim() ?? '' : '';
+  if (wendung.length > 300) return 'Die Wendung auf 300 Zeichen kürzen.';
+  const nachfass = rollen ? v.nachfass?.trim() ?? '' : '';
+  if (nachfass.length > 300) return 'Den Auftrag der zweiten Runde auf 300 Zeichen kürzen.';
+  const an = v.wendungAn;
+  const vorbereitung = rollen && Number.isInteger(v.vorbereitung) && v.vorbereitung! >= 1 && v.vorbereitung! <= 10 ? v.vorbereitung : undefined;
+  return { art: v.art, text, karten, ...(aufloesung ? { aufloesung } : {}), ...(vorbereitung ? { vorbereitung } : {}), ...(rollen && v.telefon ? { telefon: true } : {}), ...(nachfass ? { nachfass, ...(v.nachfassSprache ? { nachfassSprache: true } : {}) } : {}),
+    ...(wendung ? { wendung, ...(an !== undefined && karten[an] ? { wendungAn: an } : {}) } : {}) };
 }
 
 /** Alle Fragen einer Folge prüfen: Fehler je Frage (Index → Meldung) und die bereinigten Fragen. */
