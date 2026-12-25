@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { klassenbuchText } from '$lib/klassenbuchtext';
   import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { stoffDerStunde } from '$lib/klausurstoff';
   import { taetigkeitName, methodeName } from '$lib/planungshilfe';
@@ -440,6 +441,11 @@
     speichern();
     zeige(`„${sollThema}“ kommt nächstes Mal dran, ${r.anzahl} Stunde${r.anzahl === 1 ? '' : 'n'} nachgerückt`, () => { r.zurueck(); speichern(); });
   }
+  const kbText = $derived(klassenbuchText(lernstoff, block?.reihe?.titel));
+  async function klassenbuchKopieren() {
+    try { await navigator.clipboard.writeText(kbText); zeige('Kopiert. In WebUntis beim Lehrstoff einfügen.'); }
+    catch { zeige('Kopieren ging nicht.'); }
+  }
   function haSetzen(t: string) { if (lernstoff) { lernstoff.hausaufgabe = t; speichern(); } }
   function abschlussFertig() {
     abschluss = false;
@@ -752,6 +758,7 @@
         <div class="zeile wrap abende">
           {#if ablageAn}<TafelbildKnopf {kurs} datum={sk} />{/if}
           <span class="raum klein leise">Wird beim Tippen gespeichert.</span>
+          {#if kbText}<button class="knopf leise" onclick={klassenbuchKopieren}>Fürs Klassenbuch kopieren</button>{/if}
           <button class="knopf haupt" onclick={abschlussFertig}>Fertig</button>
         </div>
       </section>
@@ -1054,6 +1061,7 @@
           <section class="karte stapel">
             <label class="feld"><span>Inhalt der Stunde</span><textarea rows="3" bind:value={lernstoff.text} oninput={speichern} placeholder="Tippen oder diktieren"></textarea></label>
             <label class="feld"><span>Hausaufgabe</span><input bind:value={lernstoff.hausaufgabe} oninput={speichern} /></label>
+            {#if kbText}<div class="zeile"><button class="knopf leise" onclick={klassenbuchKopieren}>Fürs Klassenbuch kopieren</button></div>{/if}
           </section>
         {/if}
         {#if werkzeug === 'material' && ablageAn}
