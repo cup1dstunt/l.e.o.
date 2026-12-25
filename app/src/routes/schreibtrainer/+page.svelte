@@ -3,7 +3,7 @@
   import { LIVE } from '$lib/edition';
   import { app, speichern, zeige, neueId, dateiHolen } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { aufgabeFehler, schreibLink, mitgeliefert, STIMMEN, ART_NAME, LIMITS, MAX_PUNKTE, MAX_QUELLE, type Schreibaufgabe, type SchreibArt, type StimmenName } from '$lib/schreibaufgabe';
+  import { aufgabeFehler, schreibLink, mitgeliefert, zumHoeren, STIMMEN, ART_NAME, LIMITS, MAX_PUNKTE, MAX_QUELLE, type Schreibaufgabe, type SchreibArt, type StimmenName } from '$lib/schreibaufgabe';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import QrCode from '$lib/ui/QrCode.svelte';
   import AudioFeld from '$lib/ui/AudioFeld.svelte';
@@ -29,6 +29,10 @@
         auftrag: 'Your English colleague Alex does not speak German. Write an email with everything Alex needs to know.',
         quelle: 'Hallo zusammen, der Messestand wird erst am Dienstag ab 14 Uhr aufgebaut, nicht schon am Montag. Die Broschüren liegen am Empfang und müssen selbst mitgebracht werden. Bitte bis Freitag melden, wer beim Abbau helfen kann. Parkausweise gibt es bei Frau Demir. Viele Grüße, Jonas',
         punkte: ['Set-up moves to Tuesday, from 2 p.m.', 'Bring the brochures from reception', 'Say by Friday who can help to take the stand down', 'Parking permits from Ms Demir']
+      },
+      diktogloss: {
+        titel: 'Dictogloss',
+        nachricht: 'Remote work has changed office life. Many people save time because they no longer travel every day. However, some of them miss short chats with their colleagues. That is why a mix of both seems to work best for many teams.'
       },
       telefon: {
         titel: 'Voicemail',
@@ -82,7 +86,7 @@
     gross = a; textSichtbar = false; abgespielt = 0; aufnahmeUrl = ''; aufnahmeFehlt = '';
     const fest = mitgeliefert(a);
     if (fest) { aufnahmeUrl = fest; return; }
-    if (a.art !== 'telefon' || !a.audio) return;
+    if (!zumHoeren(a.art) || !a.audio) return;
     try {
       const url = URL.createObjectURL(await dateiHolen(a.audio.id, a.audio.typ));
       if (gross?.id === a.id) aufnahmeUrl = url;
@@ -133,6 +137,11 @@
         <label class="feld"><span>Deutscher Ausgangstext ({entwurf.quelle?.length ?? 0} von {MAX_QUELLE} Zeichen)</span><textarea rows="6" maxlength={MAX_QUELLE} bind:value={entwurf.quelle}></textarea></label>
         <label class="feld"><span>Was ankommen muss, ein Punkt je Zeile (höchstens {MAX_PUNKTE}, optional)</span><textarea rows="4" value={(entwurf.punkte ?? []).join('\n')} oninput={(e) => punkteSetzen(e.currentTarget.value)}></textarea></label>
         <p class="klein leise">Die Klasse liest den deutschen Text am Handy, schreibt auf Englisch und hakt die Punkte selbst ab.</p>
+      {:else if entwurf.art === 'diktogloss'}
+        <label class="feld"><span>Kurzer Text, der zweimal vorgelesen wird (auf Englisch)</span><textarea rows="6" maxlength="900" bind:value={entwurf.nachricht}></textarea></label>
+        <AudioFeld bind:audio={entwurf.audio} bind:laeuft={aufnahmeLaeuft} />
+        <p class="klein leise">Du spielst den Text an der Tafel zweimal ab. Die Klasse notiert Stichwörter, baut den Text zu zweit nach und vergleicht mit dem Original.</p>
+        {#if kannSprechen && !entwurf.audio && entwurf.nachricht?.trim()}<div><button type="button" class="chip" onclick={() => vorlesen(entwurf!)}>Computerstimme probehören</button></div>{/if}
       {:else if entwurf.art === 'telefon'}
         <label class="feld"><span>Wo arbeitet die Klasse? (auf Englisch, optional)</span><input type="text" maxlength="300" bind:value={entwurf.auftrag} /></label>
         <div class="zeile wrap" role="group" aria-label="Mitgelieferte Ansage">
@@ -168,6 +177,7 @@
         <button class="knopf" onclick={() => neu('outline')} data-test="neu-outline">Outline</button>
         <button class="knopf" onclick={() => neu('mediation')} data-test="neu-mediation">Mediation</button>
         <button class="knopf" onclick={() => neu('telefon')} data-test="neu-telefon">Telefonnotiz</button>
+        <button class="knopf" onclick={() => neu('diktogloss')} data-test="neu-diktogloss">Diktogloss</button>
       </div>
       <p class="klein leise">Die Aufgabe steckt komplett im QR-Code. Die Texte der Klasse bleiben auf ihren Handys, nichts wird eingesammelt.</p>
     </section>
@@ -192,13 +202,13 @@
     <h1>{gross.titel}</h1>
     <div class="qr"><QrCode text={schreibLink(basis, gross)} groesse={600} titel="QR-Code zum Schreibtrainer" /></div>
     <p>Scan and write on your phone.</p>
-    {#if gross.art === 'telefon'}
+    {#if zumHoeren(gross.art)}
       <div class="zeile wrap mitte">
         {#if aufnahmeUrl}
-          <button class="knopf haupt" onclick={() => abspielen()} data-test="abspielen">Nachricht abspielen</button>
+          <button class="knopf haupt" onclick={() => abspielen()} data-test="abspielen">{gross.art === 'diktogloss' ? 'Text abspielen' : 'Nachricht abspielen'}</button>
           <button class="knopf" onclick={() => abspielen(0.75)}>Langsam</button>
         {:else if kannSprechen && gross.nachricht?.trim() && (!gross.audio || aufnahmeFehlt)}
-          <button class="knopf haupt" onclick={() => vorlesen(gross!)} data-test="abspielen">Nachricht abspielen</button>
+          <button class="knopf haupt" onclick={() => vorlesen(gross!)} data-test="abspielen">{gross.art === 'diktogloss' ? 'Text abspielen' : 'Nachricht abspielen'}</button>
           <button class="knopf" onclick={() => vorlesen(gross!, 0.7)}>Langsam</button>
         {/if}
         {#if gross.nachricht?.trim()}<button class="knopf" aria-expanded={textSichtbar} onclick={() => (textSichtbar = !textSichtbar)}>{textSichtbar ? 'Text verbergen' : 'Text zeigen (Lösung)'}</button>{/if}

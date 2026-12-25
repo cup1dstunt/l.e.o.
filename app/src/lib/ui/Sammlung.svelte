@@ -24,12 +24,15 @@
   import { stundenZweiWochen } from '$lib/interaktivfuehrung';
   import { istTestKurs } from '$lib/stundenzeit';
   import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
-  import { WARMUPS } from '$lib/warmups';
+  import { WARMUPS, warmupsGefiltert, type WarmupZiel } from '$lib/warmups';
   import { REGISTER } from '$lib/berufsenglisch';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
   const d = app.d!;
   const heute = heuteISO();
+  let warmZiel = $state<WarmupZiel | ''>('');
+  let warmKurz = $state(false);
+  const warm = $derived(warmupsGefiltert(WARMUPS, warmZiel, warmKurz));
   // Verlauf: alle Stunden mit Mitmachen oder Exit-Ticket, neueste zuerst
   const verlauf = $derived(
     d.kurse.flatMap((k) => Object.entries(k.lernstoff ?? {}).filter(([, l]) => l.mitmachen?.fragen.length || l.exit?.antworten.length)
@@ -358,10 +361,11 @@
         </article>
   {/snippet}
   <section class="karte" id="englisch" aria-label="Geschichten und Schreibtraining">
-    <h2>Geschichten und Schreiben <span class="leise klein">· Englisch</span></h2>
+    <h2>Geschichten, Schreiben, Sprechen <span class="leise klein">· Englisch</span></h2>
     <div class="zeile wrap">
       <a class="pille" href="/geschichte">Entscheidungsgeschichte</a>
       <a class="pille" href="/schreibtrainer">Schreibtrainer</a>
+      <a class="pille" href="/sprechkarten">Sprechkarten</a>
     </div>
   </section>
   <section class="karte" id="einstiege" aria-label="Einstieg in die Stunde">
@@ -380,9 +384,14 @@
   <details class="karte zu" id="warmups">
     <summary><h2>Warm-ups Englisch <span class="leise klein">· {WARMUPS.length} Vorlagen, 3 bis 10 Minuten</span></h2></summary>
     <p class="klein leise">Du bekommst eine eigene Kopie und trägst aktuelle Inhalte selbst ein.</p>
-    <div class="kacheln">
-      {#each WARMUPS as e (e.id)}{@render vorlage(e)}{/each}
+    <div class="zeile wrap" role="group" aria-label="Warm-ups filtern">
+      {#each [['', 'Alle'], ['fos', 'FOS'], ['bs', 'Berufsschule'], ['it', 'IT']] as [id, name] (id)}<button type="button" class="pille" aria-pressed={warmZiel === id} onclick={() => (warmZiel = id as WarmupZiel | '')}>{name}</button>{/each}
+      <button type="button" class="pille" aria-pressed={warmKurz} onclick={() => (warmKurz = !warmKurz)}>bis 5 Min.</button>
     </div>
+    <div class="kacheln">
+      {#each warm as e (e.id)}{@render vorlage(e)}{/each}
+    </div>
+    {#if !warm.length}<p class="klein leise">Dafür gibt es keine Vorlage.</p>{/if}
   </details>
   {#if !alle.length}
     <div class="zeile wrap" data-test="leer">

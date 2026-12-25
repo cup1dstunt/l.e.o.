@@ -193,6 +193,7 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'bildpunkt') o.bild = f.bild;
   if (f.art === 'escape') o.tipps = f.tipps;
   if (f.art === 'budget') o.budget = f.budget;
+  if (f.art === 'frei' && f.kette) o.kette = f.kette; // der Briefkasten gibt jedem Handy nur einen davon (E294)
   if (f.karten) {
     o.karten = f.karten;
     if (f.verteilt) o.verteilt = true;

@@ -593,12 +593,12 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 | P37 | **Register-Vergleich:** dieselbe Mail an Vorgesetzte, Kollegen und Kundschaft, Klasse bewertet den Ton | Berufsschule | umgesetzt als Entwurf, E284 |
 | P38 | **Mediation:** deutsche Infos für einen bestimmten Empfänger auf Englisch weitergeben (nicht in der FOS-Prüfung) | Berufsschule | umgesetzt als Entwurf, E285 |
 | P39 | **Telefonnotiz:** Mailbox-Nachricht hören und notieren. Zu klären: Sprachausgabe des Geräts oder eigene Aufnahme | Berufsschule | umgesetzt als Entwurf, E286; eigene Aufnahme E287 |
-| P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | Berufsschule (spielerisch) | offen |
-| P41 | **Diktogloss:** Text zweimal hören, zu zweit rekonstruieren, mit dem Original vergleichen | beide | offen |
-| P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | offen |
-| P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | Berufsschule (spielerisch) | offen |
-| P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | Berufsschule (spielerisch) | offen |
-| P45 | **Warm-up-Sammlung:** die Warm-ups unten als fertige Vorlagen mit Filter nach Zielgruppe (FOS, Berufsschule, IT) und Dauer | beide | offen |
+| P40 | **Ballon-Debatte:** jede Rolle verteidigt ihren Platz im Ballon, Abstimmung | Berufsschule (spielerisch) | umgesetzt als Entwurf, E291 |
+| P41 | **Diktogloss:** Text zweimal hören, zu zweit rekonstruieren, mit dem Original vergleichen | beide | umgesetzt als Entwurf, E293 |
+| P42 | **60-Sekunden-Sprechen:** Thema ziehen, Timer, Partnerperson hakt Redemittel ab | beide | umgesetzt als Entwurf, E290 |
+| P43 | **Verbotene Wörter:** Begriff erklären, ohne die gesperrten Wörter zu nennen (eigener Name, keine Marke) | Berufsschule (spielerisch) | umgesetzt als Entwurf, E290 |
+| P44 | **Satz-Auktion:** Teams bieten auf Sätze, die sie für richtig halten | Berufsschule (spielerisch) | umgesetzt als Entwurf, E291 |
+| P45 | **Warm-up-Sammlung:** die Warm-ups unten als fertige Vorlagen mit Filter nach Zielgruppe (FOS, Berufsschule, IT) und Dauer | beide | umgesetzt als Entwurf, E289 |
 
 ### Warm-ups (3 bis 10 Minuten)
 
@@ -609,21 +609,21 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W1 | **Hot Take:** Schlagzeile oder These, Meinungslinie, dann ein Satz Begründung, nach kurzem Austausch erneut | 5–8 | beide | Vorlage (umgesetzt als Entwurf, E280) |
 | W2 | **Echt oder erfunden:** drei Schlagzeilen, eine ist erfunden; abstimmen und begründen | 5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
 | W3 | **Emoji-Plot:** Film, Serie, Song oder Spiel aus Emojis erraten und in zwei Sätzen beschreiben | 3–5 | Berufsschule | Vorlage (umgesetzt als Entwurf, E280) |
-| W4 | **Was passiert als Nächstes:** eigenes Standbild oder Plakat, Vermutung als Wortwolke oder Satz | 3–5 | beide | Vorlage |
-| W5 | **Would you rather:** zwei Möglichkeiten, wählen und begründen | 3–5 | beide | Vorlage |
-| W6 | **Wort der Woche:** neuer Ausdruck (doomscrolling, side quest), Bedeutung raten, eigener Satz | 5 | beide | Vorlage |
-| W7 | **Bug Hunt:** typische Fehler und falsche Freunde im Satz finden | 5 | beide | Vorlage |
-| W8 | **Sieben-Wörter-Schlagzeile:** ein Ereignis der Woche oder die letzte Stunde in höchstens sieben Wörtern | 3–5 | beide | Vorlage |
+| W4 | **Was passiert als Nächstes:** eigenes Standbild oder Plakat, Vermutung als Wortwolke oder Satz | 3–5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
+| W5 | **Would you rather:** zwei Möglichkeiten, wählen und begründen | 3–5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
+| W6 | **Wort der Woche:** neuer Ausdruck (doomscrolling, side quest), Bedeutung raten, eigener Satz | 5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
+| W7 | **Bug Hunt:** typische Fehler und falsche Freunde im Satz finden | 5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
+| W8 | **Sieben-Wörter-Schlagzeile:** ein Ereignis der Woche oder die letzte Stunde in höchstens sieben Wörtern | 3–5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
 | W9 | **Bild in 60 Sekunden:** Cartoon beschreiben, dann eine Deutung in einem Satz (übt die Bildanalyse) | 5 | FOS | Vorlage (umgesetzt als Entwurf, E280) |
 | W10 | **Explain it simply:** Fachbegriff (cache, API, lag) ohne Fachwörter erklären, gemeinsam die klarste Erklärung wählen | 5–8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
 | W11 | **Patch Notes:** eine Alltagsnervigkeit als Update-Hinweise eines Spiels oder einer App formulieren | 8 | IT | Vorlage (umgesetzt als Entwurf, E280) |
-| W12 | **Songzeile mit Lücke:** selbst eingetragene Zeile ergänzen und über die Aussage sprechen | 5 | beide | Vorlage |
-| W13 | **Rangfolge verteidigen:** fünf Apps, Serien oder Erfindungen ordnen, Klassenmittel zeigen, Abweichungen begründen | 5–8 | beide | neu: Reihenfolge ohne Lösung |
-| W14 | **Vier Gruppen:** 16 Begriffe in vier versteckte Gruppen sortieren | 5–8 | Berufsschule, IT | neu oder Ausbau Zuordnen |
-| W15 | **Kettengeschichte:** jedes Handy sieht nur den letzten Satz und schreibt weiter | 8 | beide | neu |
-| W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | neu (nutzt Zufall und Timer) |
-| W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | neu (nutzt Zufall und Timer) |
-| W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | ohne App, Karte genügt |
+| W12 | **Songzeile mit Lücke:** selbst eingetragene Zeile ergänzen und über die Aussage sprechen | 5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
+| W13 | **Rangfolge verteidigen:** fünf Apps, Serien oder Erfindungen ordnen, Klassenmittel zeigen, Abweichungen begründen | 5–8 | beide | umgesetzt als Entwurf, E291 |
+| W14 | **Vier Gruppen:** 16 Begriffe in vier versteckte Gruppen sortieren | 5–8 | Berufsschule, IT | umgesetzt als Entwurf, E292 |
+| W15 | **Kettengeschichte:** jedes Handy sieht nur den letzten Satz und schreibt weiter | 8 | beide | umgesetzt als Entwurf, E292 an der Tafel, E294 an den Handys |
+| W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
+| W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
+| W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
 
 ## Offen
 
