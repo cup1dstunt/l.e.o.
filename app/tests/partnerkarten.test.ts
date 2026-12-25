@@ -70,6 +70,25 @@ test('Wendung verlässt das Lehrgerät erst beim Senden, Ziel-Rückmeldung wird 
   assert.deepEqual(werte.ziele, [{ wer: 1, z: 2 }]);
   assert.equal(werte.punkte[0].zahl, 1);
 });
+test('Zweite Runde: Auftrag erst nach dem Start, Mail und Ziel in einer Antwort', () => {
+  const f = alsFrage(reklamation, { verteilt: true });
+  assert.ok(!('nachfass' in frageOeffentlich(f)));
+  assert.equal(frageOeffentlich({ ...f, nachgefasst: true }).nachfass, reklamation.nachfass);
+  assert.deepEqual(wertSaeubern({ art: 'rollen' }, { z: 2, m: '  Dear Sir  ' }), { z: 2, m: 'Dear Sir' });
+  assert.equal(wertSaeubern({ art: 'rollen' }, { m: ' ' }), null);
+  const werte = auswerten({ anonym: true }, alsFrage(reklamation, { antworten: [{ wer: 1, platz: -1, zeit: '', ok: true, wert: { z: 1, m: 'Dear Sir' } }] })) as any;
+  assert.deepEqual(werte.mails, [{ wer: 1, text: 'Dear Sir' }]);
+  assert.equal(werte.anzahl, 0);
+});
+test('Verhandeln: Rollentausch wechselt die Seite, die Teams bleiben zusammen', () => {
+  const teams = PARTNER_VORLAGEN.rollen.filter((p) => p.gruppe === 'Verhandeln (2 gegen 2)');
+  assert.equal(teams.length, 2);
+  for (const p of teams) {
+    const seite = p.v.karten!.map((k) => k.name.split(' · ')[0]);
+    assert.equal(seite.length, 4);
+    assert.ok(seite[0] === seite[2] && seite[1] === seite[3] && seite[0] !== seite[1], p.name);
+  }
+});
 test('Probelauf zeigt die gewählte Karte', () => {
   const p = probeAnlegen({ art: 'folge', titel: 'T', folien: [reklamation] });
   if (!p.raum.fragen.length) probeWeiter(p);

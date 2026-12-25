@@ -467,10 +467,10 @@
   }
   // ---------- Partnerkarten (E281): Info-Gap und Rollenspiel, jedes Handy hat seine eigene Karte ----------
   function partnerLage(f, l) {
-    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet, f.vorbereiten, f.wendung]);
+    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet, f.vorbereiten, f.wendung, f.nachfass, f.nachfassSprache]);
     if (key === z.key) return; // nichts geändert: beim Lesen und Tippen nicht stören
     z.key = key;
-    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '', hilfe: true, erreicht: null, anruf: 0, aufgelegt: 0, wendung: '' };
+    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '', hilfe: true, erreicht: null, mail: '', gesendet: false, ton: '', rekorder: null, anruf: 0, aufgelegt: 0, wendung: '' };
     z.nr = f.nr;
     if (!f.karte) return warten(f.offen ? 'Gleich bekommst du deine Karte. Schau solange zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
     partnerZeigen(f, l);
@@ -533,6 +533,8 @@
       pruefen();
       teile.push(feld, los, info);
     }
+    // Zweite Runde (E315): Mail an die Tafel oder Sprachnachricht, die auf dem Handy bleibt
+    if (f.offen && f.nachfass && !k.beobachter) teile.push(nachfassZeigen(f, m));
     // Spielende Rollen: nach dem Gespräch selbst einschätzen, ob das geheime Ziel erreicht ist
     if (f.offen && f.art === 'rollen' && k.ziel) {
       const box = $(`<section class="karte"><p>Nach dem Gespräch: Hast du dein Ziel erreicht?</p><div class="wahl" role="group" aria-label="Ziel erreicht?"></div><p class="leise klein" role="status">${l.beantwortet && m.erreicht !== null ? 'Angekommen.' : ''}</p></section>`);
@@ -541,7 +543,7 @@
       ['Ja', 'Teilweise', 'Nein'].forEach((t, i) => {
         const b = $(`<button type="button"><span class="bu"></span><span>${t}</span></button>`);
         b.onclick = async () => {
-          try { await senden(f, { z: 2 - i }); m.erreicht = 2 - i; info.textContent = 'Angekommen.'; malen(); }
+          try { await senden(f, spielAntwort(m, { z: 2 - i })); m.erreicht = 2 - i; info.textContent = 'Angekommen.'; malen(); }
           catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; }
         };
         gruppe.append(b);
@@ -574,6 +576,63 @@
     clearInterval(anrufUhr);
     anrufUhr = setInterval(() => { if (!box.isConnected) return clearInterval(anrufUhr); malen(); }, 500);
     malen();
+    return box;
+  }
+  // Je Person zählt nur die letzte Antwort, deshalb gehen Ziel und Mail immer gemeinsam
+  function spielAntwort(m, neu) {
+    const z = neu.z ?? m.erreicht, mail = neu.m ?? (m.gesendet ? m.mail.trim() : '');
+    return { ...(z !== null && z !== undefined ? { z } : {}), ...(mail ? { m: mail } : {}) };
+  }
+  function nachfassZeigen(f, m) {
+    const box = $(`<section class="karte partner nachfass"><h2>Zweite Runde: ${f.nachfassSprache ? 'Sprachnachricht' : 'Mail'}</h2><p lang="en">${esc(f.nachfass)}</p></section>`);
+    const info = $(`<p class="leise klein" role="status"></p>`);
+    if (!f.nachfassSprache) {
+      const feld = $(`<textarea maxlength="600" style="min-height:120px" lang="en" placeholder="Dear …"></textarea>`);
+      const los = $(`<button class="los" type="button">Mail senden</button>`);
+      feld.value = m.mail;
+      los.disabled = !m.mail.trim();
+      info.textContent = m.gesendet ? 'Angekommen.' : '';
+      feld.oninput = () => { m.mail = feld.value; los.disabled = !m.mail.trim(); };
+      los.onclick = async () => {
+        los.disabled = true;
+        try { await senden(f, spielAntwort(m, { m: m.mail.trim() })); m.gesendet = true; info.textContent = 'Angekommen.'; }
+        catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; }
+        los.disabled = false;
+      };
+      box.append(feld, los, info);
+      return box;
+    }
+    const knopf = $(`<button class="los" type="button"></button>`);
+    const ton = $(`<audio controls style="width:100%;margin-top:8px" aria-label="Deine Aufnahme"></audio>`);
+    info.textContent = 'Die Aufnahme bleibt auf diesem Handy. Spiel sie deiner Gruppe vor.';
+    const malen = () => {
+      knopf.textContent = m.rekorder ? 'Aufnahme beenden' : m.ton ? 'Neu aufnehmen' : 'Aufnehmen';
+      ton.hidden = !m.ton || !!m.rekorder;
+      if (m.ton && ton.getAttribute('src') !== m.ton) ton.src = m.ton;
+    };
+    knopf.onclick = async () => {
+      if (m.rekorder) return m.rekorder.stop();
+      try {
+        const strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const teile = [], r = new MediaRecorder(strom);
+        const ende = setTimeout(() => r.state !== 'inactive' && r.stop(), 60000);
+        r.ondataavailable = (e) => teile.push(e.data);
+        r.onstop = () => {
+          clearTimeout(ende);
+          strom.getTracks().forEach((t) => t.stop());
+          if (m.ton) URL.revokeObjectURL(m.ton);
+          m.ton = URL.createObjectURL(new Blob(teile, { type: r.mimeType }));
+          m.rekorder = null;
+          m.malen();
+        };
+        m.rekorder = r;
+        r.start();
+        m.malen();
+      } catch { info.textContent = 'Kein Zugriff aufs Mikrofon. Sprich deine Nachricht einfach direkt vor.'; }
+    };
+    m.malen = malen; // die Seite kann während der Aufnahme neu gezeichnet werden
+    malen();
+    box.append(knopf, ton, info);
     return box;
   }
   function frageZeigen(f) {

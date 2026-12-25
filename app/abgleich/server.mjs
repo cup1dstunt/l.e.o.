@@ -831,6 +831,8 @@ function mitFrageOk(f) {
       && (x.redemittel === undefined || (typeof x.redemittel === 'string' && x.redemittel.length <= 600))
       && (x.beobachter === undefined || x.beobachter === true))) return false;
     if (f.telefon !== undefined && f.telefon !== true) return false;
+    if (f.nachfass !== undefined && !(typeof f.nachfass === 'string' && f.nachfass.length <= 300)) return false;
+    if (f.nachfassSprache !== undefined && f.nachfassSprache !== true) return false;
     if (f.vorbereiten !== undefined && f.vorbereiten !== true) return false;
     if (f.wendung !== undefined && !(typeof f.wendung === 'string' && f.wendung.length <= 300)) return false;
     if (f.wendungAn !== undefined && !(Number.isInteger(f.wendungAn) && f.wendungAn >= 0 && f.wendungAn < k.length)) return false;
@@ -843,7 +845,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'telefon', 'vorbereiten', 'wendung', 'wendungAn', 'graph'];
+const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'telefon', 'vorbereiten', 'wendung', 'wendungAn', 'nachfass', 'nachfassSprache', 'graph'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.
@@ -1615,7 +1617,7 @@ const STATISCH = process.env.LEO_STATIC ?? new URL('../static/', import.meta.url
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const STATISCH_KOPF = {
   'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+  'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 };
 /** Freigegebene Dateien: /m/, /e/krypto.js, /e/dateipruefung.js, /e/mathe.js, /avatare/NN.svg. Alles andere ist kein Briefkasten-Pfad. */
 export function statischerPfad(pfad) {

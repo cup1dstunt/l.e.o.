@@ -48,7 +48,7 @@ const FELDER: Record<string, string[]> = {
   tps: ['optionen'], interview: ['optionen'], peer: ['optionen'], werkstatt: ['optionen'],
   belege: ['optionen', 'loesung'], fehler: ['optionen', 'korrekturen'], argumente: [], karten: ['optionen', 'kategorien'],
   mehrfach: ['optionen', 'loesung'], budget: ['optionen', 'budget'], luecken: ['luecken'],
-  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung', 'vorbereitung', 'telefon', 'wendung', 'wendungAn'], graph: ['graph'], zufall: ['zufall'], daten: []
+  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung', 'vorbereitung', 'telefon', 'wendung', 'wendungAn', 'nachfass', 'nachfassSprache'], graph: ['graph'], zufall: ['zufall'], daten: []
 };
 /** Arten im Quiz-Wettkampf (E219) und die Zusatzfelder, die nur dort gelten. */
 const QUIZ_ARTEN = ['quiz', 'schaetzen', 'reihenfolge', 'zuordnen', 'frei'];
@@ -200,6 +200,7 @@ function frage(c: Ctx, roh: unknown, wo: string, quiz: boolean): MitVorlage | un
       const karten = (k as Record<string, any>[]).map((x) => ({ name: x.name, text: x.text, ...(x.ziel ? { ziel: x.ziel } : {}), ...(typeof x.redemittel === 'string' ? { redemittel: x.redemittel } : {}), ...(x.punkte ? { punkte: x.punkte } : {}), ...(x.beobachter === true ? { beobachter: true } : {}) }));
       const g = frageGueltig({ art, text: v.text, karten, ...(typeof roh.aufloesung === 'string' ? { aufloesung: roh.aufloesung } : {}),
         ...(typeof roh.vorbereitung === 'number' ? { vorbereitung: roh.vorbereitung } : {}), ...(roh.telefon === true ? { telefon: true } : {}),
+        ...(typeof roh.nachfass === 'string' ? { nachfass: roh.nachfass } : {}), ...(roh.nachfassSprache === true ? { nachfassSprache: true } : {}),
         ...(typeof roh.wendung === 'string' ? { wendung: roh.wendung } : {}), ...(typeof roh.wendungAn === 'number' ? { wendungAn: roh.wendungAn } : {}) });
       if (typeof g === 'string') c.melde(wo, g);
       else Object.assign(v, g);

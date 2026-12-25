@@ -79,7 +79,7 @@ export function probeWeiter(p: Probe, jetzt = new Date()): boolean {
   probeZeitAb(p, jetzt);
   p.pos++;
   const f: MitFrage = { ...structuredClone(p.vorlagen[p.pos]), nr: p.pos + 1, start: jetzt.toISOString(), antworten: [] };
-  if (f.karten) { f.verteilt = true; f.los = true; f.gewendet = true; } // E281: im Probelauf läuft das Gespräch gleich, samt Wendung
+  if (f.karten) { f.verteilt = true; f.los = true; f.gewendet = true; f.nachgefasst = true; } // E281: im Probelauf läuft das Gespräch gleich, samt Wendung
   p.raum.fragen.push(f);
   return true;
 }

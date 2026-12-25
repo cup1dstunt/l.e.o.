@@ -261,6 +261,8 @@ export interface MitVorlage {
   telefon?: boolean; // Rollenspiel: als Anruf, Rücken an Rücken
   wendung?: string; // Rollenspiel: Ereignis, das die Lehrkraft mittendrin sendet
   wendungAn?: number; // nur an diese Karte, fehlt = an alle
+  nachfass?: string; // Rollenspiel (E315): zweite Runde nach dem Gespräch, Auftrag auf Englisch
+  nachfassSprache?: boolean; // als Sprachnachricht (bleibt auf dem Handy), sonst als Mail
   aufloesung?: string; // Lösung oder Gesprächsimpuls, erst nach dem Auflösen auf Tafel und Handys
   bild?: string; // kompaktes JPEG
   antwortenSoll?: string[]; // Escape und Duell, nur Lehrgerät
@@ -366,12 +368,13 @@ export interface MitFrage extends MitVorlage {
   verteiltUm?: string; // nur Lehrgerät: Beginn der Vorbereitungszeit
   los?: boolean; // Gespräch gestartet
   gewendet?: boolean; // Wendung gesendet
+  nachgefasst?: boolean; // zweite Runde läuft
 }
 /** Fragenbox {f: eigene Frage, s: hochgestimmte Nummern}, Feedback {k: 0–3 je Kriterium, t: Kommentar}, Galerie {g: Gruppe, t: Text},
  *  Reihenfolge/Zuordnen: Zahlenfolge (Handy-Reihenfolge). */
 export type MitWert = number | string | string[] | number[] | { f?: string; s?: number[] } | { k: number[]; t?: string } | { g?: string; t: string; datei?: GalerieDatei } | LeseWert
   | { p: number[]; t?: string } // Rollenspiel (E281): abgehakte Punkte der Beobachtung
-  | { z: number }; // Rollenspiel (E311): geheimes Ziel erreicht? 0 nein, 1 teilweise, 2 ja
+  | { z?: number; m?: string }; // Rollenspiel (E311, E315): Ziel erreicht (0 nein, 1 teilweise, 2 ja) und Mail der zweiten Runde
 /** Leserennen: alle Antworten bisher (Zahl = Auswahl, Text = Wort, null = offen), Fassung v, Fehlversuche x je Aufgabe. */
 export interface LeseWert { a: (number | string | null)[]; v: number; x: number[] }
 export interface MitAntwort {

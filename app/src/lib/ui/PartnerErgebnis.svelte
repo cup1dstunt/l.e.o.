@@ -30,6 +30,14 @@
     const x = e.ziele?.find((z) => z.wer === m.wer);
     return x ? [{ rolle: karten[m.karte]?.name, z: x.z }] : [];
   })));
+  /** Mails der zweiten Runde mit Gruppe und Rolle, ohne Namen. */
+  const mails = $derived((e.mails ?? []).map((m) => {
+    for (const [i, g] of (frage.gruppen ?? []).entries()) {
+      const x = g.find((y) => y.wer === m.wer);
+      if (x) return { kopf: `Gruppe ${i + 1} · ${karten[x.karte]?.name}`, text: m.text };
+    }
+    return { kopf: '', text: m.text };
+  }));
   let arbeitet = $state(false);
   let fehler = $state('');
   async function tun(f: () => Promise<void>) {
@@ -56,6 +64,10 @@
         {/each}
       </ul>
     {:else}<p class="leise">Die Karten sind auf den Handys.</p>{/if}
+    {#if frage.nachgefasst && frage.nachfass}
+      <p class="loesung" data-test="nachfass"><b>Zweite Runde · {frage.nachfassSprache ? 'Sprachnachricht' : 'Mail'}:</b> <M t={frage.nachfass} /></p>
+      {#if !frage.nachfassSprache && mails.length}<p class="klein leise">{mails.length} {mails.length === 1 ? 'Mail' : 'Mails'} eingegangen</p>{/if}
+    {/if}
     {#if e.anzahl}<p class="klein leise">{e.anzahl} {rollen ? (e.anzahl === 1 ? 'Beobachtung' : 'Beobachtungen') : e.anzahl === 1 ? 'Lösung' : 'Lösungen'} eingegangen</p>{/if}
     {#if e.ziele?.length}<p class="klein leise">{e.ziele.length} {e.ziele.length === 1 ? 'Person hat ihr' : 'Personen haben ihr'} Ziel bewertet</p>{/if}
   {:else}
@@ -72,6 +84,10 @@
           {#if g.length}<li><b>Gruppe {i + 1}</b>{#each g as z}<span>{z.rolle}: {ZIEL[z.z]}</span>{/each}</li>{/if}
         {/each}
       </ul>
+    {/if}
+    {#if mails.length}
+      <h3>Zweite Runde: eure Mails</h3>
+      {#each mails as m}<p class="beitrag">{#if m.kopf}<small>{m.kopf}</small><br />{/if}<M t={m.text} /></p>{/each}
     {/if}
     {#if e.punkte?.length}
       <h3>Beobachtet · {e.anzahl} {e.anzahl === 1 ? 'Rückmeldung' : 'Rückmeldungen'}</h3>
@@ -92,6 +108,7 @@
       {:else}
         {#if vorbereitet}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenSchritt(raum, frage, 'los'))} data-test="gespraech-starten">Gespräch starten</button>{/if}
         {#if !vorbereitet && !frage.aufgeloest && frage.wendung}<button class="knopf haupt" disabled={arbeitet || frage.gewendet} onclick={() => tun(() => kartenSchritt(raum, frage, 'gewendet'))} data-test="wendung-senden">{frage.gewendet ? 'Wendung gesendet' : 'Wendung senden'}</button>{/if}
+        {#if !vorbereitet && !frage.aufgeloest && frage.nachfass && !frage.nachgefasst}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenSchritt(raum, frage, 'nachgefasst'))} data-test="nachfassen">Zweite Runde starten</button>{/if}
         {#if !frage.aufgeloest}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenAufdecken(raum, frage))} data-test="karten-aufdecken">{rollen ? 'Ziele aufdecken' : 'Karten aufdecken'}</button>{/if}
         <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, true))} data-test="rollen-tauschen">Rollen tauschen</button>
         <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, false))}>Gruppen neu mischen</button>
