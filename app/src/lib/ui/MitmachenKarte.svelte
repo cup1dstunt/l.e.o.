@@ -48,7 +48,7 @@
   let art = $state<MitArt>(untrack(() => artenAn(d.einstellungen.mitArten)[0].art));
   const weitere = $derived(artenAus(d.einstellungen.mitArten));
   const gewaehlteArt = $derived(MIT_ARTEN.find((a) => a.art === art)!);
-  const textNoetig = $derived(art !== 'ampel' && art !== 'fragen');
+  const textNoetig = $derived(art !== 'ampel' && art !== 'fragen' && art !== 'graph');
   let plaetze = $state(1);
   // Platzhalter je Art: zeigt gleich, was einzutragen ist
   const PLATZ: Partial<Record<MitArt, [string, string?]>> = {

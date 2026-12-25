@@ -28,6 +28,7 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
   { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen', gruppe: 'ueben' },
   { art: 'reihenfolge', name: 'Reihenfolge', hilfe: 'Schritte in die richtige Reihenfolge tippen (3 bis 8), Auflösung an der Tafel', gruppe: 'ueben' },
   { art: 'zuordnen', name: 'Zuordnen', hilfe: 'Begriffe Kategorien zuordnen (bis 10 Begriffe, 2 bis 5 Kategorien), Auflösung an der Tafel', gruppe: 'ueben' },
+  { art: 'graph', name: 'Triff den Graphen', hilfe: 'Alle stellen am Handy Regler so ein, dass ihr Graph zur Vorgabe passt', gruppe: 'ueben' },
   { art: 'wortwolke', name: 'Wortwolke', hilfe: 'Bis zu 3 Wörter, häufige erscheinen größer', gruppe: 'sammeln' },
   { art: 'frei', name: 'Freie Antwort', hilfe: 'Ein kurzer Text', gruppe: 'sammeln' },
   { art: 'fragen', name: 'Fragenbox', hilfe: 'Alle stellen Fragen, die anderen stimmen hoch. Die wichtigste steht oben', gruppe: 'sammeln' },
@@ -56,7 +57,6 @@ export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
   { art: 'mehrfach', name: 'Mehrfachauswahl', hilfe: 'Mehrere richtige Antworten mit Teilpunkten', gruppe: 'ueben' },
   { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
   { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' },
-  { art: 'graph', name: 'Triff den Graphen', hilfe: 'Alle stellen am Handy Regler so ein, dass ihr Graph zur Vorgabe passt', gruppe: 'ueben' },
   { art: 'infogap', name: 'Info-Gap', hilfe: 'Zwei Handys, zwei Informationen: Die Lösung gibt es nur durchs Reden', gruppe: 'ueben' },
   { art: 'rollen', name: 'Rollenspiel', hilfe: 'Jedes Handy zeigt eine Rolle mit geheimem Ziel, eine Person beobachtet', gruppe: 'ueben' }
 ];
