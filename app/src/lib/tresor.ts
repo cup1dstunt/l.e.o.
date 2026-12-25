@@ -16,6 +16,16 @@ export interface Tresor {
   runden: number;
   iv: string; // Base64
   schluessel: string; // verpackter Datenschlüssel, Base64
+  rettung?: Rettung; // zweite Verpackung desselben Datenschlüssels mit dem Wiederherstellungscode (Y1)
+}
+
+export interface Rettung {
+  salz: string;
+  runden: number;
+  iv: string;
+  schluessel: string;
+  erstellt: string; // ISO-Zeit
+  konto?: string; // Benutzername, für den der Server den Code kennt (nur mit Abgleich)
 }
 
 /** Verschlüsselter Datensatz: Kopfdaten lesbar (für Abgleich F4), Inhalt verschlüsselt. */
@@ -85,7 +95,35 @@ export async function oeffnen(t: Tresor, passwort: string): Promise<Bytes | null
 /** Neues Passwort: derselbe Datenschlüssel, neu verpackt. Falsches altes Passwort: null. */
 export async function umpacken(t: Tresor, alt: string, neu: string): Promise<Tresor | null> {
   const roh = await oeffnen(t, alt);
-  return roh ? verpacken(roh, neu, t.runden) : null;
+  return roh ? neuVerpacken(t, roh, neu) : null;
+}
+
+/** Neues Passwort für einen schon geöffneten Schlüssel; ein Wiederherstellungscode bleibt gültig. */
+export async function neuVerpacken(t: Tresor, roh: Bytes, neu: string): Promise<Tresor> {
+  const n = await verpacken(roh, neu, t.runden);
+  return t.rettung ? { ...n, rettung: t.rettung } : n;
+}
+
+// ---------- Wiederherstellungscode (Y1) ----------
+// Zufälliger Code zum Ausdrucken (120 Bit), der denselben Datenschlüssel öffnet, wenn das Passwort vergessen ist.
+// Zeichenvorrat ohne I, L, O, U (Crockford), damit beim Abtippen nichts verwechselt wird.
+const CODE_ZEICHEN = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export function neuerCode(): string {
+  const r = zufall(24);
+  let s = '';
+  for (let i = 0; i < r.length; i++) s += CODE_ZEICHEN[r[i] & 31];
+  return s.match(/.{4}/g)!.join('-');
+}
+/** Getippten Code vereinheitlichen (Leerzeichen, Striche, Kleinschreibung, verwechselbare Zeichen). */
+export const codeNorm = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+
+export async function mitRettung(t: Tresor, roh: Bytes, code: string, konto?: string, jetzt = new Date()): Promise<Tresor> {
+  const v = await verpacken(roh, codeNorm(code), t.runden);
+  return { ...t, rettung: { salz: v.salz, runden: v.runden, iv: v.iv, schluessel: v.schluessel, erstellt: jetzt.toISOString(), ...(konto ? { konto } : {}) } };
+}
+export async function codeOeffnen(t: Tresor, code: string): Promise<Bytes | null> {
+  const r = t.rettung;
+  return r ? oeffnen({ id: 'haupt', v: 1, salz: r.salz, runden: r.runden, iv: r.iv, schluessel: r.schluessel }, codeNorm(code)) : null;
 }
 
 export type Datenschluessel = CryptoKey;

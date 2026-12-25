@@ -333,14 +333,41 @@ const wege = {
   },
 
   // T09: Ein neues Passwort meldet alle anderen Geräte ab (z. B. ein verlorenes iPad). Nur dieses Gerät bleibt angemeldet.
+  // Wiederherstellungscode (Y1) einrichten, erneuern oder entfernen: nur mit Passwort, die anderen Geräte bleiben angemeldet.
+  'POST /abgleich/rettung': async (req, b) => {
+    const { k: k0 } = await ausToken(req);
+    if (!istText(b.nachweisAlt, 200) || !tresorOk(b.tresor)) throw new Fehler(400, 'Anfrage unvollständig');
+    if (b.tresor.rettung && !istText(b.rettung, 200)) throw new Fehler(400, 'Anfrage unvollständig');
+    return nacheinander(k0.id, async () => {
+      if (gesperrt(k0.id)) throw new Fehler(429, `Zu viele Versuche. Bitte in ${gesperrt(k0.id)} Minuten noch einmal.`);
+      const k = await ladenZumAendern(k0.id);
+      if (!(await nachweisOk(k, b.nachweisAlt))) { fehlversuch(k.id); throw new Fehler(401, 'Passwort stimmt nicht'); }
+      if (b.tresor.rettung) {
+        const salz = randomBytes(16).toString('hex');
+        k.rettung = { salz, hash: await nachweisHash(b.rettung, salz) };
+      } else delete k.rettung;
+      k.tresor = b.tresor;
+      k.tresorRev++;
+      await sichern(k.id, k);
+      return { tresorRev: k.tresorRev };
+    });
+  },
+
   'POST /abgleich/passwort': async (req, b) => {
     const { k: k0, hash } = await ausToken(req);
-    if (!istText(b.nachweisAlt, 200) || !istText(b.nachweis, 200) || !tresorOk(b.tresor)) throw new Fehler(400, 'Anfrage unvollständig');
+    // Statt des bisherigen Passworts darf der Wiederherstellungscode gelten (Y1, „Passwort vergessen“)
+    const mitCode = istText(b.nachweisRettung, 200);
+    if ((!mitCode && !istText(b.nachweisAlt, 200)) || !istText(b.nachweis, 200) || !tresorOk(b.tresor)) throw new Fehler(400, 'Anfrage unvollständig');
     return nacheinander(k0.id, async () => {
+      if (gesperrt(k0.id)) throw new Fehler(429, `Zu viele Versuche. Bitte in ${gesperrt(k0.id)} Minuten noch einmal.`);
       const k = await ladenZumAendern(k0.id);
-      if (!(await nachweisOk(k, b.nachweisAlt))) { fehlversuch(k.id); throw new Fehler(401, 'Bisheriges Passwort stimmt nicht'); }
+      if (mitCode) {
+        if (!k.rettung) throw new Fehler(401, 'Für dieses Konto ist auf dem Server kein Wiederherstellungscode hinterlegt');
+        if (!(await nachweisOk({ nachweis: k.rettung }, b.nachweisRettung))) { fehlversuch(k.id); throw new Fehler(401, 'Der Wiederherstellungscode stimmt nicht'); }
+      } else if (!(await nachweisOk(k, b.nachweisAlt))) { fehlversuch(k.id); throw new Fehler(401, 'Bisheriges Passwort stimmt nicht'); }
       const salz = randomBytes(16).toString('hex');
       k.nachweis = { salz, hash: await nachweisHash(b.nachweis, salz) };
+      if (!b.tresor.rettung) delete k.rettung;
       k.tresor = b.tresor;
       k.tresorRev++;
       const andere = Object.keys(k.geraete).filter((h) => h !== hash);

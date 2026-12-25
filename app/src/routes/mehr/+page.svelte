@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RettungKarte from '$lib/ui/RettungKarte.svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen, passkeysLesen, passkeyEinrichten, passkeyEntfernen } from '$lib/speicher.svelte';
   import { passkeyMoeglich, type PasskeyEintrag } from '$lib/passkey';
@@ -293,6 +294,7 @@
         {#if passkeyFehler}<p class="klein warn">{passkeyFehler}</p>{/if}
       </div>
     {/if}
+    {#if !fremd.an}<RettungKarte />{/if}
     <details class="pwklapp">
       <summary>Passwort ändern</summary>
       <form class="pw" onsubmit={pwAendern}>
@@ -301,7 +303,7 @@
         <input class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort wiederholen" aria-label="Neues Passwort wiederholen" bind:value={neuPw2} />
         <button class="knopf" type="submit">Ändern</button>
       </form>
-      <p class="klein leise">Vergessen heißt: Daten nur über eine Sicherung zurückholen.</p>
+      <p class="klein leise">Vergessen ohne Wiederherstellungscode heißt: Daten nur über eine Sicherung zurückholen.</p>
     </details>
 
   {:else if offen === 'daten'}

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entscheiden, kursMischen, einstellungenMischen, rufen, geraetName } from '../src/lib/abgleich.ts';
-import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis, oeffnen, umpacken, rohText, dateiVerschluesseln, dateiEntschluesseln } from '../src/lib/tresor.ts';
+import { einrichten, schluesselAus, verschluesseln, entschluesseln, nachweis, oeffnen, umpacken, rohText, dateiVerschluesseln, dateiEntschluesseln, neuerCode, codeNorm, mitRettung, codeOeffnen, neuVerpacken } from '../src/lib/tresor.ts';
 import { datensatz } from '../src/lib/ablage.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 
@@ -126,6 +126,33 @@ try {
   await rufen('abmelden', { basis: b, token: a3.token, body: {} });
   gleich('nach Abmelden: Token ungültig', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a3.token })), 401);
   gleich('anderes Gerät bleibt angemeldet', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a.token })), 200);
+
+  // Wiederherstellungscode (Y1): zweite Verpackung desselben Schlüssels, Server prüft nur einen Hash davon
+  const code = neuerCode();
+  gleich('Code: 6 Gruppen zu 4, ohne I L O U', /^([0-9A-HJKMNP-TV-Z]{4}-){5}[0-9A-HJKMNP-TV-Z]{4}$/.test(code), true);
+  gleich('Code: zwei verschieden', neuerCode() === code, false);
+  gleich('Code: Abtippfehler verzeihen', codeNorm(' ab-o1 il '), 'AB0111');
+  const tr = await mitRettung(t, roh, code, 'lehrer.test');
+  gleich('Code öffnet denselben Schlüssel', rohText((await codeOeffnen(tr, code.toLowerCase().replace(/-/g, ' ')))!), rohText(roh));
+  gleich('falscher Code: nichts', await codeOeffnen(tr, neuerCode()), null);
+  gleich('Passwort gilt weiter', rohText((await oeffnen(tr, 'pw-zwei'))!), rohText(roh));
+  gleich('Code übersteht Passwortwechsel', !!(await umpacken(tr, 'pw-zwei', 'pw-drei'))!.rettung, true);
+  const nwCode = await nachweis(codeNorm(code), 'lehrer.test', R);
+  const a4 = await rufen<any>('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: nw2, geraet: 'Handy' } });
+  gleich('Code ohne Passwort einrichten: 401', await status(() => rufen('rettung', { basis: b, token: a.token, body: { nachweisAlt: nw, tresor: tr, rettung: nwCode } })), 401);
+  await rufen('rettung', { basis: b, token: a.token, body: { nachweisAlt: nw2, tresor: tr, rettung: nwCode } });
+  gleich('andere Geräte bleiben angemeldet', await status(() => rufen('aenderungen?seit=0', { basis: b, token: a4.token })), 200);
+  gleich('Code nicht im Klartext auf dem Server', readFileSync(path.join(ordner, 'konten', dateien[0]), 'utf8').includes(codeNorm(code)), false);
+  const tz = await neuVerpacken(tr, roh, 'pw-vier');
+  const nw4 = await nachweis('pw-vier', 'lehrer.test', R);
+  gleich('falscher Code setzt nichts zurück', await status(() => rufen('passwort', { basis: b, token: a.token, body: { nachweisRettung: nw, nachweis: nw4, tresor: tz } })), 401);
+  await rufen('passwort', { basis: b, token: a.token, body: { nachweisRettung: nwCode, nachweis: nw4, tresor: tz } });
+  gleich('neues Passwort gilt', await status(() => rufen('anmelden', { basis: b, body: { benutzer: 'lehrer.test', nachweis: nw4 } })), 200);
+  // Entfernen und zurück auf das Passwort dieses Tests
+  const ohne = { ...tz }; delete ohne.rettung;
+  await rufen('rettung', { basis: b, token: a.token, body: { nachweisAlt: nw4, tresor: ohne } });
+  gleich('nach Entfernen gilt der Code nicht mehr', await status(() => rufen('passwort', { basis: b, token: a.token, body: { nachweisRettung: nwCode, nachweis: nw2, tresor: ohne } })), 401);
+  await rufen('passwort', { basis: b, token: a.token, body: { nachweisAlt: nw4, nachweis: nw2, tresor: t } });
 
   // Sperre nach vielen Fehlversuchen
   const falsch = await nachweis('x', 'lehrer.test', R);
