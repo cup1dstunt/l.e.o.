@@ -4,7 +4,8 @@
   const plusTageISO = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * 86_400_000).toISOString().slice(0, 10);
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn, type ModulId } from '$lib/module';
-  import { app, speichern, zeige } from '$lib/speicher.svelte';
+  import { app, speichern, zeige, rettungStand } from '$lib/speicher.svelte';
+  import { klassenbuchText as lehrstoffText } from '$lib/klassenbuchtext';
   import { stundenHeute, datumKurz, datumWt, name, minuten, heuteISO } from '$lib/hilfen';
   import { nachschreibLage, terminSicht } from '$lib/nachschreiben';
   import { sitzung } from '$lib/sitzung.svelte';
@@ -26,7 +27,7 @@
   import { page } from '$app/state';
   import { notenschlussHinweis } from '$lib/halbjahr';
   import { loeschPlan } from '$lib/loeschen';
-  import { abmeldeText, abmelden } from '$lib/fremd.svelte';
+  import { abmeldeText, abmelden, fremd } from '$lib/fremd.svelte';
   import { letzteStunde, seitText, faelligeMerker, ohneStand, standSetzen, vorschlaege } from '$lib/stand';
   import { radar, offeneSpalten, zuletztZeigen, vorText, ZULETZT, type Zuletzt } from '$lib/unterricht';
   import { kurznameIn } from '$lib/hilfen';
@@ -57,6 +58,15 @@
     zeige('Erste Schritte ausgeblendet', () => { d.einstellungen.ersteSchritteWeg = false; speichern(); });
   }
   let jetzt = $state(new Date());
+  // BD2: einmaliger Hinweis, solange kein Wiederherstellungscode existiert
+  let ohneCode = $state(false);
+  onMount(() => { ohneCode = app.verschluesselt && !fremd.an && !d.einstellungen.rettungHinweisWeg && !rettungStand(); });
+  function codeHinweisWeg() {
+    d.einstellungen.rettungHinweisWeg = true;
+    ohneCode = false;
+    speichern();
+    zeige('Hinweis ausgeblendet', () => { d.einstellungen.rettungHinweisWeg = false; ohneCode = true; speichern(); });
+  }
   // Q9: auf Wunsch einmal je Start in die laufende Stunde, danach bleibt Heute ganz normal erreichbar
   onMount(() => {
     if (!d.einstellungen.startLaufend || !istAn(d.einstellungen, 'stunde') || page.url.search) return;
@@ -235,6 +245,19 @@
   const kbAbgerufen = $derived(d.einstellungen.untis?.abgerufen);
   const kbLagen = $derived(kbAn ? klassenbuchLage(plan.heute.filter((s) => !s.ausfall && !!s.kursId && d.kurse.some((k) => k.id === s.kursId && !istTestKurs(k))).map((s) => ({ kursId: s.kursId!, beginn: s.beginn, ende: s.ende })), d.fehlzeiten, hISO, plan.min, kbAbgerufen, d.klassenbuch) : []);
   const untisLink = $derived(`https://${schulprofil(d.einstellungen.kalender?.schule).untis}/`);
+  // BD3: Lehrstoff der Stunde(n) dieser Klasse von heute, fertig zum Einfügen
+  function lehrstoffHeute(bezug: string): string {
+    const lage = kbLagen.find((l) => l.schluessel === bezug);
+    const k = lage && d.kurse.find((x) => x.id === lage.kursId);
+    if (!k) return '';
+    const eintraege = Object.keys(k.lernstoff).filter((s) => s === hISO || s.startsWith(`${hISO}#`)).sort();
+    const text = eintraege.map((s) => lehrstoffText(k.lernstoff[s])).filter(Boolean).join('\n');
+    return text || lehrstoffText(undefined, planAn ? blockAm(d, k, hISO, hISO, lage.beginn)?.reihe?.titel : '');
+  }
+  async function lehrstoffKopieren(text: string) {
+    try { await navigator.clipboard.writeText(text); zeige('Kopiert. In WebUntis beim Lehrstoff einfügen.'); }
+    catch { zeige('Kopieren ging nicht.'); }
+  }
   function klassenbuchErledigt(bezug: string) {
     const alt = d.klassenbuch ?? [];
     const gestern = plusTageISO(hISO, -1);
@@ -392,6 +415,13 @@
 <div class="seite" class:dreispaltig={rueckDa}>
   <div class="haupt">
   <UntisWarnung {jetzt} leise={plan.heute.length > 0} />
+  {#if ohneCode}
+    <section class="karte codehinweis" aria-label="Wiederherstellungscode">
+      <p class="klein">Vergisst du dein Passwort, sind die Daten ohne <b>Wiederherstellungscode</b> verloren. Einmal ausdrucken reicht.</p>
+      <a class="pille" href="/mehr#schutz">Code einrichten</a>
+      <button class="weg" onclick={codeHinweisWeg} aria-label="Hinweis ausblenden" title="Ausblenden">×</button>
+    </section>
+  {/if}
   {#if plan.heute.length}
     <nav class="leiste" aria-label="Stunden heute">
       {#each plan.heute as s}
@@ -557,6 +587,8 @@
                 {#if e}<button class="pille akt" onclick={() => schnellOeffnen(e.text, e.id)}>Zuordnen</button>
                 <button class="weg" onclick={() => eingangWeg(e.id)} aria-label="Abhaken" title="Abhaken">✓</button>{/if}
               {:else if a.art === 'klassenbuch'}
+                {@const stoff = lehrstoffHeute(a.bezug!)}
+                {#if stoff}<button class="pille akt" onclick={() => lehrstoffKopieren(stoff)}>Lehrstoff kopieren</button>{/if}
                 <a class="pille akt" href={untisLink} target="_blank" rel="noopener noreferrer" title="WebUntis in neuem Tab öffnen">{a.aktion}</a>
                 <button class="weg" onclick={() => klassenbuchErledigt(a.bezug!)} aria-label="Klassenbuch erledigt" title="Erledigt">✓</button>
               {:else if a.art === 'korrektur'}
@@ -630,6 +662,8 @@
 </div>
 
 <style>
+  .codehinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .codehinweis p { margin: 0; flex: 1 1 240px; }
   .erste { margin-bottom: 16px; }
   .zone .erste, .zone .leer { margin: 0; }
   /* D7 Morgen-Karte */

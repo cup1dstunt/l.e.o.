@@ -771,11 +771,13 @@ export interface Stunde {
 
 export type KurznameArt = 'vorname' | 'nachname';
 
+export interface SchulLink { id: string; titel: string; url: string }
+
 export interface Einstellungen {
   methodenVorlagen?: MethodenVorlage[];
   letzteMethoden?: string[];
   ablaufVorlagen?: { id: string; name: string; ablauf: string }[]; // eigene Stundenabläufe (T3), Format wie lernstoff.ablauf
-  schulLinks?: { id: string; titel: string; url: string }[]; // Schulressourcen (I1): eigene Links
+  schulLinks?: SchulLink[]; // Schulressourcen (I1): eigene Links
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
@@ -792,6 +794,7 @@ export interface Einstellungen {
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
+  rettungHinweisWeg?: boolean; // Hinweis auf den Wiederherstellungscode auf Heute ausgeblendet (BD2)
   startLaufend?: boolean; // beim Start gleich die laufende Stunde öffnen (Q9), Standard aus
   sichtschutzMehr?: boolean; // Sichtschutz verdeckt auch Fehlzeiten, Verspätungen und Notizen (E218), Standard aus
   kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)

@@ -631,10 +631,10 @@ Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschä
 
 | # | Vorschlag | Größe | Empfehlung |
 |---|---|---|---|
-| BD1 | **Abgaben: Erinnerung an alle, die fehlen,** als Mailentwurf mit Vorschau wie beim Nachschreiben | S | ja |
-| BD2 | **Wiederherstellungscode vorschlagen:** einmaliger Hinweis auf Heute, solange keiner eingerichtet ist | S | ja |
-| BD3 | **Klassenbuch in einem Rutsch:** an der Erinnerung auf Heute direkt „Lehrstoff kopieren“ | S | ja |
-| BD4 | **Schul-Links an der Tafel:** ein Link aus den Schulressourcen als großer QR-Code für die Klasse | S | ja |
+| BD1 | (umgesetzt als Entwurf, E305) **Abgaben: Erinnerung an alle, die fehlen,** als Mailentwurf mit Vorschau wie beim Nachschreiben | S | ja |
+| BD2 | (umgesetzt als Entwurf, E305) **Wiederherstellungscode vorschlagen:** einmaliger Hinweis auf Heute, solange keiner eingerichtet ist | S | ja |
+| BD3 | (umgesetzt als Entwurf, E305) **Klassenbuch in einem Rutsch:** an der Erinnerung auf Heute direkt „Lehrstoff kopieren“ | S | ja |
+| BD4 | (umgesetzt als Entwurf, E305) **Schul-Links an der Tafel:** ein Link aus den Schulressourcen als großer QR-Code für die Klasse | S | ja |
 | BD5 | **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
 | BD6 | **Abgabe als Notenspalte übernehmen,** wenn aus der Arbeitsprobe doch eine Note werden soll | S | erst nach Rückmeldung aus der Praxis |
 

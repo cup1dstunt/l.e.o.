@@ -14,6 +14,7 @@
   import { istAn } from '$lib/module';
   import { exitLink, exitOffen } from '$lib/interaktiv';
   import QrCode from './QrCode.svelte';
+  import TafelLinks from './TafelLinks.svelte';
   import MethodeTafel from './MethodeTafel.svelte';
   import MitTafel from './MitTafel.svelte';
   import { folgeWeiter, letzteFrage } from '$lib/mitlauf.svelte';
@@ -45,7 +46,7 @@
   const kurzname = $derived(kurznameIn(d.schueler.filter((x) => kurs?.schueler.includes(x.id)), d.einstellungen.kurzname)); // eindeutig bei gleichen Namen (B4)
   const kn = (id: string) => { if (kurzVon) return kurzVon(id); const s = d.schueler.find((x) => x.id === id); return s ? kurzname(s) : '?'; };
 
-  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'erinnerung' | 'methode' | 'exit' | 'mitmachen'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
+  let reiter = $state<'aufgabe' | 'pdf' | 'zufall' | 'gruppen' | 'timer' | 'klausur' | 'erinnerung' | 'methode' | 'exit' | 'mitmachen' | 'links'>(untrack(() => (start ?? (phase ? 'aufgabe' : mitZufall ? 'zufall' : 'aufgabe'))));
   // Modul Interaktiv (P15, E167): Reiter nur, wenn es eine Methode bzw. ein offenes Exit-Ticket gibt
   const interaktiv = $derived(istAn(d.einstellungen, 'interaktiv'));
   const methodeDa = $derived(interaktiv && !!lernstoff?.methode);
@@ -236,6 +237,7 @@
       {#if exit}<button aria-pressed={reiter === 'exit'} onclick={() => (reiter = 'exit')}>Exit-Ticket</button>{/if}
       <button aria-pressed={reiter === 'klausur'} onclick={() => (reiter = 'klausur')}>Klausur-Uhr</button>
       <button aria-pressed={reiter === 'erinnerung'} onclick={() => (reiter = 'erinnerung')}>Erinnerung</button>
+      {#if d.einstellungen.schulLinks?.some((l) => !l.url.startsWith('mailto:'))}<button aria-pressed={reiter === 'links'} onclick={() => (reiter = 'links')}>Links</button>{/if}
     </div>
     <button class="knopf leise" onclick={schliessen} title="Tafel beenden und auswählen, wohin es weitergeht">Beenden</button>
   </header>
@@ -354,6 +356,8 @@
         </div>
       {:else}<p class="leer">Kein offenes Exit-Ticket.</p>{/if}
     </main>
+  {:else if reiter === 'links'}
+    <TafelLinks links={d.einstellungen.schulLinks ?? []} />
   {:else if reiter === 'pdf'}
     <!-- oben als dauerhafte Hülle -->
   {:else if reiter === 'zufall'}

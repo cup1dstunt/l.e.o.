@@ -21,7 +21,7 @@
   }
 </script>
 
-<p class="klein leise">Methodenhandbuch, Formulare, Notenspiegel: einmal hier ablegen, mit einem Tipp öffnen. Die Links sehen nur du und deine Geräte.</p>
+<p class="klein leise">Methodenhandbuch, Formulare, Notenspiegel: einmal hier ablegen, mit einem Tipp öffnen. Die Links liegen nur auf deinen Geräten. An der Tafel kannst du unter „Links“ einen als QR-Code für die Klasse zeigen.</p>
 {#each links as l (l.id)}
   <div class="zeile">
     <a class="knopf raum" href={l.url} target="_blank" rel="noopener noreferrer">{l.titel} ↗</a>
