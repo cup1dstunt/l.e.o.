@@ -14,7 +14,7 @@
   let vorher = $state<MitVorlage | null>(null); // Stand vor der Vorlage, für „Rückgängig“
 
   // Zusätze der alten Vorlage dürfen beim Wechsel nicht stehen bleiben
-  const OHNE = { aufloesung: '', vorbereitung: undefined, telefon: undefined, wendung: '', wendungAn: undefined };
+  const OHNE = { aufloesung: '', vorbereitung: undefined, telefon: undefined, wendung: '', wendungAn: undefined, nachfass: '', nachfassSprache: undefined };
   const gruppen = $derived([...new Set(PARTNER_VORLAGEN[rollen ? 'rollen' : 'infogap'].map((p) => p.gruppe))]);
   const hilfen = $derived(karten.some((k) => k.redemittel));
   function hilfenWeg() {
@@ -115,6 +115,15 @@
         <select class="eingabe" value={f.wendungAn === undefined ? '' : String(f.wendungAn)} onchange={(ev) => (f.wendungAn = ev.currentTarget.value === '' ? undefined : Number(ev.currentTarget.value))}>
           <option value="">alle</option>
           {#each karten as k, i}<option value={String(i)}>nur {k.name}</option>{/each}
+        </select></label>
+    {/if}
+    <label class="feld"><span>Zweite Runde nach dem Gespräch</span>
+      <textarea class="eingabe" rows="2" maxlength="300" lang="en" placeholder="z. B. „Write a short email that confirms what you agreed.“" value={f.nachfass ?? ''} oninput={(ev) => (f.nachfass = ev.currentTarget.value)}></textarea></label>
+    {#if f.nachfass}
+      <label class="klein">Als
+        <select class="eingabe" value={f.nachfassSprache ? 'sprache' : 'mail'} onchange={(ev) => (f.nachfassSprache = ev.currentTarget.value === 'sprache' || undefined)}>
+          <option value="mail">Mail (Text kommt an die Tafel)</option>
+          <option value="sprache">Sprachnachricht (bleibt auf dem Handy)</option>
         </select></label>
     {/if}
   </fieldset>

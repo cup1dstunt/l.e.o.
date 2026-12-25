@@ -144,6 +144,12 @@ try {
   await kunde.getByText('Angekommen.').waitFor();
   await manager.getByRole('button', { name: 'Teilweise', exact: true }).click();
   await manager.getByText('Angekommen.').waitFor();
+  await tafel.locator('[data-test=nachfassen]').click();
+  const mail = kunde.locator('.nachfass textarea');
+  await mail.fill('Dear team, as agreed: delivery tomorrow with 10 % off.');
+  await kunde.getByRole('button', { name: 'Mail senden' }).click();
+  await kunde.locator('.nachfass').getByText('Angekommen.').waitFor();
+  await bild('5d-handy-mail', kunde);
   await kunde.getByRole('button', { name: 'Geheimes Ziel zeigen' }).click();
   await bild('6-handy-rolle', kunde);
   await beobachter.getByRole('button', { name: /Apologises/ }).click();
@@ -157,6 +163,7 @@ try {
   await tafel.locator('[data-test=karten-aufdecken]').click();
   await tafel.getByText('Say sorry earlier.').waitFor();
   await tafel.getByText('1 ja · 1 teilweise · 0 nein', { exact: false }).waitFor();
+  await tafel.getByText('delivery tomorrow with 10 % off', { exact: false }).waitFor();
   await bild('8-tafel-aufgedeckt');
   await kunde.getByRole('heading', { name: 'Aufgedeckt' }).waitFor({ timeout: 15000 });
   await bild('9-handy-aufgedeckt', kunde);

@@ -292,9 +292,11 @@ function kartenGueltig(v: MitVorlage): MitVorlage | string {
   if (aufloesung.length > 600) return 'Die Auflösung auf 600 Zeichen kürzen.';
   const wendung = rollen ? v.wendung?.trim() ?? '' : '';
   if (wendung.length > 300) return 'Die Wendung auf 300 Zeichen kürzen.';
+  const nachfass = rollen ? v.nachfass?.trim() ?? '' : '';
+  if (nachfass.length > 300) return 'Den Auftrag der zweiten Runde auf 300 Zeichen kürzen.';
   const an = v.wendungAn;
   const vorbereitung = rollen && Number.isInteger(v.vorbereitung) && v.vorbereitung! >= 1 && v.vorbereitung! <= 10 ? v.vorbereitung : undefined;
-  return { art: v.art, text, karten, ...(aufloesung ? { aufloesung } : {}), ...(vorbereitung ? { vorbereitung } : {}), ...(rollen && v.telefon ? { telefon: true } : {}),
+  return { art: v.art, text, karten, ...(aufloesung ? { aufloesung } : {}), ...(vorbereitung ? { vorbereitung } : {}), ...(rollen && v.telefon ? { telefon: true } : {}), ...(nachfass ? { nachfass, ...(v.nachfassSprache ? { nachfassSprache: true } : {}) } : {}),
     ...(wendung ? { wendung, ...(an !== undefined && karten[an] ? { wendungAn: an } : {}) } : {}) };
 }
 
