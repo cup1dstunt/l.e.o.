@@ -3,6 +3,7 @@
 // Reine Funktionen ohne Speicher, getestet in tests/gespraech.test.ts.
 import type { Daten, Kurs, MitarbeitEintrag, Schueler } from './typen.ts';
 import { rechne, zellSchluessel, type Ergebnis } from './rechnen.ts';
+import { archivAlsKurs } from './halbjahr.ts';
 
 export interface NotenPosten {
   name: string;
@@ -135,4 +136,14 @@ export function formulierung(
     offen.length ? `Daran lohnt es sich zu arbeiten: ${offen.join('; ')}.` : '',
     schritt ? `Nächster Schritt: ${schritt}` : ''
   ].filter(Boolean).join('\n');
+}
+
+// Halbjahresvergleich im Gesprächsblatt (BD5): die Note derselben Person im zuletzt abgeschlossenen Halbjahr
+export function noteDavor(kurs: Kurs, sid: string): { halbjahr: string; wert: number; festgelegt: boolean } | null {
+  const a = kurs.halbjahre?.[0];
+  if (!a || a.profil !== kurs.profil || !a.schueler.includes(sid)) return null;
+  const fest = a.endnoten[sid];
+  if (fest !== undefined) return { halbjahr: a.name, wert: fest, festgelegt: true };
+  const wert = rechne(archivAlsKurs(kurs, a), sid).gesamt;
+  return wert === null ? null : { halbjahr: a.name, wert, festgelegt: false };
 }

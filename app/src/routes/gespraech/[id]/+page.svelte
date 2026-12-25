@@ -15,7 +15,7 @@
   import { mitKonferenz } from '$lib/halbjahr';
   import { haZaehler } from '$lib/unterricht';
   import { istAn } from '$lib/module';
-  import { ABSCHNITTE, type AbschnittId, haeufigeBausteine, formulierung, gespraechsNotiz, fruehereGespraeche, noteText, zahlText, notenstand } from '$lib/gespraech';
+  import { ABSCHNITTE, type AbschnittId, haeufigeBausteine, formulierung, noteDavor, gespraechsNotiz, fruehereGespraeche, noteText, zahlText, notenstand } from '$lib/gespraech';
   import type { Stufe } from '$lib/typen';
 
   const d = app.d!;
@@ -34,6 +34,7 @@
   async function vorschlagKopieren() {
     try { await navigator.clipboard.writeText(eigener ?? vorschlag); zeige('Text kopiert'); } catch { zeige('Kopieren ging nicht, bitte markieren und kopieren'); }
   }
+  const davor = $derived(kurs && s ? noteDavor(kurs, s.id) : null);
   const ha = $derived(b && kurs && s ? haZaehler(kurs, s.id, b.raum.von, b.raum.bis) : null);
   const frueher = $derived(s ? fruehereGespraeche(d, s.id) : []);
   // Leistungen, in denen noch niemand etwas hat (z. B. Klausur 2 kommt erst), weglassen
@@ -119,6 +120,7 @@
             <div class="ges"><span class="klein">{n.vorlaeufig ? 'Gesamt, vorläufig' : 'Endnote'}</span><b class="zahl sensibel">{n.text}</b></div>
           </div>
           <p class="klein leise">Klausuren und sonstige Leistungen zählen je zur Hälfte.{b.erg.nachschreiben.length ? ` Noch nachzuschreiben: ${b.erg.nachschreiben.join(', ')}.` : ''}</p>
+          {#if davor}<p class="klein">Zum Vergleich, {davor.halbjahr}: <b class="zahl sensibel">{davor.festgelegt ? davor.wert : zahlText(davor.wert, fos)}</b> <span class="leise">{davor.festgelegt ? '(Endnote)' : '(Stand beim Abschluss, keine Endnote festgelegt)'}</span></p>{/if}
         </section>
       {/if}
 
