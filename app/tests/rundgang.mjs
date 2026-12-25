@@ -13,8 +13,8 @@ const SICHERUNG = path.join(hier, '..', '..', 'docs', 'testfaelle', 'fantasie-si
 const AXE = path.join(hier, '..', 'node_modules', 'axe-core', 'axe.min.js');
 const PW = 'rundgang-1234';
 const BREITEN = [{ name: 'Handy', b: 390, h: 844, hart: true }, { name: 'iPad', b: 1024, h: 768, hart: true }, { name: 'PC', b: 1440, h: 900, hart: true, axe: true }];
-const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr#darstellung', '/mehr#module', '/mehr#schutz', '/mehr#daten', '/mehr#untis', '/mehr#hilfe', '/mehr#erweitert', '/mehr/muendlich', '/mehr/test', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/planung', '/planung?reiter=klassen', '/planung?reiter=interaktiv', '/auswertung', '/tafel'];
-const JE_KLASSE = ['kurs', 'stunde', 'sitzplan', 'muendlich', 'anwesenheit', 'notenstand', 'planung', 'auswertung', 'kannliste', 'gruppenarbeit', 'klausur', 'halbjahr', 'gespraech', 'vertretung', 'ewh'];
+const SEITEN = ['/', '/klassen', '/stundenplan', '/kalender', '/woche', '/schueler', '/halbjahr', '/halbjahr/konferenz', '/halbjahr/archiv', '/mehr', '/mehr#darstellung', '/mehr#module', '/mehr#schutz', '/mehr#daten', '/mehr#untis', '/mehr#links', '/mehr#hilfe', '/mehr#erweitert', '/mehr/muendlich', '/mehr/test', '/mehr/anmeldungen', '/mehr/webuntis', '/import', '/klassenleitung', '/nachschreiben', '/planung', '/planung?reiter=klassen', '/planung?reiter=interaktiv', '/auswertung', '/tafel'];
+const JE_KLASSE = ['kurs', 'stunde', 'sitzplan', 'abgaben', 'muendlich', 'anwesenheit', 'notenstand', 'planung', 'auswertung', 'kannliste', 'gruppenarbeit', 'klausur', 'halbjahr', 'gespraech', 'vertretung', 'ewh'];
 
 if (!existsSync(path.join(BUILD, 'index.html'))) { console.error('Erst bauen: npm run build'); process.exit(1); }
 const TYP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript' };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LinksKarte from '$lib/ui/LinksKarte.svelte';
   import RettungKarte from '$lib/ui/RettungKarte.svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, abgleich, speichern, zeige, passwortAendern, kannVerschluesseln, zuruecksetzen, passkeysLesen, passkeyEinrichten, passkeyEntfernen } from '$lib/speicher.svelte';
@@ -103,13 +104,13 @@
   ].filter((z) => z.an));
 
   // ---------- Mehr-Menü neu (08.12.2026, Variante 1): sechs Kacheln klappen auf, Seltenes unter „Erweitert“ ----------
-  type Gruppe = 'darstellung' | 'module' | 'schutz' | 'daten' | 'untis' | 'hilfe' | 'erweitert';
+  type Gruppe = 'darstellung' | 'module' | 'schutz' | 'daten' | 'untis' | 'links' | 'hilfe' | 'erweitert';
   let offen = $state<Gruppe | null>(null);
   let spalten = $state(3);
   // Alte Sprungziele (/mehr#sicherung usw.) öffnen die passende Kachel
   const ANKER: Record<string, Gruppe> = {
     darstellung: 'darstellung', module: 'module', muendlich: 'module', schutz: 'schutz', anmeldung: 'schutz',
-    daten: 'daten', sicherung: 'daten', datei: 'daten', abgleich: 'daten', briefkasten: 'daten', untis: 'untis', webuntis: 'untis',
+    daten: 'daten', sicherung: 'daten', datei: 'daten', abgleich: 'daten', briefkasten: 'daten', untis: 'untis', webuntis: 'untis', links: 'links',
     hilfe: 'hilfe', rundgang: 'hilfe', ueber: 'hilfe', erweitert: 'erweitert', fremd: 'erweitert'
   };
   async function ausAnker() {
@@ -170,6 +171,7 @@
     { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
     { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}${konfliktAnzahl ? ` · ${konfliktAnzahl} Konflikt${konfliktAnzahl === 1 ? '' : 'e'}` : ''}`, warn: !!abgleich.fehler || konfliktAnzahl > 0 },
     { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
+    { id: 'links', titel: 'Schulressourcen', stand: d.einstellungen.schulLinks?.length ? `${d.einstellungen.schulLinks.length} Link${d.einstellungen.schulLinks.length === 1 ? '' : 's'}` : 'Links für Handbuch und Formulare' },
     { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
   ]);
   // Leo Live (E263): ohne Module und WebUntis
@@ -348,6 +350,10 @@
       <a class="knopf haupt" href="/mehr/anmeldungen">{untisAn || iservAn ? 'Anmeldungen ändern' : 'Anmelden'}</a>
       <a class="knopf leise" href="/mehr/webuntis">Klassenlisten, Schulmail und Abgleich</a>
     </div>
+
+  {:else if offen === 'links'}
+    <h2>Schulressourcen</h2>
+    <LinksKarte />
 
   {:else if offen === 'hilfe'}
     <h2>Hilfe</h2>
