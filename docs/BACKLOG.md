@@ -96,7 +96,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | N19 | **Kurse über Halbjahre**: Vorhalbjahresnote automatisch als Richtwert, frühere Halbjahre auf Wunsch einblendbar (Entwurf E143) | K | 1 | M |
 | N20 | **Schnelltest in zwei Tipps** (z. B. Verspätungstest: Anwesende voller Wert, Verspätete 0, dann Ausnahmen) | K | 1 | S |
 | N21 | **Schnelleingabe**: Zahl tippen → nächster Schüler, große Zahlentasten auf dem Handy, Tastatur am PC, kein Scrollrad | K | 1 | M |
-| N22 | Gewichtsregler je Note/Test mit Live-Vorschau der Gesamtnoten | K, C | 2 | S |
+| N22 | (umgesetzt als Entwurf, E303) Gewichtsregler je Note/Test mit Live-Vorschau der Gesamtnoten | K, C | 2 | S |
 | N7 | Export der Endnoten für Zeugniskonferenz und WebUntis/LUSD | C | 2 | S |
 
 ## Anwesenheit, Mitarbeit, Hausaufgaben
@@ -104,7 +104,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | # | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
 | M1 | Anwesenheit und Mitarbeit als Kategorien mit Smiley, Kommentar aus **Textbausteinen** zum Antippen | K | 1 | M |
-| M8 | Eine Anmerkung für mehrere Schüler gleichzeitig | C | 1 | S |
+| M8 | (umgesetzt als Entwurf, E303) Eine Anmerkung für mehrere Schüler gleichzeitig | C | 1 | S |
 | M9 | Mitarbeit-Spalte mit Titel und Datum (z. B. „Jigsaw Reading“) | K (Screenshots) | 1 | S |
 | M10 | **Mitarbeit im frei gewählten Rhythmus** (Stunde, Woche, Einheit, Monat, keiner). **Planungspunkt 28.11.:** Im Personalisierungsmenü einstellbar machen, wie die Lehrkraft mündliche Noten vergibt (jede Stunde, je Unterrichtseinheit, je Monat, je Halbjahr). Danach richten sich Erinnerungen (M11) und der Hinweis „mündlich still“ in der Auswertung. Konstantin überlegt noch, nicht bauen | K | 1 | S |
 | M11 | Erinnerung am Ende des Zeitraums: „Mitarbeitsnoten für Oktober fehlen noch“ | K | 2 | S |
@@ -282,7 +282,7 @@ Konstantin: „Das sind genau die QoL-Features, die mir in iDoceo fehlen, davon 
 | Q6 | Warnung beim Eintragen: „Durch diese Note fällt X unter 5 Punkte“ | C | 2 | S |
 | Q7 | Spaltenstruktur (z. B. ein Test) mit einem Tipp in Parallelkurse kopieren | C | 2 | S |
 | Q8 | Schnellsuche über alles (Schüler, Kurs, Notiz), am PC mit Strg+K | C | 2 | S |
-| Q9 | Kurs der aktuellen Stunde öffnet sich beim Start von selbst | C | 2 | S |
+| Q9 | (umgesetzt als Entwurf, E303) Kurs der aktuellen Stunde öffnet sich beim Start von selbst | C | 2 | S |
 | Q10 | Bausteine mit Platzhalter (`{Vorname}`) und zuletzt benutzte oben | C | 2 | S |
 | Q11 | Spracheingabe von Noten („Ali zwölf, Berta neun“), lokal verarbeitet | C | 3 | M |
 | Q12 | Namensspalte fixiert, Spaltengruppen ein- und ausklappbar | C | 1 | S |
@@ -638,7 +638,7 @@ Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschä
 | BD5 | **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
 | BD6 | **Abgabe als Notenspalte übernehmen,** wenn aus der Arbeitsprobe doch eine Note werden soll | S | erst nach Rückmeldung aus der Praxis |
 
-Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr), **N22** (Gewichtsregler mit Vorschau), **M8** (eine Anmerkung für mehrere), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
+Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
 
 ## Offen
 

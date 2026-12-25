@@ -23,6 +23,7 @@
   import type { Kurs } from '$lib/typen';
   import { stundenAdresse, testklasse, istTestKurs } from '$lib/stundenzeit';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { notenschlussHinweis } from '$lib/halbjahr';
   import { loeschPlan } from '$lib/loeschen';
   import { abmeldeText, abmelden } from '$lib/fremd.svelte';
@@ -56,6 +57,13 @@
     zeige('Erste Schritte ausgeblendet', () => { d.einstellungen.ersteSchritteWeg = false; speichern(); });
   }
   let jetzt = $state(new Date());
+  // Q9: auf Wunsch einmal je Start in die laufende Stunde, danach bleibt Heute ganz normal erreichbar
+  onMount(() => {
+    if (!d.einstellungen.startLaufend || !istAn(d.einstellungen, 'stunde') || page.url.search) return;
+    try { if (sessionStorage.getItem('leo.startStunde')) return; sessionStorage.setItem('leo.startStunde', '1'); } catch { return; }
+    const s = stundenHeute(d).laeuft;
+    if (s?.kursId) goto(stundenAdresse(s.kursId, { datum: heuteISO(), beginn: s.beginn }));
+  });
   onMount(() => {
     const t = setInterval(() => (jetzt = new Date()), 30_000);
     return () => clearInterval(t);

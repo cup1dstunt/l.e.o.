@@ -20,7 +20,7 @@
   let feld = $state<HTMLTextAreaElement>();
   let suche = $state('');
   let gewaehlt = $state<Ziel | null>(null); // null = Vorschlag gilt
-  $effect(() => { if (schnell.offen) { gewaehlt = untrack(() => schnell.ziel); suche = ''; setTimeout(() => feld?.focus(), 30); } });
+  $effect(() => { if (schnell.offen) { gewaehlt = untrack(() => schnell.ziel); mehrere = null; suche = ''; setTimeout(() => feld?.focus(), 30); } });
 
   const schuelerSeite = $derived(/^\/schueler\/([^/]+)/.exec(pfad)?.[1]);
   const treffer = $derived(schuelerImText(d, schnell.text));
@@ -29,6 +29,10 @@
   const kursIds = $derived([...new Set([seitenKurs, laufend].filter((x): x is string => !!x))]);
   const vorgeschlagen = $derived(vorschlag(treffer, schuelerSeite));
   const ziel = $derived(gewaehlt ?? vorgeschlagen);
+  // M8: dieselbe Notiz für mehrere. Start sind die Namen im Text, jede Person lässt sich an- und abwählen
+  // (gleiche Nachnamen erkennt L.E.O. mit, die wählt man ab).
+  let mehrere = $state<string[] | null>(null);
+  const umschalten = (id: string) => (mehrere = mehrere!.includes(id) ? mehrere!.filter((x) => x !== id) : [...mehrere!, id]);
   const gleich = (a: Ziel, b: Ziel) => a.art === b.art && (a.art === 'eingang' || (b.art !== 'eingang' && a.id === b.id));
 
   // Schüler-Vorschläge: Treffer im Text, dazu die offene Schülerkarte und was die Suche findet
@@ -41,6 +45,7 @@
   const schuelerListe = $derived.by(() => {
     const ids = [...treffer.map((s) => s.id), ...(schuelerSeite ? [schuelerSeite] : []), ...sucheTreffer.map((s) => s.id)];
     if (gewaehlt?.art === 'schueler') ids.push(gewaehlt.id);
+    ids.push(...(mehrere ?? []));
     return [...new Set(ids)].map((id) => d.schueler.find((s) => s.id === id)).filter((s) => !!s);
   });
   const klasseVon = (sid: string) => d.kurse.find((k) => !k.archiviert && k.schueler.includes(sid))?.klasse ?? '';
@@ -52,7 +57,11 @@
     const text = schnell.text.trim();
     if (!text) return;
     const z = ziel;
-    if (z.art === 'schueler') {
+    if (mehrere) {
+      if (!mehrere.length) return;
+      for (const id of mehrere) d.notizen.push({ id: neueId(), schuelerId: id, datum: heuteISO(), text });
+      zeige(`Notiz bei ${mehrere.length} ${mehrere.length === 1 ? 'Person' : 'Personen'} gespeichert`);
+    } else if (z.art === 'schueler') {
       d.notizen.push({ id: neueId(), schuelerId: z.id, datum: heuteISO(), text });
       const s = d.schueler.find((x) => x.id === z.id);
       zeige(`Notiz bei ${s ? name(s) : 'Schüler'} gespeichert`);
@@ -92,22 +101,25 @@
       <div class="ziele">
         {#each schuelerListe as s (s.id)}
           {@const z = { art: 'schueler', id: s.id } as Ziel}
-          <button class="pille" aria-pressed={gleich(ziel, z)} onclick={() => (gewaehlt = z)}>{name(s)}{klasseVon(s.id) ? ` · ${klasseVon(s.id)}` : ''}</button>
+          <button class="pille" aria-pressed={mehrere ? mehrere.includes(s.id) : gleich(ziel, z)} onclick={() => (mehrere ? umschalten(s.id) : (gewaehlt = z))}>{name(s)}{klasseVon(s.id) ? ` · ${klasseVon(s.id)}` : ''}</button>
         {/each}
+        {#if schuelerListe.length > 1 || mehrere}
+          <button class="pille" aria-pressed={!!mehrere} onclick={() => (mehrere = mehrere ? null : treffer.map((s) => s.id))}>Für mehrere{mehrere ? ` (${mehrere.length})` : ''}</button>
+        {/if}
         {#if standAn}
           {#each kursIds as id (id)}
             {@const z = { art: 'kurs', id } as Ziel}
-            <button class="pille" aria-pressed={gleich(ziel, z)} onclick={() => (gewaehlt = z)} title="Steht in der nächsten Stunde unter „Nicht vergessen“">{kursName(id)}{id === laufend ? ' (läuft)' : ''} · nächste Stunde</button>
+            <button class="pille" aria-pressed={!mehrere && gleich(ziel, z)} onclick={() => { gewaehlt = z; mehrere = null; }} title="Steht in der nächsten Stunde unter „Nicht vergessen“">{kursName(id)}{id === laufend ? ' (läuft)' : ''} · nächste Stunde</button>
           {/each}
         {/if}
-        <button class="pille" aria-pressed={ziel.art === 'eingang'} onclick={() => (gewaehlt = { art: 'eingang' })} title="Auf Heute, später zuordnen">Eingang · später</button>
+        <button class="pille" aria-pressed={!mehrere && ziel.art === 'eingang'} onclick={() => { gewaehlt = { art: 'eingang' }; mehrere = null; }} title="Auf Heute, später zuordnen">Eingang · später</button>
       </div>
       <input class="eingabe suche" bind:value={suche} placeholder="Anderen Schüler suchen …" aria-label="Schüler suchen" />
       <div class="zeile unten">
-        <button class="knopf haupt raum" onclick={sichern} disabled={!schnell.text.trim()}>Speichern <kbd class="taste">{mac ? '⌘↵' : 'Strg+↵'}</kbd></button>
+        <button class="knopf haupt raum" onclick={sichern} disabled={!schnell.text.trim() || mehrere?.length === 0}>Speichern <kbd class="taste">{mac ? '⌘↵' : 'Strg+↵'}</kbd></button>
         <button class="knopf leise" onclick={schnellZu}>Abbrechen</button>
       </div>
-      <p class="klein leise">{ziel.art === 'schueler' ? 'Landet auf der Schülerkarte unter Notizen.' : ziel.art === 'kurs' ? 'Erscheint in der nächsten Stunde der Klasse unter „Nicht vergessen“.' : 'Liegt im Eingang auf Heute, bis du ihn zuordnest oder abhakst.'} Diktieren geht über die Tastatur des Geräts.</p>
+      <p class="klein leise">{mehrere ? 'Landet bei jeder ausgewählten Person unter Notizen. Namen antippen wählt an und ab.' : ziel.art === 'schueler' ? 'Landet auf der Schülerkarte unter Notizen.' : ziel.art === 'kurs' ? 'Erscheint in der nächsten Stunde der Klasse unter „Nicht vergessen“.' : 'Liegt im Eingang auf Heute, bis du ihn zuordnest oder abhakst.'} Diktieren geht über die Tastatur des Geräts.</p>
     </section>
   {/if}
 {/if}

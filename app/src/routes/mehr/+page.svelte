@@ -246,6 +246,9 @@
       {/each}
     </div>
     {/if}
+    {#if !LIVE}
+    <label class="zeile schalter"><input type="checkbox" checked={!!d.einstellungen.startLaufend} onchange={(e) => { d.einstellungen.startLaufend = e.currentTarget.checked; speichern(); }} /> <span>Beim Start gleich die laufende Stunde öffnen</span></label>
+    {/if}
     <p class="klein leise">Abgekürzte Namen (Sitzplan, Hinweise, Gruppen)</p>
     <div class="zeile">
       {#each [['vorname', 'Vorname zuerst: Anna M.'], ['nachname', 'Nachname zuerst: Muster A.']] as [w, t]}

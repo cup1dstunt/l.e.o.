@@ -774,6 +774,7 @@ export interface Einstellungen {
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
+  startLaufend?: boolean; // beim Start gleich die laufende Stunde öffnen (Q9), Standard aus
   sichtschutzMehr?: boolean; // Sichtschutz verdeckt auch Fehlzeiten, Verspätungen und Notizen (E218), Standard aus
   kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)
   liveAnsicht: 'liste' | 'sitzplan';
