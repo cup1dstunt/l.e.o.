@@ -134,11 +134,11 @@
     {#if halbjahr}
       <section class="karte">
         <h2>Vergleich mit dem {halbjahr.name}</h2>
-        <p class="klein">Ø Gesamtnote {schnitt(halbjahr.davor)} → <b>{schnitt(halbjahr.jetzt)}</b> <span class="leise">({halbjahr.anzahl} Personen mit Note in beiden Halbjahren, jetzt vorläufig)</span></p>
+        <p class="klein sensibel">Ø Gesamtnote {schnitt(halbjahr.davor)} → <b>{schnitt(halbjahr.jetzt)}</b> <span class="leise">({halbjahr.anzahl} Personen mit Note in beiden Halbjahren, jetzt vorläufig)</span></p>
         {#each [['Deutlich besser', halbjahr.besser], ['Deutlich schlechter', halbjahr.schlechter]] as const as [titel, leute]}
           {#if leute.length}
             <p class="klein leise">{titel}</p>
-            <ul class="namen">{#each leute as p (p.sid)}{@const s = wer(p.sid)}{#if s}<li><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a> <span class="klein leise zahl">{schnitt(p.davor)} → {schnitt(p.jetzt)}</span></li>{/if}{/each}</ul>
+            <ul class="namen sensibel">{#each leute as p (p.sid)}{@const s = wer(p.sid)}{#if s}<li><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a> <span class="klein leise zahl">{schnitt(p.davor)} → {schnitt(p.jetzt)}</span></li>{/if}{/each}</ul>
           {/if}
         {/each}
       </section>
