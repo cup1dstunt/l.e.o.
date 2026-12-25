@@ -756,6 +756,8 @@ export type KurznameArt = 'vorname' | 'nachname';
 export interface Einstellungen {
   methodenVorlagen?: MethodenVorlage[];
   letzteMethoden?: string[];
+  ablaufVorlagen?: { id: string; name: string; ablauf: string }[]; // eigene Stundenabläufe (T3), Format wie lernstoff.ablauf
+  schulLinks?: { id: string; titel: string; url: string }[]; // Schulressourcen (I1): eigene Links
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle

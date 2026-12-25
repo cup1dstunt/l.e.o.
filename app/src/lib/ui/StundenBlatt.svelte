@@ -75,6 +75,33 @@
     const rest = Math.max(10, laenge - 20);
     ablaufSchreiben([{ titel: 'Einstieg', min: 10 }, { titel: 'Erarbeitung', min: rest - Math.round(rest / 3) }, { titel: 'Sicherung', min: Math.round(rest / 3) }, ...(laenge > 60 ? [{ titel: 'Abschluss', min: 10 }] : [])].map((p, i, a) => (i === 1 ? { ...p, min: p.min - (summe(a) - laenge) } : p)));
   }
+  // Eigene Abläufe als Vorlage (T3): merken, auf eine andere Stunde setzen, entfernen
+  const eigene = $derived(d.einstellungen.ablaufVorlagen ?? []);
+  let merkName = $state<string | null>(null);
+  function vorlageMerken(ev: Event) {
+    ev.preventDefault();
+    const name = merkName?.trim();
+    if (!name || !e?.ablauf) return;
+    // gleicher Name ersetzt die alte Vorlage
+    d.einstellungen.ablaufVorlagen = [...eigene.filter((v) => v.name !== name), { id: neueId(), name, ablauf: e.ablauf }];
+    merkName = null;
+    speichern();
+    zeige(`Ablauf „${name}“ gemerkt`);
+  }
+  function vorlageSetzen(v: { ablauf: string }) {
+    if (!e) return;
+    const alt = e.ablauf;
+    e.ablauf = v.ablauf;
+    speichern();
+    if (alt) zeige('Ablauf ersetzt', () => { if (e) { e.ablauf = alt; speichern(); } });
+  }
+  function vorlageWeg(id: string) {
+    const alt = eigene;
+    d.einstellungen.ablaufVorlagen = alt.filter((v) => v.id !== id);
+    speichern();
+    zeige('Vorlage entfernt', () => { d.einstellungen.ablaufVorlagen = alt; speichern(); });
+  }
+
   // Ziehen der Phasen am Griff (Maus und Finger, E231): Pointer-Events statt HTML-Drag, das am iPad nicht zuverlässig geht.
   // Loslassen über einer anderen Zeile legt die Phase dorthin; Rückgängig über die Hinweisleiste.
   let zieht = $state<number | null>(null);
@@ -263,7 +290,10 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
       {/if}
       <div class="chips">
         <button class="knopf leise klein" onclick={phaseNeu}>+ Phase</button>
-        {#if !phasen.length}<button class="knopf leise klein" onclick={vorlage}>Einstieg · Erarbeitung · Sicherung</button>{/if}
+        {#if !phasen.length}<button class="knopf leise klein" onclick={vorlage}>Einstieg · Erarbeitung · Sicherung</button>
+          {#each eigene as v (v.id)}<span class="eigen"><button class="chip" onclick={() => vorlageSetzen(v)}>{v.name}</button><button class="chip" aria-label="Vorlage {v.name} entfernen" onclick={() => vorlageWeg(v.id)}>×</button></span>{/each}
+        {:else if merkName === null}<button class="knopf leise klein" onclick={() => (merkName = '')}>Als Vorlage merken</button>
+        {:else}<form class="merken" onsubmit={vorlageMerken}><input class="eingabe" bind:value={merkName} maxlength="40" placeholder="Name, z. B. Doppelstunde" aria-label="Name der Vorlage" /><button class="knopf klein" type="submit" disabled={!merkName.trim()}>Merken</button></form>{/if}
       </div>
     </section>
 
@@ -378,6 +408,8 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
   .balken { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
   .balken i { display: block; min-width: 4px; }
   .balken .rest { background: repeating-linear-gradient(135deg, var(--leo-linie-fein) 0 5px, transparent 5px 10px); }
+  .eigen { display: inline-flex; gap: 2px; }
+  .merken { display: flex; gap: 6px; flex-wrap: wrap; }
   .phasen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .phasen li { display: grid; grid-template-columns: 18px 1fr 64px auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--leo-linie-fein); }
   .phasen li.ziel { background: var(--leo-flaeche-leise); }

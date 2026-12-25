@@ -231,7 +231,7 @@ export function schuelerMischen<T extends Record<string, unknown>>(lokal: T, fer
 }
 
 const LEITUNG_KARTEN = ['leitungGespraeche', 'leitungZeiten', 'leitungNta', 'leitungAus'] as const;
-const EIGENE_LISTEN = ['geschichten', 'schreibaufgaben', 'sprechkarten'] as const;
+const EIGENE_LISTEN = ['geschichten', 'schreibaufgaben', 'sprechkarten', 'ablaufVorlagen', 'schulLinks'] as const;
 const istLeer = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x as object).length === 0;
 const hat = (o: any, k: string) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
