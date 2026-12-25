@@ -8,13 +8,15 @@
   import QuizFelder from './QuizFelder.svelte';
   import M from './M.svelte';
   import GraphFelder from './GraphFelder.svelte';
+  import ZufallFelder from './ZufallFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
   const PLATZ: Partial<Record<MitVorlage['art'], string>> = {
     ampel: `leer = „${AMPEL_TEXT}“`, fragen: `leer = „${FRAGEN_TEXT}“`, linie: 'These, z. B. „Homeoffice sollte ein Recht für alle sein.“',
     themen: 'Überschrift, z. B. „Referatsthemen Unit 7“', feedback: 'Wer präsentiert? z. B. „Gruppe 2: Erneuerbare Energien“',
     galerie: 'Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“', reihenfolge: 'Aufgabe, z. B. „Bringt die Schritte in die richtige Reihenfolge.“',
-    zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“', graph: 'Auftrag, z. B. „Triff die gestrichelte Parabel.“'
+    zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“', graph: 'Auftrag, z. B. „Triff die gestrichelte Parabel.“',
+    zufall: 'Auftrag, z. B. „Welche Augenzahl kommt am häufigsten?“', daten: 'Frage nach einer Zahl, z. B. „Wie viele Minuten dauert dein Schulweg?“'
   };
   const abschnitte = $derived(['fehler','belege','karten'].includes(f.art));
   const zeilenArt = $derived(f.art === 'mehrfach' || f.art === 'budget' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback');
@@ -58,6 +60,8 @@
 
 {#if f.art === 'graph'}
   <GraphFelder bind:f />
+{:else if f.art === 'zufall'}
+  <ZufallFelder bind:f />
 {:else if f.art === 'galerie'}
   <label class="feld"><span>Abgabe pro Gruppe</span>
     <select class="eingabe" value={f.abgabe ?? 'text'} onchange={(ev) => f.abgabe = ev.currentTarget.value as MitVorlage['abgabe']}>
@@ -168,7 +172,7 @@
     <div class="reihe"><span class="klein leise">Plätze je Thema</span>{#each [1, 2, 3, 4, 5] as n}<button class="chip" aria-pressed={(f.plaetze ?? 1) === n} onclick={() => (f.plaetze = n)}>{n}</button>{/each}
       <span class="klein">= <b class="zahl">{(f.optionen ?? []).filter((x) => x.trim()).length * (f.plaetze ?? 1)}</b> Plätze</span></div>
   {/if}
-{:else if f.art !== 'graph'}
+{:else if f.art !== 'graph' && f.art !== 'zufall' && f.art !== 'daten'}
   <p class="klein leise">Für diese Art reicht der Text. Die Handys zeigen die Antwortmöglichkeiten selbst.</p>
 {/if}
 

@@ -3,7 +3,7 @@
 import { auswerten, artName, sichtbar, dialogImpulse, LINIE_POLE, FEEDBACK_STUFEN } from './mitmachen.ts';
 import { rangliste } from './wettkampf.ts';
 import type { MitAntwort, MitFrage, MitRaum } from './typen.ts';
-import { mathe, graphSvg, graphFunktion, graphText } from '../../static/e/mathe.js';
+import { mathe, graphSvg, graphFunktion, graphText, haeufigkeitSvg, boxplotSvg, zahlText } from '../../static/e/mathe.js';
 
 const h = (t: unknown) => mathe(t); // Formeln auch auf dem Ausdruck (E308)
 const n = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -30,6 +30,8 @@ function inhalt(raum: MitRaum, f: MitFrage, mitNamen: boolean): string {
     case 'fragenbox': return liste(e.eintraege.map((x) => `▲ ${x.stimmen}  ${x.text}`));
     case 'feedback': return tabelle(e.kriterien.map((k) => [k.text, k.schnitt === undefined ? '–' : n(Math.round(k.schnitt * 10) / 10)]))
       + `<p class="leise">Schnitt von 1 (${h(FEEDBACK_STUFEN[0])}) bis 4 (${h(FEEDBACK_STUFEN[3])})</p>` + (mitNamen ? liste(e.texte.map((t) => t.text)) : '');
+    case 'zufall': return `${haeufigkeitSvg(e.typ, e.summen)}<p>${e.versuche} Versuche · gestrichelt: Wahrscheinlichkeit</p>`;
+    case 'daten': return e.kennzahlen ? `${boxplotSvg(e.werte)}<p>n = ${e.kennzahlen.n} · Mittelwert ${zahlText(e.kennzahlen.mittel)} · Median ${zahlText(e.kennzahlen.median)} · Quartile ${zahlText(e.kennzahlen.q1)} und ${zahlText(e.kennzahlen.q3)} · Minimum ${zahlText(e.kennzahlen.min)} · Maximum ${zahlText(e.kennzahlen.max)}</p>` : '<p>Keine Antworten.</p>';
     case 'graph': return graphSvg([...e.kurven.map((k) => ({ f: graphFunktion(e.typ, k), art: 'viele' as const })), { f: graphFunktion(e.typ, e.ziel), art: 'ziel' as const }])
       + `<p>Vorgabe: ${h(graphText(e.typ, e.ziel))} · ${e.getroffen} von ${e.anzahl} getroffen</p>`;
     case 'linie': return e.mitte === undefined ? liste([]) : `<p>Zustimmung im Schnitt ${Math.round(e.mitte)} % (0 = ${h(LINIE_POLE[0])}, 100 = ${h(LINIE_POLE[1])})${e.vMitte !== undefined ? `, vorher ${Math.round(e.vMitte)} %` : ''}</p>`;

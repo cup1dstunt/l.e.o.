@@ -1,7 +1,7 @@
 // Formeln, Zahlenantworten und Mathe-Vorlagen (E308). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText } from '../static/e/mathe.js';
+import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText, kennzahlen, ziehe, zufallWerte, haeufigkeitSvg, boxplotSvg } from '../static/e/mathe.js';
 import { passt, wertSaeubern, auswerten } from '../src/lib/mitmachen.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 import { MATHEVORLAGEN } from '../src/lib/mathevorlagen.ts';
@@ -32,7 +32,7 @@ test('Zahlenantworten in verschiedenen Schreibweisen', () => {
   assert.ok(!passt('went', 'is'));
 });
 test('jede Mathe-Vorlage besteht die Prüfung der Fragenfolge', () => {
-  assert.equal(MATHEVORLAGEN.length, 8);
+  assert.equal(MATHEVORLAGEN.length, 10);
   for (const e of MATHEVORLAGEN) assert.equal(einstiegFolien(e).length, e.folien.length, e.id);
 });
 
@@ -59,4 +59,23 @@ test('„Triff den Graphen“: nur Werte von den Reglern zählen, Ergebnis zähl
   const a = (wer: number, w: number[]) => ({ wer, platz: wer, wert: w, zeit: '2026-12-25T10:00:00Z' });
   const e = auswerten({ anonym: true }, { nr: 1, art: 'graph', text: 't', graph, start: '2026-12-25T10:00:00Z', antworten: [a(1, [1, 2, -3]), a(2, [1, -2, -3])] });
   assert.equal(e.art === 'graph' && e.getroffen, 1);
+});
+
+test('Kennzahlen mit empirischem Quantil, Boxplot ohne NaN auch bei lauter gleichen Werten', () => {
+  const k = kennzahlen([5, 1, 3, 2, 4, 6, 8, 7])!;
+  assert.deepEqual([k.min, k.q1, k.median, k.q3, k.max, k.mittel], [1, 2.5, 4.5, 6.5, 8, 4.5]);
+  assert.equal(kennzahlen([1, 2, 10])!.median, 2);
+  assert.equal(kennzahlen([]), null);
+  assert.ok(!boxplotSvg([3, 3, 3]).includes('NaN'));
+});
+test('Zufallsexperiment: nur vollständige Versuchsreihen zählen', () => {
+  let i = 0;
+  const r = ziehe('summe', 5, () => [0, 0.99, 0.5][i++ % 3]);
+  assert.equal(r.folge.length, 5);
+  assert.ok(zufallWerte({ typ: 'summe', wuerfe: 5 }, r.anzahl));
+  assert.equal(wertSaeubern({ art: 'zufall', zufall: { typ: 'muenze', wuerfe: 10 } }, [4, 5]), null);
+  assert.deepEqual(wertSaeubern({ art: 'zufall', zufall: { typ: 'muenze', wuerfe: 10 } }, [4, 6]), [4, 6]);
+  assert.equal(wertSaeubern({ art: 'daten' }, 'viel'), null);
+  assert.equal(wertSaeubern({ art: 'daten' }, '12,5'), 12.5);
+  assert.ok(!haeufigkeitSvg('muenze', [0, 0]).includes('NaN'));
 });

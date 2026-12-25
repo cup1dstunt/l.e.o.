@@ -56,10 +56,10 @@ try {
     const p = X.p;
     await p.locator('#mathe summary').click();
     const karten = p.locator('#mathe [data-einstieg]');
-    assert.equal(await karten.count(), 8, name + ': acht Mathe-Vorlagen');
+    assert.equal(await karten.count(), 10, name + ': zehn Mathe-Vorlagen');
     assert.ok(await kein(p), name + ': kein Querlauf');
     await bild(p, name + '-0-vorlagen', p.locator('#mathe'));
-    for (const id of ['mathe-fehlerdetektiv', 'mathe-schritte', 'mathe-passt-nicht', 'mathe-immer-manchmal-nie', 'mathe-info-gap', 'mathe-triff-den-graphen', 'mathe-term-graph', 'mathe-beschreiben']) {
+    for (const id of ['mathe-fehlerdetektiv', 'mathe-schritte', 'mathe-passt-nicht', 'mathe-immer-manchmal-nie', 'mathe-info-gap', 'mathe-triff-den-graphen', 'mathe-term-graph', 'mathe-beschreiben', 'mathe-wuerfeln', 'mathe-klassendaten']) {
       await p.locator(`[data-einstieg=${id}]`).getByRole('button', { name: 'Ausprobieren' }).click();
       const dlg = probelauf(p);
       await dlg.waitFor();
@@ -71,16 +71,28 @@ try {
         assert.ok(await handy.locator('input[type=range]').count() === 2, `${name} ${id}: zwei Regler`);
       } else if (id === 'mathe-term-graph') {
         assert.ok(await handy.locator('svg.graph').count() >= 4, `${name} ${id}: vier Graphen am Handy`);
-      } else if (id !== 'mathe-schritte' && id !== 'mathe-immer-manchmal-nie' && id !== 'mathe-beschreiben') {
+      } else if (id !== 'mathe-schritte' && id !== 'mathe-immer-manchmal-nie' && id !== 'mathe-beschreiben' && id !== 'mathe-wuerfeln' && id !== 'mathe-klassendaten') {
         assert.ok(await handy.locator('math').count() > 0, `${name} ${id}: Formel am Handy`);
       }
       assert.ok(!(await handy.locator('body').innerText()).includes('$'), `${name} ${id}: kein Dollarzeichen am Handy`);
       await bild(p, `${name}-${id}-1`);
+      if (id === 'mathe-klassendaten') {
+        assert.equal(await handy.locator('input[inputmode=decimal]').count(), 1, `${name} ${id}: Zahlenfeld am Handy`);
+      }
       const voll = dlg.locator('[data-test=klasse-fuellen]');
       if (await voll.isEnabled()) await voll.click();
       await dlg.locator('[data-test=probe-weiter]').click();
       await p.waitForTimeout(800);
       await bild(p, `${name}-${id}-2`);
+      if (id === 'mathe-klassendaten') assert.ok(await dlg.locator('section.tafel svg[aria-label*=Boxplot]').count() > 0, `${name} ${id}: Boxplot an der Tafel`);
+      if (id === 'mathe-wuerfeln') {
+        await handy.locator('[data-test=ziehen]').click();
+        assert.ok((await handy.locator('.wuerfe').innerText()).length > 4, `${name} ${id}: Würfe am Handy`);
+        await dlg.locator('[data-test=klasse-fuellen]').click();
+        await p.waitForTimeout(800);
+        assert.ok(await dlg.locator('section.tafel svg[aria-label*=Säulen]').count() > 0, `${name} ${id}: Säulen an der Tafel`);
+        await bild(p, `${name}-${id}-3`);
+      }
       if (id === 'mathe-beschreiben') assert.ok(await handy.locator('svg.graph').count() + await dlg.locator('section.tafel svg.graph').count() > 0, `${name} ${id}: Graph auf einer Karte`);
       assert.ok(!(await dlg.locator('section.tafel').innerText()).includes('$'), `${name} ${id}: kein Dollarzeichen an der Tafel`);
       await dlg.getByRole('button', { name: 'Schließen', exact: true }).click();

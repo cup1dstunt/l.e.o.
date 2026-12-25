@@ -686,7 +686,7 @@ const MIT_MAX_RAEUME = 5; // offene Räume je Konto
 const MIT_MAX_PLAETZE = 60;
 const MIT_MAX_ANTWORTEN = 5000; // je Raum über alle Fragen (90-Minuten-Wettkampf: bis 60 Folien × 60 Plätze plus Einsätze, E219)
 const MIT_HALTEN_MS = 4 * 3600_000;
-const MIT_ARTEN = new Set(['bildpunkt','mindmap','escape','duell','tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz', 'infogap', 'rollen', 'graph']);
+const MIT_ARTEN = new Set(['zufall','daten','bildpunkt','mindmap','escape','duell','tps', 'interview', 'peer', 'werkstatt', 'belege', 'fehler', 'argumente', 'karten', 'mehrfach', 'budget', 'luecken', 'umfrage', 'janein', 'skala', 'wortwolke', 'frei', 'schaetzen', 'quiz', 'ampel', 'linie', 'fragen', 'feedback', 'reihenfolge', 'zuordnen', 'themen', 'galerie', 'lesen', 'einsatz', 'infogap', 'rollen', 'graph']);
 // so oft darf man je Frage umstellen: Ampel und Fragenbox (Stimmen) laufen länger, Themen wechselt man bei vollem Thema (E177, E178)
 const MIT_WECHSEL = { ampel: 30, fragen: 40, themen: 12, lesen: 150 }; // Leserennen: jede Antwort schickt den ganzen Stand
 // Kurzlebige Gruppenlinks. Nur verschlüsselte Inhalte und nummerierte Statuswerte im RAM.
@@ -768,6 +768,7 @@ function mitFrageOk(f) {
   if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
   if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > (f.art === 'themen' ? 20 : f.art === 'zuordnen' ? 10 : 8) || !f.optionen.every((o) => istText(o, 120)))) return false;
   if (f.art === 'graph' ? !(f.graph && ['gerade','parabel'].includes(f.graph.typ) && Array.isArray(f.graph.ziel) && f.graph.ziel.length === (f.graph.typ === 'gerade' ? 2 : 3) && f.graph.ziel.every((x) => Number.isFinite(x) && Math.abs(x) <= 10)) : f.graph !== undefined) return false;
+  if (f.art === 'zufall' ? !(f.zufall && ['muenze','wuerfel','summe'].includes(f.zufall.typ) && [1,5,10,20,50].includes(f.zufall.wuerfe)) : f.zufall !== undefined) return false;
   if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
   if (f.kette !== undefined && !(f.art === 'frei' && Array.isArray(f.kette) && f.kette.length >= 1 && f.kette.length <= 120 && f.kette.every((x) => istText(x, 300)))) return false; // Kettengeschichte (E294)
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 21)) return false; // höchstens 20 Lücken (MAX_LUECKEN in mitmachen.ts)
@@ -836,7 +837,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['kette', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
+const ZUSATZ = ['zufall', 'kette', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.

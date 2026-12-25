@@ -120,5 +120,33 @@ export const MATHEVORLAGEN: Einstieg[] = [
       beispiele: [b('Parabeln', 'Scheitelform'), b('Geraden', 'Steigungsdreieck beschreiben'), b('Grad 3', 'Verlauf beschreiben')],
       dauer: '10'
     }
+  },
+  {
+    id: 'mathe-wuerfeln', sorte: 'beispiel', fach: 'Mathematik', minuten: 8, titel: 'Zwei Würfel: Augensumme', kurz: 'Erst vermuten, dann würfeln alle: Welche Summe kommt am häufigsten?',
+    folien: [
+      { art: 'umfrage', text: 'Zwei Würfel: Welche Augensumme kommt am häufigsten?', optionen: ['6', '7', '8', 'Alle gleich oft'] },
+      { art: 'zufall', text: 'Jedes Handy würfelt 5-mal mit zwei Würfeln.', zufall: { typ: 'summe', wuerfe: 5 } },
+      { art: 'zufall', text: 'Jetzt 50-mal. Was ändert sich?', zufall: { typ: 'summe', wuerfe: 50 } }
+    ],
+    hilfe: {
+      zweck: 'Gesetz der großen Zahlen erleben und die Augensumme mit Laplace begründen.',
+      vorbereitung: ['Nichts vorzubereiten.'],
+      ablauf: { du: 'Starten, nach jedem Durchgang mit den Marken vergleichen, dann die 36 Ergebnisse an die Tafel.', klasse: 'Vermuten, würfeln, abschicken.', tafel: 'Säulen aller Würfe und die Wahrscheinlichkeiten.' },
+      beispiele: [b('Würfel', 'ein Würfel: Gleichverteilung'), b('Münze', 'relative Häufigkeit von Kopf'), b('Augensumme', 'Pfadregel begründen')],
+      dauer: '8'
+    }
+  },
+  {
+    id: 'mathe-klassendaten', sorte: 'beispiel', fach: 'Mathematik', minuten: 8, titel: 'Unser Schulweg', kurz: 'Alle geben ihre Minuten ein: Median, Mittelwert und Boxplot aus den eigenen Daten.',
+    folien: [
+      { art: 'daten', text: 'Wie viele Minuten dauert dein Schulweg? Runde auf ganze Minuten.' }
+    ],
+    hilfe: {
+      zweck: 'Lagemaße und Streuung an eigenen Daten verstehen.',
+      vorbereitung: ['Frage ändern, wenn etwas anderes besser passt. Keine sensiblen Angaben erfragen.'],
+      ablauf: { du: 'Starten, beenden, fragen: Warum liegen Mittelwert und Median auseinander? Was macht ein Ausreißer?', klasse: 'Eine Zahl eintippen.', tafel: 'Punktdiagramm, Boxplot und Kennzahlen.' },
+      beispiele: [b('Schulweg', 'Minuten'), b('Schätzen', 'Länge des Raums in Metern'), b('Alltag', 'Nachrichten heute Morgen')],
+      dauer: '8'
+    }
   }
 ];

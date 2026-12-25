@@ -638,8 +638,8 @@ Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Pflicht: Rechentechniken
 | MA5 | **Triff den Graphen:** Parameter am Handy einstellen, Tafel zeigt alle Kurven | umgesetzt als Entwurf, E309 (Geraden und Parabeln) |
 | MA6 | **Beschreiben und einstellen:** A sieht den Graphen und beschreibt, B baut ihn nach | umgesetzt als Entwurf, E309: B skizziert auf Papier und gibt die Gleichung ein |
 | MA7 | **Term, Graph, Tabelle, Situation** als Kartensatz zuordnen | Term und Graph als Entwurf, E309; Tabelle und Situation offen |
-| MA8 | **Zufallsexperiment:** jedes Handy würfelt oder zieht, gemeinsames Diagramm | offen |
-| MA9 | **Klassendaten auswerten:** Mittelwert, Median, Boxplot aus anonymen Werten (Wahlthema beschreibende Statistik) | offen |
+| MA8 | **Zufallsexperiment:** jedes Handy würfelt oder zieht, gemeinsames Diagramm | umgesetzt als Entwurf, E310 (Münze, ein Würfel, Augensumme) |
+| MA9 | **Klassendaten auswerten:** Mittelwert, Median, Boxplot aus anonymen Werten (Wahlthema beschreibende Statistik) | umgesetzt als Entwurf, E310 |
 
 ## Aus dem Backlog-Durchlauf vom 25.12.2026 (Vorschläge, Herkunft C, nicht gebaut)
 

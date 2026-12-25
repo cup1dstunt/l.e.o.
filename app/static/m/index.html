@@ -112,6 +112,9 @@
   .graphfeld .graph { margin: 0 auto; width: min(100%, 42vh); }
   .gleichung { text-align: center; margin: 8px 0; font-size: 18px; }
   .reglerzeile { display: grid; grid-template-columns: 1.5em 1fr 2.5em; gap: 8px; align-items: center; }
+  .ziehen { width: 100%; font: inherit; font-weight: 600; min-height: 52px; border-radius: 12px; border: 2px solid var(--leo-akzent); background: var(--leo-karte); color: inherit; cursor: pointer; }
+  .ziehen:disabled { opacity: .45; cursor: default; }
+  .wuerfe { font-size: 20px; line-height: 1.6; text-align: center; white-space: pre-wrap; }
   .reglerzeile output { text-align: right; font-variant-numeric: tabular-nums; }
   .lesetext p { margin: 0 0 12px; } .lesetext p:last-child { margin: 0; }
   .nummern { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -148,7 +151,7 @@
 <main id="seite"><p class="marke">L.E.O. · Mitmachen</p><p class="leise">Wird geladen …</p></main>
 <script type="module">
   import { linkHash, verschluesseln } from '/e/krypto.js';
-  import { formelnSetzen, zahlWert, mathe, graphSvg, graphFunktion, graphText, GRAPH_TYPEN } from '/e/mathe.js';
+  import { formelnSetzen, zahlWert, mathe, graphSvg, graphFunktion, graphText, GRAPH_TYPEN, ZUFALL, ziehe } from '/e/mathe.js';
   import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '/e/dateipruefung.js';
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -977,8 +980,23 @@
         teile.push(zeile);
       });
       malen(!g.blind);
-    } else if (f.art === 'schaetzen') {
-      const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
+    } else if (f.art === 'zufall') {
+      const z = f.zufall, t = ZUFALL[z.typ];
+      const knopf = $('<button type="button" class="ziehen" data-test="ziehen"></button>');
+      knopf.textContent = z.wuerfe === 1 ? `Einmal ${t.tun}` : `${z.wuerfe}-mal ${t.tun}`;
+      const liste = $('<p class="wuerfe" aria-live="polite"></p>');
+      knopf.onclick = () => {
+        const zahlen = new Uint32Array(z.wuerfe * 2);
+        crypto.getRandomValues(zahlen);
+        let i = 0;
+        const erg = ziehe(z.typ, z.wuerfe, () => zahlen[i++] / 4294967296);
+        liste.textContent = erg.folge.join('   ');
+        knopf.disabled = true;
+        wert = erg.anzahl; bereit(true);
+      };
+      teile.push($(`<p class="leise klein" style="margin:-4px 0 8px">Dein Handy ${z.typ === 'muenze' ? 'wirft die Münze' : 'würfelt'} für dich. Danach abschicken.</p>`), knopf, liste);
+    } else if (f.art === 'schaetzen' || f.art === 'daten') {
+      const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="${f.art === 'daten' ? 'Deine Zahl' : 'Deine Schätzung'}" />`);
       x.oninput = () => { const v = zahlWert(x.value)?.wert; wert = v; bereit(v !== undefined); };
       teile.push(x);
     } else {

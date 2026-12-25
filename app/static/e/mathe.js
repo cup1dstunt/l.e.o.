@@ -314,3 +314,88 @@ export function gleicheZahl(a, b) {
   const x = zahlWert(a), y = zahlWert(b);
   return !!x && !!y && x.prozent === y.prozent && Math.abs(x.wert - y.wert) <= 1e-9 * Math.max(1, Math.abs(y.wert));
 }
+
+// ---------- Zufallsexperiment und Klassendaten (E310) ----------
+const AUGEN = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+export const ZUFALL = {
+  muenze: { name: 'Münze werfen', tun: 'werfen', felder: ['Kopf', 'Zahl'], p: [1 / 2, 1 / 2] },
+  wuerfel: { name: 'Ein Würfel', tun: 'würfeln', felder: ['1', '2', '3', '4', '5', '6'], p: Array(6).fill(1 / 6) },
+  summe: { name: 'Augensumme zweier Würfel', tun: 'würfeln', felder: ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], p: [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((x) => x / 36) }
+};
+export const WUERFE = [1, 5, 10, 20, 50];
+/** @typedef {'muenze'|'wuerfel'|'summe'} ZufallTyp */
+/**
+ * Ein Handy führt n Versuche aus.
+ * @param {ZufallTyp} typ
+ * @param {number} n
+ * @param {() => number} [zufall] Zahl in [0,1)
+ */
+export function ziehe(typ, n, zufall = Math.random) {
+  const anzahl = ZUFALL[typ].felder.map(() => 0), folge = /** @type {string[]} */ ([]);
+  const w6 = () => Math.floor(zufall() * 6);
+  for (let i = 0; i < n; i++) {
+    if (typ === 'summe') { const a = w6(), b = w6(); anzahl[a + b]++; folge.push(AUGEN[a] + AUGEN[b] + ' ' + (a + b + 2)); }
+    else { const k = typ === 'muenze' ? Math.floor(zufall() * 2) : w6(); anzahl[k]++; folge.push(typ === 'muenze' ? ZUFALL.muenze.felder[k] : AUGEN[k]); }
+  }
+  return { anzahl, folge };
+}
+/**
+ * Häufigkeiten eines Handys: passende Länge, ganze Zahlen, zusammen genau n.
+ * @param {{typ: ZufallTyp, wuerfe: number} | undefined} z
+ * @param {any} roh
+ */
+export function zufallWerte(z, roh) {
+  const t = z && ZUFALL[z.typ];
+  return !!t && Array.isArray(roh) && roh.length === t.felder.length && roh.every((x) => Number.isInteger(x) && x >= 0) && roh.reduce((s, x) => s + x, 0) === z.wuerfe;
+}
+export const zahlText = (/** @type {number} */ x, stellen = 2) => String(Math.round(x * 10 ** stellen) / 10 ** stellen).replace('.', ',').replace('-', '−');
+/**
+ * Kennzahlen mit dem empirischen Quantil: Ist n·p ganzzahlig, Mittel aus Wert n·p und n·p+1, sonst der aufgerundete Platz.
+ * @param {number[]} werte
+ */
+export function kennzahlen(werte) {
+  const s = [...werte].sort((a, b) => a - b), n = s.length;
+  if (!n) return null;
+  const q = (/** @type {number} */ p) => { const k = n * p; return Number.isInteger(k) ? (s[k - 1] + s[Math.min(k, n - 1)]) / 2 : s[Math.ceil(k) - 1]; };
+  return { n, werte: s, min: s[0], q1: q(0.25), median: q(0.5), q3: q(0.75), max: s[n - 1], mittel: s.reduce((a, b) => a + b, 0) / n };
+}
+/**
+ * Balken der relativen Häufigkeiten, gestrichelte Marke = Wahrscheinlichkeit.
+ * @param {ZufallTyp} typ
+ * @param {number[]} anzahl
+ */
+export function haeufigkeitSvg(typ, anzahl) {
+  const t = ZUFALL[typ], summe = anzahl.reduce((a, b) => a + b, 0);
+  const rel = anzahl.map((x) => (summe ? x / summe : 0));
+  const hoch = Math.max(...rel, ...t.p) * 1.15, B = 360, H = 200, w = B / t.felder.length;
+  const y = (/** @type {number} */ v) => Math.round((H - (v / hoch) * H) * 10) / 10 + 14;
+  const teile = t.felder.map((name, i) => {
+    const x = i * w;
+    return `<rect x="${x + w * 0.15}" y="${y(rel[i])}" width="${w * 0.7}" height="${H + 14 - y(rel[i])}" fill="#2a7f86"/>`
+      + `<path d="M${x + w * 0.05} ${y(t.p[i])}h${w * 0.9}" stroke="#c2622d" stroke-width="2.5" stroke-dasharray="5 3"/>`
+      + `<text x="${x + w / 2}" y="${H + 28}" text-anchor="middle">${esc(name)}</text>`
+      + `<text x="${x + w / 2}" y="${H + 42}" text-anchor="middle" font-size="9" opacity="0.75">${Math.round(rel[i] * 100)} %</text>`;
+  }).join('');
+  return `<svg class="graph" viewBox="0 0 ${B} ${H + 48}" width="${B}" height="${H + 48}" role="img" aria-label="Säulendiagramm der relativen Häufigkeiten" font-size="11" fill="currentColor">${teile}<path d="M0 ${H + 14}H${B}" stroke="currentColor" opacity="0.6"/></svg>`;
+}
+/**
+ * Punktdiagramm mit Boxplot darunter.
+ * @param {number[]} werte
+ */
+export function boxplotSvg(werte) {
+  const k = kennzahlen(werte);
+  if (!k) return '';
+  const B = 360, R = 18, spanne = k.max - k.min || 1;
+  const x = (/** @type {number} */ v) => Math.round((R + ((v - k.min) / spanne) * (B - 2 * R)) * 10) / 10;
+  const hoehe = new Map();
+  const punkte = k.werte.map((v) => {
+    const spalte = Math.round(x(v) / 7), n = hoehe.get(spalte) ?? 0;
+    hoehe.set(spalte, n + 1);
+    return `<circle cx="${x(v)}" cy="${80 - Math.min(n, 11) * 6.5}" r="3" fill="#2a7f86"/>`;
+  }).join('');
+  const marken = [k.min, k.q1, k.median, k.q3, k.max].map((v, i) => `<text x="${x(v)}" y="${i % 2 ? 148 : 137}" text-anchor="middle">${zahlText(v)}</text>`).join('');
+  const box = `<path d="M${x(k.min)} 104V120M${x(k.min)} 112H${x(k.q1)}M${x(k.q3)} 112H${x(k.max)}M${x(k.max)} 104V120" stroke="currentColor" stroke-width="1.5" fill="none"/>`
+    + `<rect x="${x(k.q1)}" y="99" width="${Math.max(1, x(k.q3) - x(k.q1))}" height="26" fill="none" stroke="currentColor" stroke-width="1.5"/>`
+    + `<path d="M${x(k.median)} 99V125" stroke="#c2622d" stroke-width="3"/>`;
+  return `<svg class="graph" viewBox="0 0 ${B} 152" width="${B}" height="152" role="img" aria-label="Punktdiagramm und Boxplot" font-size="10" fill="currentColor">${punkte}<path d="M${R} 86H${B - R}" stroke="currentColor" opacity="0.4"/>${box}${marken}</svg>`;
+}

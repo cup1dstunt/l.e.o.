@@ -1,6 +1,6 @@
 <script lang="ts">
   import M from './M.svelte';
-  import { graphSvg, graphFunktion, graphText } from '../../../static/e/mathe.js';
+  import { graphSvg, graphFunktion, graphText, haeufigkeitSvg, boxplotSvg, zahlText } from '../../../static/e/mathe.js';
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern, mitRufen } from '$lib/speicher.svelte';
@@ -249,6 +249,24 @@
       {#each e.balken as b, i}{#if b.zahl}<p class="klein"><b>{b.text}:</b> {frage.antworten.filter((a) => a.wert === i).map(nameVon).join(', ')}</p>{/if}{/each}
     </details>
   {/if}
+{:else if e.art === 'zufall'}
+  <!-- Zufallsexperiment (E310): alle Versuche zusammen, Marke = Wahrscheinlichkeit -->
+  <div class="graphbild" class:gross={tafel}>
+    <p><b>{e.versuche}</b> Versuche von {e.anzahl} Handy{e.anzahl === 1 ? '' : 's'} · gestrichelt: Wahrscheinlichkeit</p>
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html haeufigkeitSvg(e.typ, e.summen)}
+  </div>
+{:else if e.art === 'daten'}
+  <!-- Klassendaten (E310): ohne Namen, Kennzahlen mit empirischem Quantil -->
+  <div class="graphbild" class:gross={tafel}>
+    {#if e.kennzahlen}
+      {@const k = e.kennzahlen}
+      <p>n = <b>{k.n}</b> · Mittelwert <b>{zahlText(k.mittel)}</b> · Median <b>{zahlText(k.median)}</b><br />
+        Minimum {zahlText(k.min)} · unteres Quartil {zahlText(k.q1)} · oberes Quartil {zahlText(k.q3)} · Maximum {zahlText(k.max)}</p>
+      <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+      {@html boxplotSvg(e.werte)}
+    {:else}<p><b>0</b> Antworten</p>{/if}
+  </div>
 {:else if e.art === 'graph'}
   <!-- „Triff den Graphen“ (E309): Vorgabe gestrichelt, darüber alle Kurven ohne Namen -->
   <div class="graphbild" class:gross={tafel}>
@@ -464,6 +482,7 @@
   .graphbild p { margin: 0 0 .5rem; }
   .graphbild :global(.graph) { display: block; margin: 0 auto; width: min(100%, 420px); height: auto; }
   .graphbild.gross :global(.graph) { width: min(100%, 48vh); }
+  .graphbild.gross :global(svg[aria-label*='Säulen']), .graphbild.gross :global(svg[aria-label*='Boxplot']) { width: min(100%, 90vh); }
   .muster { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
   .verteilung { display:grid; gap:12px; overflow-wrap:anywhere; }
   .verteilung div { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; }

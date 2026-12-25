@@ -1,7 +1,7 @@
 // Probelauf (P29 M4, E230): Ein Mitmach-Element auf diesem Gerät ausprobieren, bevor die Klasse es sieht. Ein Probe-Raum
 // im Arbeitsspeicher im selben Format wie MitRaum, fortgeschrieben von reinen Funktionen. Kein Netz, kein speichern(),
 // keine Änderung an den Daten. Ausgewertet wird ausschließlich mit den Funktionen aus mitmachen.ts (Tafel wie im Unterricht).
-import { GRAPH_TYPEN } from '../../static/e/mathe.js';
+import { GRAPH_TYPEN, ziehe } from '../../static/e/mathe.js';
 import { antwortEinsortieren, frageOeffentlich, mischen, optionen, wertSaeubern, FEEDBACK_KRITERIEN } from './mitmachen.ts';
 import { frageGueltig } from './mitvorbereiten.ts';
 import { teamsBilden } from './wettkampf.ts';
@@ -148,6 +148,8 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
     case 'lesen': return leseZufall(f.aufgaben ?? [], z);
+    case 'zufall': return ziehe(f.zufall!.typ, f.zufall!.wuerfe, z).anzahl;
+    case 'daten': return 10 + zahl(8) * 5;
     case 'graph': {
       // etwa jede zweite Probe-Antwort trifft, die anderen liegen bei einem Regler daneben
       const g = f.graph!, p = [...g.ziel];
