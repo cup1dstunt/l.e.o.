@@ -6,12 +6,22 @@ Ein Fehler dort kostet Noten, deshalb kommt er in einen eigenen Entwurfs-PR nach
 ## Ausgangslage
 
 Laut Backlog (erfundene Daten): Start 4,6 s mit einem Jahr, mit fünf Jahren in laufenden Klassen Abbruch nach 60 s.
-Woran die Zeit hängt (Entschlüsseln, Zusammensetzen oder Rechnen und Anzeigen), ist noch nicht gemessen.
+Gemessen am 25.12.2026 (`LEO_JAHRE=5 npm run tempo`, Chromium, Prozessor vierfach gebremst, erfundene Daten mit
+84.600 Smileys, 10.600 Fehlzeiten, 6.000 Verspätungen):
+
+| Abschnitt beim Neuladen | 1 Jahr | 5 Jahre |
+|---|---|---|
+| Lesen und Entschlüsseln | 4,5 s | 10,5 s |
+| Vergleich aller Datensätze vor der ersten Anzeige (seit dem 25.12. danach) | 0,9 s | 3,8 s |
+| Erste Anzeige (Rechnen für „Heute“) | 2,4 s | 9,8 s |
+| Sichtbar nach dem Neuladen, vorher → nachher | 7,3 → 6,3 s | 40 → 35 s |
+
+Der Abbruch nach 60 s trat nicht auf. Entschlüsseln und Anzeigen wachsen beide mit den alten Einträgen, spätes
+Laden (Schritte 2 bis 4) hilft also an beiden Stellen. Nachgemessen ist nur auf dem Testrechner, nicht auf einem iPad.
 
 ## Schritte
 
-1. **Messen.** `tests/jahresdaten.ts` auf fünf Jahre erweitern und Start, Entsperren und erste Seite getrennt messen.
-   Liegt die Zeit beim Rechnen oder Anzeigen, reicht es, dort alte Zeiträume zu überspringen. Dann entfallen 2 bis 4.
+1. **Messen.** Erledigt, siehe oben. Vor dem Umbau prüfen, wie viel „Heute“ spart, wenn es alte Zeiträume überspringt.
 2. **Schnitt festlegen.** Kandidaten sind Smileys, Fehlzeiten, Verspätungen und Notizen vor dem laufenden Schuljahr
    sowie `kurse[].halbjahre`. Personen, Klassen und Einstellungen werden immer geladen.
 3. **Speichern unterscheidet „nicht geladen“ von „gelöscht“.** Heute gilt ein fehlender Datensatz beim Speichern und
