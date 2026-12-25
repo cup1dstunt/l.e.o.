@@ -635,10 +635,17 @@ Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschä
 | BD2 | (umgesetzt als Entwurf, E305) **Wiederherstellungscode vorschlagen:** einmaliger Hinweis auf Heute, solange keiner eingerichtet ist | S | ja |
 | BD3 | (umgesetzt als Entwurf, E305) **Klassenbuch in einem Rutsch:** an der Erinnerung auf Heute direkt „Lehrstoff kopieren“ | S | ja |
 | BD4 | (umgesetzt als Entwurf, E305) **Schul-Links an der Tafel:** ein Link aus den Schulressourcen als großer QR-Code für die Klasse | S | ja |
-| BD5 | **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
+| BD5 | (umgesetzt als Entwurf, E306) **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
 | BD6 | **Abgabe als Notenspalte übernehmen,** wenn aus der Arbeitsprobe doch eine Note werden soll | S | erst nach Rückmeldung aus der Praxis |
 
 Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr; Plan in [ALTE_JAHRGAENGE.md](ALTE_JAHRGAENGE.md), nicht gebaut), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
+
+## Aus der Messung zum langsamen Start (25.12.2026, Herkunft C, nicht gebaut)
+
+| # | Vorschlag | Größe | Empfehlung |
+|---|---|---|---|
+| MS1 | **Flüssiger tippen bei großem Datenbestand:** Jede Änderung vergleicht sofort alle Datensätze, bevor die Seite reagiert (Test mit gebremstem Prozessor: beim Start 0,9 s mit einem, 3,8 s mit fünf Jahren). Den Vergleich erst nach dem Neuzeichnen machen und beim Verlassen nachholen. Berührt die Absicherung gegen Datenverlust, deshalb mit eigenen Tests | M | ja |
+| MS2 | **Live-Stunde beschleunigen:** Mit einem Jahr Daten brauchte eine Stunde 2,1 s (Grenze im Test 1,5 s) | S | ja |
 
 ## Offen
 

@@ -306,7 +306,9 @@ export async function laden() {
         catch { schluessel = undefined; rohAktiv = undefined; app.d = null; }
       }
       app.bereit = true;
-      if (app.d) speichern();
+      // Y2: Erst anzeigen, dann nachsichern. Mit mehreren Jahrgängen kostet das Vergleichen aller Datensätze Sekunden.
+      // Ein Journal vom letzten Mal bleibt bis zum erfolgreichen Schreiben liegen, es geht also nichts verloren.
+      if (app.d) setTimeout(speichern, 100);
       return;
     }
     let alt = await lesen();
