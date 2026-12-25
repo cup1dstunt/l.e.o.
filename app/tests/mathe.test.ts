@@ -1,7 +1,7 @@
 // Formeln, Zahlenantworten und Mathe-Vorlagen (E308). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText, kennzahlen, ziehe, zufallWerte, haeufigkeitSvg, boxplotSvg } from '../static/e/mathe.js';
+import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText, kennzahlen, ziehe, zufallWerte, haeufigkeitSvg, boxplotSvg, tabelleAus } from '../static/e/mathe.js';
 import { passt, wertSaeubern, auswerten } from '../src/lib/mitmachen.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 import { MATHEVORLAGEN } from '../src/lib/mathevorlagen.ts';
@@ -32,7 +32,7 @@ test('Zahlenantworten in verschiedenen Schreibweisen', () => {
   assert.ok(!passt('went', 'is'));
 });
 test('jede Mathe-Vorlage besteht die Prüfung der Fragenfolge', () => {
-  assert.equal(MATHEVORLAGEN.length, 10);
+  assert.equal(MATHEVORLAGEN.length, 11);
   for (const e of MATHEVORLAGEN) assert.equal(einstiegFolien(e).length, e.folien.length, e.id);
 });
 
@@ -78,4 +78,12 @@ test('Zufallsexperiment: nur vollständige Versuchsreihen zählen', () => {
   assert.equal(wertSaeubern({ art: 'daten' }, 'viel'), null);
   assert.equal(wertSaeubern({ art: 'daten' }, '12,5'), 12.5);
   assert.ok(!haeufigkeitSvg('muenze', [0, 0]).includes('NaN'));
+});
+
+test('Wertetabelle wird aus dem Term gerechnet, Unlesbares bleibt Text', () => {
+  assert.match(mathe('$tabelle: 2x+1$'), /^<svg class="wertetabelle"/);
+  assert.match(tabelleAus('2x+1; x 0 2'), /aria-label="Wertetabelle: x 0, 1, 2; y 1, 3, 5"/);
+  assert.match(tabelleAus('x^2-4'), /y 0, −3, −4, −3, 0"/);
+  assert.ok(!tabelleAus('1/x').includes('Infinity'));
+  for (const q of ['<script>', 'x; 2x', '']) assert.ok(!tabelleAus(q).startsWith('<svg'), q);
 });

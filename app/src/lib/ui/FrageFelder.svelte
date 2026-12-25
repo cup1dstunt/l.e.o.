@@ -179,7 +179,7 @@
 {/if}
 <details class="klein formeln">
   <summary>Formeln schreiben</summary>
-  <p class="leise">Zwischen zwei Dollarzeichen: <code>$x^2$</code> Hochzahl, <code>$(x+1)/2$</code> Bruch, <code>$sqrt(9)$</code> Wurzel, <code>$x_1$</code> Index, <code>$x &lt;= 5$</code> Vergleich, <code>$graph: x^2-4$</code> Funktionsgraph (mehrere Terme mit ; trennen). Zahlen in Lösungen dürfen verschieden geschrieben sein (0,5 = 1/2).</p>
+  <p class="leise">Zwischen zwei Dollarzeichen: <code>$x^2$</code> Hochzahl, <code>$(x+1)/2$</code> Bruch, <code>$sqrt(9)$</code> Wurzel, <code>$x_1$</code> Index, <code>$x &lt;= 5$</code> Vergleich, <code>$graph: x^2-4$</code> Funktionsgraph (mehrere Terme mit ; trennen), <code>$tabelle: 2x+1$</code> Wertetabelle (anderer Bereich mit <code>$tabelle: 2x+1; x 0 4$</code>). Zahlen in Lösungen dürfen verschieden geschrieben sein (0,5 = 1/2).</p>
 </details>
 {#if formeln.length}
   <div class="karte vorschau" aria-label="So sehen die Formeln aus">

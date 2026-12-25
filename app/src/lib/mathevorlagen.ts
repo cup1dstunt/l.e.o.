@@ -106,6 +106,24 @@ export const MATHEVORLAGEN: Einstieg[] = [
     }
   },
   {
+    id: 'mathe-darstellungen', sorte: 'beispiel', fach: 'Mathematik', minuten: 10, titel: 'Vier Darstellungen', kurz: 'Graph, Gleichung, Wertetabelle, Alltag: Welche Karten gehören zur selben Funktion?',
+    folien: [
+      { art: 'zuordnen', text: 'Lineare Funktionen: Ordne jede Karte ihrer Gleichung zu.', kategorien: ['$y = 2x + 3$', '$y = 3x$', '$y = 6 - x$'],
+        optionen: ['$graph: 2x+3$', '$graph: 3x$', '$graph: 6-x$', '$tabelle: 2x+3; x 0 4$', '$tabelle: 3x; x 0 4$', '$tabelle: 6-x; x 0 4$', 'Taxi: 3 € Grundpreis und 2 € je Kilometer', 'Äpfel: 3 € je Kilogramm', 'Kerze: 6 cm hoch, brennt 1 cm je Stunde ab'],
+        loesung: [0, 1, 2, 0, 1, 2, 0, 1, 2] },
+      { art: 'zuordnen', text: 'Parabeln: Welche Tabelle und welcher Graph gehören zu welcher Gleichung?', kategorien: ['$y = x^2 - 4$', '$y = 4 - x^2$', '$y = (x-2)^2$'],
+        optionen: ['$graph: 4-x^2$', '$graph: (x-2)^2$', '$graph: x^2-4$', '$tabelle: x^2-4$', '$tabelle: (x-2)^2; x 0 4$', '$tabelle: 4-x^2$'],
+        loesung: [1, 2, 0, 0, 2, 1] }
+    ],
+    hilfe: {
+      zweck: 'Zwischen Gleichung, Graph, Wertetabelle und Sachsituation wechseln.',
+      vorbereitung: ['Eigene Funktionen: in Karten und Gleichungen denselben Term eintragen.', 'Am Handy in Ruhe arbeiten lassen, die erste Frage hat neun Karten.'],
+      ablauf: { du: 'Starten, auflösen und bei der häufigsten Verwechslung fragen: Woran erkennt man das?', klasse: 'Jeder Karte eine Gleichung zuordnen, gern zu zweit.', tafel: 'Alle Karten mit Lösung und Trefferquote.' },
+      beispiele: [b('Geraden', 'Grundpreis und Preis je Einheit'), b('Parabeln', 'Scheitelpunkt in Tabelle und Graph finden'), b('Wirtschaft', 'Kosten, Erlös und Gewinn')],
+      dauer: '10'
+    }
+  },
+  {
     id: 'mathe-beschreiben', sorte: 'beispiel', fach: 'Mathematik', minuten: 10, titel: 'Graph beschreiben', kurz: 'A sieht den Graphen und beschreibt ihn, B skizziert und findet die Gleichung.',
     folien: [
       { art: 'infogap', text: 'A beschreibt den Graphen nur mit Worten. B skizziert ihn auf Papier und gibt die Gleichung an.', karten: [
