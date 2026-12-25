@@ -624,6 +624,10 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
+| W19 | **Who am I?:** den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten, an der Tafel oder mit Handys | 5–10 | Berufsschule (spielerisch) | umgesetzt als Entwurf, E311 |
+| W20 | **Two Truths and a Lie:** drei Aussagen über sich, die anderen finden die erfundene | 5–10 | Berufsschule (spielerisch) | Idee, von Konstantin noch nicht ausgewählt |
+| W21 | **Find the Impostor:** alle haben dasselbe Wort, eine Person ein anderes; reihum beschreiben und abstimmen | 8 | Berufsschule (spielerisch) | Idee, von Konstantin noch nicht ausgewählt |
+| W22 | **Alibi:** zwei Verdächtige stimmen sich ab, die Klasse befragt sie einzeln und sucht Widersprüche | 10 | Berufsschule (spielerisch) | Idee, von Konstantin noch nicht ausgewählt |
 
 ## Mathe-Aktivitäten (25.12.2026, Herkunft C, von Konstantin angefragt: „auch für Mathe“)
 

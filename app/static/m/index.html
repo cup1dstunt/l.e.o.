@@ -527,6 +527,14 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
+    if (f.stirn) { // „Wer bin ich?“ (E311): Name erst nach dem Tipp, dann zu den anderen halten
+      const karte = $(`<section class="karte" lang="en"><p data-hinweis>Do not look! Turn your screen to your partner, then tap.</p><p data-name hidden style="font-size:clamp(2.2rem,13vw,4rem);font-weight:700;text-align:center;overflow-wrap:anywhere;margin:18vh 0"></p></section>`);
+      const knopf = $(`<button class="los" type="button">Show the name</button>`);
+      const name = karte.querySelector('[data-name]');
+      name.textContent = f.vorher ?? '';
+      knopf.onclick = () => { name.hidden = !name.hidden; karte.querySelector('[data-hinweis]').hidden = !name.hidden; knopf.textContent = name.hidden ? 'Show the name' : 'Hide the name'; };
+      return zeigen(...teile, karte, knopf);
+    }
     if (f.vorher) teile.push($(`<section class="karte" lang="en" data-vorher>${esc(f.vorher)}</section>`)); // Kettengeschichte (E294)
     if (f.art==='bildpunkt') {
       const bild=$('<button type="button" class="zielbild" aria-label="Punkt im Bild setzen"><img alt="" draggable="false"><i hidden></i></button>');

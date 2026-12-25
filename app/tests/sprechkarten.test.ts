@@ -1,7 +1,7 @@
 // Sprechkarten (E290) und Warm-up-Filter (E289). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze } from '../src/lib/sprechkarten.ts';
+import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze, namenMischen } from '../src/lib/sprechkarten.ts';
 import { WARMUPS, warmupsGefiltert } from '../src/lib/warmups.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 
@@ -48,4 +48,12 @@ test('Kettengeschichte: Sätze wandern weiter, ausgeblendete und fehlende zähle
   g = kettenAus([r1, { kette, ketteRunde: 2, antworten: [a(1, 'A2.'), a(3, 'C2.'), a(4, 'zu spät dabei')] }]);
   assert.deepEqual(g, [['Start.', 'A1.', 'C2.'], ['Start.', 'B1.', 'A2.'], ['Start.', 'C1.']]);
   assert.deepEqual(kettenAus([]), []);
+});
+test('Who am I: jedes Handy bekommt jede Runde einen anderen Namen, ohne Doppelte (E311)', () => {
+  const namen = ['A', 'B', 'C', 'A', ' '];
+  const eins = namenMischen(namen);
+  assert.deepEqual([...eins].sort(), ['A', 'B', 'C']);
+  let vorher = eins;
+  for (let i = 0; i < 20; i++) { const neu = namenMischen(namen, vorher); assert.ok(neu.every((n, j) => n !== vorher[j])); vorher = neu; }
+  assert.deepEqual(namenMischen(['nur einer'], ['nur einer']), ['nur einer']);
 });

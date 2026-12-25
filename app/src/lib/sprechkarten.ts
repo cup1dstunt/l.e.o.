@@ -8,7 +8,7 @@ export interface Sprechsatz {
   geaendert: string;
 }
 export interface Sprechart {
-  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette';
+  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette' | 'werbinich';
   /** Fehlt = Karte ziehen mit Uhr. */
   tafel?: 'gruppen' | 'kette';
   titel: string;
@@ -42,6 +42,10 @@ export const SPRECHARTEN: Sprechart[] = [
     anleitung: 'A describes, B draws without showing the paper. Then compare.',
     vorgabe: { sekunden: 180, listen: [{ name: 'Describe', eintraege: ['your desk at home', 'the home screen of your phone', 'your ideal office', 'a gadget you use every day', 'the view from a window you know well'] }],
       redemittel: ['In the middle there is …', 'To the left of …', 'Above / below …', 'It is shaped like …', 'Could you repeat that?'] } },
+  { id: 'werbinich', titel: 'Who am I?', kurz: 'Den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten. An der Tafel oder mit Handys.', fuer: 'Berufsschule',
+    anleitung: 'Find out who you are. Ask yes/no questions only.',
+    vorgabe: { sekunden: 120, listen: [{ name: 'Name', eintraege: ['Albert Einstein', 'Taylor Swift', 'Sherlock Holmes', 'Super Mario', 'Marie Curie', 'Darth Vader', 'Lionel Messi', 'Wednesday Addams', 'Homer Simpson', 'Beyoncé', 'Spider-Man', 'Cleopatra'] }],
+      redemittel: ['Am I a real person?', 'Am I still alive?', 'Am I from a film, series or game?', 'Am I famous for music or sport?', 'Would I be a good colleague?'] } },
   { id: 'gruppen', tafel: 'gruppen', titel: 'Four groups', kurz: '16 Begriffe an der Tafel, vier versteckte Gruppen finden.', fuer: 'Berufsschule',
     anleitung: 'Find four words that belong together.',
     vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'Groups', eintraege: ['Parts of an email: subject, greeting, signature, attachment', 'Things at a trade fair: booth, badge, brochure, giveaway', 'Computer hardware: keyboard, router, drive, monitor', 'Words before “meeting”: team, board, kick-off, follow-up'] }] } },
@@ -123,3 +127,15 @@ export function kettenAus(fragen: KettenFrage[]): string[][] {
 }
 /** Die Sätze für die nächste Runde, weitergedreht, damit man nicht die eigene Geschichte bekommt. */
 export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map((_, i) => g[(i + runde - 1) % g.length].at(-1)!);
+
+/** „Wer bin ich?“ an den Handys (E311): gemischte Namen. Jeder rückt gegenüber der letzten Runde weiter. */
+export function namenMischen(namen: string[], vorher: string[] = [], rnd: () => number = Math.random): string[] {
+  const alle = [...new Set(namen.map((n) => n.trim().slice(0, MAX_SATZ)).filter(Boolean))].slice(0, MAX_GESCHICHTEN);
+  for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
+  // Kein Handy soll denselben Namen wie eben bekommen
+  for (let dreh = 0; dreh < alle.length; dreh++) {
+    const neu = alle.map((_, i) => alle[(i + dreh) % alle.length]);
+    if (neu.every((n, i) => n !== vorher[i])) return neu;
+  }
+  return alle;
+}

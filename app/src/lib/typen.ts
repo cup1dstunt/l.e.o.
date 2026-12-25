@@ -252,6 +252,7 @@ export interface MitKarte { name: string; text: string; ziel?: string; punkte?: 
 export interface MitVorlage {
   kette?: string[]; // Kettengeschichte (E294): letzter Satz je Geschichte, jedes Handy sieht nur einen
   ketteRunde?: number; // ab 1, nur Lehrgerät
+  stirn?: boolean; // „Wer bin ich?“ (E311): das Handy zeigt den eigenen Namen aus `kette` zum Hinhalten, keine Antwort
   karten?: MitKarte[]; // Info-Gap: Partner A und B; Rollenspiel: 2 bis 4 Rollen
   aufloesung?: string; // Lösung oder Gesprächsimpuls, erst nach dem Auflösen auf Tafel und Handys
   bild?: string; // kompaktes JPEG

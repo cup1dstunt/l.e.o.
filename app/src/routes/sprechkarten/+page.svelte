@@ -8,6 +8,7 @@
   import VierGruppen from '$lib/ui/VierGruppen.svelte';
   import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
   import KetteHandys from '$lib/ui/KetteHandys.svelte';
+  import WerBinIchHandys from '$lib/ui/WerBinIchHandys.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -16,7 +17,8 @@
   let tafel = $state<{ art: Sprechart; satz: Sprechsatz } | null>(null);
   let karte = $state<string[]>([]);
   let benutzt: string[][] = [];
-  let handys = $state(false); // Kettengeschichte: an der Tafel oder an den Handys (E294)
+  let handys = $state(false); // Kettengeschichte und Who am I: an der Tafel oder an den Handys (E294, E311)
+  let verdeckt = $state(false); // Who am I an der Tafel: erst zeigen, wenn die ratende Person wegschaut
   let rest = $state(0);
   let ende = 0;
   let uhr: ReturnType<typeof setInterval> | undefined;
@@ -53,6 +55,7 @@
     karte = z.karte;
     benutzt = z.benutzt;
     rest = tafel.satz.sekunden;
+    verdeckt = tafel.art.id === 'werbinich';
   }
   function start() {
     stopp();
@@ -122,7 +125,22 @@
       {#if handys}<KetteHandys anfang={karte[0]} />{:else}<Kettengeschichte anfang={karte[0]} />{/if}
       <button class="knopf leise" onclick={zu}>Schließen</button>
     {:else}
-    <div class="ziehung" lang="en" aria-live="polite">
+    {#if tafel.art.id === 'werbinich'}
+      <div class="zeile wrap mitte" role="group" aria-label="Wie spielen?">
+        <button type="button" class="pille" aria-pressed={!handys} onclick={() => { handys = false; verdeckt = true; }}>An der Tafel</button>
+        <button type="button" class="pille" aria-pressed={handys} onclick={() => { stopp(); handys = true; }}>Mit Handys</button>
+      </div>
+    {/if}
+    {#if handys}
+      <WerBinIchHandys namen={tafel.satz.listen[0].eintraege} />
+      <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else}
+    {#if verdeckt}
+      <p class="name">One person sits with their back to the board.</p>
+      <button class="knopf haupt" onclick={() => (verdeckt = false)} data-test="aufdecken">Namen zeigen</button>
+    {/if}
+    <div class="ziehung" lang="en" aria-live="polite" hidden={verdeckt}>
       {#each karte as k, i}
         {#if tafel.art.id === 'verboten'}
           <h1>{teilen(k).wort}</h1>
@@ -141,6 +159,7 @@
       <button class="knopf leise" onclick={zu}>Schließen</button>
     </div>
     {/if}
+    {/if}
   </div>
 {/if}
 
@@ -153,6 +172,7 @@
   .tafel p { margin: 0; }
   .auftrag { font-size: 3.5vmin; color: var(--leo-leise); }
   .ziehung { display: grid; gap: 1.5vmin; }
+  .ziehung[hidden] { display: none; }
   .name { font-size: 2.5vmin; color: var(--leo-leise); }
   .gesperrt { font-size: 4.5vmin; color: var(--leo-warnung); }
   .uhr { font-size: 12vmin; font-weight: 700; font-variant-numeric: tabular-nums; }

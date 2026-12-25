@@ -300,6 +300,29 @@ try {
   await kette.getByText(`${anfang} The phone started to ring. Nobody answered.`).waitFor();
   await bild('18d-kette-alle');
   await kette.getByRole('button', { name: 'Schließen' }).click();
+
+  // Who am I? (E311): an der Tafel verdeckt, mit Handy ein Name zum Hinhalten
+  await p.locator('[data-sprechart=werbinich] [data-test=zeigen]').click();
+  const wer = p.getByRole('dialog', { name: 'Who am I?' });
+  await wer.locator('[data-test=aufdecken]').waitFor();
+  if (await wer.locator('h1').isVisible()) throw new Error('Name ist vor dem Aufdecken sichtbar');
+  await wer.locator('[data-test=aufdecken]').click();
+  await wer.locator('h1').waitFor();
+  await wer.getByRole('button', { name: 'Mit Handys' }).click();
+  await wer.locator('[data-test=wer-start]').click();
+  await wer.getByRole('button', { name: 'Link kopieren' }).click();
+  await handy.goto(await p.evaluate(() => navigator.clipboard.readText()));
+  const hinhalten = handy.getByRole('button', { name: 'Show the name' });
+  await hinhalten.waitFor();
+  if (await handy.locator('[data-name]').isVisible()) throw new Error('Name ist am Handy sofort sichtbar');
+  await hinhalten.click();
+  const erster = await handy.locator('[data-name]').textContent();
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '19-werbinich-handy.png') });
+  await bild('19b-werbinich-tafel');
+  await wer.locator('[data-test=wer-neu]').click();
+  await hinhalten.click({ timeout: 15000 });
+  if (await handy.locator('[data-name]').textContent() === erster) throw new Error('Neue Runde, aber derselbe Name');
+  await wer.getByRole('button', { name: 'Schließen' }).click();
   await geh('/schreibtrainer');
   await p.locator('[data-test=neu-diktogloss]').click();
   await p.getByRole('button', { name: 'Speichern' }).click();
