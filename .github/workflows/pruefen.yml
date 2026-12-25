@@ -114,6 +114,6 @@ jobs:
           docker run -d --name bk --read-only --cap-drop ALL -p 127.0.0.1:8130:8129 -e LEO_SCHULCODE=nur-zum-pruefen-0123456789abcdef -e LEO_PROXY=1 leo-briefkasten:pruefen
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8130/abgleich/status && break; sleep 1; done
           curl -fs http://127.0.0.1:8130/abgleich/status | grep '"briefkasten":true,"schulcode":true'
-          for u in m/ e/krypto.js e/dateipruefung.js avatare/01.svg; do curl -fs -o /dev/null "http://127.0.0.1:8130/$u"; done
+          for u in m/ e/krypto.js e/dateipruefung.js e/mathe.js avatare/01.svg; do curl -fs -o /dev/null "http://127.0.0.1:8130/$u"; done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8130/abgleich/aenderungen)" = 404
           docker logs bk

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import M from './M.svelte';
   // Mitmachen an der Tafel (E174): Frage groß, Ergebnis live, rechts QR-Code und Code. Nie Namen.
   import { mitLauf, mitBeobachten, letzteFrage, offeneFrage } from '$lib/mitlauf.svelte';
   import { mitLink, mitAdresse, codeZeigen, artName } from '$lib/mitmachen';
@@ -24,7 +25,7 @@
       <Wettkampf {raum} tafel {probeEnde} />
     {:else if f}
       <p class="art">{artName(f.art)}{offen ? '' : f.aufgeloest ? ' · Auflösung' : ' · geschlossen'}</p>
-      <h1 class:lang={f.text.length > 120}>{f.text}</h1>
+      <h1 class:lang={f.text.length > 120}><M t={f.text} /></h1>
       {#key f.nr}<Seiten><MitErgebnis {raum} frage={f} tafel {probe} /></Seiten>{/key}
       {#if !f.karten && !(f.art === 'galerie' && !f.freigegeben)}<p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'}{#if !raum.anonym && raum.namen.length}{' '}von {raum.namen.length}{/if}</p>{/if}
     {:else}

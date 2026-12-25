@@ -3,8 +3,9 @@
 import { auswerten, artName, sichtbar, dialogImpulse, LINIE_POLE, FEEDBACK_STUFEN } from './mitmachen.ts';
 import { rangliste } from './wettkampf.ts';
 import type { MitAntwort, MitFrage, MitRaum } from './typen.ts';
+import { mathe } from '../../static/e/mathe.js';
 
-const h = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const h = (t: unknown) => mathe(t); // Formeln auch auf dem Ausdruck (E307)
 const n = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 const pz = (x: number) => `${Math.round(x * 100)} %`;
 const tabelle = (zeilen: (string | number)[][], kopf?: string[]) =>

@@ -7,6 +7,7 @@
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
 import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, etappeEnde, etappeFuerHandy, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
 import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '../../static/e/dateipruefung.js';
+import { gleicheZahl, zahlWert } from '../../static/e/mathe.js';
 export { galerieFormat, galerieTyp, MAX_GALERIE_BYTES };
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
@@ -241,7 +242,7 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
 }
 
 export const normAntwort = (s:string) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
-export const passt = (s:string, soll:string) => soll.split('|').some(x=>normAntwort(x)===normAntwort(s));
+export const passt = (s:string, soll:string) => soll.split('|').some(x=>normAntwort(x)===normAntwort(s) || gleicheZahl(s,x));
 
 // Selbstkontrolle für Übungen. Kurze Lösungen bleiben erratbar, daher auf dem Lehrgerät nachprüfen.
 export async function frageZumSenden(f:MitFrage, raum:Parameters<typeof frageOeffentlich>[1]) {
@@ -335,7 +336,7 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < n ? (roh as number) : null;
     }
     case 'schaetzen': {
-      const z = typeof roh === 'number' ? roh : typeof roh === 'string' ? Number(roh.replace(',', '.')) : NaN;
+      const z = typeof roh === 'number' ? roh : typeof roh === 'string' ? (zahlWert(roh)?.wert ?? Number(roh.replace(',', '.'))) : NaN;
       return Number.isFinite(z) && Math.abs(z) < 1e12 ? z : null;
     }
     case 'wortwolke': {
@@ -516,12 +517,11 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
   }
   if (f.art === 'mehrfach' || f.art === 'luecken') {
     const mehrfach = f.art === 'mehrfach';
-    const norm = (x: string) => x.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
     const ziele = f.loesung ?? [];
     const zeilen = (mehrfach ? f.optionen ?? [] : f.luecken ?? []).map((text, i) => {
       const richtig = !mehrfach || ziele.includes(i);
       const getroffen = liste.map(a => mehrfach ? (a.wert as number[]).includes(i)
-        : text.split('|').some(x => norm(x) === norm((a.wert as string[])[i] ?? '')));
+        : passt((a.wert as string[])[i] ?? '', text));
       return { text, richtig, getroffen, zahl: getroffen.filter(Boolean).length };
     });
     const maximum = mehrfach ? ziele.length : zeilen.length;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import M from './M.svelte';
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern, mitRufen } from '$lib/speicher.svelte';
@@ -87,13 +88,13 @@
   <p>{e.punkte.length} {e.punkte.length===1?'Markierung':'Markierungen'}</p>
 {:else if e.art==='mindmap'}
   <div class="baum">
-    <strong>{frage.text}</strong>
+    <strong><M t={frage.text} /></strong>
     <div class="aeste">
       {#each e.aeste as ast}
         <section>
           <b>{ast.titel}</b>
           {#each ast.knoten as k}
-            <span>{k.text}{k.zahl>1?' × '+k.zahl:''}</span>
+            <span><M t={k.text} />{k.zahl>1?' × '+k.zahl:''}</span>
           {:else}<small>…</small>{/each}
         </section>
       {/each}
@@ -143,7 +144,7 @@
       <article>
         {#each beitrag.zeilen as z}
           {#if z.titel}<b>{z.titel}</b>{/if}
-          <p>{z.text}</p>
+          <p><M t={z.text} /></p>
         {/each}
         {#if !tafel}
           {#if frage.art !== 'werkstatt' && !raum.anonym}<small>{nameVon(a)} · </small>{/if}
@@ -177,11 +178,11 @@
   <div class="verteilung">
     {#each e.stellen as stelle, i}
       <div>
-        <span class:muster={(!tafel || frage.aufgeloest) && stelle.muster}>{i+1}. {stelle.text}</span>
+        <span class:muster={(!tafel || frage.aufgeloest) && stelle.muster}>{i+1}. <M t={stelle.text} /></span>
         {#if !tafel || frage.aufgeloest}
           <b>{stelle.markiert} / {e.anzahl} markiert</b>
           <meter aria-label="Markierungen {i+1}" max={e.anzahl || 1} value={stelle.markiert}></meter>
-          {#if stelle.korrektur}<strong>→ {stelle.korrektur}</strong>
+          {#if stelle.korrektur}<strong>→ <M t={stelle.korrektur} /></strong>
           {:else if stelle.muster}<small>Musterbeleg</small>
           {:else if e.fehler}<small>Satz korrekt</small>{/if}
         {/if}
@@ -191,7 +192,7 @@
       <details><summary>Korrekturvorschläge ansehen</summary>
         {#each frage.antworten as a}
           <b>{nameVon(a)}</b>
-          {#each (a.wert as string[]) as s, i}{#if s}<p>{i+1}. {s}</p>{/if}{/each}
+          {#each (a.wert as string[]) as s, i}{#if s}<p>{i+1}. <M t={s} /></p>{/if}{/each}
         {/each}
       </details>
     {/if}
@@ -199,7 +200,7 @@
 {:else if e.art === 'karten'}
   <div class="verteilung">
     {#each e.karten as karte}
-      <div><b>{karte.text}</b>
+      <div><b><M t={karte.text} /></b>
         {#each karte.gruppen as g}
           <span>{!tafel || frage.aufgeloest ? g.name + ' · ' + g.n : g.name}</span>
         {/each}
@@ -209,7 +210,7 @@
 {:else if e.art === 'budget'}
   <div class="verteilung">
     {#each e.werte as w}
-      <div><span>{w.text}</span><b>{w.punkte} P. · {e.gesamt ? Math.round(100*w.punkte/e.gesamt) : 0} %</b>
+      <div><span><M t={w.text} /></span><b>{w.punkte} P. · {e.gesamt ? Math.round(100*w.punkte/e.gesamt) : 0} %</b>
         <meter aria-label={w.text} min="0" max={e.gesamt || 1} value={w.punkte}></meter>
       </div>
     {/each}
@@ -217,12 +218,12 @@
 {:else if e.art === 'teilpunkte'}
   {#if tafel && !frage.aufgeloest}
     {#if frage.art === 'mehrfach'}
-      <ol type="A">{#each e.zeilen as z}<li>{z.text}</li>{/each}</ol>
+      <ol type="A">{#each e.zeilen as z}<li><M t={z.text} /></li>{/each}</ol>
     {:else}<p>Ergänzt die Lücken auf euren Geräten.</p>{/if}
   {:else}
     <div class="verteilung">
       {#each e.zeilen as z, i}
-        <div><span>{frage.art === 'luecken' ? (i + 1) + '. ' : z.richtig ? '✓ ' : '✗ '}{z.text}</span>
+        <div><span>{frage.art === 'luecken' ? (i + 1) + '. ' : z.richtig ? '✓ ' : '✗ '}<M t={z.text} /></span>
           <b>{z.zahl} / {e.anzahl} {frage.art === 'luecken' ? 'richtig' : 'gewählt'}</b>
           <meter aria-label={z.text} max={e.anzahl || 1} value={z.zahl}></meter>
         </div>
@@ -239,7 +240,7 @@
   <!-- Verständnis-Ampel (E177): drei Felder in Ampelfarben aus den vorhandenen Tönen (Petrol, Stern, Warnung) -->
   <div class="ampel" class:gross={tafel}>
     {#each e.balken as b, i}
-      <div class="af a{i}"><b>{b.zahl}</b><span>{b.text}</span>{#if e.anzahl}<i style:width="{b.anteil * 100}%"></i>{/if}</div>
+      <div class="af a{i}"><b>{b.zahl}</b><span><M t={b.text} /></span>{#if e.anzahl}<i style:width="{b.anteil * 100}%"></i>{/if}</div>
     {/each}
   </div>
   {#if !tafel && !raum.anonym && frage.antworten.length}
@@ -269,7 +270,7 @@
   <ol class="fbox" class:gross={tafel}>
     {#each e.eintraege.slice(0, tafel ? 60 : 40) as x (x.i)}
       {@const von = frage.antworten.filter((a) => x.wer.includes(a.wer))}
-      <li class:aus={!x.zu}><span class="st">▲ {x.stimmen}</span><span class="raum">{x.text}{#if !tafel && !raum.anonym}<span class="leise klein"> · {von.map(nameVon).join(', ')}</span>{/if}</span>
+      <li class:aus={!x.zu}><span class="st">▲ {x.stimmen}</span><span class="raum"><M t={x.text} />{#if !tafel && !raum.anonym}<span class="leise klein"> · {von.map(nameVon).join(', ')}</span>{/if}</span>
         {#if !tafel}<button class="link klein" onclick={() => { const zu = x.zu; for (const a of von) { a.aus = zu; if (!zu) a.ok = true; } speichern(); }}>{x.zu ? 'Ausblenden' : 'Zeigen'}</button>{/if}</li>
     {/each}
     {#if !e.eintraege.length}<li class="leer">Noch keine Fragen.</li>{/if}
@@ -297,12 +298,12 @@
   <!-- Reihenfolge und Zuordnen (E178): vor der Auflösung nur die Anzahl, danach je Posten der Anteil richtig -->
   {#if verdeckt && tafel}
     <div class="warte"><b>{e.anzahl}</b> Antwort{e.anzahl === 1 ? '' : 'en'}</div>
-    <ul class="posten gross">{#each e.handy as t}<li>{t}</li>{/each}</ul>
-    {#if frage.kategorien}<p class="kats">{#each frage.kategorien as k}<span>{k}</span>{/each}</p>{/if}
+    <ul class="posten gross">{#each e.handy as t}<li><M t={t} /></li>{/each}</ul>
+    {#if frage.kategorien}<p class="kats">{#each frage.kategorien as k}<span><M t={k} /></span>{/each}</p>{/if}
   {:else}
     <div class="balken" class:gross={tafel}>
       {#each e.posten as p, i}
-        <div class="b"><span class="t">{#if frage.art === 'reihenfolge'}<span class="bu">{i + 1}</span>{/if}{p.text}{#if p.kategorie}<span class="leise">{' → '}{p.kategorie}</span>{/if}</span>
+        <div class="b"><span class="t">{#if frage.art === 'reihenfolge'}<span class="bu">{i + 1}</span>{/if}<M t={p.text} />{#if p.kategorie}<span class="leise">{' → '}<M t={p.kategorie} /></span>{/if}</span>
           <span class="spur"><span class="voll" style:width="{p.anteil * 100}%"></span></span><span class="z">{Math.round(p.anteil * 100)} %</span></div>
       {/each}
     </div>
@@ -325,7 +326,7 @@
 {:else if e.art === 'galerie'}
   {#if tafel}
     {#if frage.freigegeben}
-      <div class="karten galerie">{#each e.karten as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p>{k.t}</p></div>{/each}</div>
+      <div class="karten galerie">{#each e.karten as k}<div class="k">{#if k.g}<b class="g">{k.g}</b>{/if}<p><M t={k.t} /></p></div>{/each}</div>
     {:else}<div class="warte"><b>{frage.antworten.length}</b> Ergebnis{frage.antworten.length === 1 ? '' : 'se'} eingegangen. Sie erscheinen erst, wenn deine Lehrkraft sie zeigt.{#if raum.namen.length && !raum.anonym} {frage.antworten.length} von {raum.namen.length} haben abgegeben.{/if}</div>{/if}
   {:else}
     {#if frage.abgabe && frage.abgabe !== 'text'}
@@ -347,12 +348,12 @@
 {:else if e.art === 'balken'}
   {#if verdeckt && tafel}
     <div class="warte"><b>{e.anzahl}</b> Antwort{e.anzahl === 1 ? '' : 'en'}</div>
-    <ol class="optionen gross">{#each e.balken as b, i}<li><span class="bu">{buchstabe(i)}</span>{b.text}</li>{/each}</ol>
+    <ol class="optionen gross">{#each e.balken as b, i}<li><span class="bu">{buchstabe(i)}</span><M t={b.text} /></li>{/each}</ol>
   {:else}
     <div class="balken" class:gross={tafel}>
       {#each e.balken as b, i}
         <div class="b" class:richtig={frage.aufgeloest && b.richtig} class:falsch={frage.aufgeloest && b.richtig === false}>
-          <span class="t">{#if frage.art === 'umfrage' || frage.art === 'quiz'}<span class="bu">{buchstabe(i)}</span>{/if}{b.text}{#if frage.aufgeloest && b.richtig} ✓{/if}</span>
+          <span class="t">{#if frage.art === 'umfrage' || frage.art === 'quiz'}<span class="bu">{buchstabe(i)}</span>{/if}<M t={b.text} />{#if frage.aufgeloest && b.richtig} ✓{/if}</span>
           <span class="spur"><span class="voll" style:width="{b.anteil * 100}%"></span></span>
           <span class="z">{b.zahl}</span>
         </div>
@@ -408,7 +409,7 @@
 {:else}
   {#if tafel}
     <div class="karten">
-      {#each e.texte as t}<div class="k">{t.text}</div>{/each}
+      {#each e.texte as t}<div class="k"><M t={t.text} /></div>{/each}
       {#if !e.texte.length}<p class="leer">{raum.anonym && !frage.freigegeben && frage.antworten.length ? 'Die Antworten erscheinen, wenn deine Lehrkraft sie freigibt.' : 'Noch keine Antworten.'}</p>{/if}
     </div>
   {:else}

@@ -25,6 +25,8 @@
   import { istTestKurs } from '$lib/stundenzeit';
   import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
   import { WARMUPS, warmupsGefiltert, type WarmupZiel } from '$lib/warmups';
+  import { MATHEVORLAGEN } from '$lib/mathevorlagen';
+  import M from './M.svelte';
   import { REGISTER } from '$lib/berufsenglisch';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
@@ -355,7 +357,7 @@
               <p><b>Wozu:</b> {e.hilfe.zweck}</p>
               <ul>{#each e.hilfe.vorbereitung as v}<li>{v}</li>{/each}</ul>
               <p><b>Du:</b> {e.hilfe.ablauf.du}<br /><b>Klasse:</b> {e.hilfe.ablauf.klasse}<br /><b>Tafel:</b> {e.hilfe.ablauf.tafel}</p>
-              <p class="leise">Beispiele: {#each e.hilfe.beispiele as b, i}{i ? ' · ' : ''}{b.fach}: {b.text}{/each} · ca. {e.hilfe.dauer} Min.</p>
+              <p class="leise">Beispiele: {#each e.hilfe.beispiele as b, i}{i ? ' · ' : ''}{b.fach}: <M t={b.text} />{/each} · ca. {e.hilfe.dauer} Min.</p>
             </div>
           {/if}
         </article>
@@ -379,6 +381,13 @@
     <summary><h2>Berufsschule Englisch <span class="leise klein">· Register-Vergleich, {REGISTER.length} Vorlagen</span></h2></summary>
     <div class="kacheln">
       {#each REGISTER as e (e.id)}{@render vorlage(e)}{/each}
+    </div>
+  </details>
+  <details class="karte zu" id="mathe">
+    <summary><h2>Mathematik <span class="leise klein">· FOS, {MATHEVORLAGEN.length} Vorlagen</span></h2></summary>
+    <p class="klein leise">Du bekommst eine eigene Kopie. Formeln stehen zwischen Dollarzeichen, zum Beispiel $x^2$.</p>
+    <div class="kacheln">
+      {#each MATHEVORLAGEN as e (e.id)}{@render vorlage(e)}{/each}
     </div>
   </details>
   <details class="karte zu" id="warmups">

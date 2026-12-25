@@ -6,6 +6,7 @@
   import EntdeckerFelder from './EntdeckerFelder.svelte';
   import PartnerFelder from './PartnerFelder.svelte';
   import QuizFelder from './QuizFelder.svelte';
+  import M from './M.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
   const PLATZ: Partial<Record<MitVorlage['art'], string>> = {
@@ -20,6 +21,8 @@
   const zmin = $derived(f.art === 'feedback' ? 0 : f.art === 'mehrfach' ? 3 : 2);
   const wort = $derived(f.art === 'themen' ? 'Thema' : f.art === 'feedback' ? 'Kriterium' : 'Antwort');
   const zahl = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(n).replace('.', ','));
+  // Vorschau, sobald irgendwo eine Formel zwischen Dollarzeichen steht (E307)
+  const formeln = $derived([f.text, ...(f.optionen ?? []), ...(f.korrekturen ?? []), ...(f.kategorien ?? []), ...(f.luecken ?? [])].filter((x) => x?.includes('$')));
   function weg(i: number) {
     f.optionen?.splice(i, 1);
     if (f.art === 'fehler') f.korrekturen?.splice(i, 1);
@@ -167,7 +170,19 @@
 {/if}
 
 {/if}
+<details class="klein formeln">
+  <summary>Formeln schreiben</summary>
+  <p class="leise">Zwischen zwei Dollarzeichen: <code>$x^2$</code> Hochzahl, <code>$(x+1)/2$</code> Bruch, <code>$sqrt(9)$</code> Wurzel, <code>$x_1$</code> Index, <code>$x &lt;= 5$</code> Vergleich. Zahlen in Lösungen dürfen verschieden geschrieben sein (0,5 = 1/2).</p>
+</details>
+{#if formeln.length}
+  <div class="karte vorschau" aria-label="So sehen die Formeln aus">
+    {#each formeln as z}<p><M t={z} /></p>{/each}
+  </div>
+{/if}
 <style>
+  .formeln { margin-top: 8px; }
+  .vorschau { padding: 8px 12px; }
+  .vorschau p { margin: 4px 0; }
   .warn-text { color: var(--leo-warnung); }
   .feld { display: grid; gap: 4px; }
   .feld span { font-size: var(--leo-text-s); color: var(--leo-leise); }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import M from './M.svelte';
   // Quiz-Wettkampf und Leserennen steuern und zeigen (Interaktiv Stufe 2 und 3, E181).
   // `tafel`: groß für Beamer und Schulmonitor, mit Kurznamen nur in der Rangliste (erste 3, 5 oder 10), alle anderen sehen ihren
   // Platz nur am Handy. Ohne `tafel` (Karte der Lehrkraft in der Live-Stunde): alle Namen, Antworten je Person, Fehlversuche.
@@ -116,15 +117,15 @@
     <div class="frage" class:gross={tafel}>
       <div class="oben"><span class="art">{kopf}{#if f.risiko}<b class="rot"> · Risiko</b>{/if}</span>{#if rest !== undefined}<span class="uhr" class:knapp={rest <= 5}>{rest}</span>{/if}</div>
       {#if f.sek && rest !== undefined}<div class="zeitbalken"><i style:width="{(rest / f.sek) * 100}%"></i></div>{/if}
-      <h1>{f.text}</h1>
+      <h1><M t={f.text} /></h1>
       {#if f.art === 'quiz'}
-        <ol class="optionen">{#each f.optionen ?? [] as o, i}<li><span class="bu">{bu(i)}</span>{o}</li>{/each}</ol>
+        <ol class="optionen">{#each f.optionen ?? [] as o, i}<li><span class="bu">{bu(i)}</span><M t={o} /></li>{/each}</ol>
       {:else if f.art === 'reihenfolge'}
-        <ul class="optionen eins">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li>{o}</li>{/each}</ul>
+        <ul class="optionen eins">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li><M t={o} /></li>{/each}</ul>
         <p class="info leise">Am Handy in die richtige Reihenfolge tippen.</p>
       {:else if f.art === 'zuordnen'}
-        <ul class="optionen">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li>{o}</li>{/each}</ul>
-        <p class="info leise">Kategorien: <b>{(f.kategorien ?? []).join(' · ')}</b></p>
+        <ul class="optionen">{#each (f.misch ?? []).map((i) => f.optionen?.[i]) as o}<li><M t={o} /></li>{/each}</ul>
+        <p class="info leise">Kategorien: <b><M t={(f.kategorien ?? []).join(' · ')} /></b></p>
       {:else if f.art === 'schaetzen'}
         <p class="info leise">Schätzt am Handy eine Zahl. Je näher, desto mehr Punkte.</p>
       {:else if f.art === 'frei'}
@@ -137,7 +138,7 @@
     <!-- Freitext (E219): erst prüft die Lehrkraft, dann Auflösung. Tafel ohne Namen und ohne Antworten. -->
     <div class="frage" class:gross={tafel}>
       <p class="art">{kopf} · Antworten prüfen</p>
-      <h2>{f.text}</h2>
+      <h2><M t={f.text} /></h2>
       {#if tafel}
         <p class="zahl"><b>{f.antworten.length}</b> Antwort{f.antworten.length === 1 ? '' : 'en'} · werden gerade geprüft</p>
         <p class="leise klein">Prüfen geht in der Live-Stunde (Karte Mitmachen), dort mit Namen. Hier ohne Prüfung weiter: L.E.O. nimmt den Vorschlag.</p>
@@ -147,7 +148,7 @@
         <p class="klein leise">L.E.O. hat vorab markiert (gestrichelt = Vorschlag). Ein Tipp ändert das Urteil.</p>
         <ul class="pruefliste">
           {#each frei as x (x.a.wer)}
-            <li><span class="pn2">{x.name}</span><span class="raum ant">{x.text}</span>
+            <li><span class="pn2">{x.name}</span><span class="raum ant"><M t={x.text} /></span>
               <span class="drei" role="group" aria-label="Urteil für {x.name}">
                 {#each [[1, 'richtig'], [0.5, 'halb'], [0, 'falsch']] as [w, t]}
                   <button class="chip" class:vor={x.a.bewertet === undefined && x.vorschlag === w} aria-pressed={x.wert === w} onclick={() => freiBewerten(f, x.a.wer, x.a.bewertet === w ? undefined : (w as 0 | 0.5 | 1))}>{t}</button>
@@ -209,23 +210,23 @@
     <div class="aufloesung" class:gross={tafel}>
       <div class="links">
         <p class="art">{kopf} · Auflösung</p>
-        <h2>{f.text}</h2>
+        <h2><M t={f.text} /></h2>
         {#if f.art === 'quiz' && tafel}
           <ol class="loesung">
             {#each f.optionen ?? [] as o, i}
               {@const z = f.antworten.filter((a) => a.wert === i).length}
-              <li class:ok={i === f.richtig}><span class="bu">{bu(i)}</span><span class="raum">{o}{#if i === f.richtig}<span class="haken"> ✓</span>{/if}</span><b>{z}</b><span class="spur"><i style:width="{f.antworten.length ? (z / f.antworten.length) * 100 : 0}%"></i></span></li>
+              <li class:ok={i === f.richtig}><span class="bu">{bu(i)}</span><span class="raum"><M t={o} />{#if i === f.richtig}<span class="haken"> ✓</span>{/if}</span><b>{z}</b><span class="spur"><i style:width="{f.antworten.length ? (z / f.antworten.length) * 100 : 0}%"></i></span></li>
             {/each}
           </ol>
-          <p class="info">{#if richtigAnteil !== undefined}<b>{Math.round(richtigAnteil * 100)} %</b> richtig{:else}Keine Antworten{/if}{#if irr} · häufigster Irrtum: <b>{bu(irr.i)}</b> {irr.text} ({irr.zahl}){/if}</p>
+          <p class="info">{#if richtigAnteil !== undefined}<b>{Math.round(richtigAnteil * 100)} %</b> richtig{:else}Keine Antworten{/if}{#if irr} · häufigster Irrtum: <b>{bu(irr.i)}</b> <M t={irr.text} /> ({irr.zahl}){/if}</p>
         {:else if f.art === 'frei'}
           <p class="klein leise">Musterlösung</p>
-          <ul class="muster">{#each f.muster ?? [] as m}<li>{m}</li>{/each}</ul>
+          <ul class="muster">{#each f.muster ?? [] as m}<li><M t={m} /></li>{/each}</ul>
           <p class="info"><b>{tausend(freiRichtig)}</b> von {f.antworten.length} richtig</p>
         {:else}
           <MitErgebnis {raum} frage={f} {tafel} />
           {#if f.art === 'schaetzen' && f.richtig !== undefined}<p class="info">Richtig: <b>{f.richtig.toLocaleString('de-DE')}</b></p>{/if}
-          {#if irr}<p class="info klein">Häufigster Irrtum: <b>{bu(irr.i)}</b> {irr.text} ({irr.zahl})</p>{/if}
+          {#if irr}<p class="info klein">Häufigster Irrtum: <b>{bu(irr.i)}</b> <M t={irr.text} /> ({irr.zahl})</p>{/if}
         {/if}
       </div>
       <div class="rechts">
@@ -239,7 +240,7 @@
 {:else if f && ls}
   <div class="lesen" class:gross={tafel}>
     <div class="oben"><p class="art">Leserennen{f.lesezeit ? ` · erst ${f.lesezeit} min lesen` : ''}</p>{#if !tafel || !offen}<span class="klein leise">{ls.personen.length} dabei · {ls.fertig} fertig</span>{/if}</div>
-    <h1>{f.text}</h1>
+    <h1><M t={f.text} /></h1>
     {#if !offen}
       <p class="art">Ergebnis</p>
       {#if ls.teams.length}

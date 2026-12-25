@@ -143,10 +143,13 @@
 <main id="seite"><p class="marke">L.E.O. · Mitmachen</p><p class="leise">Wird geladen …</p></main>
 <script type="module">
   import { linkHash, verschluesseln } from '/e/krypto.js';
+  import { formelnSetzen, zahlWert } from '/e/mathe.js';
   import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '/e/dateipruefung.js';
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
+  // Formeln ($…$) überall dort setzen, wo neuer Text erscheint (E307)
+  new MutationObserver(() => formelnSetzen(seite)).observe(seite, { childList: true, subtree: true });
   const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
   const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge']; // wie AMPEL in src/lib/mitmachen.ts
   const POLE = ['stimme gar nicht zu', 'stimme voll zu'];
@@ -949,7 +952,7 @@
       teile.push(x, $(`<div class="pole"><span>${esc(POLE[0])}</span><span>${esc(POLE[1])}</span></div>`), wo);
     } else if (f.art === 'schaetzen') {
       const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
-      x.oninput = () => { const v = Number(x.value.replace(/\s/g, '').replace(',', '.')); wert = v; bereit(x.value.trim() !== '' && Number.isFinite(v)); };
+      x.oninput = () => { const v = zahlWert(x.value)?.wert; wert = v; bereit(v !== undefined); };
       teile.push(x);
     } else {
       const n = f.wk ? 120 : 280; // Freitext im Wettkampf: kurz (E219)

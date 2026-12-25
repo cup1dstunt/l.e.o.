@@ -1609,10 +1609,10 @@ const STATISCH_KOPF = {
   'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
   'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 };
-/** Freigegebene Dateien: /m/, /e/krypto.js, /e/dateipruefung.js, /avatare/NN.svg. Alles andere ist kein Briefkasten-Pfad. */
+/** Freigegebene Dateien: /m/, /e/krypto.js, /e/dateipruefung.js, /e/mathe.js, /avatare/NN.svg. Alles andere ist kein Briefkasten-Pfad. */
 export function statischerPfad(pfad) {
   if (pfad === '/m/' || pfad === '/m/index.html') return 'm/index.html';
-  if (pfad === '/e/krypto.js' || pfad === '/e/dateipruefung.js') return pfad.slice(1);
+  if (pfad === '/e/krypto.js' || pfad === '/e/dateipruefung.js' || pfad === '/e/mathe.js') return pfad.slice(1);
   if (/^\/avatare\/\d{2}\.svg$/.test(pfad)) return pfad.slice(1);
   return null;
 }
