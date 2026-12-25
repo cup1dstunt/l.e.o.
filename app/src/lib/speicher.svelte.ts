@@ -144,7 +144,6 @@ interface JournalEintrag { art: Art; id: string; pos?: number; json?: string; ge
 let journalStand = 0;
 function journalSetzen() {
   if (typeof sessionStorage === 'undefined' || !app.d) return;
-  journalStand++;
   try {
     const neu = zerlegen(app.d);
     const { schreiben: s, loeschen } = unterschied(zuletzt, neu);
@@ -158,6 +157,38 @@ function journalSetzen() {
     sessionStorage.setItem(JOURNAL, journalVerschluesseln(rohAktiv, JSON.stringify({ v: journalStand, eintraege })));
   } catch { /* seltener Fall: kein sessionStorage/Platz. Das normale Speichern bleibt. */ }
 }
+// MS1: Das Vergleichen aller Datensätze dauert mit großem Bestand Sekunden. Es läuft deshalb erst, nachdem die Seite
+// neu gezeichnet ist. Wird sie vorher verlassen (Neuladen, Tab zu, App-Wechsel), holen die Lauscher unten es sofort nach.
+let journalUhr: ReturnType<typeof setTimeout> | undefined;
+let journalBild: number | undefined;
+function journalVergessen() {
+  if (journalUhr !== undefined) clearTimeout(journalUhr);
+  if (journalBild !== undefined) cancelAnimationFrame(journalBild);
+  journalUhr = journalBild = undefined;
+}
+function journalPlanen() {
+  journalStand++; // sofort: ein laufender Schreibvorgang darf das Journal dieser Änderung nicht wegräumen
+  if (journalUhr !== undefined) return;
+  journalUhr = setTimeout(journalNachholen, 200); // falls kein Bild gezeichnet wird (Tab im Hintergrund)
+  if (typeof requestAnimationFrame === 'function') {
+    journalBild = requestAnimationFrame(() => {
+      journalBild = undefined;
+      clearTimeout(journalUhr);
+      journalUhr = setTimeout(journalNachholen, 0); // nach dem Zeichnen
+    });
+  }
+}
+function journalNachholen() {
+  if (journalUhr === undefined) return;
+  journalVergessen();
+  journalSetzen();
+}
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', journalNachholen, true);
+  addEventListener('beforeunload', journalNachholen, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) journalNachholen(); }, true);
+  document.addEventListener('freeze', journalNachholen, true);
+}
 function journalLesen(): JournalEintrag[] {
   try {
     if (!rohAktiv) { sessionStorage.removeItem(JOURNAL); return []; }
@@ -170,6 +201,7 @@ function journalLesen(): JournalEintrag[] {
   } catch { return []; }
 }
 function journalLeeren() {
+  journalVergessen();
   try { sessionStorage.removeItem(JOURNAL); } catch { /* egal */ }
 }
 function journalAnwenden(d: Daten, eintraege: JournalEintrag[]) {
@@ -195,7 +227,7 @@ export function speichern() {
   if (angehalten) return;
   undoAenderungMelden(); // jede Änderung zählt, damit Strg+Z nichts Neueres überschreibt
   app.gespeichert = false;
-  journalSetzen();
+  journalPlanen();
   clearTimeout(zeitgeber);
   zeitgeber = setTimeout(() => { zeitgeber = undefined; offenesSpeichern = jetztSpeichern(); }, 300);
 }

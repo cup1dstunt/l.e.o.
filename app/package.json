@@ -1,6 +1,6 @@
 {
   "name": "leo-prototyp",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "quiztafel": "VITE_LEO_TESTHAKEN=1 LEO_AUSGABE=build-test vite build && node --experimental-strip-types tests/quiztafel.mjs",
     "passkey": "node tests/passkey-browser.mjs",
     "tempo": "node tests/tempo.mjs",
+    "journal": "node tests/journal.mjs",
     "zweigeraete": "VITE_LEO_TESTHAKEN=1 LEO_AUSGABE=build-test vite build && node tests/zweigeraete.mjs",
     "quizbaukasten": "npm run build && node tests/quizbaukasten.mjs",
     "mitvorbereiten": "npm run build && node tests/mitvorbereiten.mjs",
