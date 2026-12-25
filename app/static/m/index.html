@@ -153,7 +153,7 @@
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
-  // Formeln ($…$) überall dort setzen, wo neuer Text erscheint (E307)
+  // Formeln ($…$) überall dort setzen, wo neuer Text erscheint (E308)
   new MutationObserver(() => formelnSetzen(seite)).observe(seite, { childList: true, subtree: true });
   const JANEIN = ['Ja', 'Nein', 'Weiß nicht'];
   const AMPEL = ['Alles klar', 'Bin unsicher', 'Ich hänge']; // wie AMPEL in src/lib/mitmachen.ts
@@ -956,7 +956,7 @@
       x.oninput = () => { wert = Number(x.value); wo.textContent = wert < 35 ? 'eher dagegen' : wert > 65 ? 'eher dafür' : 'unentschieden'; bereit(true); };
       teile.push(x, $(`<div class="pole"><span>${esc(POLE[0])}</span><span>${esc(POLE[1])}</span></div>`), wo);
     } else if (f.art === 'graph') {
-      // „Triff den Graphen“ (E308): Vorgabe gestrichelt, eigene Kurve über Regler
+      // „Triff den Graphen“ (E309): Vorgabe gestrichelt, eigene Kurve über Regler
       const g = f.graph, art = GRAPH_TYPEN[g.typ];
       const p = art.regler.map((r) => r.start);
       const bildchen = $('<div class="graphfeld"></div>');

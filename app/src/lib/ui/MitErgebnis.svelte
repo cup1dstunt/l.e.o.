@@ -250,7 +250,7 @@
     </details>
   {/if}
 {:else if e.art === 'graph'}
-  <!-- „Triff den Graphen“ (E308): Vorgabe gestrichelt, darüber alle Kurven ohne Namen -->
+  <!-- „Triff den Graphen“ (E309): Vorgabe gestrichelt, darüber alle Kurven ohne Namen -->
   <div class="graphbild" class:gross={tafel}>
     <p>{#if frage.aufgeloest || !tafel}<M t={'Vorgabe: ' + graphText(e.typ, e.ziel)} /><br /><b>{e.getroffen}</b> von {e.anzahl} getroffen{/if}</p>
     <!-- eslint-disable-next-line svelte/no-at-html-tags -->

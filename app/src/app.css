@@ -42,7 +42,7 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .leise { color: var(--leo-leise); }
 .klein { font-size: var(--leo-text-s); }
 
-/* Funktionsgraphen und Formeln (E308) */
+/* Funktionsgraphen und Formeln (E309) */
 .graph { max-width: 100%; height: auto; vertical-align: middle; }
 /* Zuordnen mit vier Graphen: kleiner, damit sie an die Tafel passen */
 .balken .t .graph, .posten li .graph { width: 9rem; }

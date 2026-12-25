@@ -22,7 +22,7 @@
   const zmin = $derived(f.art === 'feedback' ? 0 : f.art === 'mehrfach' ? 3 : 2);
   const wort = $derived(f.art === 'themen' ? 'Thema' : f.art === 'feedback' ? 'Kriterium' : 'Antwort');
   const zahl = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(n).replace('.', ','));
-  // Vorschau, sobald irgendwo eine Formel zwischen Dollarzeichen steht (E307)
+  // Vorschau, sobald irgendwo eine Formel zwischen Dollarzeichen steht (E308)
   const formeln = $derived([f.text, ...(f.optionen ?? []), ...(f.korrekturen ?? []), ...(f.kategorien ?? []), ...(f.luecken ?? [])].filter((x) => x?.includes('$')));
   function weg(i: number) {
     f.optionen?.splice(i, 1);

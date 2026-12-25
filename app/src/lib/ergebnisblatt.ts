@@ -5,7 +5,7 @@ import { rangliste } from './wettkampf.ts';
 import type { MitAntwort, MitFrage, MitRaum } from './typen.ts';
 import { mathe, graphSvg, graphFunktion, graphText } from '../../static/e/mathe.js';
 
-const h = (t: unknown) => mathe(t); // Formeln auch auf dem Ausdruck (E307)
+const h = (t: unknown) => mathe(t); // Formeln auch auf dem Ausdruck (E308)
 const n = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 const pz = (x: number) => `${Math.round(x * 100)} %`;
 const tabelle = (zeilen: (string | number)[][], kopf?: string[]) =>

@@ -7,7 +7,8 @@ import { writeFileSync } from 'node:fs';
 import { fantasieDaten } from './fantasie.ts';
 import type { Daten, Kurs } from '../src/lib/typen.ts';
 
-const VIERTEL = 4; // Vierteljahre (je 91 Tage) nach hinten
+const JAHRE = Number(process.env.LEO_JAHRE ?? 1); // LEO_JAHRE=5: mehrere Jahrgänge in laufenden Klassen (Y2)
+const VIERTEL = 4 * JAHRE; // Vierteljahre (je 91 Tage) nach hinten
 const SAETZE = 2; // Klassensätze
 
 function verschiebe(iso: string, tage: number): string {
@@ -37,7 +38,7 @@ export function jahresDaten(): Daten {
         const lid = (id: string) => (v === 0 ? id : `${id}-v${v}`);
         for (const l of k.leistungen) {
           if (v > 0 && l.art === 'Monatsnote') continue; // Monatsnoten gibt es nur je Monat einmal
-          neu.leistungen.push({ ...l, id: lid(nach(l.id)).replace(k.id, neu.id), name: v ? `${l.name} (${['', 'Sommer', 'Frühjahr', 'Winter'][v]})` : l.name, datum: l.datum ? verschiebe(l.datum, tage) : l.datum });
+          neu.leistungen.push({ ...l, id: lid(nach(l.id)).replace(k.id, neu.id), name: v ? `${l.name} (${['', 'Sommer', 'Frühjahr', 'Winter'][v % 4] || 'Herbst'})` : l.name, datum: l.datum ? verschiebe(l.datum, tage) : l.datum });
         }
         for (const [z, wert] of Object.entries(k.zellen)) {
           const [l, sid] = z.split(':');

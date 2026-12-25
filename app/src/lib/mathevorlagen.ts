@@ -1,4 +1,4 @@
-// Mathe-Vorlagen für die FOS (E307). Wie Stundeneinstieg und Warm-ups: keine neuen Formate, sondern ausgefüllte
+// Mathe-Vorlagen für die FOS (E308). Wie Stundeneinstieg und Warm-ups: keine neuen Formate, sondern ausgefüllte
 // Fragenfolgen aus vorhandenen Arten. Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Rechentechniken,
 // ganzrationale Funktionen, Differential- und Integralrechnung, Stochastik). Reine Daten (tests/einstiege.test.ts).
 import type { Einstieg } from './einstiege.ts';

@@ -1,4 +1,4 @@
-// Formeln, Zahlenantworten und Mathe-Vorlagen (E307). Aufruf: npm test
+// Formeln, Zahlenantworten und Mathe-Vorlagen (E308). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText } from '../static/e/mathe.js';

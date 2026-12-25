@@ -1,4 +1,4 @@
-// Browserabnahme Mathe-Vorlagen (E307): Formeln an Tafel und Handy im Probelauf, Kopie in die Sammlung. Aufruf: npm run mathe
+// Browserabnahme Mathe-Vorlagen (E308): Formeln an Tafel und Handy im Probelauf, Kopie in die Sammlung. Aufruf: npm run mathe
 // Bilder: LEO_BILDER=Ordner.
 // Aufruf: npm run sammlung (baut zuerst). Bilder: LEO_BILDER=ordner. Nur erfundene Daten.
 import assert from 'node:assert/strict';

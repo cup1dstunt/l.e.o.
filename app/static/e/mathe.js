@@ -1,4 +1,4 @@
-// Formeln und Zahlen für die Mathe-Aktivitäten (E307). Schülerseite und Lehrkraft-App nutzen dieselbe Datei.
+// Formeln und Zahlen für die Mathe-Aktivitäten (E308). Schülerseite und Lehrkraft-App nutzen dieselbe Datei.
 // Formeln stehen zwischen Dollarzeichen ($x^2$, $(x+1)/2$, $sqrt(9)$) und werden als MathML gezeigt, das jeder
 // aktuelle Browser ohne Bibliothek darstellt. „5 $ und 10 $“ bleibt Text: nach dem öffnenden und vor dem
 // schließenden Dollarzeichen darf kein Leerzeichen stehen, und danach keine Ziffer.
@@ -115,7 +115,7 @@ export function mathml(quelle) {
   return `<math>${leser([...t])}</math>`;
 }
 
-// ---------- Funktionsgraphen (E308): $graph: x^2 - 4$, mehrere Terme mit ; , Ausschnitt mit „fenster -2 8 -10 10“ ----------
+// ---------- Funktionsgraphen (E309): $graph: x^2 - 4$, mehrere Terme mit ; , Ausschnitt mit „fenster -2 8 -10 10“ ----------
 
 /** Term in x als Funktion, ohne eval. Null, wenn der Term nicht lesbar ist. @param {string} quelle @returns {((x: number) => number) | null} */
 export function funktion(quelle) {
@@ -231,7 +231,7 @@ export function graphAus(quelle) {
   return graphSvg(fs.map((f) => ({ f: /** @type {(x: number) => number} */ (f) })), fenster);
 }
 
-// ---------- „Triff den Graphen“ (E308): Regler am Handy ----------
+// ---------- „Triff den Graphen“ (E309): Regler am Handy ----------
 /** @typedef {{ name: string, min: number, max: number, step: number, start: number }} Regler */
 /** @type {Record<'gerade' | 'parabel', { name: string, form: string, regler: Regler[] }>} */
 export const GRAPH_TYPEN = {

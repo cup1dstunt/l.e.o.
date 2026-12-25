@@ -1,4 +1,4 @@
-<!-- Zielgraph für „Triff den Graphen“ (E308): Form wählen, Regler stellen, Vorschau. -->
+<!-- Zielgraph für „Triff den Graphen“ (E309): Form wählen, Regler stellen, Vorschau. -->
 <script lang="ts">
   import type { MitVorlage } from '$lib/typen';
   import { GRAPH_TYPEN, graphSvg, graphFunktion, graphText, mathe } from '../../../static/e/mathe.js';
