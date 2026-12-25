@@ -44,6 +44,7 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 
 /* Funktionsgraphen und Formeln (E309) */
 .graph { max-width: 100%; height: auto; vertical-align: middle; }
+.wertetabelle { max-width: 100%; height: auto; vertical-align: middle; }
 /* Zuordnen mit vier Graphen: kleiner, damit sie an die Tafel passen */
 .balken .t .graph, .posten li .graph { width: 9rem; }
 .karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: var(--leo-a4) var(--leo-a5); }

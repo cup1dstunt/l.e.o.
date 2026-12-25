@@ -231,6 +231,29 @@ export function graphAus(quelle) {
   return graphSvg(fs.map((f) => ({ f: /** @type {(x: number) => number} */ (f) })), fenster);
 }
 
+// ---------- Wertetabelle (E316): $tabelle: 2x+1$, anderer Bereich mit „x 0 4“ ----------
+/** Inhalt von $tabelle: …$ als SVG, damit keine eigenen Stilregeln nötig sind. @param {string} quelle */
+export function tabelleAus(quelle) {
+  let von = -2, bis = 2;
+  const terme = [];
+  for (const teil of quelle.split(';')) {
+    const m = teil.trim().match(/^x\s+(-?\d+)\s+(-?\d+)$/);
+    if (m) {
+      const [a, b] = m.slice(1).map(Number);
+      if (a < b && b - a <= 7) [von, bis] = [a, b];
+    } else terme.push(teil);
+  }
+  const f = terme.length === 1 ? funktion(terme[0]) : null;
+  if (!f) return esc(`tabelle: ${quelle}`);
+  const xs = Array.from({ length: bis - von + 1 }, (_, i) => von + i);
+  const zahl = (/** @type {number} */ v) => (Number.isFinite(v) ? zahlText(v) : '–');
+  const zeilen = [['x', ...xs.map(zahl)], ['y', ...xs.map((x) => zahl(f(x)))]];
+  const W = 44, H = 28, B = W * (xs.length + 1) + 2;
+  const texte = zeilen.map((z, r) => z.map((t, i) => `<text x="${i * W + W / 2 + 1}" y="${r * H + 20}" text-anchor="middle"${i ? '' : ' font-style="italic"'}>${t}</text>`).join('')).join('');
+  const linien = `M1 1H${B - 1}M1 ${H + 1}H${B - 1}M1 ${2 * H + 1}H${B - 1}` + Array.from({ length: xs.length + 2 }, (_, i) => `M${i * W + 1} 1V${2 * H + 1}`).join('');
+  return `<svg class="wertetabelle" viewBox="0 0 ${B} ${2 * H + 2}" width="${B}" height="${2 * H + 2}" role="img" aria-label="Wertetabelle: x ${zeilen[0].slice(1).join(', ')}; y ${zeilen[1].slice(1).join(', ')}" font-size="15" fill="currentColor"><path d="${linien}" stroke="currentColor" opacity="0.45" fill="none"/>${texte}</svg>`;
+}
+
 // ---------- „Triff den Graphen“ (E309): Regler am Handy ----------
 /** @typedef {{ name: string, min: number, max: number, step: number, start: number }} Regler */
 /** @type {Record<'gerade' | 'parabel', { name: string, form: string, regler: Regler[] }>} */
@@ -263,7 +286,7 @@ export function mathe(text) {
   const s = String(text ?? '');
   let aus = '', ab = 0;
   for (const m of s.matchAll(FORMEL)) {
-    aus += esc(s.slice(ab, m.index)) + (m[1].startsWith('graph:') ? graphAus(m[1].slice(6)) : mathml(m[1]));
+    aus += esc(s.slice(ab, m.index)) + (m[1].startsWith('graph:') ? graphAus(m[1].slice(6)) : m[1].startsWith('tabelle:') ? tabelleAus(m[1].slice(8)) : mathml(m[1]));
     ab = m.index + m[0].length;
   }
   return aus + esc(s.slice(ab));
