@@ -1,8 +1,8 @@
 // Formeln, Zahlenantworten und Mathe-Vorlagen (E307). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mathe, mathml, zahlWert, gleicheZahl } from '../static/e/mathe.js';
-import { passt } from '../src/lib/mitmachen.ts';
+import { mathe, mathml, zahlWert, gleicheZahl, funktion, graphWerte, graphText } from '../static/e/mathe.js';
+import { passt, wertSaeubern, auswerten } from '../src/lib/mitmachen.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 import { MATHEVORLAGEN } from '../src/lib/mathevorlagen.ts';
 
@@ -32,6 +32,31 @@ test('Zahlenantworten in verschiedenen Schreibweisen', () => {
   assert.ok(!passt('went', 'is'));
 });
 test('jede Mathe-Vorlage besteht die Prüfung der Fragenfolge', () => {
-  assert.equal(MATHEVORLAGEN.length, 5);
+  assert.equal(MATHEVORLAGEN.length, 8);
   for (const e of MATHEVORLAGEN) assert.equal(einstiegFolien(e).length, e.folien.length, e.id);
+});
+
+test('Terme werden ohne eval gerechnet, Unlesbares bleibt Text', () => {
+  const f = funktion('(x+1)^2 - 4')!;
+  assert.equal(f(1), 0);
+  assert.equal(funktion('2x')!(3), 6);
+  assert.equal(funktion('-x^2')!(2), -4);
+  assert.equal(funktion('f(x) = 0,5x + 1')!(4), 3);
+  assert.equal(funktion('sqrt(x)')!(9), 3);
+  for (const q of ['', 'y +', 'alert(1)', '2)', 'x x(']) assert.equal(funktion(q), null, q);
+  assert.match(mathe('$graph: x^2; 2x+1$'), /^<svg class="graph"/);
+  assert.ok(!mathe('$graph: <script>$').includes('<script'));
+  assert.ok(!mathe('$graph: 1/x$').includes('NaN'));
+});
+test('„Triff den Graphen“: nur Werte von den Reglern zählen, Ergebnis zählt Treffer', () => {
+  const graph = { typ: 'parabel' as const, ziel: [1, 2, -3] };
+  assert.deepEqual(wertSaeubern({ art: 'graph', graph }, [1, 2, -3]), [1, 2, -3]);
+  assert.equal(wertSaeubern({ art: 'graph', graph }, [1, 2.3, -3]), null);
+  assert.equal(wertSaeubern({ art: 'graph', graph }, [1, 2]), null);
+  assert.ok(graphWerte('gerade', [-2.5, 6]));
+  assert.equal(graphText('parabel', [-1, -2, 3]), '$y = −(x + 2)^2 + 3$');
+  assert.equal(graphText('gerade', [2, -1]), '$y = 2x − 1$');
+  const a = (wer: number, w: number[]) => ({ wer, platz: wer, wert: w, zeit: '2026-12-25T10:00:00Z' });
+  const e = auswerten({ anonym: true }, { nr: 1, art: 'graph', text: 't', graph, start: '2026-12-25T10:00:00Z', antworten: [a(1, [1, 2, -3]), a(2, [1, -2, -3])] });
+  assert.equal(e.art === 'graph' && e.getroffen, 1);
 });

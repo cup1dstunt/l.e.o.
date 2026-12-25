@@ -115,12 +115,155 @@ export function mathml(quelle) {
   return `<math>${leser([...t])}</math>`;
 }
 
+// ---------- Funktionsgraphen (E308): $graph: x^2 - 4$, mehrere Terme mit ; , Ausschnitt mit „fenster -2 8 -10 10“ ----------
+
+/** Term in x als Funktion, ohne eval. Null, wenn der Term nicht lesbar ist. @param {string} quelle @returns {((x: number) => number) | null} */
+export function funktion(quelle) {
+  const t = (String(quelle).replace(/−/g, '-').replace(/·/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/^\s*(y|[fgh]\s*\(\s*x\s*\))\s*=/, '').slice(0, 120).match(TEILE) ?? []).filter((x) => !/^\s+$/.test(x));
+  let i = 0, kaputt = false;
+  /** @typedef {(x: number) => number} F */
+  /** @type {Record<string, (n: number) => number>} */
+  const FN = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp };
+  const beginnt = () => i < t.length && /^(\d|x$|e$|pi$|\(|sqrt|sin|cos|tan|ln|log|exp)/.test(t[i]);
+  /** @returns {F} */
+  function summe() {
+    let a = produkt();
+    while (t[i] === '+' || t[i] === '-') {
+      const minus = t[i++] === '-', l = a, r = produkt();
+      a = minus ? (x) => l(x) - r(x) : (x) => l(x) + r(x);
+    }
+    return a;
+  }
+  /** @returns {F} */
+  function produkt() {
+    let a = vorzeichen();
+    for (;;) {
+      const geteilt = t[i] === '/';
+      if (geteilt || t[i] === '*') i++;
+      else if (!beginnt()) return a;
+      const l = a, r = vorzeichen();
+      a = geteilt ? (x) => l(x) / r(x) : (x) => l(x) * r(x);
+    }
+  }
+  /** @returns {F} */
+  function vorzeichen() {
+    if (t[i] === '-') { i++; const a = vorzeichen(); return (x) => -a(x); }
+    if (t[i] === '+') { i++; return vorzeichen(); }
+    const basis = wert();
+    if (t[i] !== '^') return basis;
+    i++;
+    const hoch = vorzeichen();
+    return (x) => Math.pow(basis(x), hoch(x));
+  }
+  /** @returns {F} */
+  function wert() {
+    const z = t[i++];
+    if (z !== undefined && /^\d/.test(z)) { const n = Number(z.replace(',', '.')); return () => n; }
+    if (z === 'x') return (x) => x;
+    if (z === 'pi') return () => Math.PI;
+    if (z === 'e') return () => Math.E;
+    if (z === '(') { const a = summe(); if (t[i] === ')') i++; else kaputt = true; return a; }
+    if (z !== undefined && FN[z]) { const a = wert(); return (x) => FN[z](a(x)); }
+    kaputt = true;
+    return () => NaN;
+  }
+  const f = summe();
+  return kaputt || i < t.length ? null : f;
+}
+
+/** @typedef {{ f: (x: number) => number, art?: 'eigen' | 'ziel' | 'viele' }} Kurve */
+const STRICH = [
+  'stroke="#2a7f86" stroke-width="2.5"',
+  'stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"',
+  'stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"'
+];
+const ART = { eigen: STRICH[0], ziel: 'stroke="#c2622d" stroke-width="3" stroke-dasharray="7 4"', viele: 'stroke="#2a7f86" stroke-width="1.5" opacity="0.4"' };
+/** @type {[number, number, number, number]} */
+export const FENSTER = [-6, 6, -8, 8];
+
+/** @param {Kurve[]} kurven @param {[number, number, number, number]} [fenster] */
+export function graphSvg(kurven, fenster = FENSTER) {
+  const [x0, x1, y0, y1] = fenster;
+  const B = 240;
+  const px = (/** @type {number} */ x) => Math.round(((x - x0) / (x1 - x0)) * B * 10) / 10;
+  const py = (/** @type {number} */ y) => Math.round(((y1 - y) / (y1 - y0)) * B * 10) / 10;
+  const schritt = (/** @type {number} */ w) => Math.max(1, Math.ceil(w / 20));
+  let gitter = '', zahlen = '';
+  for (let x = Math.ceil(x0); x <= x1; x += schritt(x1 - x0)) {
+    gitter += `M${px(x)} 0V${B}`;
+    if (x && x % (2 * schritt(x1 - x0)) === 0 && x > x0 && x < x1) zahlen += `<text x="${px(x)}" y="${Math.min(B - 3, Math.max(10, py(0) + 11))}" text-anchor="middle">${x}</text>`;
+  }
+  for (let y = Math.ceil(y0); y <= y1; y += schritt(y1 - y0)) {
+    gitter += `M0 ${py(y)}H${B}`;
+    if (y && y % (2 * schritt(y1 - y0)) === 0 && y > y0 && y < y1) zahlen += `<text x="${Math.min(B - 14, Math.max(12, px(0) - 5))}" y="${py(y) + 3}" text-anchor="end">${y}</text>`;
+  }
+  const rand = y1 - y0;
+  const linien = kurven.map((k, nr) => {
+    let d = '', offen = false, vor = NaN;
+    for (let i = 0; i <= B; i++) {
+      const y = k.f(x0 + ((x1 - x0) * i) / B);
+      // Sprünge (Polstellen) und weit außen liegende Werte nicht verbinden
+      if (!Number.isFinite(y) || y < y0 - rand || y > y1 + rand || Math.abs(y - vor) > rand) { offen = false; vor = y; continue; }
+      d += `${offen ? 'L' : 'M'}${i} ${py(y)}`;
+      offen = true; vor = y;
+    }
+    return d ? `<path d="${d}" fill="none" ${k.art ? ART[k.art] : STRICH[nr % STRICH.length]}/>` : '';
+  }).join('');
+  return `<svg class="graph" viewBox="0 0 ${B} ${B}" width="${B}" height="${B}" role="img" aria-label="Funktionsgraph" font-size="9" fill="currentColor">`
+    + `<path d="${gitter}" stroke="currentColor" opacity="0.14" fill="none"/>`
+    + `<path d="M0 ${py(0)}H${B}M${px(0)} 0V${B}" stroke="currentColor" opacity="0.6" fill="none"/>${zahlen}${linien}</svg>`;
+}
+
+/** Inhalt von $graph: …$ @param {string} quelle */
+export function graphAus(quelle) {
+  /** @type {[number, number, number, number]} */
+  let fenster = FENSTER;
+  const terme = [];
+  for (const teil of quelle.split(';')) {
+    const m = teil.trim().match(/^fenster\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)$/);
+    if (m) {
+      const [a, b, c, d] = m.slice(1).map(Number);
+      if (a < b && c < d && b - a <= 100 && d - c <= 1000) fenster = [a, b, c, d];
+    } else terme.push(teil);
+  }
+  const fs = terme.slice(0, 3).map(funktion);
+  if (!fs.length || fs.some((f) => !f)) return esc(`graph: ${quelle}`);
+  return graphSvg(fs.map((f) => ({ f: /** @type {(x: number) => number} */ (f) })), fenster);
+}
+
+// ---------- „Triff den Graphen“ (E308): Regler am Handy ----------
+/** @typedef {{ name: string, min: number, max: number, step: number, start: number }} Regler */
+/** @type {Record<'gerade' | 'parabel', { name: string, form: string, regler: Regler[] }>} */
+export const GRAPH_TYPEN = {
+  gerade: { name: 'Gerade', form: '$y = m x + b$', regler: [{ name: 'm', min: -5, max: 5, step: 0.5, start: 1 }, { name: 'b', min: -6, max: 6, step: 1, start: 0 }] },
+  parabel: { name: 'Parabel (Scheitelform)', form: '$y = a (x - d)^2 + e$', regler: [{ name: 'a', min: -3, max: 3, step: 0.5, start: 1 }, { name: 'd', min: -5, max: 5, step: 1, start: 0 }, { name: 'e', min: -6, max: 6, step: 1, start: 0 }] }
+};
+/** Liegen die Werte auf den Reglern? @param {unknown} typ @param {unknown} p */
+export function graphWerte(typ, p) {
+  const art = typ === 'gerade' || typ === 'parabel' ? GRAPH_TYPEN[typ] : null;
+  return !!art && Array.isArray(p) && p.length === art.regler.length && p.every((x, i) => {
+    const r = art.regler[i];
+    return typeof x === 'number' && x >= r.min && x <= r.max && Number.isInteger((x - r.min) / r.step);
+  });
+}
+/** @param {'gerade' | 'parabel'} typ @param {number[]} p @returns {(x: number) => number} */
+export const graphFunktion = (typ, p) => (typ === 'gerade' ? (x) => p[0] * x + p[1] : (x) => p[0] * (x - p[1]) ** 2 + p[2]);
+/** Gleichung zum Anzeigen, z. B. $y = 2(x - 1)^2 - 3$ @param {'gerade' | 'parabel'} typ @param {number[]} p */
+export function graphText(typ, p) {
+  const z = (/** @type {number} */ x) => String(x).replace('.', ',').replace('-', '−');
+  const plus = (/** @type {number} */ x) => (x ? ` ${x < 0 ? '−' : '+'} ${z(Math.abs(x))}` : '');
+  const faktor = (/** @type {number} */ a) => (a === 1 ? '' : a === -1 ? '−' : z(a));
+  if (typ === 'gerade') return p[0] ? `$y = ${faktor(p[0])}x${plus(p[1])}$` : `$y = ${z(p[1])}$`;
+  if (!p[0]) return `$y = ${z(p[2])}$`;
+  return `$y = ${faktor(p[0])}${p[1] ? `(x${plus(-p[1])})^2` : 'x^2'}${plus(p[2])}$`;
+}
+
 /** Text sicher als HTML, Formeln als MathML. @param {unknown} text */
 export function mathe(text) {
   const s = String(text ?? '');
   let aus = '', ab = 0;
   for (const m of s.matchAll(FORMEL)) {
-    aus += esc(s.slice(ab, m.index)) + mathml(m[1]);
+    aus += esc(s.slice(ab, m.index)) + (m[1].startsWith('graph:') ? graphAus(m[1].slice(6)) : mathml(m[1]));
     ab = m.index + m[0].length;
   }
   return aus + esc(s.slice(ab));
@@ -133,7 +276,7 @@ export function formelnSetzen(wurzel) {
   for (let n = lauf.nextNode(); n; n = lauf.nextNode()) {
     const eltern = n.parentElement;
     FORMEL.lastIndex = 0;
-    if (eltern && !eltern.closest('math, textarea, option, script, style') && FORMEL.test(n.textContent ?? '')) funde.push(n);
+    if (eltern && !eltern.closest('math, svg, textarea, option, script, style') && FORMEL.test(n.textContent ?? '')) funde.push(n);
   }
   FORMEL.lastIndex = 0;
   for (const n of funde) {

@@ -7,6 +7,8 @@
   import { untrack } from 'svelte';
   import { app, speichern, zeige, mitBereit } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
+  import GraphFelder from './GraphFelder.svelte';
+  import { frageGueltig } from '$lib/mitvorbereiten';
   import { ohneNamen, MIT_ARTEN, MIT_GRUPPEN, AMPEL_TEXT, FRAGEN_TEXT, FEEDBACK_KRITERIEN, artenAn, artenAus, auswerten, nachherVorlage, artName, frageAus, kurzErgebnis, mitLink, codeZeigen, namensliste } from '$lib/mitmachen';
   import { mitLauf, mitOeffnen, mitBeenden, mitBeobachten, frageStellen, frageSchliessen, namenErgaenzen, nameFreigeben, mitWiederOeffnen, offeneFrage, letzteFrage, rundeStarten, folgeStarten, folgeWeiter } from '$lib/mitlauf.svelte';
   import { wkAktiv, rundeKurz, rundeFehlt } from '$lib/wettkampf';
@@ -59,9 +61,11 @@
     zuordnen: ['Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“', 'Begriff = Kategorie, eine je Zeile, z. B.\nKasse = Aktiva\nDarlehen = Passiva'],
     themen: ['Überschrift, z. B. „Referatsthemen Unit 7“', 'Themen, eines je Zeile (2 bis 20)'],
     feedback: ['Wer präsentiert? z. B. „Gruppe 2: Erneuerbare Energien“', `Kriterien, eines je Zeile (1 bis 5). Leer = ${FEEDBACK_KRITERIEN.join(', ')}`],
-    galerie: ['Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“']
+    galerie: ['Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“'],
+    graph: ['Triff den gestrichelten Graphen. (so steht es da, wenn du nichts tippst)']
   };
   let text = $state('');
+  let graphEntwurf = $state<MitVorlage>({ art: 'graph', text: '', graph: { typ: 'parabel', ziel: [1, 2, -3] } });
   const leerZuordnen = () => ({ begriffe:['',''], kategorien:['Kategorie A','Kategorie B'], loesung:[0,1] });
   let zuordnung = $state(leerZuordnen());
   let themen = $state(['','']);
@@ -100,12 +104,13 @@
   function vorlage(): MitVorlage {
     const z = schaetzZiel.trim() ? Number(schaetzZiel.replace(',', '.')) : undefined;
     if (art === 'themen' && (themen.some(t => !sauber(t)) || gueltigeThemen.length !== themen.length)) throw new Error('Bitte jede Themenzeile ausfüllen und jedes Thema nur einmal eintragen.');
-    const v = frageAus(art, text, art === 'themen' ? themen.join('\n') : optionenText, art === 'schaetzen' ? z : richtig, art === 'themen' ? plaetze : max, art === 'zuordnen' ? zuordnung : undefined);
+    const v = art === 'graph' ? frageGueltig({ ...$state.snapshot(graphEntwurf), text: text.trim() || 'Triff den gestrichelten Graphen.' }) : frageAus(art, text, art === 'themen' ? themen.join('\n') : optionenText, art === 'schaetzen' ? z : richtig, art === 'themen' ? plaetze : max, art === 'zuordnen' ? zuordnung : undefined);
     if (typeof v === 'string') throw new Error(v);
     return v;
   }
   function laden(v: MitVorlage) {
     art = v.art; text = v.text;
+    if (art === 'graph') graphEntwurf = { art: 'graph', text: '', graph: structuredClone($state.snapshot(v.graph)) };
     if (art === 'zuordnen') zuordnung = { begriffe:[...(v.optionen ?? [])], kategorien:[...(v.kategorien ?? [])], loesung:[...(v.loesung ?? [])] };
     if (art === 'themen') { themen = [...(v.optionen ?? [])]; entfernt=null; liste=''; listenfeld=false; }
     optionenText = v.art === 'zuordnen' ? (v.optionen ?? []).map((o, i) => `${o} = ${v.kategorien?.[v.loesung?.[i] ?? 0] ?? ''}`).join('\n') : (v.optionen ?? []).join('\n');
@@ -318,6 +323,7 @@
       {#if art === 'galerie'}
         <p class="klein leise" data-test="galerie-hinweis">Hier geben die Gruppen nur <b>Text</b> ab (bis 600 Zeichen). Für Fotos oder Dateien legst du die Galerie unter <a href="/planung?reiter=interaktiv">Planung › Interaktiv › Galerie erstellen</a> an. Die Abgaben sieht die Klasse erst, wenn du an der Tafel auf „Galerie jetzt zeigen“ tippst.</p>
       {/if}
+      {#if art === 'graph'}<GraphFelder bind:f={graphEntwurf} />{/if}
       {#if art === 'zuordnen' || art === 'themen'}
         <div class="entwurf"><div>
         {#if art === 'zuordnen'}

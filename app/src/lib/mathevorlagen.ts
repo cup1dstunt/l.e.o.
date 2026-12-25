@@ -76,5 +76,49 @@ export const MATHEVORLAGEN: Einstieg[] = [
       beispiele: [b('Geraden', 'zwei Punkte, je einer pro Karte'), b('Parabeln', 'Scheitel und ein weiterer Punkt'), b('Stochastik', 'Vierfeldertafel, jede Karte kennt zwei Werte')],
       dauer: '10 bis 12'
     }
+  },
+  {
+    id: 'mathe-triff-den-graphen', sorte: 'beispiel', fach: 'Mathematik', minuten: 8, titel: 'Triff den Graphen', kurz: 'Erst Geraden, dann eine Parabel: Regler stellen, bis der eigene Graph passt.',
+    folien: [
+      { art: 'graph', text: 'Triff die gestrichelte Gerade.', graph: { typ: 'gerade', ziel: [2, -3] } },
+      { art: 'graph', text: 'Triff die gestrichelte Parabel.', graph: { typ: 'parabel', ziel: [-0.5, 2, 3] } },
+      { art: 'graph', text: 'Noch eine Parabel. Deine Kurve siehst du erst an der Tafel.', graph: { typ: 'parabel', ziel: [2, -1, -4], blind: true } }
+    ],
+    hilfe: {
+      zweck: 'Erfahren, was Steigung, Achsenabschnitt, Streckfaktor und Scheitelpunkt am Graphen bewirken.',
+      vorbereitung: ['Zielgraphen mit den Reglern anpassen.'],
+      ablauf: { du: 'Starten, beenden, die häufigste Abweichung besprechen: Welcher Parameter war falsch?', klasse: 'Regler stellen und abschicken.', tafel: 'Vorgabe und alle Kurven übereinander.' },
+      beispiele: [b('Geraden', 'Steigung und Achsenabschnitt'), b('Parabeln', 'Scheitelpunkt ablesen'), b('Wirtschaft', 'Kostengerade')],
+      dauer: '8'
+    }
+  },
+  {
+    id: 'mathe-term-graph', sorte: 'beispiel', fach: 'Mathematik', minuten: 5, titel: 'Term und Graph zuordnen', kurz: 'Vier Graphen, vier Terme: Was gehört zusammen?',
+    folien: [
+      { art: 'zuordnen', text: 'Welcher Term gehört zu welchem Graphen?', optionen: ['$graph: x^2 - 4$', '$graph: (x-2)^2$', '$graph: -x^2 + 4$', '$graph: 2x - 4$'], kategorien: ['$x^2 - 4$', '$(x-2)^2$', '$-x^2 + 4$', '$2x - 4$'], loesung: [0, 1, 2, 3] }
+    ],
+    hilfe: {
+      zweck: 'Öffnung, Nullstellen und Verschiebung am Bild erkennen.',
+      vorbereitung: ['Terme ändern: im Graphen und in der Kategorie denselben Term eintragen.'],
+      ablauf: { du: 'Starten, auflösen und bei der häufigsten Verwechslung nachfragen.', klasse: 'Jedem Graphen einen Term zuordnen.', tafel: 'Die Graphen mit der richtigen Zuordnung und Trefferquote.' },
+      beispiele: [b('Parabeln', 'verschoben und gespiegelt'), b('Grad 3', 'Nullstellen und Verhalten im Unendlichen'), b('Geraden', 'Steigung und Achsenabschnitt')],
+      dauer: '5'
+    }
+  },
+  {
+    id: 'mathe-beschreiben', sorte: 'beispiel', fach: 'Mathematik', minuten: 10, titel: 'Graph beschreiben', kurz: 'A sieht den Graphen und beschreibt ihn, B skizziert und findet die Gleichung.',
+    folien: [
+      { art: 'infogap', text: 'A beschreibt den Graphen nur mit Worten. B skizziert ihn auf Papier und gibt die Gleichung an.', karten: [
+        { name: 'Partner A', text: 'Beschreibe diesen Graphen, ohne ihn zu zeigen:\n$graph: (x+1)^2 - 4$' },
+        { name: 'Partner B', text: 'Skizziere, was A beschreibt. Frage nach Scheitelpunkt, Öffnung und Nullstellen. Gib dann die Gleichung an.' }],
+        aufloesung: '$f(x) = (x+1)^2 - 4$' }
+    ],
+    hilfe: {
+      zweck: 'Fachsprache für Graphen nutzen: Scheitelpunkt, Nullstellen, Öffnung, Streckung.',
+      vorbereitung: ['Term auf Karte A und in der Auflösung ändern. Für die zweite Runde die Rollen tauschen.'],
+      ablauf: { du: 'Starten, „Karten verteilen“, Gleichungen eintragen lassen, dann aufdecken und Skizzen vergleichen.', klasse: 'A beschreibt, B skizziert und antwortet.', tafel: 'Karten, Graph und Antworten.' },
+      beispiele: [b('Parabeln', 'Scheitelform'), b('Geraden', 'Steigungsdreieck beschreiben'), b('Grad 3', 'Verlauf beschreiben')],
+      dauer: '10'
+    }
   }
 ];

@@ -634,10 +634,10 @@ Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Pflicht: Rechentechniken
 | MA1 | Formeln zwischen Dollarzeichen an Tafel, Handy und Ausdruck (MathML, ohne Bibliothek) | umgesetzt als Entwurf, E307 |
 | MA2 | Zahlenantworten in verschiedenen Schreibweisen (0,5 = 1/2) bei Lückentext und Schätzen | umgesetzt als Entwurf, E307 |
 | MA3 | Fünf Vorlagen: Fehlerdetektiv, Lösungsschritte ordnen, Welche passt nicht?, Immer/manchmal/nie, Info-Gap Parabel | umgesetzt als Entwurf, E307 |
-| MA4 | **Funktionsgraph** aus einem Term zeichnen (eigene Zeichnung, ohne fremden Dienst) | offen, Grundlage für MA5 und MA6 |
-| MA5 | **Triff den Graphen:** Parameter am Handy einstellen, Tafel zeigt alle Kurven | offen |
-| MA6 | **Beschreiben und einstellen:** A sieht den Graphen und beschreibt, B baut ihn nach | offen |
-| MA7 | **Term, Graph, Tabelle, Situation** als Kartensatz zuordnen | offen |
+| MA4 | **Funktionsgraph** aus einem Term zeichnen (eigene Zeichnung, ohne fremden Dienst) | umgesetzt als Entwurf, E308 |
+| MA5 | **Triff den Graphen:** Parameter am Handy einstellen, Tafel zeigt alle Kurven | umgesetzt als Entwurf, E308 (Geraden und Parabeln) |
+| MA6 | **Beschreiben und einstellen:** A sieht den Graphen und beschreibt, B baut ihn nach | umgesetzt als Entwurf, E308: B skizziert auf Papier und gibt die Gleichung ein |
+| MA7 | **Term, Graph, Tabelle, Situation** als Kartensatz zuordnen | Term und Graph als Entwurf, E308; Tabelle und Situation offen |
 | MA8 | **Zufallsexperiment:** jedes Handy würfelt oder zieht, gemeinsames Diagramm | offen |
 | MA9 | **Klassendaten auswerten:** Mittelwert, Median, Boxplot aus anonymen Werten (Wahlthema beschreibende Statistik) | offen |
 

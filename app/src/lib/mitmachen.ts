@@ -7,7 +7,7 @@
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
 import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, etappeEnde, etappeFuerHandy, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
 import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '../../static/e/dateipruefung.js';
-import { gleicheZahl, zahlWert } from '../../static/e/mathe.js';
+import { gleicheZahl, zahlWert, graphWerte } from '../../static/e/mathe.js';
 export { galerieFormat, galerieTyp, MAX_GALERIE_BYTES };
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
@@ -56,6 +56,7 @@ export const PLAN_ARTEN: typeof MIT_ARTEN = [...MIT_ARTEN,
   { art: 'mehrfach', name: 'Mehrfachauswahl', hilfe: 'Mehrere richtige Antworten mit Teilpunkten', gruppe: 'ueben' },
   { art: 'budget', name: 'Punktebudget', hilfe: 'Prioritäten durch Punktevergabe setzen', gruppe: 'abfragen' },
   { art: 'luecken', name: 'Lückentext', hilfe: 'Fehlende Wörter ergänzen', gruppe: 'ueben' },
+  { art: 'graph', name: 'Triff den Graphen', hilfe: 'Alle stellen am Handy Regler so ein, dass ihr Graph zur Vorgabe passt', gruppe: 'ueben' },
   { art: 'infogap', name: 'Info-Gap', hilfe: 'Zwei Handys, zwei Informationen: Die Lösung gibt es nur durchs Reden', gruppe: 'ueben' },
   { art: 'rollen', name: 'Rollenspiel', hilfe: 'Jedes Handy zeigt eine Rolle mit geheimem Ziel, eine Person beobachtet', gruppe: 'ueben' }
 ];
@@ -194,6 +195,7 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'bildpunkt') o.bild = f.bild;
   if (f.art === 'escape') o.tipps = f.tipps;
   if (f.art === 'budget') o.budget = f.budget;
+  if (f.art === 'graph') o.graph = f.graph;
   if (f.art === 'frei' && f.kette) o.kette = f.kette; // der Briefkasten gibt jedem Handy nur einen davon (E294)
   if (f.karten) {
     o.karten = f.karten;
@@ -275,8 +277,9 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll' | 'graph'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'graph': return graphWerte(f.graph?.typ, roh) ? (roh as number[]) : null;
     case 'infogap': {
       const t = typeof roh === 'string' ? roh.trim().slice(0, 300) : '';
       return t || null;
@@ -441,6 +444,11 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'graph' && f.graph) {
+    const kurven = liste.map((a) => a.wert as number[]);
+    const ziel = f.graph.ziel;
+    return { art: 'graph' as const, anzahl, typ: f.graph.typ, ziel, kurven, getroffen: kurven.filter((k) => k.every((x, i) => x === ziel[i])).length };
+  }
   if (f.art === 'infogap') return { art: 'partner' as const, anzahl, loesungen: liste.filter((a) => !texteVon(f, a).some(grob) || a.ok).map((a) => ({ wer: a.wer, text: String(a.wert) })) };
   if (f.art === 'rollen') {
     const werte = liste.map((a) => a.wert as { p: number[]; t?: string });
@@ -647,6 +655,7 @@ export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRau
     const alle = e.aufgaben.length * e.personen.length;
     return `${e.personen.length} dabei · ${e.fertig} fertig${alle ? ` · ${Math.round((100 * e.personen.reduce((s, p) => s + p.richtig, 0)) / alle)} % gelöst` : ''}`;
   }
+  if (e.art === 'graph') return `${n} · ${e.getroffen} getroffen`;
   if (e.art === 'linie') {
     if (e.mitte === undefined) return n;
     const v = e.vMitte !== undefined ? ` (vorher ${Math.round(e.vMitte)} %)` : '';
@@ -694,7 +703,7 @@ export function vorlageMerken(liste: MitVorlage[] | undefined, v: MitVorlage): M
 /** E272: Kategorien der Formate, gemeinsam für die Galerie und die Liste im Editor (CL-15). */
 export const FORMAT_BEREICHE: { titel: string; farbe: string; arten: string[] }[] = [
   { titel: 'Meinungen & Stimmungsbilder', farbe: '#20776e', arten: ['umfrage','janein','skala','ampel','linie','budget'] },
-  { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
+  { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','graph','duell','escape'] },
   { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
   { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
   { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview','infogap','rollen'] },

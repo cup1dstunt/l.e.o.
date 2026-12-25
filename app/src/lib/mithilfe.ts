@@ -205,6 +205,14 @@ export const MIT_HILFE: Partial<Record<MitArt, MitHilfe>> = {
     beispiele: [b('Englisch', 'Talk about your last holiday'), b('Wirtschaft', 'Interview zum Praktikum'), b('Politik', 'Meinungen zu einem Gesetz')],
     dauer: '5 bis 10'
   },
+  graph: {
+    zweck: 'Verstehen, wie die Parameter einen Graphen verändern: Alle stellen ihre Kurve so ein, dass sie auf der Vorgabe liegt.',
+    vorbereitung: ['Gerade oder Parabel wählen und den Zielgraphen mit den Reglern einstellen.', 'Für mehr Nachdenken die eigene Kurve beim Einstellen verdecken.'],
+    ablauf: { du: 'Starten, warten, dann beenden und häufige Abweichungen besprechen.', klasse: 'Regler verstellen, bis der Graph passt, dann abschicken.', tafel: 'Vorgabe und alle Kurven übereinander, ohne Namen.' },
+    ergebnis: 'Wie viele den Graphen getroffen haben und wo die Parameter verwechselt werden. Keine Note.',
+    beispiele: [b('Mathematik', 'Steigung und y-Achsenabschnitt einer Geraden'), b('Mathematik', 'Scheitelpunkt und Streckfaktor einer Parabel'), b('Wirtschaft', 'Kostengerade mit fixen und variablen Kosten'), b('Physik', 'Weg-Zeit-Gerade einer Bewegung')],
+    dauer: '5 bis 10'
+  },
   infogap: {
     zweck: 'Zwei Personen haben verschiedene Informationen und lösen die Aufgabe nur, indem sie miteinander sprechen.',
     vorbereitung: ['Einen gemeinsamen Auftrag formulieren.', 'Für jede Karte die Infos, die nur diese Person kennt.', 'Freiwillig: die Lösung für die Besprechung.'],

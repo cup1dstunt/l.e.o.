@@ -108,6 +108,11 @@
   .reiter button[aria-pressed="true"] { background: var(--leo-karte); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   .reiter button:disabled { opacity: .45; cursor: default; }
   .lesetext { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: 12px; padding: 16px 18px; font-size: 17px; line-height: 1.6; }
+  .graph { display: block; max-width: 100%; height: auto; }
+  .graphfeld .graph { margin: 0 auto; width: min(100%, 42vh); }
+  .gleichung { text-align: center; margin: 8px 0; font-size: 18px; }
+  .reglerzeile { display: grid; grid-template-columns: 1.5em 1fr 2.5em; gap: 8px; align-items: center; }
+  .reglerzeile output { text-align: right; font-variant-numeric: tabular-nums; }
   .lesetext p { margin: 0 0 12px; } .lesetext p:last-child { margin: 0; }
   .nummern { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
   .nummern button { font: inherit; font-weight: 700; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--leo-linie); background: var(--leo-karte); color: inherit; cursor: pointer; }
@@ -143,7 +148,7 @@
 <main id="seite"><p class="marke">L.E.O. · Mitmachen</p><p class="leise">Wird geladen …</p></main>
 <script type="module">
   import { linkHash, verschluesseln } from '/e/krypto.js';
-  import { formelnSetzen, zahlWert } from '/e/mathe.js';
+  import { formelnSetzen, zahlWert, mathe, graphSvg, graphFunktion, graphText, GRAPH_TYPEN } from '/e/mathe.js';
   import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '/e/dateipruefung.js';
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -950,6 +955,28 @@
       const wo = $(`<p class="leise klein" style="text-align:center;margin:10px 0 0">Schieb den Regler an deine Stelle.</p>`);
       x.oninput = () => { wert = Number(x.value); wo.textContent = wert < 35 ? 'eher dagegen' : wert > 65 ? 'eher dafür' : 'unentschieden'; bereit(true); };
       teile.push(x, $(`<div class="pole"><span>${esc(POLE[0])}</span><span>${esc(POLE[1])}</span></div>`), wo);
+    } else if (f.art === 'graph') {
+      // „Triff den Graphen“ (E308): Vorgabe gestrichelt, eigene Kurve über Regler
+      const g = f.graph, art = GRAPH_TYPEN[g.typ];
+      const p = art.regler.map((r) => r.start);
+      const bildchen = $('<div class="graphfeld"></div>');
+      const gleichung = $('<p class="gleichung" aria-live="polite"></p>');
+      const malen = (mit) => {
+        bildchen.innerHTML = graphSvg([{ f: graphFunktion(g.typ, g.ziel), art: 'ziel' }, ...(mit ? [{ f: graphFunktion(g.typ, p), art: 'eigen' }] : [])]);
+        gleichung.innerHTML = 'Dein Graph: ' + mathe(graphText(g.typ, p));
+      };
+      teile.push($(`<p class="leise klein" style="margin:-4px 0 8px">Stelle die Regler so ein, dass dein Graph auf der gestrichelten Vorgabe liegt.${g.blind ? ' Deine Kurve siehst du erst an der Tafel.' : ''}</p>`), bildchen, gleichung);
+      art.regler.forEach((r, i) => {
+        const zeile = $('<label class="reglerzeile"><b></b><input type="range" class="regler"><output></output></label>');
+        const [name, x, aus] = zeile.children;
+        name.textContent = r.name;
+        x.min = r.min; x.max = r.max; x.step = r.step; x.value = r.start;
+        x.setAttribute('aria-label', 'Wert für ' + r.name);
+        aus.textContent = String(r.start).replace('.', ',');
+        x.oninput = () => { p[i] = Number(x.value); aus.textContent = x.value.replace('.', ','); malen(!g.blind); wert = [...p]; bereit(true); };
+        teile.push(zeile);
+      });
+      malen(!g.blind);
     } else if (f.art === 'schaetzen') {
       const x = $(`<input class="feld" inputmode="decimal" autocomplete="off" placeholder="Deine Schätzung" />`);
       x.oninput = () => { const v = zahlWert(x.value)?.wert; wert = v; bereit(v !== undefined); };

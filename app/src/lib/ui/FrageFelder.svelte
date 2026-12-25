@@ -7,13 +7,14 @@
   import PartnerFelder from './PartnerFelder.svelte';
   import QuizFelder from './QuizFelder.svelte';
   import M from './M.svelte';
+  import GraphFelder from './GraphFelder.svelte';
   let { f = $bindable() }: { f: MitVorlage } = $props();
 
   const PLATZ: Partial<Record<MitVorlage['art'], string>> = {
     ampel: `leer = „${AMPEL_TEXT}“`, fragen: `leer = „${FRAGEN_TEXT}“`, linie: 'These, z. B. „Homeoffice sollte ein Recht für alle sein.“',
     themen: 'Überschrift, z. B. „Referatsthemen Unit 7“', feedback: 'Wer präsentiert? z. B. „Gruppe 2: Erneuerbare Energien“',
     galerie: 'Aufgabe, z. B. „Eure drei wichtigsten Ergebnisse“', reihenfolge: 'Aufgabe, z. B. „Bringt die Schritte in die richtige Reihenfolge.“',
-    zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“'
+    zuordnen: 'Aufgabe, z. B. „Ordne zu: Aktiva oder Passiva?“', graph: 'Auftrag, z. B. „Triff die gestrichelte Parabel.“'
   };
   const abschnitte = $derived(['fehler','belege','karten'].includes(f.art));
   const zeilenArt = $derived(f.art === 'mehrfach' || f.art === 'budget' || f.art === 'umfrage' || f.art === 'themen' || f.art === 'feedback');
@@ -55,7 +56,9 @@
 <label class="feld"><span>{f.art === 'argumente' ? 'These' : abschnitte ? 'Arbeitsauftrag' : f.art === 'luecken' ? 'Text mit ___ für jede Lücke' : f.art === 'linie' ? 'These' : f.art === 'galerie' ? 'Arbeitsauftrag für die Gruppen' : f.art === 'themen' ? 'Aufgabe oder Überschrift' : 'Frage'}</span>
   <textarea class="eingabe" rows="2" maxlength="300" placeholder={PLATZ[f.art] ?? 'Frage tippen oder diktieren'} bind:value={f.text} data-test="fragetext"></textarea></label>
 
-{#if f.art === 'galerie'}
+{#if f.art === 'graph'}
+  <GraphFelder bind:f />
+{:else if f.art === 'galerie'}
   <label class="feld"><span>Abgabe pro Gruppe</span>
     <select class="eingabe" value={f.abgabe ?? 'text'} onchange={(ev) => f.abgabe = ev.currentTarget.value as MitVorlage['abgabe']}>
       <option value="text">Text</option><option value="beides">Text oder Datei</option><option value="datei">Datei erforderlich</option>
@@ -165,14 +168,14 @@
     <div class="reihe"><span class="klein leise">Plätze je Thema</span>{#each [1, 2, 3, 4, 5] as n}<button class="chip" aria-pressed={(f.plaetze ?? 1) === n} onclick={() => (f.plaetze = n)}>{n}</button>{/each}
       <span class="klein">= <b class="zahl">{(f.optionen ?? []).filter((x) => x.trim()).length * (f.plaetze ?? 1)}</b> Plätze</span></div>
   {/if}
-{:else}
+{:else if f.art !== 'graph'}
   <p class="klein leise">Für diese Art reicht der Text. Die Handys zeigen die Antwortmöglichkeiten selbst.</p>
 {/if}
 
 {/if}
 <details class="klein formeln">
   <summary>Formeln schreiben</summary>
-  <p class="leise">Zwischen zwei Dollarzeichen: <code>$x^2$</code> Hochzahl, <code>$(x+1)/2$</code> Bruch, <code>$sqrt(9)$</code> Wurzel, <code>$x_1$</code> Index, <code>$x &lt;= 5$</code> Vergleich. Zahlen in Lösungen dürfen verschieden geschrieben sein (0,5 = 1/2).</p>
+  <p class="leise">Zwischen zwei Dollarzeichen: <code>$x^2$</code> Hochzahl, <code>$(x+1)/2$</code> Bruch, <code>$sqrt(9)$</code> Wurzel, <code>$x_1$</code> Index, <code>$x &lt;= 5$</code> Vergleich, <code>$graph: x^2-4$</code> Funktionsgraph (mehrere Terme mit ; trennen). Zahlen in Lösungen dürfen verschieden geschrieben sein (0,5 = 1/2).</p>
 </details>
 {#if formeln.length}
   <div class="karte vorschau" aria-label="So sehen die Formeln aus">

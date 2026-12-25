@@ -1,5 +1,6 @@
 <script lang="ts">
   import M from './M.svelte';
+  import { graphSvg, graphFunktion, graphText } from '../../../static/e/mathe.js';
   // Ergebnis einer Blitzfrage (E174). `tafel`: groß, ohne Namen, nur Sichtbares. Sonst (Karte der Lehrkraft): klein, mit Namen,
   // ein Tipp auf ein Wort oder eine Antwort zeigt, wer sie geschrieben hat, und blendet sie an der Tafel aus oder wieder ein.
   import { speichern, mitRufen } from '$lib/speicher.svelte';
@@ -248,6 +249,13 @@
       {#each e.balken as b, i}{#if b.zahl}<p class="klein"><b>{b.text}:</b> {frage.antworten.filter((a) => a.wert === i).map(nameVon).join(', ')}</p>{/if}{/each}
     </details>
   {/if}
+{:else if e.art === 'graph'}
+  <!-- „Triff den Graphen“ (E308): Vorgabe gestrichelt, darüber alle Kurven ohne Namen -->
+  <div class="graphbild" class:gross={tafel}>
+    <p>{#if frage.aufgeloest || !tafel}<M t={'Vorgabe: ' + graphText(e.typ, e.ziel)} /><br /><b>{e.getroffen}</b> von {e.anzahl} getroffen{/if}</p>
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html graphSvg([...e.kurven.map((k) => ({ f: graphFunktion(e.typ, k), art: 'viele' as const })), { f: graphFunktion(e.typ, e.ziel), art: 'ziel' }])}
+  </div>
 {:else if e.art === 'linie'}
   <!-- Meinungslinie (E177): jeder Punkt eine Person, Strich = Mitte. Mit Vorher-Frage zwei Reihen und die Verschiebung -->
   <div class="linie" class:gross={tafel}>
@@ -452,6 +460,10 @@
   .wand { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:14px; overflow-wrap:anywhere; }
   .wand article { padding:12px; border:1px solid currentColor; border-radius:12px; margin:8px 0; }
   .wand small { display:block; margin:8px 0; }
+  .graphbild { text-align: center; }
+  .graphbild p { margin: 0 0 .5rem; }
+  .graphbild :global(.graph) { display: block; margin: 0 auto; width: min(100%, 420px); height: auto; }
+  .graphbild.gross :global(.graph) { width: min(100%, 48vh); }
   .muster { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
   .verteilung { display:grid; gap:12px; overflow-wrap:anywhere; }
   .verteilung div { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; }
