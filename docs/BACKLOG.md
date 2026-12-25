@@ -27,8 +27,8 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 
 | Vorschlag | Herkunft | Aufwand | Entwurf |
 |---|---|---|---|
-| Zuordnen mit bearbeitbaren Kategorien und Lösungswahl je Begriff | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#1-blitzfrage-zuordnen) |
-| Themenvergabe mit Themenzeilen und sofort sichtbarer Gesamtplatzzahl | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#2-themenvergabe-mit-platzübersicht) |
+| (umgesetzt) Zuordnen mit bearbeitbaren Kategorien und Lösungswahl je Begriff | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#1-blitzfrage-zuordnen) |
+| (umgesetzt) Themenvergabe mit Themenzeilen und sofort sichtbarer Gesamtplatzzahl | K/B | S | [Abbildung und Abnahme](konzept/mitmach-editor/README.md#2-themenvergabe-mit-platzübersicht) |
 
 ## Grundgerüst (schulweit, ~100 Lehrkräfte)
 
@@ -138,7 +138,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 |---|---|---|---|---|
 | T1 | **Zeitleiste** mit Phasen, Countdown, Beamer-Ansicht (schlanke, optionale Fassung im Entwurf 30.11., E164) | B | 1 | M |
 | T2 | **Stundenabschluss**: Fortschrittsmarke je Kurs, Hausaufgabe ja/nein | B | 1 | S |
-| T3 | Abläufe als Vorlage speichern | C | 2 | S |
+| T3 | (umgesetzt als Entwurf, E299) Abläufe als Vorlage speichern | C | 2 | S |
 | T7 | **Kursübersicht mit Kacheln** (Noten, Mitarbeit, Anwesenheit, Hausaufgaben, Notizen, Sitzplan, Entwicklung) | K | 1 | M |
 | T4 | „Heute“-Startseite mit Stunden, Hinweisen, offenen Aufgaben | C | 1 | M |
 | T5 | Stundencockpit: Sitzplan, Anwesenheit, Ablauf, Zufall, Gruppen auf einem Bildschirm | C | 2 | M |
@@ -154,7 +154,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | F4 | Nachschreiber-Checkliste (Nachschreibedatei, Klausur angelegt und gedruckt, Mail) | B | 1 | S |
 | F5 | Status E/UE zur Klausur automatisch aus WebUntis | K | 1 | S |
 | F6 | Frühwarnliste: Note fällt + Fehlzeiten steigen → „braucht Aufmerksamkeit“. Entwurf (E163) | C | 2 | M |
-| F7 | Fehlzeiten-Zusammenfassung je Klasse als PDF für die Klassenleitung | C | 3 | S |
+| F7 | (umgesetzt als Entwurf, E302) Fehlzeiten-Zusammenfassung je Klasse als PDF für die Klassenleitung | C | 3 | S |
 | F8 | ✅ umgesetzt 20.11. (E107). **Nachschreiben (Modul 1, geplant 20.11.):** Nachschreibeliste je Klasse für alle, die bei einer Klausur fehlen mit Status E **oder offen** (E104). Lehrkraft wählt Schüler per Antippen und legt Termin fest (Datum, Uhrzeit, Raum; ein Termin für mehrere Schüler, auch klassenübergreifend). Erinnerung sofort, nicht erst nach Ablauf der Entschuldigungsfrist | K | 1 | M |
 | F9 | ✅ umgesetzt 20.11. (E107). **Mail erst nach festgelegtem Nachschreibetermin** (nie automatisch nach dem Fehlen): Entwurf mit Textbaustein, nur an die schulische Adresse, Versand erst nach Klick der Lehrkraft (E105) | K | 1 | S |
 | F10 | ✅ umgesetzt 20.11. (E107). Checkliste je Nachschreibetermin (Klausur vorbereitet, gedruckt, Mail verschickt); Note eintragen schließt den Fall. Statusänderung in WebUntis danach (z. B. offen → UE bei schon eingetragener Note) nur als Hinweis, keine automatische Änderung. Oberfläche: Kachel „Nachschreiben“ auf Heute, Klausurzelle im Notenbuch zeigt E/offen/Termin, Fall in der Schülerübersicht bei den Fehlzeiten | C | 1 | S |
@@ -187,7 +187,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | A3 | Konferenzansicht: ganze Klasse, alle Fehlzeiten aller Fächer, Kurzübersicht je Schüler | B | 2 | M |
 | A6 | EWH-Noten direkt abrufen statt CSV (Weg B: Abrufschlüssel und Lese-Endpunkt in EWH). Konstantin 28.11.: später gewünscht; Aufwand je ca. ein Tag in EWH und L.E.O., siehe MODUL_AUSWERTUNG 7.1 | C | 3 | M |
 | A7 | Auswertung drucken bzw. als PDF. **Entwurf 27.11.** (V19) | C | 3 | S |
-| A8 | Halbjahresvergleich je Klasse nach dem Schuljahreswechsel (K9) | C | 3 | S |
+| A8 | (umgesetzt als Entwurf, E302) Halbjahresvergleich je Klasse nach dem Schuljahreswechsel (K9) | C | 3 | S |
 | A4 | Endnoten **aktiv** an die Klassenleitung schicken (statt Zettel/Rundmail), nur wer will (E29) | C | 2 | M |
 | A5 | Leistungsstand per Knopfdruck: Diktat → KI-Text, keine Klarnamen an KI | B | 3 | M |
 
@@ -202,7 +202,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | B5 | Bögen als Word/PDF hochladen und in klickbare Bögen umwandeln (KI darf helfen, leerer Bogen enthält keine Schülerdaten) | K | 3 | M |
 | B6 | Bibliothek mit Bögen aus MEDIAN (nach Absprache mit dem MEDIAN-Team) | K | 3 | M |
 | B7 | Verlauf Selbstbild gegen Fremdbild je Kriterium über das Jahr | C | 3 | S |
-| B8 | Daten aus L.E.O. (Hausaufgaben, Verspätungen) beim Einschätzen automatisch anzeigen | C | 2 | S |
+| B8 | (umgesetzt als Entwurf, E302) Daten aus L.E.O. (Hausaufgaben, Verspätungen) beim Einschätzen automatisch anzeigen | C | 2 | S |
 | B9 | Bogen als PDF an den Schüler | K | 3 | S |
 | B11 | **MEDIAN in der App**: Schulressourcen-Kachel und Verlinkung bei der Planung; Matrizen und Arbeitstechniken als Grundlage für Bögen und Kriterien (Link mit Schlüssel in den Schuleinstellungen, nicht im Code). Details: IDEEN I1–I6 | K | 2 | M |
 | B10 | Erster Bogen: Mitarbeit Englisch (Entwurf in BEWERTUNGSBOEGEN.md, Abschnitt 6) | K | 2 | S |
@@ -213,7 +213,7 @@ Details in [IDEEN.md](IDEEN.md). Herkunft C, von Konstantin angenommen.
 
 | # | Punkt | Prio | Aufwand |
 |---|---|---|---|
-| I1 | Schulressourcen-Kachel (MEDIAN, Notenspiegel, Formulare), je Schule gepflegt | 2 | S |
+| I1 | (umgesetzt als Entwurf, E300) Schulressourcen-Kachel (MEDIAN, Notenspiegel, Formulare), je Schule gepflegt | 2 | S |
 | I2 | Methode an die Stunde hängen (MEDIAN-Karte verlinkt) | 2 | S |
 | I3 | Methoden-Helfer: Gruppenpuzzle (Stamm-/Expertengruppen), Lerntempoduett, Placemat, Stationen-Laufzettel (Entwurf mit P15, E167) | 2 | M |
 | I4 | Bewertungsmatrix passend zum Projekt als Bogen und Notenspalte | 3 | M |
@@ -231,7 +231,7 @@ Details in [IDEEN.md](IDEEN.md). Herkunft C, von Konstantin angenommen.
 | I16 | Vertretungsinfo: Lesezugang auf Zeit, keine Noten | 3 | M |
 | I17 | Wochenblick-Kachel | 2 | S |
 | I18 | Push-Erinnerungen | 2 | M |
-| I19 | Abgaben mit Frist und „fehlt noch“ | 2 | M |
+| I19 | (umgesetzt als Entwurf, E298) Abgaben mit Frist und „fehlt noch“ | 2 | M |
 | I20–I26 | QoL: Mehrfachauswahl per Wischen, zuletzt bearbeitet, Kopieren für Excel/Word, Offline-Anzeige, Haptik, Diktat für Notizen, Spaltenarten als Vorlage | 1–3 | je S |
 | I27 | **Start in zehn Minuten** | 1 | M |
 | I28 | Umzugshilfe iDoceo/UPZ/Excel | 2 | M |
@@ -252,7 +252,7 @@ Beschreibung in [IDEEN](IDEEN.md) Abschnitt 7. Herkunft C.
 | I38 | Blockunterricht: Betriebsphasen kennen, Erinnerungen pausieren | 2 | M |
 | I39 | **Notenstand zum Mitgeben** (Zettel/QR, nur auf Tipp der Lehrkraft) | 2 | S |
 | I40 | Mitarbeit-Schnellrunde am Stundenende | 1 | S |
-| I41 | Stoffprotokoll je Stunde, kopierbar ins WebUntis-Klassenbuch | 2 | S |
+| I41 | (umgesetzt als Entwurf, E297) Stoffprotokoll je Stunde, kopierbar ins WebUntis-Klassenbuch | 2 | S |
 | I42 | **Nachteilsausgleich**: dezentes Symbol, Details per Mouse-over/Antippen, eingetragen von Klassenleitung oder Kurslehrkraft (E36) | 1 | S |
 | I43 | Schultermine als Fristen, zentral gepflegt | 2 | S |
 | I44 | Abwesend bei der **Klassenarbeit** (nicht Test) → automatisch Nachschreiberliste | 1 | S |
@@ -287,7 +287,7 @@ Konstantin: „Das sind genau die QoL-Features, die mir in iDoceo fehlen, davon 
 | Q11 | Spracheingabe von Noten („Ali zwölf, Berta neun“), lokal verarbeitet | C | 3 | M |
 | Q12 | Namensspalte fixiert, Spaltengruppen ein- und ausklappbar | C | 1 | S |
 | Q13 | Zeugnisliste (alle Endnoten eines Kurses) mit einem Tipp kopieren oder exportieren (Entwurf E143) | C | 2 | S |
-| Q14 | Abgaben-Zähler mit „fehlt noch“-Liste (Arbeitsproben, Hausaufgaben) | C | 2 | S |
+| Q14 | (umgesetzt als Entwurf, E298) Abgaben-Zähler mit „fehlt noch“-Liste (Arbeitsproben, Hausaufgaben) | C | 2 | S |
 | Q15 | Dunkelmodus, Schriftgröße je Gerät | C | 2 | S |
 | Q16 | (umgesetzt als Entwurf, E270) Geburtstagshinweis: kleine Torte am Geburtstag, auf der Schülerkachel genügt, nicht in der Notenliste (Konstantin 22.12.2026); braucht das Geburtsdatum aus dem Stammdaten-Export | C, K | 3 | S |
 
@@ -563,7 +563,7 @@ Mitgefunden und behoben (E203): Seit der UI-Runde vom 01.12. versteckte die Rege
 
 | # | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
-| Y1 | **Wiederherstellungscode:** beim Einrichten zum Ausdrucken, öffnet die Daten bei vergessenem Passwort. Konstantin: „klingt gut“ | C, K | 1 | M |
+| Y1 | (umgesetzt als Entwurf, E296) **Wiederherstellungscode:** beim Einrichten zum Ausdrucken, öffnet die Daten bei vergessenem Passwort. Konstantin: „klingt gut“ | C, K | 1 | M |
 | Y2 | **Alte Jahrgänge erst beim Öffnen laden:** Notenlisten bleiben über Jahre nutzbar, ohne den Start zu bremsen. Gemessen mit erfundenen Daten: Start 4,6 s mit einem Jahr, mit fünf Jahren (alle in laufenden Klassen) Abbruch nach 60 s | K | 2 | L |
 
 ## WebUntis-Last vor schulweiter Nutzung (22.12.2026, Herkunft K, offen)
@@ -624,6 +624,21 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
+
+## Aus dem Backlog-Durchlauf vom 25.12.2026 (Vorschläge, Herkunft C, nicht gebaut)
+
+Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschätzung, entschieden ist nichts.
+
+| # | Vorschlag | Größe | Empfehlung |
+|---|---|---|---|
+| BD1 | **Abgaben: Erinnerung an alle, die fehlen,** als Mailentwurf mit Vorschau wie beim Nachschreiben | S | ja |
+| BD2 | **Wiederherstellungscode vorschlagen:** einmaliger Hinweis auf Heute, solange keiner eingerichtet ist | S | ja |
+| BD3 | **Klassenbuch in einem Rutsch:** an der Erinnerung auf Heute direkt „Lehrstoff kopieren“ | S | ja |
+| BD4 | **Schul-Links an der Tafel:** ein Link aus den Schulressourcen als großer QR-Code für die Klasse | S | ja |
+| BD5 | **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
+| BD6 | **Abgabe als Notenspalte übernehmen,** wenn aus der Arbeitsprobe doch eine Note werden soll | S | erst nach Rückmeldung aus der Praxis |
+
+Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr), **N22** (Gewichtsregler mit Vorschau), **M8** (eine Anmerkung für mehrere), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
 
 ## Offen
 
