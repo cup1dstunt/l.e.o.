@@ -52,8 +52,8 @@ gleich('pfad nachschreiben', modulFuerPfad('/nachschreiben')?.id, 'nachschreiben
 gleich('pfad auswertung', modulFuerPfad('/auswertung/k1')?.id, 'statistik');
 gleich('pfad EWH', modulFuerPfad('/ewh/k1')?.id, 'ewh');
 gleich('pfad heute frei', modulFuerPfad('/'), undefined);
-gleich('reiter standard', kursReiter({}).map((r) => r.text), ['Noten', 'Stunde', 'Sitzplan', 'Mündlich', 'Kann-Liste', 'Gruppenarbeit', 'Anwesenheit', 'Planung', 'Auswertung']);
-gleich('reiter nur notenbuch', kursReiter({ module: { stunde: false, sitzplan: false, muendlich: false, kannliste: false, gruppenarbeit: false, anwesenheit: false, planung: false, statistik: false } }).map((r) => r.text), ['Noten']);
+gleich('reiter standard', kursReiter({}).map((r) => r.text), ['Noten', 'Stunde', 'Sitzplan', 'Mündlich', 'Abgaben', 'Kann-Liste', 'Gruppenarbeit', 'Anwesenheit', 'Planung', 'Auswertung']);
+gleich('reiter nur notenbuch', kursReiter({ module: { stunde: false, sitzplan: false, muendlich: false, abgaben: false, kannliste: false, gruppenarbeit: false, anwesenheit: false, planung: false, statistik: false } }).map((r) => r.text), ['Noten']);
 
 // Startwege: alles ausdrücklich gesetzt, Vorschlag wirkt samt Abhängigkeiten
 for (const w of STARTWEGE) {

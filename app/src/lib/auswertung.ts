@@ -5,6 +5,7 @@
 import type { Daten, Einstellungen, FreieZeit, Kurs, Leistung, Profil } from './typen.ts';
 import { rechne, zellWert, zellSchluessel, bestanden, npZuNote, warnungen, SKALA, spaltenGewicht, noetigeNote, OSZ_AB, zahl, prozentZuNotenschnitt, notenschnittZuProzent, zellProzent } from './rechnen.ts';
 import { freiBerlin } from './ferien.ts';
+import { archivAlsKurs } from './halbjahr.ts';
 import { istKA, npTendenz } from './bildungsgang.ts';
 import { fehlzeitenVon, verspaetungenVon } from './hilfen.ts';
 import { fehlVerlauf, fehltMehr, fehltMehrText } from './alltag.ts';
@@ -453,3 +454,37 @@ export const SPIEGEL_BEREICH: Record<Profil, string[]> = {
   FHR: ['1', '2', '3', '4', '5', '6']
 };
 export const einheit = (p: Profil) => SKALA[p].einheit;
+
+// ---------- Vergleich mit dem letzten Halbjahr (A8) ----------
+
+export interface Halbjahresvergleich {
+  name: string;
+  davor: number; // Ø Gesamtnote derselben Personen damals
+  jetzt: number;
+  anzahl: number;
+  besser: { sid: string; davor: number; jetzt: number }[];
+  schlechter: { sid: string; davor: number; jetzt: number }[];
+}
+
+/** Gesamtnoten heute gegen das zuletzt abgeschlossene Halbjahr, nur bei gleichem Notenprofil. */
+export function halbjahresvergleich(kurs: Kurs, ids: string[]): Halbjahresvergleich | null {
+  const a = kurs.halbjahre?.[0];
+  if (!a || a.profil !== kurs.profil) return null;
+  const alt = archivAlsKurs(kurs, a);
+  const paare = ids.flatMap((sid) => {
+    if (!a.schueler.includes(sid)) return [];
+    const davor = rechne(alt, sid).gesamt, jetzt = rechne(kurs, sid).gesamt;
+    return davor === null || jetzt === null ? [] : [{ sid, davor, jetzt }];
+  });
+  if (!paare.length) return null;
+  const mittel = (w: number[]) => w.reduce((x, y) => x + y, 0) / w.length;
+  const np = kurs.profil === 'FOS'; // Punkte: höher ist besser. Noten: niedriger ist besser.
+  const gewinn = (p: { davor: number; jetzt: number }) => (np ? p.jetzt - p.davor : p.davor - p.jetzt);
+  const ab = np ? 2 : 0.5;
+  return {
+    name: a.name, anzahl: paare.length,
+    davor: mittel(paare.map((p) => p.davor)), jetzt: mittel(paare.map((p) => p.jetzt)),
+    besser: paare.filter((p) => gewinn(p) >= ab - 1e-9).sort((x, y) => gewinn(y) - gewinn(x)),
+    schlechter: paare.filter((p) => -gewinn(p) >= ab - 1e-9).sort((x, y) => gewinn(x) - gewinn(y))
+  };
+}

@@ -6,7 +6,7 @@
   import { stundenHeute } from '$lib/hilfen';
   import Seitenkopf from './Seitenkopf.svelte';
   import { schluesselText } from '$lib/bildungsgang';
-  let { kurs, aktiv, info = '', rechts, zurueck }: { kurs: Kurs; aktiv: 'noten' | 'stunde' | 'planung' | 'sitzplan' | 'anwesenheit' | 'muendlich' | 'gruppenarbeit' | 'auswertung' | 'kannliste'; info?: string; rechts?: Snippet; zurueck?: { href: string; text: string } } = $props();
+  let { kurs, aktiv, info = '', rechts, zurueck }: { kurs: Kurs; aktiv: 'noten' | 'stunde' | 'planung' | 'sitzplan' | 'anwesenheit' | 'muendlich' | 'gruppenarbeit' | 'auswertung' | 'kannliste' | 'abgaben'; info?: string; rechts?: Snippet; zurueck?: { href: string; text: string } } = $props();
 
   // D16 (04.12.): auf allen Geräten dieselben vier Reiter in fester Reihenfolge, der Rest liegt hinter „Mehr“.
   // Steht man auf einem Reiter aus „Mehr“, trägt der Knopf dessen Namen, damit man sieht, wo man ist.

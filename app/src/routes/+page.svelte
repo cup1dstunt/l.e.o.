@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { faelligeAbgaben } from '$lib/abgaben';
   import { freiBerlin } from '$lib/ferien';
   const plusTageISO = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * 86_400_000).toISOString().slice(0, 10);
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
@@ -22,6 +23,7 @@
   import type { Kurs } from '$lib/typen';
   import { stundenAdresse, testklasse, istTestKurs } from '$lib/stundenzeit';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { notenschlussHinweis } from '$lib/halbjahr';
   import { loeschPlan } from '$lib/loeschen';
   import { abmeldeText, abmelden } from '$lib/fremd.svelte';
@@ -55,6 +57,13 @@
     zeige('Erste Schritte ausgeblendet', () => { d.einstellungen.ersteSchritteWeg = false; speichern(); });
   }
   let jetzt = $state(new Date());
+  // Q9: auf Wunsch einmal je Start in die laufende Stunde, danach bleibt Heute ganz normal erreichbar
+  onMount(() => {
+    if (!d.einstellungen.startLaufend || !istAn(d.einstellungen, 'stunde') || page.url.search) return;
+    try { if (sessionStorage.getItem('leo.startStunde')) return; sessionStorage.setItem('leo.startStunde', '1'); } catch { return; }
+    const s = stundenHeute(d).laeuft;
+    if (s?.kursId) goto(stundenAdresse(s.kursId, { datum: heuteISO(), beginn: s.beginn }));
+  });
   onMount(() => {
     const t = setInterval(() => (jetzt = new Date()), 30_000);
     return () => clearInterval(t);
@@ -298,6 +307,11 @@
         unter: `${k.klasse} ${k.fach} · ${o.eingetragen} von ${o.von} eingetragen`, href: `/kurs/${k.id}?spalte=${sp.id}`, aktion: 'Weiter' });
     }
     l.push(...klausurAufgaben);
+    if (an('abgaben')) for (const x of faelligeAbgaben(d.kurse, hISO)) {
+      const k = kurs(x.kursId);
+      l.push({ schluessel: `abgabe-${x.kursId}-${x.id}`, art: 'abgabe', dring: x.frist < hISO ? 3 : 2, ton: 'hinweis', titel: x.titel,
+        unter: `${k.klasse} ${k.fach} · ${x.fehlt} von ${x.von} fehlen noch`, href: `/abgaben/${x.kursId}?a=${x.id}`, aktion: 'Abhaken' });
+    }
     l.push(...klassenbuchAufgaben(kbLagen, d.kurse));
     l.push(...korrekturAufgaben(korrektur, d.kurse));
     l.push(...fruehAufgaben(frueh.map((f) => ({ sid: f.s.id, name: name(f.s), kursId: f.k.id, kurs: `${f.k.klasse} ${f.k.fach}`, aufmerksam: f.aufmerksam, rot: f.rot, texte: f.texte }))));

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bausteineVon } from '$lib/bausteine';
   // Gesprächsblatt je Schüler (P13, I15, E157). Das Blatt liegt beim Gespräch auf dem Tisch, der Schüler sieht es:
   // nur seine Werte, Klassenschnitt ohne Namen, Notizen nur auf Wunsch. Jeder Abschnitt hat einen Schalter (Gerät merkt sich die Wahl).
   // Nach dem Gespräch: Vereinbarungen als Notiz am Schüler speichern.
@@ -14,7 +15,7 @@
   import { mitKonferenz } from '$lib/halbjahr';
   import { haZaehler } from '$lib/unterricht';
   import { istAn } from '$lib/module';
-  import { ABSCHNITTE, type AbschnittId, haeufigeBausteine, gespraechsNotiz, fruehereGespraeche, noteText, zahlText, notenstand } from '$lib/gespraech';
+  import { ABSCHNITTE, type AbschnittId, haeufigeBausteine, formulierung, gespraechsNotiz, fruehereGespraeche, noteText, zahlText, notenstand } from '$lib/gespraech';
   import type { Stufe } from '$lib/typen';
 
   const d = app.d!;
@@ -26,6 +27,13 @@
   const b = $derived(kurs && s ? konferenzBlatt(d, kurs, s.id) : null);
   const ns = $derived(kurs && s ? notenstand(kurs, s.id) : null);
   const bausteine = $derived(b && kurs && s ? haeufigeBausteine(d.mitarbeit, kurs.id, s.id, b.raum.von, b.raum.bis) : []);
+  // PB10: Vorschlag aus den eigenen Bausteinen, bearbeitbar, wird nicht gespeichert und nicht mitgedruckt
+  const vorschlag = $derived(b && kurs && s ? formulierung(haeufigeBausteine(d.mitarbeit, kurs.id, s.id, b.raum.von, b.raum.bis, 20), bausteineVon(d.einstellungen), kurs.fach) : '');
+  let eigener = $state<string | null>(null);
+  $effect(() => { s?.id; kurs?.id; eigener = null; });
+  async function vorschlagKopieren() {
+    try { await navigator.clipboard.writeText(eigener ?? vorschlag); zeige('Text kopiert'); } catch { zeige('Kopieren ging nicht, bitte markieren und kopieren'); }
+  }
   const ha = $derived(b && kurs && s ? haZaehler(kurs, s.id, b.raum.von, b.raum.bis) : null);
   const frueher = $derived(s ? fruehereGespraeche(d, s.id) : []);
   // Leistungen, in denen noch niemand etwas hat (z. B. Klausur 2 kommt erst), weglassen
@@ -68,7 +76,8 @@
 
 <svelte:head>
   <title>{s ? `${s.vorname} ${s.nachname}` : 'Schüler'} · Gespräch</title>
-  <style>@page { size: A4; margin: 12mm 14mm; }</style>
+  <style>
+  textarea.eingabe { width: 100%; font-size: 16px; margin-bottom: 8px; }@page { size: A4; margin: 12mm 14mm; }</style>
 </svelte:head>
 
 {#if !s || !kurs || !b || !ns}
@@ -134,6 +143,14 @@
           {#if bausteine.length}<p class="klein">Häufig notiert: {#each bausteine as x, i}<span class="bs s{x.stufe}">{x.text}{x.anzahl > 1 ? ` (${x.anzahl}×)` : ''}</span>{i < bausteine.length - 1 ? ' ' : ''}{/each}</p>{/if}
           <p class="klein leise">Smiley = Durchschnitt des Monats ({STUFE[1]} bis {STUFE[5]}), Zahl = wie oft bewertet.</p>
         </section>
+        {#if vorschlag}
+          <section class="ab nicht-drucken sensibel-mehr">
+            <h2>Formulierungsvorschlag</h2>
+            <textarea class="eingabe" rows="5" aria-label="Formulierungsvorschlag" value={eigener ?? vorschlag} oninput={(e) => (eigener = e.currentTarget.value)}></textarea>
+            <button type="button" class="pille" onclick={vorschlagKopieren}>Kopieren</button>
+            <p class="klein leise">Aus deinen Textbausteinen, ohne KI. Nur zum Anpassen und Kopieren, wird nicht mitgedruckt.</p>
+          </section>
+        {/if}
       {/if}
 
       {#if zeigt('fehlzeiten')}

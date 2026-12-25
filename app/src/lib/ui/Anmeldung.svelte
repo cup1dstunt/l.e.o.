@@ -1,7 +1,7 @@
 <script lang="ts">
   // Anmeldung auch lokal (E81): ohne Passwort keine Daten sichtbar.
   // Ab F2 entschlüsselt das Passwort die Daten (über HTTPS bzw. localhost).
-  import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden, passkeysLesen, mitPasskeyEntsperren } from '$lib/speicher.svelte';
+  import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden, passkeysLesen, mitPasskeyEntsperren, rettungStand, mitCodeZuruecksetzen } from '$lib/speicher.svelte';
   import { passkeyMoeglich } from '$lib/passkey';
   import { onMount } from 'svelte';
   import { LIVE } from '$lib/edition';
@@ -42,10 +42,30 @@
     } finally { arbeitet = false; }
   }
 
+  // Passwort vergessen (Y1): nur wo ein Wiederherstellungscode eingerichtet ist
+  let vergessen = $state(false);
+  let code = $state('');
+  const codeDa = $derived(app.verschluesselt && !!rettungStand());
+
   async function los(e: Event) {
     e.preventDefault();
     if (arbeitet) return;
     fehler = '';
+    if (vergessen) {
+      if (!code.trim()) return (fehler = 'Bitte den Wiederherstellungscode eingeben.');
+      if (pw.length < 4) return (fehler = 'Neues Passwort: mindestens 4 Zeichen.');
+      if (pw !== pw2) return (fehler = 'Die beiden Eingaben sind verschieden.');
+      arbeitet = true;
+      try {
+        const f = await mitCodeZuruecksetzen(code, pw);
+        if (f) { fehler = f; return; }
+        zeige('Neues Passwort gilt. Der Wiederherstellungscode bleibt gültig.');
+        entsperrt = true;
+      } catch (err) {
+        fehler = 'Entsperren fehlgeschlagen: ' + (err as Error).message;
+      } finally { arbeitet = false; }
+      return;
+    }
     if (neu && mitDatei) {
       if (!datei) return (fehler = 'Bitte zuerst die Datei wählen.');
       if (pw.length < 4) return (fehler = 'Bitte das Passwort eingeben (mindestens 4 Zeichen).');
@@ -131,6 +151,12 @@
       <p class="leise klein">Schützt deine Daten auf diesem Gerät vor fremdem Zugriff, z. B. durch Schüler. Es gilt nur für dieses Gerät und diesen Browser.{kann ? ' Mit dem Passwort werden die Daten verschlüsselt, ohne Passwort sind sie nicht lesbar.' : ''}</p>
       <label class="feld"><span>Neues Passwort</span><input type="password" bind:value={pw} bind:this={feld} autocomplete="new-password" /></label>
       <label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>
+    {:else if vergessen}
+      <h1>Passwort vergessen</h1>
+      <p class="leise klein">Gib den Wiederherstellungscode von deinem Ausdruck ein und wähle ein neues Passwort.</p>
+      <label class="feld"><span>Wiederherstellungscode</span><input bind:value={code} autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" /></label>
+      <label class="feld"><span>Neues Passwort</span><input type="password" bind:value={pw} autocomplete="new-password" /></label>
+      <label class="feld"><span>Wiederholen</span><input type="password" bind:value={pw2} autocomplete="new-password" /></label>
     {:else}
       <h1>Anmelden</h1>
       {#if passkeys}
@@ -143,7 +169,7 @@
       <label class="feld"><span>Passwort</span><input type="password" bind:value={pw} bind:this={feld} autocomplete="current-password" /></label>
     {/if}
     {#if fehler}<p class="warn klein">{fehler}</p>{/if}
-    <button class="knopf" class:haupt={!passkeys} type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && mitDatei ? 'Einspielen und starten' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : 'Entsperren'}</button>
+    <button class="knopf" class:haupt={!passkeys} type="submit" disabled={arbeitet}>{arbeitet ? 'Einen Moment …' : neu && mitDatei ? 'Einspielen und starten' : neu && konto ? 'Anmelden' : neu ? 'Festlegen und starten' : vergessen ? 'Neues Passwort setzen' : 'Entsperren'}</button>
     {#if neu && (konto || mitDatei)}
       <button type="button" class="knopf leise" onclick={() => { konto = mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Neu anfangen: Passwort festlegen</button>
     {/if}
@@ -153,7 +179,9 @@
     {#if neu && !mitDatei}
       <button type="button" class="knopf leise" onclick={() => { mitDatei = true; konto = false; fehler = ''; pw = pw2 = ''; }}>Ich habe eine L.E.O.-Datei (USB-Stick)</button>
     {/if}
-    {#if !neu}<p class="leise klein">Passwort vergessen? {app.verschluesselt ? 'Die Daten sind verschlüsselt und lassen sich ohne Passwort nicht öffnen. Dann hilft nur: Browserdaten dieser Seite löschen und eine Sicherung einspielen.' : 'Im Prototyp hilft nur, die Browserdaten dieser Seite zu löschen (dabei gehen die Daten verloren).'}</p>{/if}
+    {#if !neu && codeDa}
+      <button type="button" class="knopf leise" onclick={() => { vergessen = !vergessen; fehler = ''; pw = pw2 = code = ''; }}>{vergessen ? 'Zurück zur Anmeldung' : 'Passwort vergessen?'}</button>
+    {:else if !neu}<p class="leise klein">Passwort vergessen? {app.verschluesselt ? 'Die Daten sind verschlüsselt und lassen sich ohne Passwort nicht öffnen. Dann hilft nur: Browserdaten dieser Seite löschen und eine Sicherung einspielen. Damit das nicht wieder passiert, richte danach unter Mehr › Schutz einen Wiederherstellungscode ein.' : 'Im Prototyp hilft nur, die Browserdaten dieser Seite zu löschen (dabei gehen die Daten verloren).'}</p>{/if}
   </form>
 </div>
 

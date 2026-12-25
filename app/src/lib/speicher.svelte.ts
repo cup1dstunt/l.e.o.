@@ -472,6 +472,67 @@ export async function passwortAendern(alt: string, neu: string): Promise<string>
   return '';
 }
 
+// ---------- Wiederherstellungscode (Y1) ----------
+/** Stand des Codes für Mehr › Schutz und den Anmeldebildschirm. */
+export function rettungStand(): { erstellt: string; serverFehlt: boolean } | null {
+  const r = tresor?.rettung;
+  return r ? { erstellt: r.erstellt, serverFehlt: !!verbindung && r.konto !== verbindung.benutzer } : null;
+}
+
+async function tresorUebernehmen(t: Tresor) {
+  const v = verbindung ? { ...verbindung } : undefined;
+  await vorgang(['tresor'], (tx) => { tx.objectStore('tresor').put(t); if (v) tx.objectStore('tresor').put(v); });
+  tresor = t;
+}
+
+/** Code neu anlegen (code=true) oder entfernen. Verlangt das Passwort, damit das niemand an einem offen liegenden Gerät tut. */
+export async function rettungscodeSetzen(passwort: string, neu: boolean): Promise<{ code: string } | { fehler: string }> {
+  if (!tresor) return { fehler: 'Geht nur mit verschlüsselten Daten (HTTPS-Adresse).' };
+  const roh = await tresorFn.oeffnen(tresor, passwort);
+  if (!roh) return { fehler: 'Das Passwort stimmt nicht.' };
+  const code = neu ? tresorFn.neuerCode() : '';
+  let t: Tresor;
+  if (neu) t = await tresorFn.mitRettung(tresor, roh, code, verbindung?.benutzer);
+  else { t = { ...tresor }; delete t.rettung; }
+  if (verbindung) {
+    try {
+      const r = await rufen<{ tresorRev: number }>('rettung', {
+        token: verbindung.token,
+        body: { nachweisAlt: await tresorFn.nachweis(passwort, verbindung.benutzer), tresor: t, ...(neu ? { rettung: await tresorFn.nachweis(tresorFn.codeNorm(code), verbindung.benutzer) } : {}) }
+      });
+      verbindung.tresorRev = r.tresorRev;
+    } catch (e) {
+      const alt = (e as DienstFehler).status === 404 ? 'Der Server kennt den Wiederherstellungscode noch nicht, bitte zuerst den Server aktualisieren.' : (e as Error).message + '. Mit Abgleich geht das nur, wenn der Server erreichbar ist.';
+      return { fehler: 'Nicht gespeichert: ' + alt };
+    }
+  }
+  await tresorUebernehmen(t);
+  return { code };
+}
+
+/** Passwort vergessen: mit dem Code entsperren und gleich ein neues Passwort setzen. Leerer Text = geklappt. */
+export async function mitCodeZuruecksetzen(code: string, neu: string): Promise<string> {
+  if (!tresor?.rettung) return 'Auf diesem Gerät ist kein Wiederherstellungscode eingerichtet.';
+  const roh = await tresorFn.codeOeffnen(tresor, code);
+  if (!roh) return 'Der Code passt nicht. Bitte Zeichen für Zeichen vergleichen.';
+  const t = await tresorFn.neuVerpacken(tresor, roh, neu);
+  if (verbindung) {
+    try {
+      const r = await rufen<{ tresorRev: number; abgemeldet?: number }>('passwort', {
+        token: verbindung.token,
+        body: { nachweisRettung: await tresorFn.nachweis(tresorFn.codeNorm(code), verbindung.benutzer), nachweis: await tresorFn.nachweis(neu, verbindung.benutzer), tresor: t }
+      });
+      verbindung.tresorRev = r.tresorRev;
+      abgleich.abgemeldet = r.abgemeldet ?? 0;
+    } catch (e) {
+      return 'Passwort nicht geändert: ' + (e as Error).message + '. Mit Abgleich geht das nur, wenn der Server erreichbar ist.';
+    }
+  }
+  await tresorUebernehmen(t);
+  await mitSchluesselEntsperren(roh);
+  return '';
+}
+
 export async function zuruecksetzen() {
   await fertigSpeichern();
   await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Daten und Geräte

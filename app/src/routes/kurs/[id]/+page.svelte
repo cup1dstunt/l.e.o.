@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { notenTabelle } from '$lib/notentabelle';
   import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { jeSchueler } from '$lib/nachschlagen';
   import MehrMenue from '$lib/ui/MehrMenue.svelte';
@@ -20,7 +21,7 @@
   import { klausurErgebnis, kurzText } from '$lib/klausur';
   import { VERSPAETUNGSTEST, istVerspaetungstest, fuellPlan, spalteFuellen } from '$lib/unterricht';
   import { kurznameIn, heuteISO } from '$lib/hilfen';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { fehlendInSpalte, fehltText, grenzWechsel, grenzText } from '$lib/alltag';
   import { einzelDazu, einzelWeg, EINZEL_ARTEN } from '$lib/einzel';
   import { tabelle } from '$lib/tabelle';
@@ -297,6 +298,16 @@
     { art: 'Sonstiges', gruppe: 'sl' as Gruppe }
   ];
   let neu = $state({ art: 'Test', name: '', datum: '', gewicht: 1 });
+  // N22: Gesamtnoten beim Öffnen der Spalte merken, um die Wirkung eines anderen Gewichts zu zeigen
+  let vorGewicht = $state<Record<string, number | null>>({});
+  let altesGewicht = $state(1);
+  $effect(() => { if (dlg && typeof dlg === 'object' && 'l' in dlg) { const l = dlg.l; untrack(() => { altesGewicht = spaltenGewicht(l); vorGewicht = Object.fromEntries(liste.map((s) => [s.id, rechne(kurs, s.id).gesamt])); }); } });
+  function gewichtWirkung() {
+    const paare = liste.flatMap((s) => { const a = vorGewicht[s.id], b = rechne(kurs, s.id).gesamt; return a === null || a === undefined || b === null ? [] : [{ a, b }]; });
+    const anders = paare.filter((p) => Math.abs(p.a - p.b) > 1e-9).length;
+    const mitte = (w: number[]) => zahl(w.reduce((x, y) => x + y, 0) / w.length);
+    return { anders, davor: anders ? mitte(paare.map((p) => p.a)) : '', jetzt: anders ? mitte(paare.map((p) => p.b)) : '' };
+  }
   function neueAnlegen() {
     const a = ARTEN.find((x) => x.art === neu.art)!;
     const anzahl = kurs.leistungen.filter((l) => l.art === neu.art).length + 1;
@@ -418,6 +429,10 @@
     f?.focus();
   }
   const spaltenSchnitt = (l: Leistung) => mittel(liste.map((s) => ({ wert: zellWert(kurs.profil, zelle(l, s)), gewicht: 1 })));
+  async function tabelleKopieren() {
+    try { await navigator.clipboard.writeText(notenTabelle(kurs, liste)); zeige('Notenbuch kopiert. In Excel einfügen mit Strg+V.'); }
+    catch { zeige('Kopieren ging nicht.'); }
+  }
   const gefuellt = (l: Leistung) => liste.filter((s) => { const z = zelle(l, s); return z?.wert !== undefined || !!z?.status; }).length;
 </script>
 
@@ -441,6 +456,7 @@
         {#if istAn(d.einstellungen, 'kannliste')}<a class="pille" href="/kannliste/{kurs.id}">Kann-Liste</a>{/if}
         {#if istAn(d.einstellungen, 'gespraech')}<a class="pille" href="/notenstand/{kurs.id}">Notenstand</a><a class="pille" href="/vertretung/{kurs.id}">Vertretung</a>{/if}
         <a class="pille" href="/halbjahr/{kurs.id}">Notenschluss</a>
+        {#if liste.length && !sichtschutz.an}<button class="pille" onclick={tabelleKopieren}>Für Excel kopieren</button>{/if}
         {#if kurs.halbjahre?.length}<a class="pille" href="/halbjahr/archiv/{kurs.id}">Archiv {kurs.halbjahre[0].name}</a>{/if}
       </MehrMenue>
       <button class="knopf haupt" onclick={() => (dlg = 'neu')}>+ Leistung</button>
@@ -727,6 +743,10 @@
             <label class="feld"><span>Gewicht in der Gruppe (relativ)</span><input type="number" min="0" step="0.1" value={spaltenGewicht(l)}
               oninput={(e) => { const n = gewichtAus(e.currentTarget.value); if (n !== null) { l.gewicht = n; speichern(); } }}
               onblur={(e) => (e.currentTarget.value = String(spaltenGewicht(l)))} /></label>
+            {#if spaltenGewicht(l) !== altesGewicht}
+              {@const w = gewichtWirkung()}
+              <p class="klein sensibel" role="status">{#if w.anders}Gegenüber {zahl(altesGewicht, 1)}: {w.anders === 1 ? 'eine Gesamtnote ändert sich' : `${w.anders} Gesamtnoten ändern sich`}, Klassenschnitt {w.davor} → <b>{w.jetzt}</b> (vorläufig).{:else}Gegenüber {zahl(altesGewicht, 1)} ändert sich keine Gesamtnote, etwa weil es in der Gruppe nur diese Leistung mit Werten gibt.{/if}</p>
+            {/if}
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Höchstpunktzahl (für „Erreicht“, leer = keine)</span><input inputmode="decimal" value={l.maxPunkte !== undefined ? String(l.maxPunkte).replace('.', ',') : ''} onchange={(e) => maxSetzen(l, (e.currentTarget as HTMLInputElement).value)} /></label>{/if}
           </div>
           {#if l.gruppe === 'klausuren' && l.datum && istAn(d.einstellungen, 'planung')}

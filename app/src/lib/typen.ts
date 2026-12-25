@@ -92,6 +92,13 @@ export interface Gewichte {
   sl: number; // übrige sonstige Leistungen (Tests, Präsentationen …)
 }
 
+export interface Abgabe {
+  id: string;
+  titel: string;
+  frist: string; // ISO-Datum
+  fertig?: true; // abgeschlossen: kein Hinweis mehr auf Heute
+}
+
 export interface Kurs {
   id: string;
   name: string;
@@ -110,6 +117,8 @@ export interface Kurs {
   lernstoff: Record<string, Lernstoff>; // je Stunde (E208): erster Block des Tages = Datum, weitere `datum#2` …
   uebergang: { text: string; datum: string } | null; // neuester Stand („Wo wir stehengeblieben sind“), aus lernstoff[datum].stand nachgeführt (lib/stand.ts)
   hausaufgaben?: Record<string, 'fehlt' | 'teils'>; // Hausaufgabenkontrolle (P8, E155), Schlüssel `${datum}:${schuelerId}`; fehlt = gemacht
+  abgaben?: Abgabe[]; // Abgaben mit Frist (I19, Q14), neueste zuerst
+  abgegeben?: Record<string, string>; // Schlüssel `${abgabeId}:${schuelerId}`, Wert = Tag der Abgabe; fehlt = noch offen
   parallel?: string; // Parallelklasse (gleiches Fach): Stundenblätter lassen sich dorthin übertragen (E224)
   merker?: Merker[]; // „Nicht vergessen“ für die nächste Stunde der Klasse, bis abgehakt (V18)
   sitzplan: Sitzplan; // Hauptplan (ohne Raum oder im häufigsten Raum)
@@ -765,6 +774,8 @@ export type KurznameArt = 'vorname' | 'nachname';
 export interface Einstellungen {
   methodenVorlagen?: MethodenVorlage[];
   letzteMethoden?: string[];
+  ablaufVorlagen?: { id: string; name: string; ablauf: string }[]; // eigene Stundenabläufe (T3), Format wie lernstoff.ablauf
+  schulLinks?: { id: string; titel: string; url: string }[]; // Schulressourcen (I1): eigene Links
   meineReihen?: GespeicherteReihe[]; // Meine Reihen (Sammlung der Planung, P28/E224)
   mitVorlagen?: MitVorlage[]; // gemerkte Blitzfragen (Interaktiv, E174); seit E229 beim Start zu Fragenfolgen umgezogen
   mitArten?: MitArt[]; // Arten, die die Live-Stunde anbietet (E177); fehlt = alle
@@ -781,6 +792,7 @@ export interface Einstellungen {
   navigation: 'links' | 'rechts' | 'unten';
   theme: 'system' | 'hell' | 'dunkel';
   stundenendeHinweis: boolean;
+  startLaufend?: boolean; // beim Start gleich die laufende Stunde öffnen (Q9), Standard aus
   sichtschutzMehr?: boolean; // Sichtschutz verdeckt auch Fehlzeiten, Verspätungen und Notizen (E218), Standard aus
   kurzname?: KurznameArt; // abgekürzte Namen: „Anna M.“ (vorname, Standard) oder „Muster A.“ (nachname)
   liveAnsicht: 'liste' | 'sitzplan';
