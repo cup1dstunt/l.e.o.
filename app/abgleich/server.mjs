@@ -465,13 +465,22 @@ function wegOk(w) {
     e.stationen.every((s) => s && istText(s.id, 60) && istText(s.titel, 120) && ['pflicht', 'wahl', 'extra'].includes(s.art) &&
       (s.links === undefined || (Array.isArray(s.links) && s.links.length <= 5 && s.links.every((l) => l && kurz(l.titel, 80) && istText(l.url, 500) && /^https?:\/\//i.test(l.url))))));
 }
+/** Selbst- und Partnereinschätzung (E295): Kriterien im Klartext, die Vornamen je Gruppe nur verschlüsselt. */
+function partnerBogenOk(b) {
+  if (!Array.isArray(b.gruppen) || !b.gruppen.length || b.gruppen.length > 40) return false;
+  if (!b.gruppen.every((g) => g && istText(g.iv, 40) && istText(g.geheim, 3000))) return false;
+  return kriterienOk(b.kriterien) && schluesselOk(b.schluessel);
+}
+function kriterienOk(k) {
+  return Array.isArray(k) && k.length >= 1 && k.length <= 8 &&
+    k.every((x) => x && istText(x.id, 60) && istText(x.name, 80) && Array.isArray(x.stufen) && x.stufen.length === 4 && x.stufen.every((t) => istText(t, 300)));
+}
 function bogenOk(b) {
   if (!b || typeof b !== 'object' || !istText(b.titel, 120) || !istDatum(b.frist)) return false;
   if (b.art === 'kann') return kannBogenOk(b);
-  if (b.art !== undefined || !Array.isArray(b.kriterien)) return false;
-  if (b.kriterien.length < 1 || b.kriterien.length > 8) return false;
-  if (!b.kriterien.every((k) => k && istText(k.id, 60) && istText(k.name, 80) && Array.isArray(k.stufen) && k.stufen.length === 4 && k.stufen.every((t) => istText(t, 300)))) return false;
-  return schluesselOk(b.schluessel);
+  if (b.art === 'partner') return partnerBogenOk(b);
+  if (b.art !== undefined) return false;
+  return kriterienOk(b.kriterien) && schluesselOk(b.schluessel);
 }
 function geheimOk(a) {
   return a && typeof a === 'object' && istText(a.iv, 40) && istText(a.geheim, 24000) && a.epk && a.epk.kty === 'EC' && a.epk.crv === 'P-256' && istText(a.epk.x, 100) && istText(a.epk.y, 100) && !('d' in a.epk);

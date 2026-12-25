@@ -71,7 +71,7 @@
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seite = document.getElementById('seite');
   // Lernlandkarte: hinter ~ steht der Schlüssel für die eigene Kopie, er geht nie an den Server
-  const [token, eigenSchluessel] = decodeURIComponent(location.hash.slice(1)).split('~');
+  const [token, eigenSchluessel, stelle] = decodeURIComponent(location.hash.slice(1)).split('~');
   // Token aus der Adresszeile nehmen, damit er nicht im Verlauf geteilter Bildschirme steht
   history.replaceState(null, '', location.pathname);
 
@@ -106,6 +106,10 @@
       return karte({ bogen, hash, token, eigenSchluessel, seite, $, esc, rufen, verschluesseln, fristLang });
     }
     if (bogen.art === 'kann') return kannListe(bogen, hash);
+    if (bogen.art === 'partner') {
+      const { partner } = await import('/e/partner.js');
+      return partner({ bogen, hash, token, eigenSchluessel, stelle, seite, $, esc, rufen, verschluesseln, fristLang, meldung, fertig });
+    }
     const wahl = {};
     const n = bogen.kriterien.length;
     const knopf = $(`<button class="los" disabled>Abschicken</button>`);

@@ -11,6 +11,9 @@ Gruppen, die länger als eine Stunde bestehen (Podcast, Präsentation, Projekt �
 3. **Bewerten:** Handlungsprodukt mit dem Raster der Gruppe. Arbeitsweise: Stufe für die Gruppe als Vorgabe, je Person änderbar (z. B. Beteiligung). Anteil Handlungsprodukt : Arbeitsweise frei (Standard 50 : 50), Gewichte je Kriterium frei. Daneben: Fehlzeiten, Smileys, Verspätungen im Projektzeitraum. Eigene Raster: Bereiche mit „je Person bewerten“ zählen zur Arbeitsweise.
 4. **Abschließen:** „Ins Notenbuch übernehmen“ (eine Spalte unter Tests/Sonstiges oder mündlich, wiederholbar), Rückmeldung per Mail je Schüler.
 
+## Selbst- und Partnereinschätzung (E295)
+Im Projekt aufklappen, Frist wählen, „Links erstellen“. Jedes Mitglied einer Gruppe ab zwei Personen bekommt einen eigenen Einmal-Link per Mail und schätzt sich und die anderen in den Kriterien der **Arbeitsweise** ein (Raster ohne Arbeitsweise: „Beteiligung und Zusammenarbeit“ und „Absprachen und Termine“), freiwillig mit Kommentar an die Lehrkraft. „Antworten holen“ zeigt je Mitglied den Schnitt der anderen neben dem Selbstbild, ein Antippen wer was angekreuzt hat. Die Note ändert sich nicht. Code: `app/src/lib/peer.ts`, Bogen `app/static/e/partner.js`, Tests `app/tests/peer.test.ts` und `npm run partnereinschaetzung`.
+
 ## Rechnung
 Handlungsprodukt und Arbeitsweise je als gewichteter Durchschnitt der Stufen (1–4), dann nach dem Anteil zusammen; fehlt ein Teil, zählt der andere allein. Umrechnung: FOS Stufe 4 = 14, 3 = 10, 2 = 6, 1 = 2 Punkte wie Smileys (linear, kaufmännisch gerundet; 15 nur bei direkt im Notenbuch eingetragener Note); OSZ Stufe 4 = Note 1 bis Stufe 1 = Note 5. Code: `app/src/lib/projekt.ts`, Tests: `app/tests/projekt.test.ts`.
 
@@ -25,5 +28,5 @@ Handlungsprodukt und Arbeitsweise je als gewichteter Durchschnitt der Stufen (1�
 | Mail (E105) | nur schulische Adresse, Vorlage mit Platzhaltern, vor dem Senden änderbar |
 
 ## Offen
-- Selbst- und Partnereinschätzung der Gruppen per Link (mit FB7b).
+- Selbst- und Partnereinschätzung an echten Schülerhandys und auf Unraid testen.
 - Ungetestet auf iPad; PC und Handy-Breite im Browser geprüft.
