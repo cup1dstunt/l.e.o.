@@ -1,5 +1,6 @@
 <script lang="ts">
   import { sichtschutz } from '$lib/sichtschutz.svelte';
+  import { druckeTabelle } from '$lib/blattdruck';
   import Fehltermine from '$lib/ui/Fehltermine.svelte';
   import { fehltermine, prueftage } from '$lib/fehltermine';
   import { freiBerlin } from '$lib/ferien';
@@ -83,6 +84,14 @@
   const nameVon = (id: number) => { const s = k?.schueler.find((x) => x.untisId === id); return s ? `${s.nachname}, ${s.vorname}` : 'unbekannt'; };
   const dt = (iso: string, mitTag = true) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { ...(mitTag ? { weekday: 'short' } : {}), day: '2-digit', month: '2-digit' });
   const pr = (q: number | null) => (q === null ? '–' : (q * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %');
+  // F7: Die angezeigte Liste (mit Filter und Sortierung) als eigenes Blatt
+  function fehlzeitenDrucken() {
+    if (!k) return;
+    const quote = (z: (typeof sortiert)[number]) => z.s.untisId && z.quote !== null && (k.auswertung ? k.auswertung.soll[z.s.untisId] && !k.auswertung.gesperrt.includes(z.s.untisId) : belastbar) ? pr(z.quote) : '–';
+    druckeTabelle(`Fehlzeiten ${k.name}`, `Stand ${new Date().toLocaleDateString('de-DE')}, ${sortiert.length} von ${liste.length} Schüler:innen, alle Fächer, Stunden aus WebUntis. Vertraulich.`,
+      ['Name', 'Quote', 'Fehlstunden', 'entsch.', 'unentsch.', 'offen', 'Verspätungen', 'Minuten'],
+      sortiert.map((z) => [`${z.s.nachname}, ${z.s.vorname}`, quote(z), ...[z.fehl, z.e, z.ue, z.offen, z.versp, z.minuten].map(String)]));
+  }
   const belastbar = $derived(!!k?.gehalten && !k.teilstand && !k.planFehlt && !k.auswertung?.gesperrt.length && (!k.auswertung || Object.values(k.auswertung.soll).some(n=>n>0)));
   // E272: drei Reiter statt einer langen Seite (CL-08). „Übersicht“ und „Organisation“ bleiben beim Wechsel erhalten
   // (ungespeicherter Bericht, laufende Wahl), die Statistik wird erst beim Öffnen gerechnet.
@@ -396,6 +405,7 @@
           </select>
           <span class="klein" role="status">{sortiert.length} von {liste.length}</span>
           {#if filter!=='alle'}<button type="button" class="pille" onclick={()=>filtern('alle')}>Zurücksetzen</button>{/if}
+          {#if !sichtschutz.an}<button type="button" class="pille" onclick={fehlzeitenDrucken}>Fehlzeiten drucken oder als PDF</button>{/if}
         </div>
         <div class="tabelle fest1" use:tabelle>
           <table>

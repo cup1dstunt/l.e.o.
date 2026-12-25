@@ -7,7 +7,7 @@
   import { schuelerVon, kurznameIn, name, datumKurz, heuteISO, prozent } from '$lib/hilfen';
   import { zahl } from '$lib/rechnen';
   import { istKA } from '$lib/bildungsgang';
-  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, knappDavor, KNAPP, klausurGegenMuendlich, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
+  import { gesamtStatistik, leistungsStatistik, muendlichVerlauf, anwesenheitKurz, hinweise, hinweiseJeSchueler, knappDavor, KNAPP, klausurGegenMuendlich, SPIEGEL_BEREICH, spiegelNote, schwellenVon, schwelleSchritt, istStandard, SCHWELLEN_STANDARD, notenVerlauf, halbjahresvergleich, muendlichSchueler, hoeheVon, grenzeVon, type Spiegel, type HinweisArt, type Schwellen } from '$lib/auswertung';
   import { monatsNameLang } from '$lib/raster';
   import KursKopf from '$lib/ui/KursKopf.svelte';
   import Smiley from '$lib/ui/Smiley.svelte';
@@ -23,6 +23,7 @@
   const schnitt = (x: number | null) => (x === null ? '–' : fos ? zahl(x, 1) + ' NP' : zahl(x, 2));
 
   const gesamt = $derived(gesamtStatistik(kurs, ids));
+  const halbjahr = $derived(halbjahresvergleich(kurs, ids));
   const leistungen = $derived(leistungsStatistik(kurs, ids));
   const monate = $derived(muendlichVerlauf(d, kurs, ids));
   const schw = $derived(schwellenVon(d.einstellungen));
@@ -129,6 +130,19 @@
         </div>
       {/if}
     </section>
+
+    {#if halbjahr}
+      <section class="karte">
+        <h2>Vergleich mit dem {halbjahr.name}</h2>
+        <p class="klein">Ø Gesamtnote {schnitt(halbjahr.davor)} → <b>{schnitt(halbjahr.jetzt)}</b> <span class="leise">({halbjahr.anzahl} Personen mit Note in beiden Halbjahren, jetzt vorläufig)</span></p>
+        {#each [['Deutlich besser', halbjahr.besser], ['Deutlich schlechter', halbjahr.schlechter]] as const as [titel, leute]}
+          {#if leute.length}
+            <p class="klein leise">{titel}</p>
+            <ul class="namen">{#each leute as p (p.sid)}{@const s = wer(p.sid)}{#if s}<li><a href="/schueler/{s.id}?kurs={kurs.id}">{name(s)}</a> <span class="klein leise zahl">{schnitt(p.davor)} → {schnitt(p.jetzt)}</span></li>{/if}{/each}</ul>
+          {/if}
+        {/each}
+      </section>
+    {/if}
 
     <section class="karte">
       <h2>Notenspiegel Gesamtnote</h2>

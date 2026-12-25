@@ -167,6 +167,16 @@ body:has(.notenleiste) .schnellknopf { display: none; }
   transition: filter .12s;
 }
 
+.druckblatt { display: none; }
+@media print {
+  .druckblatt { display: block; font-size: 10pt; }
+  .druckblatt h1 { font-size: 15pt; margin: 0 0 4px; }
+  .druckblatt table { width: 100%; border-collapse: collapse; }
+  .druckblatt th, .druckblatt td { border: 1px solid #999; padding: 3px 6px; text-align: right; }
+  .druckblatt th:first-child, .druckblatt td:first-child { text-align: left; }
+  .druckblatt tr { break-inside: avoid; }
+}
+
 /* Druck der Methodenkarten: nur der Kartenbogen, keine Navigation und keine leeren Seiten */
 @media print {
   body.kartendruck > *:not(.kartendruck-wurzel) { display: none !important; }
