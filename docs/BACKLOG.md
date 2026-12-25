@@ -387,7 +387,7 @@ Quelle: Thread „Abgespeckten Prototyp für Unraid bauen“ und Feature-Brainst
 | PB7 | **Schnellgruppen:** zufällig oder leistungsgemischt, nur Anwesende | K | 1 | S | im Prototyp |
 | PB8 | **Fairer Zufall:** nur Anwesende, niemand doppelt, bis alle dran waren | C, K bestätigt | 1 | S | im Prototyp |
 | PB9 | **Gesprächsvorbereitung:** eine Seite je Schüler mit Noten, Fehlzeiten, Mitarbeit, Notizen für Eltern- oder Schülergespräch (verzahnt mit PF15 PDF-Report) | C, K bestätigt | 2 | M | offen |
-| PB10 | **Bausteine zu Formulierungen:** aus gesammelten Textbausteinen Sätze für Rückmeldung oder Gespräch vorschlagen, ohne Schülernamen an KI-Dienste | C, K bestätigt | 3 | M | offen |
+| PB10 | **Bausteine zu Formulierungen:** aus gesammelten Textbausteinen Sätze für Rückmeldung oder Gespräch vorschlagen, ohne Schülernamen an KI-Dienste | C, K bestätigt | 3 | M | umgesetzt als Entwurf, E304 |
 | PB11 | **Wochenrückblick:** was diese Woche erfasst wurde, wer ohne Mitarbeitseintrag blieb, offene Nachschreiber | C, K bestätigt | 2 | S | Entwurf (E163) |
 | PB12 | **Verschlüsselter Export** der lokalen Daten (Passwort), weil die Daten nur im Gerät liegen (E79) | C, K bestätigt | 1 | M | gebaut 20.11. (F3, E102): verschlüsselte Datei + 7 Tagesstände |
 | PB13 | **Stundenplan als Wochenübersicht oder Liste**, gekoppelt mit WebUntis/IServ | K | 1 | M | Woche/Tag umschaltbar im Prototyp (19.11., Entwurf A+B), Quelle WebUntis |
@@ -638,7 +638,7 @@ Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschä
 | BD5 | **Halbjahresvergleich im Gesprächsblatt:** Notenstand damals und heute auf dem Ausdruck | S | später |
 | BD6 | **Abgabe als Notenspalte übernehmen,** wenn aus der Arbeitsprobe doch eine Note werden soll | S | erst nach Rückmeldung aus der Praxis |
 
-Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
+Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgänge erst beim Öffnen laden, L, braucht eine eigene Planung, vor dem zweiten Schuljahr; Plan in [ALTE_JAHRGAENGE.md](ALTE_JAHRGAENGE.md), nicht gebaut), **T-3** (Warnung bei Klassenarbeiten in Prüfungswochen, braucht die Kammertermine).
 
 ## Offen
 

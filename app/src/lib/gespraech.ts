@@ -108,3 +108,31 @@ export type AbschnittId = (typeof ABSCHNITTE)[number]['id'];
 /** Gespräche dieses Schülers aus den Notizen (für „zuletzt gesprochen am …“). */
 export const fruehereGespraeche = (d: Pick<Daten, 'notizen'>, sid: string) =>
   d.notizen.filter((x) => x.schuelerId === sid && x.text.startsWith('Gespräch (')).sort((a, b) => b.datum.localeCompare(a.datum));
+
+// Formulierungsvorschlag (PB10): rein auf dem Gerät aus den eigenen Textbausteinen, ohne KI-Dienst.
+// Die Bausteine bleiben wörtlich stehen (Aufzählung statt umgebauter Sätze, damit auch eigene Bausteine passen).
+const NAECHSTER_SCHRITT: Record<string, string> = {
+  'Beteiligung': 'in jeder Stunde mindestens einmal von selbst melden.',
+  'Qualität der Beiträge': 'Beiträge mit einem „weil“ begründen.',
+  'Fachsprache und Verstehen': 'je Stunde zwei Fachbegriffe aktiv verwenden.',
+  'Arbeitsverhalten': 'bei Arbeitsaufträgen sofort beginnen und das Material bereitlegen.',
+  'Zusammenarbeit': 'in der Gruppe eine feste Aufgabe übernehmen.',
+  'Hausaufgaben': 'Hausaufgaben vollständig mitbringen.'
+};
+
+export function formulierung(
+  haeufig: { text: string; stufe: number }[],
+  alle: { text: string; kriterium?: string }[],
+  fach: string
+): string {
+  if (!haeufig.length) return '';
+  const gut = haeufig.filter((x) => x.stufe <= 2).map((x) => x.text).slice(0, 3);
+  const offen = haeufig.filter((x) => x.stufe >= 3).map((x) => x.text).slice(0, 3);
+  const schritt = offen.map((t) => NAECHSTER_SCHRITT[alle.find((b) => b.text === t)?.kriterium ?? '']).find(Boolean);
+  return [
+    `Rückmeldung mündliche Leistungen${fach ? ` (${fach})` : ''}`,
+    gut.length ? `Das läuft gut: ${gut.join('; ')}.` : '',
+    offen.length ? `Daran lohnt es sich zu arbeiten: ${offen.join('; ')}.` : '',
+    schritt ? `Nächster Schritt: ${schritt}` : ''
+  ].filter(Boolean).join('\n');
+}
