@@ -6,7 +6,7 @@ import { LIVE, LIVE_MODULE } from './edition.ts';
 
 export const MODUL_IDS = [
   'klassen', 'notenbuch', 'halbjahr',
-  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'selbst', 'kannliste', 'lernlandkarte', 'sitzplan', 'zufall', 'interaktiv', 'gruppenarbeit',
+  'stunde', 'stand', 'muendlich', 'radar', 'hausaufgaben', 'abgaben', 'selbst', 'kannliste', 'lernlandkarte', 'sitzplan', 'zufall', 'interaktiv', 'gruppenarbeit',
   'anwesenheit', 'klassenleitung', 'nachschreiben', 'klausur', 'gespraech', 'stundenplan', 'kalender', 'planung',
   'ablage', 'statistik', 'ewh', 'import'
 ] as const;
@@ -57,6 +57,8 @@ export const MODULE: Modul[] = [
     braucht: ['stunde', 'muendlich'] },
   { id: 'hausaufgaben', name: 'Hausaufgabenkontrolle', text: 'In der Stunde durch die Reihen gehen und nur antippen, wer die Hausaufgabe nicht oder unvollständig hat. Zähler je Schüler, Hinweis ab dem dritten Mal.', bereich: 'unterricht', standard: true,
     braucht: ['stunde'] },
+  { id: 'abgaben', name: 'Abgaben', text: 'Abgaben mit Frist: antippen, wer abgegeben hat. Heute erinnert, wenn nach der Frist jemand fehlt, mit Mail an die Fehlenden. Keine Note.', bereich: 'unterricht', standard: true,
+    pfade: ['/abgaben/'], reiter: { text: 'Abgaben', pfad: '/abgaben/', aktiv: 'abgaben' } },
   { id: 'selbst', name: 'Selbsteinschätzung', text: 'Schüler schätzen sich per Link ein, du siehst das Selbstbild neben deinem Raster. Braucht den eigenen Server.', bereich: 'unterricht', standard: true,
     braucht: ['muendlich'] },
   { id: 'kannliste', name: 'Kann-Liste', text: '„Ich kann …“-Punkte zu einer Reihe oder Klausur. Schüler schätzen sich per Link oder auf Papier ein, du siehst den Stand der Klasse je Punkt. Keine Note.', bereich: 'unterricht', standard: true,
@@ -168,7 +170,7 @@ export interface Startweg {
   tipps: string[];
 }
 
-const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'radar', 'hausaufgaben', 'zufall', 'gruppenarbeit', 'lernlandkarte'];
+const ALLE_UNTERRICHT: ModulId[] = ['stunde', 'stand', 'sitzplan', 'muendlich', 'radar', 'hausaufgaben', 'abgaben', 'zufall', 'gruppenarbeit', 'lernlandkarte'];
 
 export const STARTWEGE: Startweg[] = [
   { id: 'papier', name: 'Papier und Stift', text: 'Notenheft, Klassenliste, Kreuze am Rand.',

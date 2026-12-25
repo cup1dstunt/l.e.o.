@@ -131,7 +131,7 @@ export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?:
       grund: konfliktGrund(verworfen, behalten), verworfen, behalten
     })
     : undefined;
-  const verschachtelt = new Set(['zellen', 'endnoten', 'lernstoff', 'leistungen', 'schueler', 'einschaetzungen', 'merker', 'hausaufgaben', 'nVermerk', 'selbst', 'lernkarten']);
+  const verschachtelt = new Set(['zellen', 'endnoten', 'lernstoff', 'leistungen', 'schueler', 'einschaetzungen', 'merker', 'hausaufgaben', 'nVermerk', 'selbst', 'lernkarten', 'abgaben', 'abgegeben']);
   for (const k of new Set([...Object.keys(l), ...Object.keys(f)])) {
     if (verschachtelt.has(k)) continue; // werden unten eintragsweise gemischt
     const w = wahl(b?.[k], l[k], f[k], fernNeuer, !!b, melde(k));
@@ -154,6 +154,10 @@ export function kursMischen(lokal: Kurs, fern: Kurs, fernNeuer: boolean, basis?:
     out.selbst = mischenNachSchluessel(basis?.selbst, lokal.selbst, fern.selbst, fernNeuer, (key, v, h) => melde('selbst', key)?.(v, h));
   if (lokal.lernkarten || fern.lernkarten) // Lernlandkarten (E278) je Karte, nicht als ein Block
     out.lernkarten = mischenListe(basis?.lernkarten, lokal.lernkarten ?? [], fern.lernkarten ?? [], (x) => x.id, fernNeuer, (key, v, h) => melde('lernkarten', key)?.(v, h));
+  if (lokal.abgaben || fern.abgaben) // Abgaben (I19) je Eintrag
+    out.abgaben = mischenListe(basis?.abgaben, lokal.abgaben ?? [], fern.abgaben ?? [], (x) => x.id, fernNeuer, (key, v, h) => melde('abgaben', key)?.(v, h));
+  if (lokal.abgegeben || fern.abgegeben) // wer abgegeben hat: je Abgabe und Schüler, zwei Geräte können gleichzeitig abhaken
+    out.abgegeben = mischenNachSchluessel(basis?.abgegeben, lokal.abgegeben, fern.abgegeben, fernNeuer, (key, v, h) => melde('abgegeben', key)?.(v, h));
   return out as Kurs;
 }
 

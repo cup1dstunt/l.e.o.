@@ -159,6 +159,7 @@ export function loeschen(d: Daten, heute: string, jahre = d.einstellungen.aufbew
     if (k.endnoten?.[sid] !== undefined) delete k.endnoten[sid];
     if (k.nVermerk?.[sid]) delete k.nVermerk[sid];
     if (k.eintritt?.[sid]) delete k.eintritt[sid];
+    for (const z of Object.keys(k.abgegeben ?? {})) if (z.endsWith(`:${sid}`)) delete k.abgegeben![z];
   }
   raus(d.schueler, (s) => !weg.schueler.has(s.id));
   return plan;
