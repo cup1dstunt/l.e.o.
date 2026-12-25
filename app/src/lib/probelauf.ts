@@ -1,6 +1,7 @@
 // Probelauf (P29 M4, E230): Ein Mitmach-Element auf diesem Gerät ausprobieren, bevor die Klasse es sieht. Ein Probe-Raum
 // im Arbeitsspeicher im selben Format wie MitRaum, fortgeschrieben von reinen Funktionen. Kein Netz, kein speichern(),
 // keine Änderung an den Daten. Ausgewertet wird ausschließlich mit den Funktionen aus mitmachen.ts (Tafel wie im Unterricht).
+import { GRAPH_TYPEN, ziehe } from '../../static/e/mathe.js';
 import { antwortEinsortieren, frageOeffentlich, mischen, optionen, wertSaeubern, FEEDBACK_KRITERIEN } from './mitmachen.ts';
 import { frageGueltig } from './mitvorbereiten.ts';
 import { teamsBilden } from './wettkampf.ts';
@@ -99,6 +100,7 @@ export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'o
   if (f.art === 'fehler') return true;
   if (f.art === 'belege') return !!f.loesung?.length;
   if (f.art === 'luecken' || f.art === 'mehrfach') return true;
+  if (f.art === 'graph') return true;
   if (f.art === 'quiz' || f.art === 'schaetzen') return f.richtig !== undefined;
   if (f.art === 'reihenfolge') return (f.optionen?.length ?? 0) > 1;
   if (f.art === 'zuordnen') return !!f.loesung?.length;
@@ -108,6 +110,7 @@ export function gibtRichtig(f: Pick<MitFrage, 'art' | 'richtig' | 'loesung' | 'o
 /** Richtige Antwort so, wie ein Handy sie schicken würde (Reihenfolge und Zuordnen in Handy-Reihenfolge `misch`). */
 export function richtigerWert(f: MitFrage): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
+  if (f.art === 'graph') return f.graph ? [...f.graph.ziel] : undefined;
   if (f.art === 'lesen') {
     const a = (f.aufgaben ?? []).map((x): number | string | null => (x.art === 'wort' ? x.woerter?.[0] ?? null : x.richtig ?? null));
     return { a, v: 1, x: a.map(() => 0) };
@@ -145,6 +148,14 @@ export function zufallsWert(f: MitFrage, z: () => number): MitWert | undefined {
   const n = f.optionen?.length ?? 0;
   switch (f.art) {
     case 'lesen': return leseZufall(f.aufgaben ?? [], z);
+    case 'zufall': return ziehe(f.zufall!.typ, f.zufall!.wuerfe, z).anzahl;
+    case 'daten': return 10 + zahl(8) * 5;
+    case 'graph': {
+      // etwa jede zweite Probe-Antwort trifft, die anderen liegen bei einem Regler daneben
+      const g = f.graph!, p = [...g.ziel];
+      if (z() < 0.5) { const i = zahl(p.length), r = GRAPH_TYPEN[g.typ].regler[i]; p[i] = p[i] + r.step <= r.max ? p[i] + r.step : p[i] - r.step; }
+      return p;
+    }
     case 'infogap': return SAETZE[zahl(SAETZE.length)];
     case 'rollen': return { p: (f.karten?.find((k) => k.beobachter)?.punkte ?? []).flatMap((_, i) => (z() < .6 ? [i] : [])), t: SAETZE[zahl(SAETZE.length)] };
     case 'bildpunkt': return [zahl(1001),zahl(1001)];

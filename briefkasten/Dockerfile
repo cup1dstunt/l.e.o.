@@ -4,7 +4,7 @@ FROM node:22-alpine
 WORKDIR /briefkasten
 COPY app/abgleich/server.mjs abgleich/server.mjs
 COPY app/static/m static/m
-COPY app/static/e/krypto.js app/static/e/dateipruefung.js static/e/
+COPY app/static/e/krypto.js app/static/e/dateipruefung.js app/static/e/mathe.js static/e/
 COPY app/static/avatare static/avatare
 ENV NODE_ENV=production \
     LEO_NUR_BRIEFKASTEN=1 \

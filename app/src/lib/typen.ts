@@ -240,6 +240,9 @@ export interface ExitAntwort { skala?: 1 | 2 | 3; texte: string[]; zeit: string 
 /** Mitmachen (Interaktiv Stufe 1, E174, lib/mitmachen.ts): ein Raum je Stunde, Fragen nacheinander. */
 export type MitArt = 'bildpunkt' | 'mindmap' | 'escape' | 'duell' | 'tps' | 'interview' | 'peer' | 'werkstatt' | 'belege' | 'fehler' | 'argumente' | 'karten' | 'mehrfach' | 'budget' | 'luecken' | 'umfrage' | 'janein' | 'skala' | 'wortwolke' | 'frei' | 'schaetzen' | 'quiz' | 'ampel' | 'linie'
   | 'fragen' | 'feedback' | 'reihenfolge' | 'zuordnen' | 'themen' | 'galerie' | 'lesen'
+  | 'graph' // „Triff den Graphen“ (E309)
+  | 'zufall' // Zufallsexperiment am Handy (E310)
+  | 'daten' // Klassendaten: eine Zahl je Person, Kennzahlen und Boxplot (E310)
   | 'infogap' | 'rollen' // Partnerkarten (E281): jedes Handy bekommt eine andere Karte
   | 'einsatz'; // Risiko-Frage im Quiz-Wettkampf: Einsatz-Phase vor der eigentlichen Frage (E219), nicht als Blitzfrage wählbar
 export type GalerieTyp = 'pdf' | 'pptx' | 'odp' | 'docx' | 'jpg' | 'png';
@@ -260,6 +263,8 @@ export interface MitVorlage {
   abgabe?: 'text' | 'beides' | 'datei';
   art: MitArt; text: string; optionen?: string[]; richtig?: number; max?: number;
   vorher?: number; // Meinungslinie: Nr. der Vorher-Frage
+  zufall?: { typ: 'muenze' | 'wuerfel' | 'summe'; wuerfe: number }; // (E310)
+  graph?: { typ: 'gerade' | 'parabel'; ziel: number[]; blind?: boolean }; // „Triff den Graphen“ (E309); blind: eigene Kurve beim Einstellen verdeckt
   kategorien?: string[]; // Zuordnen: Kategorien
   loesung?: number[]; // Zuordnen: Kategorie je Begriff (Reihenfolge der optionen)
   misch?: number[]; // Reihenfolge/Zuordnen: Handy-Reihenfolge, misch[j] = Index in optionen

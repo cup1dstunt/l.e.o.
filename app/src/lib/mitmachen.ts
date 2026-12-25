@@ -7,6 +7,7 @@
 import type { MitAntwort, MitArt, MitFrage, MitRaum, MitVorlage, MitWert } from './typen.ts';
 import { aufgabenOeffentlich, ergebnisFuerHandy, fortschrittFuerHandy, leseStand, leseWertSaeubern, standFuerHandy, stufeVon, hatLevel, etappeEnde, etappeFuerHandy, RISIKO_EINSATZ, FREI_MAX } from './wettkampf.ts';
 import { galerieFormat, galerieTyp, MAX_GALERIE_BYTES } from '../../static/e/dateipruefung.js';
+import { gleicheZahl, zahlWert, graphWerte, zufallWerte, kennzahlen, zahlText, ZUFALL } from '../../static/e/mathe.js';
 export { galerieFormat, galerieTyp, MAX_GALERIE_BYTES };
 
 export type MitGruppe = 'abfragen' | 'ueben' | 'sammeln' | 'stimmung' | 'organisieren';
@@ -27,6 +28,9 @@ export const MIT_ARTEN: { art: MitArt; name: string; hilfe: string; gruppe: MitG
   { art: 'schaetzen', name: 'Schätzen', hilfe: 'Eine Zahl, danach die richtige zeigen', gruppe: 'ueben' },
   { art: 'reihenfolge', name: 'Reihenfolge', hilfe: 'Schritte in die richtige Reihenfolge tippen (3 bis 8), Auflösung an der Tafel', gruppe: 'ueben' },
   { art: 'zuordnen', name: 'Zuordnen', hilfe: 'Begriffe Kategorien zuordnen (bis 10 Begriffe, 2 bis 5 Kategorien), Auflösung an der Tafel', gruppe: 'ueben' },
+  { art: 'graph', name: 'Triff den Graphen', hilfe: 'Alle stellen am Handy Regler so ein, dass ihr Graph zur Vorgabe passt', gruppe: 'ueben' },
+  { art: 'zufall', name: 'Zufallsexperiment', hilfe: 'Jedes Handy würfelt oder wirft, die Tafel zählt alle Versuche zusammen', gruppe: 'ueben' },
+  { art: 'daten', name: 'Klassendaten', hilfe: 'Jede Person gibt eine Zahl ein: Mittelwert, Median und Boxplot', gruppe: 'sammeln' },
   { art: 'wortwolke', name: 'Wortwolke', hilfe: 'Bis zu 3 Wörter, häufige erscheinen größer', gruppe: 'sammeln' },
   { art: 'frei', name: 'Freie Antwort', hilfe: 'Ein kurzer Text', gruppe: 'sammeln' },
   { art: 'fragen', name: 'Fragenbox', hilfe: 'Alle stellen Fragen, die anderen stimmen hoch. Die wichtigste steht oben', gruppe: 'sammeln' },
@@ -193,6 +197,8 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'bildpunkt') o.bild = f.bild;
   if (f.art === 'escape') o.tipps = f.tipps;
   if (f.art === 'budget') o.budget = f.budget;
+  if (f.art === 'graph') o.graph = f.graph;
+  if (f.art === 'zufall') o.zufall = f.zufall;
   if (f.art === 'frei' && f.kette) o.kette = f.kette; // der Briefkasten gibt jedem Handy nur einen davon (E294)
   if (f.karten) {
     o.karten = f.karten;
@@ -241,7 +247,7 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
 }
 
 export const normAntwort = (s:string) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
-export const passt = (s:string, soll:string) => soll.split('|').some(x=>normAntwort(x)===normAntwort(s));
+export const passt = (s:string, soll:string) => soll.split('|').some(x=>normAntwort(x)===normAntwort(s) || gleicheZahl(s,x));
 
 // Selbstkontrolle für Übungen. Kurze Lösungen bleiben erratbar, daher auf dem Lehrgerät nachprüfen.
 export async function frageZumSenden(f:MitFrage, raum:Parameters<typeof frageOeffentlich>[1]) {
@@ -274,8 +280,10 @@ export function namensliste(eintraege: { sid: string; name: string }[]): { sid: 
 }
 
 /** Entschlüsselte Antwort prüfen. Gibt den sauberen Wert zurück oder null. */
-export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
+export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kategorien' | 'aufgaben' | 'abgabe' | 'budget' | 'luecken' | 'antwortenSoll' | 'graph' | 'zufall'> & Partial<Pick<MitFrage, 'wk'>>, roh: unknown): MitWert | null {
   switch (f.art) {
+    case 'graph': return graphWerte(f.graph?.typ, roh) ? (roh as number[]) : null;
+    case 'zufall': return zufallWerte(f.zufall, roh) ? (roh as number[]) : null;
     case 'infogap': {
       const t = typeof roh === 'string' ? roh.trim().slice(0, 300) : '';
       return t || null;
@@ -334,8 +342,9 @@ export function wertSaeubern(f: Pick<MitFrage, 'art' | 'optionen' | 'max' | 'kat
       const n = optionen(f).length;
       return Number.isInteger(roh) && (roh as number) >= 0 && (roh as number) < n ? (roh as number) : null;
     }
+    case 'daten':
     case 'schaetzen': {
-      const z = typeof roh === 'number' ? roh : typeof roh === 'string' ? Number(roh.replace(',', '.')) : NaN;
+      const z = typeof roh === 'number' ? roh : typeof roh === 'string' ? (zahlWert(roh)?.wert ?? Number(roh.replace(',', '.'))) : NaN;
       return Number.isFinite(z) && Math.abs(z) < 1e12 ? z : null;
     }
     case 'wortwolke': {
@@ -440,6 +449,20 @@ export interface Wort { wort: string; zahl: number; groesse: number; wer: number
 export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 'fragen' | 'namen'>>, f: MitFrage, nurSichtbar = true) {
   const liste = f.antworten.filter((a) => !nurSichtbar || sichtbar(raum, f, a));
   const anzahl = f.antworten.length;
+  if (f.art === 'graph' && f.graph) {
+    const kurven = liste.map((a) => a.wert as number[]);
+    const ziel = f.graph.ziel;
+    return { art: 'graph' as const, anzahl, typ: f.graph.typ, ziel, kurven, getroffen: kurven.filter((k) => k.every((x, i) => x === ziel[i])).length };
+  }
+  if (f.art === 'zufall' && f.zufall) {
+    const summen: number[] = ZUFALL[f.zufall.typ].felder.map(() => 0);
+    for (const a of liste) (a.wert as number[]).forEach((x, i) => (summen[i] += x));
+    return { art: 'zufall' as const, anzahl, typ: f.zufall.typ, summen, versuche: summen.reduce((s, x) => s + x, 0) };
+  }
+  if (f.art === 'daten') {
+    const werte = liste.map((a) => a.wert as number);
+    return { art: 'daten' as const, anzahl, werte, kennzahlen: kennzahlen(werte) };
+  }
   if (f.art === 'infogap') return { art: 'partner' as const, anzahl, loesungen: liste.filter((a) => !texteVon(f, a).some(grob) || a.ok).map((a) => ({ wer: a.wer, text: String(a.wert) })) };
   if (f.art === 'rollen') {
     const werte = liste.map((a) => a.wert as { p: number[]; t?: string });
@@ -516,12 +539,11 @@ export function auswerten(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRaum, 
   }
   if (f.art === 'mehrfach' || f.art === 'luecken') {
     const mehrfach = f.art === 'mehrfach';
-    const norm = (x: string) => x.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
     const ziele = f.loesung ?? [];
     const zeilen = (mehrfach ? f.optionen ?? [] : f.luecken ?? []).map((text, i) => {
       const richtig = !mehrfach || ziele.includes(i);
       const getroffen = liste.map(a => mehrfach ? (a.wert as number[]).includes(i)
-        : text.split('|').some(x => norm(x) === norm((a.wert as string[])[i] ?? '')));
+        : passt((a.wert as string[])[i] ?? '', text));
       return { text, richtig, getroffen, zahl: getroffen.filter(Boolean).length };
     });
     const maximum = mehrfach ? ziele.length : zeilen.length;
@@ -647,6 +669,9 @@ export function kurzErgebnis(raum: Pick<MitRaum, 'anonym'> & Partial<Pick<MitRau
     const alle = e.aufgaben.length * e.personen.length;
     return `${e.personen.length} dabei · ${e.fertig} fertig${alle ? ` · ${Math.round((100 * e.personen.reduce((s, p) => s + p.richtig, 0)) / alle)} % gelöst` : ''}`;
   }
+  if (e.art === 'graph') return `${n} · ${e.getroffen} getroffen`;
+  if (e.art === 'zufall') return `${n} · ${e.versuche} Versuche`;
+  if (e.art === 'daten') return e.kennzahlen ? `${n} · Median ${zahlText(e.kennzahlen.median)}` : n;
   if (e.art === 'linie') {
     if (e.mitte === undefined) return n;
     const v = e.vMitte !== undefined ? ` (vorher ${Math.round(e.vMitte)} %)` : '';
@@ -694,9 +719,9 @@ export function vorlageMerken(liste: MitVorlage[] | undefined, v: MitVorlage): M
 /** E272: Kategorien der Formate, gemeinsam für die Galerie und die Liste im Editor (CL-15). */
 export const FORMAT_BEREICHE: { titel: string; farbe: string; arten: string[] }[] = [
   { titel: 'Meinungen & Stimmungsbilder', farbe: '#20776e', arten: ['umfrage','janein','skala','ampel','linie','budget'] },
-  { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','duell','escape'] },
+  { titel: 'Wissen testen & spielerisch üben', farbe: '#425eae', arten: ['wettkampf','quiz','mehrfach','schaetzen','graph','zufall','duell','escape'] },
   { titel: 'Lesen & Schreiben', farbe: '#875993', arten: ['lesen','belege','luecken','fehler','werkstatt'] },
   { titel: 'Ordnen & Strukturieren', farbe: '#956223', arten: ['reihenfolge','zuordnen','karten','bildpunkt','mindmap'] },
-  { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','frei','fragen','argumente','tps','interview','infogap','rollen'] },
+  { titel: 'Ideen sammeln & diskutieren', farbe: '#a44d53', arten: ['wortwolke','daten','frei','fragen','argumente','tps','interview','infogap','rollen'] },
   { titel: 'Zusammenarbeit & Feedback', farbe: '#477443', arten: ['galerie','themen','peer','feedback'] }
 ];

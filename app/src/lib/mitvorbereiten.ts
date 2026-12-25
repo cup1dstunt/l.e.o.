@@ -1,6 +1,7 @@
 // Mitmach-Elemente vorbereiten, an Stunden hängen, mit einem Tipp starten (P29, E229).
 // Ein Element ist eine MitRunde: Quiz, Leserennen oder Fragenfolge (art 'folge': Blitzfragen jeder Art, ohne Punkte).
 // Reine Funktionen, ohne Browser testbar (tests/mitvorbereiten.test.ts).
+import { graphWerte, ZUFALL, WUERFE } from '../../static/e/mathe.js';
 import type { Daten, Einstellungen, Kurs, Lernstoff, MitArt, MitKarte, MitRunde, MitVorlage } from './typen.ts';
 import { artName, frageAus, dialogImpulse, MAX_LUECKEN } from './mitmachen.ts';
 import { ablaufLesen } from './ablauf.ts';
@@ -138,6 +139,8 @@ export function leereFrage(art: MitArt): MitVorlage {
   if (impulse) return { art, text: '', optionen: [...impulse] };
   switch (art) {
     case 'mindmap': return {art,text:'',optionen:['','','']};
+    case 'zufall': return { art, text: '', zufall: { typ: 'wuerfel', wuerfe: 10 } };
+    case 'graph': return { art, text: '', graph: { typ: 'parabel', ziel: [1, 2, -3] } };
     case 'infogap': return { art, text: '', karten: [{ name: 'Partner A', text: '' }, { name: 'Partner B', text: '' }] };
     case 'rollen': return { art, text: '', karten: [{ name: 'Rolle 1', text: '', ziel: '' }, { name: 'Rolle 2', text: '', ziel: '' }, { name: 'Beobachtung', text: '', beobachter: true, punkte: ['', ''] }] };
     case 'duell': case 'escape': return {art,text:'',optionen:['',''],antwortenSoll:['',''],tipps:['','']};
@@ -162,6 +165,20 @@ export function leereFrage(art: MitArt): MitVorlage {
 export function frageGueltig(v: MitVorlage): MitVorlage | string {
   const o = v.optionen ?? [];
   if (v.art === 'infogap' || v.art === 'rollen') return kartenGueltig(v);
+  if (v.art === 'zufall') {
+    const text = v.text.trim(), z = v.zufall;
+    if (!text || text.length > 300) return 'Bitte einen Auftrag eintragen (bis 300 Zeichen).';
+    if (!z || !ZUFALL[z.typ] || !WUERFE.includes(z.wuerfe)) return 'Bitte Versuch und Anzahl wählen.';
+    return { art: 'zufall', text, zufall: { typ: z.typ, wuerfe: z.wuerfe } };
+  }
+  if (v.art === 'graph') {
+    const text = v.text.trim();
+    if (!text || text.length > 300) return 'Bitte einen Auftrag eintragen (bis 300 Zeichen).';
+    const g = v.graph;
+    if (!g || !graphWerte(g.typ, g.ziel)) return 'Bitte den Zielgraphen mit den Reglern einstellen.';
+    if (g.typ === 'parabel' && g.ziel[0] === 0) return 'Bei der Parabel darf a nicht 0 sein.';
+    return { art: 'graph', text, graph: { typ: g.typ, ziel: [...g.ziel], ...(g.blind ? { blind: true } : {}) } };
+  }
   if (['bildpunkt','mindmap','duell','escape'].includes(v.art)) {
     const text = v.text.trim();
     if (!text || text.length>300) return 'Bitte einen Auftrag oder ein Thema eintragen.';

@@ -625,6 +625,22 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
 
+## Mathe-Aktivitäten (25.12.2026, Herkunft C, von Konstantin angefragt: „auch für Mathe“)
+
+Themen nach dem Berliner Rahmenlehrplan FOS Mathematik (Pflicht: Rechentechniken, ganzrationale Funktionen, Differential- und Integralrechnung, Stochastik). FOS bis Juli 2027 ohne Spiele und Wettbewerbe. Für die Berufsschule ist der Bedarf noch offen.
+
+| # | Idee | Stand |
+|---|---|---|
+| MA1 | Formeln zwischen Dollarzeichen an Tafel, Handy und Ausdruck (MathML, ohne Bibliothek) | umgesetzt als Entwurf, E308 |
+| MA2 | Zahlenantworten in verschiedenen Schreibweisen (0,5 = 1/2) bei Lückentext und Schätzen | umgesetzt als Entwurf, E308 |
+| MA3 | Fünf Vorlagen: Fehlerdetektiv, Lösungsschritte ordnen, Welche passt nicht?, Immer/manchmal/nie, Info-Gap Parabel | umgesetzt als Entwurf, E308 |
+| MA4 | **Funktionsgraph** aus einem Term zeichnen (eigene Zeichnung, ohne fremden Dienst) | umgesetzt als Entwurf, E309 |
+| MA5 | **Triff den Graphen:** Parameter am Handy einstellen, Tafel zeigt alle Kurven | umgesetzt als Entwurf, E309 (Geraden und Parabeln) |
+| MA6 | **Beschreiben und einstellen:** A sieht den Graphen und beschreibt, B baut ihn nach | umgesetzt als Entwurf, E309: B skizziert auf Papier und gibt die Gleichung ein |
+| MA7 | **Term, Graph, Tabelle, Situation** als Kartensatz zuordnen | Term und Graph als Entwurf, E309; Tabelle und Situation offen |
+| MA8 | **Zufallsexperiment:** jedes Handy würfelt oder zieht, gemeinsames Diagramm | umgesetzt als Entwurf, E310 (Münze, ein Würfel, Augensumme) |
+| MA9 | **Klassendaten auswerten:** Mittelwert, Median, Boxplot aus anonymen Werten (Wahlthema beschreibende Statistik) | umgesetzt als Entwurf, E310 |
+
 ## Aus dem Backlog-Durchlauf vom 25.12.2026 (Vorschläge, Herkunft C, nicht gebaut)
 
 Größe: S = klein, M = mittel, L = groß. „Empfehlung“ ist Claudes Einschätzung, entschieden ist nichts.

@@ -25,6 +25,8 @@
   import { istTestKurs } from '$lib/stundenzeit';
   import { EINSTIEGE, einstiegAlsRunde, type Einstieg } from '$lib/einstiege';
   import { WARMUPS, warmupsGefiltert, type WarmupZiel } from '$lib/warmups';
+  import { MATHEVORLAGEN } from '$lib/mathevorlagen';
+  import M from './M.svelte';
   import { REGISTER } from '$lib/berufsenglisch';
   import type { MitArt, MitRunde, MitVorlage } from '$lib/typen';
 
@@ -178,6 +180,9 @@
       "Schritte sortieren",
       "M4 4v16m-3-3 3 3 3-3M10 5h6M10 12h9M10 19h12"
     ],
+    "zufall": ["Alle würfeln, die Tafel zählt","M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01"],
+    "daten": ["Zahlen sammeln, Median und Boxplot","M3 12h4M17 12h4M7 7h10v10H7zM12 7v10M3 9v6M21 9v6"],
+    "graph": ["Regler stellen, bis der Graph passt","M4 20V4M4 20h16M6 6c2 14 10 14 12 0"],
     "infogap": ["Zwei Handys, zwei Infos: nur durchs Reden lösbar","M3 4h8v16H3zM13 4h8v16h-8zM5.500 9h3M5.500 13h3M15.500 11h3M15.500 15h3"],
     "rollen": ["Rollen mit geheimen Zielen spielen","M10 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M2 20v-2a5 5 0 0 1 10 0v2M12 20v-2a5 5 0 0 1 10 0v2"],
     "bildpunkt": ["Eine Stelle im Bild markieren","M3 5h12v14H3zM3 16l5-6 4 5 3-3M18 3v10M13 8h10M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
@@ -246,7 +251,7 @@
   const begriffe: Record<string,string> = {
     wettkampf:'Wettkampf Rangliste', galerie:'Präsentation Abgabe PowerPoint Upload', umfrage:'Abstimmung',
     tps:'Partnerarbeit TPS', lesen:'Leseverständnis Reading', luecken:'Cloze', budget:'Voting',
-    mehrfach:'Multiple Choice', quiz:'Single Choice', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
+    mehrfach:'Multiple Choice', quiz:'Single Choice', graph:'Funktion Parabel Gerade Mathe Graph Regler', zufall:'Würfel Münze Wahrscheinlichkeit Häufigkeit Stochastik Mathe', daten:'Statistik Median Mittelwert Boxplot Quartile Mathe Erhebung', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
   };
   const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
   let formatsuche = $state('');
@@ -355,7 +360,7 @@
               <p><b>Wozu:</b> {e.hilfe.zweck}</p>
               <ul>{#each e.hilfe.vorbereitung as v}<li>{v}</li>{/each}</ul>
               <p><b>Du:</b> {e.hilfe.ablauf.du}<br /><b>Klasse:</b> {e.hilfe.ablauf.klasse}<br /><b>Tafel:</b> {e.hilfe.ablauf.tafel}</p>
-              <p class="leise">Beispiele: {#each e.hilfe.beispiele as b, i}{i ? ' · ' : ''}{b.fach}: {b.text}{/each} · ca. {e.hilfe.dauer} Min.</p>
+              <p class="leise">Beispiele: {#each e.hilfe.beispiele as b, i}{i ? ' · ' : ''}{b.fach}: <M t={b.text} />{/each} · ca. {e.hilfe.dauer} Min.</p>
             </div>
           {/if}
         </article>
@@ -379,6 +384,13 @@
     <summary><h2>Berufsschule Englisch <span class="leise klein">· Register-Vergleich, {REGISTER.length} Vorlagen</span></h2></summary>
     <div class="kacheln">
       {#each REGISTER as e (e.id)}{@render vorlage(e)}{/each}
+    </div>
+  </details>
+  <details class="karte zu" id="mathe">
+    <summary><h2>Mathematik <span class="leise klein">· FOS, {MATHEVORLAGEN.length} Vorlagen</span></h2></summary>
+    <p class="klein leise">Du bekommst eine eigene Kopie. Formeln stehen zwischen Dollarzeichen, zum Beispiel $x^2$.</p>
+    <div class="kacheln">
+      {#each MATHEVORLAGEN as e (e.id)}{@render vorlage(e)}{/each}
     </div>
   </details>
   <details class="karte zu" id="warmups">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import M from './M.svelte';
   // Info-Gap und Rollenspiel (E281): Gruppen, Austeilen, Aufdecken. An der Tafel (`tafel`) wie auf der Karte der Lehrkraft.
   // Geheime Ziele und die Karten erscheinen erst nach dem Aufdecken.
   import { kartenVerteilen, kartenNeueRunde, kartenAufdecken, mitLauf } from '$lib/mitlauf.svelte';
@@ -40,18 +41,18 @@
   {:else}
     <div class="karten">
       {#each karten.filter((k) => !k.beobachter) as k}
-        <section><h3>{k.name}</h3><p>{k.text}</p>{#if k.ziel}<p class="ziel"><b>Geheimes Ziel:</b> {k.ziel}</p>{/if}</section>
+        <section><h3>{k.name}</h3><p><M t={k.text} /></p>{#if k.ziel}<p class="ziel"><b>Geheimes Ziel:</b> <M t={k.ziel} /></p>{/if}</section>
       {/each}
     </div>
-    {#if frage.aufloesung}<p class="loesung">{frage.aufloesung}</p>{/if}
+    {#if frage.aufloesung}<p class="loesung"><M t={frage.aufloesung} /></p>{/if}
     {#if e.punkte?.length}
       <h3>Beobachtet · {e.anzahl} {e.anzahl === 1 ? 'Rückmeldung' : 'Rückmeldungen'}</h3>
-      <ul class="punkte">{#each e.punkte as p}<li><b>{p.zahl}×</b> {p.text}</li>{/each}</ul>
-      {#each e.kommentare ?? [] as k}<p class="beitrag">{k.text}</p>{/each}
+      <ul class="punkte">{#each e.punkte as p}<li><b>{p.zahl}×</b> <M t={p.text} /></li>{/each}</ul>
+      {#each e.kommentare ?? [] as k}<p class="beitrag"><M t={k.text} /></p>{/each}
     {/if}
     {#if e.loesungen?.length}
       <h3>Eure Lösungen</h3>
-      {#each e.loesungen as l}<p class="beitrag">{l.text}</p>{/each}
+      {#each e.loesungen as l}<p class="beitrag"><M t={l.text} /></p>{/each}
     {/if}
   {/if}
 

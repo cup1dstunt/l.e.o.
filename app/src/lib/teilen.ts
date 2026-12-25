@@ -5,6 +5,7 @@
 // wird ein neues Objekt nur aus erlaubten Inhaltsfeldern gebaut, beim Import ebenso aus der Datei. Alles andere (auch Felder,
 // die jemand in Unterobjekte schmuggelt) kommt nicht in die Ausgabe und wird gemeldet. Matrix und Grenzen: docs/TEILEN.md.
 // Reine Funktionen, ohne Browser und ohne Speicher testbar (tests/teilen.test.ts). Es werden keine Ressourcen geladen.
+import { graphWerte, ZUFALL, WUERFE } from '../../static/e/mathe.js';
 import type { LeseAufgabe, MitArt, MitRunde, MitVorlage } from './typen.ts';
 import { MAX_FOLIEN, MAX_AUFGABEN, MAX_LESETEXT } from './wettkampf.ts';
 import { MAX_LUECKEN } from './mitmachen.ts';
@@ -47,7 +48,7 @@ const FELDER: Record<string, string[]> = {
   tps: ['optionen'], interview: ['optionen'], peer: ['optionen'], werkstatt: ['optionen'],
   belege: ['optionen', 'loesung'], fehler: ['optionen', 'korrekturen'], argumente: [], karten: ['optionen', 'kategorien'],
   mehrfach: ['optionen', 'loesung'], budget: ['optionen', 'budget'], luecken: ['luecken'],
-  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung']
+  infogap: ['karten', 'aufloesung'], rollen: ['karten', 'aufloesung'], graph: ['graph'], zufall: ['zufall'], daten: []
 };
 /** Arten im Quiz-Wettkampf (E219) und die Zusatzfelder, die nur dort gelten. */
 const QUIZ_ARTEN = ['quiz', 'schaetzen', 'reihenfolge', 'zuordnen', 'frei'];
@@ -136,6 +137,16 @@ function frage(c: Ctx, roh: unknown, wo: string, quiz: boolean): MitVorlage | un
     if (art === 'quiz') { const r = ganz(c, wo, 'Die richtige Antwort', roh.richtig, 0, (o?.length ?? 1) - 1, false); if (r !== undefined) v.richtig = r; }
     else if (typeof roh.richtig === 'number' && Number.isFinite(roh.richtig) && Math.abs(roh.richtig) <= 1e15) v.richtig = roh.richtig;
     else c.melde(wo, 'Die gesuchte Zahl fehlt.');
+  }
+  if (art === 'zufall') {
+    const z = objekt(roh.zufall) ? roh.zufall : undefined;
+    if (z && typeof z.typ === 'string' && Object.hasOwn(ZUFALL, z.typ) && WUERFE.includes(z.wuerfe as number)) v.zufall = { typ: z.typ as 'muenze' | 'wuerfel' | 'summe', wuerfe: z.wuerfe as number };
+    else c.melde(wo, 'Versuch oder Anzahl fehlt.');
+  }
+  if (art === 'graph') {
+    const g = objekt(roh.graph) ? roh.graph : undefined;
+    if (g && graphWerte(g.typ, g.ziel) && !(g.typ === 'parabel' && (g.ziel as number[])[0] === 0)) v.graph = { typ: g.typ as 'gerade' | 'parabel', ziel: [...(g.ziel as number[])], ...(g.blind === true ? { blind: true } : {}) };
+    else c.melde(wo, 'Der Zielgraph fehlt oder ist ungültig.');
   }
   if (art === 'wortwolke') { const m = ganz(c, wo, 'Wörter je Person', roh.max, 1, 3); if (m !== undefined) v.max = m; }
   if (art === 'themen') { const p = ganz(c, wo, 'Plätze je Thema', roh.plaetze, 1, 5, false); if (p !== undefined) v.plaetze = p; }
