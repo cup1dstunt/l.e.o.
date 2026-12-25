@@ -47,7 +47,7 @@
   try {
     const roh = atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
     a = JSON.parse(new TextDecoder().decode(Uint8Array.from(roh, (c) => c.charCodeAt(0))));
-    if (!['pee', 'outline', 'mediation', 'telefon'].includes(a.a)) throw 0;
+    if (!['pee', 'outline', 'mediation', 'telefon', 'diktogloss'].includes(a.a)) throw 0;
   } catch {
     inhalt.append(el('p', { class: 'karte', text: 'This link is not complete. Please scan the QR code again.' }));
     return;
@@ -109,6 +109,10 @@
       });
       oben.append(liste);
     }
+  } else if (a.a === 'diktogloss') {
+    oben.append(el('p', { class: 'tipp', text: 'You will hear a short text twice. Note key words, then rebuild it with a partner. Same meaning, your own grammar.' }));
+    feld(oben, 'stichwoerter', 'Key words', 'While you listen.', true);
+    feld(oben, 'nachricht', 'Your text', 'Full sentences.', true);
   } else if (a.a === 'telefon') {
     if (a.au) oben.append(el('p', { text: String(a.au) }));
     oben.append(el('p', { class: 'tipp', text: 'Listen to the voicemail and take notes. Short notes are fine.' }));
@@ -139,7 +143,7 @@
   }
   function text() {
     if (a.a === 'pee') return ['point', 'explanation', 'example'].map((k) => satz(wert(k))).filter(Boolean).join(' ');
-    if (a.a === 'mediation') return felder.nachricht.value.trim();
+    if (a.a === 'mediation' || a.a === 'diktogloss') return felder.nachricht.value.trim();
     if (a.a === 'telefon') return NOTIZ.filter(([k]) => wert(k)).map(([k, name]) => name + ': ' + wert(k)).join('\n');
     return [einleitung(), ...(a.as || []).map((_, i) => satz(wert('a' + i)))].filter(Boolean).join('\n\n');
   }
@@ -173,6 +177,9 @@
         if (!/(regards|best wishes|cheers|sincerely|thank you|thanks)\b[^.!?]{0,40}$/i.test(t)) h.push('Add a closing line.');
         if (/[äöüß]/i.test(t.replace(/\b\p{Lu}[\p{L}-]*/gu, ''))) h.push('There still seems to be German in your message.');
       }
+      zahl.textContent = n + ' words';
+    } else if (a.a === 'diktogloss') {
+      if (!t) h.push('Your text is still empty.');
       zahl.textContent = n + ' words';
     } else if (a.a === 'telefon') {
       for (const [k, name] of NOTIZ) if (!wert(k)) h.push(name + ' is still missing.');

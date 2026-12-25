@@ -46,6 +46,11 @@ test('Mediation und Telefonnotiz: Prüfung, Ansage nie im Link (E285, E286)', ()
   assert.equal(aufgabeFehler(t), null);
   assert.ok(!Buffer.from(verpacken(t), 'base64url').toString().includes('GEHEIM'));
 });
+test('Diktogloss: der Text kommt nie in den Link (E293)', () => {
+  const a: Schreibaufgabe = { id: 'd', art: 'diktogloss', titel: 'D', nachricht: 'GEHEIM text', geaendert: '' };
+  assert.equal(aufgabeFehler(a), null);
+  assert.ok(!Buffer.from(verpacken(a), 'base64url').toString().includes('GEHEIM'));
+});
 test('Mitgelieferte Stimme gilt nur zum passenden Text (E288)', () => {
   for (const id of ['emma', 'fable', 'heart'] as const) {
     const a: Schreibaufgabe = { id: 't', art: 'telefon', titel: 'T', stimme: id, nachricht: STIMMEN[id].text, geaendert: '' };

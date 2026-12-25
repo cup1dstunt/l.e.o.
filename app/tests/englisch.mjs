@@ -231,9 +231,95 @@ try {
   await bild('12-register-probe');
   await p.keyboard.press('Escape');
 
+  // Warm-up-Filter (E289) und Sprechkarten (E290)
+  await geh('/planung?reiter=interaktiv');
+  if (!(await p.locator('#warmups').getAttribute('open') !== null)) await p.locator('#warmups summary').click();
+  assert.equal(await p.locator('#warmups [data-einstieg]').count(), 15);
+  await p.locator('#warmups').getByRole('button', { name: 'IT', exact: true }).click();
+  assert.equal(await p.locator('#warmups [data-einstieg]').count(), 2);
+  await geh('/sprechkarten');
+  await p.locator('[data-sprechart=verboten] [data-test=zeigen]').click();
+  const karten = p.getByRole('dialog', { name: 'Say it without' });
+  await karten.getByText('1:00').waitFor();
+  await karten.locator('[data-test=start]').click();
+  await p.clock.runFor(61_000);
+  await karten.getByText('Time is up').waitFor();
+  await karten.locator('[data-test=ziehen]').click();
+  await karten.getByText('1:00').waitFor();
+  await bild('15-sprechkarte');
+  await p.keyboard.press('Escape');
+  await p.locator('[data-sprechart=minute]').getByRole('button', { name: 'Karten bearbeiten' }).click();
+  await p.getByLabel(/Topic, eine Zeile/).fill('Own topic');
+  await bild('16-sprechkarten-editor');
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.locator('[data-sprechart=minute] [data-test=zeigen]').click();
+  await p.getByRole('dialog', { name: '60-second talk' }).getByText('Own topic').waitFor();
+  await p.keyboard.press('Escape');
+
+  // Vier Gruppen, Kettengeschichte (E292), Diktogloss (E293), Vorlage Punktebudget
+  await p.locator('[data-sprechart=gruppen] [data-test=zeigen]').click();
+  const vier = p.getByRole('dialog', { name: 'Four groups' });
+  for (const w of ['booth', 'badge', 'brochure', 'giveaway']) await vier.getByRole('button', { name: w, exact: true }).click();
+  await vier.getByRole('button', { name: 'Check' }).click();
+  await vier.getByText('Things at a trade fair').waitFor();
+  await bild('17-vier-gruppen');
+  await vier.getByRole('button', { name: 'Schließen' }).click();
+  await p.locator('[data-sprechart=kette] [data-test=zeigen]').click();
+  const kette = p.getByRole('dialog', { name: 'Chain story' });
+  await kette.getByLabel('Nächster Satz').fill('Then the phone rang.');
+  await kette.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await kette.getByText('Sentence 2').waitFor();
+  await bild('18-kette');
+  await kette.getByRole('button', { name: 'Ganze Geschichte zeigen' }).click();
+  await kette.getByText(/Then the phone rang/).waitFor();
+  await kette.getByRole('button', { name: 'Schließen' }).click();
+
+  // Kettengeschichte an den Handys (E294): zwei Runden mit einem Handy
+  await p.locator('[data-sprechart=kette] [data-test=zeigen]').click();
+  await kette.getByRole('button', { name: 'Mit Handys' }).click();
+  await kette.locator('[data-test=kette-start]').click();
+  await kette.getByText(/Round 1/).waitFor();
+  await bild('18b-kette-qr');
+  await kette.getByRole('button', { name: 'Link kopieren' }).click();
+  await handy.goto(await p.evaluate(() => navigator.clipboard.readText()));
+  await handy.locator('[data-vorher]').waitFor();
+  const anfang = await handy.locator('[data-vorher]').textContent();
+  await handy.locator('textarea').fill('The phone started to ring.');
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await handy.getByText('Angekommen').waitFor();
+  await p.clock.runFor(6000);
+  await kette.getByText(/Round 1 · 1 sentences/).waitFor();
+  await kette.locator('[data-test=kette-weiter]').click();
+  await kette.getByText(/Round 2/).waitFor();
+  await handy.locator('[data-vorher]', { hasText: 'The phone started to ring.' }).waitFor();
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '18c-kette-handy.png') });
+  await handy.locator('textarea').fill('Nobody answered.');
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await handy.getByText('Angekommen').waitFor();
+  await kette.getByRole('button', { name: 'Geschichten zeigen' }).click();
+  await kette.getByText(`${anfang} The phone started to ring. Nobody answered.`).waitFor();
+  await bild('18d-kette-alle');
+  await kette.getByRole('button', { name: 'Schließen' }).click();
+  await geh('/schreibtrainer');
+  await p.locator('[data-test=neu-diktogloss]').click();
+  await p.getByRole('button', { name: 'Speichern' }).click();
+  const dikt = p.locator('[data-aufgabe=diktogloss]');
+  await handy.goto(APP + await dikt.locator('a', { hasText: 'Schülerseite' }).getAttribute('href'));
+  await handy.getByLabel('Key words').fill('remote work, save time');
+  assert.equal(await handy.getByText('colleagues').count(), 0, 'Text steht nicht am Handy');
+  await dikt.locator('[data-test=zeigen]').click();
+  await qrBild.getByRole('button', { name: 'Text abspielen' }).waitFor();
+  await p.keyboard.press('Escape');
+  await geh('/planung?reiter=interaktiv');
+  if (await p.locator('#warmups').getAttribute('open') === null) await p.locator('#warmups summary').click();
+  await p.locator('[data-einstieg=warmup-sentence-auction]').getByRole('button', { name: 'Ausprobieren' }).click();
+  await p.getByText(/Bid only/).first().waitFor();
+  await bild('19-auktion');
+  await p.keyboard.press('Escape');
+
   // Handybreite der Lehrerseiten
   await p.setViewportSize({ width: 390, height: 844 });
-  for (const u of ['/geschichte', '/schreibtrainer']) {
+  for (const u of ['/geschichte', '/schreibtrainer', '/sprechkarten']) {
     await geh(u);
     await p.locator('.seite').first().waitFor();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), u + ' ohne Querlauf');

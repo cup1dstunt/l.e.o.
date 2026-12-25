@@ -1,0 +1,125 @@
+// Sprechkarten (E290, Backlog P42, P43, W16, W17): Aus jeder Liste wird eine Zeile gezogen, dazu läuft eine Uhr.
+// Die Lehrkraft ändert Listen als Text, eine Zeile je Eintrag. Reine Funktionen (tests/sprechkarten.test.ts).
+export interface Sprechsatz {
+  id: string;
+  listen: { name: string; eintraege: string[] }[];
+  redemittel: string[];
+  sekunden: number;
+  geaendert: string;
+}
+export interface Sprechart {
+  id: 'minute' | 'smalltalk' | 'pitch' | 'verboten' | 'zeichnen' | 'gruppen' | 'kette';
+  /** Fehlt = Karte ziehen mit Uhr. */
+  tafel?: 'gruppen' | 'kette';
+  titel: string;
+  kurz: string;
+  /** Spielerische Formate sind bis Juli 2027 nur für die Berufsschule gedacht. */
+  fuer: string;
+  anleitung: string;
+  vorgabe: Omit<Sprechsatz, 'id' | 'geaendert'>;
+}
+
+export const SPRECHARTEN: Sprechart[] = [
+  { id: 'minute', titel: '60-second talk', kurz: 'Thema ziehen, eine Minute sprechen, die Partnerperson hakt Redemittel ab.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Talk about the topic. Your partner ticks the phrases you use.',
+    vorgabe: { sekunden: 60, listen: [{ name: 'Topic', eintraege: ['A place you would like to visit', 'An app you could not live without', 'Your ideal working day', 'A film or series you recommend', 'Something that should be free for everyone', 'How you relax after work'] }],
+      redemittel: ['In my opinion …', 'The main reason is …', 'For example, …', 'On the other hand, …', 'To sum up, …'] } },
+  { id: 'smalltalk', titel: 'Small talk', kurz: 'Situation ziehen und zu zweit zwei Minuten im Gespräch bleiben.', fuer: 'Berufsschule',
+    anleitung: 'Keep the conversation going until the time is up.',
+    vorgabe: { sekunden: 120, listen: [{ name: 'Situation', eintraege: ['In the lift with a new colleague', 'At a trade fair stand', 'Waiting for a video call to start', 'Lunch with a visitor from abroad', 'At the coffee machine on Monday morning'] }],
+      redemittel: ['How was your …?', 'Oh really? Tell me more.', 'That reminds me of …', 'What about you?', 'It was nice talking to you.'] } },
+  { id: 'pitch', titel: 'Pitch it', kurz: 'Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung.', fuer: 'Berufsschule',
+    anleitung: 'Sell the product to this target group.',
+    vorgabe: { sekunden: 30, listen: [
+      { name: 'Product', eintraege: ['a smart water bottle', 'a podcast app', 'noise-cancelling headphones', 'a four-day-week planner', 'a reusable coffee cup'] },
+      { name: 'Target group', eintraege: ['busy parents', 'retired people', 'gamers', 'your boss', 'first-year apprentices'] }],
+      redemittel: ['Have you ever …?', 'Imagine …', 'What makes it special is …', 'Try it today.'] } },
+  { id: 'verboten', titel: 'Say it without', kurz: 'Einen Begriff erklären, ohne die gesperrten Wörter zu nennen.', fuer: 'Berufsschule',
+    anleitung: 'Explain the word to your partner. Do not say the words below it.',
+    vorgabe: { sekunden: 60, listen: [{ name: 'Word', eintraege: ['cloud: sky, data, server', 'deadline: date, time, finish', 'invoice: money, pay, bill', 'password: secret, log in, letters', 'meeting: talk, people, room'] }],
+      redemittel: ['It is something that …', 'You use it when …', 'It is similar to …'] } },
+  { id: 'zeichnen', titel: 'Describe and draw', kurz: 'Eine Person beschreibt, die andere zeichnet. Danach vergleichen.', fuer: 'FOS und Berufsschule',
+    anleitung: 'A describes, B draws without showing the paper. Then compare.',
+    vorgabe: { sekunden: 180, listen: [{ name: 'Describe', eintraege: ['your desk at home', 'the home screen of your phone', 'your ideal office', 'a gadget you use every day', 'the view from a window you know well'] }],
+      redemittel: ['In the middle there is …', 'To the left of …', 'Above / below …', 'It is shaped like …', 'Could you repeat that?'] } },
+  { id: 'gruppen', tafel: 'gruppen', titel: 'Four groups', kurz: '16 Begriffe an der Tafel, vier versteckte Gruppen finden.', fuer: 'Berufsschule',
+    anleitung: 'Find four words that belong together.',
+    vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'Groups', eintraege: ['Parts of an email: subject, greeting, signature, attachment', 'Things at a trade fair: booth, badge, brochure, giveaway', 'Computer hardware: keyboard, router, drive, monitor', 'Words before “meeting”: team, board, kick-off, follow-up'] }] } },
+  { id: 'kette', tafel: 'kette', titel: 'Chain story', kurz: 'Reihum weitererzählen, an der Tafel steht immer nur der letzte Satz.', fuer: 'FOS und Berufsschule',
+    anleitung: 'Continue the story with one sentence. You only see the last one.',
+    vorgabe: { sekunden: 0, redemittel: [], listen: [{ name: 'First sentence', eintraege: ['When I opened my laptop on Monday, there was a message from myself.', 'Nobody noticed that the new colleague never took off the headphones.', 'The train stopped between two stations, and the lights went out.'] }] } }
+];
+
+/** Gespeicherte Fassung der Lehrkraft, sonst die Vorgabe. */
+export function satzFuer(art: Sprechart, eigene: Sprechsatz[] | undefined): Sprechsatz {
+  return eigene?.find((s) => s.id === art.id) ?? { id: art.id, geaendert: '', ...structuredClone(art.vorgabe) };
+}
+export const zeilen = (text: string) => text.split('\n').map((z) => z.trim()).filter(Boolean);
+export interface Gruppe { name: string; worte: string[] }
+export const gruppenLesen = (eintraege: string[]): Gruppe[] => eintraege.filter((e) => e.trim()).map((e) => { const t = teilen(e); return { name: t.wort, worte: t.gesperrt }; });
+/** Vier angetippte Wörter prüfen: welche Gruppe ist es, oder fehlt nur eines? */
+export function gruppePruefen(gruppen: Gruppe[], wahl: string[]): { treffer: number | null; knapp: boolean } {
+  const n = gruppen.map((g) => wahl.filter((w) => g.worte.includes(w)).length);
+  const treffer = wahl.length === 4 ? n.indexOf(4) : -1;
+  return { treffer: treffer < 0 ? null : treffer, knapp: treffer < 0 && n.includes(3) };
+}
+export function satzFehler(s: Sprechsatz): string | null {
+  if (s.id === 'gruppen') {
+    const g = gruppenLesen(s.listen[0]?.eintraege ?? []);
+    if (g.length !== 4 || g.some((x) => !x.name || x.worte.length !== 4)) return 'Es braucht vier Zeilen, jede als „Gruppenname: Wort, Wort, Wort, Wort“.';
+    return new Set(g.flatMap((x) => x.worte.map((w) => w.toLowerCase()))).size === 16 ? null : 'Jedes der 16 Wörter darf nur einmal vorkommen.';
+  }
+  const leer = s.listen.find((l) => !l.eintraege.some((e) => e.trim()));
+  return leer ? `Die Liste „${leer.name}“ braucht mindestens eine Zeile.` : null;
+}
+/** Zieht je Liste eine Zeile. Schon Gezogenes kommt erst wieder, wenn die Liste durch ist. */
+export function ziehen(s: Sprechsatz, benutzt: string[][], rnd: () => number = Math.random): { karte: string[]; benutzt: string[][] } {
+  const neu = s.listen.map((l, i) => {
+    const alle = l.eintraege.filter((e) => e.trim());
+    let weg = benutzt[i] ?? [];
+    let frei = alle.filter((e) => !weg.includes(e));
+    if (!frei.length) {
+      const zuletzt = weg.at(-1);
+      weg = [];
+      frei = alle.length > 1 ? alle.filter((e) => e !== zuletzt) : alle;
+    }
+    const e = frei[Math.floor(rnd() * frei.length)] ?? '';
+    return { e, weg: [...weg, e] };
+  });
+  return { karte: neu.map((x) => x.e), benutzt: neu.map((x) => x.weg) };
+}
+/** „cloud: sky, data“ in Begriff und gesperrte Wörter teilen. */
+export function teilen(eintrag: string): { wort: string; gesperrt: string[] } {
+  const i = eintrag.indexOf(':');
+  if (i < 0) return { wort: eintrag.trim(), gesperrt: [] };
+  return { wort: eintrag.slice(0, i).trim(), gesperrt: eintrag.slice(i + 1).split(',').map((w) => w.trim()).filter(Boolean) };
+}
+
+// Kettengeschichte an den Handys (E294): Jede Runde ist eine Frage „Freie Antwort“ mit `kette`, dem letzten Satz je
+// Geschichte, gedreht um die Rundenzahl. Aus den Fragen des Raums lassen sich alle Geschichten wieder zusammensetzen.
+export const MAX_SATZ = 300;
+export const MAX_GESCHICHTEN = 120;
+type KettenFrage = { kette?: string[]; ketteRunde?: number; antworten: { wer: number; wert: unknown; aus?: boolean }[] };
+const saetze = (f: KettenFrage) => f.antworten.filter((a) => !a.aus && typeof a.wert === 'string' && a.wert.trim()).sort((a, b) => a.wer - b.wer)
+  .map((a) => ({ wer: a.wer, satz: (a.wert as string).trim().slice(0, MAX_SATZ) }));
+
+/** Alle Geschichten der zuletzt begonnenen Kette. Ohne Antwort in einer Runde bleibt eine Geschichte, wie sie war. */
+export function kettenAus(fragen: KettenFrage[]): string[][] {
+  let start = -1;
+  fragen.forEach((f, i) => { if (f.ketteRunde === 1) start = i; });
+  if (start < 0) return [];
+  const anfang = fragen[start].kette![0];
+  const g = saetze(fragen[start]).slice(0, MAX_GESCHICHTEN).map((a) => [anfang, a.satz]);
+  for (const f of fragen.slice(start + 1)) {
+    if (!f.ketteRunde || !f.kette || !g.length) continue;
+    const fertig = new Set<number>();
+    for (const a of saetze(f)) {
+      // dieselbe Rechnung wie im Briefkasten: Handy bekommt kette[(wer - 1) % n]
+      const i = (((a.wer - 1) % f.kette.length) + f.ketteRunde - 1) % g.length;
+      if (!fertig.has(i)) { g[i].push(a.satz); fertig.add(i); }
+    }
+  }
+  return g;
+}
+/** Die Sätze für die nächste Runde, weitergedreht, damit man nicht die eigene Geschichte bekommt. */
+export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map((_, i) => g[(i + runde - 1) % g.length].at(-1)!);

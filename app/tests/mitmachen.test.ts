@@ -258,6 +258,13 @@ try {
 
   gleich('ohne Frage: keine', (await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } })).frage, null);
   const f = { nr: 1, art: 'wortwolke', text: 'Climate change?', max: 3, offen: true };
+  // Kettengeschichte (E294): jedes Handy bekommt nur seinen Satz
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { nr: 90, art: 'frei', text: 'Go on.', kette: ['one', 'two'], offen: true } } });
+  const k1 = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });
+  const k2 = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p2.sitz } });
+  gleich('je Handy ein Satz, nie die Liste', [k1.frage.vorher, k2.frage.vorher, k1.frage.kette], ['one', 'two', undefined]);
+  gleich('Kette nur bei freier Antwort', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, kette: ['x'] } } })), 400);
+  await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: null } });
   gleich('Frage mit falscher Art abgelehnt', await status(() => rufen('mit/frage', { basis: b, token: lk, body: { id, frage: { ...f, art: 'quatsch' } } })), 400);
   await rufen('mit/frage', { basis: b, token: lk, body: { id, frage: f } });
   const lage = await rufen<any>('mit/lage', { basis: b, body: { r: id, sitz: p1.sitz } });

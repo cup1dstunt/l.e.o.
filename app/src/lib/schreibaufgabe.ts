@@ -1,7 +1,7 @@
 // Schreibtrainer (P36, E283): Aufgabe für die Schülerseite /schreiben/. Die Aufgabe steht komplett im Link hinter #,
 // nichts geht an einen Server, die Texte bleiben auf dem Handy. Reine Funktionen (tests/schreibaufgabe.test.ts).
 
-export type SchreibArt = 'pee' | 'outline' | 'mediation' | 'telefon';
+export type SchreibArt = 'pee' | 'outline' | 'mediation' | 'telefon' | 'diktogloss';
 export interface Schreibaufgabe {
   id: string;
   art: SchreibArt;
@@ -37,7 +37,9 @@ export function mitgeliefert(a: Schreibaufgabe): string | null {
 export const LIMITS = [120, 130, 140];
 export const MAX_QUELLE = 900; // damit der QR-Code noch gut lesbar ist
 export const MAX_PUNKTE = 6;
-export const ART_NAME: Record<SchreibArt, string> = { pee: 'Argument (Point, Explanation, Example)', outline: 'Outline', mediation: 'Mediation', telefon: 'Telefonnotiz' };
+export const ART_NAME: Record<SchreibArt, string> = { pee: 'Argument (Point, Explanation, Example)', outline: 'Outline', mediation: 'Mediation', telefon: 'Telefonnotiz', diktogloss: 'Diktogloss' };
+/** Arten, bei denen an der Tafel etwas vorgelesen wird und der Text nie aufs Handy kommt. */
+export const zumHoeren = (art: SchreibArt) => art === 'telefon' || art === 'diktogloss';
 
 export function aufgabeFehler(a: Schreibaufgabe): string | null {
   if (!a.titel.trim()) return 'Gib der Aufgabe einen Titel.';
@@ -46,7 +48,7 @@ export function aufgabeFehler(a: Schreibaufgabe): string | null {
     if (!a.auftrag?.trim()) return 'Beschreibe die Lage und wer die Nachricht bekommt.';
     return a.quelle?.trim() ? null : 'Trag den deutschen Ausgangstext ein.';
   }
-  if (a.art === 'telefon') return a.nachricht?.trim() || a.audio ? null : 'Schreib die Ansage oder füge eine Aufnahme hinzu.';
+  if (zumHoeren(a.art)) return a.nachricht?.trim() || a.audio ? null : 'Schreib die Ansage oder füge eine Aufnahme hinzu.';
   const n = (a.aspekte ?? []).filter((x) => x.trim()).length;
   return n >= 1 && n <= 3 ? null : 'Trag ein bis drei Aspekte ein, nach denen die Aufgabe fragt.';
 }
@@ -57,6 +59,7 @@ export function fuersHandy(a: Schreibaufgabe) {
   if (a.art === 'pee') return { a: 'pee', t, th: (a.these ?? '').trim().slice(0, 300) };
   if (a.art === 'mediation') return { a: 'mediation', t, au: (a.auftrag ?? '').trim().slice(0, 300), q: (a.quelle ?? '').trim().slice(0, MAX_QUELLE), p: (a.punkte ?? []).map((x) => x.trim().slice(0, 100)).filter(Boolean).slice(0, MAX_PUNKTE) };
   if (a.art === 'telefon') return { a: 'telefon', t, au: (a.auftrag ?? '').trim().slice(0, 300) };
+  if (a.art === 'diktogloss') return { a: 'diktogloss', t };
   return { a: 'outline', t, as: (a.aspekte ?? []).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 3), w: a.woerter ?? 140 };
 }
 

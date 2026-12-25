@@ -516,6 +516,7 @@
     const los = $(`<button class="los" disabled>Abschicken</button>`);
     const bereit = (ok) => { if (!los.dataset.sendet) los.disabled = !ok; };
     const teile = [...(f.wk ? [wkKopf(f)] : []), $(`<h1>${esc(f.text)}</h1>`)];
+    if (f.vorher) teile.push($(`<section class="karte" lang="en" data-vorher>${esc(f.vorher)}</section>`)); // Kettengeschichte (E294)
     if (f.art==='bildpunkt') {
       const bild=$('<button type="button" class="zielbild" aria-label="Punkt im Bild setzen"><img alt="" draggable="false"><i hidden></i></button>');
       bild.querySelector('img').src=f.bild;
