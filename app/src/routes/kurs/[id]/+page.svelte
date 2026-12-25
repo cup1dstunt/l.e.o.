@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { notenTabelle } from '$lib/notentabelle';
   import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { jeSchueler } from '$lib/nachschlagen';
   import MehrMenue from '$lib/ui/MehrMenue.svelte';
@@ -418,6 +419,10 @@
     f?.focus();
   }
   const spaltenSchnitt = (l: Leistung) => mittel(liste.map((s) => ({ wert: zellWert(kurs.profil, zelle(l, s)), gewicht: 1 })));
+  async function tabelleKopieren() {
+    try { await navigator.clipboard.writeText(notenTabelle(kurs, liste)); zeige('Notenbuch kopiert. In Excel einfügen mit Strg+V.'); }
+    catch { zeige('Kopieren ging nicht.'); }
+  }
   const gefuellt = (l: Leistung) => liste.filter((s) => { const z = zelle(l, s); return z?.wert !== undefined || !!z?.status; }).length;
 </script>
 
@@ -441,6 +446,7 @@
         {#if istAn(d.einstellungen, 'kannliste')}<a class="pille" href="/kannliste/{kurs.id}">Kann-Liste</a>{/if}
         {#if istAn(d.einstellungen, 'gespraech')}<a class="pille" href="/notenstand/{kurs.id}">Notenstand</a><a class="pille" href="/vertretung/{kurs.id}">Vertretung</a>{/if}
         <a class="pille" href="/halbjahr/{kurs.id}">Notenschluss</a>
+        {#if liste.length && !sichtschutz.an}<button class="pille" onclick={tabelleKopieren}>Für Excel kopieren</button>{/if}
         {#if kurs.halbjahre?.length}<a class="pille" href="/halbjahr/archiv/{kurs.id}">Archiv {kurs.halbjahre[0].name}</a>{/if}
       </MehrMenue>
       <button class="knopf haupt" onclick={() => (dlg = 'neu')}>+ Leistung</button>
