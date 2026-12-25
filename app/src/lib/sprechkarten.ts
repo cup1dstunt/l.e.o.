@@ -140,7 +140,7 @@ export function kettenAus(fragen: KettenFrage[]): string[][] {
 /** Die Sätze für die nächste Runde, weitergedreht, damit man nicht die eigene Geschichte bekommt. */
 export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map((_, i) => g[(i + runde - 1) % g.length].at(-1)!);
 
-/** „Wer bin ich?“ an den Handys (E311): gemischte Namen. Jeder rückt gegenüber der letzten Runde weiter. */
+/** „Wer bin ich?“ an den Handys (E312): gemischte Namen. Jeder rückt gegenüber der letzten Runde weiter. */
 export function namenMischen(namen: string[], vorher: string[] = [], rnd: () => number = Math.random): string[] {
   const alle = [...new Set(namen.map((n) => n.trim().slice(0, MAX_SATZ)).filter(Boolean))].slice(0, MAX_GESCHICHTEN);
   for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
@@ -152,7 +152,7 @@ export function namenMischen(namen: string[], vorher: string[] = [], rnd: () => 
   return alle;
 }
 
-// Find the Impostor (E312): läuft als Rollenspiel-Frage mit vier Karten, je Handy nur die eigene.
+// Find the Impostor (E313): läuft als Rollenspiel-Frage mit vier Karten, je Handy nur die eigene.
 export function wortpaar(zeile: string): [string, string] | null {
   const t = zeile.split(',').map((w) => w.trim().slice(0, 60)).filter(Boolean);
   return t.length === 2 && t[0].toLowerCase() !== t[1].toLowerCase() ? [t[0], t[1]] : null;
@@ -163,3 +163,31 @@ export function impostorKarten(paar: [string, string], dabei: number, rnd: () =>
   const i = dabei >= 4 ? 2 + Math.floor(rnd() * 2) : Math.floor(rnd() * Math.max(1, dabei));
   return ['A', 'B', 'C', 'D'].map((b, j) => ({ name: `Player ${b}`, text: `Your word: ${j === i ? anders : wort}` }));
 }
+
+// Tabu-Karten aus der Klasse (E314). Jede Antwort ist eine Karte „Wort: a, b, c“.
+type KartenFrage = { tabu?: number; antworten: { wer: number; wert: unknown; aus?: boolean }[] };
+/** Gültig: Begriff, genug verschiedene Wörter, keines enthält den Begriff. */
+export function klassenKarte(text: unknown, anzahl: number): { wort: string; gesperrt: string[] } | null {
+  if (typeof text !== 'string') return null;
+  const { wort, gesperrt } = teilen(text.slice(0, MAX_SATZ));
+  const w = wort.toLowerCase();
+  const g = gesperrt.map((x) => x.toLowerCase());
+  return w && g.length === anzahl && new Set(g).size === anzahl && !g.some((x) => x.includes(w) || w.includes(x)) ? { wort, gesperrt } : null;
+}
+/** Alle brauchbaren Karten aus den Schreibrunden, je Begriff die erste, ohne ausgeblendete. */
+export function klassenKarten(fragen: KartenFrage[]): string[] {
+  const karten = new Map<string, string>();
+  for (const f of fragen) {
+    if (!f.tabu) continue;
+    for (const a of f.antworten) {
+      const k = a.aus ? null : klassenKarte(a.wert, f.tabu);
+      if (k && !karten.has(k.wort.toLowerCase())) karten.set(k.wort.toLowerCase(), `${k.wort}: ${k.gesperrt.join(', ')}`);
+    }
+  }
+  return [...karten.values()];
+}
+/** Neue Karten zur Liste der Lehrkraft, gleiche Begriffe nur einmal (die neue gewinnt). */
+export const kartenDazunehmen = (alt: string[], neu: string[]): string[] => {
+  const da = new Set(neu.map((e) => teilen(e).wort.toLowerCase()));
+  return [...alt.filter((e) => e.trim() && !da.has(teilen(e).wort.toLowerCase())), ...neu];
+};

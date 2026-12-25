@@ -771,6 +771,7 @@ function mitFrageOk(f) {
   if (f.art === 'zufall' ? !(f.zufall && ['muenze','wuerfel','summe'].includes(f.zufall.typ) && [1,5,10,20,50].includes(f.zufall.wuerfe)) : f.zufall !== undefined) return false;
   if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
   if (f.kette !== undefined && !(f.art === 'frei' && Array.isArray(f.kette) && f.kette.length >= 1 && f.kette.length <= 120 && f.kette.every((x) => istText(x, 300)))) return false; // Kettengeschichte (E294)
+  if (f.tabu !== undefined && !(f.art === 'frei' && Number.isInteger(f.tabu) && f.tabu >= 2 && f.tabu <= 6 && (f.regel === undefined || istText(f.regel, 200)))) return false; // Tabu-Karten (E314)
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 21)) return false; // höchstens 20 Lücken (MAX_LUECKEN in mitmachen.ts)
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
@@ -837,7 +838,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['zufall', 'kette', 'stirn', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
+const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.

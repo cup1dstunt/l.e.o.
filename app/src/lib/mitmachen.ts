@@ -200,7 +200,9 @@ export function frageOeffentlich(f: MitFrage, raum?: Pick<MitRaum, 'anonym'> & P
   if (f.art === 'graph') o.graph = f.graph;
   if (f.art === 'zufall') o.zufall = f.zufall;
   if (f.art === 'frei' && f.kette) o.kette = f.kette;
-  if (o.kette && f.stirn) o.stirn = true; // der Briefkasten gibt jedem Handy nur einen davon (E294)
+  if (o.kette && f.stirn) o.stirn = true;
+  if (o.kette && f.nurIch) o.nurIch = true;
+  if (f.art === 'frei' && f.tabu) { o.tabu = f.tabu; if (f.regel) o.regel = f.regel; } // der Briefkasten gibt jedem Handy nur einen davon (E294)
   if (f.karten) {
     o.karten = f.karten;
     if (f.verteilt) o.verteilt = true;

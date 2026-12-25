@@ -301,7 +301,7 @@ try {
   await bild('18d-kette-alle');
   await kette.getByRole('button', { name: 'Schließen' }).click();
 
-  // Who am I? (E311): an der Tafel verdeckt, mit Handy ein Name zum Hinhalten
+  // Who am I? (E312): an der Tafel verdeckt, mit Handy ein Name zum Hinhalten
   await p.locator('[data-sprechart=werbinich] [data-test=zeigen]').click();
   const wer = p.getByRole('dialog', { name: 'Who am I?' });
   await wer.locator('[data-test=aufdecken]').waitFor();
@@ -324,7 +324,7 @@ try {
   if (await handy.locator('[data-name]').textContent() === erster) throw new Error('Neue Runde, aber derselbe Name');
   await wer.getByRole('button', { name: 'Schließen' }).click();
 
-  // Find the Impostor (E312): verteilen und aufdecken mit einem Handy
+  // Find the Impostor (E313): verteilen und aufdecken mit einem Handy
   await p.locator('[data-sprechart=impostor] [data-test=zeigen]').click();
   const imp = p.getByRole('dialog', { name: 'Find the Impostor' });
   await imp.locator('[data-test=impostor-start]').click();
@@ -337,6 +337,29 @@ try {
   await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '21-impostor-aufgedeckt.png') });
   await bild('21b-impostor-tafel');
   await imp.getByRole('button', { name: 'Schließen' }).click();
+
+  // Tabu mit eigenen Karten (E314): Handy schreibt, Tafel spielt, Karten gehen zurück ans Handy
+  await p.locator('[data-sprechart=verboten] [data-test=zeigen]').click();
+  const tabu = p.getByRole('dialog', { name: 'Say it without' });
+  await tabu.getByRole('button', { name: 'Klasse schreibt Karten' }).click();
+  await tabu.getByLabel(/Themenbereich/).fill('Travelling');
+  await tabu.locator('[data-test=tabu-start]').click();
+  await tabu.getByRole('button', { name: 'Link kopieren' }).click();
+  await handy.goto(await p.evaluate(() => navigator.clipboard.readText()));
+  for (const [feld, wort] of [['Word', 'airport'], ['Forbidden word 1', 'plane'], ['Forbidden word 2', 'fly'], ['Forbidden word 3', 'travel']]) await handy.getByLabel(feld, { exact: true }).fill(wort);
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '22-tabu-schreiben.png') });
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await handy.getByText('Angekommen').waitFor();
+  await p.clock.runFor(6000);
+  await tabu.getByText(/1 Karte ·/).waitFor();
+  await bild('22b-tabu-tafel');
+  await tabu.locator('[data-test=tabu-handys]').click();
+  await handy.getByRole('button', { name: 'Show my card' }).click({ timeout: 15000 });
+  await handy.getByText('airport', { exact: true }).waitFor();
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '23-tabu-karte.png') });
+  await tabu.locator('[data-test=tabu-tafel]').click();
+  await tabu.getByRole('heading', { name: 'airport' }).waitFor();
+  await tabu.getByRole('button', { name: 'Schließen' }).click();
   await geh('/schreibtrainer');
   await p.locator('[data-test=neu-diktogloss]').click();
   await p.getByRole('button', { name: 'Speichern' }).click();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // „Wer bin ich?“ an den Handys (E311): jedes Handy bekommt einen anderen Namen zum Hinhalten.
+  // „Wer bin ich?“ an den Handys (E312): jedes Handy bekommt einen anderen Namen zum Hinhalten.
   import { app, speichern, zeige, mitBereit } from '$lib/speicher.svelte';
   import { schnellstartHolen, schnellKurs } from '$lib/schnellstart';
   import { mitOeffnen, mitBeobachten, frageStellen, frageSchliessen, offeneFrage, mitLauf } from '$lib/mitlauf.svelte';

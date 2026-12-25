@@ -3,13 +3,14 @@
   import { LIVE } from '$lib/edition';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, gruppenLesen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
+  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, gruppenLesen, kartenDazunehmen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import VierGruppen from '$lib/ui/VierGruppen.svelte';
   import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
   import KetteHandys from '$lib/ui/KetteHandys.svelte';
   import WerBinIchHandys from '$lib/ui/WerBinIchHandys.svelte';
   import ImpostorHandys from '$lib/ui/ImpostorHandys.svelte';
+  import TabuHandys from '$lib/ui/TabuHandys.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -18,7 +19,7 @@
   let tafel = $state<{ art: Sprechart; satz: Sprechsatz } | null>(null);
   let karte = $state<string[]>([]);
   let benutzt: string[][] = [];
-  let handys = $state(false); // Kettengeschichte und Who am I: an der Tafel oder an den Handys (E294, E311)
+  let handys = $state(false); // Kettengeschichte und Who am I: an der Tafel oder an den Handys (E294, E312)
   let verdeckt = $state(false); // Who am I an der Tafel: erst zeigen, wenn die ratende Person wegschaut
   let rest = $state(0);
   let ende = 0;
@@ -67,6 +68,18 @@
   $effect(() => () => stopp());
   function zeigen(art: Sprechart) { tafel = { art, satz: satzFuer(art, eigene) }; benutzt = []; handys = false; neueKarte(); }
   function zu() { stopp(); tafel = null; }
+  /** Karten aus der Klasse (E314): für jetzt an der Tafel oder dauerhaft zur eigenen Liste. */
+  function klassenKartenNehmen(karten: string[], nur: boolean) {
+    if (!tafel) return;
+    const satz = structuredClone($state.snapshot(tafel.satz)) as Sprechsatz;
+    satz.listen[0].eintraege = nur ? karten : kartenDazunehmen(satz.listen[0].eintraege, karten);
+    if (nur) { tafel.satz = satz; benutzt = []; handys = false; neueKarte(); return; }
+    const alt = [...eigene];
+    d.einstellungen.sprechkarten = [...alt.filter((x) => x.id !== satz.id), { ...satz, geaendert: new Date().toISOString() }];
+    tafel.satz = satz;
+    speichern();
+    zeige(`${karten.length} Karten gespeichert.`, () => { d.einstellungen.sprechkarten = alt; speichern(); });
+  }
   const zeit = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
@@ -136,7 +149,16 @@
         <button type="button" class="pille" aria-pressed={handys} onclick={() => { stopp(); handys = true; }}>Mit Handys</button>
       </div>
     {/if}
-    {#if handys}
+    {#if tafel.art.id === 'verboten'}
+      <div class="zeile wrap mitte" role="group" aria-label="Welche Karten?">
+        <button type="button" class="pille" aria-pressed={!handys} onclick={() => (handys = false)}>Karten ziehen</button>
+        <button type="button" class="pille" aria-pressed={handys} onclick={() => { stopp(); handys = true; }}>Klasse schreibt Karten</button>
+      </div>
+    {/if}
+    {#if handys && tafel.art.id === 'verboten'}
+      <TabuHandys uebernehmen={klassenKartenNehmen} />
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else if handys}
       <WerBinIchHandys namen={tafel.satz.listen[0].eintraege} />
       <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
       <button class="knopf leise" onclick={zu}>Schließen</button>

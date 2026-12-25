@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  // Find the Impostor (E312): Vierergruppen über die Partnerkarten, eine Person hat ein anderes Wort.
+  // Find the Impostor (E313): Vierergruppen über die Partnerkarten, eine Person hat ein anderes Wort.
   import { app, speichern, zeige, mitBereit } from '$lib/speicher.svelte';
   import { schnellstartHolen, schnellKurs } from '$lib/schnellstart';
   import { mitOeffnen, mitBeobachten, frageStellen, frageSchliessen, kartenVerteilen, kartenAufdecken, offeneFrage, mitLauf } from '$lib/mitlauf.svelte';

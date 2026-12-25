@@ -580,7 +580,7 @@ Für FOS (B1–B2) und Berufsschule (B2–C1, Erwachsene; Interesse an Politik, 
 **Gilt für jede Aufgabe hier:**
 - Der Editor für Lehrkräfte ist übersichtlich und ohne Anleitung verständlich (Konstantins Vorgabe). Vorschlag: fertiges Beispiel zum Überschreiben, wenige Felder, Vorschau von Handy und Tafel, Probelauf.
 - Aktuelle Inhalte (Schlagzeile, Bild, Zitat, Songzeile) trägt die Lehrkraft ein. L.E.O. liefert keine fremden Texte, Bilder oder Songzeilen mit.
-- FOS bis Juli 2027: keine Bewegung oder Requisiten. Spiele sind seit 25.12. auch für die FOS erlaubt (Konstantin).
+- Spiele sind seit 25.12. auch für die FOS erlaubt (Konstantin hat die befristete Regel gestrichen).
 
 ### Aktivitäten
 
@@ -624,10 +624,11 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |
-| W19 | **Who am I?:** den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten, an der Tafel oder mit Handys | 5–10 | beide | umgesetzt als Entwurf, E311 |
-| W20 | **Two Truths and a Lie:** drei Aussagen über sich, die anderen finden die erfundene | 5–10 | beide | umgesetzt als Entwurf, E312 |
-| W21 | **Find the Impostor:** alle haben dasselbe Wort, eine Person ein anderes; reihum beschreiben und abstimmen | 8 | beide | umgesetzt als Entwurf, E312 |
-| W22 | **Alibi:** zwei Verdächtige stimmen sich ab, die Klasse befragt sie einzeln und sucht Widersprüche | 10 | beide | umgesetzt als Entwurf, E312 |
+| W19 | **Who am I?:** den eigenen Namen nicht kennen und mit Ja-Nein-Fragen erraten, an der Tafel oder mit Handys | 5–10 | beide | umgesetzt als Entwurf, E312 |
+| W20 | **Two Truths and a Lie:** drei Aussagen über sich, die anderen finden die erfundene | 5–10 | beide | umgesetzt als Entwurf, E313 |
+| W21 | **Find the Impostor:** alle haben dasselbe Wort, eine Person ein anderes; reihum beschreiben und abstimmen | 8 | beide | umgesetzt als Entwurf, E313 |
+| W22 | **Alibi:** zwei Verdächtige stimmen sich ab, die Klasse befragt sie einzeln und sucht Widersprüche | 10 | beide | umgesetzt als Entwurf, E313 |
+| W23 | **Say it without mit eigenen Karten:** die Klasse schreibt Karten zu einem Themenbereich nach Regeln, dann wird an Tafel oder Handys gespielt | 10–15 | beide | umgesetzt als Entwurf, E314 |
 
 ## Mathe-Aktivitäten (25.12.2026, Herkunft C, von Konstantin angefragt: „auch für Mathe“)
 
