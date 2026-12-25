@@ -828,7 +828,12 @@ function mitFrageOk(f) {
     if (!k.every((x) => x && typeof x === 'object' && istText(x.name, 40) && typeof x.text === 'string' && x.text.length <= 800
       && (x.ziel === undefined || (typeof x.ziel === 'string' && x.ziel.length <= 300))
       && (x.punkte === undefined || (Array.isArray(x.punkte) && x.punkte.length <= 8 && x.punkte.every((p) => istText(p, 120))))
+      && (x.redemittel === undefined || (typeof x.redemittel === 'string' && x.redemittel.length <= 600))
       && (x.beobachter === undefined || x.beobachter === true))) return false;
+    if (f.telefon !== undefined && f.telefon !== true) return false;
+    if (f.vorbereiten !== undefined && f.vorbereiten !== true) return false;
+    if (f.wendung !== undefined && !(typeof f.wendung === 'string' && f.wendung.length <= 300)) return false;
+    if (f.wendungAn !== undefined && !(Number.isInteger(f.wendungAn) && f.wendungAn >= 0 && f.wendungAn < k.length)) return false;
     if (k.filter((x) => x.beobachter).length > (f.art === 'rollen' && k.length > 2 ? 1 : 0)) return false;
     if (f.verteilt !== undefined && f.verteilt !== true) return false;
     if (f.drehung !== undefined && !(Number.isInteger(f.drehung) && f.drehung >= 0 && f.drehung <= 20)) return false;
@@ -838,7 +843,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'graph'];
+const ZUSATZ = ['zufall', 'kette', 'stirn', 'nurIch', 'tabu', 'regel', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung', 'telefon', 'vorbereiten', 'wendung', 'wendungAn', 'graph'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.
@@ -879,13 +884,13 @@ function ketteFuerSitz(wer, o) {
   return { ...rest, vorher: kette[(wer - 1) % kette.length] };
 }
 function kartenFuerSitz(r, sitz, o) {
-  const { karten, ...rest } = o;
+  const { karten, wendung, wendungAn, ...rest } = o;
   if (!r.frage.verteilt || !r.gruppen) return rest;
   const { nr, g, i } = kartenPlatz(r, sitz);
   const meine = karteIn(g, i, r.frage.drehung);
   const mit = g.sitze.map((s, j) => ({ s, k: karteIn(g, j, r.frage.drehung) })).filter((x) => x.s !== sitz)
     .map((x) => ({ name: r.namen ? r.namen[r.sitze.get(x.s)?.platz] ?? null : null, rolle: karten[x.k].name }));
-  return { ...rest, karte: karten[meine], gruppe: nr + 1, mit, ...(r.frage.aufgedeckt ? { alle: karten } : {}) };
+  return { ...rest, ...(wendung && (wendungAn === undefined || wendungAn === meine) ? { wendung } : {}), karte: karten[meine], gruppe: nr + 1, mit, ...(r.frage.aufgedeckt ? { alle: karten } : {}) };
 }
 const schuleVersuche = new Map(); // Absender → { n, bis } (falscher Schulcode)
 /** Schulcode aus dem Kopf prüfen. null = kein Schulcode-Kopf gesendet. */

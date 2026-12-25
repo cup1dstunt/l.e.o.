@@ -59,6 +59,10 @@
   .ampel .a1[aria-pressed="true"] { border-color: var(--leo-stern); background: var(--leo-stern-hell); }
   .ampel .a2[aria-pressed="true"] { border-color: var(--leo-warnung); background: var(--leo-warnung-hell); }
   .unter { font-size: 15px; margin: 20px 0 8px; }
+  .redemittel summary { color: var(--leo-akzent); font-weight: 600; }
+  .wendung { border: 2px solid var(--leo-akzent); }
+  .anruf { text-align: center; }
+  .anruf b { display: block; font-size: 22px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
   .partner h2 { margin: 0 0 8px; font-size: 17px; color: var(--leo-akzent); }
   .partner p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
   .partner p:last-child { margin: 0; }
@@ -463,10 +467,10 @@
   }
   // ---------- Partnerkarten (E281): Info-Gap und Rollenspiel, jedes Handy hat seine eigene Karte ----------
   function partnerLage(f, l) {
-    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet]);
+    const key = JSON.stringify([f.nr, f.offen, f.verteilt, f.drehung, f.aufgedeckt, f.karte?.name, f.mit, l.beantwortet, f.vorbereiten, f.wendung]);
     if (key === z.key) return; // nichts geändert: beim Lesen und Tippen nicht stören
     z.key = key;
-    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '' };
+    if (!z.karte || z.karte.nr !== f.nr) z.karte = { nr: f.nr, ziel: false, punkte: new Set(), text: '', hilfe: true, erreicht: null, anruf: 0, aufgelegt: 0, wendung: '' };
     z.nr = f.nr;
     if (!f.karte) return warten(f.offen ? 'Gleich bekommst du deine Karte. Schau solange zur Tafel.' : 'Schau zur Tafel. Die nächste Frage erscheint hier von selbst.');
     partnerZeigen(f, l);
@@ -480,6 +484,11 @@
       $(`<h1>${esc(f.text)}</h1>`),
       $(`<section class="karte partner"><h2>${esc(k.name)}</h2>${k.text ? `<p>${esc(k.text)}</p>` : ''}</section>`)
     ];
+    // Rollenspiel (E311): Wendung zuoberst, damit sie mitten im Gespräch auffällt
+    if (f.wendung && !f.alle) {
+      teile.splice(1, 0, $(`<section class="karte partner wendung" role="alert"><h2>Neu: Das hat sich geändert</h2><p lang="en">${esc(f.wendung)}</p></section>`));
+      if (m.wendung !== f.wendung) { m.wendung = f.wendung; navigator.vibrate?.(200); }
+    }
     if (k.ziel) {
       const b = $(`<button class="leiser geheim" type="button" aria-expanded="${m.ziel}"></button>`);
       const malen = () => { b.textContent = m.ziel ? 'Geheimes Ziel: ' + k.ziel + ' (antippen zum Verstecken)' : 'Geheimes Ziel zeigen'; b.setAttribute('aria-expanded', String(m.ziel)); };
@@ -487,6 +496,16 @@
       malen();
       teile.push(b);
     }
+    if (k.redemittel && !f.alle) {
+      const d = $(`<details class="karte partner redemittel"${m.hilfe ? ' open' : ''}><summary>Useful phrases</summary><p lang="en">${esc(k.redemittel)}</p></details>`);
+      d.ontoggle = () => { m.hilfe = d.open; };
+      teile.push(d);
+    }
+    if (f.offen && f.vorbereiten) {
+      teile.push($(`<section class="karte hinweis klein">Vorbereitungszeit: Lies deine Karte und überlege dir, was du sagst. Noch nicht sprechen.</section>`));
+      return zeigen(...teile);
+    }
+    if (f.offen && f.telefon && !k.beobachter) teile.push(anrufZeigen(f, m));
     if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : k.ziel ? 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.' : 'Zeig dein Handy nicht.'}</p>`));
     // Antwort: Info-Gap die Lösung, im Rollenspiel nur die Beobachtung
     if (f.offen && (f.art === 'infogap' || k.beobachter)) {
@@ -514,6 +533,22 @@
       pruefen();
       teile.push(feld, los, info);
     }
+    // Spielende Rollen: nach dem Gespräch selbst einschätzen, ob das geheime Ziel erreicht ist
+    if (f.offen && f.art === 'rollen' && k.ziel) {
+      const box = $(`<section class="karte"><p>Nach dem Gespräch: Hast du dein Ziel erreicht?</p><div class="wahl" role="group" aria-label="Ziel erreicht?"></div><p class="leise klein" role="status">${l.beantwortet && m.erreicht !== null ? 'Angekommen.' : ''}</p></section>`);
+      const gruppe = box.querySelector('.wahl'), info = box.querySelector('[role=status]');
+      const malen = () => [...gruppe.children].forEach((b, i) => { const an = m.erreicht === 2 - i; b.setAttribute('aria-pressed', String(an)); b.firstElementChild.textContent = an ? '✓' : ''; });
+      ['Ja', 'Teilweise', 'Nein'].forEach((t, i) => {
+        const b = $(`<button type="button"><span class="bu"></span><span>${t}</span></button>`);
+        b.onclick = async () => {
+          try { await senden(f, { z: 2 - i }); m.erreicht = 2 - i; info.textContent = 'Angekommen.'; malen(); }
+          catch (e) { if (e.status === 410 || e.status === 409) { z.key = ''; return lage(); } info.textContent = e.message; }
+        };
+        gruppe.append(b);
+      });
+      malen();
+      teile.push(box);
+    }
     if (!f.offen && !f.alle) teile.push($(`<section class="karte hinweis klein">Die Gesprächszeit ist vorbei. Schau zur Tafel.</section>`));
     if (f.alle) {
       teile.push($(`<h2 class="unter">Aufgedeckt</h2>`));
@@ -521,6 +556,25 @@
       if (f.aufloesung) teile.push($(`<section class="karte hinweis partner"><p>${esc(f.aufloesung)}</p></section>`));
     }
     zeigen(...teile);
+  }
+  // Telefonat (E311): nur auf dem Bildschirm, gesprochen wird im Raum, Rücken an Rücken
+  let anrufUhr;
+  function anrufZeigen(f, m) {
+    const box = $(`<section class="karte anruf"><b role="timer"></b><button class="los" type="button"></button><p class="leise klein">Setzt euch Rücken an Rücken. Ihr hört euch nur.</p></section>`);
+    const zeit = box.querySelector('b'), knopf = box.querySelector('button');
+    const malen = () => {
+      const s = m.anruf ? Math.floor(((m.aufgelegt || Date.now()) - m.anruf) / 1000) : 0;
+      zeit.textContent = !m.anruf ? '📞 Telefonat' : `${m.aufgelegt ? 'Beendet' : 'Im Gespräch'} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      knopf.textContent = !m.anruf || m.aufgelegt ? 'Gespräch beginnen' : 'Auflegen';
+    };
+    knopf.onclick = () => {
+      if (!m.anruf || m.aufgelegt) { m.anruf = Date.now(); m.aufgelegt = 0; } else m.aufgelegt = Date.now();
+      malen();
+    };
+    clearInterval(anrufUhr);
+    anrufUhr = setInterval(() => { if (!box.isConnected) return clearInterval(anrufUhr); malen(); }, 500);
+    malen();
+    return box;
   }
   function frageZeigen(f) {
     let wert, datei;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PARTNER_VORLAGEN } from '../src/lib/partnerkarten.ts';
 import { frageGueltig, leereFrage } from '../src/lib/mitvorbereiten.ts';
-import { frageOeffentlich, wertSaeubern } from '../src/lib/mitmachen.ts';
+import { frageOeffentlich, wertSaeubern, auswerten } from '../src/lib/mitmachen.ts';
 import { probeAnlegen, probeWeiter, probeLage, ICH } from '../src/lib/probelauf.ts';
 import { neueRundenId, neuerToken, linkHash, schluesselpaar } from '../src/lib/selbst.ts';
 import { exportieren, lesen } from '../src/lib/teilen.ts';
@@ -56,6 +56,19 @@ test('Antworten werden geprüft', () => {
   assert.equal(wertSaeubern({ art: 'infogap' }, '  Wednesday 11  '), 'Wednesday 11');
   assert.deepEqual(wertSaeubern({ art: 'rollen' }, { p: [0, 0, 2], t: '' }), { p: [0, 2] });
   assert.equal(wertSaeubern({ art: 'rollen' }, { p: [99] }), null);
+});
+test('Wendung verlässt das Lehrgerät erst beim Senden, Ziel-Rückmeldung wird geprüft', () => {
+  const f = alsFrage(reklamation, { verteilt: true });
+  assert.ok(!('wendung' in frageOeffentlich(f)));
+  assert.equal(frageOeffentlich(f).vorbereiten, true);
+  assert.equal(frageOeffentlich({ ...f, los: true, gewendet: true }).wendung, reklamation.wendung);
+  assert.ok(!('vorbereiten' in frageOeffentlich({ ...f, los: true })));
+  assert.deepEqual(wertSaeubern({ art: 'rollen' }, { z: 1 }), { z: 1 });
+  assert.equal(wertSaeubern({ art: 'rollen' }, { z: 3 }), null);
+  const werte = auswerten({ anonym: true }, alsFrage(reklamation, { antworten: [{ wer: 1, platz: -1, zeit: '', wert: { z: 2 } }, { wer: 2, platz: -1, zeit: '', wert: { p: [0], t: 'Good' } }] })) as any;
+  assert.equal(werte.anzahl, 1);
+  assert.deepEqual(werte.ziele, [{ wer: 1, z: 2 }]);
+  assert.equal(werte.punkte[0].zahl, 1);
 });
 test('Probelauf zeigt die gewählte Karte', () => {
   const p = probeAnlegen({ art: 'folge', titel: 'T', folien: [reklamation] });

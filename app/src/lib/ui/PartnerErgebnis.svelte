@@ -2,7 +2,7 @@
   import M from './M.svelte';
   // Info-Gap und Rollenspiel (E281): Gruppen, Austeilen, Aufdecken. An der Tafel (`tafel`) wie auf der Karte der Lehrkraft.
   // Geheime Ziele und die Karten erscheinen erst nach dem Aufdecken.
-  import { kartenVerteilen, kartenNeueRunde, kartenAufdecken, mitLauf } from '$lib/mitlauf.svelte';
+  import { kartenVerteilen, kartenNeueRunde, kartenAufdecken, kartenSchritt, mitLauf } from '$lib/mitlauf.svelte';
   import type { MitFrage, MitRaum } from '$lib/typen';
   import type { auswerten } from '$lib/mitmachen';
 
@@ -13,6 +13,23 @@
   const steuern = $derived(!probe && !raum.beendet && !!raum.privat && raum.fragen.at(-1)?.nr === frage.nr);
   const karten = $derived(frage.karten ?? []);
   const nameVon = (m: { wer: number; platz: number }) => (m.platz >= 0 ? raum.namen[m.platz]?.name : undefined);
+  const vorbereitet = $derived(!!frage.vorbereitung && !frage.los && !frage.aufgeloest);
+  let jetzt = $state(Date.now());
+  $effect(() => {
+    if (!vorbereitet) return;
+    const t = setInterval(() => (jetzt = Date.now()), 500);
+    return () => clearInterval(t);
+  });
+  const rest = $derived.by(() => {
+    const s = Math.max(0, Math.ceil((Date.parse(frage.verteiltUm ?? frage.start) + (frage.vorbereitung ?? 0) * 60_000 - jetzt) / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  });
+  const ZIEL = ['nicht erreicht', 'teilweise erreicht', 'erreicht'];
+  /** Ziel-Rückmeldungen je Gruppe, ohne Namen: Rolle und Ergebnis. */
+  const zieleJeGruppe = $derived((frage.gruppen ?? []).map((g) => g.flatMap((m) => {
+    const x = e.ziele?.find((z) => z.wer === m.wer);
+    return x ? [{ rolle: karten[m.karte]?.name, z: x.z }] : [];
+  })));
   let arbeitet = $state(false);
   let fehler = $state('');
   async function tun(f: () => Promise<void>) {
@@ -27,6 +44,8 @@
     <p class="wartet"><b>{mitLauf.dabei}</b> dabei. Verteile die Karten, sobald alle da sind.</p>
     <p class="leise">{karten.map((k) => k.name).join(' · ')}</p>
   {:else if !frage.aufgeloest}
+    {#if vorbereitet}<p class="wartet">Vorbereitung <b data-test="vorbereitung-zeit">{rest}</b></p>{/if}
+    {#if frage.gewendet && frage.wendung}<p class="loesung"><b>Wendung{frage.wendungAn !== undefined ? ` für ${karten[frage.wendungAn]?.name}` : ''}:</b> <M t={frage.wendung} /></p>{/if}
     {#if frage.gruppen?.length}
       <ul class="gruppen">
         {#each frage.gruppen as g, i}
@@ -38,6 +57,7 @@
       </ul>
     {:else}<p class="leise">Die Karten sind auf den Handys.</p>{/if}
     {#if e.anzahl}<p class="klein leise">{e.anzahl} {rollen ? (e.anzahl === 1 ? 'Beobachtung' : 'Beobachtungen') : e.anzahl === 1 ? 'Lösung' : 'Lösungen'} eingegangen</p>{/if}
+    {#if e.ziele?.length}<p class="klein leise">{e.ziele.length} {e.ziele.length === 1 ? 'Person hat ihr' : 'Personen haben ihr'} Ziel bewertet</p>{/if}
   {:else}
     <div class="karten">
       {#each karten.filter((k) => !k.beobachter) as k}
@@ -45,6 +65,14 @@
       {/each}
     </div>
     {#if frage.aufloesung}<p class="loesung"><M t={frage.aufloesung} /></p>{/if}
+    {#if e.ziele?.length}
+      <h3>Ziel erreicht? · {e.ziele.filter((z) => z.z === 2).length} ja · {e.ziele.filter((z) => z.z === 1).length} teilweise · {e.ziele.filter((z) => z.z === 0).length} nein</h3>
+      <ul class="gruppen">
+        {#each zieleJeGruppe as g, i}
+          {#if g.length}<li><b>Gruppe {i + 1}</b>{#each g as z}<span>{z.rolle}: {ZIEL[z.z]}</span>{/each}</li>{/if}
+        {/each}
+      </ul>
+    {/if}
     {#if e.punkte?.length}
       <h3>Beobachtet · {e.anzahl} {e.anzahl === 1 ? 'Rückmeldung' : 'Rückmeldungen'}</h3>
       <ul class="punkte">{#each e.punkte as p}<li><b>{p.zahl}×</b> <M t={p.text} /></li>{/each}</ul>
@@ -62,6 +90,8 @@
         <button class="knopf haupt" disabled={arbeitet || mitLauf.dabei < 2 || !!frage.ende} onclick={() => tun(() => kartenVerteilen(raum, frage))} data-test="karten-verteilen">Karten verteilen</button>
         {#if mitLauf.dabei < 2}<span class="klein leise">ab 2 Handys</span>{/if}
       {:else}
+        {#if vorbereitet}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenSchritt(raum, frage, 'los'))} data-test="gespraech-starten">Gespräch starten</button>{/if}
+        {#if !vorbereitet && !frage.aufgeloest && frage.wendung}<button class="knopf haupt" disabled={arbeitet || frage.gewendet} onclick={() => tun(() => kartenSchritt(raum, frage, 'gewendet'))} data-test="wendung-senden">{frage.gewendet ? 'Wendung gesendet' : 'Wendung senden'}</button>{/if}
         {#if !frage.aufgeloest}<button class="knopf haupt" disabled={arbeitet} onclick={() => tun(() => kartenAufdecken(raum, frage))} data-test="karten-aufdecken">{rollen ? 'Ziele aufdecken' : 'Karten aufdecken'}</button>{/if}
         <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, true))} data-test="rollen-tauschen">Rollen tauschen</button>
         <button class="knopf" disabled={arbeitet} onclick={() => tun(() => kartenNeueRunde(raum, frage, false))}>Gruppen neu mischen</button>
