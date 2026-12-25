@@ -238,6 +238,8 @@ export interface GalerieDatei { typ: GalerieTyp; key: string; iv: string }
 /** Karte eines Info-Gap oder Rollenspiels (E281). `ziel` ist verdeckt, `punkte` ist die Checkliste der beobachtenden Person. */
 export interface MitKarte { name: string; text: string; ziel?: string; punkte?: string[]; beobachter?: boolean }
 export interface MitVorlage {
+  kette?: string[]; // Kettengeschichte (E294): letzter Satz je Geschichte, jedes Handy sieht nur einen
+  ketteRunde?: number; // ab 1, nur Lehrgerät
   karten?: MitKarte[]; // Info-Gap: Partner A und B; Rollenspiel: 2 bis 4 Rollen
   aufloesung?: string; // Lösung oder Gesprächsimpuls, erst nach dem Auflösen auf Tafel und Handys
   bild?: string; // kompaktes JPEG

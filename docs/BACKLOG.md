@@ -620,7 +620,7 @@ Als Ergänzung der Stundeneinstiege (E250), mit Filter nach Zielgruppe und Dauer
 | W12 | **Songzeile mit Lücke:** selbst eingetragene Zeile ergänzen und über die Aussage sprechen | 5 | beide | Vorlage (umgesetzt als Entwurf, E289) |
 | W13 | **Rangfolge verteidigen:** fünf Apps, Serien oder Erfindungen ordnen, Klassenmittel zeigen, Abweichungen begründen | 5–8 | beide | umgesetzt als Entwurf, E291 |
 | W14 | **Vier Gruppen:** 16 Begriffe in vier versteckte Gruppen sortieren | 5–8 | Berufsschule, IT | umgesetzt als Entwurf, E292 |
-| W15 | **Kettengeschichte:** jedes Handy sieht nur den letzten Satz und schreibt weiter | 8 | beide | umgesetzt als Entwurf, E292, an der Tafel statt am Handy |
+| W15 | **Kettengeschichte:** jedes Handy sieht nur den letzten Satz und schreibt weiter | 8 | beide | umgesetzt als Entwurf, E292 an der Tafel, E294 an den Handys |
 | W16 | **Pitch-Würfel:** Produkt und Zielgruppe werden gezogen, 30 Sekunden Werbung | 5–10 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W17 | **Small-Talk-Los:** zugeloste Situation (Aufzug, Messe, Videocall vor dem Meeting), zu zweit zwei Minuten durchhalten | 5 | Berufsschule | umgesetzt als Entwurf, E290 |
 | W18 | **Beschreiben und zeichnen:** Person A beschreibt Gerät, Raum oder Oberfläche, Person B zeichnet | 8 | beide | umgesetzt als Entwurf, E292 |

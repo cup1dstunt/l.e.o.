@@ -1,7 +1,7 @@
 // Sprechkarten (E290) und Warm-up-Filter (E289). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen } from '../src/lib/sprechkarten.ts';
+import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze } from '../src/lib/sprechkarten.ts';
 import { WARMUPS, warmupsGefiltert } from '../src/lib/warmups.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 
@@ -37,4 +37,15 @@ test('Warm-ups sind spielbar und nach Zielgruppe und Dauer filterbar', () => {
   assert.ok(warmupsGefiltert(WARMUPS, 'fos', false).every((e) => e.ziel!.includes('fos')));
   assert.ok(warmupsGefiltert(WARMUPS, 'bs', false).some((e) => e.id === 'warmup-patch-notes'));
   assert.ok(warmupsGefiltert(WARMUPS, '', true).every((e) => e.minuten! <= 5));
+});
+test('Kettengeschichte: Sätze wandern weiter, ausgeblendete und fehlende zählen nicht (E294)', () => {
+  const a = (wer: number, wert: string, aus?: boolean) => ({ wer, wert, aus });
+  const r1 = { kette: ['Start.'], ketteRunde: 1, antworten: [a(2, 'B1.'), a(1, 'A1.'), a(3, 'C1.'), a(4, 'weg', true)] };
+  let g = kettenAus([r1]);
+  assert.deepEqual(g.map((x) => x.at(-1)), ['A1.', 'B1.', 'C1.']);
+  const kette = naechsteSaetze(g, 2);
+  assert.deepEqual(kette, ['B1.', 'C1.', 'A1.']); // Handy 1 bekommt B1, also nicht den eigenen Satz
+  g = kettenAus([r1, { kette, ketteRunde: 2, antworten: [a(1, 'A2.'), a(3, 'C2.'), a(4, 'zu spät dabei')] }]);
+  assert.deepEqual(g, [['Start.', 'A1.', 'C2.'], ['Start.', 'B1.', 'A2.'], ['Start.', 'C1.']]);
+  assert.deepEqual(kettenAus([]), []);
 });

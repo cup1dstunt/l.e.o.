@@ -94,3 +94,32 @@ export function teilen(eintrag: string): { wort: string; gesperrt: string[] } {
   if (i < 0) return { wort: eintrag.trim(), gesperrt: [] };
   return { wort: eintrag.slice(0, i).trim(), gesperrt: eintrag.slice(i + 1).split(',').map((w) => w.trim()).filter(Boolean) };
 }
+
+// Kettengeschichte an den Handys (E294): Jede Runde ist eine Frage „Freie Antwort“ mit `kette`, dem letzten Satz je
+// Geschichte, gedreht um die Rundenzahl. Aus den Fragen des Raums lassen sich alle Geschichten wieder zusammensetzen.
+export const MAX_SATZ = 300;
+export const MAX_GESCHICHTEN = 120;
+type KettenFrage = { kette?: string[]; ketteRunde?: number; antworten: { wer: number; wert: unknown; aus?: boolean }[] };
+const saetze = (f: KettenFrage) => f.antworten.filter((a) => !a.aus && typeof a.wert === 'string' && a.wert.trim()).sort((a, b) => a.wer - b.wer)
+  .map((a) => ({ wer: a.wer, satz: (a.wert as string).trim().slice(0, MAX_SATZ) }));
+
+/** Alle Geschichten der zuletzt begonnenen Kette. Ohne Antwort in einer Runde bleibt eine Geschichte, wie sie war. */
+export function kettenAus(fragen: KettenFrage[]): string[][] {
+  let start = -1;
+  fragen.forEach((f, i) => { if (f.ketteRunde === 1) start = i; });
+  if (start < 0) return [];
+  const anfang = fragen[start].kette![0];
+  const g = saetze(fragen[start]).slice(0, MAX_GESCHICHTEN).map((a) => [anfang, a.satz]);
+  for (const f of fragen.slice(start + 1)) {
+    if (!f.ketteRunde || !f.kette || !g.length) continue;
+    const fertig = new Set<number>();
+    for (const a of saetze(f)) {
+      // dieselbe Rechnung wie im Briefkasten: Handy bekommt kette[(wer - 1) % n]
+      const i = (((a.wer - 1) % f.kette.length) + f.ketteRunde - 1) % g.length;
+      if (!fertig.has(i)) { g[i].push(a.satz); fertig.add(i); }
+    }
+  }
+  return g;
+}
+/** Die Sätze für die nächste Runde, weitergedreht, damit man nicht die eigene Geschichte bekommt. */
+export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map((_, i) => g[(i + runde - 1) % g.length].at(-1)!);

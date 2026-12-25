@@ -7,6 +7,7 @@
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import VierGruppen from '$lib/ui/VierGruppen.svelte';
   import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
+  import KetteHandys from '$lib/ui/KetteHandys.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -15,6 +16,7 @@
   let tafel = $state<{ art: Sprechart; satz: Sprechsatz } | null>(null);
   let karte = $state<string[]>([]);
   let benutzt: string[][] = [];
+  let handys = $state(false); // Kettengeschichte: an der Tafel oder an den Handys (E294)
   let rest = $state(0);
   let ende = 0;
   let uhr: ReturnType<typeof setInterval> | undefined;
@@ -59,7 +61,7 @@
     uhr = setInterval(() => { rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000)); if (!rest) stopp(); }, 200);
   }
   $effect(() => () => stopp());
-  function zeigen(art: Sprechart) { tafel = { art, satz: satzFuer(art, eigene) }; benutzt = []; neueKarte(); }
+  function zeigen(art: Sprechart) { tafel = { art, satz: satzFuer(art, eigene) }; benutzt = []; handys = false; neueKarte(); }
   function zu() { stopp(); tafel = null; }
   const zeit = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
@@ -113,7 +115,11 @@
       <VierGruppen gruppen={gruppenLesen(tafel.satz.listen[0].eintraege)} />
       <button class="knopf leise" onclick={zu}>Schließen</button>
     {:else if tafel.art.tafel === 'kette'}
-      <Kettengeschichte anfang={karte[0]} />
+      <div class="zeile wrap mitte" role="group" aria-label="Wie spielen?">
+        <button type="button" class="pille" aria-pressed={!handys} onclick={() => (handys = false)}>An der Tafel</button>
+        <button type="button" class="pille" aria-pressed={handys} onclick={() => (handys = true)}>Mit Handys</button>
+      </div>
+      {#if handys}<KetteHandys anfang={karte[0]} />{:else}<Kettengeschichte anfang={karte[0]} />{/if}
       <button class="knopf leise" onclick={zu}>Schließen</button>
     {:else}
     <div class="ziehung" lang="en" aria-live="polite">

@@ -732,6 +732,7 @@ function mitFrageOk(f) {
   if (!f || typeof f !== 'object' || !Number.isInteger(f.nr) || f.nr < 1 || f.nr > 500 || !MIT_ARTEN.has(f.art) || !istText(f.text, 300)) return false;
   if (f.optionen !== undefined && (!Array.isArray(f.optionen) || f.optionen.length > (f.art === 'themen' ? 20 : f.art === 'zuordnen' ? 10 : 8) || !f.optionen.every((o) => istText(o, 120)))) return false;
   if (f.art === 'budget' ? ![3,5,10].includes(f.budget) : f.budget !== undefined) return false;
+  if (f.kette !== undefined && !(f.art === 'frei' && Array.isArray(f.kette) && f.kette.length >= 1 && f.kette.length <= 120 && f.kette.every((x) => istText(x, 300)))) return false; // Kettengeschichte (E294)
   if (f.art === 'luecken' && (f.optionen !== undefined || !f.text.includes('___') || /_{4}/.test(f.text) || f.text.split('___').length > 21)) return false; // höchstens 20 Lücken (MAX_LUECKEN in mitmachen.ts)
   if (['belege','fehler','karten'].includes(f.art) && !(f.optionen?.length >= 2 && f.optionen.length <= 8)) return false;
   if (f.art === 'karten' && !Array.isArray(f.kategorien)) return false;
@@ -798,7 +799,7 @@ function mitFrageOk(f) {
   if (f.abgabe !== undefined && (f.art !== 'galerie' || !['text', 'beides', 'datei'].includes(f.abgabe))) return false;
   return typeof f.offen === 'boolean';
 }
-const ZUSATZ = ['bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung'];
+const ZUSATZ = ['kette', 'bild','checks','tipps','budget', 'abgabe', 'optionen', 'max', 'kategorien', 'plaetze', 'liste', 'belegt', 'wk', 'sek', 'knapp', 'erg', 'fertig', 'stufe', 'risiko', 'stand', 'av', 'lesetext', 'aufgaben', 'lesezeit', 'teamzahl', 'fort', 'etappe', 'karten', 'verteilt', 'drehung', 'aufgedeckt', 'aufloesung'];
 const oeffentlicheFrage = (f) => f && { nr: f.nr, art: f.art, text: f.text, ...Object.fromEntries(ZUSATZ.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])), offen: f.offen };
 // ---------- Partnerkarten (E281): wer bekommt welche Karte ----------
 // Eine Gruppe ist eine Liste von Sitzen mit ihren Karten. Jedes Handy sieht nur die eigene Karte, erst nach dem Auflösen alle.
@@ -833,6 +834,11 @@ function kartenPlatz(r, sitz) {
   return { nr, g: r.gruppen[nr], i: r.gruppen[nr].sitze.indexOf(sitz) };
 }
 /** Was ein Handy von einer Partnerkarten-Frage sieht. */
+/** Kettengeschichte (E294): aus den letzten Sätzen nur den für diese Teilnehmer-Nummer herausgeben. */
+function ketteFuerSitz(wer, o) {
+  const { kette, ...rest } = o;
+  return { ...rest, vorher: kette[(wer - 1) % kette.length] };
+}
 function kartenFuerSitz(r, sitz, o) {
   const { karten, ...rest } = o;
   if (!r.frage.verteilt || !r.gruppen) return rest;
@@ -1031,7 +1037,7 @@ Object.assign(wege, {
     // Leserennen: Text und Aufgaben nur einmal schicken (das Handy merkt sie sich), danach nur den Stand
     const o = oeffentlicheFrage(f);
     if (o && b.hat === f.nr) { delete o.bild; delete o.lesetext; delete o.aufgaben; }
-    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o?.karten ? kartenFuerSitz(r, b.sitz, o) : o, beantwortet };
+    return { titel: r.titel, name: platz >= 0 && r.namen ? r.namen[platz] : null, wer: x.wer, frage: o?.karten ? kartenFuerSitz(r, b.sitz, o) : o?.kette ? ketteFuerSitz(x.wer, o) : o, beantwortet };
   },
   // Schüler antwortet auf die aktuelle Frage (eine erneute Antwort ersetzt die alte, solange die Frage offen ist)
   'POST /abgleich/mit/galerie-holen': async (req, b) => {

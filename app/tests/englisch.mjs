@@ -273,6 +273,33 @@ try {
   await kette.getByRole('button', { name: 'Ganze Geschichte zeigen' }).click();
   await kette.getByText(/Then the phone rang/).waitFor();
   await kette.getByRole('button', { name: 'Schließen' }).click();
+
+  // Kettengeschichte an den Handys (E294): zwei Runden mit einem Handy
+  await p.locator('[data-sprechart=kette] [data-test=zeigen]').click();
+  await kette.getByRole('button', { name: 'Mit Handys' }).click();
+  await kette.locator('[data-test=kette-start]').click();
+  await kette.getByText(/Round 1/).waitFor();
+  await bild('18b-kette-qr');
+  await kette.getByRole('button', { name: 'Link kopieren' }).click();
+  await handy.goto(await p.evaluate(() => navigator.clipboard.readText()));
+  await handy.locator('[data-vorher]').waitFor();
+  const anfang = await handy.locator('[data-vorher]').textContent();
+  await handy.locator('textarea').fill('The phone started to ring.');
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await handy.getByText('Angekommen').waitFor();
+  await p.clock.runFor(6000);
+  await kette.getByText(/Round 1 · 1 sentences/).waitFor();
+  await kette.locator('[data-test=kette-weiter]').click();
+  await kette.getByText(/Round 2/).waitFor();
+  await handy.locator('[data-vorher]', { hasText: 'The phone started to ring.' }).waitFor();
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '18c-kette-handy.png') });
+  await handy.locator('textarea').fill('Nobody answered.');
+  await handy.getByRole('button', { name: 'Abschicken' }).click();
+  await handy.getByText('Angekommen').waitFor();
+  await kette.getByRole('button', { name: 'Geschichten zeigen' }).click();
+  await kette.getByText(`${anfang} The phone started to ring. Nobody answered.`).waitFor();
+  await bild('18d-kette-alle');
+  await kette.getByRole('button', { name: 'Schließen' }).click();
   await geh('/schreibtrainer');
   await p.locator('[data-test=neu-diktogloss]').click();
   await p.getByRole('button', { name: 'Speichern' }).click();
