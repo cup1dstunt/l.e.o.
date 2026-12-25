@@ -487,7 +487,7 @@
       malen();
       teile.push(b);
     }
-    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.'}</p>`));
+    if (f.offen) teile.push($(`<p class="leise klein">${f.art === 'infogap' ? 'Zeig dein Handy nicht. Erzählt und fragt, bis ihr die Lösung habt.' : k.beobachter ? 'Hör zu und hake ab, was du hörst.' : k.ziel ? 'Bleib in deiner Rolle. Dein Ziel verrätst du nicht.' : 'Zeig dein Handy nicht.'}</p>`));
     // Antwort: Info-Gap die Lösung, im Rollenspiel nur die Beobachtung
     if (f.offen && (f.art === 'infogap' || k.beobachter)) {
       const los = $(`<button class="los" type="button">${l.beantwortet ? 'Noch einmal senden' : f.art === 'infogap' ? 'Lösung senden' : 'Beobachtung senden'}</button>`);

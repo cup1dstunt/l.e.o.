@@ -9,6 +9,7 @@
   import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
   import KetteHandys from '$lib/ui/KetteHandys.svelte';
   import WerBinIchHandys from '$lib/ui/WerBinIchHandys.svelte';
+  import ImpostorHandys from '$lib/ui/ImpostorHandys.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -82,7 +83,7 @@
     <section class="karte" aria-label="Karten bearbeiten">
       <h2>{entwurf.art.titel}</h2>
       {#each entwurf.satz.listen as l, i}
-        <label class="feld"><span>{l.name}, eine Zeile je {entwurf.art.id === 'gruppen' ? 'Gruppe (Gruppenname: Wort, Wort, Wort, Wort)' : entwurf.art.id === 'kette' ? 'möglichem Anfang' : `Karte${entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : ''}`}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
+        <label class="feld"><span>{l.name}, eine Zeile je {entwurf.art.id === 'gruppen' ? 'Gruppe (Gruppenname: Wort, Wort, Wort, Wort)' : entwurf.art.id === 'kette' ? 'möglichem Anfang' : `Karte${entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : entwurf.art.id === 'impostor' ? ' (zwei ähnliche Begriffe, mit Komma getrennt)' : ''}`}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
       {/each}
       {#if !entwurf.art.tafel}
       <label class="feld"><span>Redemittel, eines je Zeile</span><textarea rows="5" bind:value={entwurf.redemittel}></textarea></label>
@@ -123,6 +124,10 @@
         <button type="button" class="pille" aria-pressed={handys} onclick={() => (handys = true)}>Mit Handys</button>
       </div>
       {#if handys}<KetteHandys anfang={karte[0]} />{:else}<Kettengeschichte anfang={karte[0]} />{/if}
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else if tafel.art.id === 'impostor'}
+      <ImpostorHandys paar={karte[0]} weiter={neueKarte} />
+      <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
       <button class="knopf leise" onclick={zu}>Schließen</button>
     {:else}
     {#if tafel.art.id === 'werbinich'}

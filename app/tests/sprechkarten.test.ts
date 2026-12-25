@@ -1,7 +1,7 @@
 // Sprechkarten (E290) und Warm-up-Filter (E289). Aufruf: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze, namenMischen } from '../src/lib/sprechkarten.ts';
+import { SPRECHARTEN, satzFuer, satzFehler, ziehen, teilen, zeilen, gruppenLesen, gruppePruefen, kettenAus, naechsteSaetze, namenMischen, wortpaar, impostorKarten } from '../src/lib/sprechkarten.ts';
 import { WARMUPS, warmupsGefiltert } from '../src/lib/warmups.ts';
 import { einstiegFolien } from '../src/lib/einstiege.ts';
 
@@ -56,4 +56,14 @@ test('Who am I: jedes Handy bekommt jede Runde einen anderen Namen, ohne Doppelt
   let vorher = eins;
   for (let i = 0; i < 20; i++) { const neu = namenMischen(namen, vorher); assert.ok(neu.every((n, j) => n !== vorher[j])); vorher = neu; }
   assert.deepEqual(namenMischen(['nur einer'], ['nur einer']), ['nur einer']);
+});
+test('Impostor: Wortpaare werden geprüft, genau eine Karte weicht ab und bleibt auch in kleinen Gruppen dabei (E312)', () => {
+  assert.deepEqual(wortpaar('coffee, tea'), ['coffee', 'tea']);
+  for (const z of ['coffee', 'tea, Tea', 'a, b, c']) assert.equal(wortpaar(z), null, z);
+  for (const dabei of [1, 2, 3, 4, 25]) for (let n = 0; n < 40; n++) {
+    const k = impostorKarten(['coffee', 'tea'], dabei);
+    const texte = k.map((x) => x.text);
+    const anders = texte.findIndex((t) => texte.filter((u) => u === t).length === 1);
+    assert.ok(anders >= (dabei >= 4 ? 2 : 0) && anders < Math.min(4, dabei), `${dabei}: ${anders}`);
+  }
 });

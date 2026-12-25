@@ -323,6 +323,20 @@ try {
   await hinhalten.click({ timeout: 15000 });
   if (await handy.locator('[data-name]').textContent() === erster) throw new Error('Neue Runde, aber derselbe Name');
   await wer.getByRole('button', { name: 'Schließen' }).click();
+
+  // Find the Impostor (E312): verteilen und aufdecken mit einem Handy
+  await p.locator('[data-sprechart=impostor] [data-test=zeigen]').click();
+  const imp = p.getByRole('dialog', { name: 'Find the Impostor' });
+  await imp.locator('[data-test=impostor-start]').click();
+  await imp.locator('[data-test=impostor-verteilen]').click({ timeout: 15000 });
+  await handy.getByText(/Your word:/).first().waitFor({ timeout: 15000 });
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '20-impostor-handy.png') });
+  await imp.locator('[data-test=impostor-auf]').click();
+  await imp.getByText('aufgedeckt').waitFor();
+  await handy.waitForTimeout(3000);
+  await handy.screenshot({ path: path.join(BILDER ?? tmpdir(), '21-impostor-aufgedeckt.png') });
+  await bild('21b-impostor-tafel');
+  await imp.getByRole('button', { name: 'Schließen' }).click();
   await geh('/schreibtrainer');
   await p.locator('[data-test=neu-diktogloss]').click();
   await p.getByRole('button', { name: 'Speichern' }).click();
