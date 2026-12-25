@@ -3,11 +3,14 @@
   import { LIVE } from '$lib/edition';
   import { app, speichern, zeige } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
-  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, gruppenLesen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
+  import { SPRECHARTEN, satzFuer, satzFehler, zeilen, ziehen, teilen, gruppenLesen, kartenDazunehmen, type Sprechart, type Sprechsatz } from '$lib/sprechkarten';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import VierGruppen from '$lib/ui/VierGruppen.svelte';
   import Kettengeschichte from '$lib/ui/Kettengeschichte.svelte';
   import KetteHandys from '$lib/ui/KetteHandys.svelte';
+  import WerBinIchHandys from '$lib/ui/WerBinIchHandys.svelte';
+  import ImpostorHandys from '$lib/ui/ImpostorHandys.svelte';
+  import TabuHandys from '$lib/ui/TabuHandys.svelte';
 
   const d = app.d!;
   const an = $derived(istAn(d.einstellungen, 'interaktiv'));
@@ -16,7 +19,8 @@
   let tafel = $state<{ art: Sprechart; satz: Sprechsatz } | null>(null);
   let karte = $state<string[]>([]);
   let benutzt: string[][] = [];
-  let handys = $state(false); // Kettengeschichte: an der Tafel oder an den Handys (E294)
+  let handys = $state(false); // Kettengeschichte und Who am I: an der Tafel oder an den Handys (E294, E312)
+  let verdeckt = $state(false); // Who am I an der Tafel: erst zeigen, wenn die ratende Person wegschaut
   let rest = $state(0);
   let ende = 0;
   let uhr: ReturnType<typeof setInterval> | undefined;
@@ -53,6 +57,7 @@
     karte = z.karte;
     benutzt = z.benutzt;
     rest = tafel.satz.sekunden;
+    verdeckt = tafel.art.id === 'werbinich';
   }
   function start() {
     stopp();
@@ -63,6 +68,18 @@
   $effect(() => () => stopp());
   function zeigen(art: Sprechart) { tafel = { art, satz: satzFuer(art, eigene) }; benutzt = []; handys = false; neueKarte(); }
   function zu() { stopp(); tafel = null; }
+  /** Karten aus der Klasse (E314): für jetzt an der Tafel oder dauerhaft zur eigenen Liste. */
+  function klassenKartenNehmen(karten: string[], nur: boolean) {
+    if (!tafel) return;
+    const satz = structuredClone($state.snapshot(tafel.satz)) as Sprechsatz;
+    satz.listen[0].eintraege = nur ? karten : kartenDazunehmen(satz.listen[0].eintraege, karten);
+    if (nur) { tafel.satz = satz; benutzt = []; handys = false; neueKarte(); return; }
+    const alt = [...eigene];
+    d.einstellungen.sprechkarten = [...alt.filter((x) => x.id !== satz.id), { ...satz, geaendert: new Date().toISOString() }];
+    tafel.satz = satz;
+    speichern();
+    zeige(`${karten.length} Karten gespeichert.`, () => { d.einstellungen.sprechkarten = alt; speichern(); });
+  }
   const zeit = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
@@ -79,7 +96,7 @@
     <section class="karte" aria-label="Karten bearbeiten">
       <h2>{entwurf.art.titel}</h2>
       {#each entwurf.satz.listen as l, i}
-        <label class="feld"><span>{l.name}, eine Zeile je {entwurf.art.id === 'gruppen' ? 'Gruppe (Gruppenname: Wort, Wort, Wort, Wort)' : entwurf.art.id === 'kette' ? 'möglichem Anfang' : `Karte${entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : ''}`}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
+        <label class="feld"><span>{l.name}, eine Zeile je {entwurf.art.id === 'gruppen' ? 'Gruppe (Gruppenname: Wort, Wort, Wort, Wort)' : entwurf.art.id === 'kette' ? 'möglichem Anfang' : `Karte${entwurf.art.id === 'verboten' ? ' (Begriff: gesperrtes Wort, noch eines)' : entwurf.art.id === 'impostor' ? ' (zwei ähnliche Begriffe, mit Komma getrennt)' : ''}`}</span><textarea rows="7" bind:value={entwurf.texte[i]}></textarea></label>
       {/each}
       {#if !entwurf.art.tafel}
       <label class="feld"><span>Redemittel, eines je Zeile</span><textarea rows="5" bind:value={entwurf.redemittel}></textarea></label>
@@ -121,8 +138,36 @@
       </div>
       {#if handys}<KetteHandys anfang={karte[0]} />{:else}<Kettengeschichte anfang={karte[0]} />{/if}
       <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else if tafel.art.id === 'impostor'}
+      <ImpostorHandys paar={karte[0]} weiter={neueKarte} />
+      <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
+      <button class="knopf leise" onclick={zu}>Schließen</button>
     {:else}
-    <div class="ziehung" lang="en" aria-live="polite">
+    {#if tafel.art.id === 'werbinich'}
+      <div class="zeile wrap mitte" role="group" aria-label="Wie spielen?">
+        <button type="button" class="pille" aria-pressed={!handys} onclick={() => { handys = false; verdeckt = true; }}>An der Tafel</button>
+        <button type="button" class="pille" aria-pressed={handys} onclick={() => { stopp(); handys = true; }}>Mit Handys</button>
+      </div>
+    {/if}
+    {#if tafel.art.id === 'verboten'}
+      <div class="zeile wrap mitte" role="group" aria-label="Welche Karten?">
+        <button type="button" class="pille" aria-pressed={!handys} onclick={() => (handys = false)}>Karten ziehen</button>
+        <button type="button" class="pille" aria-pressed={handys} onclick={() => { stopp(); handys = true; }}>Klasse schreibt Karten</button>
+      </div>
+    {/if}
+    {#if handys && tafel.art.id === 'verboten'}
+      <TabuHandys uebernehmen={klassenKartenNehmen} />
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else if handys}
+      <WerBinIchHandys namen={tafel.satz.listen[0].eintraege} />
+      <ul class="redemittel" lang="en">{#each tafel.satz.redemittel as r}<li>{r}</li>{/each}</ul>
+      <button class="knopf leise" onclick={zu}>Schließen</button>
+    {:else}
+    {#if verdeckt}
+      <p class="name">One person sits with their back to the board.</p>
+      <button class="knopf haupt" onclick={() => (verdeckt = false)} data-test="aufdecken">Namen zeigen</button>
+    {/if}
+    <div class="ziehung" lang="en" aria-live="polite" hidden={verdeckt}>
       {#each karte as k, i}
         {#if tafel.art.id === 'verboten'}
           <h1>{teilen(k).wort}</h1>
@@ -141,6 +186,7 @@
       <button class="knopf leise" onclick={zu}>Schließen</button>
     </div>
     {/if}
+    {/if}
   </div>
 {/if}
 
@@ -153,6 +199,7 @@
   .tafel p { margin: 0; }
   .auftrag { font-size: 3.5vmin; color: var(--leo-leise); }
   .ziehung { display: grid; gap: 1.5vmin; }
+  .ziehung[hidden] { display: none; }
   .name { font-size: 2.5vmin; color: var(--leo-leise); }
   .gesperrt { font-size: 4.5vmin; color: var(--leo-warnung); }
   .uhr { font-size: 12vmin; font-weight: 700; font-variant-numeric: tabular-nums; }

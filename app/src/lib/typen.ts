@@ -252,6 +252,10 @@ export interface MitKarte { name: string; text: string; ziel?: string; redemitte
 export interface MitVorlage {
   kette?: string[]; // Kettengeschichte (E294): letzter Satz je Geschichte, jedes Handy sieht nur einen
   ketteRunde?: number; // ab 1, nur Lehrgerät
+  tabu?: number; // Tabu-Karten schreiben (E314): so viele gesperrte Wörter; die Antwort ist „Wort: a, b, c“
+  regel?: string; // Zusatzregel der Lehrkraft dazu
+  nurIch?: boolean; // mit `kette`: nur diese Person liest ihre Karte
+  stirn?: boolean; // „Wer bin ich?“ (E312): das Handy zeigt den eigenen Namen aus `kette` zum Hinhalten, keine Antwort
   karten?: MitKarte[]; // Info-Gap: Partner A und B; Rollenspiel: 2 bis 4 Rollen
   vorbereitung?: number; // Rollenspiel (E311): Minuten Vorbereitung, bevor das Gespräch startet
   telefon?: boolean; // Rollenspiel: als Anruf, Rücken an Rücken
