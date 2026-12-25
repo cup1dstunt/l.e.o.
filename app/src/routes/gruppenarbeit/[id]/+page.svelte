@@ -13,6 +13,8 @@
     produktKriterien, arbeitKriterien, kriteriumGewichtP, anteilProdukt, einzelStufeSetzen, STANDARD_ANTEIL_PRODUKT
   } from '$lib/projekt';
   import type { Projekt, Schueler } from '$lib/typen';
+  import PeerKarte from '$lib/ui/PeerKarte.svelte';
+  import { peerStand, peerLaeuft } from '$lib/peer';
   import ProjektBoard from '$lib/ui/ProjektBoard.svelte';
   let board = $state(false);
   import KursKopf from '$lib/ui/KursKopf.svelte';
@@ -153,6 +155,7 @@
   function loeschen() {
     if (!p) return;
     if (hatLinks(p)) return;
+    if (peerLaeuft(p, heute)) { zeige('Bitte zuerst die Runde der Partnereinschätzung beenden.'); return; }
     const alt = $state.snapshot(p) as Projekt;
     const satz = kurs.gruppensaetze?.find((s) => s.id === p.satzId);
     kurs.projekte = projekte.filter((x) => x.id !== alt.id);
@@ -228,6 +231,7 @@
           <ProjektBoard projekt={p} gruppe={g} waehlen={(id) => gruppeId = id} {kn} />
         {/key}
       {:else if raster}
+      {#key p.id}<PeerKarte {kurs} projekt={p} {raster} {kn} />{/key}
       <div class="spalten">
         <!-- Gruppen -->
         <section class="karte liste">
@@ -298,6 +302,18 @@
                       <b class="zahl note gross-n" title={pe.weg.join('\n')}>{anzeige(pe.note)}</b>
                       <a class="link klein" href={mail(s)} onclick={() => mailGeoeffnet(sid)} title="Rückmeldung an die schulische Adresse">{p.mails?.[sid] ? '✓ Mail' : 'Mail'}</a>
                     </div>
+                    {#if p.peer && Object.keys(p.peer.antworten).length}
+                      {@const st = peerStand(p.peer, sid)}
+                      {#if st.some((x) => x.n || x.selbst)}
+                        <details class="peerstand klein" data-test="peerstand">
+                          <summary>
+                            {#each st as x (x.id)}<span class="pz"><span class="leise">{x.name}:</span> andere <b class="zahl">{x.andere === null ? '–' : zahl(x.andere, 1)}</b>{x.n ? ` (${x.n})` : ''} · selbst <b class="zahl" class:warnt={x.selbst !== undefined && x.andere !== null && Math.abs(x.selbst - x.andere) >= 1.5}>{x.selbst ?? '–'}</b></span>{/each}
+                          </summary>
+                          {#each st as x (x.id)}{#if x.einzeln.length}<p class="leise">{x.name}: {x.einzeln.map((e) => `${kn(e.von)} ${e.stufe}`).join(', ')}</p>{/if}{/each}
+                        </details>
+                      {/if}
+                      {#if p.peer.antworten[sid]?.kommentar}<p class="klein kommentar">„{p.peer.antworten[sid].kommentar}“</p>{/if}
+                    {/if}
                     {#if kArbeit.length}
                       <div class="einzel">
                         {#each kArbeit as kr (kr.id)}
@@ -361,7 +377,6 @@
               {#if d.einstellungen.projektMail}<button class="knopf leise" onclick={vorlageZurueck}>Standard wiederherstellen</button>{/if}
             </div>
           {/if}
-          <p class="klein leise">Selbst- und Partnereinschätzung der Gruppen per Link kommt mit der Selbsteinschätzung (FB7b).</p>
         </aside>
       </div>
       {/if}
@@ -436,6 +451,8 @@
 {/if}
 
 <style>
+  .peerstand summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 32px; align-items: center; }
+  .peerstand p, .kommentar { margin: 4px 0; overflow-wrap: anywhere; }
   .seite { padding: 20px 32px; display: flex; flex-direction: column; gap: 16px; }
   .wrap { flex-wrap: wrap; }
   .leer { max-width: 640px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

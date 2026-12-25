@@ -465,7 +465,25 @@ export interface Projekt {
   satzId?: string; // Gruppensatz, über den die Gruppen im Sitzplan erscheinen
   mails?: Record<string, string>; // Schüler → Datum, an dem die Rückmeldung geöffnet wurde
   abgeschlossen?: boolean;
+  peer?: PeerRunde; // Selbst- und Partnereinschätzung per Link (E295)
 }
+
+/** Eine Runde Selbst- und Partnereinschätzung (E295). Wie bei der Selbsteinschätzung stehen Zuordnung und
+ *  Leseschlüssel nur hier; der Server kennt weder Namen noch Antworten. */
+export interface PeerRunde {
+  id: string;
+  frist: string; // JJJJ-MM-TT, letzter Tag zum Abgeben
+  basis: string;
+  privat: JsonWebKey;
+  kriterien: { id: string; name: string }[]; // wie im Bogen
+  gruppen: { mitglieder: string[] }[]; // Stand beim Start, Reihenfolge wie im Bogen
+  links: Record<string, SelbstLink>; // Schüler-id → Link, eigen = Gruppenschlüssel~Stelle
+  antworten: Record<string, PeerAntwort>; // Schüler-id (wer abgegeben hat) → Antwort
+  erstellt: string;
+  geholt?: string;
+  beendet?: string;
+}
+export interface PeerAntwort { werte: Record<string, Record<string, 1 | 2 | 3 | 4>>; kommentar?: string; zeit: string } // werte: über wen → Kriterium → Stufe
 
 export interface ProjektKarte {
   id: string;
@@ -782,6 +800,8 @@ export interface Einstellungen {
   bausteine?: Baustein[]; // eigene Textbausteine (E110); fehlt = Startsatz aus bausteine.ts
   raster?: Raster[]; // eigene Kriterienraster (E110), Vorlagen liegen in raster.ts
   projektMail?: { betreff: string; text: string }; // eigene Vorlage der Rückmeldung zur Gruppenarbeit (E118)
+  peerMail?: { betreff: string; text: string }; // eigene Vorlage der Einladung zur Partnereinschätzung (E295)
+  peerErinnerung?: { betreff: string; text: string };
   ferien?: FreieZeit[]; // freie Tage laut WebUntis (getHolidays), ergänzen die Berliner Ferien (E130)
   ferienBerlin?: { liste: FreieZeit[]; von: string; bis: string; abgerufen: string }; // Schulferien Berlin, zuletzt abgerufen (ferien.ts, E130)
   halbjahrGrenze?: string; // erster Tag des 2. Halbjahres, fehlt = 1. Februar
