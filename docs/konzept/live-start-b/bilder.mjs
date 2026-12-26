@@ -108,6 +108,39 @@ try {
   await p.clock.runFor(8000);
   await fotos(p, 'vorher-bereit');
 
+  // Übrige Live-Seiten in 4K: vorher wie gebaut, nachher dieselbe Seite mit Entwurfsregeln nur im Browser (keine App-Änderung)
+  const SEITEN = [['jetzt-starten', '/schnellstart'], ['sammlung', '/planung?reiter=interaktiv'], ['geschichte', '/geschichte'], ['schreibtrainer', '/schreibtrainer'], ['sprechkarten', '/sprechkarten'], ['methoden', '/methoden'], ['gruppen', '/gruppen'], ['mehr', '/mehr']];
+  const paar = async (s, name) => {
+    await s.setViewportSize({ width: 3840, height: 2160 });
+    await s.evaluate(() => { document.adoptedStyleSheets = []; document.querySelectorAll('.entwurfsmarke').forEach((x) => x.remove()); scrollTo(0, 0); return document.fonts.ready; });
+    await s.clock.runFor(8000);
+    await s.screenshot({ path: path.join(hier, `vorher-4k-${name}.png`) });
+    await s.evaluate((css) => {
+      const b = new CSSStyleSheet(); b.replaceSync(css); document.adoptedStyleSheets = [b];
+      const m = document.createElement('span'); m.className = 'entwurfsmarke'; m.textContent = 'Entwurf · nicht umgesetzt';
+      document.body.append(m);
+    }, `:root { --z: 2; }
+      .rahmen > nav { zoom: var(--z); height: calc(100dvh / var(--z)); }
+      main > header, main > .seite, main > .arbeitsplatz { zoom: var(--z); }
+      .flaeche { zoom: var(--z); min-height: calc(100dvh / var(--z)) !important; }
+      .entwurfsmarke { position: fixed; top: 44px; right: 64px; z-index: 99; border: 2px dashed var(--leo-leise); border-radius: 12px; background: var(--leo-karte); color: var(--leo-leise); font-size: 28px; font-weight: 600; padding: 8px 20px; }`);
+    await s.clock.runFor(500);
+    assert.equal(await s.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `4K ${name}: seitliches Rollen`);
+    await s.screenshot({ path: path.join(hier, `entwurf-4k-${name}.png`) });
+  };
+  for (const [name, ziel] of SEITEN) {
+    await p.evaluate((x) => { const a = document.createElement('a'); a.href = x; document.body.append(a); a.click(); a.remove(); }, ziel);
+    await p.clock.runFor(1000); await p.waitForTimeout(400);
+    assert.notEqual(await p.locator('main h1').first().innerText(), 'Hier ist etwas schiefgegangen', name);
+    await paar(p, name);
+  }
+  const an = await seite();
+  await an.goto(APP); await an.locator('input[type=password]').first().waitFor();
+  await paar(an, 'anmelden');
+  await p.evaluate(() => { document.adoptedStyleSheets = []; document.querySelectorAll('.entwurfsmarke').forEach((x) => x.remove()); });
+  await p.setViewportSize({ width: 1920, height: 1080 });
+  await start();
+
   await messen('Umfrage an der Tafel, anonym (dazu Frage und Antworten eintippen)', async () => {
     await klick(kachel('Jetzt starten'));
     const umfrage = p.getByRole('button', { name: 'Umfrage', exact: true });
@@ -145,7 +178,7 @@ try {
 
   // ---- Entwurf: Bilder und Prüfung ----
   const e = await seite();
-  for (const s of ['ohne', 'bereit', 'laeuft', 'lang']) {
+  for (const s of ['ohne', 'bereit', 'laeuft', 'ende', 'beendet', 'lang']) {
     await e.goto(`${ENTWURF}?stand=${s}`);
     if (s !== 'lang') await fotos(e, `entwurf-${s}`);
     else { await e.evaluate(() => document.fonts.ready); await e.screenshot({ path: path.join(hier, 'entwurf-lang-1920.png') }); }

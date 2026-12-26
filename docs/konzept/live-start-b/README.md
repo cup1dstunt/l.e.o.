@@ -2,7 +2,15 @@
 
 Basis `0b8eba8` (Live 0.76, App-Code unverändert seit `9a5d1af`, der Basis von A) · [Auftrag](../live-pilot/CLAUDE-AUFTRAG.md) · [Variante A](../live-pilot/README.md) · [Abnahme nach E317](../../ROADMAP_UNTERRICHT.md#abnahme)
 
-**Variante B zur Ansicht, Freigabe offen.** Statischer Entwurf, keine Änderung an der App. Auch ein Merge dieser Dokumentation gibt die Oberfläche nicht frei.
+**Stand der Abnahme (E317)**
+
+| Teil | Stand |
+|---|---|
+| Startbildschirm B, Bildpaare 1 bis 3 | **Freigegeben von Konstantin am 26.12.2026** |
+| „Unterricht beenden“ bietet die Ergebnisse vorher als PDF an | Von Konstantin entschieden, Bildpaar 4 **zur Freigabe** |
+| Alle Live-Seiten wachsen auf 4K mit | Von Konstantin entschieden, Bildpaare 5 **zur Freigabe** |
+
+Statischer Entwurf, noch keine Änderung an der App. Der Start wird erst zusammen mit 4 und 5 umgesetzt: Sein Knopf „Unterricht beenden“ braucht den Ablauf dahinter, und auf 4K würde die Leiste sonst beim Seitenwechsel springen.
 
 ## Vorher und Nachher
 
@@ -30,6 +38,38 @@ Alle Bilder mit 100 % im simulierten Browser, Uhrzeit 08:05, erfundene Daten. Da
 | 4K | [![Ist](vorher-laeuft-3840.png)](vorher-laeuft-3840.png) | [![Entwurf B](entwurf-laeuft-3840.png)](entwurf-laeuft-3840.png) |
 
 Der Ablauf „The Missing Shipment“ ist der mitgelieferte Beispielablauf. Der Raumcode des lokalen Testdienstes ist im Vorher durch `000 000` ersetzt.
+
+### 4 · Unterricht beenden
+
+Der Knopf klappt an Ort und Stelle auf, ohne Dialog. Den Ablauf gibt es heute nicht, deshalb zeigt das Vorher den bisherigen Einstieg. Heute beendet man die Runde unter „Jetzt starten“, die Ergebnisse bleiben ohne Namen im Gerät.
+
+| Größe | Vorher | Nachher · aufgeklappt | Nachher · beendet |
+|---|---|---|---|
+| Full HD | [![Ist](vorher-laeuft-1920.png)](vorher-laeuft-1920.png) | [![Entwurf, aufgeklappt](entwurf-ende-1920.png)](entwurf-ende-1920.png) | [![Entwurf, beendet](entwurf-beendet-1920.png)](entwurf-beendet-1920.png) |
+| 4K | [![Ist](vorher-laeuft-3840.png)](vorher-laeuft-3840.png) | [![Entwurf, aufgeklappt](entwurf-ende-3840.png)](entwurf-ende-3840.png) | [![Entwurf, beendet](entwurf-beendet-3840.png)](entwurf-beendet-3840.png) |
+
+- **Ohne Ergebnisse** entfällt das Aufklappen. Ein Tipp beendet sofort, danach erscheint die Meldung.
+- **PDF** öffnet das vorhandene Ergebnisblatt im Druckfenster. Ob wirklich gespeichert wurde, kann die App nicht erkennen. Deshalb beendet erst der zweite Knopf.
+- **Mit Namen:** Lief die Runde mit Namen, steht wie heute die Auswahl „mit Namen (nur für dich)“ dabei. Im Bild läuft sie anonym.
+- **Briefkasten nicht erreichbar** (Vorschlag, nicht gezeichnet): Auf dem Gerät wird trotzdem alles entfernt. Die Meldung sagt, dass der Raum auf dem Server erst später aufgeräumt wird.
+
+### 5 · Alle Live-Seiten auf 4K
+
+Das Nachher ist die echte Seite mit verdoppelter Darstellung. Die Regel wurde nur im Testbrowser ergänzt. In Full HD ändert sich nichts. Ab 2400 × 1300 gilt die Stufe 1,333, wie in der Tafel-Ansicht.
+
+| Seite | Vorher 3840 × 2160 | Nachher · Entwurf |
+|---|---|---|
+| Anmelden | [![Anmelden, Ist](vorher-4k-anmelden.png)](vorher-4k-anmelden.png) | [![Anmelden, Entwurf](entwurf-4k-anmelden.png)](entwurf-4k-anmelden.png) |
+| Jetzt starten | [![Jetzt starten, Ist](vorher-4k-jetzt-starten.png)](vorher-4k-jetzt-starten.png) | [![Jetzt starten, Entwurf](entwurf-4k-jetzt-starten.png)](entwurf-4k-jetzt-starten.png) |
+| Sammlung | [![Sammlung, Ist](vorher-4k-sammlung.png)](vorher-4k-sammlung.png) | [![Sammlung, Entwurf](entwurf-4k-sammlung.png)](entwurf-4k-sammlung.png) |
+| Entscheidungsgeschichte | [![Entscheidungsgeschichte, Ist](vorher-4k-geschichte.png)](vorher-4k-geschichte.png) | [![Entscheidungsgeschichte, Entwurf](entwurf-4k-geschichte.png)](entwurf-4k-geschichte.png) |
+| Schreibtrainer | [![Schreibtrainer, Ist](vorher-4k-schreibtrainer.png)](vorher-4k-schreibtrainer.png) | [![Schreibtrainer, Entwurf](entwurf-4k-schreibtrainer.png)](entwurf-4k-schreibtrainer.png) |
+| Sprechkarten | [![Sprechkarten, Ist](vorher-4k-sprechkarten.png)](vorher-4k-sprechkarten.png) | [![Sprechkarten, Entwurf](entwurf-4k-sprechkarten.png)](entwurf-4k-sprechkarten.png) |
+| Methoden | [![Methoden, Ist](vorher-4k-methoden.png)](vorher-4k-methoden.png) | [![Methoden, Entwurf](entwurf-4k-methoden.png)](entwurf-4k-methoden.png) |
+| Zufall und Gruppen | [![Zufall und Gruppen, Ist](vorher-4k-gruppen.png)](vorher-4k-gruppen.png) | [![Zufall und Gruppen, Entwurf](entwurf-4k-gruppen.png)](entwurf-4k-gruppen.png) |
+| Mehr | [![Mehr, Ist](vorher-4k-mehr.png)](vorher-4k-mehr.png) | [![Mehr, Entwurf](entwurf-4k-mehr.png)](entwurf-4k-mehr.png) |
+
+Die Tafel-Ansicht wächst schon heute mit und bleibt unverändert. Bei der Umsetzung einzeln zu prüfen: Hinweisleiste, Feedback-Knopf, Teilen-Dialog, Editoren und Probelauf.
 
 ## Was B ändert
 
@@ -64,13 +104,15 @@ Gezählt ab Start bis zum Ergebnis, ohne Tippen von Text. **Ist gemessen** im ge
 
 Aus A lohnt sich für B zu prüfen: „Zufallsauswahl“ und „Bildschirm abdunkeln“ als Schnellzugriff.
 
-## Offene Fragen an Konstantin
+## Entschieden und offen
 
-1. Was genau löscht „Unterricht beenden“, und bietet es vorher die Ergebnisse als PDF an? Die Funktion gibt es noch nicht, der Text im Entwurf ist ein Vorschlag.
-2. Soll der Knopf auf persönlichen Geräten überhaupt erscheinen? In der Einstellung „fremder Rechner“ heißt „Sperren“ heute „Abmelden“ und löscht schon alles vom Gerät. Beide Funktionen müssten zusammengeführt werden.
-3. Sollen Leiste und Start auf 4K doppelt so groß sein? Dann müssten alle Live-Seiten mitwachsen, sonst springt die Leiste beim Seitenwechsel.
-4. „Vorbereitet“ zeigt einen Eintrag. Bei mehreren den zuletzt benutzten, den neuesten oder einen angehefteten?
-5. „Handys eingerichtet“ heißt nur, dass ein Schulcode gespeichert ist. Soll der Start zusätzlich prüfen, ob der Briefkasten erreichbar ist?
+**Entschieden (Konstantin, 26.12.2026):** B wie gezeigt. Beim Beenden werden die Ergebnisse als PDF angeboten. 4K doppelt so groß, auf allen Live-Seiten.
+
+**Offen**
+
+1. Auf einem „fremden Rechner“ heißt „Sperren“ heute „Abmelden“ und löscht alles vom Gerät. Vorschlag: „Unterricht beenden“ meldet dort zusätzlich ab, auf dem eigenen Gerät bleibt man angemeldet.
+2. „Vorbereitet“ zeigt einen Eintrag. Vorschlag: den zuletzt geänderten.
+3. „Handys eingerichtet“ heißt nur, dass ein Schulcode gespeichert ist. Vorschlag: für den Anfang so lassen und die Erreichbarkeit im geplanten Systemcheck zeigen.
 
 ## Geprüft
 
@@ -85,4 +127,4 @@ Aus A lohnt sich für B zu prüfen: „Zufallsauswahl“ und „Bildschirm abdun
 
 ## Neu erzeugen
 
-[entwurf.html](entwurf.html) braucht das Repo daneben (`?stand=ohne`, `bereit`, `laeuft`, `lang`). [bilder.mjs](bilder.mjs) erzeugt alle Bilder, zählt die Ist-Wege und führt die Prüfungen aus. Der Aufruf steht oben in der Datei.
+[entwurf.html](entwurf.html) braucht das Repo daneben (`?stand=ohne`, `bereit`, `laeuft`, `ende`, `beendet`, `lang`). [bilder.mjs](bilder.mjs) erzeugt alle Bilder, zählt die Ist-Wege und führt die Prüfungen aus. Der Aufruf steht oben in der Datei.
