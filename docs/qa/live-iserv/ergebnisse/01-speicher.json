@@ -1,0 +1,718 @@
+{
+ "test": "01-speicher",
+ "build": "build-live-test (LEO_EDITION=live, VITE_LEO_TESTHAKEN=1)",
+ "schritte": {
+  "1_eingerichtet": {
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": null,
+    "vorbereiteteRunden": 0,
+    "raum": null
+   }
+  },
+  "2_klassenliste": {
+   "namensfeld": "Muster, Anna\nBeispiel, Ben",
+   "klartext": [],
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": null
+   }
+  },
+  "2b_nach_neuladen": {
+   "namensfeld": "",
+   "bleibt_entsperrt": true
+  },
+  "3_runde_laeuft": {
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-ausstehend",
+     "leo-entsperrt",
+     "leo-schluessel",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288421430"
+    ],
+    "cacheInhalt": {
+     "leo-1798288421430": 309
+    },
+    "controller": "http://127.0.0.1:43255/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:43255/",
+      "aktiv": "http://127.0.0.1:43255/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "klartext": [],
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": {
+     "id": "9ed2436cf8e86ad4",
+     "code": "619314",
+     "basis": "http://127.0.0.1:38913",
+     "bk": true,
+     "anonym": false,
+     "beendet": null,
+     "hatPrivatschluessel": true,
+     "namen": [
+      "Anna M.",
+      "Ben B."
+     ],
+     "fragen": 1,
+     "antworten": [
+      {
+       "platz": 0,
+       "name": null,
+       "aus": false,
+       "wert": "Bienenstock Antwort sieben"
+      }
+     ]
+    }
+   }
+  },
+  "4_ausgeblendet": {
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": {
+     "id": "9ed2436cf8e86ad4",
+     "code": "619314",
+     "basis": "http://127.0.0.1:38913",
+     "bk": true,
+     "anonym": false,
+     "beendet": null,
+     "hatPrivatschluessel": true,
+     "namen": [
+      "Anna M.",
+      "Ben B."
+     ],
+     "fragen": 1,
+     "antworten": [
+      {
+       "platz": 0,
+       "name": null,
+       "aus": true,
+       "wert": "Bienenstock Antwort sieben"
+      }
+     ]
+    }
+   }
+  },
+  "5_runde_beendet": {
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-ausstehend",
+     "leo-entsperrt",
+     "leo-schluessel",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288421430"
+    ],
+    "cacheInhalt": {
+     "leo-1798288421430": 309
+    },
+    "controller": "http://127.0.0.1:43255/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:43255/",
+      "aktiv": "http://127.0.0.1:43255/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "klartext": [],
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": {
+     "id": "9ed2436cf8e86ad4",
+     "code": "619314",
+     "basis": "http://127.0.0.1:38913",
+     "bk": true,
+     "anonym": false,
+     "beendet": "2026-12-26T12:59:31.383Z",
+     "hatPrivatschluessel": false,
+     "namen": [],
+     "fragen": 1,
+     "antworten": [
+      {
+       "platz": -1,
+       "name": "Anna M.",
+       "aus": true,
+       "wert": "Bienenstock Antwort sieben"
+      }
+     ]
+    }
+   },
+   "hinweis_text": "Runde beendet · 1 Frage. Auf dem Server ist nichts mehr, Namen sind entfernt."
+  },
+  "6_gesperrt": {
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-entsperrt",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288421430"
+    ],
+    "cacheInhalt": {
+     "leo-1798288421430": 309
+    },
+    "controller": "http://127.0.0.1:43255/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:43255/",
+      "aktiv": "http://127.0.0.1:43255/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "klartext": [],
+   "hook": {
+    "hook": false,
+    "entsperrt": false
+   },
+   "anmeldung_sichtbar": true
+  },
+  "7_wieder_entsperrt": {
+   "hook": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": {
+     "id": "9ed2436cf8e86ad4",
+     "code": "619314",
+     "basis": "http://127.0.0.1:38913",
+     "bk": true,
+     "anonym": false,
+     "beendet": "2026-12-26T12:59:31.383Z",
+     "hatPrivatschluessel": false,
+     "namen": [],
+     "fragen": 1,
+     "antworten": [
+      {
+       "platz": -1,
+       "name": "Anna M.",
+       "aus": true,
+       "wert": "Bienenstock Antwort sieben"
+      }
+     ]
+    }
+   },
+   "ueberschrift": "Start\nMitmachen und Methoden\nJetzt starten\nFrage, Quiz oder Umfrage, alle antworten am Handy\nSammlung\nQuiz, Leserennen und Abläufe vorbereiten\nEntscheidungsgeschichte\nDie Klasse wählt, wie es weiterge"
+  },
+  "8_app_geschlossen": {
+   "beim_oeffnen_gesperrt": true,
+   "sessionStorage_vorher": [
+    "leo-entsperrt"
+   ],
+   "danach": {
+    "hook": {
+     "hook": true,
+     "verschluesselt": true,
+     "briefkasten": {
+      "adresse": "http://127.0.0.1:38913",
+      "code": "schulcode-synthetisch-live-iserv-0123456789"
+     },
+     "sicherungsdatei": null,
+     "titel": "",
+     "vorbereiteteRunden": 0,
+     "raum": {
+      "id": "9ed2436cf8e86ad4",
+      "code": "619314",
+      "basis": "http://127.0.0.1:38913",
+      "bk": true,
+      "anonym": false,
+      "beendet": "2026-12-26T12:59:31.383Z",
+      "hatPrivatschluessel": false,
+      "namen": [],
+      "fragen": 1,
+      "antworten": [
+       {
+        "platz": -1,
+        "name": "Anna M.",
+        "aus": true,
+        "wert": "Bienenstock Antwort sieben"
+       }
+      ]
+     }
+    },
+    "klartext": [],
+    "speicher": {
+     "idb": [
+      {
+       "name": "leo",
+       "version": 9,
+       "stores": [
+        "ausgang",
+        "dateien",
+        "eingang",
+        "einstellungen",
+        "fehlzeiten",
+        "klassenbuch",
+        "konflikte",
+        "kurse",
+        "material",
+        "mitarbeit",
+        "nachschreiben",
+        "notizen",
+        "schueler",
+        "staende",
+        "stundenplan",
+        "termine",
+        "tresor",
+        "verspaetungen",
+        "zugaenge"
+       ],
+       "counts": {
+        "ausgang": 0,
+        "dateien": 0,
+        "eingang": 0,
+        "einstellungen": 1,
+        "fehlzeiten": 0,
+        "klassenbuch": 0,
+        "konflikte": 0,
+        "kurse": 0,
+        "material": 0,
+        "mitarbeit": 0,
+        "nachschreiben": 0,
+        "notizen": 0,
+        "schueler": 0,
+        "staende": 1,
+        "stundenplan": 0,
+        "termine": 0,
+        "tresor": 1,
+        "verspaetungen": 0,
+        "zugaenge": 0
+       }
+      }
+     ],
+     "localStorage": [],
+     "sessionStorage": [
+      "leo-entsperrt"
+     ],
+     "caches": [
+      "leo-1798288421430"
+     ],
+     "cacheInhalt": {
+      "leo-1798288421430": 309
+     },
+     "controller": "http://127.0.0.1:43255/service-worker.js",
+     "registrierungen": [
+      {
+       "scope": "http://127.0.0.1:43255/",
+       "aktiv": "http://127.0.0.1:43255/service-worker.js",
+       "waiting": null,
+       "installing": null
+      }
+     ]
+    }
+   }
+  },
+  "9_absturz": {
+   "vorher": {
+    "hook": {
+     "hook": true,
+     "verschluesselt": true,
+     "briefkasten": {
+      "adresse": "http://127.0.0.1:38913",
+      "code": "schulcode-synthetisch-live-iserv-0123456789"
+     },
+     "sicherungsdatei": null,
+     "titel": "",
+     "vorbereiteteRunden": 0,
+     "raum": {
+      "id": "2ecc1af0b4c158c3",
+      "code": "305912",
+      "basis": "http://127.0.0.1:38913",
+      "bk": true,
+      "anonym": false,
+      "beendet": null,
+      "hatPrivatschluessel": true,
+      "namen": [
+       "Anna M.",
+       "Ben B."
+      ],
+      "fragen": 1,
+      "antworten": [
+       {
+        "platz": 1,
+        "name": null,
+        "aus": false,
+        "wert": "Absturzantwort acht"
+       }
+      ]
+     }
+    }
+   },
+   "beim_oeffnen_gesperrt": true,
+   "sessionStorage": [
+    "leo-entsperrt"
+   ],
+   "sofort_nach_dem_entsperren": {
+    "hook": true,
+    "verschluesselt": true,
+    "briefkasten": {
+     "adresse": "http://127.0.0.1:38913",
+     "code": "schulcode-synthetisch-live-iserv-0123456789"
+    },
+    "sicherungsdatei": null,
+    "titel": "",
+    "vorbereiteteRunden": 0,
+    "raum": {
+     "id": "2ecc1af0b4c158c3",
+     "code": "305912",
+     "basis": "http://127.0.0.1:38913",
+     "bk": true,
+     "anonym": false,
+     "beendet": null,
+     "hatPrivatschluessel": true,
+     "namen": [
+      "Anna M.",
+      "Ben B."
+     ],
+     "fragen": 1,
+     "antworten": []
+    }
+   },
+   "danach": {
+    "hook": {
+     "hook": true,
+     "verschluesselt": true,
+     "briefkasten": {
+      "adresse": "http://127.0.0.1:38913",
+      "code": "schulcode-synthetisch-live-iserv-0123456789"
+     },
+     "sicherungsdatei": null,
+     "titel": "",
+     "vorbereiteteRunden": 0,
+     "raum": {
+      "id": "2ecc1af0b4c158c3",
+      "code": "305912",
+      "basis": "http://127.0.0.1:38913",
+      "bk": true,
+      "anonym": false,
+      "beendet": null,
+      "hatPrivatschluessel": true,
+      "namen": [
+       "Anna M.",
+       "Ben B."
+      ],
+      "fragen": 1,
+      "antworten": [
+       {
+        "platz": 1,
+        "name": null,
+        "aus": false,
+        "wert": "Absturzantwort acht"
+       }
+      ]
+     }
+    },
+    "klartext": []
+   }
+  },
+  "10_sicherung": {
+   "datei": "leo-sicherung-2026-12-26.json",
+   "groesse": 2022,
+   "anfang": "{\"format\":\"leo-sicherung",
+   "klartext_in_datei": false
+  },
+  "11_abgemeldet": {
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 0,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 0,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 0,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     },
+     {
+      "name": "leo-prototyp",
+      "version": 1,
+      "stores": [
+       "daten"
+      ],
+      "counts": {
+       "daten": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-entsperrt",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288421430"
+    ],
+    "cacheInhalt": {
+     "leo-1798288421430": 309
+    },
+    "controller": "http://127.0.0.1:43255/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:43255/",
+      "aktiv": "http://127.0.0.1:43255/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "klartext": [],
+   "hook": {
+    "hook": true,
+    "verschluesselt": false,
+    "briefkasten": null,
+    "sicherungsdatei": null,
+    "titel": null,
+    "vorbereiteteRunden": 0,
+    "raum": null
+   },
+   "sicherung_noch_da": true,
+   "anmeldung": "Abgemeldet. Auf diesem Rechner ist nichts mehr von L.E.O. gespeichert.\n\nPasswort festlegen\n\nSchützt deine Daten auf diesem Gerät vor fremdem Zugriff, z. B. durc",
+   "profilordner": [
+    "Default"
+   ]
+  }
+ }
+}
