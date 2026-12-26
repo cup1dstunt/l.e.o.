@@ -108,7 +108,30 @@ Der Seitenprozess kann zwischen einer Eingabe und dem Speichern (300 ms Wartezei
 | Service Worker `activate` | `service-worker.ts:15-20` | alte Cache-Namen `leo-*` außer der aktuellen Version |
 | Browser: Websitedaten löschen | außerhalb der App | Cache, IndexedDB, localStorage, sessionStorage; Worker bleibt registriert (B-06) |
 
-## 6 · Was nur auf Windows zu klären ist
+## 6 · Live-Build, Manifest und Worker
+
+- **Build:** `LEO_EDITION=live` setzt `LIVE` und den Namen „Leo Live“ (`app/src/lib/edition.ts:6-7`), `vite.config.ts:10-15` nimmt `LEO_BUILD`/`LEO_COMMIT` in die Version und die Ausgabe in `LEO_AUSGABE` (Standard `build`). Gebaut wird statisch (adapter-static, `svelte.config.js:19`). Die Auslieferung setzt Cache-Köpfe: alles no-cache, nur `/_app/immutable/` ein Jahr (`app/nginx.conf.template:28-47`), `service-worker.js` no-cache.
+- **Manifest:** `app/static/live/manifest.webmanifest` (Name „Leo Live“, `start_url /`, `scope /`, `display standalone`, Icons unter `/live/`), eingebunden in `app/src/app.html` über `PUBLIC_LEO_ORDNER = live/` (`svelte.config.js:10-11`). Das Root-Manifest (`static/manifest.webmanifest`) gehört zur vollen Ausgabe.
+- **CSP:** `connect-src` erlaubt `self`, die Ferien-API und `https://leolivehandshake.osz-lus.de`, dazu was `LEO_BRIEFKASTEN_CSP` beim Bauen ergänzt (`svelte.config.js:5-6,33`). Für eine andere Briefkastenadresse muss also mitgebaut werden; im Test schreibt der statische Server die Adresse in `connect-src` (gleiches Verfahren wie `app/tests/leolive.mjs`).
+- **Worker:** `app/src/service-worker.ts`. `install` legt `leo-<version>` mit allen Build- und Static-Dateien und `/` an und ruft `skipWaiting()` (:12-14); `activate` löscht alte `leo-`Caches und ruft `clients.claim()` (:15-20); `fetch` bedient nur GET, nur eigene Herkunft, nicht `/WebUntis/`, `/abgleich/`, `/_app/version.json` (:21-26) und sucht zuerst im Cache (:27-31). Die Versionsprüfung fragt alle 5 Minuten `/_app/version.json` (`svelte.config.js:21`), ein Seitenwechsel lädt dann hart neu (`+layout.svelte:118-127`).
+
+## 7 · Kommunikation mit dem Briefkasten
+
+Alle Aufrufe sind POST auf `<briefkastenadresse>/abgleich/mit/…`, die Adresse kommt aus `einstellungen.briefkasten` (nicht aus `location`). Lehrkraft-Aufrufe tragen `Authorization: Schule <schulcode>`; die Adresse muss zur Adresse der Runde passen, sonst bricht die App mit 409 ab (`speicher.svelte.ts:1413-1418`, `abgleich.ts:180-198`). CORS erlaubt der Briefkasten nur Herkünften aus `LEO_ERLAUBT` (`server.mjs:1637`).
+
+| Aufruf | Wer | Inhalt (Klartext / verschlüsselt) |
+|---|---|---|
+| `mit/pruefen` | Lehrkraft | prüft Schulcode, meldet `nurBriefkasten` |
+| `mit/klassen` | Lehrkraft | Klassenübersicht oder Namen einer Klasse (Klartext) |
+| `mit/start` | Lehrkraft | Raum anlegen oder ändern: Kennung, Link-Hash, Titel, öffentlicher Schlüssel, Namen (Klartext) |
+| `mit/frage` | Lehrkraft | Frage, öffentliche Fassung, Zeit, Auflösung (Klartext); geheime Teile nur im verschlüsselten Feld |
+| `mit/stand` | Lehrkraft | seit Index `ab`: neue Antworten (verschlüsselt), Code, belegte Plätze, `dabei`; Abruf alle 2 s bei offener Frage, sonst alle 10 s (`mitmachen.ts:99`, `mitlauf.svelte.ts:353-364`) |
+| `mit/freigeben`, `mit/beenden` | Lehrkraft | Namen freigeben; Raum löschen |
+| `mit/oeffnen`, `mit/platz`, `mit/antwort`, `mit/galerie-holen` | Handy | Runde per Link oder Code öffnen, Platz wählen, Antwort (verschlüsselt, Datei höchstens 15 MB), Galerie-Datei holen |
+
+Auf dem Server liegt nichts davon auf der Platte: Räume, Namen, Fragen und Antworten nur im Arbeitsspeicher, Antworten verschlüsselt, Namen und Fragen im Klartext (`server.mjs:743, 982-992, 1097-1122`). Der Schulcode geht nur an die eingetragene Adresse, nie an eine andere Herkunft.
+
+## 8 · Was nur auf Windows zu klären ist
 
 - Edge-Profilordner der installierten PWA und ob Daten beim Entfernen der Richtlinie liegen bleiben **[nur Windows]**.
 - Druckdatei-Ziel und -Name des Druckdialogs an Schul-PCs **[nur Windows]**.
