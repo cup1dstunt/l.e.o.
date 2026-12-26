@@ -1,0 +1,170 @@
+<!doctype html>
+<!-- Leo Live, Startvariante B. Statischer Entwurf nach E317, keine App-Änderung.
+     ?stand=ohne (Vorgabe) | bereit | laeuft | ende (Abschluss offen) | beendet | lang (Belastungsprobe mit langen Texten)
+     Farben und Schriftgrößen nur aus design/tokens.css, Schriftstufe „Groß“ (data-groesse). -->
+<html lang="de" data-theme="hell" data-groesse="gross">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leo Live · Entwurf B</title>
+<link rel="stylesheet" href="../../../design/tokens.css">
+<style>
+  @font-face { font-family: Inter; src: url(../../../designpaket/papier-petrol/schrift/inter-variable-latin.woff2) format('woff2'); font-weight: 100 900; }
+  /* Große Tafeln: dieselben Stufen wie die Tafel-Ansicht der App (Tafel.svelte, --z) */
+  :root { --z: 1; }
+  @media (min-width: 2400px) and (min-height: 1300px) { :root { --z: 1.333; } }
+  @media (min-width: 3400px) and (min-height: 1900px) { :root { --z: 2; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--leo-papier); color: var(--leo-tinte); font-family: Inter, var(--leo-schrift); font-size: var(--leo-text-m); line-height: 1.4; font-feature-settings: 'cv11'; }
+  .rahmen { zoom: var(--z); display: flex; min-height: calc(100vh / var(--z)); }
+  a { color: inherit; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  :focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+
+  /* Linke Leiste: unverändert aus der App (92 px, gleiche Punkte, gleiche Reihenfolge) */
+  .leiste { width: 92px; flex: none; background: var(--leo-karte); border-right: 1px solid var(--leo-linie); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; position: sticky; top: 0; height: calc(100vh / var(--z)); font-size: 13px; }
+  .leiste .logo { margin-bottom: 9px; line-height: 0; width: 44px; height: 44px; padding: 0 4px; }
+  .punkt { width: 76px; padding: 10px 0 8px; border: 0; border-radius: var(--leo-r-l); background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); text-decoration: none; font: inherit; line-height: 1.2; cursor: pointer; }
+  .punkt[aria-current] { background: var(--leo-akzent-hell); color: var(--leo-akzent); font-weight: 650; }
+  .trenn { width: 52px; height: 1px; background: var(--leo-linie); margin: 2px 0; }
+  .luecke { margin-top: auto; }
+  .stand { margin: 6px 0 10px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--leo-leise); display: grid; justify-items: center; gap: 2px; }
+  .stand i { width: 8px; height: 8px; border-radius: 50%; background: var(--leo-akzent); }
+  .stand b { color: var(--leo-tinte); }
+
+  main { flex: 1; min-width: 0; }
+  .kopf { min-height: 73px; padding: 14px 32px; background: var(--leo-karte); border-bottom: 1px solid var(--leo-linie); display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+  .kopf h1 { font-size: var(--leo-text-xl); }
+  .kopf .info { color: var(--leo-leise); }
+  .kopf .rechts { margin-left: auto; display: flex; align-items: center; gap: 24px; }
+  .verb { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .verb svg { color: var(--leo-akzent); }
+  .verb.fehlt, .verb.fehlt svg { color: var(--leo-stern-text); }
+  .uhr { font-size: var(--leo-text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .entwurf { border: 1px dashed var(--leo-leise); border-radius: var(--leo-r-s); color: var(--leo-leise); font-size: var(--leo-text-s); font-weight: 600; padding: 4px 10px; }
+
+  .inhalt { padding: 24px 32px 32px; display: grid; gap: 16px; }
+  .marke { height: 56px; justify-self: start; max-width: 100%; }
+
+  .knopf { min-height: 48px; padding: 10px 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--leo-akzent); border-radius: var(--leo-r-m); background: var(--leo-karte); color: var(--leo-akzent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; }
+  .knopf.haupt { background: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .zeile { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .start { border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-l); background: var(--leo-akzent-hell); padding: 20px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; align-items: center; }
+  .start h2, .kachel h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+  .start > div { display: grid; gap: 12px; min-width: 0; }
+  .start .rechtsteil { border-left: 1px solid var(--leo-balken-leise); padding-left: 32px; }
+  .vorb { display: flex; align-items: center; gap: 16px; }
+  .vorb > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .vorb small { display: block; font-size: var(--leo-text-s); color: var(--leo-leise); }
+  .code { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  .legende { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
+  .legende h2 { font-size: var(--leo-text-l); }
+
+  .kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .kachel { position: relative; min-height: 172px; padding: 20px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-karte); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .kachel h3 { display: flex; align-items: flex-start; gap: 12px; hyphens: auto; overflow-wrap: anywhere; }
+  .kachel h3 svg { color: var(--leo-akzent); margin-top: 1px; }
+  .kachel h3 a { text-decoration: none; min-width: 0; }
+  .kachel h3 a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } /* ganze Kachel ist Tippziel */
+  .kachel p { color: var(--leo-leise); hyphens: auto; }
+  .kachel .marker { margin-top: auto; }
+  .tafel { grid-column: span 2; }
+  .tafel .zeile { position: relative; z-index: 1; width: fit-content; }
+  .fuss { margin-top: auto; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .fuss .marker { margin: 0; align-self: center; }
+
+  .marker { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: var(--leo-text-s); font-weight: 600; color: var(--leo-leise); padding: 4px 0; }
+  .marker.sofort { background: var(--leo-akzent-hell); color: var(--leo-akzent); border-radius: var(--leo-r-s); padding: 4px 10px; }
+
+  .schluss { margin-top: 8px; padding: 16px 0; justify-content: space-between; border-top: 1px solid var(--leo-linie); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+  .schluss > div { flex: 1 1 480px; display: grid; gap: 4px; }
+  .schluss p + p { color: var(--leo-leise); }
+
+  .abschluss { margin-top: 8px; padding: 16px 24px; border: 1px solid var(--leo-akzent); border-radius: var(--leo-r-l); background: var(--leo-karte); display: grid; gap: 12px; }
+  .abschluss h2 { font-size: 20px; }
+  .abschluss dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; }
+  .abschluss dt { font-weight: 600; }
+  .abschluss dd { margin: 0; }
+  .abschluss .zeile { align-items: center; }
+  .abschluss .hilfe { color: var(--leo-leise); margin-left: auto; }
+  .meldung { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-karte); }
+  .meldung svg { color: var(--leo-akzent); }
+
+  @media (max-width: 1500px) { .kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kachel { min-height: 148px; } .tafel { grid-column: 1 / -1; } .inhalt { padding: 16px 24px 24px; } }
+  @media (max-width: 1100px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tafel { grid-column: span 2; } .start { grid-template-columns: minmax(0, 1fr); } .start .rechtsteil { border-left: 0; padding-left: 0; } }
+</style>
+</head>
+<body>
+<div class="rahmen" id="app"></div>
+<script>
+const stand = new URLSearchParams(location.search).get('stand') || 'ohne';
+const lang = stand === 'lang', ende = stand === 'ende', beendet = stand === 'beendet', laeuft = stand === 'laeuft' || ende || lang, bereit = stand === 'bereit' || beendet;
+const I = { // Pfade aus der App-Leiste (+layout.svelte), Rest im selben Strichstil
+  start: 'M4 11l8-7 8 7 M6 9v11h12V9', sammlung: 'M5 4h14v17H5z M9 2v4 M15 2v4 M8 10h8 M8 14h5 M8 18h7',
+  methoden: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', gruppen: 'M8 8a3 3 0 1 0 0 .1 M17 9a2.5 2.5 0 1 0 0 .1 M3 20c1-4 9-4 10 0 M14 19c.5-3 6-3 7 0',
+  tafel: 'M3 4h18v12H3z M12 16v4 M8 20h8 M7 8h6 M7 11h9', mehr: 'M5 12h.01 M12 12h.01 M19 12h.01', schloss: 'M5 11h14v9H5z M8 11V8a4 4 0 0 1 8 0v3',
+  weg: 'M5 4v5c0 3 7 3 7 6v5 M19 4v5c0 3-7 3-7 6', stift: 'M4 20l1-5L16 4l4 4L9 19z M14 6l4 4', sprech: 'M4 5h16v11H10l-5 4v-4H4z',
+  handy: 'M7 3h10v18H7z M11 18h2', haken: 'M5 12l5 5L19 7' };
+const sym = (n, g = 22) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="${g}" height="${g}"${n === 'mehr' ? ' style="stroke-width:3"' : ''}><path d="${I[n]}"/></svg>`;
+const sofort = (t = 'Ohne Handys') => `<span class="marker sofort">${sym('haken', 18)}${t}</span>`;
+const handys = (t) => `<span class="marker">${sym('handy', 18)}${t}</span>`;
+const kachel = (icon, titel, text, marker) => `<article class="kachel"><h3>${sym(icon, 24)}<a href="#">${titel}</a></h3><p>${text}</p>${marker}</article>`;
+const punkt = (icon, text, akt) => `<a class="punkt" href="#"${akt ? ' aria-current="page"' : ''}>${sym(icon)}<span>${text}</span></a>`;
+const trenn = '<span class="trenn" aria-hidden="true"></span>';
+const ABLAUF = lang ? 'Wiederholung: Rechtliche Rahmenbedingungen der Medienproduktion und Datenschutzgrundverordnung' : 'The Missing Shipment';
+
+const status = laeuft ? `<span class="verb">${sym('handy')}Runde läuft</span>` : bereit ? `<span class="verb">${sym('handy')}Handys eingerichtet</span>` : `<span class="verb fehlt">${sym('handy')}Schulcode fehlt</span>`;
+const haupt = laeuft
+  ? `<div><h2>Runde läuft</h2><p>${ABLAUF} · Code <span class="code">000 000</span></p></div>
+     <div class="rechtsteil"><div class="zeile"><a class="knopf haupt" href="#">Zur laufenden Runde</a><a class="knopf" href="#">An die Tafel</a></div></div>`
+  : bereit
+  ? `<div><h2>Jetzt starten</h2><p>Frage, Quiz oder Umfrage, alle antworten am Handy</p>
+       <div class="zeile"><a class="knopf haupt" href="#">Umfrage</a><a class="knopf" href="#">Quizfrage</a><a class="knopf" href="#">Wortwolke</a><a class="knopf" href="#">Alle Arten</a></div></div>
+     <div class="rechtsteil"><h2>Vorbereitet</h2><div class="vorb"><span><b>${ABLAUF}</b><small>Aus deiner Sammlung</small></span><a class="knopf" href="#" aria-label="${ABLAUF} öffnen">Öffnen</a></div></div>`
+  : `<div><h2>Jetzt starten</h2><p>Frage, Quiz oder Umfrage, alle antworten am Handy</p></div>
+     <div class="rechtsteil"><p>Damit Handys mitmachen können, trage einmal den Schulcode ein.</p>
+       <div class="zeile"><a class="knopf haupt" href="#">Schulcode eintragen</a><a class="knopf" href="#">Runde vorbereiten</a></div></div>`;
+
+document.getElementById('app').innerHTML = `
+<nav class="leiste" aria-label="Hauptnavigation">
+  <a class="logo" href="#" aria-label="Leo Live Startseite"><img src="../../../app/static/live/icon.svg" alt="" width="36" height="36"></a>
+  ${punkt('start', 'Start', true)}${trenn}${punkt('sammlung', 'Sammlung')}${punkt('methoden', 'Methoden')}${punkt('gruppen', 'Gruppen')}${trenn}${punkt('tafel', 'Tafel')}${trenn}${punkt('mehr', 'Mehr')}
+  <span class="luecke"></span><button class="punkt" type="button">${sym('schloss', 20)}<span>Sperren</span></button>
+  <div class="stand"><i></i><b>Gespeichert</b><span>auf diesem Gerät</span></div>
+</nav>
+<main>
+  <header class="kopf"><h1>Start</h1><span class="info">Mitmachen und Methoden</span><span class="entwurf">Entwurf B · nicht umgesetzt</span>
+    <div class="rechts">${status}<span class="uhr">08:05</span></div></header>
+  <div class="inhalt">
+    <img class="marke" src="../../../app/static/live/wortmarke.svg" alt="L.E.O. Live">
+    ${beendet ? `<p class="meldung" role="status">${sym('haken', 24)}<span><b>Unterricht beendet.</b> Runde, Ergebnisse und eingefügte Namen sind von diesem Gerät entfernt.</span></p>` : ''}
+    <section class="start" aria-label="Mitmachen">${haupt}</section>
+    <div class="legende"><h2>Werkzeuge</h2>${sofort('Ohne Handys')}<span>geht sofort${laeuft || bereit ? '' : ', auch ohne Schulcode'}</span></div>
+    <div class="kacheln">
+      ${kachel('sammlung', 'Sammlung', laeuft || bereit ? '1 vorbereitet, Neues anlegen oder importieren' : 'Quiz, Leserennen und Abläufe vorbereiten', handys('Vorbereiten ohne, mitmachen mit Handys'))}
+      ${kachel('weg', lang ? 'Entscheidungsgeschichte mit Abstimmungsmöglichkeiten' : 'Entscheidungsgeschichte', 'Die Klasse wählt per Handzeichen, wie es weitergeht', sofort())}
+      ${kachel('stift', 'Schreibtrainer', lang ? 'Argumentationsstruktur, Gliederung, Sprachmittlung, Hörverstehen und zusammenhängendes Schreiben mit Selbstüberprüfung' : 'Argument, Outline, Mediation, Hören und Schreiben', handys('Mit Handys, ohne Schulcode'))}
+      ${kachel('sprech', 'Sprechkarten', '60 Sekunden, Small Talk, Vier Gruppen, Kettengeschichte', sofort())}
+      ${kachel('methoden', 'Methoden', 'Gruppenpuzzle, Placemat, Stationen, Karten drucken', sofort())}
+      ${kachel('gruppen', 'Zufall und Gruppen', 'Namen ziehen, Gruppen bilden', sofort())}
+      <article class="kachel tafel"><h3>${sym('tafel', 24)}<a href="#">Tafel</a></h3><p>Leere Tafel öffnen oder gleich ein Werkzeug wählen</p>
+        <div class="fuss"><div class="zeile"><a class="knopf" href="#">Timer</a><a class="knopf" href="#">Aufgabe</a><a class="knopf" href="#">PDF</a><a class="knopf" href="#">Klausur-Uhr</a></div>${sofort()}</div></article>
+    </div>
+    ${ende ? `<section class="abschluss" aria-labelledby="ab-titel">
+      <h2 id="ab-titel">Unterricht beenden</h2>
+      <dl><dt>Wird entfernt</dt><dd>die laufende Runde, ihre Ergebnisse, eingefügte Namen und Gruppen</dd>
+        <dt>Bleibt</dt><dd>deine Sammlung, der Schulcode und deine Einstellungen</dd></dl>
+      <div class="zeile"><button class="knopf" type="button">Ergebnisse als PDF</button><button class="knopf haupt" type="button">Jetzt beenden</button><button class="knopf" type="button">Abbrechen</button>
+        <span class="hilfe">Nach dem Beenden lassen sich die Ergebnisse nicht zurückholen.</span></div>
+    </section>` : `<section class="schluss" aria-label="Unterricht beenden">
+      <div><p><b>Stunde vorbei?</b> „Unterricht beenden“ ${laeuft ? 'beendet die laufende Runde' : 'schließt die Sitzung'}, entfernt eingefügte Namen und zeigt den neutralen Start.</p>
+        <p>Nur kurz weg? „Sperren“ links schützt den Bildschirm, die Sitzung bleibt offen.</p></div>
+      <button class="knopf" type="button">Unterricht beenden</button>
+    </section>`}
+  </div>
+</main>`;
+</script>
+</body>
+</html>
