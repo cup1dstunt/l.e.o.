@@ -89,7 +89,7 @@ try {
     await werkzeuge.getByRole('link', { name, exact: true }).click();
     await tafel.locator('button[aria-pressed=true]', { hasText: reiter }).first().waitFor();
     await tafel.getByRole('button', { name: 'Beenden', exact: true }).first().click();
-    await p.locator('.endehg').getByRole('button', { name: /^(Zurück|Start)/ }).first().click();
+    await p.locator('.endehg').getByRole('button', { name: /^Start/ }).click();
     await werkzeuge.waitFor();
   }
   // Ohne Runde reicht ein Tipp zum Beenden

@@ -1,6 +1,6 @@
 # Leo Live · Startvariante B im Produkt
 
-Umsetzung zu E318, Version 0.77. Freigegeben von Konstantin am 26.12.2026 anhand der [Entwürfe in PR #271](https://github.com/cup1dstunt/l.e.o./pull/271). Die Bilder zeigen das gebaute Leo Live im simulierten Chromium mit erfundenen Daten. Der Raumcode ist im Bild durch `000 000` ersetzt.
+Umsetzung zu E318, Version 0.77. Freigegeben von Konstantin am 26.12.2026 anhand der [Entwürfe](../README.md). Die Bilder zeigen das gebaute Leo Live im simulierten Chromium mit erfundenen Daten. Der Raumcode ist im Bild durch `000 000` ersetzt.
 
 | Zustand | Full HD | 4K |
 |---|---|---|
