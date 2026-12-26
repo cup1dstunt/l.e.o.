@@ -6,6 +6,7 @@
   import { eingefuegt } from '$lib/namen.svelte';
   import { ohneKlasse, einteilungVerwerfen } from '$lib/ohneklasse.svelte';
   import { heuteISO } from '$lib/hilfen';
+  import { schnellstartHolen } from '$lib/schnellstart';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import NamenFeld from '$lib/ui/NamenFeld.svelte';
   import MethodenPlaner from '$lib/ui/MethodenPlaner.svelte';
@@ -13,6 +14,7 @@
   import LiveTafel from '$lib/ui/LiveTafel.svelte';
 
   const d = app.d!;
+  schnellstartHolen(d.einstellungen); // vor dem $derived anlegen: Dort darf nichts geändert werden, sonst stürzt die Seite im frischen Profil ab
   const x = $derived.by(() => { eingefuegt.text; return ohneKlasse(); });
   if (!eingefuegt.text.trim()) einteilungVerwerfen(); // nach dem Neuladen sind die Namen weg
   let tafel = $state(false);
