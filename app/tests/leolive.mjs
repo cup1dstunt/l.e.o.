@@ -75,6 +75,9 @@ try {
   await p.keyboard.press('Control+k');
   assert.equal(await p.getByRole('dialog').count(), 0);
   await bild('2-start');
+  // Methoden als allererste Seite im frischen Profil: darf nicht abstürzen, bevor „Jetzt starten“ den Schnellstart angelegt hat
+  await nav.getByRole('link', { name: 'Methoden' }).click();
+  await p.getByRole('heading', { name: 'Vorbereiten und drucken' }).waitFor({ timeout: 10000 });
   // Ohne Schulcode steht oben auf „Jetzt starten“, was fehlt
   await geh('/schnellstart');
   await p.locator('[data-test=ohne-briefkasten]').waitFor();
