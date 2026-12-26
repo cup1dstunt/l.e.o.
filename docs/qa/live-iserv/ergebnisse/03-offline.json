@@ -1,0 +1,100 @@
+{
+ "test": "03-offline",
+ "build": "build-live",
+ "schritte": {
+  "1_erster_start_offline_ohne_cache": {
+   "geladen": false,
+   "fehler": "page.goto: net::ERR_INTERNET_DISCONNECTED at http://127.0.0.1:36283/"
+  },
+  "2_vorbereiteter_cache": {
+   "serviceWorker": {
+    "controller": "http://127.0.0.1:36283/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:36283/",
+      "aktiv": "http://127.0.0.1:36283/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ],
+    "controller_nach_ms": 318
+   },
+   "caches": [
+    "leo-1798288152960"
+   ],
+   "eintraege": {
+    "leo-1798288152960": 308
+   },
+   "version": "1798288152960",
+   "cacheNamePasst": true
+  },
+  "3_offline_neuladen": {
+   "geladen": true,
+   "bleibt_entsperrt": true,
+   "titel": "Leo Live"
+  },
+  "4_werkzeuge_offline": {
+   "timer": {
+    "vorher": "5:00",
+    "nachher": "4:58",
+    "laeuft": true
+   },
+   "pdf": {
+    "markiert": true,
+    "schluessel": [
+     "leo-pdf-marker:f:synthetische-folie:593",
+     "leo-pdf-marker:f:synthetische-folie:593:text"
+    ],
+    "text_im_speicher": true,
+    "pdf_seite_gezeichnet": true
+   },
+   "gruppen": {
+    "namen_sichtbar": true
+   },
+   "zufall": {
+    "ergebnis_sichtbar": true
+   },
+   "methoden": {
+    "gruppen_gebildet": true
+   }
+  },
+  "5_runde_offline": {
+   "warnungen": [
+    "Die Klassenlisten der Schule sind gerade nicht erreichbar. Du kannst die Namen einfügen.",
+    "Server nicht erreichbar (offline?)"
+   ],
+   "startfehler": "Server nicht erreichbar (offline?)",
+   "tafel_offen": 0
+  },
+  "6_briefkasten_ausfall_und_wieder": {
+   "kopf_vorher": "Mitmachen\nCode 235 617 · 1 dabei",
+   "ausfall_text": "Server nicht erreichbar (offline?)",
+   "antwort_waehrend_ausfall_sichtbar": true,
+   "nach_wiederverbindung_antworten": 2,
+   "fehler_weg": true
+  },
+  "7_runde_weg_und_wieder": {
+   "server_antwort": 200,
+   "kopf_vorher": "Mitmachen\nCode 235 617 · 2 dabei",
+   "kopf_nachher": "Mitmachen\nCode 358 245 · 2 dabei",
+   "antworten_weiter_da": true
+  },
+  "8_cache_geleert": {
+   "vorher_eintraege": {
+    "leo-1798288152960": 308
+   },
+   "geloescht": {
+    "vorher": [
+     "leo-1798288152960"
+    ],
+    "nachher": []
+   },
+   "offline_neuladen_geladen": false,
+   "fehler": "page.reload: net::ERR_FAILED",
+   "nach_online_neuladen": {
+    "leo-1798288152960": 0
+   },
+   "controller": "http://127.0.0.1:36283/service-worker.js"
+  }
+ }
+}
