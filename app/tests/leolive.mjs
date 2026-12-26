@@ -81,6 +81,7 @@ try {
   await nav.getByRole('link', { name: 'Start', exact: true }).click();
   // Start ohne Schulcode (E318): Reihenfolge der Kacheln, was ohne Handys geht, Direktweg zum Timer
   const werkzeuge = p.getByRole('navigation', { name: 'Werkzeuge' });
+  await werkzeuge.waitFor();
   assert.deepEqual(await werkzeuge.locator('h3').allInnerTexts(), ['Sammlung', 'Entscheidungsgeschichte', 'Schreibtrainer', 'Sprechkarten', 'Methoden', 'Zufall und Gruppen', 'Tafel']);
   assert.equal(await werkzeuge.getByText('Ohne Handys', { exact: true }).count(), 5);
   await p.getByText('Schulcode fehlt', { exact: true }).waitFor();
