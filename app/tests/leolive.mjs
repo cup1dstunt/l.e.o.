@@ -68,13 +68,28 @@ try {
   await p.getByRole('button', { name: 'Festlegen und starten' }).click();
   // Start: keine Einrichtung, kein Notenbuch, keine Suche
   const nav = p.getByRole('navigation', { name: 'Hauptnavigation' });
-  await p.getByRole('link', { name: /Jetzt starten/ }).waitFor();
+  await p.getByRole('heading', { name: 'Jetzt starten' }).waitFor();
   assert.equal(await p.title(), 'Leo Live');
   assert.deepEqual(await nav.locator('a:not(.logo)').evaluateAll((l) => l.map((a) => a.querySelector(':scope > span')?.textContent ?? '').filter((t) => ['Start', 'Sammlung', 'Methoden', 'Gruppen', 'Tafel', 'Mehr', 'Heute', 'Klassen', 'Planung', 'Stundenplan', 'Kalender'].includes(t))), ['Start', 'Sammlung', 'Methoden', 'Gruppen', 'Tafel', 'Mehr']);
   assert.equal(await nav.getByRole('button', { name: /Suchen|Sichtschutz/ }).count(), 0);
   await p.keyboard.press('Control+k');
   assert.equal(await p.getByRole('dialog').count(), 0);
   await bild('2-start');
+  // Start ohne Schulcode (E318): Reihenfolge der Kacheln, was ohne Handys geht, Direktweg zum Timer
+  const werkzeuge = p.getByRole('navigation', { name: 'Werkzeuge' });
+  assert.deepEqual(await werkzeuge.locator('h3').allInnerTexts(), ['Sammlung', 'Entscheidungsgeschichte', 'Schreibtrainer', 'Sprechkarten', 'Methoden', 'Zufall und Gruppen', 'Tafel']);
+  assert.equal(await werkzeuge.getByText('Ohne Handys', { exact: true }).count(), 5);
+  await p.getByText('Schulcode fehlt', { exact: true }).waitFor();
+  for (const [name, reiter] of [['Timer', 'Timer'], ['Aufgabe', 'Aufgabe'], ['PDF', 'PDF'], ['Klausur-Uhr', 'Klausur-Uhr']]) {
+    await werkzeuge.getByRole('link', { name, exact: true }).click();
+    await tafel.locator('button[aria-pressed=true]', { hasText: reiter }).first().waitFor();
+    await tafel.getByRole('button', { name: 'Beenden', exact: true }).first().click();
+    await p.locator('.endehg').getByRole('button', { name: /^(Zurück|Start)/ }).first().click();
+    await werkzeuge.waitFor();
+  }
+  // Ohne Runde reicht ein Tipp zum Beenden
+  await p.getByRole('button', { name: 'Unterricht beenden' }).click();
+  await p.locator('[data-test=beendet]').getByText('Unterricht beendet.').waitFor();
   // Ohne Schulcode steht oben auf „Jetzt starten“, was fehlt
   await geh('/schnellstart');
   await p.locator('[data-test=ohne-briefkasten]').waitFor();
@@ -168,12 +183,113 @@ try {
   assert.equal(await p.getByText('Verlauf', { exact: true }).count(), 0);
   await bild('8-sammlung');
 
+  // Start mit Briefkasten (E318): Direktwege wählen vor, starten aber nichts
+  const ausstart = async () => { await geh('/'); await werkzeuge.waitFor(); };
+  await ausstart();
+  await p.getByText('Handys eingerichtet').waitFor();
+  await p.getByRole('link', { name: 'Wortwolke', exact: true }).click();
+  await p.locator('.chip[aria-pressed=true]', { hasText: 'Wortwolke' }).waitFor();
+  await geh('/planung?reiter=interaktiv');
+  await p.locator('button[data-format=ablauf]').click();
+  await p.getByRole('button', { name: 'Beispielablauf laden' }).click();
+  await p.locator('[data-test=folge-speichern]').click();
+  await ausstart();
+  await p.getByRole('link', { name: 'The Missing Shipment öffnen' }).click();
+  await p.locator('.gewaehlt').getByText('The Missing Shipment').waitFor();
+  await ausstart();
+
+  // Unterricht beenden mit Namen und Antwort: aufklappen, abbrechen, PDF, beenden
+  await p.getByRole('link', { name: 'Umfrage', exact: true }).click();
+  await p.locator('[data-test=schnell-namen]').fill('Anna Muster\nBen Beispiel');
+  await p.getByLabel('Frage', { exact: true }).fill('Alles klar?');
+  await p.getByLabel('Antworten', { exact: true }).fill('ja\nnein');
+  await p.getByRole('button', { name: 'Starten und an die Tafel' }).click();
+  await tafel.waitFor(); await tafelZu();
+  await p.getByRole('button', { name: 'Link kopieren' }).click();
+  const link2 = await p.evaluate(() => navigator.clipboard.readText());
+  const handy2 = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  handy2.on('pageerror', (e) => fehler.push('Handy: ' + e.message));
+  await handy2.goto(link2);
+  await handy2.getByRole('button', { name: /Anna/ }).click();
+  await handy2.getByRole('button', { name: /ja$/ }).click();
+  await handy2.getByRole('button', { name: 'Abschicken' }).click();
+  await handy2.getByRole('button', { name: 'Abschicken' }).waitFor({ state: 'detached' });
+  await ausstart();
+  await p.getByRole('heading', { name: 'Runde läuft' }).waitFor();
+  await p.getByRole('button', { name: 'An die Tafel' }).click();
+  await tafel.getByText('Alles klar?').first().waitFor(); await tafelZu();
+  const ende = p.locator('[data-test=abschluss]');
+  await p.getByRole('button', { name: 'Unterricht beenden' }).click();
+  await ende.getByRole('button', { name: 'Ergebnisse als PDF' }).waitFor({ timeout: 10000 });
+  await bild('10-beenden');
+  await ende.getByRole('button', { name: 'Abbrechen' }).click();
+  await p.getByRole('heading', { name: 'Runde läuft' }).waitFor();
+  await p.getByRole('button', { name: 'Unterricht beenden' }).click();
+  await p.evaluate(() => { window.__blatt = undefined; });
+  await ende.getByRole('button', { name: 'Ergebnisse als PDF' }).click();
+  await p.waitForFunction(() => window.__blatt);
+  const blatt2 = await p.evaluate(() => window.__blatt);
+  assert.ok(blatt2.includes('Alles klar?') && !blatt2.includes('Anna'), 'PDF ohne Namen');
+  await ende.getByRole('button', { name: 'Jetzt beenden' }).click();
+  await p.locator('[data-test=beendet]').getByText('Runde, Ergebnisse und eingefügte Namen').waitFor();
+  assert.equal(await p.getByText('nicht erreichbar').count(), 0);
+  await p.getByRole('heading', { name: 'Jetzt starten' }).waitFor();
+  await handy2.reload();
+  await handy2.getByText('Code von der Tafel eingeben').waitFor({ timeout: 10000 }); // der Raum ist auch auf dem Server weg
+  await geh('/schnellstart');
+  assert.equal(await p.locator('[data-test=schnell-namen]').inputValue(), '', 'Namen sind weg');
+  assert.equal(await p.getByRole('heading', { name: 'Ergebnisse' }).count(), 0, 'Ergebnisse sind weg');
+  await p.keyboard.press('Control+z');
+  assert.equal(await p.getByRole('heading', { name: 'Ergebnisse' }).count(), 0, 'auch nicht über Strg+Z');
+  await geh('/planung?reiter=interaktiv');
+  await p.getByRole('button', { name: 'Meine Sammlung (1)' }).waitFor(); // Sammlung bleibt
+
+  // 4K (E318): Seiten wachsen auf das Doppelte, die Tafel nicht ein zweites Mal
+  await p.setViewportSize({ width: 3840, height: 2160 });
+  for (const z of ['/', '/schnellstart', '/planung?reiter=interaktiv', '/methoden', '/gruppen', '/sprechkarten', '/geschichte', '/schreibtrainer', '/mehr']) {
+    await geh(z);
+    await p.waitForFunction((x) => location.pathname + location.search === x && document.querySelector('main h1'), z);
+    const m = await p.evaluate(() => ({ leiste: document.querySelector('.rahmen > nav').getBoundingClientRect(), quer: document.documentElement.scrollWidth > innerWidth, h1: document.querySelector('main h1').getBoundingClientRect().height }));
+    assert.ok(Math.abs(m.leiste.width - 184) < 1 && Math.abs(m.leiste.height - 2160) < 2, `${z}: Leiste ${m.leiste.width}×${m.leiste.height}`);
+    assert.equal(m.quer, false, `${z}: seitliches Scrollen`);
+    assert.ok(m.h1 > 45, `${z}: Titel ${m.h1}`);
+  }
+  await p.setViewportSize({ width: 1440, height: 960 });
+
   // Handybreite
   await p.setViewportSize({ width: 390, height: 844 });
   await geh('/');
-  await p.getByRole('link', { name: /Jetzt starten|laufenden Runde/ }).waitFor();
+  await p.getByRole('heading', { name: 'Jetzt starten' }).waitFor();
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'kein seitliches Scrollen');
   await bild('9-handy-start');
   assert.deepEqual(fehler, []);
+
+  // Briefkasten weg (E318): Am Gerät wird trotzdem alles entfernt, die Meldung sagt es ehrlich
+  await p.setViewportSize({ width: 1440, height: 960 });
+  await geh('/schnellstart?art=umfrage');
+  await p.getByLabel('Frage', { exact: true }).fill('Noch da?');
+  await p.getByLabel('Antworten', { exact: true }).fill('ja\nnein');
+  await p.getByRole('button', { name: 'anonym', exact: true }).click();
+  await p.getByRole('button', { name: 'Starten und an die Tafel' }).click();
+  await tafel.waitFor(); await tafelZu();
+  dienst.kill();
+  await ausstart();
+  await p.getByRole('button', { name: 'Unterricht beenden' }).click();
+  await ende.getByRole('button', { name: 'Jetzt beenden' }).waitFor();
+  assert.equal(await ende.getByRole('button', { name: 'Ergebnisse als PDF' }).count(), 0, 'ohne Antworten kein PDF');
+  await ende.getByRole('button', { name: 'Jetzt beenden' }).click();
+  await p.locator('[data-test=beendet]').getByText('nicht erreichbar').waitFor({ timeout: 15000 });
+
+  // Fremder Rechner (E143): Beenden meldet zusätzlich ab und lässt nichts zurück, immer mit Nachfrage im Aufklapper
+  await p.evaluate(() => localStorage.setItem('leo-fremd', '1'));
+  await p.reload();
+  await p.locator('input[type=password], [data-test=abschluss], .livestart').first().waitFor();
+  if (await p.locator('input[type=password]').count()) { await p.locator('input[type=password]').first().fill(PW); await p.keyboard.press('Enter'); }
+  await ausstart();
+  await p.getByRole('button', { name: 'Unterricht beenden' }).click();
+  await ende.getByText('wirst du abgemeldet').waitFor();
+  await bild('11-beenden-fremd');
+  await ende.getByRole('button', { name: 'Jetzt beenden' }).click();
+  await p.getByRole('button', { name: 'Festlegen und starten' }).waitFor({ timeout: 15000 });
   console.log('Leo-Live-Abnahme ok');
 } finally { await browser.close(); dienst.kill(); app.close(); }

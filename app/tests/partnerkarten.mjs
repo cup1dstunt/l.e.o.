@@ -64,7 +64,7 @@ try {
   await p.locator('input[type=password]').first().fill(PW);
   await p.locator('input[type=password]').nth(1).fill(PW);
   await p.getByRole('button', { name: 'Festlegen und starten' }).click();
-  await p.getByRole('link', { name: /Jetzt starten/ }).waitFor();
+  await p.getByRole('heading', { name: 'Jetzt starten' }).waitFor();
   await geh('/mehr#briefkasten');
   const karte = p.locator('[data-test=briefkasten]');
   await karte.getByLabel('Adresse').fill(BK);

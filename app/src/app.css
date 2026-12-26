@@ -23,6 +23,11 @@
   }
 }
 
+/* Leo Live auf großen Tafeln (E318): alles wächst mit, in denselben Stufen wie die Tafel-Ansicht (--z in Tafel.svelte).
+   Eigene Variable, weil Tafel-Ansichten sich selbst vergrößern. Ohne data-live (L.E.O.) bleibt es bei 1. */
+@media (min-width: 2400px) and (min-height: 1300px) { :root[data-live] { --lz: 1.333; } }
+@media (min-width: 3400px) and (min-height: 1900px) { :root[data-live] { --lz: 2; } }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -84,7 +89,7 @@ h2 { font-size: var(--leo-text-l); margin: 0; font-weight: 650; }
 .chip[aria-pressed='true'] { outline: 2px solid var(--leo-akzent); outline-offset: 0; }
 .schweben { background: var(--leo-karte); border-radius: var(--leo-r-xl); box-shadow: var(--leo-schatten-dialog); border: 1px solid var(--leo-linie); }
 .hintergrund { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 40; display: grid; place-items: center; padding: 16px; }
-.dialog { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px 24px; }
+.dialog { width: min(560px, 100%); max-height: calc(100dvh / var(--lz, 1) - 32px); overflow: auto; padding: 20px 24px; }
 .zeile { display: flex; align-items: center; gap: var(--leo-a3); }
 .raum { flex: 1; }
 

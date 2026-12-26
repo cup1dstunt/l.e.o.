@@ -193,7 +193,7 @@
     .gitter { grid-template-columns: minmax(0, 46rem) minmax(0, 46rem); justify-content: start; }
     .aus { display: flex; }
     .tabs { display: none; }
-    .spalte:first-child { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; padding-right: 4px; }
+    .spalte:first-child { position: sticky; top: 8px; max-height: calc(100vh / var(--lz, 1) - 16px); overflow: auto; padding-right: 4px; }
   }
   .feld { display: flex; flex-direction: column; gap: 4px; }
   .lesefeld { width: 100%; resize: vertical; font-size: 16px; line-height: 1.55; max-width: 70ch; }

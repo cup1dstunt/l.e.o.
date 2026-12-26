@@ -73,7 +73,7 @@
   .hk.klein { min-width: 28px; min-height: 28px; font-size: 14px; }
   .hk:focus-visible { outline: 3px solid var(--leo-akzent); outline-offset: 2px; }
   .hg { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .hkarte { background: var(--leo-karte); color: var(--leo-tinte); border-radius: var(--leo-r-xl); box-shadow: var(--leo-schatten-pop); max-width: 560px; width: 100%; max-height: min(88vh, 720px); overflow: auto; padding: 18px 20px; text-align: left; font-weight: 400; }
+  .hkarte { background: var(--leo-karte); color: var(--leo-tinte); border-radius: var(--leo-r-xl); box-shadow: var(--leo-schatten-pop); max-width: 560px; width: 100%; max-height: min(calc(88vh / var(--lz, 1)), 720px); overflow: auto; padding: 18px 20px; text-align: left; font-weight: 400; }
   .hkarte:focus { outline: none; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   h2 { margin: 0; font-size: 20px; }

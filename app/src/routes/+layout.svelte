@@ -53,6 +53,7 @@
   let letzteAktivitaet = Date.now();
   onMount(() => {
     groesseAnwenden(groesseLesen());
+    if (LIVE) document.documentElement.dataset.live = '1'; // große Tafeln: --lz in app.css (E318)
     testhakenSetzen(); // nur im Test-Build (EF6 Zwei-Geräte-Test)
     laden();
     try { sitzung.entsperrt = sessionStorage.getItem('leo-entsperrt') === '1'; } catch {}
@@ -344,7 +345,7 @@
   .rahmen.rechts { flex-direction: row-reverse; }
   .sprung { position: fixed; top: 8px; left: 8px; z-index: 1000; background: var(--leo-karte); padding: 12px; }
   .sprung:not(:focus) { transform: translateY(-160%); }
-  nav { width: 92px; flex: none; background: var(--leo-karte); border-right: 1px solid var(--leo-linie); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; position: sticky; top: 0; height: 100dvh; z-index: 20; }
+  nav { width: 92px; flex: none; background: var(--leo-karte); border-right: 1px solid var(--leo-linie); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; position: sticky; top: 0; height: calc(100dvh / var(--lz, 1)); zoom: var(--lz, 1); z-index: 20; }
   .rechts nav { border-right: 0; border-left: 1px solid var(--leo-linie); }
   .logo { margin-bottom: 14px; }
   nav a:not(.logo):not(.status) { width: 76px; padding: 10px 0 8px; border-radius: var(--leo-r-l); display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--leo-leise); text-decoration: none; font-size: 13px; }
@@ -356,6 +357,9 @@
   .sichtschutz-knopf, .luecke { margin-top: auto; }
   .unten .navknopf { width: auto; flex: 1; border-radius: 0; padding: 8px 0; }
   main { flex: 1; min-width: 0; }
+  /* Tafel-Ansichten (role=dialog) vergrößern sich selbst */
+  main > :global(:not([role='dialog'])) { zoom: var(--lz, 1); }
+  main > :global([role='dialog']) { --lz: 1; }
   .unten { flex-direction: column; }
   .unten nav { order: 2; position: fixed; bottom: 0; left: 0; right: 0; top: auto; width: auto; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); flex-direction: row; justify-content: space-around; border-right: 0; border-top: 1px solid var(--leo-linie); }
   .unten nav a:not(.logo):not(.status) { width: auto; flex: 1; border-radius: 0; background: none; padding: 8px 0; }
@@ -366,6 +370,7 @@
   .aus p { margin: 0; line-height: 1.5; }
   @media (max-width: 720px) { .aus { margin: 16px; } }
   .abmeldeleiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--unten, 0px)); z-index: 45; width: min(560px, calc(100% - 32px)); box-shadow: var(--leo-schatten-pop); display: flex; flex-direction: column; gap: 10px; }
+  .abmeldeleiste { zoom: var(--lz, 1); }
   .abmeldeleiste p { margin: 0; line-height: 1.5; }
   @media (max-width: 720px) { .abmeldeleiste { bottom: calc(84px + env(safe-area-inset-bottom)); } }
   .abmeldeleiste .zeile { flex-wrap: wrap; gap: 8px; }

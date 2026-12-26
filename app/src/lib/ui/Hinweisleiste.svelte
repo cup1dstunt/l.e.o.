@@ -15,8 +15,8 @@
   .leiste {
     position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom) + var(--unten, 0px));
     background: #1d2125; color: #f5f3ee; border-radius: var(--leo-r-m); padding: 10px 12px 10px 18px; display: flex; gap: 16px; align-items: center;
-    box-shadow: var(--leo-schatten-pop); z-index: 60; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
-    border: 1px solid transparent;
+    box-shadow: var(--leo-schatten-pop); z-index: 60; width: max-content; max-width: calc(100vw / var(--lz, 1) - 32px); box-sizing: border-box;
+    border: 1px solid transparent; zoom: var(--lz, 1);
   }
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme='hell'])) .leiste {

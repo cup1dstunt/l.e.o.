@@ -219,7 +219,7 @@
   .frage {display:grid;gap:8px;min-width:0}
   .leiste {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .frage :global(.chip) {justify-self:start}
-  aside {position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+  aside {position:sticky;top:8px;max-height:calc(100vh / var(--lz, 1) - 16px);overflow:auto}
   .level .eingabe {width:auto;max-width:100%}
   h3,p {margin:0 0 8px}
   .fragefeld {width:100%;font-weight:650}

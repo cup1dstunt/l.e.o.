@@ -21,7 +21,8 @@
 
   // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
   // ohneKlasse (B3, E254): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
-  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false }: { kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
+  // vorwahl (E318): Art oder vorbereitete Runde, mit der die Karte öffnet (Direktwege vom Leo-Live-Start). Startet nichts von selbst.
+  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false, vorwahl }: { vorwahl?: { art?: MitArt; runde?: string }; kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
   const BK_LINK = LIVE ? 'Schulcode eintragen' : 'Mehr › Daten und Geräte';
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
@@ -34,7 +35,7 @@
   // Quiz-Wettkampf und Leserennen aus der Sammlung (E181)
   const wk = $derived(laeuft && wkAktiv(raum));
   const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
-  let gewaehlt = $state<MitRunde | null>(null);
+  let gewaehlt = $state<MitRunde | null>(untrack(() => (vorwahl?.runde && d.einstellungen.mitRunden?.find((r) => r.id === vorwahl.runde)) || null));
   const vorbereiteteRunden = $derived(angehaengt(d.einstellungen, lernstoff, 'stunde').map((x) => x.r));
   const gemerkt = $derived(runden.filter((r) => r.art === 'folge' && r.folien.length === 1).map((r) => r.folien[0]));
   const fl = $derived(laeuft ? raum!.folge : undefined);
@@ -46,7 +47,7 @@
   // Eingabe: nur die Arten, die die Lehrkraft unter Interaktiv eingeschaltet hat, nach Gruppen (E177)
   const arten = $derived(artenAn(d.einstellungen.mitArten));
   const gruppen = $derived(MIT_GRUPPEN.map((g) => ({ ...g, arten: arten.filter((a) => a.gruppe === g.gruppe) })).filter((g) => g.arten.length));
-  let art = $state<MitArt>(untrack(() => artenAn(d.einstellungen.mitArten)[0].art));
+  let art = $state<MitArt>(untrack(() => vorwahl?.art ?? artenAn(d.einstellungen.mitArten)[0].art));
   const weitere = $derived(artenAus(d.einstellungen.mitArten));
   const gewaehlteArt = $derived(MIT_ARTEN.find((a) => a.art === art)!);
   const textNoetig = $derived(art !== 'ampel' && art !== 'fragen' && art !== 'graph' && art !== 'zufall');
