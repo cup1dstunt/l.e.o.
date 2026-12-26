@@ -3,6 +3,7 @@
   // Live-Stunde gleich mit der Tafel-Ansicht, dann gibt es Zufall, Gruppen, Methode und Exit-Ticket mit.
   // Sonst eine Tafel ohne Klasse: Aufgabe, PDF, Timer, Klausur-Uhr. Beenden führt auf die Auswahl (E176).
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { app } from '$lib/speicher.svelte';
   import { stundenHeute, minuten, isoDatum } from '$lib/hilfen';
   import { istAn } from '$lib/module';
@@ -15,6 +16,8 @@
   import { LIVE } from '$lib/edition';
 
   const d = app.d!;
+  // Leo Live (E318): Der Start öffnet die Tafel gleich mit einem Werkzeug
+  const werkzeug = untrack(() => (['timer', 'aufgabe', 'pdf', 'klausur'] as const).find((w) => w === page.url.searchParams.get('werkzeug')));
   const jetzt = new Date();
   const plan = stundenHeute(d, jetzt);
   const bald = plan.naechste && !('tagText' in plan.naechste && plan.naechste.tagText) && minuten(plan.naechste.beginn) - plan.min <= 20 ? plan.naechste : undefined;
@@ -30,7 +33,7 @@
 <svelte:head><title>Tafel</title></svelte:head>
 
 {#if LIVE}
-  <LiveTafel />
+  <LiveTafel start={werkzeug} />
 {:else if !umleiten}
   <Tafel {kurs} lernstoff={kurs?.lernstoff[sk]} {material} datum={sk} />
 {/if}

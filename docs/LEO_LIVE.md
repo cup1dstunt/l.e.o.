@@ -40,6 +40,20 @@ Leo Live muss dort in `LEO_ERLAUBT` stehen (mehrere mit Komma). In Leo Live: Meh
 Vorbereitete Runden und Methoden liegen verschlüsselt im Gerät. Eingefügte Namen werden nicht gespeichert.
 Das PDF der Ergebnisse enthält Namen nur, wenn „mit Namen“ angehakt ist.
 
+## Unterricht beenden
+
+Auf dem Start, getrennt von „Sperren“ (E318). Wer eine Runde oder Ergebnisse hat, bekommt vorher „Ergebnisse als PDF“ angeboten.
+
+| | Eigenes Gerät | „Fremder Rechner“ (Mehr › Erweitert) |
+|---|---|---|
+| Runde, Ergebnisse, eingefügte Namen, Gruppen | entfernt | entfernt |
+| Sammlung, Schulcode, Einstellungen, geplante Methoden | bleiben | vom Gerät gelöscht, abgemeldet |
+
+Der Schalter „Fremder Rechner“ gilt nur bis zum nächsten Abmelden und muss danach neu gesetzt werden ([B-02, B-11](qa/live-iserv/BEFUNDE.md)).
+
+Nicht erfasst sind gespeicherte PDFs und andere Downloads, Notizen im PDF und der Text der Tafelaufgabe auf dem eigenen Gerät und ältere Tagesstände:
+Lief eine Runde über Nacht weiter, kann der verschlüsselte Stand des nächsten Tages sie noch enthalten.
+
 ## Prüfen
 
 `cd app && npm run leolive` baut die Ausgabe und spielt eine Runde mit einem simulierten Handy durch.

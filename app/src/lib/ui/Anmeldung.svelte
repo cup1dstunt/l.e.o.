@@ -186,7 +186,7 @@
 </div>
 
 <style>
-  .flaeche { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+  .flaeche { zoom: var(--lz, 1); min-height: calc(100dvh / var(--lz, 1)); display: grid; place-items: center; padding: 16px; }
   .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 28px; }
   /* Doppellogo: so groß, wie die Karte breit ist (PC/iPad ca. 500 px, Handy volle Breite) */
   .logo { --h: clamp(80px, calc((100vw - 120px) / 3.4), 140px); display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 22px); padding: 4px 0 18px; margin-bottom: 4px; border-bottom: 1px solid var(--leo-linie-fein); }

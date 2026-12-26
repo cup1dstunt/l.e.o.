@@ -8,7 +8,7 @@
   import Tafel from './Tafel.svelte';
   import { untrack } from 'svelte';
 
-  let { start, zu }: { start?: 'methode' | 'zufall' | 'gruppen' | 'aufgabe' | 'mitmachen'; zu?: () => void } = $props();
+  let { start, zu }: { start?: 'methode' | 'zufall' | 'gruppen' | 'aufgabe' | 'mitmachen' | 'timer' | 'pdf' | 'klausur'; zu?: () => void } = $props();
   const x = ohneKlasse(); // beim Öffnen festgelegt, wie die Anwesenden in der Live-Stunde
   const mit = x.liste.length > 0;
   const stand = neuerStand(false); // jeder einmal, dann beginnt die Runde neu

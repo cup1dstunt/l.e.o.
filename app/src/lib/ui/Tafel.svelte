@@ -34,7 +34,7 @@
   let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum, zu, kurzVon }: {
     kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void;
-    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer' | 'aufgabe' | 'zufall' | 'gruppen';
+    lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer' | 'aufgabe' | 'zufall' | 'gruppen' | 'klausur';
     material?: Material[]; datum?: string; zu?: () => void;
     kurzVon?: (id: string) => string; // ohne Klasse (E263): Namen kommen aus der eingefügten Liste
   } = $props();

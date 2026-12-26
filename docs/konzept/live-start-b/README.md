@@ -7,10 +7,10 @@ Basis `0b8eba8` (Live 0.76, App-Code unverändert seit `9a5d1af`, der Basis von 
 | Teil | Stand |
 |---|---|
 | Startbildschirm B, Bildpaare 1 bis 3 | **Freigegeben von Konstantin am 26.12.2026** |
-| „Unterricht beenden“ bietet die Ergebnisse vorher als PDF an | Von Konstantin entschieden, Bildpaar 4 **zur Freigabe** |
-| Alle Live-Seiten wachsen auf 4K mit | Von Konstantin entschieden, Bildpaare 5 **zur Freigabe** |
+| „Unterricht beenden“ bietet die Ergebnisse vorher als PDF an | **Freigegeben von Konstantin am 26.12.2026** |
+| Alle Live-Seiten wachsen auf 4K mit | **Freigegeben von Konstantin am 26.12.2026** |
 
-Statischer Entwurf, noch keine Änderung an der App. Der Start wird erst zusammen mit 4 und 5 umgesetzt: Sein Knopf „Unterricht beenden“ braucht den Ablauf dahinter, und auf 4K würde die Leiste sonst beim Seitenwechsel springen.
+Statischer Entwurf, dieser PR ändert die App nicht. Die Umsetzung liegt in einem eigenen PR (E318). Der Start wird erst zusammen mit 4 und 5 umgesetzt: Sein Knopf „Unterricht beenden“ braucht den Ablauf dahinter, und auf 4K würde die Leiste sonst beim Seitenwechsel springen.
 
 ## Vorher und Nachher
 
@@ -110,7 +110,7 @@ Aus A lohnt sich für B zu prüfen: „Zufallsauswahl“ und „Bildschirm abdun
 
 **Offen**
 
-1. Auf einem „fremden Rechner“ heißt „Sperren“ heute „Abmelden“ und löscht alles vom Gerät. Vorschlag: „Unterricht beenden“ meldet dort zusätzlich ab, auf dem eigenen Gerät bleibt man angemeldet.
+1. Auf einem „fremden Rechner“ heißt „Sperren“ heute „Abmelden“ und löscht alles vom Gerät. **Entschieden:** „Unterricht beenden“ meldet dort zusätzlich ab, auf dem eigenen Gerät bleibt man angemeldet.
 2. „Vorbereitet“ zeigt einen Eintrag. Vorschlag: den zuletzt geänderten.
 3. „Handys eingerichtet“ heißt nur, dass ein Schulcode gespeichert ist. Vorschlag: für den Anfang so lassen und die Erreichbarkeit im geplanten Systemcheck zeigen.
 

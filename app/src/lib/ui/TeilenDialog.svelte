@@ -165,7 +165,7 @@
 </dialog>
 
 <style>
-  .teilen { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 24px; color: var(--leo-tinte); }
+  .teilen { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh / var(--lz, 1) - 24px); overflow: auto; padding: 22px 24px; color: var(--leo-tinte); }
   .teilen::backdrop { background: rgba(29, 33, 37, .35); }
   h2 { margin: 0 0 6px; font-size: 20px; }
   h3 { margin: 0 0 6px; font-size: 15px; }
