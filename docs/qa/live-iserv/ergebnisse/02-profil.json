@@ -1,0 +1,339 @@
+{
+ "test": "02-profil",
+ "build": "build-live",
+ "schritte": {
+  "1_A_gemeinsames_profil": {
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-ausstehend",
+     "leo-entsperrt",
+     "leo-schluessel",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288152960"
+    ],
+    "cacheInhalt": {
+     "leo-1798288152960": 308
+    },
+    "controller": "http://127.0.0.1:35303/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:35303/",
+      "aktiv": "http://127.0.0.1:35303/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "hook": {
+    "hook": false,
+    "entsperrt": false
+   }
+  },
+  "2_B_auf_gemeinsamem_profil": {
+   "ueberschrift": "Anmelden",
+   "anmeldetext": "Anmelden Passwort Entsperren Passwort vergessen? Die Daten sind verschlüsselt und lassen sich ohne Passwort nicht öffnen. Dann hilft nur: Browserdaten dieser Seite löschen und eine Sicherung einspielen. Damit das nicht wieder passiert, richte danach unter Mehr › Schutz einen Wiederherstellungscode ein.",
+   "knoepfe": [
+    "Entsperren"
+   ],
+   "hinweis_passwort_vergessen": true,
+   "hinweis_browserdaten": true,
+   "falsches_passwort": "Passwort stimmt nicht.",
+   "neu_anfangen_moeglich": false,
+   "speicher_unveraendert": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-entsperrt"
+    ],
+    "caches": [
+     "leo-1798288152960"
+    ],
+    "cacheInhalt": {
+     "leo-1798288152960": 308
+    },
+    "controller": "http://127.0.0.1:35303/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:35303/",
+      "aktiv": "http://127.0.0.1:35303/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   },
+   "klartext": []
+  },
+  "3_B_frisches_profil": {
+   "start": "Start\nMitmachen und Methoden\nJetzt starten\nFrage, Quiz oder Umfrage, alle antworten am Handy\nSammlung\nQuiz, Leserennen und Abläufe vorbereiten\nEntscheidungsgesc",
+   "hook": {
+    "hook": false,
+    "entsperrt": false
+   },
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-entsperrt",
+     "leo-schluessel"
+    ],
+    "caches": [
+     "leo-1798288152960"
+    ],
+    "cacheInhalt": {
+     "leo-1798288152960": 0
+    },
+    "controller": null,
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:35303/",
+      "aktiv": null,
+      "waiting": null,
+      "installing": "installing"
+     }
+    ]
+   },
+   "klartext": []
+  },
+  "4_B_nach_abmelden": {
+   "ueberschrift": "Passwort festlegen",
+   "abgemeldet_hinweis": false,
+   "neu_moeglich": 1,
+   "stand_nach_A": {
+    "speicher": {
+     "idb": [
+      {
+       "name": "leo",
+       "version": 9,
+       "stores": [
+        "ausgang",
+        "dateien",
+        "eingang",
+        "einstellungen",
+        "fehlzeiten",
+        "klassenbuch",
+        "konflikte",
+        "kurse",
+        "material",
+        "mitarbeit",
+        "nachschreiben",
+        "notizen",
+        "schueler",
+        "staende",
+        "stundenplan",
+        "termine",
+        "tresor",
+        "verspaetungen",
+        "zugaenge"
+       ],
+       "counts": {
+        "ausgang": 0,
+        "dateien": 0,
+        "eingang": 0,
+        "einstellungen": 0,
+        "fehlzeiten": 0,
+        "klassenbuch": 0,
+        "konflikte": 0,
+        "kurse": 0,
+        "material": 0,
+        "mitarbeit": 0,
+        "nachschreiben": 0,
+        "notizen": 0,
+        "schueler": 0,
+        "staende": 0,
+        "stundenplan": 0,
+        "termine": 0,
+        "tresor": 0,
+        "verspaetungen": 0,
+        "zugaenge": 0
+       }
+      },
+      {
+       "name": "leo-prototyp",
+       "version": 1,
+       "stores": [
+        "daten"
+       ],
+       "counts": {
+        "daten": 0
+       }
+      }
+     ],
+     "localStorage": [],
+     "sessionStorage": [
+      "leo-entsperrt",
+      "sveltekit:scroll",
+      "sveltekit:snapshot"
+     ],
+     "caches": [
+      "leo-1798288152960"
+     ],
+     "cacheInhalt": {
+      "leo-1798288152960": 308
+     },
+     "controller": "http://127.0.0.1:35303/service-worker.js",
+     "registrierungen": [
+      {
+       "scope": "http://127.0.0.1:35303/",
+       "aktiv": "http://127.0.0.1:35303/service-worker.js",
+       "waiting": null,
+       "installing": null
+      }
+     ]
+    },
+    "klartext": []
+   },
+   "datei_ausserhalb_noch_da": true,
+   "dateigroesse": 2034,
+   "B_eingerichtet": {
+    "hook": false,
+    "entsperrt": false
+   }
+  }
+ }
+}

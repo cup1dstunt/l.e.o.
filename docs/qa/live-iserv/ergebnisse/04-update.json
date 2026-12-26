@@ -1,0 +1,128 @@
+{
+ "test": "04-update",
+ "build": "build-live + Kopie v2",
+ "schritte": {
+  "1_runde_laeuft": {
+   "code": "980 453",
+   "version_im_html": "1798288152960",
+   "meta": null,
+   "speicher": {
+    "idb": [
+     {
+      "name": "leo",
+      "version": 9,
+      "stores": [
+       "ausgang",
+       "dateien",
+       "eingang",
+       "einstellungen",
+       "fehlzeiten",
+       "klassenbuch",
+       "konflikte",
+       "kurse",
+       "material",
+       "mitarbeit",
+       "nachschreiben",
+       "notizen",
+       "schueler",
+       "staende",
+       "stundenplan",
+       "termine",
+       "tresor",
+       "verspaetungen",
+       "zugaenge"
+      ],
+      "counts": {
+       "ausgang": 0,
+       "dateien": 0,
+       "eingang": 0,
+       "einstellungen": 1,
+       "fehlzeiten": 0,
+       "klassenbuch": 0,
+       "konflikte": 0,
+       "kurse": 0,
+       "material": 0,
+       "mitarbeit": 0,
+       "nachschreiben": 0,
+       "notizen": 0,
+       "schueler": 0,
+       "staende": 1,
+       "stundenplan": 0,
+       "termine": 0,
+       "tresor": 1,
+       "verspaetungen": 0,
+       "zugaenge": 0
+      }
+     },
+     {
+      "name": "leo-prototyp",
+      "version": 1,
+      "stores": [
+       "daten"
+      ],
+      "counts": {
+       "daten": 0
+      }
+     }
+    ],
+    "localStorage": [],
+    "sessionStorage": [
+     "leo-entsperrt",
+     "leo-schluessel",
+     "sveltekit:scroll",
+     "sveltekit:snapshot"
+    ],
+    "caches": [
+     "leo-1798288152960"
+    ],
+    "cacheInhalt": {
+     "leo-1798288152960": 308
+    },
+    "controller": "http://127.0.0.1:35445/service-worker.js",
+    "registrierungen": [
+     {
+      "scope": "http://127.0.0.1:35445/",
+      "aktiv": "http://127.0.0.1:35445/service-worker.js",
+      "waiting": null,
+      "installing": null
+     }
+    ]
+   }
+  },
+  "2_timer_vorher": {
+   "timer": "4:58"
+  },
+  "3_update_bemerkt": {
+   "version_json": {
+    "version": "1798288153960"
+   }
+  },
+  "4_nach_dem_update": {
+   "nach_erlauf": {
+    "pfad": "/",
+    "meta": null,
+    "caches": [
+     "leo-1798288153960"
+    ],
+    "controller": "http://127.0.0.1:35445/service-worker.js",
+    "bleibt_entsperrt": true
+   },
+   "nach_zweitem_laden": {
+    "pfad": "/",
+    "meta": "2",
+    "caches": [
+     "leo-1798288153960"
+    ]
+   }
+  },
+  "5_runde_nach_update": {
+   "kopf": "Mitmachen\nCode 980 453 · 1 dabei",
+   "antwort_sichtbar": true,
+   "code_gleich": true
+  },
+  "6_timer_nachher": {
+   "timer": "5:00",
+   "vorher": "4:58"
+  }
+ }
+}
