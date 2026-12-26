@@ -16,7 +16,7 @@ Browserprofil (Windows-Benutzer)
 │   ├─ tresor                           verpackter Datenschlüssel, Abgleich-Verbindung
 │   ├─ ausgang                          vorgemerkte Änderungen für den Abgleich (in Live ohne Abgleich: 0)
 │   └─ dateien, material                Dateiablage (nur wenn benutzt: PDF, Bilder)
-├─ IndexedDB „leo-prototyp“ (alt)       Altbestand F1, beim Start gelesen, in der Regel leer
+├─ IndexedDB „leo-prototyp“ (alt)       Altbestand F1, nur gelesen, wenn kein Stand da ist (erster Start, nach dem Abmelden)
 ├─ localStorage                         wenige Klartextschlüssel: leo-fremd, leo-pdf-marker:…, leo-tafel-schwebe, …
 ├─ sessionStorage                       leo-entsperrt, leo-schluessel (roher Schlüssel), leo-ausstehend (Journal), sveltekit:…
 ├─ Service-Worker-Registrierung         service-worker.js, Scope „/“
