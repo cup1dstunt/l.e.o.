@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+**Verbindlich für alle Beteiligten, auch Hermes/DeepSeek (E317)** — Vor jeder UI-Änderung in L.E.O. oder Leo Live Konstantin Vorher-Screenshot und Nachher-Screenshot eines separaten Entwurfs vorlegen. Erst nach seiner ausdrücklichen Freigabe am Produkt umsetzen. [Ablauf und Vorschläge](docs/ROADMAP_UNTERRICHT.md) in jeden UI-Auftrag übernehmen.
+
 L.E.O. (Leistung, Entwicklung, Organisation): selbst gehostetes Werkzeug für Lehrkräfte der Leopold-Ullstein-Schule (OSZ Berlin),
 iDoceo-Ersatz, ausgelegt für ca. 100 Lehrkräfte mit IServ-SSO. Stand: Prototyp mit [Version aus package.json](app/package.json) in `app/` (SvelteKit-PWA, lokal-first und im Gerät verschlüsselt, E79/E101; Abgleich-Dienst `app/abgleich/server.mjs`, E103), Testbetrieb auf Unraid mit erfundenen Daten, Betrieb siehe `docs/PROTOTYP_UNRAID.md`. Ziel 1.0: schulweit mit IServ-SSO.
 

@@ -1,5 +1,7 @@
 # „L.E.O. Interaktiv“ als Windows-Programm: Konzept
 
+**Nachtrag zu V22** — Die EXE ist eine mögliche Variante. Vor der Wahl [IServ-Vergleich](../../ROADMAP_UNTERRICHT.md#iserv) durchführen. Den aktuellen Funktionsstand beschreibt [Leo Live](../../LEO_LIVE.md).
+
 Stand 18.12.2026, Basis main `65efca3`. Nur Konzept, nichts gebaut. Quellen: Code (`app/abgleich/server.mjs`, `app/static/m/index.html`, `app/src/lib/mitlauf.svelte.ts`, `mitmachen.ts`, `module.ts`), [TEILEN.md](../../TEILEN.md) (E241/E242), E79, E187, [Backlog G17/PB19](../../BACKLOG.md). **Nicht getestet:** WLAN, Firewall und Schulnetz kenne ich nicht; alles dazu sind Annahmen, die Konstantin in Abschnitt 6 prüfen kann.
 
 ## 1. Was Konstantin will

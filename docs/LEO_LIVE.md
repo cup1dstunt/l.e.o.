@@ -1,5 +1,7 @@
 # Leo Live
 
+Windows-Verteilung über IServ auf Schul- und Lehrerrechnern geplant. [Varianten und Pilot](ROADMAP_UNTERRICHT.md#iserv) sind offen (V22).
+
 Leo Live ist die Ausgabe von L.E.O. nur für interaktiven Unterricht (E263): Jetzt starten, Sammlung, Methoden,
 Zufall und Gruppen, Tafel,
 Entscheidungsgeschichte (E282) und Schreibtrainer (E283). Kein Notenbuch, keine Klassen, keine Live-Stunde, kein WebUntis oder IServ.

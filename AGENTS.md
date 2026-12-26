@@ -1,5 +1,7 @@
 # L.E.O. · Einstieg für Codex
 
+**Verbindlich für alle Beteiligten, auch Hermes/DeepSeek (E317)** — Vor jeder UI-Änderung in L.E.O. oder Leo Live Konstantin Vorher-Screenshot und Nachher-Screenshot eines separaten Entwurfs vorlegen. Erst nach seiner ausdrücklichen Freigabe am Produkt umsetzen. [Ablauf und Vorschläge](docs/ROADMAP_UNTERRICHT.md) in jeden UI-Auftrag übernehmen.
+
 L.E.O. unterstützt Lehrkräfte bei Noten, Unterricht und Organisation. Der Prototyp arbeitet lokal mit verschlüsselten Daten und optionalem Geräteabgleich. Schulweiter Betrieb und IServ-SSO sind Ziele. Der Testbetrieb verwendet erfundene Daten.
 
 ## Vor der Arbeit

@@ -2,6 +2,8 @@
 
 Hier stehen Ideen, beauftragte Arbeiten und bereits umgesetzte Entwürfe. Maßgeblich sind die [Entscheidungen](ENTSCHEIDUNGEN.md). Die [QA-Übersicht](qa/QA5-Stand.md) bündelt offene Prüfungen.
 
+[V22 · Unterricht, Bedienung und Leo Live](ROADMAP_UNTERRICHT.md) bündelt die nächsten Vorschläge. Für jede UI-Änderung gilt E317.
+
 **Herkunft:** K = Konstantin · B = Brainstorm mit anderem Agenten (08.11.2026) · C = Vorschlag von Claude
 **Priorität:** G = Grundgerüst · 1 = zuerst · 2 = danach · 3 = später · ? = offen
 **Aufwand:** S < 1 Tag · M 1–3 Tage · L > 3 Tage (grobe Schätzung)
@@ -52,7 +54,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | G20 | (Halb-)Jahresendnote je Kurs klar ablesbar zum Übertragen von Hand; kein Export nötig (E33) | K | 1 | S |
 | G15 | Pilot-Schutz: Passkey/2FA, optional nur über VPN, App-Sperre nach Inaktivität, Sichtschutz-Knopf, verschlüsselte Sicherungen | K, C | G | M |
 | G16 | Responsive für Smartphone, iPad, PC; eigene schmale Smartphone-Ansichten | K | G | M |
-| G17 | Windows: PWA über Edge installieren (eigenes Fenster, Startmenü). Echte EXE (z. B. mit Tauri) nur, falls die PWA nicht reicht | K | 3 | M |
+| G17 | Windows für L.E.O. allgemein wie bisher Edge-PWA prüfen. Für **Leo Live** (P32) ist die Wahl offen. [IServ-Vergleich](ROADMAP_UNTERRICHT.md#iserv) auf Schul- und Lehrerrechnern durchführen | K | 3 | M |
 | G13 | Rollen-, Datenschutz-, Lösch- und Aufbewahrungskonzept ausbauen | B | 2 | M |
 
 ## Stammdaten & Import
