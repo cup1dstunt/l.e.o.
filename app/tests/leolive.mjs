@@ -75,6 +75,10 @@ try {
   await p.keyboard.press('Control+k');
   assert.equal(await p.getByRole('dialog').count(), 0);
   await bild('2-start');
+  // Methoden als allererste Seite im frischen Profil: darf nicht abstürzen, bevor „Jetzt starten“ den Schnellstart angelegt hat
+  await nav.getByRole('link', { name: 'Methoden' }).click();
+  await p.getByRole('heading', { name: 'Vorbereiten und drucken' }).waitFor({ timeout: 10000 });
+  await nav.getByRole('link', { name: 'Start', exact: true }).click();
   // Start ohne Schulcode (E318): Reihenfolge der Kacheln, was ohne Handys geht, Direktweg zum Timer
   const werkzeuge = p.getByRole('navigation', { name: 'Werkzeuge' });
   assert.deepEqual(await werkzeuge.locator('h3').allInnerTexts(), ['Sammlung', 'Entscheidungsgeschichte', 'Schreibtrainer', 'Sprechkarten', 'Methoden', 'Zufall und Gruppen', 'Tafel']);
