@@ -1,0 +1,579 @@
+{
+ "node": "v24.21.0",
+ "quelle": ".",
+ "leo": {
+  "build": "app/build",
+  "routen": 48,
+  "knoten": 50,
+  "js": {
+   "dateien": 149,
+   "bytes": 3190263
+  },
+  "gesamt": {
+   "dateien": 309,
+   "bytes": 6302503
+  },
+  "serviceWorker": {
+   "eintraege": 226,
+   "knoten": 50,
+   "css": 69
+  }
+ },
+ "live": {
+  "build": "app/build-live",
+  "routen": 48,
+  "knoten": 50,
+  "js": {
+   "dateien": 149,
+   "bytes": 3154232
+  },
+  "gesamt": {
+   "dateien": 309,
+   "bytes": 6266201
+  },
+  "serviceWorker": {
+   "eintraege": 226,
+   "knoten": 50,
+   "css": 69
+  }
+ },
+ "livePfade": [
+  "/",
+  "/schnellstart",
+  "/planung",
+  "/interaktiv",
+  "/methoden",
+  "/gruppen",
+  "/tafel",
+  "/mehr",
+  "/geschichte",
+  "/schreibtrainer",
+  "/sprechkarten"
+ ],
+ "nurImLiveBuild": [],
+ "nurImLeoBuild": [],
+ "gesperrteRoutenImLiveBuild": [
+  {
+   "route": "/abgaben/[id]",
+   "knoten": "3.M3rdTIkQ.js",
+   "bytes": 6807,
+   "offline": true
+  },
+  {
+   "route": "/anwesenheit/[id]",
+   "knoten": "4.DK7hxo7c.js",
+   "bytes": 13696,
+   "offline": true
+  },
+  {
+   "route": "/auswertung",
+   "knoten": "5.DXZB2x3N.js",
+   "bytes": 4035,
+   "offline": true
+  },
+  {
+   "route": "/auswertung/[id]",
+   "knoten": "6.BNlz4s3Z.js",
+   "bytes": 29551,
+   "offline": true
+  },
+  {
+   "route": "/ewh/[id]",
+   "knoten": "7.DsaFKyZu.js",
+   "bytes": 16727,
+   "offline": true
+  },
+  {
+   "route": "/gespraech/[id]",
+   "knoten": "9.CHnTxY77.js",
+   "bytes": 16054,
+   "offline": true
+  },
+  {
+   "route": "/gruppenarbeit/[id]",
+   "knoten": "11.D_sMNUrE.js",
+   "bytes": 66795,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr",
+   "knoten": "12.D1R-thk9.js",
+   "bytes": 10924,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr/archiv",
+   "knoten": "14.BCV3W_FA.js",
+   "bytes": 3505,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr/archiv/[id]",
+   "knoten": "15.BHo7siQ1.js",
+   "bytes": 6719,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr/konferenz",
+   "knoten": "16.CpU4UCCs.js",
+   "bytes": 4913,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr/konferenz/[id]",
+   "knoten": "17.D1o6ZBpZ.js",
+   "bytes": 22524,
+   "offline": true
+  },
+  {
+   "route": "/halbjahr/[id]",
+   "knoten": "13.DQeXKBqW.js",
+   "bytes": 14020,
+   "offline": true
+  },
+  {
+   "route": "/import",
+   "knoten": "18.DO1aX9aJ.js",
+   "bytes": 20538,
+   "offline": true
+  },
+  {
+   "route": "/kalender",
+   "knoten": "20.CaVtJ1Jx.js",
+   "bytes": 27326,
+   "offline": true
+  },
+  {
+   "route": "/kannliste/[id]",
+   "knoten": "21.Dby5biQ0.js",
+   "bytes": 19666,
+   "offline": true
+  },
+  {
+   "route": "/klassenleitung",
+   "knoten": "23.C-Lfd5JV.js",
+   "bytes": 108407,
+   "offline": true
+  },
+  {
+   "route": "/klassen",
+   "knoten": "22.vgw7zRJW.js",
+   "bytes": 10860,
+   "offline": true
+  },
+  {
+   "route": "/klausur/[id]",
+   "knoten": "24.Dz9CwLiW.js",
+   "bytes": 23884,
+   "offline": true
+  },
+  {
+   "route": "/kurs/[id]",
+   "knoten": "25.DiB0sIJz.js",
+   "bytes": 63416,
+   "offline": true
+  },
+  {
+   "route": "/lernkarte/[id]",
+   "knoten": "26.DLg6a8od.js",
+   "bytes": 24573,
+   "offline": true
+  },
+  {
+   "route": "/mehr/anmeldungen",
+   "knoten": "28.BjSKMFDx.js",
+   "bytes": 9193,
+   "offline": true
+  },
+  {
+   "route": "/mehr/muendlich",
+   "knoten": "29.DTyRPda8.js",
+   "bytes": 14210,
+   "offline": true
+  },
+  {
+   "route": "/mehr/test",
+   "knoten": "30.CEMCbYN-.js",
+   "bytes": 12111,
+   "offline": true
+  },
+  {
+   "route": "/mehr/webuntis",
+   "knoten": "31.VdqlS2TG.js",
+   "bytes": 64253,
+   "offline": true
+  },
+  {
+   "route": "/muendlich/[id]",
+   "knoten": "33.CckWaH7X.js",
+   "bytes": 33416,
+   "offline": true
+  },
+  {
+   "route": "/nachschreiben",
+   "knoten": "34.B0_jdOE2.js",
+   "bytes": 29725,
+   "offline": true
+  },
+  {
+   "route": "/notenstand/[id]",
+   "knoten": "35.DJrF75Wz.js",
+   "bytes": 6464,
+   "offline": true
+  },
+  {
+   "route": "/planung/hilfe",
+   "knoten": "38.Mgd8NyfR.js",
+   "bytes": 8266,
+   "offline": true
+  },
+  {
+   "route": "/planung/[id]",
+   "knoten": "37.CTWAv1Lq.js",
+   "bytes": 116753,
+   "offline": true
+  },
+  {
+   "route": "/schueler",
+   "knoten": "41.CPmdYLC-.js",
+   "bytes": 1913,
+   "offline": true
+  },
+  {
+   "route": "/schueler/[id]",
+   "knoten": "42.H0-lDnUG.js",
+   "bytes": 28994,
+   "offline": true
+  },
+  {
+   "route": "/sitzplan/[id]",
+   "knoten": "43.BZ8Z2peX.js",
+   "bytes": 24043,
+   "offline": true
+  },
+  {
+   "route": "/stundenplan",
+   "knoten": "46.ec6srQJn.js",
+   "bytes": 17838,
+   "offline": true
+  },
+  {
+   "route": "/stunde/[id]",
+   "knoten": "45.5taY7B4k.js",
+   "bytes": 96685,
+   "offline": true
+  },
+  {
+   "route": "/vertretung/[id]",
+   "knoten": "48.D4I1QLTC.js",
+   "bytes": 14100,
+   "offline": true
+  },
+  {
+   "route": "/woche",
+   "knoten": "49.Cy2bMQbh.js",
+   "bytes": 6401,
+   "offline": true
+  }
+ ],
+ "zeilen": [
+  {
+   "route": "/",
+   "livePfad": true,
+   "leoBytes": 44864,
+   "liveBytes": 48379
+  },
+  {
+   "route": "/abgaben/[id]",
+   "livePfad": false,
+   "leoBytes": 6804,
+   "liveBytes": 6807
+  },
+  {
+   "route": "/anwesenheit/[id]",
+   "livePfad": false,
+   "leoBytes": 13688,
+   "liveBytes": 13696
+  },
+  {
+   "route": "/auswertung",
+   "livePfad": false,
+   "leoBytes": 4034,
+   "liveBytes": 4035
+  },
+  {
+   "route": "/auswertung/[id]",
+   "livePfad": false,
+   "leoBytes": 29548,
+   "liveBytes": 29551
+  },
+  {
+   "route": "/ewh/[id]",
+   "livePfad": false,
+   "leoBytes": 16724,
+   "liveBytes": 16727
+  },
+  {
+   "route": "/geschichte",
+   "livePfad": true,
+   "leoBytes": 18226,
+   "liveBytes": 18203
+  },
+  {
+   "route": "/gespraech/[id]",
+   "livePfad": false,
+   "leoBytes": 16051,
+   "liveBytes": 16054
+  },
+  {
+   "route": "/gruppenarbeit/[id]",
+   "livePfad": false,
+   "leoBytes": 66792,
+   "liveBytes": 66795
+  },
+  {
+   "route": "/gruppen",
+   "livePfad": true,
+   "leoBytes": 2006,
+   "liveBytes": 2009
+  },
+  {
+   "route": "/halbjahr",
+   "livePfad": false,
+   "leoBytes": 10921,
+   "liveBytes": 10924
+  },
+  {
+   "route": "/halbjahr/archiv",
+   "livePfad": false,
+   "leoBytes": 3504,
+   "liveBytes": 3505
+  },
+  {
+   "route": "/halbjahr/archiv/[id]",
+   "livePfad": false,
+   "leoBytes": 6716,
+   "liveBytes": 6719
+  },
+  {
+   "route": "/halbjahr/konferenz",
+   "livePfad": false,
+   "leoBytes": 4912,
+   "liveBytes": 4913
+  },
+  {
+   "route": "/halbjahr/konferenz/[id]",
+   "livePfad": false,
+   "leoBytes": 22521,
+   "liveBytes": 22524
+  },
+  {
+   "route": "/halbjahr/[id]",
+   "livePfad": false,
+   "leoBytes": 14017,
+   "liveBytes": 14020
+  },
+  {
+   "route": "/import",
+   "livePfad": false,
+   "leoBytes": 20535,
+   "liveBytes": 20538
+  },
+  {
+   "route": "/interaktiv",
+   "livePfad": true,
+   "leoBytes": 577,
+   "liveBytes": 577
+  },
+  {
+   "route": "/kalender",
+   "livePfad": false,
+   "leoBytes": 27323,
+   "liveBytes": 27326
+  },
+  {
+   "route": "/kannliste/[id]",
+   "livePfad": false,
+   "leoBytes": 19663,
+   "liveBytes": 19666
+  },
+  {
+   "route": "/klassenleitung",
+   "livePfad": false,
+   "leoBytes": 108404,
+   "liveBytes": 108407
+  },
+  {
+   "route": "/klassen",
+   "livePfad": false,
+   "leoBytes": 10857,
+   "liveBytes": 10860
+  },
+  {
+   "route": "/klausur/[id]",
+   "livePfad": false,
+   "leoBytes": 23881,
+   "liveBytes": 23884
+  },
+  {
+   "route": "/kurs/[id]",
+   "livePfad": false,
+   "leoBytes": 63413,
+   "liveBytes": 63416
+  },
+  {
+   "route": "/lernkarte/[id]",
+   "livePfad": false,
+   "leoBytes": 24570,
+   "liveBytes": 24573
+  },
+  {
+   "route": "/mehr",
+   "livePfad": true,
+   "leoBytes": 61956,
+   "liveBytes": 55682
+  },
+  {
+   "route": "/mehr/anmeldungen",
+   "livePfad": false,
+   "leoBytes": 9190,
+   "liveBytes": 9193
+  },
+  {
+   "route": "/mehr/muendlich",
+   "livePfad": false,
+   "leoBytes": 14207,
+   "liveBytes": 14210
+  },
+  {
+   "route": "/mehr/test",
+   "livePfad": false,
+   "leoBytes": 12108,
+   "liveBytes": 12111
+  },
+  {
+   "route": "/mehr/webuntis",
+   "livePfad": false,
+   "leoBytes": 64250,
+   "liveBytes": 64253
+  },
+  {
+   "route": "/methoden",
+   "livePfad": true,
+   "leoBytes": 1692,
+   "liveBytes": 1730
+  },
+  {
+   "route": "/muendlich/[id]",
+   "livePfad": false,
+   "leoBytes": 33413,
+   "liveBytes": 33416
+  },
+  {
+   "route": "/nachschreiben",
+   "livePfad": false,
+   "leoBytes": 29722,
+   "liveBytes": 29725
+  },
+  {
+   "route": "/notenstand/[id]",
+   "livePfad": false,
+   "leoBytes": 6461,
+   "liveBytes": 6464
+  },
+  {
+   "route": "/planung",
+   "livePfad": true,
+   "leoBytes": 116356,
+   "liveBytes": 113538
+  },
+  {
+   "route": "/planung/hilfe",
+   "livePfad": false,
+   "leoBytes": 8265,
+   "liveBytes": 8266
+  },
+  {
+   "route": "/planung/[id]",
+   "livePfad": false,
+   "leoBytes": 116750,
+   "liveBytes": 116753
+  },
+  {
+   "route": "/schnellstart",
+   "livePfad": true,
+   "leoBytes": 4307,
+   "liveBytes": 4253
+  },
+  {
+   "route": "/schreibtrainer",
+   "livePfad": true,
+   "leoBytes": 19489,
+   "liveBytes": 19466
+  },
+  {
+   "route": "/schueler",
+   "livePfad": false,
+   "leoBytes": 1910,
+   "liveBytes": 1913
+  },
+  {
+   "route": "/schueler/[id]",
+   "livePfad": false,
+   "leoBytes": 28991,
+   "liveBytes": 28994
+  },
+  {
+   "route": "/sitzplan/[id]",
+   "livePfad": false,
+   "leoBytes": 24040,
+   "liveBytes": 24043
+  },
+  {
+   "route": "/sprechkarten",
+   "livePfad": true,
+   "leoBytes": 38860,
+   "liveBytes": 38837
+  },
+  {
+   "route": "/stundenplan",
+   "livePfad": false,
+   "leoBytes": 17835,
+   "liveBytes": 17838
+  },
+  {
+   "route": "/stunde/[id]",
+   "livePfad": false,
+   "leoBytes": 96717,
+   "liveBytes": 96685
+  },
+  {
+   "route": "/tafel",
+   "livePfad": true,
+   "leoBytes": 1454,
+   "liveBytes": 1283
+  },
+  {
+   "route": "/vertretung/[id]",
+   "livePfad": false,
+   "leoBytes": 14097,
+   "liveBytes": 14100
+  },
+  {
+   "route": "/woche",
+   "livePfad": false,
+   "leoBytes": 6398,
+   "liveBytes": 6401
+  }
+ ],
+ "start": {
+  "leo": {
+   "dateien": 48,
+   "jsBytes": 573407
+  },
+  "live": {
+   "dateien": 48,
+   "jsBytes": 571350
+  }
+ }
+}
