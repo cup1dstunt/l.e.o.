@@ -54,7 +54,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | G20 | (Halb-)Jahresendnote je Kurs klar ablesbar zum Übertragen von Hand; kein Export nötig (E33) | K | 1 | S |
 | G15 | Pilot-Schutz: Passkey/2FA, optional nur über VPN, App-Sperre nach Inaktivität, Sichtschutz-Knopf, verschlüsselte Sicherungen | K, C | G | M |
 | G16 | Responsive für Smartphone, iPad, PC; eigene schmale Smartphone-Ansichten | K | G | M |
-| G17 | Windows für L.E.O. allgemein wie bisher Edge-PWA prüfen. Für **Leo Live** (P32) ist die Wahl offen. [IServ-Vergleich](ROADMAP_UNTERRICHT.md#iserv) auf Schul- und Lehrerrechnern durchführen | K | 3 | M |
+| G17 | Für Live zuerst [Architekturprüfung E319](konzept/architektur/README.md). Windows für L.E.O. allgemein wie bisher Edge-PWA prüfen. Für **Leo Live** (P32) ist die Wahl offen. [IServ-Vergleich](ROADMAP_UNTERRICHT.md#iserv) auf Schul- und Lehrerrechnern durchführen | K | 3 | M |
 | G13 | Rollen-, Datenschutz-, Lösch- und Aufbewahrungskonzept ausbauen | B | 2 | M |
 
 ## Stammdaten & Import
