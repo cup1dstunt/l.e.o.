@@ -1,0 +1,28 @@
+/* Nur für die Entwürfe. Farben kommen aus den Variablen der App (design/tokens.css). */
+.entwurf-marke { position: fixed; top: 8px; left: calc(50% + 80px); transform: translateX(-50%); z-index: 500; white-space: nowrap; font: 700 12px/1 'Inter Variable', Inter, sans-serif; letter-spacing: .04em; padding: 6px 12px; border-radius: 999px; background: var(--leo-tinte); color: var(--leo-karte); }
+.neu { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.neu p, .neu h3 { margin: 0; }
+.neu-karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.neu-karte.laeuft-jetzt { border: 2px solid var(--leo-akzent); }
+.neu-zeile { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.neu-zeile.breit { justify-content: space-between; align-items: baseline; }
+.neu-marke { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--leo-akzent); }
+.neu-leise { color: var(--leo-leise); }
+.neu-klein { font-size: var(--leo-text-s); }
+.neu-kurs { font-size: 15px; font-weight: 650; color: var(--leo-leise); }
+.neu-thema { font-size: 24px; line-height: 1.25; font-weight: 750; overflow-wrap: anywhere; }
+.neu-balken { height: 8px; border-radius: 999px; background: var(--leo-flaeche-leise); overflow: hidden; }
+.neu-balken span { display: block; height: 100%; background: var(--leo-akzent); }
+.neu-wege { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
+.neu-wege > a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; text-align: center; text-decoration: none; }
+.neu-wege small { font-size: 12px; font-weight: 500; opacity: .85; }
+.neu-stand { border: 1px solid var(--leo-linie-fein); border-radius: var(--leo-r-m); background: var(--leo-flaeche-leise); padding: 10px 12px; }
+.neu-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--leo-akzent); font-weight: 600; }
+.neu-pruefen { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.neu-pruefen li { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--leo-linie); }
+.neu-pruefen li.da { background: var(--leo-akzent-hell); border-color: transparent; color: var(--leo-akzent); }
+.neu-pruefen li.fehlt { border-style: dashed; color: var(--leo-leise); }
+.neu-stunde { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.neu-stunde > a { grid-column: 2; grid-row: 1 / span 3; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.neu-stunde > :not(a) { grid-column: 1; }
+.neu-stand a { display: inline-block; padding: 14px 6px; margin: -14px -6px; }
