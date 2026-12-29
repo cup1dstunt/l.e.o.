@@ -18,7 +18,24 @@ const leoDatum = new Date().toISOString().slice(0, 10);
 // /WebUntis/ wird beim Entwickeln wie im nginx an das WebUntis der Schule durchgereicht (V11)
 const untis = process.env.UNTIS_SERVER ?? 'osz-lus.webuntis.com';
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [
+    sveltekit(),
+    {
+      // E320: Auch indirekte Importe prüfen, unabhängig von Route und Chunknamen.
+      name: 'live-ohne-klausurauswertung',
+      apply: (_, env) => edition === 'live' && env.command === 'build' && !env.isSsrBuild,
+      generateBundle(_, bundle) {
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== 'chunk') continue;
+          for (const [id, modul] of Object.entries(chunk.modules)) {
+            if (modul.renderedLength && /\/src\/lib\/(klausur|auswertung|notentabelle)\.ts$/.test(id)) {
+              this.error(`Leo Live enthält Code aus ${id} in ${chunk.fileName}`);
+            }
+          }
+        }
+      }
+    }
+  ],
   define: {
     __LEO_EDITION__: JSON.stringify(edition),
     __LEO_VERSION__: JSON.stringify(leoVersion),

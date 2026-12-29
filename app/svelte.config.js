@@ -14,6 +14,8 @@ process.env.PUBLIC_LEO_ORDNER = live ? 'live/' : '';
 export default {
   preprocess: vitePreprocess(),
   kit: {
+    // E320: Gesperrte Seiten gar nicht erst als Live-Routen ausliefern.
+    files: { routes: live ? 'src/routes-live' : 'src/routes' },
     // Reine Browser-App: alle Seiten werden im Gerät gerendert, der Server liefert nur Dateien aus.
     // LEO_AUSGABE: eigener Ordner für den Test-Build mit Testhaken (npm run zweigeraete), damit build/ unberührt bleibt
     adapter: adapter({ fallback: 'index.html', pages: process.env.LEO_AUSGABE ?? 'build', assets: process.env.LEO_AUSGABE ?? 'build' }),

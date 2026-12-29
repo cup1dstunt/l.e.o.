@@ -296,5 +296,22 @@ try {
   await bild('11-beenden-fremd');
   await ende.getByRole('button', { name: 'Jetzt beenden' }).click();
   await p.getByRole('button', { name: 'Festlegen und starten' }).waitFor({ timeout: 15000 });
+  // E320: Ein altes Lesezeichen hat kein eigenes Seitenmodul mehr.
+  // Auch ohne Netz muss die App-Hülle den Hinweis und den Rückweg anzeigen.
+  const offline = await browser.newContext({ serviceWorkers: 'allow' });
+  const tab = await offline.newPage();
+  await tab.goto(APP);
+  await tab.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  await tab.locator('input[type=password]').first().fill(PW);
+  await tab.locator('input[type=password]').nth(1).fill(PW);
+  await tab.getByRole('button', { name: 'Festlegen und starten' }).click();
+  const start = tab.getByRole('heading', { name: 'Jetzt starten' });
+  await start.waitFor();
+  await offline.setOffline(true);
+  await tab.goto(APP + '/klausur/1');
+  await tab.getByRole('heading', { name: 'Nicht Teil von Leo Live' }).waitFor();
+  await tab.getByRole('link', { name: 'Zur Startseite', exact: true }).click();
+  await start.waitFor();
+  await offline.close();
   console.log('Leo-Live-Abnahme ok');
 } finally { await browser.close(); dienst.kill(); app.close(); }

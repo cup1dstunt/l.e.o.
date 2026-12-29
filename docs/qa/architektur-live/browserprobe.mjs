@@ -87,6 +87,7 @@ try {
   await schritt('/tafel', () => geh('/tafel'));
   await schritt('/gruppen', () => geh('/gruppen'));
 } catch (e) {
+  process.exitCode = 1;
   console.log(`FEHLER: ${String(e.message).slice(0, 200)}`);
   schritte.push({ schritt: 'fehler', fehler: String(e.message).slice(0, 200) });
 }
