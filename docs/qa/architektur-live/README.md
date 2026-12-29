@@ -1,5 +1,7 @@
 # Architekturprüfung L.E.O. und Leo Live (E319)
 
+**Historischer Bericht zu 0.77.** [Umsetzung und Folgeaufträge ab 0.78](../../konzept/architektur/README.md).
+
 Auftrag: `docs/konzept/architektur/DEEPSEEK.md` aus dem noch offenen PR #276 (nicht auf main) und [E319](../../ENTSCHEIDUNGEN.md) im selben PR.
 Grundlage: `AGENTS.md`, [E263](../../ENTSCHEIDUNGEN.md), E317, E318 sowie der Entwurf E319 aus PR #276.
 Basis: `main` `f1986afa77ade8b2d71e7612c35852921f96b5a6` (0.77.0, 29.12.2026).
@@ -68,7 +70,7 @@ node docs/qa/architektur-live/pruefen.mjs --leo app/build --live app/build-live
 node docs/qa/architektur-live/pruefen.mjs --leo app/build --live app/build-live --streng
 ```
 
-`--bauen` kopiert das Nötige (wie im Dockerfile) in ein temporäres Verzeichnis, führt `npm ci` und `npx vite build` aus und vergleicht beide Ausgaben. `--streng` endet mit Exit 1, solange eine Route außerhalb von `LIVE_PFADE` im Live-Build steht, und ist damit der Abnahmetest für den ersten Schnitt. Er liest die erzeugte Routentabelle in `_app/immutable/entry/app.*.js`, die Seitenmodule unter `_app/immutable/nodes/`, den Service-Worker und die Dateigrößen. Keine Aussage beruht allein auf Dateinamen oder Texttreffern.
+`--bauen` kopiert das Nötige (wie im Dockerfile) in ein temporäres Verzeichnis, führt `npm ci` und `npx vite build` aus und vergleicht beide Ausgaben. `--streng` prüft seit E320 beide Richtungen gegen `LIVE_PFADE`, die Live-Seitenmodule und die Klausurroute der Hauptanwendung. Die [Gegenprobe](gegenprobe.mjs) testet eine zusätzliche und eine fehlende Route. Er liest die erzeugte Routentabelle in `_app/immutable/entry/app.*.js`, die Seitenmodule unter `_app/immutable/nodes/`, den Service-Worker und die Dateigrößen. Keine Aussage beruht allein auf Dateinamen oder Texttreffern.
 
 ## Grenzen
 

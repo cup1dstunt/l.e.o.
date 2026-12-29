@@ -5,7 +5,7 @@ name: Prüfen
 
 on:
   pull_request:
-    paths: ['app/**', 'briefkasten/**', 'design/**', 'docs/testfaelle/**', '.github/workflows/pruefen.yml']
+    paths: ['app/**', 'briefkasten/**', 'design/**', 'docs/testfaelle/**', 'docs/qa/architektur-live/*.mjs', '.github/workflows/pruefen.yml']
   workflow_dispatch:
 
 permissions:
@@ -85,6 +85,14 @@ jobs:
         run: node tests/sammlung.mjs
       - name: Schul-Briefkasten mit App und Handy (E259)
         run: node tests/briefkasten-browser.mjs
+      - name: Live-Ausgabe prüfen und im Browser testen (E320)
+        run: |
+          LEO_EDITION=live npm run check
+          npm run leolive
+      - name: Lieferumfang beider Ausgaben vergleichen
+        run: |
+          node ../docs/qa/architektur-live/pruefen.mjs --leo build --live build-live --streng
+          node ../docs/qa/architektur-live/gegenprobe.mjs build build-live
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:

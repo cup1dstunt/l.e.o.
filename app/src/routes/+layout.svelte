@@ -31,7 +31,6 @@
   import { version as leoVersion } from '$lib/version';
   import { testhakenSetzen } from '$lib/testhaken';
   import { LIVE, APP_NAME, livePfad } from '$lib/edition';
-  import LiveStart from '$lib/ui/LiveStart.svelte';
   import { groesseLesen, groesseAnwenden } from '$lib/groesse';
   // EF2: Programmfehler ins Gerät-Protokoll; nach einem Seitenwechsel startet die Fehlergrenze neu
   let fehlerReset: (() => void) | undefined;
@@ -298,7 +297,7 @@
       {:else}
         <!-- EF2: Fehler in einer Seite legen nicht die ganze App lahm; Leiste und Navigation bleiben bedienbar -->
         <svelte:boundary onerror={seitenFehler}>
-          {#if LIVE && page.url.pathname === '/'}<LiveStart />{:else}{@render children()}{/if}
+          {@render children()}
           {#snippet failed(fehler, reset)}
             <Fehlerhilfe meldung={meldungKuerzen(fehler)} nochmal={reset} />
           {/snippet}

@@ -5,7 +5,7 @@
 //
 //   node docs/qa/architektur-live/pruefen.mjs --leo app/build --live app/build-live
 //   node docs/qa/architektur-live/pruefen.mjs --bauen            (baut beide Ausgaben in ein Temp-Verzeichnis)
-//   node docs/qa/architektur-live/pruefen.mjs --streng ...        (Exit 1, wenn Live eine gesperrte Route enthält)
+//   node docs/qa/architektur-live/pruefen.mjs --streng ...        (Exit 1 bei fehlenden oder zusätzlichen Live-Routen)
 //   node docs/qa/architektur-live/pruefen.mjs ... --json bericht.json
 //
 // Belege kommen aus der erzeugten Routentabelle in _app/immutable/entry/app.*.js, den
@@ -118,7 +118,7 @@ export function liesBuild(buildDir) {
   };
   zaehle(buildDir);
   const sw = fs.existsSync(swDatei) ? fs.readFileSync(swDatei, 'utf8') : '';
-  const swListe = sw.match(/l=\[(.*?)\]/s);
+  const swListe = sw.match(/\[([^\]]*\/_app\/immutable\/[^\]]*)\]/s);
   const swEintraege = swListe ? [...swListe[1].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/^.*?\/_app\/immutable\//, '_app/immutable/')) : [];
 
   return {
@@ -188,6 +188,8 @@ const bericht = {
   leo: { build: leo.buildDir, routen: leo.routen.length, knoten: leo.knoten.length, js: leo.js, gesamt: leo.gesamt, serviceWorker: { eintraege: leo.serviceWorker.eintraege, knoten: leo.serviceWorker.knoten, css: leo.serviceWorker.css } },
   live: { build: live.buildDir, routen: live.routen.length, knoten: live.knoten.length, js: live.js, gesamt: live.gesamt, serviceWorker: { eintraege: live.serviceWorker.eintraege, knoten: live.serviceWorker.knoten, css: live.serviceWorker.css } },
   livePfade: pfade,
+  fehlendeLiveRouten: pfade.filter((p) => !live.routen.some((r) => r.route === p)),
+  ohneSeitenmodul: live.routen.filter((r) => !r.knotenBytes).map((r) => r.route),
   nurImLiveBuild: live.routen.filter((r) => !leo.routen.some((x) => x.route === r.route)).map((r) => r.route),
   nurImLeoBuild: leo.routen.filter((r) => !live.routen.some((x) => x.route === r.route)).map((r) => r.route),
   gesperrteRoutenImLiveBuild: live.routen.filter((r) => gesperrt(r.route)).map((r) => ({ route: r.route, knoten: r.knoten, bytes: r.knotenBytes, offline: live.serviceWorker.liste.includes('_app/immutable/nodes/' + r.knoten) })),
@@ -221,9 +223,12 @@ if (A.json) {
   console.log(`\nBericht geschrieben: ${A.json}`);
 }
 
-const offen = bericht.gesperrteRoutenImLiveBuild.length;
-if (A.streng && offen > 0) {
-  console.error(`\nFEHLER: ${offen} Routen ausserhalb von LIVE_PFADE stehen im Live-Build.`);
-  process.exit(1);
+const fehler = [];
+if (bericht.gesperrteRoutenImLiveBuild.length) fehler.push('Zusätzliche Live-Routen: ' + bericht.gesperrteRoutenImLiveBuild.map(r => r.route).join(', '));
+if (bericht.fehlendeLiveRouten.length) fehler.push('Fehlende Live-Routen: ' + bericht.fehlendeLiveRouten.join(', '));
+if (bericht.ohneSeitenmodul.length) fehler.push('Fehlende Seitenmodule: ' + bericht.ohneSeitenmodul.join(', '));
+if (!leo.routen.some(r => r.route === '/klausur/[id]' && r.knotenBytes)) fehler.push('Klausurauswertung fehlt in L.E.O.');
+if (fehler.length) {
+  console.error(fehler.join('\n'));
+  if (A.streng) process.exitCode = 1;
 }
-console.log('\nFertig. Mit --streng endet der Lauf mit Fehler, solange gesperrte Routen im Live-Build stehen.');

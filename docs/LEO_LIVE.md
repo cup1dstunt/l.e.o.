@@ -6,6 +6,8 @@ Leo Live ist die Ausgabe von L.E.O. nur für interaktiven Unterricht (E263): Jet
 Zufall und Gruppen, Tafel,
 Entscheidungsgeschichte (E282) und Schreibtrainer (E283). Kein Notenbuch, keine Klassen, keine Live-Stunde, kein WebUntis oder IServ.
 
+Ab 0.78 wählt der Build die [Live-Routen](../app/src/routes-live) aus (E320). Bei neuen Seiten das Verzeichnis und `LIVE_PFADE` in [edition.ts](../app/src/lib/edition.ts) gemeinsam pflegen. Die [Architekturplanung](konzept/architektur/README.md) trennt den Lieferumfang von den noch offenen Fragen zur Datenhaltung.
+
 ## Bauen und starten
 
 Nach dem Merge baut GitHub das Image `ghcr.io/cup1dstunt/leo-live:latest` (Workflow `image.yml`).

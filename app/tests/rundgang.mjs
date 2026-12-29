@@ -49,20 +49,24 @@ for (const g of BREITEN) {
   await p.getByRole('button', { name: /Einspielen und starten/ }).click();
   await p.locator('input[type=password]').nth(1).fill(PW, { timeout: 5000 }); // unverschlüsselte Datei: wiederholen (EF4)
   await p.getByRole('button', { name: /Einspielen und starten/ }).click();
-  await p.waitForTimeout(2500);
+  // Auf den abgeschlossenen Import warten, bevor die erste Navigation den Zustand neu lädt.
+  await p.locator('#hauptinhalt').or(p.getByRole('button', { name: 'Später' })).first().waitFor();
   await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
-  await p.goto(BASIS + '/klassen'); await p.waitForTimeout(800);
+  await p.goto(BASIS + '/klassen');
+  await p.locator('a[href^="/kurs/"]').first().waitFor({ state: 'attached' });
   // Feste Klassen, damit der Rundgang an jedem Tag dasselbe prüft (FOS und Berufsschule); sonst die erste in der Liste
   const vorhanden = await p.evaluate(() => [...document.querySelectorAll('a[href^="/kurs/"]')].map((a) => a.getAttribute('href')?.split('/')[2]));
   const klassen = ['f-fos11w', 'f-bka'].filter((k) => vorhanden.includes(k));
   if (!klassen.length && vorhanden[0]) klassen.push(vorhanden[0]);
-  await p.goto(BASIS + '/schueler'); await p.waitForTimeout(800);
+  await p.goto(BASIS + '/schueler');
+  await p.locator('a[href^="/schueler/"]').first().waitFor({ state: 'attached' });
   const schueler = await p.evaluate(() => document.querySelector('a[href^="/schueler/"]')?.getAttribute('href'));
   if (!klassen.length || !schueler) { fehler.push(`${g.name}: Fantasie-Daten nicht geladen`); await ctx.close(); continue; }
   const ziele = [...SEITEN, ...klassen.flatMap((k) => JE_KLASSE.map((x) => `/${x}/${k}`)), schueler];
   for (const z of ziele) {
     jetzt = z;
     await p.goto(BASIS + z);
+    await p.locator('#hauptinhalt').waitFor({ state: 'attached' });
     await p.waitForLoadState('networkidle').catch(() => {});
     await p.waitForTimeout(300);
     seitenZahl++;
@@ -78,7 +82,7 @@ for (const g of BREITEN) {
   }
   // Aufgabensuche (E232): Strg+K mit „quiz erstellen“ und die Klassenwahl einmal öffnen (Überlauf, axe)
   jetzt = 'Strg+K Aufgaben';
-  await p.goto(BASIS + '/'); await p.waitForTimeout(500);
+  await p.goto(BASIS + '/'); await p.locator('#hauptinhalt').waitFor();
   const sucheZustand = async (name) => {
     seitenZahl++;
     const breit = await p.evaluate(() => document.documentElement.scrollWidth);
