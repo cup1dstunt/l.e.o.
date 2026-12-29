@@ -5,8 +5,8 @@ Kurz, für die Abstimmung mit der Schul-IT. Ausführlich: [ISERV_VARIANTEN.md](I
 ## 1 · Einmal klären (vor dem Paket)
 
 - [ ] **Variante** (V22): Edge-PWA über Richtlinie oder Windows-App; Paketform EXE (NSIS), MSI oder MSIX.
-- [x] [Lehrerrechner](../../ROADMAP_UNTERRICHT.md#iserv) unterstützen pro Lehrkraft ein eigenes schulisches Windows-Profil.
-- [ ] Profilbestand nach Abmeldung und bei PC-Wechsel klären. Anmeldeart an Klassenraumrechnern getrennt erfragen.
+- [x] [Lehrerrechner](../../ROADMAP_UNTERRICHT.md#iserv) werden gemeinsam genutzt. Die Windows-Anmeldung erfolgt mit dem persönlichen IServ-Zugang.
+- [ ] Mit Testkonto A auf einem zweiten Lehrerrechner prüfen, welche Daten verfügbar sind. Windows-Profil, Edge-Daten und Live-Sammlung getrennt prüfen. Anmeldeart an Klassenraumrechnern getrennt erfragen.
 - [ ] **Edge-Profile**: Sind sie mit einem Microsoft-Konto angemeldet? Dann greift `WebAppInstallForceList` dort nicht (Herstellerangabe „Applies to a profile that is signed in with a Microsoft account: No“).
 - [ ] **Adressen**: Live unter HTTPS, gültiges Zertifikat, feste Adresse in der App; Briefkasten unter HTTPS erreichbar; in `LEO_ERLAUBT` steht die Live-Adresse; Schulcode vorhanden.
 - [ ] **Klassenliste** (`klassen.json`, `LEO_KLASSEN`): wer legt sie ab, wer darf sie lesen? Sie steht im Klartext auf dem Briefkasten und wird im RAM gehalten.

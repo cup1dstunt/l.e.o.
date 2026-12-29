@@ -110,7 +110,7 @@ Zugrunde liegen das [ältere EXE-Konzept](../../konzept/windows-interaktiv/KONZE
 
 Aus der ROADMAP, hier als Prüfliste für beide Varianten:
 
-1. Paket mit **derselben Live-Version** auf einem geteilten Klassenraum-PC und einem persönlichen Lehrerrechner; Standardnutzer ohne lokale Adminrechte.
+1. Paket mit **derselben Live-Version** auf einem geteilten Klassenraum-PC und einem gemeinsam genutzten Lehrerrechner mit zwei persönlichen Windows-Testkonten; Standardnutzer ohne lokale Adminrechte.
 2. Frisches Windows-Profil: erster Start, eigenes Fenster, Verknüpfungen in Startmenü und Desktop, erste Online-Ladung, danach Flugmodus/WLAN aus und Neustart.
 3. Zweiter Start und Folgestart, Benutzerwechsel (zweiter Windows-Benutzer), Abmelden/Anmelden, nach Absturz neu starten.
 4. Prüfen, ob die App im Profil mit Microsoft-Konto (Edge-Variante) erscheint oder nicht.
