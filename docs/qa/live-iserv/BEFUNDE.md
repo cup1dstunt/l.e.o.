@@ -16,7 +16,7 @@ Stand 2026-12-26 · Basis `main` `0b8eba8` (PR #270, nur Doku; App-Baum unverän
 1. **[nur Windows]** Edge-Richtlinie: Verhalten beim Entfernen einer URL aus `WebAppInstallForceList` (Deinstallation der PWA, Reste in `edge://apps`, Verbleib der Website-Daten) ist nicht belegt, siehe [ISERV_VARIANTEN.md](ISERV_VARIANTEN.md) Offene Punkte.
 2. **[nur Windows]** Windows-App: Installationskontext von IServ/opsi (SYSTEM) und Benutzerkontext (Lehrkraft) sind nicht dieselben; ob eine Per-User-Installation aus SYSTEM im falschen Profil landet, ist zu prüfen (Abschnitt 5 in ISERV_VARIANTEN.md).
 3. **[nur Windows]** Wo Edge die Website-Daten einer installierten PWA ablegt und ob sie beim Entfernen der Richtlinie oder beim Deinstallieren der App verschwinden (B-14).
-4. **[offen]** Ob ein Schul-PC im Alltag ein gemeinsames Windows-Profil für alle Lehrkräfte hat oder je Lehrkraft; davon hängt ab, ob B-01 und B-02 im Betrieb auftreten. Im Auftrag nicht festgelegt.
+4. **[teilweise geklärt]** [Windows-Profile im Pilot](../../ROADMAP_UNTERRICHT.md#iserv). B-01 und B-02 betreffen den Wechsel im selben Browserprofil. Für Klassenraumrechner ist die Anmeldung noch offen.
 5. **[offen]** Drucken an Schul-PCs: Wohin speichert Edge/Chrome im Druckdialog „Als PDF speichern“ (Downloads-Ordner des Windows-Benutzers)? Für die IT-Checkliste relevant, hier nicht messbar (kein Windows).
 
 ## Übersicht

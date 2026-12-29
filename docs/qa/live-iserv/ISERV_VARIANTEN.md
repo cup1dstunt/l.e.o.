@@ -110,7 +110,7 @@ Zugrunde liegen das [ältere EXE-Konzept](../../konzept/windows-interaktiv/KONZE
 
 Aus der ROADMAP, hier als Prüfliste für beide Varianten:
 
-1. Paket mit **derselben Live-Version** auf einem geteilten Klassenraum-PC und einem persönlichen Lehrerrechner; Standardnutzer ohne lokale Adminrechte.
+1. Paket mit **derselben Live-Version** auf einem geteilten Klassenraum-PC und einem gemeinsam genutzten Lehrerrechner mit zwei persönlichen Windows-Testkonten; Standardnutzer ohne lokale Adminrechte.
 2. Frisches Windows-Profil: erster Start, eigenes Fenster, Verknüpfungen in Startmenü und Desktop, erste Online-Ladung, danach Flugmodus/WLAN aus und Neustart.
 3. Zweiter Start und Folgestart, Benutzerwechsel (zweiter Windows-Benutzer), Abmelden/Anmelden, nach Absturz neu starten.
 4. Prüfen, ob die App im Profil mit Microsoft-Konto (Edge-Variante) erscheint oder nicht.
@@ -131,7 +131,7 @@ Aus der ROADMAP, hier als Prüfliste für beide Varianten:
 5. Landet ein `currentUser`-Installer unter System im System-Profil? **[nur Windows]**
 6. Wo genau legt die gepackte App ihre WebView2-Daten ab, und löscht der Deinstaller sie? **[nur Windows]**
 7. Welche Signaturlösung ist an der Schule zugelassen (SmartScreen, AppLocker, Zertifikat)? Offen, im Konzept genannt.
-8. Ob die Schule gemeinsame Windows-Profile nutzt (dann greifen B-01/B-02 sofort) oder persönliche.
+8. **[teilweise geklärt]** [Windows-Profile im Pilot](../../ROADMAP_UNTERRICHT.md#iserv). B-01 und B-02 betreffen den Wechsel im selben Browserprofil. Für Klassenraumrechner ist die Anmeldung noch offen.
 
 ## 7 · Quellen (abgerufen 2026-12-26)
 

@@ -5,7 +5,9 @@ Kurz, für die Abstimmung mit der Schul-IT. Ausführlich: [ISERV_VARIANTEN.md](I
 ## 1 · Einmal klären (vor dem Paket)
 
 - [ ] **Variante** (V22): Edge-PWA über Richtlinie oder Windows-App; Paketform EXE (NSIS), MSI oder MSIX.
-- [ ] **Windows-Profile** an den Schul-PCs: gemeinsam für alle Lehrkräfte oder je Lehrkraft? Bei gemeinsamen Profilen greifen B-01 und B-02 sofort (zweite Lehrkraft kommt nicht hinein, „Sperren“ lässt alles liegen).
+- [x] [Lehrerrechner](../../ROADMAP_UNTERRICHT.md#iserv) werden gemeinsam genutzt. Die Windows-Anmeldung erfolgt mit dem persönlichen IServ-Zugang.
+- [x] Windows-Profildaten wandern mit. Persönliche IServ-Netzlaufwerke werden bei der Anmeldung automatisch eingebunden.
+- [ ] Anmeldeart an Klassenraumrechnern getrennt erfragen.
 - [ ] **Edge-Profile**: Sind sie mit einem Microsoft-Konto angemeldet? Dann greift `WebAppInstallForceList` dort nicht (Herstellerangabe „Applies to a profile that is signed in with a Microsoft account: No“).
 - [ ] **Adressen**: Live unter HTTPS, gültiges Zertifikat, feste Adresse in der App; Briefkasten unter HTTPS erreichbar; in `LEO_ERLAUBT` steht die Live-Adresse; Schulcode vorhanden.
 - [ ] **Klassenliste** (`klassen.json`, `LEO_KLASSEN`): wer legt sie ab, wer darf sie lesen? Sie steht im Klartext auf dem Briefkasten und wird im RAM gehalten.
@@ -31,12 +33,13 @@ Kurz, für die Abstimmung mit der Schul-IT. Ausführlich: [ISERV_VARIANTEN.md](I
 
 ## 3 · Test an je einem Muster-PC (Klassenraum und Lehrerrechner)
 
+- [ ] Rechnerwechsel mit Testkonto A prüfen. Auf PC 1 eine Aktivität mit Fantasiedaten in der Live-Sammlung speichern und auf das persönliche IServ-Laufwerk exportieren. Nach Abmeldung auf PC 2 zuerst ohne Import prüfen, ob Sammlung, Einstellungen und Edge-Daten mitgewandert sind. Erst danach die exportierte Datei öffnen und den Ablauf testen. Mit Konto B prüfen, dass As persönliche Datei und Sammlung unzugänglich bleiben.
 - [ ] Frisches Windows-Profil, Standardnutzer **ohne** lokale Adminrechte: Installation durch IServ, App in Startmenü und Desktop, eigenes Fenster, kein Browser-Rahmen.
 - [ ] Erster Start online, danach WLAN aus und Rechner neu starten: App startet; Timer, Tafel, lokales PDF, Gruppenbildung gehen; ein Handy im Schülernetz kommt über HTTPS zur Runde.
-- [ ] Zweiter Windows-Benutzer am selben PC: sieht die App (Geräteinstallation) oder nicht (Benutzerinstallation)?
+- [ ] Lehrerrechner mit zwei synthetischen Konten A → B → A testen. A legt eine Beispielsammlung an. Nach Windows-Benutzerwechsel und separat nach vollständiger Windows-Abmeldung muss B Live starten können, ohne As Sammlung, Namen, Ergebnisse, Sitzung oder lokal exportierte Test-PDFs zu sehen. Bei Rückkehr zu A prüfen, ob die Daten gemäß Profilrichtlinie erhalten sind.
 - [ ] `.leo-aktiv` per Doppelklick öffnen und Vorschau prüfen (falls gefordert).
 - [ ] Update während einer laufenden Runde: Runde und Antworten bleiben; Timer/Anzeige prüfen; neue Version kommt an (bei Edge-PWA erst mit dem zweiten Neuladen, B-05).
-- [ ] Lehrerwechsel: „Sperren“ lassen, dann „Fremder Rechner“ einschalten und „Abmelden“. Zweite Lehrkraft versucht zu starten. Erwartung heute: ohne Abmelden kein Neustart möglich (B-01); mit Abmelden ist der Stand weg, der Schalter danach wieder aus (B-11).
+- [ ] Sonderfall gemeinsames Windows- und Browserprofil: „Sperren“ lassen, dann „Fremder Rechner“ einschalten und „Abmelden“. Zweite Lehrkraft versucht zu starten. Erwartung heute: ohne Abmelden kein Neustart möglich (B-01); mit Abmelden ist der Stand weg, der Schalter danach wieder aus (B-11).
 - [ ] Cache von Hand löschen (Websitedaten), offline neu laden: heute bleibt Offline weg (B-06). Für die IT wissen, damit es nicht als Netzfehler gemeldet wird.
 - [ ] Briefkasten-Neustart mitten in einer Runde: neuer Code, „Runde wieder öffnen“ funktioniert, Handys müssen neu verbinden.
 
