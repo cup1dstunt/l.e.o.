@@ -13,7 +13,10 @@ if ($LASTEXITCODE) { throw 'ISCC' }
 function Run-Checked([string]$File, [string]$Arguments) {
     $proc = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru
     if (!$proc.WaitForExit(90000)) { throw 'Zeitlimit im Test' }
-    if ($proc.ExitCode -ne 0) { throw "Test fehlgeschlagen: $File ($($proc.ExitCode))" }
+    if ($proc.ExitCode -ne 0) {
+        Get-ChildItem "$env:TEMP/LeoLive-Probe-*/Probe.txt" | Get-Content | Write-Host
+        throw "Test fehlgeschlagen: $File ($($proc.ExitCode))"
+    }
 }
 $setup = "$PSScriptRoot\Output\LeoLive-Pilot-x64.exe"
 $dir = "$env:ProgramFiles\LeoLivePilot"

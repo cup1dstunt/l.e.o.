@@ -20,6 +20,10 @@ internal static class Program
         using var view = new WebView2 { Dock = DockStyle.Fill };
         form.Controls.Add(view);
         var result = 1;
+        void Trace(string message)
+        {
+            if (probe) File.AppendAllText(Path.Combine(profile, "Probe.txt"), message + Environment.NewLine);
+        }
         form.Shown += async (_, _) =>
         {
             try
@@ -37,25 +41,37 @@ internal static class Program
                 web.NewWindowRequested += (_, e) => e.Handled = true;
                 web.SetVirtualHostNameToFolderMapping(Host, Assets, CoreWebView2HostResourceAccessKind.Deny);
                 // SvelteKit verarbeitet auch bei Neuladen die Route im Fenster.
-                web.AddWebResourceRequestedFilter(Home + "*", CoreWebView2WebResourceContext.Document);
+                web.AddWebResourceRequestedFilter(probe ? "*" : Home + "*",
+                    probe ? CoreWebView2WebResourceContext.All : CoreWebView2WebResourceContext.Document);
                 web.WebResourceRequested += (_, e) =>
                 {
-                    if (!e.Request.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase)) return;
+                    if (!e.Request.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Die lokale virtuelle HTTPS-Herkunft braucht keinen Netzwerkzugriff.
+                        if (probe) e.Response = env.CreateWebResourceResponse(null, 503, "Offline", "");
+                        return;
+                    }
+                    if (e.ResourceContext != CoreWebView2WebResourceContext.Document) return;
                     var path = new Uri(e.Request.Uri).AbsolutePath;
                     if (Path.HasExtension(path)) return;
                     e.Response = env.CreateWebResourceResponse(
                         new MemoryStream(File.ReadAllBytes(Path.Combine(Assets, "index.html"))),
                         200, "OK", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
                 };
-                if (probe) await web.CallDevToolsProtocolMethodAsync("Network.enable", "{}");
-                if (probe) await web.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions",
-                    """{"offline":true,"latency":0,"downloadThroughput":0,"uploadThroughput":0}""");
+                if (probe)
+                {
+                    web.NavigationCompleted += (_, e) => Trace($"Navigation: {e.IsSuccess} {e.WebErrorStatus}");
+                    web.WebResourceResponseReceived += (_, e) =>
+                    {
+                        if (e.Response.StatusCode >= 400) Trace($"HTTP {e.Response.StatusCode}");
+                    };
+                }
                 web.Navigate(Home);
                 if (probe)
                 {
-                    await Ready(web, "/");
+                    await Ready(web, "/", Trace);
                     web.Navigate(Home + "methoden");
-                    await Ready(web, "/methoden");
+                    await Ready(web, "/methoden", Trace);
                     result = 0;
                     form.Close();
                 }
@@ -64,7 +80,7 @@ internal static class Program
             catch (Exception ex)
             {
                 // Keine Profildaten oder Adressen protokollieren.
-                if (probe) File.WriteAllText(Path.Combine(profile, "Fehler.txt"), ex.GetType().Name);
+                Trace(ex.GetType().Name);
                 result = ex is WebView2RuntimeNotFoundException ? 2 : 1;
                 form.Close();
             }
@@ -73,7 +89,7 @@ internal static class Program
         return result;
     }
 
-    private static async Task Ready(CoreWebView2 web, string path)
+    private static async Task Ready(CoreWebView2 web, string path, Action<string> trace)
     {
         for (int i = 0; i < 120; i++)
         {
@@ -84,6 +100,7 @@ internal static class Program
                 "document.body.innerText.includes('Festlegen und starten')");
             if (ready == "true") return;
         }
+        trace(await web.ExecuteScriptAsync("JSON.stringify([location.pathname,document.readyState,isSecureContext,!!crypto.subtle,document.querySelectorAll('input').length,document.title.includes('Leo Live')])"));
         throw new TimeoutException();
     }
 }
