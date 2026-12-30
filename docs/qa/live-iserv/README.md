@@ -8,7 +8,7 @@ Basis: `main` `0b8eba8` (PR #270, nur Doku; App-Baum unverändert zu `9a5d1af`, 
 
 1. **[nur Windows]** Edge-Richtlinie `WebAppInstallForceList`: Wird die PWA beim Entfernen der URL automatisch deinstalliert, und was bleibt in `edge://apps` und im Edge-Profil? (Siehe [ISERV_VARIANTEN.md](ISERV_VARIANTEN.md).)
 2. **[nur Windows]** Windows-App über IServ/opsi: Installation läuft im Kontext `System`; `currentUser`-Installer und `HKCU`-Richtlinie sind dort der falsche Ort. Mit der IServ-Verwaltung klären, was ein Paket darf.
-3. **[offen]** Nutzt die Schule gemeinsame Windows-Profile oder je Lehrkraft eigene? Davon hängen B-01 und B-02 unmittelbar ab.
+3. **[geklärt für Lehrerrechner]** Jede Lehrkraft nutzt dort ein persönliches, mit IServ verknüpftes Windows-Profil. Der Kontotyp im Klassenraum bleibt offen. [Windows-Vorprüfung](../../../pilot/windows/README.md) und [Datentrennung seit E322](../../konzept/live-trennung/README.md) ergänzen die historischen Befunde unten.
 4. **[nur Windows]** Wohin „Als PDF speichern“ an Schul-PCs schreibt und ob Edge/WebView2-Profilordner beim Entfernen Daten behalten.
 5. **[offen]** Wo soll der Schul-Briefkasten im Schulnetz laufen und wer betreut ihn (Neustart nur außerhalb laufender Runden)?
 
