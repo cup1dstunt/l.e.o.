@@ -37,26 +37,50 @@ internal static class Program
                 web.Settings.IsGeneralAutofillEnabled = false;
                 web.Settings.AreDevToolsEnabled = false;
                 web.Settings.AreDefaultContextMenusEnabled = false;
-                web.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase);
+                web.NavigationStarting += (_, e) =>
+                {
+                    e.Cancel = !e.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase);
+                    Trace($"Start: {new Uri(e.Uri).GetLeftPart(UriPartial.Path)} cancel={e.Cancel}");
+                };
                 web.NewWindowRequested += (_, e) => e.Handled = true;
-                web.SetVirtualHostNameToFolderMapping(Host, Assets, CoreWebView2HostResourceAccessKind.Deny);
-                // SvelteKit verarbeitet auch bei Neuladen die Route im Fenster.
-                web.AddWebResourceRequestedFilter(probe ? "*" : Home + "*",
-                    probe ? CoreWebView2WebResourceContext.All : CoreWebView2WebResourceContext.Document);
+                // Nur installierte Dateien ausliefern. Keine angeforderten Pfade ans Dateisystem geben.
+                var files = Directory.EnumerateFiles(Assets, "*", SearchOption.AllDirectories)
+                    .ToDictionary(file => "/" + Path.GetRelativePath(Assets, file).Replace('\\', '/'));
+                web.AddWebResourceRequestedFilter(probe ? "*" : Home + "*", CoreWebView2WebResourceContext.All);
                 web.WebResourceRequested += (_, e) =>
                 {
-                    if (!e.Request.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase))
+                    var uri = new Uri(e.Request.Uri);
+                    if (uri.GetLeftPart(UriPartial.Authority) != "https://" + Host)
                     {
-                        // Die lokale virtuelle HTTPS-Herkunft braucht keinen Netzwerkzugriff.
-                        if (probe) e.Response = env.CreateWebResourceResponse(null, 503, "Offline", "");
+                        if (probe && uri.Scheme is "http" or "https")
+                            e.Response = env.CreateWebResourceResponse(null, 503, "Offline", "");
                         return;
                     }
-                    if (e.ResourceContext != CoreWebView2WebResourceContext.Document) return;
-                    var path = new Uri(e.Request.Uri).AbsolutePath;
-                    if (Path.HasExtension(path)) return;
-                    e.Response = env.CreateWebResourceResponse(
-                        new MemoryStream(File.ReadAllBytes(Path.Combine(Assets, "index.html"))),
-                        200, "OK", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                    var path = Uri.UnescapeDataString(uri.AbsolutePath);
+                    if (e.ResourceContext == CoreWebView2WebResourceContext.Document && !Path.HasExtension(path))
+                        path = "/index.html";
+                    if (!files.TryGetValue(path, out var file) || e.Request.Method != "GET")
+                    {
+                        Trace($"Missing: {path}");
+                        e.Response = env.CreateWebResourceResponse(null, 404, "Not Found", "");
+                        return;
+                    }
+                    Trace($"Local: {path}");
+                    var mime = Path.GetExtension(file).ToLowerInvariant() switch
+                    {
+                        ".html" => "text/html; charset=utf-8",
+                        ".js" or ".mjs" => "text/javascript; charset=utf-8",
+                        ".css" => "text/css; charset=utf-8",
+                        ".svg" => "image/svg+xml",
+                        ".png" => "image/png",
+                        ".woff2" => "font/woff2",
+                        ".json" => "application/json",
+                        ".webmanifest" => "application/manifest+json",
+                        ".wasm" => "application/wasm",
+                        _ => "application/octet-stream"
+                    };
+                    e.Response = env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(file)),
+                        200, "OK", $"Content-Type: {mime}\r\nCache-Control: no-store");
                 };
                 if (probe)
                 {
