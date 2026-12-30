@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lokale Messung der drei Importketten in einem separaten Leo-Live-Diagnose-Build.
-// Baut mit Sourcemaps in app/.diag-live, misst Chunks roh und gzip und räumt alles wieder ab.
+// Baut mit Sourcemaps in einem eigenen temporären Verzeichnis, misst Chunks roh und gzip und räumt alles wieder ab.
 // Keine Sourcemaps, Builds oder Profile werden eingecheckt.
 //
 //   cd app && npm ci
@@ -17,27 +17,26 @@ import { fileURLToPath } from 'node:url';
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HIER, '../../../..');
 const APP = path.join(REPO, 'app');
-const BUILD = path.join(APP, '.diag-live');
-const CONFIG = path.join(APP, '.diag-vite.config.ts');
-const MODULJSON = path.join(APP, '.diag-module.json');
 const args = process.argv.slice(2);
 const jsonZiel = args.includes('--json') ? args[args.indexOf('--json') + 1] : null;
-
-function aufraeumen() {
-  for (const p of [BUILD, CONFIG, MODULJSON]) fs.rmSync(p, { recursive: true, force: true });
-}
-process.on('exit', aufraeumen);
 
 if (!fs.existsSync(path.join(APP, 'node_modules', 'vite'))) {
   console.error('Bitte zuerst in app/ `npm ci` ausführen.');
   process.exit(2);
 }
 
+// Niemals feste Pfade löschen, auch nicht bei fehlenden Abhängigkeiten oder Abbruch.
+const tmp = fs.mkdtempSync(path.join(APP, '.diag-live-'));
+process.once('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+const BUILD = path.join(tmp, 'build');
+const CONFIG = path.join(tmp, 'vite.config.ts');
+const MODULJSON = path.join(tmp, 'module.json');
+
 // Rollup meldet je Chunk die tatsächlich gerenderten Modulbytes. Die Konfiguration wird nur für
-// diesen Lauf als temporäre Datei neben vite.config.ts angelegt und danach gelöscht.
-fs.writeFileSync(CONFIG, `import base from './vite.config.ts';
+// diesen Lauf als temporäre Datei im eigenen Verzeichnis angelegt und danach gelöscht.
+fs.writeFileSync(CONFIG, `import base from '../vite.config.ts';
 import { writeFileSync } from 'node:fs';
-const out = process.env.LEO_DIAG_OUT || '/tmp/leo-diag-module.json';
+const out = process.env.LEO_DIAG_OUT;
 const modulPlugin = {
   name: 'leo-diag-module',
   generateBundle(_opts, bundle) {
@@ -53,10 +52,10 @@ const modulPlugin = {
 };
 export default { ...base, plugins: [...(base.plugins ?? []), modulPlugin] };
 `);
-execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['vite', 'build', '--config', path.basename(CONFIG), '--sourcemap'], {
+execFileSync(process.execPath, [path.join(APP, 'node_modules/vite/bin/vite.js'), 'build', '--config', CONFIG, '--sourcemap'], {
   cwd: APP,
   stdio: ['ignore', 'ignore', 'inherit'],
-  env: { ...process.env, LEO_EDITION: 'live', LEO_AUSGABE: path.basename(BUILD), LEO_DIAG_OUT: MODULJSON }
+  env: { ...process.env, LEO_EDITION: 'live', LEO_AUSGABE: path.relative(APP, BUILD), LEO_DIAG_OUT: MODULJSON }
 });
 
 const gzip = (p) => zlib.gzipSync(fs.readFileSync(p), { level: 9 }).length;

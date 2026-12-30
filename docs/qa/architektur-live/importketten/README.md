@@ -1,7 +1,7 @@
 # Importketten in Leo Live: WebUntis, Beispieldaten, Journal
 
-**Basis:** `2c543823041396a388b50ea61af14c4ed1667934` (Merge PR #284, 0.78.0, 30.12.2026).  
-**Arbeitskopie:** eigene Kopie auf `main`, Branch `paket3/importketten`.  
+**Basis:** `2c543823041396a388b50ea61af14c4ed1667934` (Merge PR #284, 0.78.0, 30.12.2026).
+**Arbeitskopie:** eigene Kopie auf `main`, Branch `paket3/importketten`.
 **Umfang:** nur Analyse und Messung unter `docs/qa/architektur-live/importketten/`. Keine Änderung an Anwendung, CI, Speicher, Server, Klassenwahl oder Oberfläche. Kein Merge, kein Deployment. Nur synthetische Daten.
 
 PR #280 ist auf `main` gemergt und wird hier nicht wiederholt. PR #284 war beim Beginn noch offen (Basis `34a9487`); er wurde während der Arbeit gemergt und ist in `2c54382` enthalten. Die Messung steht deshalb auf dem Stand mit #284. Die Dateien von #284 wurden nicht verändert. Ohne #284 wären die Live-Werte größer gewesen (auf `34a9487`: 1.758.436 B JavaScript, Speicher-Chunk 180.910 B, `/mehr`-Node 62.636 B); die Richtung der Befunde bleibt gleich, die konkreten Chunknamen und Bytes ändern sich mit jedem Speicher- oder Oberflächenschnitt.
@@ -74,7 +74,7 @@ npm ci
 node ../docs/qa/architektur-live/importketten/messen.mjs
 ```
 
-Es legt für den Lauf eine temporäre Vite-Konfiguration und `app/.diag-live` an, misst jeden Chunk roh und mit `node:zlib.gzipSync(..., { level: 9 })` und entfernt Build, Quellkarten, Konfiguration und Modulprotokoll danach wieder. Es werden keine Quellkarten, Builds oder Browserprofile eingecheckt.
+Es legt für den Lauf unter `app/.diag-live-<Zufall>/` eine eigene Vite-Konfiguration und einen Build-Ordner an, misst jeden Chunk roh und mit `node:zlib.gzipSync(..., { level: 9 })` und entfernt Build, Quellkarten, Konfiguration und Modulprotokoll danach wieder. Es werden keine Quellkarten, Builds oder Browserprofile eingecheckt.
 
 Ausgewertet werden die erzeugte Routentabelle und ihre `__vite__mapDeps`-Listen (Startseite über Wurzel-Layout und Route `/`, spätere Seiten), die Chunk-Dateien, das Rollup-`modules`-Protokoll (tatsächlich gerenderte Längen vor der Minifizierung) und der Service-Worker-Precache. Die Modulwerte sind `renderedLength` aus Rollup, keine anteiligen Assetbytes; die Dateiwerte sind die tatsächlich ausgelieferten Bytes.
 
@@ -178,3 +178,7 @@ Jede Live-Seite lädt das Wurzel-Layout und darüber `speicher.svelte.ts`. `spei
 - Browserläufe waren headless Chromium 156 unter Linux mit synthetischen Daten; Windows, Edge, iPad, echte Touch-Geräte und echte Offline-Nutzung wurden nicht geprüft. Die Offline-Aussagen stammen aus dem erzeugten Service-Worker-Precache.
 - `messen.mjs` nutzt Node `zlib.gzipSync` mit Stufe 9; andere gzip-Implementierungen können um wenige Byte abweichen. Modulbytes sind Rollup-`renderedLength` vor der Minifizierung, keine anteiligen Assetbytes.
 - Chunknamen und Bytes hängen von Commit, Rollup und Vite ab. Nach #284 oder jedem späteren Speicher-/Oberflächenschnitt muss neu gemessen werden; die Aussagen zu Modulen und Ladepfaden sind stabiler als die Dateinamen.
+
+## Löschschutz prüfen
+
+Im Projektstamm führt `node --test docs/qa/architektur-live/importketten/aufraeumen.test.mjs` die Gegenproben mit fehlendem Vite und abgebrochenem Build in isolierten Testverzeichnissen aus. Das Skript entfernt beim Beenden nur seinen eigenen Zufallsordner. Die reguläre SvelteKit-Bauumgebung bleibt gemeinsam genutzt. In derselben Arbeitskopie nur einen Build gleichzeitig starten.
