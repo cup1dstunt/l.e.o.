@@ -53,6 +53,12 @@ test('Who am I: jedes Handy bekommt jede Runde einen anderen Namen, ohne Doppelt
   const namen = ['A', 'B', 'C', 'A', ' '];
   const eins = namenMischen(namen);
   assert.deepEqual([...eins].sort(), ['A', 'B', 'C']);
+  // Bei A C B gegenüber A B C hat jede Drehung genau einen Treffer.
+  for (const vorher of [['A','C','B'], ['A','B','C'], ['B','C','A'], ['A','B','D']]) {
+    const neu = namenMischen(namen, vorher, () => 0.99);
+    assert.ok(neu.every((n, j) => n !== vorher[j]));
+    assert.deepEqual([...neu].sort(), ['A','B','C']);
+  }
   let vorher = eins;
   for (let i = 0; i < 20; i++) { const neu = namenMischen(namen, vorher); assert.ok(neu.every((n, j) => n !== vorher[j])); vorher = neu; }
   assert.deepEqual(namenMischen(['nur einer'], ['nur einer']), ['nur einer']);
