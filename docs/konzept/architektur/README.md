@@ -40,7 +40,7 @@ node ../docs/qa/architektur-live/gegenprobe.mjs build build-live
 
 ## Weitere Pakete
 
-1. **[DeepSeek nach Paket 1](DEEPSEEK-PAKET-2.md)** — Die [Importketten](../../qa/architektur-live/SCHRITTE.md) für Schülerverwaltung und Tabellenimport auf dem aktuellen Build nachprüfen. Kleine CSV-Helfer ablösen und Klassenwahl als Gegenprobe erhalten. Anschließend WebUntis, Beispieldaten und Journal jeweils getrennt untersuchen. Für jeden Schritt Vorher-/Nachher-Messung am ausgelieferten Code. Ein dynamischer Import kann weiterhin eine Datei ausliefern.
-2. **[Speicher, Abgleich und Abmeldung](../../qa/architektur-live/SITZUNGEN.md)** — Die Gegenprobe auf 0.78 bestätigt beide Risiken. Persönliche Verwaltungsdaten gelangten über das Testkonto nach Live. Beim Abmelden blieb Tab B offen. Vor dem Schulpilot die drei getrennten Folgeaufträge umsetzen und prüfen.
+1. **Hermes** hat die CSV-Helfer und Kursanlage mit [Paket 2](DEEPSEEK-PAKET-2.md) in #280 getrennt. [Paket 3](DEEPSEEK-PAKET-3.md) untersucht WebUntis, Beispieldaten und Journal am ausgelieferten Build.
+2. **Codex** hat die [beiden Risiken aus #283](../../qa/architektur-live/SITZUNGEN.md) mit der [Trennung von Speicher, Abgleich und Abmeldung](../live-trennung/README.md) adressiert (E322). Vor der Verteilung alte Profile prüfen und getrennte HTTPS-Adressen einrichten.
 3. **Windows und IServ** — Den Wechsel zwischen persönlichen Windows-Konten getrennt vom Wechsel innerhalb eines Browserprofils prüfen. Edge-PWA und Windows-Paket mit derselben Live-Version vergleichen. Für Profilmitnahme und persönliche Laufwerke gilt der [IServ-Pilotplan](../../ROADMAP_UNTERRICHT.md#iserv). Geräteversuche stehen aus.
 4. **Claude parallel** — [Entwürfe für die Hauptanwendung](CLAUDE-ENTWUERFE.md) im eigenen Dokumentationsbereich. Jede sichtbare Änderung erfordert die vorherige Freigabe nach E317.

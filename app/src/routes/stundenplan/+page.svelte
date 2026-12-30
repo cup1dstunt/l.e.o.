@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import PlanAnsichten from '$lib/ui/PlanAnsichten.svelte';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { istAn } from '$lib/module';
@@ -19,14 +20,14 @@
   const sitzplanAn = $derived(istAn(d.einstellungen, 'sitzplan'));
   let ansicht = $state<'woche' | 'tag'>('woche');
   try {
-    const m = localStorage.getItem(MERK);
+    const m = localStorage.getItem(geraeteKey(MERK));
     if (m === 'tag' || (!m && innerWidth < 700)) ansicht = 'tag';
   } catch { /* egal */ }
   const wunsch = page.url.searchParams.get('ansicht');
   // Alte Links auf die Monatsansicht führen in den Kalender
   if (wunsch === 'monat') goto('/kalender', { replaceState: true });
   if (wunsch === 'woche' || wunsch === 'tag') ansicht = wunsch;
-  $effect(() => { try { localStorage.setItem(MERK, ansicht); } catch { /* egal */ } });
+  $effect(() => { try { localStorage.setItem(geraeteKey(MERK), ansicht); } catch { /* egal */ } });
 
   const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const montagVon = (x: Date) => { const m = new Date(x); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };

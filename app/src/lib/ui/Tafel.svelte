@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Tafel-Ansicht (früher Beamer-Ansicht; P6, PF25, E78, E164) für die interaktive Tafel: Aufgabe, PDF (E171), Timer,
   // Namenziehen als Rad, Gruppen, Klausur-Uhr und Erinnerung (E139, E183). Nie Noten, Bewertungen, Notizen oder Fehlzeiten.
   // Timer, Stoppuhr, Klausur-Uhr und Erinnerung folgen seit E183 Konstantins Leo’clock (Repo leo-tafeluhr).
@@ -158,8 +159,8 @@
   // ---- Schwebender Timer über dem PDF (E183) ----
   // Position (Anteil der Fläche), Durchsichtigkeit (5 Stufen wie Leo’clock) und Größe bleiben auf diesem Gerät.
   const DURCH = [1, 0.85, 0.7, 0.55, 0.4];
-  let schwebe = $state(untrack(() => { try { return { x: 0.98, y: 0.02, d: 1, g: 1, ...JSON.parse(localStorage.getItem('leo-tafel-schwebe') ?? '{}') }; } catch { return { x: 0.98, y: 0.02, d: 1, g: 1 }; } }));
-  function schwebeMerken() { try { localStorage.setItem('leo-tafel-schwebe', JSON.stringify(schwebe)); } catch { /* egal */ } }
+  let schwebe = $state(untrack(() => { try { return { x: 0.98, y: 0.02, d: 1, g: 1, ...JSON.parse(localStorage.getItem(geraeteKey('leo-tafel-schwebe')) ?? '{}') }; } catch { return { x: 0.98, y: 0.02, d: 1, g: 1 }; } }));
+  function schwebeMerken() { try { localStorage.setItem(geraeteKey('leo-tafel-schwebe'), JSON.stringify(schwebe)); } catch { /* egal */ } }
   let huelle = $state<HTMLDivElement>();
   let schwebeEl = $state<HTMLElement>();
   let zieht: { dx: number; dy: number } | undefined;

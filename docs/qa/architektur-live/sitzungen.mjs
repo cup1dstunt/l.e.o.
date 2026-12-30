@@ -57,9 +57,9 @@ const neu = p => knopf(p,'Festlegen und starten');
 const feld = p => p.locator('[data-test=schnell-namen]');
 const testname = 'Probe Vorname';
 const sichtbar = p => feld(p).evaluateAll((felder, name) => felder.some(f => f.value.includes(name) && f.getClientRects().length > 0), testname);
-const anzahl = p => p.evaluate(async () => {
+const anzahl = (p, dbName = 'leo') => p.evaluate(async name => {
   const db = await new Promise((ok, nein) => {
-    const r = indexedDB.open('leo');
+    const r = indexedDB.open(name);
     r.onsuccess = () => ok(r.result);
     r.onerror = () => nein(r.error);
   });
@@ -71,7 +71,7 @@ const anzahl = p => p.evaluate(async () => {
     }
     return n;
   } finally { db.close(); }
-});
+}, dbName);
 try {
   ctx = await oeffnen();
   let privat = await ctx.newPage();
@@ -91,14 +91,14 @@ try {
   const a = await ctx.newPage();
   await a.goto(live);
   await neu(a).waitFor();
-  await a.evaluate(() => localStorage.setItem('leo-fremd','1'));
+  await a.evaluate(() => localStorage.setItem('live:leo-fremd','1'));
   await a.reload();
   for (const i of [0,1]) await a.locator('input[type=password]').nth(i).fill(pw);
   await neu(a).click();
   await start(a);
-  const lokal = await anzahl(a);
+  const lokal = await anzahl(a,'leo-live');
   console.log('Live vor dem Abgleich', lokal);
-  assert.notDeepEqual(lokal, vorher);
+  assert.ok(Object.values(lokal).every(n => n === 0));
   // Ein echter Eintrag im Verlauf, damit Zurück auf eine Live-Seite führt.
   await a.goto(live+'/methoden');
   await feld(a).waitFor();
@@ -113,9 +113,9 @@ try {
   await knopf(a,'Unterricht beenden').click();
   await knopf(a,'Jetzt beenden').click();
   await a.waitForURL(/abgemeldet=1/);
-  await a.waitForTimeout(2200);
+  await Promise.all([neu(a).waitFor(), neu(b).waitFor()]);
   const nameNachEnde = await sichtbar(b);
-  const schluessel = await b.evaluate(() => !!sessionStorage.getItem('leo-schluessel'));
+  const schluessel = await b.evaluate(() => !!sessionStorage.getItem('live:leo-schluessel'));
   console.log('Nach Abmeldung', { nameNachEnde, schluessel, aBereit:await neu(a).isVisible() });
   await b.reload({waitUntil:'domcontentloaded'});
   await neu(a).waitFor({timeout:15000});
@@ -123,8 +123,8 @@ try {
   const nachLaden = await b.evaluate(() => ({
     name: !!document.querySelector('[data-test=schnell-namen]')?.value,
     offen: !!document.querySelector('[data-test=schnell-namen]'),
-    schluessel: !!sessionStorage.getItem('leo-schluessel'),
-    entsperrt: sessionStorage.getItem('leo-entsperrt') === '1'
+    schluessel: !!sessionStorage.getItem('live:leo-schluessel'),
+    entsperrt: sessionStorage.getItem('live:leo-entsperrt') === '1'
   }));
   console.log('B nach Neuladen', nachLaden);
   await a.goBack();
@@ -145,7 +145,7 @@ try {
   assert.deepEqual(await anzahl(privat),vorher);
   console.log('Browserneustart mit demselben Profil, Live zeigt Neueinrichtung, persönliche Zählwerte unverändert');
 
-  // Gleiches Konto, unterschiedliche Origins. Nur die Fantasiesicherung verwenden.
+  // Absichtlich dasselbe Backend für beide Herkünfte. Live darf es nicht persönlich nutzen.
   await privat.goto(leo+'/mehr#daten');
   const karte = privat.locator('#teil-daten');
   await karte.getByRole('radio',{name:/Über meinen Server/}).click();
@@ -156,14 +156,23 @@ try {
   const hoch = privat.waitForResponse(r => r.url().endsWith('/abgleich/aenderungen') && r.request().method()==='POST');
   await karte.getByRole('button',{name:/Konto anlegen und verbinden/}).click();
   assert.ok((await hoch).ok());
-  await privat.waitForTimeout(2000);
-  await c.getByText('Ich nutze L.E.O. schon mit Server-Abgleich').click();
-  await c.getByLabel('Benutzername').fill('lehrkraft');
-  await c.locator('input[type=password]').first().fill(pw);
-  await knopf(c,'Anmelden').click();
+  const kontozugriffe = [];
+  c.on('request', r => {
+    const pfad = new URL(r.url()).pathname;
+    if (pfad.startsWith('/abgleich/') && !pfad.startsWith('/abgleich/mit/')) kontozugriffe.push(pfad);
+  });
+  await c.reload();
+  await neu(c).waitFor();
+  assert.equal(await c.getByText(/Server-Abgleich|USB-Stick/).count(), 0);
+  for (const i of [0,1]) await c.locator('input[type=password]').nth(i).fill(pw);
+  await neu(c).click();
   await start(c);
-  const nachher = await anzahl(c);
-  console.log('Live nach Kontoanmeldung',nachher);
+  await c.goto(live+'/mehr#daten');
+  await c.locator('[data-test=briefkasten]').waitFor();
+  assert.equal(await c.locator('#teil-daten [role=radio]').count(), 0);
+  assert.deepEqual(kontozugriffe, []);
+  const nachher = await anzahl(c,'leo-live');
+  console.log('Live bei bestehendem Privatkonto', nachher);
   const vollabgleich = Object.keys(vorher).some(art => nachher[art] > lokal[art]);
   if (process.argv.includes('--streng')) {
     assert.equal(zurueck,false);

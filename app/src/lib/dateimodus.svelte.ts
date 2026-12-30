@@ -1,3 +1,4 @@
+import { geraeteKey } from './edition.ts';
 // Datei-Modus (E187): nur lokal arbeiten und den Stand als Datei mitnehmen (z. B. USB-Stick zwischen Schule und zu Hause).
 // Erinnert beim Öffnen ans Einspielen und vor dem Schließen bzw. Abmelden ans Speichern. Kein Server nötig;
 // mit Server-Abgleich ist der Modus aus, weil der Abgleich das schon erledigt.
@@ -9,10 +10,10 @@ const MERK = 'leo-datei'; // je Gerät: Fingerabdruck und Zeit der letzten Datei
 const ERINNERT = 'leo-datei-erinnert'; // je Tab: Erinnerung ans Einspielen erledigt
 
 function merkLesen(): DateiMerk | null {
-  try { return JSON.parse(localStorage.getItem(MERK) ?? 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(geraeteKey(MERK)) ?? 'null'); } catch { return null; }
 }
 function erinnertLesen() {
-  try { return sessionStorage.getItem(ERINNERT) === '1'; } catch { return false; }
+  try { return sessionStorage.getItem(geraeteKey(ERINNERT)) === '1'; } catch { return false; }
 }
 
 export const datei = $state({
@@ -27,11 +28,11 @@ export const dateiModusAn = () => !!app.d?.einstellungen.dateiModus && !abgleich
 
 function merkSetzen(m: DateiMerk) {
   datei.merk = m;
-  try { localStorage.setItem(MERK, JSON.stringify(m)); } catch { /* privat */ }
+  try { localStorage.setItem(geraeteKey(MERK), JSON.stringify(m)); } catch { /* privat */ }
 }
 export function erinnerungErledigt() {
   datei.erinnert = true;
-  try { sessionStorage.setItem(ERINNERT, '1'); } catch { /* privat */ }
+  try { sessionStorage.setItem(geraeteKey(ERINNERT), '1'); } catch { /* privat */ }
 }
 
 /** Gibt es Änderungen, die noch in keiner Datei stehen? Aktualisiert datei.geaendert. */

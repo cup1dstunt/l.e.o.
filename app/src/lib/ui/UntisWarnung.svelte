@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Deutliche Warnung bei WebUntis-Problemen (E207): abgelehnter Schlüssel, falsche Geräteuhr, anhaltende Fehler,
   // kein Schlüssel auf diesem Gerät. Ohne Fehler und bei frischem Stand: nichts. Sonst leiser Hinweis zum Stand.
   import { app } from '$lib/speicher.svelte';
@@ -8,7 +9,7 @@
   let { jetzt, leise = true }: { jetzt: Date; leise?: boolean } = $props(); // leise: auch den ruhigen Stand-Hinweis zeigen
   const d = app.d!;
   const anmeldung: 'schluessel' | 'passwort' = (() => {
-    try { return JSON.parse(localStorage.getItem(MERK) ?? '{}').art ?? 'schluessel'; } catch { return 'schluessel'; }
+    try { return JSON.parse(localStorage.getItem(geraeteKey(MERK)) ?? '{}').art ?? 'schluessel'; } catch { return 'schluessel'; }
   })();
 
   const w = $derived(untisWarnung({

@@ -1,3 +1,4 @@
+import { geraeteKey } from './edition.ts';
 import { geprueftUebernehmen, Pruefstopp } from './untisimport/datencheck.ts';
 // Automatischer WebUntis-Abgleich im Browser (WU2). Liest nur, wie „Jetzt abgleichen“; Beispieldaten bleiben unangetastet.
 // Kein Dialog: Änderungen kommen als Hinweisleiste. Fehler zeigt Heute deutlich (E207), ein abgelehnter Schlüssel
@@ -20,7 +21,7 @@ const ZUGANG = 'untis-zugang'; // dasselbe in den Zugangsdaten des Kontos (E214)
  *  angemeldete Gerät), sonst aus diesem Browser. Ältere Geräte haben es nur im Browser: dann einmal ins Konto übernehmen. */
 export function untisZugangLesen(): Partial<Zugang> {
   let lokal: Partial<Zugang> = {};
-  try { lokal = JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { /* privat */ }
+  try { lokal = JSON.parse(localStorage.getItem(geraeteKey(MERK)) ?? '{}'); } catch { /* privat */ }
   const d = app.d;
   if (!app.verschluesselt || !d) return lokal;
   const z = d.zugaenge?.find((x) => x.id === ZUGANG);
@@ -30,7 +31,7 @@ export function untisZugangLesen(): Partial<Zugang> {
 }
 export function untisZugangMerken(z: Pick<Zugang, 'schule' | 'benutzer' | 'art'>) {
   const text = JSON.stringify({ schule: z.schule, benutzer: z.benutzer, art: z.art });
-  try { localStorage.setItem(MERK, text); } catch { /* egal */ }
+  try { localStorage.setItem(geraeteKey(MERK), text); } catch { /* egal */ }
   if (app.verschluesselt) geheimSetzen(ZUGANG, text).catch(() => {});
 }
 const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: übersteht Neuladen, gilt nur für dieses Gerät
@@ -38,7 +39,7 @@ const HALT = 'leo-untis-halt'; // abgelehnter Schlüssel bzw. falsche Uhr: über
 // Gemerkt werden auch Abweisungen (E258), damit die lange Pause ein Neuladen übersteht
 interface Halt { art: FehlerArt; fehler: string; seit: number; uhr?: number; zeit?: number; mal?: number }
 function haltLesen(): Halt | null {
-  try { return JSON.parse(localStorage.getItem(HALT) ?? 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(geraeteKey(HALT)) ?? 'null'); } catch { return null; }
 }
 const halt0 = typeof localStorage === 'undefined' ? null : haltLesen();
 
@@ -53,7 +54,7 @@ export const untisAuto = $state({
 /** Nach erfolgreicher Anmeldung (automatisch oder von Hand): Fehler und Halt vergessen. */
 export function untisFehlerWeg() {
   untisAuto.fehler = ''; untisAuto.art = ''; untisAuto.seit = 0; untisAuto.letzterFehler = 0; untisAuto.abgewiesenMal = 0; untisAuto.uhrAbweichung = undefined;
-  try { localStorage.removeItem(HALT); } catch { /* egal */ }
+  try { localStorage.removeItem(geraeteKey(HALT)); } catch { /* egal */ }
 }
 
 /** Fehler einer Anmeldung bzw. eines Abgleichs festhalten (auch von Hand unter Mehr › WebUntis). */
@@ -67,8 +68,8 @@ export function untisFehlerMerken(err: unknown, anmeldung: Zugang['art']) {
   untisAuto.letzterFehler = Date.now();
   untisAuto.abgewiesenMal = art === 'abgewiesen' ? untisAuto.abgewiesenMal + 1 : 0;
   try {
-    if (anhalten(art) || art === 'abgewiesen') localStorage.setItem(HALT, JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw, zeit: untisAuto.letzterFehler, mal: untisAuto.abgewiesenMal } satisfies Halt));
-    else localStorage.removeItem(HALT);
+    if (anhalten(art) || art === 'abgewiesen') localStorage.setItem(geraeteKey(HALT), JSON.stringify({ art, fehler: untisAuto.fehler, seit: untisAuto.seit, uhr: abw, zeit: untisAuto.letzterFehler, mal: untisAuto.abgewiesenMal } satisfies Halt));
+    else localStorage.removeItem(geraeteKey(HALT));
   } catch { /* egal */ }
 }
 
@@ -81,7 +82,7 @@ export async function untisSchluesselPruefen(): Promise<boolean> {
 
 /** „Erneut versuchen“ auf Heute: Halt aufheben und gleich abgleichen, ohne die 30 Minuten abzuwarten. */
 export async function untisErneut() {
-  try { localStorage.removeItem(HALT); } catch { /* egal */ }
+  try { localStorage.removeItem(geraeteKey(HALT)); } catch { /* egal */ }
   untisAuto.letzterFehler = 0;
   await untisAutoVersuchen(true);
 }

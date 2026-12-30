@@ -1,6 +1,7 @@
+import { geraeteKey } from './edition.ts';
 /** Gerätespezifische Schrift- und Ansichtsgröße (nur lokal im Gerät, nicht über Geräte abgeglichen) */
 export type Groesse = 'normal' | 'gross';
-export const GROESSE_SCHLUESSEL = 'leo-groesse';
+export const GROESSE_SCHLUESSEL = geraeteKey('leo-groesse');
 
 export function groesseLesen(speicher?: Pick<Storage, 'getItem'>): Groesse {
   try {

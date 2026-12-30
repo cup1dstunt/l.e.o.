@@ -1,7 +1,8 @@
+import { geraeteKey } from './edition.ts';
 // Fehlerprotokoll im Gerät (EF2): die letzten 20 Programmfehler mit Zeit, Seite und Meldung, nie Daten oder Namen.
 // Ansehen: Mehr › Hilfe › Fehlerprotokoll bzw. localStorage „leo-fehler“.
 export interface Fehlereintrag { zeit: string; pfad: string; meldung: string; version: string }
-const SCHLUESSEL = 'leo-fehler';
+const SCHLUESSEL = geraeteKey('leo-fehler');
 const MAX = 20;
 
 // Feste Teile der Adressen (Ordner unter routes/). Alles andere ist eine Kennung und wird zu „:id“: Schüler ohne LUSD-Code

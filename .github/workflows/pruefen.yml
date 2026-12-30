@@ -93,6 +93,7 @@ jobs:
         run: |
           node ../docs/qa/architektur-live/pruefen.mjs --leo build --live build-live --streng
           node ../docs/qa/architektur-live/gegenprobe.mjs build build-live
+          node ../docs/qa/architektur-live/sitzungen.mjs --streng
 
   # E205: Abgleich mit zwei Geräten (PC und iPad) gegen den echten Abgleich-Dienst
   zweigeraete:
@@ -127,3 +128,23 @@ jobs:
           for u in m/ e/krypto.js e/dateipruefung.js e/mathe.js avatare/01.svg; do curl -fs -o /dev/null "http://127.0.0.1:8130/$u"; done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8130/abgleich/aenderungen)" = 404
           docker logs bk
+
+  # E322: Beide fertigen Images ohne Veröffentlichung und ohne externe Schulserver testen.
+  container:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        edition: [leo, live]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image bauen und über nginx prüfen
+        env:
+          AUSGABE: ${{ matrix.edition }}
+        run: |
+          args=()
+          if [ "$AUSGABE" = live ]; then args+=(--build-arg LEO_EDITION=live); fi
+          docker build -f app/Dockerfile "${args[@]}" -t leo:probe .
+          id=$(docker run -d --rm -e LEO_EDITION= -e UNTIS_SERVER=localhost -e ISERV_SERVER=localhost \
+            -e LEO_SCHULCODE=nur-zum-pruefen-0123456789abcdef -e LEO_EINLADUNG=nur-zum-pruefen-0123456789abcdef leo:probe)
+          trap 'docker stop "$id" >/dev/null' EXIT
+          docker exec -i "$id" node --input-type=module - "$AUSGABE" < docs/qa/architektur-live/container.mjs

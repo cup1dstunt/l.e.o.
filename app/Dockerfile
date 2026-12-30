@@ -15,14 +15,19 @@ ARG LEO_BRIEFKASTEN_CSP=
 ENV LEO_BRIEFKASTEN_CSP=$LEO_BRIEFKASTEN_CSP
 ARG LEO_BUILD=
 ARG LEO_COMMIT=
+# Die gemeinsame Testsuite benötigt auch die Kontorouten der Vollausgabe.
+RUN npm test
 # Ausgabe (E263): leer = L.E.O., „live“ = Leo Live ohne Notenbuch
 ARG LEO_EDITION=
 ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT
-RUN npm test && LEO_EDITION=$LEO_EDITION npm run build
+RUN npm run build
 
 FROM nginx:1.27-alpine
+ARG LEO_EDITION=
+ENV LEO_EDITION=$LEO_EDITION
 # Node nur für den kleinen Abgleich-Dienst (F4), der nginx reicht /abgleich/ an ihn durch
-RUN apk add --no-cache nodejs
+# Im Image verankern, damit ein falscher Laufzeitwert Live nicht zur Vollausgabe macht.
+RUN apk add --no-cache nodejs && if [ "$LEO_EDITION" = live ]; then touch /etc/leo-live; fi
 # Vorlage statt fester Datei: WebUntis-Server und DNS werden beim Start eingesetzt (V11)
 # ISERV_SERVER: Adresse des Schul-IServ ohne https://, voreingestellt für das OSZ (E120), leer = IServ aus
 ENV UNTIS_SERVER=osz-lus.webuntis.com \

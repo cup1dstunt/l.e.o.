@@ -37,13 +37,14 @@ const APP = `http://127.0.0.1:${app.address().port}`;
 const KLASSEN = path.join(mkdtempSync(path.join(tmpdir(), 'leo-live-')), 'klassen.json');
 writeFileSync(KLASSEN, JSON.stringify({ v: 1, stand: '2026-12-14', klassen: [{ name: '2FOS 1', namen: [['Anna', 'Muster'], ['Ben', 'Beispiel']] }] }));
 const dienst = spawn(process.execPath, [path.join(hier, '..', 'abgleich', 'server.mjs')], {
-  env: { PATH: process.env.PATH, LEO_NUR_BRIEFKASTEN: '1', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, LEO_KLASSEN: KLASSEN, ABGLEICH_PORT: String(bkPort) },
+  env: { PATH: process.env.PATH, LEO_EDITION: 'live', LEO_SCHULCODE: CODE, LEO_ERLAUBT: APP, LEO_KLASSEN: KLASSEN, ABGLEICH_PORT: String(bkPort) },
   stdio: ['ignore', 'ignore', 'inherit']
 });
 for (let i = 0; i < 50; i++) { try { if ((await fetch(BK + '/abgleich/status')).ok) break; } catch { await new Promise((ja) => setTimeout(ja, 100)); } }
 
 const browser = await chromium.launch(process.env.LEO_CHROMIUM ? { executablePath: process.env.LEO_CHROMIUM } : {});
 try {
+  assert.equal((await fetch(BK + '/abgleich/anmelden', { method: 'POST' })).status, 404);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP });
   const p = await ctx.newPage();
@@ -62,6 +63,17 @@ try {
 
   await p.goto(APP);
   await p.getByRole('img', { name: 'OSZ Wirtschaft und L.E.O. Live' }).waitFor();
+  assert.equal(await p.getByText(/Server-Abgleich|USB-Stick/).count(), 0);
+  assert.deepEqual(await p.evaluate(async () => (await indexedDB.databases()).map(x => x.name)), ['leo-live']);
+  await p.evaluate(async () => {
+    localStorage.setItem('leo-fremd', '1');
+    sessionStorage.setItem('leo-schluessel', 'privat');
+    await new Promise((ok, fail) => {
+      const r = indexedDB.open('leo', 42);
+      r.onsuccess = () => { r.result.close(); ok(); };
+      r.onerror = () => fail(r.error);
+    });
+  });
   await bild('1-anmelden');
   await p.locator('input[type=password]').first().fill(PW);
   await p.locator('input[type=password]').nth(1).fill(PW);
@@ -105,6 +117,7 @@ try {
   await geh('/mehr#briefkasten');
   const karte = p.locator('[data-test=briefkasten]');
   await karte.getByLabel('Adresse').fill(BK);
+  assert.equal(await p.getByText(/Über meinen Server|Sicherung einspielen/).count(), 0);
   await karte.getByLabel('Schulcode').fill(CODE);
   await karte.getByRole('button', { name: 'Prüfen und speichern' }).click();
   await karte.getByText('Verbunden. Neue Runden').waitFor();
@@ -286,7 +299,13 @@ try {
   await p.locator('[data-test=beendet]').getByText('nicht erreichbar').waitFor({ timeout: 15000 });
 
   // Fremder Rechner (E143): Beenden meldet zusätzlich ab und lässt nichts zurück, immer mit Nachfrage im Aufklapper
-  await p.evaluate(() => localStorage.setItem('leo-fremd', '1'));
+  const zweites = await ctx.newPage();
+  await zweites.goto(APP);
+  await zweites.goto(APP + '/methoden');
+  await zweites.locator('input[type=password]').first().fill(PW);
+  await zweites.getByRole('button', { name: 'Entsperren' }).click();
+  await zweites.locator('[data-test=schnell-namen]').fill('Testname');
+  await p.evaluate(() => localStorage.setItem('live:leo-fremd', '1'));
   await p.reload();
   await p.locator('input[type=password], [data-test=abschluss], .livestart').first().waitFor();
   if (await p.locator('input[type=password]').count()) { await p.locator('input[type=password]').first().fill(PW); await p.keyboard.press('Enter'); }
@@ -296,12 +315,29 @@ try {
   await bild('11-beenden-fremd');
   await ende.getByRole('button', { name: 'Jetzt beenden' }).click();
   await p.getByRole('button', { name: 'Festlegen und starten' }).waitFor({ timeout: 15000 });
+  for (const seite of [p, zweites]) {
+    await seite.getByRole('button', { name: 'Festlegen und starten' }).waitFor();
+    assert.equal(await seite.evaluate(() => sessionStorage.getItem('live:leo-schluessel')), null);
+    assert.equal(await seite.locator('[data-test=schnell-namen]').count(), 0);
+  }
+  await zweites.goBack();
+  await zweites.getByRole('button', { name: 'Festlegen und starten' }).waitFor();
+  await zweites.reload();
+  await zweites.getByRole('button', { name: 'Festlegen und starten' }).waitFor();
+  assert.deepEqual(await p.evaluate(async () => [
+    localStorage.getItem('leo-fremd'), sessionStorage.getItem('leo-schluessel'),
+    (await indexedDB.databases()).find(x => x.name === 'leo')?.version
+  ]), ['1', 'privat', 42]);
+  await zweites.close();
   // E320: Ein altes Lesezeichen hat kein eigenes Seitenmodul mehr.
   // Auch ohne Netz muss die App-Hülle den Hinweis und den Rückweg anzeigen.
   const offline = await browser.newContext({ serviceWorkers: 'allow' });
   const tab = await offline.newPage();
+  await tab.addInitScript(() => { if (!sessionStorage.getItem('cache-test')) { sessionStorage.setItem('cache-test', '1'); void caches.open('leo-privat'); } });
   await tab.goto(APP);
   await tab.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  const cachesAktiv = await tab.evaluate(() => caches.keys());
+  assert.ok(cachesAktiv.includes('leo-privat') && cachesAktiv.some(k => k.startsWith('live-leo-')));
   await tab.locator('input[type=password]').first().fill(PW);
   await tab.locator('input[type=password]').nth(1).fill(PW);
   await tab.getByRole('button', { name: 'Festlegen und starten' }).click();

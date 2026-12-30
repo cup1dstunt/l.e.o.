@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Runde der Sammlung bearbeiten (Interaktiv, E181): Quiz-Wettkampf oder Leserennen. Eingabe in einer einfachen Schreibweise,
   // daneben die fertigen Fragen zur Kontrolle. Antippen einer Antwort in der Vorschau macht sie zur richtigen (antippen statt tippen).
   // Fragen aus einer KI: L.E.O. zeigt eine fertige Bitte zum Kopieren, die Antwort wird hier eingefügt. Keine Schülerdaten an eine KI.
@@ -21,7 +22,7 @@
   let titel = $state(untrack(() => runde.titel));
   type Ansicht = 'Baukasten' | 'Studio' | 'Text' | 'Mit KI';
   function gemerkt(): Ansicht {
-    try { return localStorage.getItem('leo.quiz.ansicht') === 'Studio' ? 'Studio' : 'Baukasten'; } catch { return 'Baukasten'; }
+    try { return localStorage.getItem(geraeteKey('leo.quiz.ansicht')) === 'Studio' ? 'Studio' : 'Baukasten'; } catch { return 'Baukasten'; }
   }
   let probe = $state(false);
   // Leserennen: Baukasten, wenn der Inhalt dort verlustfrei steht (neu oder gültig), sonst bleibt der Textmodus wie bisher.
@@ -82,7 +83,7 @@
       if (neu === 'Text') text = bautext;
     }
     ansicht = neu;
-    if (neu === 'Baukasten' || neu === 'Studio') { try { localStorage.setItem('leo.quiz.ansicht',neu); } catch { /* privates Fenster */ } }
+    if (neu === 'Baukasten' || neu === 'Studio') { try { localStorage.setItem(geraeteKey('leo.quiz.ansicht'),neu); } catch { /* privates Fenster */ } }
   }
   // Leserennen: Wechsel zwischen Baukasten und Text. Bei Fehlern bleibt alles stehen, wie es ist, und die Fehlerstellen werden gezeigt.
   function wechselnLese(neu: Ansicht) {

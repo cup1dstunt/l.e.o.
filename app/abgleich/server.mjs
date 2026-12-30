@@ -34,7 +34,7 @@ export function schulcodeSchwach(code) {
 }
 const schulcodeRoh = () => String(process.env.LEO_SCHULCODE ?? '').trim();
 const schulcode = () => (schulcodeSchwach(schulcodeRoh()) ? '' : schulcodeRoh());
-const nurBriefkasten = () => ['1', 'true', 'ja'].includes(String(process.env.LEO_NUR_BRIEFKASTEN ?? '').trim().toLowerCase());
+const nurBriefkasten = () => process.env.LEO_EDITION === 'live' || ['1', 'true', 'ja'].includes(String(process.env.LEO_NUR_BRIEFKASTEN ?? '').trim().toLowerCase());
 const SCHULE_ID = 'schule'; // gemeinsame „Konto“-Kennung aller Räume, die per Schulcode geöffnet wurden
 const schuleMaxRaeume = () => { const n = Number(process.env.LEO_MAX_RAEUME ?? 60); return Number.isInteger(n) && n >= 1 ? n : 60; };
 const ARTEN = new Set(['schueler', 'kurse', 'mitarbeit', 'fehlzeiten', 'verspaetungen', 'notizen', 'nachschreiben', 'termine', 'material', 'stundenplan', 'einstellungen', 'eingang', 'klassenbuch', 'zugaenge', 'konflikte']); // eingang, klassenbuch: 08.12.2026; zugaenge (E214): Zugangsdaten, wie alles nur verschlüsselt; konflikte: verworfene Fassungen beim Abgleich

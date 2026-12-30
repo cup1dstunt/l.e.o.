@@ -169,7 +169,7 @@
     { id: 'darstellung', titel: 'Darstellung', stand: `${d.einstellungen.theme === 'dunkel' ? 'dunkel' : d.einstellungen.theme === 'hell' ? 'hell' : 'hell/dunkel wie Gerät'} · Leiste ${d.einstellungen.navigation === 'rechts' ? 'rechts' : d.einstellungen.navigation === 'unten' ? 'unten' : 'links'} · Schrift ${groesse === 'gross' ? 'groß' : 'normal'}` },
     { id: 'module', titel: 'Module', stand: `${modulZahl} von ${modulAlle} an${profilJetzt ? ` · „${PROFILE.find((p) => p.id === profilJetzt)?.name}“` : ''}` },
     { id: 'schutz', titel: 'Schutz', stand: `${sperre ? `sperrt nach ${sperre < 60 ? `${sperre} Min.` : '1 Std.'}` : 'sperrt nie'} · ${app.verschluesselt ? 'verschlüsselt' : 'nicht verschlüsselt'}${passkeys.length ? ' · Passkey' : ''}${fremd.an ? ' · fremder Rechner' : ''}`, warn: !app.verschluesselt },
-    { id: 'daten', titel: 'Daten und Geräte', stand: `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}${konfliktAnzahl ? ` · ${konfliktAnzahl} Konflikt${konfliktAnzahl === 1 ? '' : 'e'}` : ''}`, warn: !!abgleich.fehler || konfliktAnzahl > 0 },
+    { id: 'daten', titel: 'Daten und Geräte', stand: LIVE ? 'nur dieses Gerät' : `${wegJetzt === 'server' ? 'über Server' : wegJetzt === 'usb' ? 'USB-Datei' : 'nur dieses Gerät'} · ${d.einstellungen.sicherungsdatei ? `Sicherung ${wann(d.einstellungen.sicherungsdatei)}` : 'noch keine Sicherungsdatei'}${konfliktAnzahl ? ` · ${konfliktAnzahl} Konflikt${konfliktAnzahl === 1 ? '' : 'e'}` : ''}`, warn: !!abgleich.fehler || konfliktAnzahl > 0 },
     { id: 'untis', titel: 'WebUntis und IServ', stand: untisAuto.fehler ? 'WebUntis: Fehler beim Abgleich' : `WebUntis ${untisAn ? '✓' : '–'} · IServ ${iservAn ? '✓' : '–'}`, warn: !!untisAuto.fehler || (!untisAn && !iservAn) },
     { id: 'links', titel: 'Schulressourcen', stand: d.einstellungen.schulLinks?.length ? `${d.einstellungen.schulLinks.length} Link${d.einstellungen.schulLinks.length === 1 ? '' : 's'}` : 'Links für Handbuch und Formulare' },
     { id: 'hilfe', titel: 'Hilfe', stand: `Rundgang · Version ${version}${fehlerAnzahl ? ` · ${fehlerAnzahl} Fehler` : ''}` }
@@ -316,31 +316,32 @@
     <a class="link klein" href="/mehr#hilfe">Fehlerprotokoll unter Hilfe öffnen</a>
     {#if LIVE}
       <div class="innen" id="briefkasten"><BriefkastenKarte /></div>
-      <p class="klein leise">Bis der Schul-Briefkasten läuft, geht auch dein eigener L.E.O.-Server („Über meinen Server“). Dann kommt dein ganzer L.E.O.-Stand auf dieses Gerät, Leo Live zeigt davon nur Mitmachen und Methoden.</p>
-    {/if}
-    <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
-    <div class="innen"><KonfliktKarte /></div>
-    <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
-      {#each WEGE as [w, t, u] (w)}
-        <button class="weg" role="radio" aria-checked={weg === w} onclick={() => wegSetzen(w)}><b>{t}</b><span class="klein leise">{u}</span></button>
-      {/each}
-    </div>
-    {#if abgleich.verbunden && wegWahl && wegWahl !== 'server'}
-      <p class="klein warn">Du bist mit deinem Server verbunden. Zum Wechseln unten erst „Trennen“ tippen.</p>
-    {/if}
-    {#if weg === 'server'}
-      <div class="innen"><AbgleichKarte /></div>
-    {:else if weg === 'usb'}
-      <p class="klein">{datei.merk ? `Letzte Datei ${datei.merk.art} ${wannText(datei.merk.zeit)}.` : 'Noch keine Datei gespeichert.'}{datei.geaendert ? ' Seitdem gibt es Änderungen.' : ''} L.E.O. erinnert dich beim Öffnen ans Einspielen und vor dem Schließen ans Speichern.</p>
-      <div class="zeile">
-        <button class="knopf haupt" onclick={() => dateiSpeichern()}>Datei speichern</button>
-        <DateiEinspielen haupt={false} />
+      <p class="klein leise">Deine Sammlung bleibt in diesem Windows- oder Browserprofil. Einzelne Aktivitäten kannst du in der Sammlung als Datei teilen und importieren.</p>
+    {:else}
+      <p class="klein leise">Wie kommen deine Daten auf deine anderen Geräte?</p>
+      <div class="innen"><KonfliktKarte /></div>
+      <div class="wege" role="radiogroup" aria-label="Weg zwischen den Geräten">
+        {#each WEGE as [w, t, u] (w)}
+          <button class="weg" role="radio" aria-checked={weg === w} onclick={() => wegSetzen(w)}><b>{t}</b><span class="klein leise">{u}</span></button>
+        {/each}
       </div>
-      <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
+      {#if abgleich.verbunden && wegWahl && wegWahl !== 'server'}
+        <p class="klein warn">Du bist mit deinem Server verbunden. Zum Wechseln unten erst „Trennen“ tippen.</p>
+      {/if}
+      {#if weg === 'server'}
+        <div class="innen"><AbgleichKarte /></div>
+      {:else if weg === 'usb'}
+        <p class="klein">{datei.merk ? `Letzte Datei ${datei.merk.art} ${wannText(datei.merk.zeit)}.` : 'Noch keine Datei gespeichert.'}{datei.geaendert ? ' Seitdem gibt es Änderungen.' : ''} L.E.O. erinnert dich beim Öffnen ans Einspielen und vor dem Schließen ans Speichern.</p>
+        <div class="zeile">
+          <button class="knopf haupt" onclick={() => dateiSpeichern()}>Datei speichern</button>
+          <DateiEinspielen haupt={false} />
+        </div>
+        <p class="klein leise">{app.verschluesselt ? 'Die Datei ist mit deinem L.E.O.-Passwort verschlüsselt. Am anderen Rechner meldest du dich mit „Ich habe eine L.E.O.-Datei“ an.' : 'Ohne HTTPS kann der Browser nicht verschlüsseln: Die Datei wäre lesbar.'} In Chrome und Edge wählst du beim Speichern direkt den USB-Stick. Auf fremden Rechnern unter Erweitert „Fremder Rechner“ einschalten.</p>
+      {/if}
+      <div class="innen" id="briefkasten"><BriefkastenKarte /></div>
+      <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
+      <div class="innen"><AufbewahrungKarte /></div>
     {/if}
-    {#if !LIVE}<div class="innen" id="briefkasten"><BriefkastenKarte /></div>{/if}
-    <div class="innen"><SicherungKarte beispiel={false} fehlerZeigen={false} /></div>
-    {#if !LIVE}<div class="innen"><AufbewahrungKarte /></div>{/if}
 
   {:else if offen === 'untis'}
     <h2>WebUntis und IServ</h2>
@@ -371,7 +372,7 @@
       <p class="klein">Fehlerprotokoll: Auf diesem Gerät sind keine Programmfehler gespeichert.</p>
     {/if}
     <p class="klein"><b>{versionLang}</b></p>
-    <p class="klein leise">{LIVE ? 'Leo Live' : 'L.E.O. Prototyp'} {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.</p>
+    <p class="klein leise">{#if LIVE}Leo Live speichert die Sammlung in diesem Profil. Deinen persönlichen L.E.O.-Bestand kannst du hier nicht anmelden.{:else}L.E.O. Prototyp {version}. Anmeldung lokal mit dem L.E.O.-Passwort, auf Wunsch Abgleich zwischen deinen Geräten über den eigenen Server.{/if}</p>
 
   {:else if offen === 'erweitert'}
     <h2>Erweitert</h2>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Gruppenarbeit einer Klasse (P9, E118): Projekte mit festen Gruppen über mehrere Stunden,
   // Gruppennote aus dem Projektraster, Abweichung je Mitglied, Übernahme als eine Notenbuchspalte.
   import { page } from '$app/state';
@@ -58,7 +59,7 @@
 
   $effect.pre(() => {
     if (page.url.searchParams.has('neu') && !neuOffen && liveGruppen === null) {
-      try { liveGruppen = JSON.parse(sessionStorage.getItem('leo-projekt-gruppen') ?? 'null'); sessionStorage.removeItem('leo-projekt-gruppen'); } catch { liveGruppen = null; }
+      try { liveGruppen = JSON.parse(sessionStorage.getItem(geraeteKey('leo-projekt-gruppen')) ?? 'null'); sessionStorage.removeItem(geraeteKey('leo-projekt-gruppen')); } catch { liveGruppen = null; }
       neuOffen = true;
       nQuelle = liveGruppen?.length ? 'live' : 'neu';
     }

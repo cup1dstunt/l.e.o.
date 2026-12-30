@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import { faelligeAbgaben } from '$lib/abgaben';
   import { freiBerlin } from '$lib/ferien';
   const plusTageISO = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00') + n * 86_400_000).toISOString().slice(0, 10);
@@ -69,7 +70,7 @@
   // Q9: auf Wunsch einmal je Start in die laufende Stunde, danach bleibt Heute ganz normal erreichbar
   onMount(() => {
     if (!d.einstellungen.startLaufend || !istAn(d.einstellungen, 'stunde') || page.url.search) return;
-    try { if (sessionStorage.getItem('leo.startStunde')) return; sessionStorage.setItem('leo.startStunde', '1'); } catch { return; }
+    try { if (sessionStorage.getItem(geraeteKey('leo.startStunde'))) return; sessionStorage.setItem(geraeteKey('leo.startStunde'), '1'); } catch { return; }
     const s = stundenHeute(d).laeuft;
     if (s?.kursId) goto(stundenAdresse(s.kursId, { datum: heuteISO(), beginn: s.beginn }));
   });
@@ -226,7 +227,7 @@
   const WEG = 'leo-weiter-weg';
   let weg = $state<Record<string, number>>({});
   onMount(() => {
-    try { zuletzt = JSON.parse(localStorage.getItem(ZULETZT) ?? 'null'); weg = JSON.parse(localStorage.getItem(WEG) ?? '{}'); } catch { /* privat */ }
+    try { zuletzt = JSON.parse(localStorage.getItem(geraeteKey(ZULETZT)) ?? 'null'); weg = JSON.parse(localStorage.getItem(geraeteKey(WEG)) ?? '{}'); } catch { /* privat */ }
   });
   const korrekturFrei = $derived(freiBerlin(plusTageISO(hISO, -120), plusTageISO(hISO, 120), d.einstellungen.ferienBerlin, d.einstellungen.ferien));
   // Korrektur-Uhr (D9, E195): geschriebene Klausuren bis zur Rückgabe; ersetzt bei Klausuren die Zeile „weiter eintragen“
@@ -242,7 +243,7 @@
   }
   function spalteWeg(o: (typeof weiterSpalten)[number]) {
     weg = { ...weg, [`${o.kursId}|${o.leistungId}`]: o.eingetragen }; // kommt wieder, sobald sich in der Spalte etwas ändert
-    try { localStorage.setItem(WEG, JSON.stringify(weg)); } catch { /* privat */ }
+    try { localStorage.setItem(geraeteKey(WEG), JSON.stringify(weg)); } catch { /* privat */ }
   }
   // Klassenbuch-Erinnerung (D11, E197): vergangene eigene Stunden von heute, nur lesen
   const kbAn = $derived(an('anwesenheit') && !!d.einstellungen.untis && d.einstellungen.klassenbuchErinnerung !== false);
@@ -371,14 +372,14 @@
   // Zone 3 „Rückblick“: eingeklappt, der Zustand bleibt auf dem Gerät
   const RUECK = 'leo-rueckblick-offen';
   let rueckOffen = $state(false);
-  onMount(() => { try { rueckOffen = localStorage.getItem(RUECK) === '1'; } catch { /* privat */ } });
+  onMount(() => { try { rueckOffen = localStorage.getItem(geraeteKey(RUECK)) === '1'; } catch { /* privat */ } });
   // E271: Auf großen Bildschirmen steht der Rückblick offen in einer eigenen Spalte. Das ändert die gemerkte Wahl nicht.
   let fensterBreite = $state(0);
   const mitSeite = $derived(fensterBreite >= 2100);
   function rueckUmschalten(e: Event) {
     if (mitSeite) return;
     rueckOffen = (e.currentTarget as HTMLDetailsElement).open;
-    try { localStorage.setItem(RUECK, rueckOffen ? '1' : '0'); } catch { /* privat */ }
+    try { localStorage.setItem(geraeteKey(RUECK), rueckOffen ? '1' : '0'); } catch { /* privat */ }
   }
   const nachGeplant = $derived(an('nachschreiben') ? nachTermine.filter((t) => !terminAufgaben(t)) : []);
   const heuteErfasst = $derived(heuteMitarbeit || heuteFehlt || heuteZuSpaet);

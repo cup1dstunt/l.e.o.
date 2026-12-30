@@ -1,3 +1,4 @@
+import { geraeteKey } from './edition.ts';
 // Fremder Rechner (E143): Wer sich an einem Rechner anmeldet, der nicht der eigene ist (Lehrerzimmer, Vertretungsraum),
 // lässt beim Abmelden nichts zurück. Die Einstellung gilt nur für dieses Gerät und diesen Browser (localStorage),
 // sie wird nicht abgeglichen. Aus ist „Sperren“ wie bisher: Daten bleiben verschlüsselt im Gerät.
@@ -7,7 +8,7 @@ import { dateiModusAn, dateiPruefen, datei } from './dateimodus.svelte';
 
 const MERK = 'leo-fremd';
 function gemerkt() {
-  try { return localStorage.getItem(MERK) === '1'; } catch { return false; }
+  try { return localStorage.getItem(geraeteKey(MERK)) === '1'; } catch { return false; }
 }
 
 /** an: beim Abmelden alles löschen; warten: ungesendete Änderungen beim letzten Versuch (dann fragt die Leiste nach). */
@@ -15,7 +16,7 @@ export const fremd = $state({ an: gemerkt(), warten: 0, laeuft: false });
 
 export function fremdSetzen(an: boolean) {
   fremd.an = an;
-  try { if (an) localStorage.setItem(MERK, '1'); else localStorage.removeItem(MERK); } catch { /* privat */ }
+  try { if (an) localStorage.setItem(geraeteKey(MERK), '1'); else localStorage.removeItem(geraeteKey(MERK)); } catch { /* privat */ }
 }
 
 export const abmeldeText = () => (fremd.an ? 'Abmelden' : 'Sperren');

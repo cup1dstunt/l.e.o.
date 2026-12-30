@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import { bausteineVon } from '$lib/bausteine';
   // Gesprächsblatt je Schüler (P13, I15, E157). Das Blatt liegt beim Gespräch auf dem Tisch, der Schüler sieht es:
   // nur seine Werte, Klassenschnitt ohne Namen, Notizen nur auf Wunsch. Jeder Abschnitt hat einen Schalter (Gerät merkt sich die Wahl).
@@ -44,13 +45,13 @@
   // Schalter je Abschnitt, auf dem Gerät gemerkt
   const MERK = 'leo-gespraech-abschnitte';
   function laden(): Record<string, boolean> {
-    try { return JSON.parse(localStorage.getItem(MERK) ?? '{}'); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem(geraeteKey(MERK)) ?? '{}'); } catch { return {}; }
   }
   let an = $state<Record<string, boolean>>({ ...Object.fromEntries(ABSCHNITTE.map((a) => [a.id, a.an])), ...laden(), notizen: false });
   const zeigt = (id: AbschnittId) => !!an[id] && (id !== 'hausaufgaben' || haAn);
   function umschalten(id: AbschnittId) {
     an = { ...an, [id]: !an[id] };
-    try { const { notizen: _, ...rest } = an; localStorage.setItem(MERK, JSON.stringify(rest)); } catch { /* ohne Speicher geht es auch */ }
+    try { const { notizen: _, ...rest } = an; localStorage.setItem(geraeteKey(MERK), JSON.stringify(rest)); } catch { /* ohne Speicher geht es auch */ }
   }
 
   const PARTNER = ['Schüler', 'Eltern', 'Ausbildungsbetrieb'];
