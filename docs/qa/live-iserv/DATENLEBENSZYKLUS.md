@@ -3,6 +3,8 @@
 Stand 2026-12-26 · Basis `main` `0b8eba8` (PR #270, nur Doku; App-Baum unverändert zu `9a5d1af`, 0.76.0) (App 0.76.0).
 Belege: Code mit Datei und Zeile, dazu die Testläufe aus [ERGEBNISSE.md](ERGEBNISSE.md). Kennzeichnung wie in [BEFUNDE.md](BEFUNDE.md): **[beobachtet]**, **[abgeleitet]**, **[nur Windows]**.
 
+**Nachtrag zu 0.78** — Die Beschreibung der Abmeldung unten gilt nur bei erfolgreicher Löschung. Die [Probe mit zwei Tabs](../architektur-live/SITZUNGEN.md) zeigt eine blockierte Löschung und einen weiterhin entsperrten zweiten Tab.
+
 ## 1 · Aufbau
 
 Leo Live ist eine reine Browser-App. Der Server liefert nur Dateien aus (nginx, `app/nginx.conf.template`); Daten liegen im Browserprofil und, solange eine Runde läuft, im Arbeitsspeicher des Schul-Briefkastens.
