@@ -83,3 +83,49 @@ export async function stundenDateiLesen(datei: Blob): Promise<Ergebnis> {
     return stundeLesen(new TextDecoder('utf-8', { fatal: true }).decode(await datei.arrayBuffer()));
   } catch { return nein('Die Datei konnte nicht als UTF-8 gelesen werden.'); }
 }
+
+// Pro Live-Fenster eine Sitzung. Nur die bestätigte Stunde darf Aktivitäten bereitstellen.
+// Revisionen verhindern, dass späte Leseergebnisse nach Abbruch oder Sperre wieder auftauchen.
+export class StundenSitzung {
+  #revision = 0;
+  #aktiv: Stunde | null = null;
+  #vorschau: Stunde | null = null;
+
+  get aktiv() { return this.#aktiv; }
+  get vorschau() { return this.#vorschau; }
+
+  async pruefen(datei: Blob): Promise<string | null> {
+    this.abbrechen();
+    const stand = this.#revision;
+    const gelesen = await stundenDateiLesen(datei);
+    if (stand !== this.#revision) return null;
+    if (!gelesen.ok) return gelesen.fehler;
+    this.#vorschau = gelesen.stunde;
+    return '';
+  }
+
+  abbrechen() {
+    this.#revision++;
+    this.#vorschau = null;
+  }
+
+  oeffnen(vorschau: Stunde) {
+    if (!this.#vorschau || vorschau !== this.#vorschau) return false;
+    this.#aktiv = this.#vorschau;
+    this.abbrechen();
+    return true;
+  }
+
+  schliessen() {
+    this.abbrechen();
+    this.#aktiv = null;
+  }
+
+  // Erst bei gezielter Auswahl wird eine unabhängige Arbeitskopie angelegt.
+  vorbereiten(index: number, neueId: () => string): MitRunde | undefined {
+    const a = this.#aktiv?.aktivitaeten[index];
+    if (!a || !Number.isInteger(index)) return;
+    const jetzt = new Date().toISOString();
+    return { ...structuredClone(a), id: neueId(), erstellt: jetzt, geaendert: jetzt };
+  }
+}

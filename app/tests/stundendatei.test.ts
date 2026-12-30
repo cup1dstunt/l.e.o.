@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { stundeLesen, stundePacken, stundenDateiLesen } from '../src/lib/stundendatei.ts';
+import { StundenSitzung, stundeLesen, stundePacken, stundenDateiLesen } from '../src/lib/stundendatei.ts';
 import { MAX_DATEI_BYTES } from '../src/lib/teilen.ts';
 import type { Lernstoff, MitRunde } from '../src/lib/typen.ts';
 
@@ -63,4 +63,44 @@ test('Grenzen vor Dateizugriff und vor Weiterverarbeitung', async () => {
   gross.arrayBuffer = async () => { gelesen = true; return new ArrayBuffer(0); };
   assert.equal((await stundenDateiLesen(gross)).ok,false);
   assert.equal(gelesen,false);
+});
+
+test('Bestätigung, Abbruch, Neuöffnung und Arbeitskopien ohne Änderung der Sammlung', async () => {
+  const sitzung = new StundenSitzung();
+  const datei = new Blob([JSON.stringify(beispiel())]);
+  assert.equal(await sitzung.pruefen(datei),'');
+  assert.equal(sitzung.vorbereiten(0, () => 'neu'),undefined);
+  const zuerst = sitzung.vorschau!;
+  assert.ok(sitzung.oeffnen(zuerst));
+  assert.equal(sitzung.oeffnen(zuerst),false);
+  assert.ok(await sitzung.pruefen(new Blob(['kaputt'])));
+  assert.equal(sitzung.aktiv,zuerst);
+  await sitzung.pruefen(datei);
+  assert.equal(sitzung.oeffnen(zuerst),false);
+  sitzung.abbrechen();
+  assert.equal(sitzung.aktiv,zuerst);
+  const kopie = sitzung.vorbereiten(0, () => 'lokal')!;
+  assert.equal(kopie.id,'lokal');
+  kopie.folien[0].text = 'geändert';
+  assert.equal(sitzung.vorbereiten(0, () => 'neu')!.folien[0].text,'Was ist Nebel?');
+  assert.equal(sitzung.vorbereiten(100, () => 'neu'),undefined);
+  sitzung.schliessen();
+  assert.equal(sitzung.aktiv,null);
+  assert.equal(sitzung.vorschau,null);
+});
+
+test('Langsames Laufwerk darf weder eine neue Vorschau überschreiben noch eine geschlossene Stunde wiederherstellen', async () => {
+  const sitzung = new StundenSitzung();
+  for (const schliessen of [false,true]) {
+    const alt = new Blob([JSON.stringify(beispiel())]);
+    const daten = await alt.arrayBuffer();
+    let fertig!: (b: ArrayBuffer) => void;
+    alt.arrayBuffer = () => new Promise(resolve => { fertig = resolve; });
+    const lesen = sitzung.pruefen(alt);
+    await sitzung.pruefen(new Blob([JSON.stringify({...beispiel(), thema:'Neue Stunde'})]));
+    if (schliessen) sitzung.schliessen();
+    fertig(daten);
+    assert.equal(await lesen,null);
+    assert.equal(sitzung.vorschau?.thema, schliessen ? undefined : 'Neue Stunde');
+  }
 });
