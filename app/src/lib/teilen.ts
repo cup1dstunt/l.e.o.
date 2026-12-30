@@ -358,7 +358,7 @@ export type LeseErgebnis =
   | { ok: false; fehler: string[] };
 
 /** Tiefe und Größe der geparsten Struktur begrenzen (ohne Rekursion). */
-function umfangOk(wurzel: unknown): string | undefined {
+export function umfangOk(wurzel: unknown): string | undefined {
   const stapel: [unknown, number][] = [[wurzel, 1]];
   let knoten = 0;
   while (stapel.length) {
