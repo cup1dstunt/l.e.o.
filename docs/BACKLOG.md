@@ -2,7 +2,7 @@
 
 Hier stehen Ideen, beauftragte Arbeiten und bereits umgesetzte Entwürfe. Maßgeblich sind die [Entscheidungen](ENTSCHEIDUNGEN.md). Die [QA-Übersicht](qa/QA5-Stand.md) bündelt offene Prüfungen.
 
-[V22 · Unterricht, Bedienung und Leo Live](ROADMAP_UNTERRICHT.md) bündelt die nächsten Vorschläge. Startbildschirm und Sitzungsende von Leo Live: (umgesetzt als Entwurf, E318). Für jede UI-Änderung gilt E317.
+[V22 · Unterricht, Bedienung und Leo Live](ROADMAP_UNTERRICHT.md) bündelt die nächsten Vorschläge. Startbildschirm und Sitzungsende sind als Entwurf umgesetzt (E318). **Vor dem Schulpilot offen** sind [Datentrennung und Abmeldung bei mehreren Tabs](qa/architektur-live/SITZUNGEN.md). Für jede UI-Änderung gilt E317.
 
 **Herkunft:** K = Konstantin · B = Brainstorm mit anderem Agenten (08.11.2026) · C = Vorschlag von Claude
 **Priorität:** G = Grundgerüst · 1 = zuerst · 2 = danach · 3 = später · ? = offen
