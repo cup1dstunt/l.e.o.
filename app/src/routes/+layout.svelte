@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import '../app.css';
   import { page } from '$app/state';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
@@ -55,7 +56,7 @@
     if (LIVE) document.documentElement.dataset.live = '1'; // große Tafeln: --lz in app.css (E318)
     testhakenSetzen(); // nur im Test-Build (EF6 Zwei-Geräte-Test)
     laden();
-    try { sitzung.entsperrt = sessionStorage.getItem('leo-entsperrt') === '1'; } catch {}
+    try { sitzung.entsperrt = sessionStorage.getItem(geraeteKey('leo-entsperrt')) === '1'; } catch {}
     const aktiv = () => (letzteAktivitaet = Date.now());
     const t = setInterval(() => {
       if (sitzung.wachHalten) letzteAktivitaet = Date.now(); // Timer/Klausur-Uhr in der Tafel-Ansicht läuft (E139)
@@ -88,9 +89,9 @@
     // EF1: Programmteil der alten Version nicht mehr da (nach einem Update): einmal neu laden statt leerer Seite
     const ladeFehler = (e: Event) => {
       try {
-        const zuletzt = Number(sessionStorage.getItem('leo-neu-geladen') ?? 0);
+        const zuletzt = Number(sessionStorage.getItem(geraeteKey('leo-neu-geladen')) ?? 0);
         if (Date.now() - zuletzt < 30_000) return; // nicht im Kreis laden; dann greift die Fehlerseite
-        sessionStorage.setItem('leo-neu-geladen', String(Date.now()));
+        sessionStorage.setItem(geraeteKey('leo-neu-geladen'), String(Date.now()));
       } catch { return; }
       e.preventDefault();
       Promise.race([sofortSichern().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]).then(() => { if (unterwegs) location.href = unterwegs; else location.reload(); });
@@ -106,7 +107,7 @@
     return () => { clearInterval(t); clearInterval(ab); document.removeEventListener('visibilitychange', sichtbar); removeEventListener('pagehide', weg); removeEventListener('online', sichtbar); removeEventListener('leo-zugaenge', zugaenge); removeEventListener('beforeunload', zu); removeEventListener('error', fehlerFang); removeEventListener('vite:preloadError', ladeFehler); removeEventListener('unhandledrejection', fehlerFang); };
   });
   $effect(() => {
-    try { sessionStorage.setItem('leo-entsperrt', sitzung.entsperrt ? '1' : '0'); } catch {}
+    try { sessionStorage.setItem(geraeteKey('leo-entsperrt'), sitzung.entsperrt ? '1' : '0'); } catch {}
     if (!sitzung.entsperrt) untrack(sperren); // verschlüsselt: Schlüssel und Daten aus dem Arbeitsspeicher
     else if (app.d && !LIVE) untrack(() => { setTimeout(untisAutoVersuchen, 1500); setTimeout(() => iservAbgleichen(), 2500); setTimeout(() => ferienHolen(), 3500); }); // beim Entsperren, wenn der Schlüssel bereitsteht
   });
@@ -137,7 +138,7 @@
       const such = new URLSearchParams(to?.url.search ?? '');
       such.delete('tafel');
       const q = such.toString();
-      try { localStorage.setItem(ZULETZT, JSON.stringify({ pfad: pfad + (q ? '?' + q : ''), titel: document.title, zeit: Date.now() })); } catch { /* privat */ }
+      try { localStorage.setItem(geraeteKey(ZULETZT), JSON.stringify({ pfad: pfad + (q ? '?' + q : ''), titel: document.title, zeit: Date.now() })); } catch { /* privat */ }
     }, 400);
   });
   function tasten(e: KeyboardEvent) {

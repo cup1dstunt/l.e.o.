@@ -40,7 +40,7 @@ node ../docs/qa/architektur-live/gegenprobe.mjs build build-live
 
 ## Weitere Pakete
 
-1. **[DeepSeek nach Paket 1](DEEPSEEK-PAKET-2.md)** — Die [Importketten](../../qa/architektur-live/SCHRITTE.md) für Schülerverwaltung und Tabellenimport auf dem aktuellen Build nachprüfen. Kleine CSV-Helfer ablösen und Klassenwahl als Gegenprobe erhalten. Anschließend WebUntis, Beispieldaten und Journal jeweils getrennt untersuchen. Für jeden Schritt Vorher-/Nachher-Messung am ausgelieferten Code. Ein dynamischer Import kann weiterhin eine Datei ausliefern.
-2. **Codex vor dem Schulbetrieb** — Eigene Herkunft für Live, Speichergrenzen, Abmeldung und Abgleich klären. Der bestehende Weg „Über meinen Server“ kann den vollen persönlichen L.E.O.-Bestand übertragen. Keine unkontrollierte Datenübernahme oder Löschung. Im Modus „Fremder Rechner“ blieb bei der Gegenprobe ein synthetischer Name im zweiten Tab unter Methoden sichtbar, während der erste Tab nach „Unterricht beenden“ auf das Schließen des zweiten wartete. Bereinigung aller offenen Fenster mit Regressionstest absichern.
+1. **Hermes** hat die CSV-Helfer und Kursanlage mit #280 getrennt. [Weitere Importketten](DEEPSEEK-PAKET-2.md) zu WebUntis, Beispieldaten und Journal bei Bedarf getrennt prüfen.
+2. **Codex** hat [Speicher, Abgleich und Abmeldung](../live-trennung/README.md) als Entwurf getrennt (E322). Vor der Verteilung alte Profile prüfen und getrennte HTTPS-Adressen einrichten.
 3. **Windows und IServ** — Den Wechsel zwischen persönlichen Windows-Konten getrennt vom Wechsel innerhalb eines Browserprofils prüfen. Edge-PWA und Windows-Paket mit derselben Live-Version vergleichen. Für Profilmitnahme und persönliche Laufwerke gilt der [IServ-Pilotplan](../../ROADMAP_UNTERRICHT.md#iserv). Geräteversuche stehen aus.
 4. **Claude parallel** — [Entwürfe für die Hauptanwendung](CLAUDE-ENTWUERFE.md) im eigenen Dokumentationsbereich. Jede sichtbare Änderung erfordert die vorherige Freigabe nach E317.

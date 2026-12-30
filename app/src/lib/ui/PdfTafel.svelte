@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // PDF an der Tafel (E171): eine Seite groß, blättern, Textstellen mit dem Textmarker hervorheben.
   // Die Datei bleibt im Gerät: aus der Dateiablage der Stunde oder als eigene Datei, nichts wird hochgeladen.
   // Markierungen liegen nur im Browser dieses Geräts (je Material bzw. je Dateiname und Größe).
@@ -165,12 +166,12 @@
   });
 
   // ---- Markieren ----
-  function lesen(k: string) { try { return localStorage.getItem(k); } catch { return null; } }
+  function lesen(k: string) { try { return localStorage.getItem(geraeteKey(k)); } catch { return null; } }
   function merken() {
     if (!quelle) return;
     try {
-      localStorage.setItem(markerSchluessel(quelle), JSON.stringify(marken));
-      localStorage.setItem(markerSchluessel(quelle) + ':text', JSON.stringify(texte.filter((t) => t.t.trim())));
+      localStorage.setItem(geraeteKey(markerSchluessel(quelle)), JSON.stringify(marken));
+      localStorage.setItem(geraeteKey(markerSchluessel(quelle) + ':text'), JSON.stringify(texte.filter((t) => t.t.trim())));
     } catch { /* privat: nur für diese Sitzung */ }
   }
   let zug = $state<{ von: Punkt; bis: Punkt } | null>(null);

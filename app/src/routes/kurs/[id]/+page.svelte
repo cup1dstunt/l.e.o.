@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import { notenTabelle } from '$lib/notentabelle';
   import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { jeSchueler } from '$lib/nachschlagen';
@@ -45,12 +46,12 @@
   // Monatsnoten (mündlich) sind zugeklappt, nur der Ø ist zu sehen; ein Tipp klappt auf (E148).
   // Gemerkt je Klasse und Gerät, denn am iPad hochkant passt weniger als am Rechner.
   const KLAPP = 'leo-muendlich-offen';
-  const offeneKlassen = (): string[] => { try { return JSON.parse(localStorage.getItem(KLAPP) ?? '[]'); } catch { return []; } };
+  const offeneKlassen = (): string[] => { try { return JSON.parse(localStorage.getItem(geraeteKey(KLAPP)) ?? '[]'); } catch { return []; } };
   let muendlichOffen = $state(offeneKlassen().includes(page.params.id ?? ''));
   function muendlichUmschalten() {
     muendlichOffen = !muendlichOffen;
     const rest = offeneKlassen().filter((id) => id !== kurs.id);
-    try { localStorage.setItem(KLAPP, JSON.stringify(muendlichOffen ? [...rest, kurs.id] : rest)); } catch { /* privat */ }
+    try { localStorage.setItem(geraeteKey(KLAPP), JSON.stringify(muendlichOffen ? [...rest, kurs.id] : rest)); } catch { /* privat */ }
   }
   /** Sichtbare Spalten je Gruppe */
   const sicht = $derived({ klausuren: spalten.klausuren, mitarbeit: muendlichOffen ? spalten.mitarbeit : [], sl: spalten.sl });

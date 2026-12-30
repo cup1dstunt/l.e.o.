@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
   import { app, zeige, testklasseWeg } from '$lib/speicher.svelte';
   import { istTestKurs } from '$lib/stundenzeit';
@@ -33,10 +34,10 @@
   const MERK = 'leo-klassen-ordnung';
   let ordnung = $state<Ordnung>('stunde');
   try {
-    const m = localStorage.getItem(MERK);
+    const m = localStorage.getItem(geraeteKey(MERK));
     if (m === 'stunde' || m === 'gang' || m === 'fach') ordnung = m;
   } catch { /* egal */ }
-  $effect(() => { try { localStorage.setItem(MERK, ordnung); } catch { /* egal */ } });
+  $effect(() => { try { localStorage.setItem(geraeteKey(MERK), ordnung); } catch { /* egal */ } });
   const ORDNUNGEN: { id: Ordnung; name: string }[] = [
     { id: 'stunde', name: 'Nächste Stunde' },
     { id: 'gang', name: 'Bildungsgang' },

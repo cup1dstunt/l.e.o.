@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Live-Stunde: „Wo wir stehengeblieben sind“ bzw. „Heute geplant“ über der Klasse (V18, E153).
   // Aus der Live-Stunde ausgelagert (EF11); Ein- und Ausklappen merkt sich das Gerät je Klasse und Stunde.
   import type { Kurs, Merker } from '$lib/typen';
@@ -38,10 +39,10 @@
   });
   const standZuSchluessel = $derived(`leo-stand-zu-${kurs.id}-${sk}`);
   let standZu = $state(false);
-  $effect(() => { try { standZu = localStorage.getItem(standZuSchluessel) === '1'; } catch { standZu = false; } });
+  $effect(() => { try { standZu = localStorage.getItem(geraeteKey(standZuSchluessel)) === '1'; } catch { standZu = false; } });
   function standKlappen() {
     standZu = !standZu;
-    try { if (standZu) localStorage.setItem(standZuSchluessel, '1'); else localStorage.removeItem(standZuSchluessel); } catch { /* privat */ }
+    try { if (standZu) localStorage.setItem(geraeteKey(standZuSchluessel), '1'); else localStorage.removeItem(geraeteKey(standZuSchluessel)); } catch { /* privat */ }
   }
 </script>
 

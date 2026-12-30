@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   import { klassenbuchText } from '$lib/klassenbuchtext';
   import { sichtschutz } from '$lib/sichtschutz.svelte';
   import { stoffDerStunde } from '$lib/klausurstoff';
@@ -492,14 +493,14 @@
     const k = ablaufSchluessel();
     if (ablaufFuer === k) return;
     ablaufFuer = k;
-    try { const t = sessionStorage.getItem(k); ablaufNeu = t ? JSON.parse(t) : null; } catch { ablaufNeu = null; }
+    try { const t = sessionStorage.getItem(geraeteKey(k)); ablaufNeu = t ? JSON.parse(t) : null; } catch { ablaufNeu = null; }
   });
   const minGenau = $derived(jetzt.getHours() * 60 + jetzt.getMinutes() + jetzt.getSeconds() / 60);
   const phaseNun = $derived(phasen.length ? phaseJetzt(phasen, ablaufNeu?.beginn ?? minuten(slot.beginn), minGenau, ablaufNeu?.ab ?? 0) : undefined);
   function phaseHier(i: number) {
     jetzt = new Date();
     ablaufNeu = { ab: i, beginn: minGenau };
-    try { sessionStorage.setItem(ablaufSchluessel(), JSON.stringify(ablaufNeu)); } catch { /* ohne Merken */ }
+    try { sessionStorage.setItem(geraeteKey(ablaufSchluessel()), JSON.stringify(ablaufNeu)); } catch { /* ohne Merken */ }
     zeige(`${phasen[i].titel} läuft ab jetzt`);
   }
   function phaseAnTafel() {

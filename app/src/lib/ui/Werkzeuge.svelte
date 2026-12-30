@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Werkzeuge der Live-Stunde: fairer Zufall (P5, E109) und Gruppen (P7, P8), dazu die Tafel-Ansicht (P6, PF25, E164).
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { kurznameIn, name, datumKurz, heuteISO } from '$lib/hilfen';
@@ -144,7 +145,7 @@
   }
   function alsProjekt() {
     if (!gruppen.length) return;
-    sessionStorage.setItem('leo-projekt-gruppen', JSON.stringify(gruppen));
+    sessionStorage.setItem(geraeteKey('leo-projekt-gruppen'), JSON.stringify(gruppen));
     goto(`/gruppenarbeit/${kurs.id}?neu=1`);
   }
 

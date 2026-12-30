@@ -21,6 +21,8 @@ ENV LEO_BUILD=$LEO_BUILD LEO_COMMIT=$LEO_COMMIT
 RUN npm test && LEO_EDITION=$LEO_EDITION npm run build
 
 FROM nginx:1.27-alpine
+ARG LEO_EDITION=
+ENV LEO_EDITION=$LEO_EDITION
 # Node nur für den kleinen Abgleich-Dienst (F4), der nginx reicht /abgleich/ an ihn durch
 RUN apk add --no-cache nodejs
 # Vorlage statt fester Datei: WebUntis-Server und DNS werden beim Start eingesetzt (V11)

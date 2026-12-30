@@ -1,3 +1,4 @@
+import { LIVE } from './edition.ts';
 // Fundament F4 (docs/FUNDAMENT.md, E103): Abgleich zwischen Geräten über den Dienst auf dem Unraid.
 // Hier steht nur, was ohne Browser prüfbar ist: Entscheidungsregeln, Zusammenführen einer Klasse, Aufrufe an den Dienst.
 // Speichern und Einspielen macht speicher.svelte.ts.
@@ -178,6 +179,7 @@ export const UHR_GRENZE = 2 * 60_000;
 export const uhr = { abweichung: 0 };
 
 export async function rufen<T>(pfad: string, opt: { token?: string; schule?: string; body?: unknown; basis?: string } = {}): Promise<T> {
+  if (LIVE && (opt.token || !/^mit\/[a-z0-9_-]+$/i.test(pfad))) throw new DienstFehler(403, 'In Leo Live ist nur der Schul-Briefkasten verfügbar.');
   let r: Response;
   const vorher = Date.now();
   try {

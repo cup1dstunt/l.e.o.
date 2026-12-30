@@ -1,3 +1,5 @@
+import { liveLeeren, liveStart } from './speicher/liveSitzung.ts';
+import { LIVE, geraeteKey } from './edition.ts';
 // Lokaler Speicher: alle Daten in IndexedDB dieses Browsers.
 // F1 je Objektart, F2 verschlüsselt (über HTTPS oder localhost), F3 Sicherung und Tagesstände,
 // F4 Abgleich mit dem Dienst auf dem Unraid, der nur verschlüsselte Datensätze sieht (docs/FUNDAMENT.md).
@@ -123,9 +125,9 @@ let letzterVorgang = 'start';
 export function vorgangMerken(v: string) { letzterVorgang = v; }
 function doppeltProtokollieren(doppelt: { art: string; alt: string; neu: string }[]) {
   try {
-    const alt = JSON.parse(localStorage.getItem('leo-doppelt') ?? '[]');
+    const alt = JSON.parse(localStorage.getItem(geraeteKey('leo-doppelt')) ?? '[]');
     const neu = doppelt.map((x) => ({ zeit: new Date().toISOString(), art: x.art, alt: x.alt, neu: x.neu, vorgang: letzterVorgang, pfad: pfadMuster(location.pathname) }));
-    localStorage.setItem('leo-doppelt', JSON.stringify([...alt, ...neu].slice(-20)));
+    localStorage.setItem(geraeteKey('leo-doppelt'), JSON.stringify([...alt, ...neu].slice(-20)));
     console.warn('L.E.O.: doppelte Kennungen repariert', neu);
   } catch { /* nur Protokoll */ }
 }
@@ -147,14 +149,14 @@ function journalSetzen() {
   try {
     const neu = zerlegen(app.d);
     const { schreiben: s, loeschen } = unterschied(zuletzt, neu);
-    if (!s.length && !loeschen.length) { sessionStorage.removeItem(JOURNAL); return; }
+    if (!s.length && !loeschen.length) { sessionStorage.removeItem(geraeteKey(JOURNAL)); return; }
     // Ohne Datenschlüssel (unverschlüsselter Modus) wird kein Klartext-Journal geschrieben.
-    if (!rohAktiv) { sessionStorage.removeItem(JOURNAL); return; }
+    if (!rohAktiv) { sessionStorage.removeItem(geraeteKey(JOURNAL)); return; }
     const eintraege: JournalEintrag[] = [
       ...s.map((x) => ({ art: x.art, id: x.id, pos: x.pos, json: x.json })),
       ...loeschen.map((x) => ({ art: x.art, id: x.id, geloescht: true as const }))
     ];
-    sessionStorage.setItem(JOURNAL, journalVerschluesseln(rohAktiv, JSON.stringify({ v: journalStand, eintraege })));
+    sessionStorage.setItem(geraeteKey(JOURNAL), journalVerschluesseln(rohAktiv, JSON.stringify({ v: journalStand, eintraege })));
   } catch { /* seltener Fall: kein sessionStorage/Platz. Das normale Speichern bleibt. */ }
 }
 // MS1: Das Vergleichen aller Datensätze dauert mit großem Bestand Sekunden. Es läuft deshalb erst, nachdem die Seite
@@ -191,18 +193,18 @@ if (typeof window !== 'undefined') {
 }
 function journalLesen(): JournalEintrag[] {
   try {
-    if (!rohAktiv) { sessionStorage.removeItem(JOURNAL); return []; }
-    const huelle = sessionStorage.getItem(JOURNAL);
+    if (!rohAktiv) { sessionStorage.removeItem(geraeteKey(JOURNAL)); return []; }
+    const huelle = sessionStorage.getItem(geraeteKey(JOURNAL));
     if (!huelle) return [];
     const klar = journalEntschluesseln(rohAktiv, huelle);
-    if (klar === null) { sessionStorage.removeItem(JOURNAL); return []; } // fremdes Konto, alte Klartextform oder beschädigt
+    if (klar === null) { sessionStorage.removeItem(geraeteKey(JOURNAL)); return []; } // fremdes Konto, alte Klartextform oder beschädigt
     const j = JSON.parse(klar);
     return Array.isArray(j?.eintraege) ? j.eintraege : [];
   } catch { return []; }
 }
 function journalLeeren() {
   journalVergessen();
-  try { sessionStorage.removeItem(JOURNAL); } catch { /* egal */ }
+  try { sessionStorage.removeItem(geraeteKey(JOURNAL)); } catch { /* egal */ }
 }
 function journalAnwenden(d: Daten, eintraege: JournalEintrag[]) {
   for (const e of eintraege) {
@@ -288,20 +290,20 @@ export async function sofortSichern() {
 const MERK = 'leo-schluessel';
 function merken(roh: Uint8Array<ArrayBuffer>) {
   rohAktiv = roh;
-  try { sessionStorage.setItem(MERK, JSON.stringify({ roh: tresorFn.rohText(roh), zeit: Date.now(), min: app.d?.einstellungen.sperreMinuten ?? 15 })); } catch { /* egal */ }
+  try { sessionStorage.setItem(geraeteKey(MERK), JSON.stringify({ roh: tresorFn.rohText(roh), zeit: Date.now(), min: app.d?.einstellungen.sperreMinuten ?? 15 })); } catch { /* egal */ }
 }
 /** Lebenszeichen: hält den gemerkten Schlüssel frisch, solange gearbeitet wird. */
 export function lebenszeichen() {
   try {
-    const m = JSON.parse(sessionStorage.getItem(MERK) ?? 'null');
-    if (m) sessionStorage.setItem(MERK, JSON.stringify({ ...m, zeit: Date.now(), min: app.d?.einstellungen.sperreMinuten ?? m.min }));
+    const m = JSON.parse(sessionStorage.getItem(geraeteKey(MERK)) ?? 'null');
+    if (m) sessionStorage.setItem(geraeteKey(MERK), JSON.stringify({ ...m, zeit: Date.now(), min: app.d?.einstellungen.sperreMinuten ?? m.min }));
   } catch { /* egal */ }
 }
 function gemerkt(): Uint8Array<ArrayBuffer> | undefined {
   try {
-    const m = JSON.parse(sessionStorage.getItem(MERK) ?? 'null');
+    const m = JSON.parse(sessionStorage.getItem(geraeteKey(MERK)) ?? 'null');
     if (m && (m.min <= 0 || Date.now() - m.zeit < m.min * 60_000)) return tresorFn.rohAusText(m.roh);
-    sessionStorage.removeItem(MERK);
+    sessionStorage.removeItem(geraeteKey(MERK));
   } catch { /* egal */ }
   return undefined;
 }
@@ -325,9 +327,10 @@ function nachEntsperren() {
 }
 
 export async function laden() {
+  if (LIVE && !await liveStart()) return;
   try {
     tresor = await holen<Tresor>('tresor', 'haupt');
-    verbindung = await holen<Verbindung>('tresor', 'abgleich');
+    verbindung = LIVE ? undefined : await holen<Verbindung>('tresor', 'abgleich');
     abgleich.verbunden = !!verbindung;
     abgleich.benutzer = verbindung?.benutzer ?? '';
     if (tresor) {
@@ -463,7 +466,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 export async function sperren() {
   undoVergessen();
   schnellVergessen();
-  try { sessionStorage.removeItem(MERK); } catch { /* egal */ }
+  try { sessionStorage.removeItem(geraeteKey(MERK)); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();
   // vor dem Sperren noch an den Server, höchstens 4 Sekunden warten (offline läuft es beim Entsperren nach)
@@ -633,6 +636,7 @@ function herunterladen(inhalt: string, name: string) {
 
 /** Inhalt der Sicherungsdatei: verschlüsselt, sobald der Browser es kann (auch für den Datei-Modus, E187). */
 export async function sicherungInhalt(): Promise<{ text: string; verschluesselt: boolean; daten: Daten }> {
+  if (LIVE) throw new Error('Vollsicherungen gibt es nur in L.E.O.');
   await fertigSpeichern();
   const d = $state.snapshot(app.d) as Daten;
   if (schluessel && tresor) return { text: JSON.stringify(await sich.dateiBauen(schluessel, tresor, d)), verschluesselt: true, daten: d };
@@ -664,6 +668,7 @@ function istDatenform(d: any): d is Daten {
 
 /** Sicherungsdatei lesen, ohne etwas zu ändern (Vorschau). Mit anderem Schlüssel verschlüsselt: Passwort nötig. */
 export async function dateiLesen(datei: File, passwort?: string): Promise<DateiErgebnis> {
+  if (LIVE) return { fehler: 'Persönliche Sicherungen nur in L.E.O. öffnen.' };
   let j: any;
   try { j = JSON.parse(await datei.text()); } catch { return { fehler: 'Das ist keine L.E.O.-Sicherung.' }; }
   let d: Daten | null;
@@ -683,12 +688,13 @@ export async function dateiLesen(datei: File, passwort?: string): Promise<DateiE
 
 /** Daten einspielen (Datei oder Stand). Vorher wird der jetzige Stand als „vorher“ abgelegt. */
 export async function einspielen(d: Daten) {
+  if (LIVE) throw new Error('Persönliche Sicherungen nur in L.E.O. öffnen.');
   vorgangMerken('einspielen');
   await fertigSpeichern();
   if (app.d) await standAnlegen('vorher');
   const alt = app.d;
   const pw = app.d?.einstellungen.passwort;
-  const altJournal = (() => { try { return sessionStorage.getItem(JOURNAL); } catch { return null; } })();
+  const altJournal = (() => { try { return sessionStorage.getItem(geraeteKey(JOURNAL)); } catch { return null; } })();
   undoVergessen();
   app.d = migrieren(JSON.parse(JSON.stringify(d))); // d kann ein $state-Proxy sein (structuredClone geht damit nicht)
   if (pw) app.d.einstellungen.passwort = pw; // eigenes Passwort behalten
@@ -700,7 +706,7 @@ export async function einspielen(d: Daten) {
     // D-02: Der Schreibvorgang ist gescheitert (z. B. Speicherplatz). Der alte Bestand bleibt, keine Erfolgsmeldung.
     app.d = alt;
     app.gespeichert = true;
-    try { altJournal === null ? sessionStorage.removeItem(JOURNAL) : sessionStorage.setItem(JOURNAL, altJournal); } catch { /* egal */ }
+    try { altJournal === null ? sessionStorage.removeItem(geraeteKey(JOURNAL)) : sessionStorage.setItem(geraeteKey(JOURNAL), altJournal); } catch { /* egal */ }
     throw new Error(app.fehler.replace(/^Speichern fehlgeschlagen:\s*/, '') || 'Der Bestand konnte nicht gespeichert werden.');
   }
 }
@@ -784,17 +790,17 @@ export async function geheimHolen(name: string): Promise<string> {
     if (g) { try { return await tresorFn.textEntschluesseln(schluessel, 'leo-geheim|' + name, g); } catch { return ''; } }
     return '';
   }
-  try { return localStorage.getItem(geheimAlt(name)) ?? ''; } catch { return ''; }
+  try { return localStorage.getItem(geraeteKey(geheimAlt(name))) ?? ''; } catch { return ''; }
 }
 export async function geheimSetzen(name: string, wert: string | null) {
   if (!schluessel || !app.d) {
-    try { wert ? localStorage.setItem(geheimAlt(name), wert) : localStorage.removeItem(geheimAlt(name)); } catch { /* privat */ }
+    try { wert ? localStorage.setItem(geraeteKey(geheimAlt(name)), wert) : localStorage.removeItem(geraeteKey(geheimAlt(name))); } catch { /* privat */ }
     return;
   }
   zugangSchreiben(app.d, name, wert);
   speichern();
   await vorgang(['tresor'], (t) => t.objectStore('tresor').delete('geheim-' + name));
-  try { localStorage.removeItem(geheimAlt(name)); } catch { /* egal */ }
+  try { localStorage.removeItem(geraeteKey(geheimAlt(name))); } catch { /* egal */ }
 }
 function zugangSchreiben(d: Daten, name: string, wert: string | null) {
   const liste = (d.zugaenge ??= []);
@@ -806,6 +812,7 @@ function zugangSchreiben(d: Daten, name: string, wert: string | null) {
 /** Zugangsdaten aus dem Gerät (Tresor bis E214, localStorage ohne HTTPS bis 0.5) in die Daten holen.
  *  Was das Konto schon hat, gewinnt: ein neues Gerät überschreibt nichts mit älteren eigenen Werten. */
 async function geheimUebernehmen() {
+  if (LIVE) return;
   if (!schluessel || !app.d) return;
   const d = app.d;
   const k = schluessel;
@@ -1213,6 +1220,7 @@ async function verbundenAb(benutzer: string, a: Anmeldung) {
  *  Konto unbekannt: mit Einladungscode anlegen, dieses Gerät bringt seine Daten mit.
  *  Konto vorhanden: dieses Gerät übernimmt Schlüssel und Stand vom Server, der bisherige Stand bleibt als Stand erhalten. */
 export async function verbinden(benutzer: string, passwort: string, einladung?: string): Promise<VerbindenErgebnis> {
+  if (LIVE) return { ok: false, fehler: 'Konten nur in L.E.O. verbinden.' };
   vorgangMerken('verbinden');
   benutzer = normal(benutzer);
   if (!tresor || !schluessel || !app.d) return { ok: false, fehler: 'Abgleich geht nur über HTTPS und mit verschlüsselten Daten.' };
@@ -1249,6 +1257,7 @@ export async function verbinden(benutzer: string, passwort: string, einladung?: 
 
 /** Neues Gerät: gleich beim Start mit dem Konto anmelden, statt erst ein eigenes Passwort festzulegen. */
 export async function mitKontoAnmelden(benutzer: string, passwort: string): Promise<{ ok: boolean; fehler?: string }> {
+  if (LIVE) return { ok: false, fehler: 'Konten nur in L.E.O. verbinden.' };
   benutzer = normal(benutzer);
   if (!kannVerschluesseln()) return { ok: false, fehler: 'Geht nur über die HTTPS-Adresse.' };
   try {
@@ -1363,6 +1372,10 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
   rohAktiv = undefined;
   tresor = undefined;
   zuletzt = new Map();
+  if (LIVE) {
+    await liveLeeren();
+    return { ok: true };
+  }
   await schliessen();
   const weg = (name: string) => new Promise<void>((res) => {
     const r = indexedDB.deleteDatabase(name);
@@ -1372,7 +1385,7 @@ export async function geraetLeeren(trotzdem = false): Promise<{ ok: boolean; war
   await weg(DB);
   await weg(DB_ALT);
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('leo')) localStorage.removeItem(k); } catch { /* privat */ }
-  try { sessionStorage.clear(); } catch { /* egal */ }
+  try { for (const k of Object.keys(sessionStorage)) if (k.startsWith('leo')) sessionStorage.removeItem(k); } catch { /* egal */ }
   return { ok: true };
 }
 
@@ -1397,6 +1410,7 @@ export async function ausstehend(): Promise<number> {
 
 /** Erreichbarkeit des Dienstes und ob Konten angelegt werden können. */
 export async function dienstStatus(): Promise<{ ok: boolean; kontoAnlegen: boolean }> {
+  if (LIVE) return { ok: false, kontoAnlegen: false };
   try { return await rufen('status'); } catch { return { ok: false, kontoAnlegen: false }; }
 }
 

@@ -6,7 +6,9 @@
 import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = `leo-${version}`;
+import { LIVE } from './lib/edition';
+const prefix = LIVE ? 'live-leo-' : 'leo-';
+const CACHE = prefix + version;
 const ASSETS = [...build, ...files, '/'];
 
 sw.addEventListener('install', (e) => {
@@ -15,7 +17,7 @@ sw.addEventListener('install', (e) => {
 sw.addEventListener('activate', (e) => {
   e.waitUntil(
     // T11: nur alte L.E.O.-Zwischenspeicher löschen, nie fremde (andere App unter derselben Adresse, Browser-Erweiterungen)
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('leo-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => sw.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(prefix) && k !== CACHE).map((k) => caches.delete(k)))).then(() => sw.clients.claim())
   );
 });
 sw.addEventListener('fetch', (e) => {

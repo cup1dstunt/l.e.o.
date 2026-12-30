@@ -1,6 +1,6 @@
 # Folgeauftrag für Hermes · Abhängigkeiten der Schülerverwaltung
 
-**Erst nach Paket 1 auf main starten.** Prüfe zuerst, dass der aktuelle Live-Build elf Routen enthält. Lies AGENTS.md, E317, E319, E320 und den [Bericht zu 0.77](../../qa/architektur-live/SCHRITTE.md). Nutze einen eigenen Branch ab aktuellem main und dokumentiere die Basis-SHA.
+**Der erste PR ist mit #280 erledigt.** Die [weiteren Pakete](README.md#weitere-pakete) sind separat zu planen. Prüfe zuerst, dass der aktuelle Live-Build elf Routen enthält. Lies AGENTS.md, E317, E319, E320 und den [Bericht zu 0.77](../../qa/architektur-live/SCHRITTE.md). Nutze einen eigenen Branch ab aktuellem main und dokumentiere die Basis-SHA.
 
 ## Umfang des ersten PR
 

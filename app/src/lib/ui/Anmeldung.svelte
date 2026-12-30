@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { geraeteKey } from '$lib/edition';
   // Anmeldung auch lokal (E81): ohne Passwort keine Daten sichtbar.
   // Ab F2 entschlüsselt das Passwort die Daten (über HTTPS bzw. localhost).
   import { app, festlegen, entsperren, zeige, kannVerschluesseln, mitKontoAnmelden, passkeysLesen, mitPasskeyEntsperren, rettungStand, mitCodeZuruecksetzen } from '$lib/speicher.svelte';
@@ -80,7 +81,7 @@
         }
         await festlegen(pw); // gleiches Passwort wie in der Datei: die nächste Datei öffnet sich überall damit
         fremdSetzen(fremdWahl);
-        try { sessionStorage.setItem('leo-entsperrt', '1'); } catch {} // nach dem Neuladen gleich entsperrt
+        try { sessionStorage.setItem(geraeteKey('leo-entsperrt'), '1'); } catch {} // nach dem Neuladen gleich entsperrt
         await dateiEinspielen(r.daten, r.erstellt);
       } catch (err) {
         fehler = 'Einspielen fehlgeschlagen: ' + (err as Error).message;
@@ -173,10 +174,10 @@
     {#if neu && (konto || mitDatei)}
       <button type="button" class="knopf leise" onclick={() => { konto = mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Neu anfangen: Passwort festlegen</button>
     {/if}
-    {#if neu && kann && !konto}
+    {#if !LIVE && neu && kann && !konto}
       <button type="button" class="knopf leise" onclick={() => { konto = true; mitDatei = false; fehler = ''; pw = pw2 = ''; }}>Ich nutze L.E.O. schon mit Server-Abgleich</button>
     {/if}
-    {#if neu && !mitDatei}
+    {#if !LIVE && neu && !mitDatei}
       <button type="button" class="knopf leise" onclick={() => { mitDatei = true; konto = false; fehler = ''; pw = pw2 = ''; }}>Ich habe eine L.E.O.-Datei (USB-Stick)</button>
     {/if}
     {#if !neu && codeDa}
