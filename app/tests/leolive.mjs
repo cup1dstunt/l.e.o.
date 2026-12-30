@@ -329,6 +329,32 @@ try {
     (await indexedDB.databases()).find(x => x.name === 'leo')?.version
   ]), ['1', 'privat', 42]);
   await zweites.close();
+  // Unvollständige Daten sind kein Erststart. Keine neuen Einstellungen oder Schlüssel darüber schreiben.
+  const defekt = await browser.newPage({ serviceWorkers: 'block' });
+  await defekt.goto(APP + '/icon.svg');
+  await defekt.evaluate(() => new Promise((ok, fail) => {
+    const r = indexedDB.open('leo-live', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('material', { keyPath: 'id' }).put({ id: 'probe', daten: { titel: 'Test' } });
+    r.onsuccess = () => { r.result.close(); ok(); };
+    r.onerror = () => fail(r.error);
+  }));
+  await defekt.goto(APP);
+  for (const i of [0, 1]) await defekt.locator('input[type=password]').nth(i).fill(PW);
+  await defekt.getByRole('button', { name: 'Festlegen und starten' }).click();
+  await defekt.getByText(/Speicher nicht lesbar/).waitFor();
+  assert.deepEqual(await defekt.evaluate(async () => {
+    const db = await new Promise((ok, fail) => {
+      const r = indexedDB.open('leo-live');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fail(r.error);
+    });
+    return Promise.all(['material', 'einstellungen', 'tresor'].map(name => new Promise((ok, fail) => {
+      const r = db.transaction(name).objectStore(name).getAll();
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fail(r.error);
+    })));
+  }), [[{ id: 'probe', daten: { titel: 'Test' } }], [], []]);
+  await defekt.close();
   // E320: Ein altes Lesezeichen hat kein eigenes Seitenmodul mehr.
   // Auch ohne Netz muss die App-Hülle den Hinweis und den Rückweg anzeigen.
   const offline = await browser.newContext({ serviceWorkers: 'allow' });

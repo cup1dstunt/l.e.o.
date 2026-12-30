@@ -7,6 +7,7 @@ import { pfadMuster } from './fehlerprotokoll.ts';
 import { schnellVergessen } from './schnellnotiz.svelte.ts';
 import { loeschen as loeschenFn } from './loeschen.ts';
 import { beispielDaten } from './beispiel.ts';
+import { leereDaten } from './startdaten.ts';
 import { testklasseEntfernen } from './stundenzeit.ts';
 import { hashen, neuesSalz } from './sicherheit.ts';
 import * as tresorFn from './tresor.ts';
@@ -29,10 +30,17 @@ import { dateienSenden, dateienUmschluesseln, dateienAufraeumen } from './speich
 export { hinweis, zeige, undoVerlauf, hinweisRueckgaengig, rueckgaengig } from './hinweis.svelte.ts';
 export { dateiAblegen, dateiStand, dateiHolen, dateienAufraeumen, materialOeffnen } from './speicher/dateien.ts';
 
+// Build-Konstante: Live braucht weder Namen noch den Generator der Fantasieschule.
+const startdaten = LIVE ? () => leereDaten(true) : beispielDaten;
+
 async function lesen(): Promise<Daten | undefined> {
   const saetze = new Map<Art, Datensatz[]>();
   for (const art of ARTEN) saetze.set(art, await Promise.all((await alle<unknown>(art)).map((x) => offen(art, x))));
-  return zusammensetzen(saetze);
+  const daten = zusammensetzen(saetze);
+  if (LIVE && !daten && (tresor || ARTEN.some(art => saetze.get(art)?.length))) {
+    throw new Error('Gespeicherte Einstellungen fehlen. Der Bestand bleibt unverändert.');
+  }
+  return daten;
 }
 async function offen(art: Art, x: unknown): Promise<Datensatz> {
   if (!tresorFn.istGeheim(x)) return x as Datensatz;
@@ -311,7 +319,7 @@ function gemerkt(): Uint8Array<ArrayBuffer> | undefined {
 async function datenLesen() {
   const d = await lesen();
   zuletzt = d ? zerlegen(d) : new Map();
-  const daten = d ? migrieren(d) : beispielDaten();
+  const daten = d ? migrieren(d) : startdaten();
   const journal = journalLesen();
   if (journal.length) journalAnwenden(daten, journal);
   app.d = daten;
@@ -349,14 +357,15 @@ export async function laden() {
     let alt = await lesen();
     if (alt) zuletzt = zerlegen(alt);
     else alt = await lesenAlt().catch(() => undefined); // erster Start nach F1: alten Block übernehmen
-    const daten = alt ? migrieren(alt) : beispielDaten();
+    const daten = alt ? migrieren(alt) : startdaten();
     const journal = journalLesen();
     if (journal.length) journalAnwenden(daten, journal);
     app.d = daten;
     if (navigator.storage?.persist) navigator.storage.persist(); // Browser bitten, die Daten nicht zu löschen
   } catch (e) {
+    if (LIVE) angehalten = true; // Ein Lesefehler ist kein Erststart.
     app.fehler = 'Lokaler Speicher nicht verfügbar, Änderungen gehen beim Schließen verloren.';
-    app.d = beispielDaten();
+    app.d = startdaten();
   }
   app.bereit = true;
   speichern();
@@ -388,6 +397,7 @@ async function verschluesselungEinrichten(passwort: string) {
 
 /** Erstes Passwort festlegen. */
 export async function festlegen(passwort: string) {
+  if (LIVE && angehalten) throw new Error('Speicher nicht lesbar. Bitte neu laden.');
   const salz = neuesSalz();
   app.d!.einstellungen.passwort = { salz, hash: hashen(passwort, salz) };
   if (kannVerschluesseln()) await verschluesselungEinrichten(passwort);
@@ -574,7 +584,7 @@ export async function zuruecksetzen() {
   await fertigSpeichern();
   await standAnlegen('vorher').catch(() => {}); // wiederherstellbar unter Mehr › Daten und Geräte
   const alt = app.d?.einstellungen;
-  app.d = beispielDaten();
+  app.d = startdaten();
   app.d.einstellungen.passwort = alt?.passwort; // Anmeldung bleibt (verschlüsselt prüft der Tresor, dann ist pw leer)
   // Modulauswahl und Einrichtung bleiben, sonst käme der Einrichtungsassistent erneut
   app.d.einstellungen.module = alt?.module;
