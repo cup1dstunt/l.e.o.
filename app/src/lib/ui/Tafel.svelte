@@ -31,8 +31,8 @@
   // Ohne `kurs` (Tafel aus der Navigation ohne laufende Stunde, E171): nur Aufgabe, PDF, Timer und Klausur-Uhr.
   // `material`: Dateiablage der Stunde, ihre PDFs stehen im Reiter PDF zur Auswahl; `datum` merkt sie als gezeigt.
   // `zu`: Tafel liegt über einer Seite (Live-Stunde); „Zurück“ im Auswahlscreen legt sie nur frei, ihr Zustand bleibt.
-  let { kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum, zu, kurzVon }: {
-    kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
+  let { startAufgabe, kurs, anwesend = [], gruppen = [], aktuell, ziehen, neuBilden, lernstoff, phasen = [], phase, start, material = [], datum, zu, kurzVon }: {
+    startAufgabe?: string; kurs?: Kurs; anwesend?: Schueler[]; gruppen?: string[][]; aktuell?: string;
     ziehen?: () => string | undefined; neuBilden?: () => void;
     lernstoff?: Lernstoff; phasen?: Phase[]; phase?: { i: number; rest: number }; start?: 'methode' | 'exit' | 'pdf' | 'mitmachen' | 'timer' | 'aufgabe' | 'zufall' | 'gruppen' | 'klausur';
     material?: Material[]; datum?: string; zu?: () => void;
@@ -181,7 +181,7 @@
 
   // ---- Aufgabe (E164) ----
   // Groß für die Klasse. Gespeichert am Lernstoff des Tages, damit sie nach dem Schließen bleibt.
-  let aufgabe = $state(untrack(() => lernstoff?.tafel ?? ''));
+  let aufgabe = $state(untrack(() => startAufgabe ?? lernstoff?.tafel ?? ''));
   let aufgabeBearbeiten = $state(untrack(() => !aufgabe.trim()));
   function aufgabeSetzen(t: string) {
     aufgabe = t;

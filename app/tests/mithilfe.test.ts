@@ -31,3 +31,35 @@ test('Kurztext fällt zurück', () => {
   assert.equal(hilfeKurz('einsatz', 'x'), 'x');
   assert.ok(MIT_ARTEN.length > 10);
 });
+
+import { beispielRunde, muster } from '../src/lib/formatbeispiele.ts';
+import { leer, passend, ohneHandys, auswahl } from '../src/lib/formatwahl.ts';
+import { frageGueltig } from '../src/lib/mitvorbereiten.ts';
+import { rundeFehlt } from '../src/lib/wettkampf.ts';
+import { probeAnlegen, probeWeiter } from '../src/lib/probelauf.ts';
+import { METHODEN } from '../src/lib/planungshilfe.ts';
+
+test('alle Kacheln haben unabhängige, gültige Beispiele', () => {
+  for (const art of [...PLAN_ARTEN.map(a => a.art), 'lesen', 'wettkampf', 'ablauf'] as const) {
+    const liste = muster[art]!;
+    assert.ok(new Set(liste.map(x => x.fach)).size >= 2, art);
+    for (const x of liste) {
+      const r = beispielRunde(art, x, 'probe', () => 'data:image/jpeg;base64,/9j/AAAA');
+      assert.equal(rundeFehlt(r), '', art);
+      if (r.art !== 'quiz') assert.equal(probeWeiter(probeAnlegen(r)), true, art);
+      for (const v of r.folien) {
+        const f = frageGueltig(v);
+        assert.notEqual(typeof f, 'string', art + ' ' + f);
+      }
+    }
+  }
+});
+test('Filter kombinieren, unbekannte Dauer auslassen, alle analogen Methoden erhalten', () => {
+  const kurz = { ...leer, Zeit: 'bis 5 Min.' };
+  assert.equal(PLAN_ARTEN.filter(a => passend(a.art, kurz)).length, 14);
+  assert.equal(passend('wettkampf', kurz), false);
+  assert.equal(passend('galerie', { ...leer, Ziel: 'Diskussion', Sozialform: 'Gruppe' }), true);
+  assert.equal(passend('galerie', { ...kurz, Ziel: 'Diskussion', Sozialform: 'Gruppe' }), false);
+  for (const a of PLAN_ARTEN) assert.ok(auswahl.Ziel.some(Ziel => passend(a.art, {...leer, Ziel})), a.art);
+  assert.equal(ohneHandys({...leer, Geräte:'ohne Handys'}).length, METHODEN.filter(m => m.art === 'methode').length + 1);
+});

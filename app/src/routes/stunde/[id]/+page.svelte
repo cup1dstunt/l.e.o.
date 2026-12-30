@@ -27,7 +27,7 @@
   import { angehaengt, elementArt } from '$lib/mitvorbereiten';
   import { artName, artenAn } from '$lib/mitmachen';
   import { ablaufLesen, phaseJetzt } from '$lib/ablauf';
-  import { blockAm, schluesselAm, reiheText, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
+  import { blockAm, schluesselAm, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
   import { hatPlan, naechsterNach, nachruecken, restAufNaechste } from '$lib/planung';
   import MaterialListe from '$lib/ui/MaterialListe.svelte';
   import StundeStand from '$lib/ui/StundeStand.svelte';
@@ -388,7 +388,7 @@
   }
   // Stunde beenden in einem Schritt (E164, ersetzt den Hinweis aus E153): Endet die Stunde, während die Seite offen ist,
   // oder tippt man „Stunde beenden“, klappt oben eine Karte auf: Stand, Hausaufgabe (Vorschlag aus der Planung), Tafelbild.
-  // Kein Dialog, alles wird beim Tippen gespeichert, „Fertig“ klappt sie nur zu.
+  // Die Abschlusskarte hält Änderungen lokal bis zur Bestätigung.
   let abschluss = $state(false);
   let abschlussEl = $state<HTMLElement>();
   let abschlussFeld = $state<HTMLTextAreaElement>();
@@ -401,56 +401,75 @@
       if (!tippt && fern !== standText.trim()) standText = fern;
     });
   });
-  let geplanteHA = $state('');
+  let entwurf = $state({ ha: '', notiz: '', stand: '', bearbeiten: false, andere: false, namen: false, ab: -1, basis: '' });
+  const sollZeigen = $derived(planAn && !!lernstoff && (hatPlan(lernstoff) || !!block?.reihe));
+  const planBloecke = () => semesterPlan(d, kurs, aktuellesHalbjahr(d, heute), heute).bloecke;
+  const naechster = $derived(abschluss && sollZeigen ? naechsterNach(planBloecke(), sk) : undefined);
+  // Alte Abschlüsse ohne Momentaufnahme haben den Rest bereits verschoben.
+  const vergeben = $derived(lernstoff?.phasenstand ? !!lernstoff.phasenstand.ziel :
+    lernstoff?.geschafft === 'teil' || lernstoff?.geschafft === 'nein');
+  const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
+  const rest = $derived(entwurf.ab >= 0 ? phasen.slice(entwurf.ab) : []);
+  const vorschlag = $derived(entwurf.bearbeiten ? entwurf.stand : standText.trim() ||
+    (rest.length ? `Weiter mit ${rest[0].titel}${thema ? ' (' + thema + ')' : ''}.` : ''));
+  const basis = () => JSON.stringify([kurs.id, sk, lernstoff?.ablauf, lernstoff?.text, lernstoff?.stand, lernstoff?.hausaufgabe, lernstoff?.geschafft]);
   let haFuer = '';
   $effect.pre(() => {
-    if (kurs && haFuer !== kurs.id + sk) { haFuer = kurs.id + sk; geplanteHA = kurs.lernstoff[sk]?.hausaufgabe?.trim() ?? ''; abschluss = false; }
-  });
-  const naechsteGeplant = $derived.by(() => {
-    const k = Object.keys(kurs?.lernstoff ?? {}).filter((x) => x > sk && kurs.lernstoff[x]?.text?.trim()).sort()[0];
-    return k ? { datum: k, text: kurs.lernstoff[k].text.trim() } : undefined;
+    if (kurs && haFuer !== kurs.id + sk) { haFuer = kurs.id + sk; abschluss = false; }
   });
   async function beenden() {
+    if (abschluss || !kurs) return;
+    entwurf = { ha: lernstoff?.hausaufgabe ?? '', notiz: '', stand: standText, bearbeiten: false, andere: false, namen: false, ab: -1, basis: basis() };
     abschluss = true;
     await tick();
     abschlussEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  // Soll/Ist am Stundenende (P28, E224): Was war geplant, was wurde geschafft? Der Rest rückt in die nächste Stunde.
-  const sollZeigen = $derived(planAn && !!lernstoff && (hatPlan(lernstoff) || !!block?.reihe));
-  const sollThema = $derived(lernstoff?.text?.trim() || block?.reihe?.titel || 'die geplante Stunde');
-  const planBloecke = () => semesterPlan(d, kurs, aktuellesHalbjahr(d, heute), heute).bloecke;
-  function geschafft() {
-    if (!lernstoff) return;
-    lernstoff.geschafft = lernstoff.geschafft === 'ja' ? undefined : 'ja';
-    speichern();
-  }
-  function teilweise(ab: number) {
-    const bl = planBloecke();
-    const n = naechsterNach(bl, sk);
-    if (!n) { zeige('Kein weiterer Unterrichtsblock im Halbjahr'); return; }
-    const alt = standText;
-    const r = restAufNaechste(kurs, sk, n.schluessel, ab);
-    if (!r) return;
-    if (standAn && !standText.trim()) { standText = r.stand; standTippen(); }
-    speichern();
-    zeige(`Rest kommt an den Anfang von ${datumWt(n.datum)}`, () => { r.zurueck(); standText = alt; standTippen(); speichern(); });
-  }
-  function nichtGeschafft() {
-    const r = nachruecken(kurs, planBloecke(), sk, d.material, true);
-    if (!r.ok) { zeige(r.grund); return; }
-    speichern();
-    zeige(`„${sollThema}“ kommt nächstes Mal dran, ${r.anzahl} Stunde${r.anzahl === 1 ? '' : 'n'} nachgerückt`, () => { r.zurueck(); speichern(); });
-  }
-  const kbText = $derived(klassenbuchText(lernstoff, block?.reihe?.titel));
+  const kbText = $derived(klassenbuchText(abschluss && lernstoff ? { ...lernstoff, hausaufgabe: entwurf.ha, stand: vorschlag } : lernstoff, block?.reihe?.titel));
   async function klassenbuchKopieren() {
     try { await navigator.clipboard.writeText(kbText); zeige('Kopiert. In WebUntis beim Lehrstoff einfügen.'); }
     catch { zeige('Kopieren ging nicht.'); }
   }
-  function haSetzen(t: string) { if (lernstoff) { lernstoff.hausaufgabe = t; speichern(); } }
-  function abschlussFertig() {
+  function abschlussFertig(uebernehmen: boolean) {
+    if (!abschluss) return;
+    if (basis() !== entwurf.basis) { zeige('Die Stunde wurde geändert. Bitte den Abschluss erneut öffnen.'); return; }
+    const k = kurs, tag = sk, alt = standText, text = vorschlag;
+    const vorherHA = lernstoff?.hausaufgabe, vorherStatus = lernstoff?.geschafft, vorherPhasen = lernstoff?.phasenstand;
+    let rueck: (() => void) | undefined;
+    if (sollZeigen && lernstoff && !vergeben && entwurf.ab !== -1) {
+      if (uebernehmen && entwurf.ab === 0) {
+        const r = nachruecken(k, planBloecke(), tag, d.material, true);
+        if (!r.ok) { zeige(r.grund); return; }
+        rueck = r.zurueck;
+      } else if (uebernehmen && rest.length && naechster) {
+        const r = restAufNaechste(k, tag, naechster.schluessel, entwurf.ab);
+        if (!r) return;
+        rueck = r.zurueck;
+      }
+      const ab = entwurf.ab === -2 ? phasen.length : entwurf.ab;
+      lernstoff.geschafft = entwurf.ab === -2 ? 'ja' : ab === 0 ? 'nein' : 'teil';
+      lernstoff.phasenstand = {
+        erledigt: phasen.slice(0, ab).map(p => p.titel), offen: rest.map(p => p.titel),
+        ziel: rueck ? naechster?.schluessel : undefined
+      };
+    }
+    if (lernstoff) lernstoff.hausaufgabe = entwurf.ha;
+    if (standAn) { standText = text; standSetzen(k, tag, text); }
+    const mitStand = standAn;
+    const merker = mitStand && merkerDazu(k, entwurf.notiz, neueId(), tag);
     abschluss = false;
     speichern();
-    zeige(standAn && standText.trim() ? 'Gespeichert · die nächste Stunde beginnt damit' : 'Gespeichert');
+    zeige(rueck ? 'Gespeichert · in die nächste Stunde übernommen' : 'Gespeichert', () => {
+      rueck?.();
+      const l = k.lernstoff[tag];
+      if (l && vorherHA !== undefined) {
+        l.hausaufgabe = vorherHA;
+        l.geschafft = vorherStatus;
+        l.phasenstand = vorherPhasen;
+      }
+      if (merker) merkerWeg(k, merker.id);
+      if (mitStand) { standSetzen(k, tag, alt); if (k === kurs && tag === sk) standText = alt; }
+      speichern();
+    });
   }
   let endeGemeldet = '';
   $effect(() => {
@@ -458,7 +477,7 @@
     if (slot.art !== 'vorbei' || endeGemeldet === schluessel) return;
     if (minJetzt - minuten(slot.ende) > 10) { endeGemeldet = schluessel; return; } // Seite erst später geöffnet: nichts melden
     endeGemeldet = schluessel;
-    abschluss = true;
+    untrack(() => void beenden());
   });
 
   // Tafel-Ansicht (E164): eigener Knopf oben, auch ohne Modul „Zufall und Gruppen“ (dann nur Aufgabe, Timer, Klausur-Uhr)
@@ -466,7 +485,6 @@
   let tafel = $state<boolean | { i: number; rest: number } | 'methode' | 'exit' | 'mitmachen' | 'timer'>(page.url.searchParams.has('tafel'));
   // Stundenablauf (E164): nur wenn in der Planung Schritte mit Minuten stehen. Die Phasen laufen ab Stundenbeginn mit;
   // Antippen einer Phase heißt „hier sind wir jetzt“ und verschiebt den Rest. Gemerkt nur für diese Sitzung.
-  const phasen = $derived(ablaufLesen(lernstoff?.ablauf));
   let ablaufNeu = $state<{ ab: number; beginn: number } | null>(null);
   let ablaufFuer = '';
   const ablaufSchluessel = () => `leo-ablauf:${kurs?.id}:${heute}:${slot.beginn}`;
@@ -538,7 +556,7 @@
   // Full HD: Spalte rechts; iPad und Handy: Band unter der Klasse. Ein Werkzeug öffnet schwebend über der Seite,
   // Antippen daneben schließt es. Die Werkzeuge bleiben im Hintergrund geladen (Zufall, Mitmachen laufen weiter).
   type WerkzeugId = 'zufall' | 'gruppen' | 'timer' | 'mitmachen' | 'methode' | 'tafel' | 'exit' | 'naechste' | 'material' | 'lernstoff';
-  let werkzeug = $state<WerkzeugId | null>(null);
+  let werkzeug = $state<WerkzeugId | null>(page.url.searchParams.has('material') && istAn(d.einstellungen, 'ablage') ? 'material' : null);
   const kurzVor = $derived(erfassbar(slot) && (slot.art === 'live' || slot.art === 'test') && minuten(slot.ende) - minJetzt <= 10 && minuten(slot.ende) > minJetzt);
   const zufallStand = $derived(rundenStand(kurs.zufall ?? neuerStand(true), anwesend.map((s) => s.id)));
   // Kachel Mitmachen (E177): läuft eine Runde, zeigt sie Art und Antworten; sonst die eingeschalteten Arten
@@ -712,58 +730,73 @@
       </div>
     {/if}
     {#if abschluss}
+        {@const verschieben = sollZeigen && !vergeben && (entwurf.ab === 0 || rest.length > 0)}
       <section class="karte abschluss" bind:this={abschlussEl} aria-label="Stunde beenden">
         <div class="zeile wrap">
           <h2 class="raum">{slot.art === 'vorbei' ? 'Stand speichern' : 'Stunde beenden'}</h2>
-          {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}<span class="klein leise">{ohneEintrag} noch ohne mündliche Bewertung</span>{/if}
+          {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}
+            <button class="knopf leise" aria-expanded={entwurf.namen} onclick={() => entwurf.namen = !entwurf.namen}>{ohneEintrag} ohne mündliche Bewertung {entwurf.namen ? '▾' : '▸'}</button>
+          {/if}
         </div>
-        {#if muendlichAn && ohneEintrag && d.einstellungen.stundenendeHinweis}
-          <div class="ohnechips" role="group" aria-label="Noch ohne mündliche Bewertung">{#each ohneListe as s (s.id)}<button class="chip" onclick={() => oeffnen(s)}>{kurzname(s)}</button>{/each}</div>
+        {#if entwurf.namen && muendlichAn && d.einstellungen.stundenendeHinweis}
+          <div class="ohnechips">{#each ohneListe as s (s.id)}<button class="chip" onclick={() => oeffnen(s)}>{kurzname(s)}</button>{/each}</div>
         {/if}
-        <div class="abraster">
-          {#if standAn}
-            <div class="feld">
-              <span>Wo sind wir stehengeblieben?</span>
-              {#if standVorschlaege.length}
-                <div class="vorschlag" role="group" aria-label="Stand antippen">
-                  {#each standVorschlaege as v}<button class="chip" aria-pressed={standText === v.wert} onclick={() => standVorschlag(v, abschlussFeld)}>{v.text}</button>{/each}
-                </div>
-              {/if}
-              <textarea rows="2" bind:this={abschlussFeld} bind:value={standText} oninput={standTippen} placeholder="z. B. Aufgabenblock A bis Nr. 4 verglichen" aria-label="Wo sind wir stehengeblieben?"></textarea>
-            </div>
-          {/if}
-          {#if lernstoff}
-            <div class="feld">
-              <span>Hausaufgabe bis zum nächsten Mal</span>
-              <div class="vorschlag" role="group" aria-label="Hausaufgabe antippen">
-                {#if geplanteHA}<button class="chip" aria-pressed={lernstoff.hausaufgabe.trim() === geplanteHA} onclick={() => haSetzen(geplanteHA)}>Wie geplant: {geplanteHA}</button>{/if}
-                <button class="chip" aria-pressed={!lernstoff.hausaufgabe.trim()} onclick={() => haSetzen('')}>Keine</button>
-              </div>
-              <input class="eingabe" bind:value={lernstoff.hausaufgabe} oninput={speichern} placeholder="z. B. AB Seite 2, Nr. 3" aria-label="Hausaufgabe" />
-            </div>
-          {/if}
-        </div>
-        {#if sollZeigen && lernstoff}
+        {#if sollZeigen && !vergeben}
           <div class="feld soll">
-            <span>Geplant war: {sollThema}{phasen.length ? ` · ${phasen.length} Phasen` : ''}. Geschafft?</span>
-            <div class="vorschlag" role="group" aria-label="Geplantes geschafft?">
-              <button class="chip" aria-pressed={lernstoff.geschafft === 'ja'} onclick={geschafft}>Alles geschafft</button>
-              {#each phasen.slice(1) as p, i}<button class="chip" aria-pressed={false} onclick={() => teilweise(i + 1)}>Teilweise, ab „{p.titel}“ nächstes Mal</button>{/each}
-              <button class="chip" aria-pressed={lernstoff.geschafft === 'nein'} disabled={lernstoff.geschafft === 'nein'} onclick={nichtGeschafft}>Nicht geschafft, nächstes Mal</button>
+            <span>Ab wo geht es nächstes Mal weiter? {#if phasen.length}<small class="leise">Erste offene Phase antippen</small>{/if}</span>
+            <div class="wahl">
+              {#each phasen as p, i}
+                {@const offen = entwurf.ab >= 0 && i >= entwurf.ab}
+                <button class="chip" aria-pressed={offen} onclick={() => entwurf.ab = i}>
+                  {entwurf.ab !== -1 && !offen ? '✓ ' : ''}{p.titel} <small>{p.min}′{offen ? ' · offen' : ''}</small>
+                </button>
+              {/each}
             </div>
-            {#if lernstoff.geschafft === 'teil'}<span class="klein leise">Der Rest steht am Anfang der nächsten Stunde.</span>{/if}
+            <div class="vorschlag">
+              <button class="chip" aria-pressed={entwurf.ab === -2} onclick={() => entwurf.ab = -2}>Alles geschafft</button>
+              {#if !phasen.length}<button class="chip" aria-pressed={entwurf.ab === 1} onclick={() => entwurf.ab = 1}>Teilweise</button>{/if}
+              <button class="chip" aria-pressed={entwurf.ab === 0} onclick={() => entwurf.ab = 0}>Nichts davon</button>
+            </div>
           </div>
         {/if}
-        {#if naechsteGeplant}<p class="klein leise naechst">Nächstes Mal geplant ({datumWt(naechsteGeplant.datum)}): {naechsteGeplant.text}</p>{/if}
+        <div class="uebernahme">
+          {#if verschieben}
+            {#if naechster}
+              <b>Kommt in die nächste Stunde · {datumWt(naechster.datum)} · {naechster.beginn}</b>
+              <div>{entwurf.ab === 0 ? 'Ganze Planung nachrücken' : rest.map(p => p.titel + ' ' + p.min + '′').join(', ') + ' · ganz an den Anfang'}</div>
+            {:else}Kein weiterer Unterrichtsblock im Halbjahr.{/if}
+          {/if}
+          {#if standAn}
+            {#if entwurf.bearbeiten}
+              <textarea rows="2" bind:this={abschlussFeld} bind:value={entwurf.stand} aria-label="Wo sind wir stehengeblieben?"></textarea>
+            {:else}
+              <div>Stand: {vorschlag || 'Noch kein Eintrag'} <button class="link" onclick={async () => { entwurf.stand = vorschlag; entwurf.bearbeiten = true; await tick(); abschlussFeld?.focus(); }}>ändern</button></div>
+            {/if}
+          {/if}
+        </div>
+        <div class="abraster">
+          {#if lernstoff}
+            <div class="feld">
+              <span>Hausaufgabe</span>
+              <div class="vorschlag">
+                {#if lernstoff.hausaufgabe}<button class="chip" aria-pressed={!entwurf.andere && entwurf.ha === lernstoff.hausaufgabe} onclick={() => { entwurf.ha = lernstoff?.hausaufgabe ?? ''; entwurf.andere = false; }}>{lernstoff.hausaufgabe}</button>{/if}
+                <button class="chip" aria-pressed={!entwurf.ha && !entwurf.andere} onclick={() => { entwurf.ha = ''; entwurf.andere = false; }}>Keine</button>
+                <button class="chip" aria-pressed={entwurf.andere} onclick={() => entwurf.andere = true}>Andere</button>
+              </div>
+              {#if entwurf.andere}<input class="eingabe" bind:value={entwurf.ha} aria-label="Hausaufgabe" />{/if}
+            </div>
+          {/if}
+          {#if standAn}<label class="feld"><span>Notiz <small class="leise">freiwillig, auch per Diktat der Tastatur</small></span><input class="eingabe" bind:value={entwurf.notiz} placeholder="z. B. Kopien für Mediation fehlen" /></label>{/if}
+        </div>
         <div class="zeile wrap abende">
+          {#if verschieben && naechster}<button class="knopf haupt" onclick={() => abschlussFertig(true)}>Übernehmen und fertig</button>{/if}
+          <button class="knopf" class:haupt={!verschieben || !naechster} onclick={() => abschlussFertig(false)}>{verschieben ? 'Ohne Übernahme fertig' : 'Fertig'}</button>
           {#if ablageAn}<TafelbildKnopf {kurs} datum={sk} />{/if}
-          <span class="raum klein leise">Wird beim Tippen gespeichert.</span>
           {#if kbText}<button class="knopf leise" onclick={klassenbuchKopieren}>Fürs Klassenbuch kopieren</button>{/if}
-          <button class="knopf haupt" onclick={abschlussFertig}>Fertig</button>
         </div>
       </section>
     {/if}
-    <StundeStand {kurs} {sk} {heute} {standAn} {vorher} {davor} {merkerJetzt} {block} {lernstoff} {zuletzt} onabhaken={abhaken} onwiederoeffnen={wiederOeffnen} />
+    <StundeStand haKontrolle={haAn ? () => sitzModus = 'hausaufgaben' : undefined} materialZahl={ablageAn ? material.length : 0} zeigMaterial={() => werkzeugAuf('material')} {kurs} {sk} {heute} {standAn} {vorher} {davor} {merkerJetzt} {block} {lernstoff} {zuletzt} onabhaken={abhaken} onwiederoeffnen={wiederOeffnen} />
 
     {#if sitzModus === 'hausaufgaben'}
       <div class="haleiste">
@@ -1289,12 +1322,17 @@
   .phase.an .pmin { color: var(--leo-akzent); font-weight: 700; }
   .stapel :global(.tafelbild) { align-self: flex-start; }
   /* Stunde beenden (E164) */
-  .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 150px; }
+  .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 60px; }
   .abschluss h2 { margin: 0; }
-  .abraster { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .abraster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .abraster .vorschlag { margin: 4px 0 6px; }
-  .abraster textarea, .abraster input { width: 100%; }
-  .naechst { margin: 0; }
+  .abraster input { width: 100%; }
+  .abschluss .chip { max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+  .wahl { display:flex; flex-wrap:wrap; gap:6px; }
+  .wahl button { flex:1 1 115px; display:grid; white-space:normal; padding:6px; }
+  .wahl button[aria-pressed=true] { background:var(--leo-stern-hell); border-color:var(--leo-stern); color:var(--leo-tinte); }
+  .uebernahme:not(:empty) { display:grid; gap:4px; background:var(--leo-akzent-hell); padding:10px; border-radius:var(--leo-r-m); }
+  .uebernahme textarea { width:100%; }
   .abende { gap: 10px; }
   @media (max-width: 720px) { .abraster { grid-template-columns: 1fr; } .ablauf { flex-direction: column; align-items: stretch; } .ablauf > .pille { align-self: flex-start; } .ptitel { font-size: 12px; } .phase { padding: 4px 6px; } }
   /* „Noch nicht bewertet“ als Aufklappliste (E182) */

@@ -20,6 +20,10 @@ gleich('alter Übergang vor heute', letzterStand(alt, '2026-11-20')?.text, 'Unit
 gleich('nicht vor seinem Tag', letzterStand(alt, '2026-11-13'), undefined);
 
 // Setzen führt uebergang nach, Leeren fällt auf den Stand davor zurück
+const nurPhasen = k();
+nurPhasen.lernstoff['2026-11-14'] = { text:'', hausaufgabe:'', phasenstand:{ erledigt:[], offen:['Diskussion'] } };
+gleich('Auch ohne Thema bleibt die letzte Stunde mit offenen Phasen sichtbar', letzteStunde(nurPhasen,'2026-11-15')?.datum, '2026-11-14');
+
 const a = k();
 standSetzen(a, '2026-11-20', '  Aufgabe 2 fertig ');
 gleich('gesetzt am Tag', a.lernstoff['2026-11-20'].stand, 'Aufgabe 2 fertig');

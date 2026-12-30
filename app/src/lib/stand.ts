@@ -48,8 +48,8 @@ export function letzteStunde(kurs: MitStand, vor: string) {
   return { datum, thema: l?.text?.trim() ?? '', hausaufgabe: l?.hausaufgabe?.trim() ?? '', stand: st?.text ?? '', standDatum: st?.datum ?? datum };
 }
 
-const hatInhalt = (l: { text?: string; hausaufgabe?: string; stand?: string } | undefined) =>
-  !!(l && (l.text?.trim() || l.hausaufgabe?.trim() || l.stand?.trim()));
+const hatInhalt = (l: { text?: string; hausaufgabe?: string; stand?: string; phasenstand?: unknown } | undefined) =>
+  !!(l && (l.text?.trim() || l.hausaufgabe?.trim() || l.stand?.trim() || l.phasenstand));
 
 /** Tage zwischen zwei ISO-Daten (ohne Zeitzonen-Sprünge). */
 export function tageZwischen(von: string, bis: string) {
