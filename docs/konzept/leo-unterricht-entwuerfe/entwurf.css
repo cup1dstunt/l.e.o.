@@ -1,0 +1,59 @@
+/* Nur für die Entwürfe. Farben kommen aus den Variablen der App (design/tokens.css). */
+.entwurf-marke { position: fixed; top: 0; left: calc(50% + 80px); transform: translateX(-50%); z-index: 500; white-space: nowrap; font: 700 11px/1 'Inter Variable', Inter, sans-serif; letter-spacing: .04em; padding: 3px 12px 4px; border-radius: 0 0 10px 10px; background: var(--leo-tinte); color: var(--leo-karte); }
+.neu { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.neu p, .neu h3 { margin: 0; }
+.neu-karte { background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.neu-karte.laeuft-jetzt { border: 2px solid var(--leo-akzent); }
+.neu-zeile { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.neu-zeile.breit { justify-content: space-between; align-items: baseline; }
+.neu-marke { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--leo-akzent); }
+.neu-leise { color: var(--leo-leise); }
+.neu-klein { font-size: var(--leo-text-s); }
+.neu-kurs { font-size: 15px; font-weight: 650; color: var(--leo-leise); }
+.neu-thema { font-size: 24px; line-height: 1.25; font-weight: 750; overflow-wrap: anywhere; }
+.neu-balken { height: 8px; border-radius: 999px; background: var(--leo-flaeche-leise); overflow: hidden; }
+.neu-balken span { display: block; height: 100%; background: var(--leo-akzent); }
+.neu-wege { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
+.neu-wege > a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; text-align: center; text-decoration: none; }
+.neu-wege small { font-size: 12px; font-weight: 500; opacity: .85; }
+.neu-stand { border: 1px solid var(--leo-linie-fein); border-radius: var(--leo-r-m); background: var(--leo-flaeche-leise); padding: 10px 12px; }
+.neu-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--leo-akzent); font-weight: 600; }
+.neu-pruefen { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.neu-pruefen li { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--leo-linie); }
+.neu-pruefen li.da { background: var(--leo-akzent-hell); border-color: transparent; color: var(--leo-akzent); }
+.neu-pruefen li.fehlt { border-style: dashed; color: var(--leo-leise); }
+.neu-stunde { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.neu-stunde > a { grid-column: 2; grid-row: 1 / span 3; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.neu-stunde > :not(a) { grid-column: 1; }
+.neu-stand a { display: inline-block; padding: 15px 8px; margin: -15px -8px; }
+.neu button, .neu .chip, .neu summary { min-height: 44px; }
+.neu.abschluss-neu { scroll-margin-top: 170px; margin-bottom: 12px; }
+.neu h2 { margin: 0; font-size: 17px; }
+.neu-phasen { display: flex; flex-wrap: wrap; gap: 6px; }
+.neu-phasen button { flex: 1 1 130px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 56px; padding: 6px 10px; font: inherit; font-size: 14px; font-weight: 650; text-align: left; color: var(--leo-tinte); background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); }
+.neu-phasen small { font-weight: 500; color: var(--leo-leise); }
+.neu-phasen button.fertig { background: var(--leo-akzent-hell); border-color: transparent; }
+.neu-phasen button.offen { border: 2px dashed var(--leo-akzent); }
+.neu-uebernahme { border: 2px solid var(--leo-akzent); border-radius: var(--leo-r-m); padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.neu-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.neu-feld { display: flex; flex-direction: column; gap: 6px; }
+.neu input { box-sizing: border-box; width: 100%; min-height: 44px; }
+.neu .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+.neu-weiter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.neu-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.neu-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.neu-filter summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-pill); background: var(--leo-karte); font-weight: 600; font-size: 14px; }
+.neu-filter details { position: relative; }
+.neu-filter details > div { position: absolute; z-index: 20; top: 48px; left: 0; width: 260px; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: var(--leo-karte); border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); box-shadow: var(--leo-schatten-pop); }
+.neu-filter .kurzweg { margin-left: auto; }
+.neu-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.neu-kachel { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-karte); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.neu-kachel a { min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; margin-top: auto; }
+.neu-hg { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.neu-dialog { background: var(--leo-karte); color: var(--leo-tinte); border-radius: var(--leo-r-xl); box-shadow: var(--leo-schatten-pop); width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; padding: 18px 20px; }
+.neu-schritte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.neu-schritte li { border: 1px solid var(--leo-linie); border-radius: var(--leo-r-m); padding: 10px; font-size: 14px; }
+.neu-tafel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--leo-r-m); background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie-fein); }
+.neu-tafel div { background: var(--leo-karte); border-radius: var(--leo-r-m); padding: 10px; font-size: 13px; }
+.neu.neu-filter { flex-direction: row; }
+.neu details.mehr > summary { display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--leo-akzent); }
