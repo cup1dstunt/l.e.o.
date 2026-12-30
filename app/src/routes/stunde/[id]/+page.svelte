@@ -422,7 +422,7 @@
     entwurf = { ha: lernstoff?.hausaufgabe ?? '', notiz: '', stand: standText, bearbeiten: false, andere: false, namen: false, ab: -1, basis: basis() };
     abschluss = true;
     await tick();
-    abschlussEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    abschlussEl?.scrollIntoView({ behavior: 'instant', block: 'start' });
   }
   const kbText = $derived(klassenbuchText(abschluss && lernstoff ? { ...lernstoff, hausaufgabe: entwurf.ha, stand: vorschlag } : lernstoff, block?.reihe?.titel));
   async function klassenbuchKopieren() {
@@ -1322,7 +1322,7 @@
   .phase.an .pmin { color: var(--leo-akzent); font-weight: 700; }
   .stapel :global(.tafelbild) { align-self: flex-start; }
   /* Stunde beenden (E164) */
-  .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 60px; }
+  .abschluss { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--leo-akzent); scroll-margin-top: 168px; }
   .abschluss h2 { margin: 0; }
   .abraster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .abraster .vorschlag { margin: 4px 0 6px; }
