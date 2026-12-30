@@ -43,7 +43,7 @@ try {
   await p.getByRole('button',{name:/Einspielen und starten/}).click();
   await p.getByRole('button',{name:'Später'}).click({timeout:5000}).catch(() => {});
   await p.goto(BASIS+'/planung?reiter=interaktiv');
-  await p.getByRole('button',{name:/Neues Quiz/}).click();
+  await p.getByRole('button',{name: 'Neues Quiz', exact: true}).click();
   const editor = p.locator('.editor');
   const neu = n => editor.locator('[data-levelziel="'+n+'"]').last();
   const karte = i => editor.locator('article[data-karte="'+i+'"]');
@@ -132,7 +132,7 @@ try {
   await klick(editor,'Text'); assert.equal(await quelle.inputValue(),overtourism);
   await klick(editor,'Baukasten'); await klick(editor,'Studio');
   await knopf(editor,'Abbrechen').first().click();
-  await p.getByRole('button',{name:/Neues Quiz/}).click();
+  await p.getByRole('button',{name: 'Neues Quiz', exact: true}).click();
   assert.equal(await knopf(editor,'Studio').getAttribute('aria-pressed'),'true');
   await editor.getByLabel('Titel',{exact:true}).fill('Studioprobe');
   const buehne = editor.getByRole('region',{name:'Bühne'});

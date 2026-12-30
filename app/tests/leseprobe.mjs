@@ -48,7 +48,7 @@ try {
   await p.goto(BASIS+'/planung?reiter=interaktiv');
   await p.getByRole('heading',{name:'Neu vorbereiten'}).waitFor();
   const vorher = await p.locator('article.kachel').count();
-  await p.getByRole('button',{name:/Neues Leserennen/}).click();
+  await p.getByRole('button',{name: 'Neues Leserennen', exact: true}).click();
   const ed = p.locator('.editor');
   assert.equal(await knopf(ed,'▷ Ausprobieren').isDisabled(), true, 'ohne Inhalt nichts auszuprobieren');
   await ed.getByLabel('Titel',{exact:true}).fill('Work placement');
