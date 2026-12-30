@@ -9,10 +9,24 @@ jobs:
   vorpruefung:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      # Der Repositoryname endet mit einem Punkt. Windows kürzt diesen im
+      # Standard-Checkout-Pfad. Nur die drei Skripte des Prüfcommits laden.
+      - name: Pilotdateien im temporären Verzeichnis bereitstellen
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($file in 'EdgePolicy.ps1','Test-LeoLive.ps1','Test-Pilot.ps1') {
+            $content = gh api "repos/$env:GITHUB_REPOSITORY/contents/pilot/windows/${file}?ref=$env:GITHUB_SHA" --jq .content
+            if ($LASTEXITCODE -ne 0) { throw "Abruf fehlgeschlagen: $file" }
+            [IO.File]::WriteAllBytes((Join-Path $env:RUNNER_TEMP $file), [Convert]::FromBase64String(($content -join '')))
+          }
       - name: Windows PowerShell 5.1
         shell: powershell
-        run: ./pilot/windows/Test-Pilot.ps1
+        working-directory: ${{ runner.temp }}
+        run: ./Test-Pilot.ps1
       - name: PowerShell 7
         shell: pwsh
-        run: ./pilot/windows/Test-Pilot.ps1
+        working-directory: ${{ runner.temp }}
+        run: ./Test-Pilot.ps1
