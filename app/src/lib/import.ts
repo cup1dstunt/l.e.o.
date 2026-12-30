@@ -13,8 +13,8 @@
 import type { Daten, Gruppe, Kurs, Leistung, Profil, Schueler, Zelle } from './typen.ts';
 import { kaufm, npZuNote, zellSchluessel } from './rechnen.ts';
 import { nameNorm } from './stammdaten.ts';
-import { ausVorlage } from './sitzplan.ts';
 import { excelDatum, spaltenName, zelle, type Blatt, type Mappe, type Wert } from './xlsx.ts';
+export { kursAnlegen } from './kurs.ts';
 
 export type Quelle = 'upz' | 'tabelle';
 export type Skala = 'np' | 'note' | 'prozent';
@@ -556,15 +556,6 @@ export function vorschau(kurs: Kurs | null, p: Paket, ziele: SchuelerZiel[], spa
       abweichend: zellen.filter((z) => z.aenderung === 'abweichend').length
     };
   });
-}
-
-/** Neue, leere Klasse für den Import (ohne WebUntis). Der Sitzplan wird beim Übernehmen gefüllt. */
-export function kursAnlegen(id: string, a: { name: string; fach: string; klasse: string; profil: Profil }): Kurs {
-  return {
-    id, name: a.name, fach: a.fach, klasse: a.klasse, raum: '', profil: a.profil, schueler: [], leistungen: [],
-    gewichte: { klausuren: 0.5, sonstige: 0.5, mitarbeit: 0.6, sl: 0.4 },
-    zellen: {}, endnoten: {}, stundenGehalten: 0, lernstoff: {}, uebergang: null, sitzplan: ausVorlage('reihen')
-  };
 }
 
 export interface Ergebnis { schuelerNeu: number; schuelerDazu: number; spaltenNeu: number; zellen: number; uebersprungen: number }

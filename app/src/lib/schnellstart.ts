@@ -2,7 +2,7 @@
 // Ein Raum ohne Klasse: Titel frei, Namen aus einer eingefügten Liste (Standard) oder anonym. Nichts landet in einer Klasse.
 // Der Raum liegt als eigener Lernstoff in den Einstellungen (`schnellstart`), nicht unter `kurse`, und taucht in keiner Klassenliste auf.
 import { APP_NAME } from './edition.ts';
-import { kursAnlegen } from './import.ts';
+import { kursAnlegen } from './kurs.ts';
 import { kurznameIn } from './hilfen.ts';
 import type { Einstellungen, Kurs, KurznameArt, Lernstoff, Schueler } from './typen.ts';
 

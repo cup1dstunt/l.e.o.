@@ -1,6 +1,6 @@
 // Klassenlisten im Schul-Briefkasten (E265): aus dem LUSD-Export wird eine kleine Datei mit Klasse, Vorname und Nachname.
 // Sie entsteht im Browser; der volle Export verlässt den Rechner nicht. Die Datei liegt auf dem Schulserver (LEO_KLASSEN).
-import { spaltenErkennen, zeileLesen, FELDER } from './stammdaten.ts';
+import { spaltenErkennen, zeileLesen, FELDER } from './csv.ts';
 
 export const DATEINAME = 'klassen.json';
 export type Person = [vorname: string, nachname: string];
