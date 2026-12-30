@@ -1,0 +1,53 @@
+name: Leo Live Windows-Pilot
+on:
+  pull_request:
+    paths: ['windows/**', '.github/workflows/live-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Nur die Live-Ausgabe verpacken
+        working-directory: app
+        env:
+          LEO_EDITION: live
+          LEO_BUILD: ${{ github.run_number }}
+          LEO_COMMIT: ${{ github.sha }}
+        run: |
+          npm ci
+          npm run build
+          mv build ../windows/www
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-quellen
+          path: windows/
+          retention-days: 2
+  pilot:
+    needs: assets
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      # Der Repositoryname endet mit einem Punkt. Windows kürzt den Checkout-Pfad.
+      - name: Live-Build aus diesem Lauf beziehen
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name windows-quellen --dir LeoPilot
+      - name: Installer bauen, offline starten, erneut installieren und entfernen
+        working-directory: ${{ runner.temp }}
+        shell: pwsh
+        run: ./LeoPilot/Pilot.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeoLive-Pilot-x64
+          path: ${{ runner.temp }}/LeoPilot/Output/
+          if-no-files-found: error
+          retention-days: 14
