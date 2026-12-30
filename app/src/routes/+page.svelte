@@ -11,9 +11,8 @@
   import { sitzung } from '$lib/sitzung.svelte';
   import { zellSchluessel } from '$lib/rechnen';
   import { hinweise, brauchtAufmerksamkeit, schwellenVon } from '$lib/auswertung';
-  import Zeitbalken from '$lib/ui/Zeitbalken.svelte';
   import { onMount } from 'svelte';
-  import { blockAm, blockZu, schluesselAm, reiheText, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
+  import { blockAm, blockZu, schluesselAm, semesterPlan, aktuellesHalbjahr } from '$lib/semester';
   import { wegZurKlausur } from '$lib/klausurplan';
   import { checkliste, faelligBald, klausurLeistung, plusTage } from '$lib/klausurstoff';
   import { materialListe } from '$lib/material';
@@ -148,12 +147,17 @@
   const mitFuerStunde = (kursId: string, datum: string, beginn?: string) => anzahlAngehaengt(kurs(kursId)?.lernstoff[stundeVon(kursId, datum, beginn)]);
   // Titel der angehängten Mitmach-Elemente für die Stundenkachel (P30)
   const mitTitel = (kursId: string, datum: string, beginn?: string) => { const sl = stundeVon(kursId, datum, beginn); return angehaengt(d.einstellungen, kurs(kursId)?.lernstoff[sl], sl).map((x) => x.r.titel); };
-  const geplantFuer = (kursId: string, datum: string, beginn?: string) => {
-    const k = kurs(kursId);
-    const b = blockAm(d, k, datum, hISO, beginn);
-    if (!b) return '';
-    return [reiheText(b), k.lernstoff[b.schluessel]?.text].filter(Boolean).join(' · ');
-  };
+  const danach = $derived(plan.laeuft && plan.heute.find(s => s.kursId && !s.ausfall && minuten(s.beginn) >= minuten(plan.laeuft!.ende) && kurs(s.kursId)));
+  function vorbereitung(k: Kurs, datum: string, beginn: string) {
+    const b = planAn ? blockAm(d, k, datum, hISO, beginn) : undefined;
+    const l = k.lernstoff[stundeVon(k.id, datum, beginn)];
+    return {
+      thema: planAn ? l?.text?.trim() || (b?.klausur ? 'Klausur' : b?.reihe?.titel) : '',
+      fortschritt: b?.reihe ? ` · Block ${b.nr} von ${b.reihe.bloecke}` : '',
+      ablauf: planAn && !!l?.ablauf?.trim(),
+      material: ablageAn ? materialFuerStunde(k.id, datum, beginn) : 0
+    };
+  }
   // Morgen-Karte (D7): erst wenn heute keine eigene Stunde mehr kommt (Konstantin 04.12.: der laufende Tag geht vor),
   // also nach der letzten Stunde, an freien Tagen und am Wochenende. Zeigt den nächsten Tag mit Unterricht (bis 10 Tage).
   const restHeute = $derived(plan.heute.some((s) => !!s.kursId && !s.ausfall && minuten(s.ende) > plan.min));
@@ -449,6 +453,20 @@
   {/if}
 
 
+  {#snippet vorbereitet(k: Kurs, datum: string, beginn: string)}
+    {@const v = vorbereitung(k, datum, beginn)}
+    <div class="vorbereitung">
+      <div>
+        {#if planAn}<span>{v.thema || 'Noch kein Thema'}</span>{/if}
+        <div class="zeile wrap klein">
+          {#if planAn}<span class:bereit={!!v.thema}>{v.thema ? '✓ Thema' : 'Thema fehlt'}</span>{/if}
+          {#if v.ablauf}<span class="bereit">✓ Ablauf</span>{/if}
+          {#if v.material}<span class="bereit">✓ Material {v.material}</span>{/if}
+        </div>
+      </div>
+      {#if planAn}<a class="knopf" href="/planung/{k.id}?stunde={encodeURIComponent(stundeVon(k.id, datum, beginn))}">{v.thema ? 'Ansehen' : 'Vorbereiten'}</a>{/if}
+    </div>
+  {/snippet}
   <!-- Drei Zonen (UI-01, E192): Jetzt · Zu erledigen · Rückblick. Leere Zonen verschwinden. -->
   <div class="zonen" class:einzeln={!jetztZone || !aufgaben.length}>
     {#if jetztZone}
@@ -456,24 +474,30 @@
       <h2 class="zonetitel">Jetzt</h2>
     {#if jetztZone === 'stunde' && haupt}
       {@const k = kurs(haupt.kursId)}
+        {@const vorn = vorbereitung(k, hauptDatum, haupt.beginn)}
+        {@const adresse = stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}
       <!-- D13: die ganze Kachel führt in die Live-Stunde; Knöpfe und Links darin behalten ihr eigenes Ziel -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <section class="karte laeuft" class:aktiv={!!plan.laeuft} class:tippbar={an('stunde')} onclick={(e) => { if (an('stunde') && !(e.target as HTMLElement).closest('a, button, input, textarea, select, label')) goto(stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })); }}>
         <div class="oben">
-          <span class="marke">{plan.laeuft ? 'Läuft gerade' : `Als Nächstes${'tagText' in haupt && haupt.tagText ? ' · ' + haupt.tagText : ''}`}</span>
+          <span class="marke">{plan.laeuft ? 'Läuft gerade · noch ' + (minuten(haupt.ende) - plan.min) + ' Min.' : `Als Nächstes${'tagText' in haupt && haupt.tagText ? ' · ' + haupt.tagText : ''}`}</span>
           <span class="leise">Raum {haupt.raum || k.raum} · Schüler ({k.schueler.length})</span>
         </div>
-        <h2 class="kursname">{k.name}</h2>
+        <div><b>{k.name}{vorn.fortschritt}</b>
+          {#if planAn}<h2 class="kursname">{vorn.thema || 'Noch kein Thema'}</h2>{/if}
+        </div>
         {#if haupt.zusammen || haupt.vertretung}<p class="klein leise">{haupt.vertretung ? 'Vertretung' : ''}{haupt.vertretung && haupt.zusammen ? ' · ' : ''}{haupt.zusammen ? `zusammen: ${haupt.zusammen}` : ''}</p>{/if}
         {#if plan.ausfallJetzt && !plan.laeuft}
           {@const a = kurs(plan.ausfallJetzt.kursId)}
           <p class="ausfallhinweis klein">{a.klasse} {a.fach} ({plan.ausfallJetzt.beginn} bis {plan.ausfallJetzt.ende}) {plan.ausfallJetzt.abgegeben ? 'übernimmt laut WebUntis eine andere Lehrkraft, du hast frei.' : 'fällt laut WebUntis aus.'}</p>
         {/if}
-        {#if plan.laeuft}
-          <Zeitbalken beginn={haupt.beginn} ende={haupt.ende} jetzt={plan.min} />
-        {:else}
-          <p class="leise zahl">{haupt.beginn} bis {haupt.ende}</p>
-        {/if}
+        <div class="knoepfe">
+          {#if an('stunde')}
+            <a class="knopf haupt einstieg" href={adresse}>Unterricht öffnen<small>Ablauf, Anwesenheit, Tafel</small></a>
+            {#if ablageAn}<a class="knopf" href="{adresse}&material=1">Material<small>{vorn.material} bereit</small></a>{/if}
+          {/if}
+          <a class="knopf" href="/kurs/{k.id}">Noten<small>Notenbuch</small></a>
+        </div>
         {#if standAn}
           {@const v = letzteStunde(k, stundeVon(k.id, hauptDatum, haupt.beginn))}
           {@const mk = faelligeMerker(k, stundeVon(k.id, hauptDatum, haupt.beginn))}
@@ -481,7 +505,7 @@
             <div class="uebergang">
               <span class="klein leise">Wo wir stehengeblieben sind{v?.stand ? ` (${datumKurz(v.standDatum)}, ${seitText(v.standDatum, hISO)})` : ''}</span>
               {#if v?.stand}<p>{v.stand}</p>{/if}
-              {#if v?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe:</span> {v.hausaufgabe}</p>{/if}
+              {#if v?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe:</span> {v.hausaufgabe} {#if an('hausaufgaben') && an('stunde')} · <a href="{adresse}&ha=1">kontrollieren ›</a>{/if}</p>{/if}
               {#if mk.length}<p class="klein"><span class="leise">Nicht vergessen:</span> {mk.map((m) => m.text).join(' · ')}</p>{/if}
             </div>
           {/if}
@@ -490,12 +514,9 @@
           {@const st = stilleIn(k.id, hauptDatum)}
           <p class="klein radarzeile nur-gross"><span class="still" aria-hidden="true"></span><span><span class="leise">Länger nicht dran:</span> {st.slice(0, 5).join(', ')}{st.length > 5 ? ` und ${st.length - 5} weitere` : ''}</span></p>
         {/if}
-        {#if an('hausaufgaben') && an('stunde') && standAn && letzteStunde(k, stundeVon(k.id, hauptDatum, haupt.beginn))?.hausaufgabe}
-          <p class="klein geplant nur-gross"><span class="leise">Hausaufgabe aufgegeben:</span> <a href="{stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}&ha=1">in der Stunde kontrollieren ›</a></p>
-        {/if}
-        {#if planAn && geplantFuer(k.id, hauptDatum, haupt.beginn)}
-          <p class="klein geplant"><span class="leise">Geplant:</span> {geplantFuer(k.id, hauptDatum, haupt.beginn)} · <a href="/planung/{k.id}">Planung</a></p>
-        {/if}
+        <div class="zeile wrap klein">
+        <a class="knopf" href="/kurs/{k.id}?neu=1">+ Leistung</a>
+        {#if planAn}<a href="/planung/{k.id}?stunde={encodeURIComponent(stundeVon(k.id, hauptDatum, haupt.beginn))}">Planung</a>{/if}
         {#if istAn(d.einstellungen, 'interaktiv')}
           {#if mitFuerStunde(k.id, hauptDatum, haupt.beginn)}
             <p class="klein geplant mitbereit" data-test="heute-interaktiv"><span class="leise">Interaktiv bereit:</span> {#each mitTitel(k.id, hauptDatum, haupt.beginn) as t}<a class="mitchip" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{t.slice(0, 36)}</a>{/each}</p>
@@ -503,34 +524,33 @@
             <p class="klein geplant"><a class="mitchip leer" href="/planung?reiter=interaktiv" data-test="heute-interaktiv-leer">+ Interaktiv vorbereiten</a></p>
           {/if}
         {/if}
-        {#if ablageAn && materialFuerStunde(k.id, hauptDatum, haupt.beginn)}
-          <p class="klein geplant"><span class="leise">Material:</span> <a href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>{materialFuerStunde(k.id, hauptDatum, haupt.beginn)} bereit</a></p>
-        {/if}
-        <div class="knoepfe">
-          {#if an('stunde')}
-            <a class="knopf haupt einstieg" href={stundenAdresse(k.id, { datum: hauptDatum, beginn: haupt.beginn })}>Live-Stunde öffnen</a>
-          {/if}
-          <a class="knopf" class:haupt={!an('stunde')} class:leise={an('stunde')} class:nur-gross={an('stunde')} href="/kurs/{k.id}?neu=1">+ Leistung</a>
-          <a class="knopf leise" class:nur-gross={an('stunde')} href="/kurs/{k.id}">Noten</a>
         </div>
         {#if !plan.laeuft && an('stunde')}<p class="klein leise">Stunden laufen zu ihren festen Zeiten. Ausprobieren geht jederzeit mit der <button class="link" onclick={teststunde}>Teststunde</button>.</p>{/if}
       </section>
     {/if}
 
+    {#if jetztZone === 'stunde' && danach && planAn}
+      {@const k = kurs(danach.kursId)}
+      <section class="karte" aria-label="Nächste Stunde">
+        <div class="oben"><span class="marke">Danach · {danach.beginn}</span><span class="leise">Raum {danach.raum || k.raum}</span></div>
+        <b>{k.name}</b>
+        {@render vorbereitet(k, hISO, danach.beginn)}
+      </section>
+    {/if}
     {#if jetztZone === 'morgen' && morgen}
     <section class="karte morgenkarte" aria-label="{morgenTitel}">
+      <div class="marke">{plan.heute.some(s => s.kursId && !s.ausfall) ? 'Nächster Unterrichtstag' : 'Heute kein Unterricht'}</div>
       <div class="zeile"><h2 class="raum">{morgenTitel}</h2><span class="klein leise">{morgenDatum} · {morgen.stunden.filter((s) => !s.ausfall).length} {morgen.stunden.filter((s) => !s.ausfall).length === 1 ? 'Stunde' : 'Stunden'}</span></div>
       <ul class="morgenliste">
         {#each morgen.stunden as s (s.kursId + s.beginn)}
           {@const k = kurs(s.kursId)}
           <li class:ausfall={s.ausfall}>
             <a class="mkopf" href={s.ausfall ? undefined : an('stunde') ? stundenAdresse(k.id, { datum: morgen.iso, beginn: s.beginn }) : `/kurs/${k.id}`}>
-              <b>{s.beginn} · {k.klasse} {k.fach}</b><span class="klein leise">{s.ausfall ? 'fällt aus' : `Raum ${s.raum ?? k.raum}`}</span>
+              <b>{s.beginn} · {k.klasse} {k.fach}{s.ausfall ? '' : vorbereitung(k, morgen.iso, s.beginn).fortschritt}</b><span class="klein leise">{s.ausfall ? 'fällt aus' : `Raum ${s.raum ?? k.raum}`}</span>
             </a>
             {#if !s.ausfall}
               {#each pruefungenAm(k, morgen.iso) as l (l.id)}<p class="klein"><span class="pruefung">{l.name}</span></p>{/each}
-              {#if planAn && geplantFuer(k.id, morgen.iso, s.beginn)}<p class="klein"><span class="leise">Geplant:</span> {geplantFuer(k.id, morgen.iso, s.beginn)}</p>{/if}
-              {#if ablageAn}{@const m = materialFuerStunde(k.id, morgen.iso, s.beginn)}<p class="klein"><span class="leise">Material:</span> {m ? `${m} ${m === 1 ? 'Datei' : 'Dateien'} bereit` : 'noch nichts abgelegt'}{#if planAn} · <a href="/planung/{k.id}">{m ? 'ansehen' : 'ablegen'}</a>{/if}</p>{/if}
+              {@render vorbereitet(k, morgen.iso, s.beginn)}
               {#if standAn && faelligeMerker(k, stundeVon(k.id, morgen.iso, s.beginn)).length}<p class="klein"><span class="leise">Nicht vergessen:</span> {faelligeMerker(k, stundeVon(k.id, morgen.iso, s.beginn)).map((x) => x.text).join(' · ')}</p>{/if}
               {#if standAn && an('hausaufgaben') && letzteStunde(k, stundeVon(k.id, morgen.iso, s.beginn))?.hausaufgabe}<p class="klein"><span class="leise">Hausaufgabe fällig:</span> {letzteStunde(k, stundeVon(k.id, morgen.iso, s.beginn))?.hausaufgabe}</p>{/if}
             {/if}
@@ -711,16 +731,20 @@
   .titelzeile .klein { color: var(--leo-akzent); }
   @media (pointer: coarse) { .titelzeile { min-height: 44px; align-items: center; } .liste li > a { display: inline-flex; align-items: center; min-height: 44px; } }
   .zahlen b { font-size: 26px; font-weight: 750; }
-  .laeuft { display: flex; flex-direction: column; gap: 14px; padding: 22px 26px; }
+  .laeuft { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
   .laeuft.aktiv { border: 2px solid var(--leo-akzent); }
   .oben { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .marke { color: var(--leo-akzent); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
-  .kursname { font-size: 30px; font-weight: 750; }
+  .kursname { margin:2px 0; font-size: 24px; font-weight: 750; }
   .uebergang { background: var(--leo-flaeche-leise); border: 1px solid var(--leo-linie-fein); border-radius: var(--leo-r-m); padding: 10px 14px; }
   .uebergang p { margin: 4px 0 0; }
   .geplant { margin: 8px 0 0; }
   .knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-  .knoepfe .knopf { min-height: 48px; }
+  .knoepfe .knopf { min-height: 52px; flex:1 1 92px; flex-direction:column; gap:2px; }
+  .knoepfe small { font-weight:400; }
+  .knoepfe .einstieg { flex-grow:2; flex-basis:165px; }
+  .vorbereitung { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:5px; }
+  .bereit { background:var(--leo-akzent-hell); padding:3px 8px; border-radius:14px; margin-top:4px; }
   .liste { list-style: none; padding: 0; margin: 10px 0 0; }
   .liste li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px dashed var(--leo-linie); }
   .liste li:first-child { border-top: 0; }

@@ -175,13 +175,15 @@ export function restAufNaechste(kurs: Kurs, von: string, nach: string, abPhase: 
   const q = kurs.lernstoff[von];
   const phasen = ablaufLesen(q?.ablauf);
   const rest = phasen.slice(abPhase);
-  if (!q || !rest.length) return undefined;
+  if (!q || !rest.length || abPhase < 0 || !Number.isInteger(abPhase) || nach <= von) return undefined;
+  if (q.phasenstand ? q.phasenstand.ziel : q.geschafft === 'teil' || q.geschafft === 'nein') return undefined;
   const zurueck = merken(kurs, [], [von, nach]);
   const z = (kurs.lernstoff[nach] ??= { text: '', hausaufgabe: '' });
   const zeilen = rest.map((p) => `${p.min} ${p.titel}`);
   z.ablauf = [...zeilen, ...(z.ablauf?.trim() ? [z.ablauf.trim()] : [])].join('\n');
   const thema = q.text.trim();
   if (thema && !z.text.includes(thema)) z.text = z.text.trim() ? `Rest: ${thema} · ${z.text.trim()}` : thema;
+  q.phasenstand = { erledigt: phasen.slice(0, abPhase).map(p => p.titel), offen: rest.map(p => p.titel), ziel: nach };
   q.geschafft = 'teil';
   return { stand: `Weiter mit ${rest[0].titel}${thema ? ` (${thema})` : ''}.`, zurueck };
 }

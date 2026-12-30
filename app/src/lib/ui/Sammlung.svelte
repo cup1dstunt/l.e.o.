@@ -1,5 +1,8 @@
 <script lang="ts">
   import QuizWiederholung from './QuizWiederholung.svelte';
+  import { auswahl, leer, passend, ohneHandys, type Kriterien } from '$lib/formatwahl';
+  import Tafel from './Tafel.svelte';
+  import { beispielRunde, muster, type Format } from '$lib/formatbeispiele';
   import HilfeKnopf from './HilfeKnopf.svelte';
   // Interaktiver Unterricht (P29, E229; früher Reiter „Sammlung“, E224/E174): hier wird alles vorbereitet, was Schülerinnen
   // und Schüler am eigenen Handy machen. Ein Ding, ein Weg: Quiz, Leserennen oder Fragenfolge (eine Umfrage ist eine Folge mit
@@ -83,6 +86,13 @@
     teilen = null;
     if (neu.length === 1) { bearbeitet = neu[0]; zeige(`„${neu[0].titel}“ übernommen. Das ist deine Kopie, du kannst sie jetzt bearbeiten.`); }
     else zeige(`${neu.length} Aktivitäten in deine Sammlung übernommen`);
+  }
+  function verwenden(art: Format, index: number, proben: boolean) {
+    const x = muster[art]?.[index];
+    if (!x) return;
+    const r = beispielRunde(art, x, neueId());
+    if (proben) probe = r;
+    else bearbeitet = r;
   }
   function neu(art: 'quiz' | 'lesen') { bearbeitet = neueRunde(art, neueId()); }
   function ablaufNeu() { bearbeitet = { ...neueFolge('umfrage', neueId()), folien: [] }; }
@@ -255,11 +265,18 @@
   };
   const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
   let formatsuche = $state('');
+  let wahl = $state<Kriterien>({ ...leer });
+  const merkmale = Object.keys(auswahl) as (keyof Kriterien)[];
+  const gefiltert = $derived(merkmale.some(k => wahl[k]));
+  const analog = $derived(ohneHandys(wahl));
+  const sichtbar = $derived(new Set(kacheln.filter(k => k.art !== 'ablauf' && passend(k.art, wahl)).map(k => k.art)));
+  let tafelText = $state('');
+  function reset() { wahl = { ...leer }; formatsuche = ''; }
   const suchwort = $derived(norm(formatsuche));
   const treffer = $derived(new Set(kacheln.filter(k => {
     const gruppe = bereiche.find(b => b.arten.includes(k.art));
     const text = norm([k.name, bilder[k.art]?.[0], gruppe?.titel, begriffe[k.art]].join(' '));
-    return suchwort && suchwort.split(' ').every(w => text.includes(w));
+    return (sichtbar.has(k.art) || k.art === 'ablauf') && suchwort && suchwort.split(' ').every(w => text.includes(w));
   }).map(k => k.art)));
   function formatWaehlen(e: KeyboardEvent) {
     if (e.key !== 'Enter' || e.isComposing || !treffer.size) return;
@@ -294,6 +311,9 @@
   }
 </script>
 
+{#if tafelText}
+  <Tafel start="aufgabe" startAufgabe={tafelText} zu={() => tafelText = ''} />
+{/if}
 {#if bearbeitet?.art === 'quiz' || bearbeitet?.art === 'lesen'}
   <div class="arbeitsplatz">{#key bearbeitet.id}<RundeEditor runde={bearbeitet} {fertig} abbrechen={() => bearbeitet = null} />{/key}</div>
 {:else if bearbeitet?.art === 'folge'}
@@ -319,9 +339,38 @@
           <b>{k.name}</b>
         </button>
         <span hidden id={"format-hilfe-" + k.art}>{bild[0]}</span>
-        <span class="kfrage"><HilfeKnopf art={k.art as MitArt} klein /></span>
+        <span class="kfrage"><HilfeKnopf art={k.art as Format} klein verwenden={(i, probe) => verwenden(k.art as Format, i, probe)} /></span>
         </div>
       {/snippet}
+      <div class="kriterien" role="group" aria-label="Formate filtern">
+        {#if wahl.Geräte === 'ohne Handys'}<button class="knopf haupt" onclick={reset}>← Alle Formate zeigen</button>{/if}
+        {#each merkmale as key}
+          <select aria-label={key} class:aktiv={wahl[key]} bind:value={wahl[key]}>
+            <option value="">{key}</option>
+            {#each auswahl[key] as option}<option value={option}>{option}</option>{/each}
+          </select>
+        {/each}
+        {#if gefiltert}
+          <span class="klein leise" aria-live="polite">{sichtbar.size + analog.length} passende Formate</span>
+          {#if wahl.Geräte !== 'ohne Handys'}<button class="knopf" onclick={reset}>Alle zeigen</button>{/if}
+        {:else}
+          <button class="knopf" onclick={() => wahl = { ...leer, Geräte: 'ohne Handys', Zeit: 'bis 5 Min.' }}>Kurz und ohne Handys</button>
+        {/if}
+      </div>
+      {#if wahl.Geräte === 'ohne Handys'}
+        <p class="klein leise">Für diese Methoden braucht die Klasse keine Handys. Die Zeiten sind Richtwerte.</p>
+        <div class="analog">
+          {#each analog as m (m.id)}
+            <article class="karte">
+              <b>{m.name}</b>
+              <span class="klein leise">{m.min} Min. · {m.form} · {m.id === 'sprechen' ? 'Englisch' : 'alle Fächer'}</span>
+              <span class="klein">{m.text}</span>
+              {#if m.id === 'sprechen'}<a class="knopf" href="/sprechkarten">Sprechkarten öffnen</a>
+              {:else}<button class="knopf" onclick={() => tafelText = m.name + '\n' + m.text}>An die Tafel</button>{/if}
+            </article>
+          {/each}
+        </div>
+      {:else}
       <div class="werkzeuge">
         {@render format(katalog.get('ablauf')!)}
         <div class="formatfinder">
@@ -331,18 +380,19 @@
         </div>
       </div>
       <div class="bereiche">
-        {#each bereiche as b}
+        {#each bereiche.filter(b => b.arten.some(a => sichtbar.has(a))) as b}
           <section class="bereich" aria-label={b.titel} style:--ton={b.farbe}>
             <h3>{b.titel}</h3>
             <div class="formate">
               {#each b.arten as art (art)}
                 {@const k = katalog.get(art)}
-                {#if k}{@render format(k)}{/if}
+                {#if k && sichtbar.has(art)}{@render format(k)}{/if}
               {/each}
             </div>
           </section>
         {/each}
       </div>
+      {/if}
     </div>
   </section>
   {#snippet vorlage(e: Einstieg)}
@@ -514,6 +564,14 @@
 {#if teilen?.modus === 'import'}<TeilenDialog modus="import" runden={alle} zu={() => (teilen = null)} fertig={importiert} {neueId} />{/if}
 
 <style>
+  .kriterien { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+  .kriterien select { border:1px solid var(--leo-linie); border-radius:24px; color:var(--leo-tinte); background:var(--leo-karte); font:inherit; font-weight:600; padding:0 12px; min-height:44px; field-sizing:content; }
+  .kriterien select.aktiv { color:white; background:var(--leo-akzent); }
+  .kriterien button:last-child { margin-left:auto; }
+  .analog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; }
+  .analog article { display:flex; flex-direction:column; gap:8px; }
+  .analog .knopf { margin-top:auto; }
+
   .kwrap { position: relative; min-width: 0; }
   .kwrap .neu-k { width: 100%; box-sizing: border-box; padding-right: 40px }
   .kfrage { position: absolute; top: 4px; right: 4px; }

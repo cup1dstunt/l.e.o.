@@ -206,6 +206,7 @@ export interface Lernstoff {
   rundenPhase?: Record<string, string>; // Element-Id → Phase des Ablaufs, in der es drankommt (E229)
   fragen?: MitVorlage[]; // vorbereitete Mitmachen-Fragen (Kopien aus der Sammlung, E224)
   ausfallOk?: boolean; // Stunde fällt aus, Planung soll trotzdem am Tag bleiben (Nachrücken nicht mehr fragen, E224)
+  phasenstand?: { erledigt: string[]; offen: string[]; ziel?: string }; // E321, Momentaufnahme beim Abschluss
   geschafft?: 'ja' | 'teil' | 'nein'; // Soll/Ist am Stundenende (E224)
 }
 

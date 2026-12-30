@@ -173,7 +173,7 @@ try {
 
   // ---------- 5. Leserennen: jedes Handy findet seine eigene Zeile ----------
   await geh('/planung?reiter=interaktiv');
-  await l.getByRole('button', { name: /Neues Leserennen/ }).click();
+  await l.getByRole('button', { name: 'Neues Leserennen', exact: true }).click();
   const ed = l.locator('.editor');
   await ed.getByLabel('Titel', { exact: true }).fill('Work placement');
   await ed.getByRole('button', { name: 'Beispiel einfügen (work placement)', exact: true }).click();

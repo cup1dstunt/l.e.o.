@@ -52,7 +52,7 @@ try {
   const kachel = t => p.locator('article.kachel').filter({hasText:t});
 
   // ---- Neues Leserennen: leerer Baukasten, Beispiel nur im leeren Entwurf
-  await p.getByRole('button',{name:/Neues Leserennen/}).click();
+  await p.getByRole('button',{name: 'Neues Leserennen', exact: true}).click();
   assert.equal(await knopf(editor,'Baukasten').getAttribute('aria-pressed'),'true');
   assert.equal(await speichern.isDisabled(),true);
   await editor.getByLabel('Titel',{exact:true}).fill('Work placement');
@@ -175,7 +175,7 @@ try {
   await klick(editor,'Baukasten'); await knopf(editor,'Abbrechen').last().click();
 
   // ---- Textmodus für Poweruser bleibt: Leserennen direkt im Text bauen, Wechsel in den Baukasten
-  await p.getByRole('button',{name:/Neues Leserennen/}).click();
+  await p.getByRole('button',{name: 'Neues Leserennen', exact: true}).click();
   await klick(editor,'Text');
   await quelle.fill('Short text.\n\nMore text.\n\n? Question?\n+ yes\n- no\n\n? Statement.\n= not given\n\n? Word?\n= a | b');
   await klick(editor,'Baukasten');
@@ -185,7 +185,7 @@ try {
   await knopf(editor,'Abbrechen').last().click();
 
   // ---- Quiz-Editor unverändert: Baukasten, Studio, Text, KI
-  await p.getByRole('button',{name:/Neues Quiz/}).click();
+  await p.getByRole('button',{name: 'Neues Quiz', exact: true}).click();
   for (const n of ['Studio','Mit KI','Baukasten','Text']) await klick(editor,n);
   assert.equal(await editor.getByRole('textbox',{name:'Fragen',exact:true}).count(),1);
   await knopf(editor,'Abbrechen').first().click();

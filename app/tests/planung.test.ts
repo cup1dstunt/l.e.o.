@@ -112,7 +112,10 @@ const n = naechsterNach(plan(), '2026-12-01')!;
 const t = restAufNaechste(a, '2026-12-01', n.schluessel, 2)!;
 gleich('teilweise: Ablauf', a.lernstoff['2026-12-03'].ablauf, '30 Sicherung');
 gleich('teilweise: Thema und Stand', [a.lernstoff['2026-12-03'].text, t.stand], ['Rest: Mediation einführen · Mediation üben', 'Weiter mit Sicherung (Mediation einführen).']);
+gleich('Phasenstand', a.lernstoff['2026-12-01'].phasenstand, {erledigt:['Einstieg','Arbeit'],offen:['Sicherung'],ziel:n.schluessel});
+gleich('keine doppelte Übernahme', restAufNaechste(a,'2026-12-01',n.schluessel,2), undefined);
 t.zurueck();
+gleich('Phasenstand zurück', a.lernstoff['2026-12-01'].phasenstand, undefined);
 gleich('teilweise zurück', [a.lernstoff['2026-12-03'].text, a.lernstoff['2026-12-03'].ablauf], ['Mediation üben', undefined]);
 
 // Übernehmen in die Parallelklasse
