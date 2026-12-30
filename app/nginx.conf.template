@@ -158,6 +158,7 @@ server {
   # Durchreicher zu WebUntis (V11): gleiche Adresse für den Browser, daher kein CORS-Problem.
   # Reicht nur durch: kein Zwischenspeicher, kein Zugriffsprotokoll, keine Daten auf dem Server.
   location /WebUntis/ {
+    if (-f /etc/leo-live) { return 404; }
     access_log off;
     resolver ${NGINX_LOCAL_RESOLVERS} valid=300s ipv6=off;
     resolver_timeout 5s;
@@ -187,6 +188,7 @@ server {
   # Durchreicher zum IServ-Kalender (V17): nur lesen (GET), nur an ISERV_SERVER, ohne Cookies und ohne Protokoll.
   # Der Abo-Link enthält einen geheimen Schlüssel; er steht im Pfad und wird deshalb nirgends protokolliert.
   location = /iserv-server {
+    if (-f /etc/leo-live) { return 404; }
     access_log off;
     default_type text/plain;
     add_header Cache-Control "no-store" always;
@@ -194,6 +196,7 @@ server {
     return 200 "${ISERV_SERVER}";
   }
   location /iserv/ {
+    if (-f /etc/leo-live) { return 404; }
     access_log off;
     set $iserv_host "${ISERV_SERVER}";
     if ($iserv_host = "") { return 404; }
@@ -227,6 +230,7 @@ server {
   # an ISERV_SERVER. Die Anmeldung (Authorization) wird durchgereicht, aber nie protokolliert oder gespeichert.
   # WWW-Authenticate wird entfernt, damit der Browser kein eigenes Anmeldefenster zeigt.
   location /iserv-caldav/ {
+    if (-f /etc/leo-live) { return 404; }
     access_log off;
     set $iserv_host "${ISERV_SERVER}";
     if ($iserv_host = "") { return 404; }
