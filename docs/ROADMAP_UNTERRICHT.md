@@ -1,10 +1,10 @@
 # Unterricht, Bedienung und Leo Live
 
-Stand 26.12.2026 · [E317 und V22](ENTSCHEIDUNGEN.md) · [Backlog](BACKLOG.md)
+Stand 30.12.2026 · [E317 und V22](ENTSCHEIDUNGEN.md) · [Backlog](BACKLOG.md)
 
 **Ziel für Live** ist ein Unterrichtsstart an einem beliebigen Schulrechner ohne Einweisung. Für das persönliche L.E.O. sollen Unterrichtsvorbereitung, Durchführung und Dokumentation unmittelbar ineinandergreifen.
 
-**Status** — Die Abnahme ist verbindlich. IServ ist der vorhandene Verteilweg. Alle weiteren Punkte sind Vorschläge, einschließlich Reihenfolge, Zuständigkeiten und Pilotzielen. Vor jedem Paket den aktuellen Stand prüfen, vorhandene Funktionen erweitern und Fortschritt am passenden Backlog-Eintrag mit PR und Abnahmestand nachführen.
+**Status** — Die Abnahme ist verbindlich. IServ ist der vorhandene Verteilweg. Die [UI-Auswahl und Aufträge nach E321](konzept/ui-abnahme/README.md) konkretisieren die folgenden Vorschläge. Weitere unbestätigte Punkte bleiben Vorschläge, einschließlich Reihenfolge, Zuständigkeiten und Pilotzielen. Vor jedem Paket den aktuellen Stand prüfen, vorhandene Funktionen erweitern und Fortschritt am passenden Backlog-Eintrag mit PR und Abnahmestand nachführen.
 
 ## Abnahme
 
