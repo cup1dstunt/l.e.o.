@@ -1,5 +1,5 @@
 // Erfundene Beispieldaten. Keine echten Schülerdaten (CLAUDE.md, Datenschutz).
-import { LIVE } from './edition.ts';
+import { leereDaten } from './startdaten.ts';
 import { BAUSTEINE } from './bausteine.ts';
 import type { Daten, Kurs, Leistung, Material, MitarbeitEintrag, Fehlzeit, Notiz, Schueler, Stufe, Termin, Verspaetung } from './typen.ts';
 import { ausVorlage, verteilen } from './sitzplan.ts';
@@ -27,7 +27,7 @@ const tag = (d: Date) => d.toISOString().slice(0, 10);
 const neueId = (p: string, i: number) => `${p}${i}`;
 
 /** Feste Kennungen der Beispielklassen. Nur diese gelten beim WebUntis-Abgleich als „Beispiel“ (nicht eigene, importierte oder Testklassen). */
-export const BEISPIEL_KURSE = ['k-fos', 'k-osz'];
+export { BEISPIEL_KURSE } from './startdaten.ts';
 /** Beispielschüler haben die Kennungen s0, s1, … und keine WebUntis-Nummer. */
 export const istBeispielSchueler = (s: { id: string; untisId?: number; herkunft?: string }) =>
   s.untisId === undefined && s.herkunft !== 'datei' && /^s\d+$/.test(s.id) && Number(s.id.slice(1)) < NAMEN.length;
@@ -217,15 +217,5 @@ export function beispielDaten(heute = new Date()): Daten {
     ...(t === 2 || t === 4 ? [{ kursId: 'k-fos', tag: t, beginn: '13:30', ende: '15:00' }] : [])
   ]);
 
-  const daten: Daten = {
-    version: 1, schueler, kurse, mitarbeit, fehlzeiten, verspaetungen, notizen, nachschreiben: [], termine, material, stundenplan,
-    einstellungen: { navigation: 'links', theme: 'system', stundenendeHinweis: true, liveAnsicht: 'sitzplan', liveSitzplanStandard: true, sperreMinuten: 15, eingerichtet: false }
-  };
-  // Leo Live (E263) kennt keine Klassen und Noten: leer anfangen, ohne Einrichtung
-  if (LIVE) {
-    daten.schueler = []; daten.kurse = []; daten.mitarbeit = []; daten.fehlzeiten = []; daten.verspaetungen = [];
-    daten.notizen = []; daten.termine = []; daten.material = []; daten.stundenplan = [];
-    daten.einstellungen.eingerichtet = true;
-  }
-  return daten;
+  return { ...leereDaten(false), schueler, kurse, mitarbeit, fehlzeiten, verspaetungen, notizen, termine, material, stundenplan };
 }
