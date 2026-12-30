@@ -76,6 +76,9 @@ async function geraet(name, viewport) {
   await p.getByRole('button', { name: /Einspielen und starten/ }).click();
   await p.locator('input[type=password]').nth(1).fill(PW, { timeout: 5000 });
   await p.getByRole('button', { name: /Einspielen und starten/ }).click();
+  // Schon vor Abschluss des Imports enthält app.d Beispielkurse. Wie im
+  // Rundgang erst weiterblättern, wenn die neue Seite wirklich bereit ist.
+  await p.locator('#hauptinhalt').or(p.getByRole('button', { name: 'Später' })).first().waitFor();
   await p.waitForFunction(() => window.__leo?.app?.d?.kurse?.length > 0, null, { timeout: 15000 });
   await p.getByRole('button', { name: 'Später' }).click({ timeout: 3000 }).catch(() => {});
   return { name, ctx, p };
