@@ -40,7 +40,7 @@ node ../docs/qa/architektur-live/gegenprobe.mjs build build-live
 
 ## Weitere Pakete
 
-1. **Hermes** hat die CSV-Helfer und Kursanlage mit [Paket 2](DEEPSEEK-PAKET-2.md) in #280 getrennt. [Paket 3](DEEPSEEK-PAKET-3.md) untersucht WebUntis, Beispieldaten und Journal am ausgelieferten Build.
+1. **Hermes** hat die CSV-Helfer und Kursanlage mit [Paket 2](DEEPSEEK-PAKET-2.md) in #280 getrennt. [Paket 3](DEEPSEEK-PAKET-3.md) untersucht WebUntis, Beispieldaten und Journal am ausgelieferten Build. [Umsetzung in zwei PRs](HERMES-LIVE-UMSETZUNG.md).
 2. **Codex** hat die [beiden Risiken aus #283](../../qa/architektur-live/SITZUNGEN.md) mit der [Trennung von Speicher, Abgleich und Abmeldung](../live-trennung/README.md) adressiert (E322). Vor der Verteilung alte Profile prüfen und getrennte HTTPS-Adressen einrichten.
-3. **Windows und IServ** — Den Wechsel zwischen persönlichen Windows-Konten getrennt vom Wechsel innerhalb eines Browserprofils prüfen. Edge-PWA und Windows-Paket mit derselben Live-Version vergleichen. Für Profilmitnahme und persönliche Laufwerke gilt der [IServ-Pilotplan](../../ROADMAP_UNTERRICHT.md#iserv). Geräteversuche stehen aus.
+3. **Windows und IServ** — Den Wechsel zwischen persönlichen Windows-Konten getrennt vom Wechsel innerhalb eines Browserprofils prüfen. Edge-PWA und Windows-Paket mit derselben Live-Version vergleichen. Für Profilmitnahme und persönliche Laufwerke gilt der [IServ-Pilotplan](../../ROADMAP_UNTERRICHT.md#iserv). [Windows-Vorprüfung](../../../pilot/windows/README.md) vor dem Geräteversuch ausführen.
 4. **Claude parallel** — [Entwürfe für die Hauptanwendung](CLAUDE-ENTWUERFE.md) im eigenen Dokumentationsbereich. Jede sichtbare Änderung erfordert die vorherige Freigabe nach E317.
