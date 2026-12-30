@@ -1,5 +1,5 @@
 import type { Daten, Kurs, KurznameArt, Schueler, Stunde, UntisTag } from './typen.ts';
-import { BEISPIEL_KURSE } from './beispiel.ts';
+import { BEISPIEL_KURSE } from './startdaten.ts';
 import { jeSchueler } from './nachschlagen.ts';
 
 export const name = (s: Schueler) => `${s.vorname} ${s.nachname}`;

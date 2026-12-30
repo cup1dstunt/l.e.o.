@@ -1,8 +1,7 @@
 // Spaltenkopf und Zeile aus einer Klassen- oder Stammdatenliste lesen.
 // Gemeinsam für den Stammdatenimport (stammdaten.ts) und die Klassenlisten im Schul-Briefkasten (klassenlisten.ts).
 import type { Schueler } from './typen.ts';
-import { datumLesen } from './untisimport/geburtsdatum.ts';
-import { geschlechtAus } from './untisimport/bausteine.ts';
+import { datumLesen, geschlechtAus } from './tabellenwerte.ts';
 import { DOMAIN } from './nachschreiben.ts';
 
 export type Feld = 'nachname' | 'vorname' | 'geburt' | 'geschlecht' | 'klasse' | 'mail' | 'nta' | 'id' | 'lusd' | 'abgang';

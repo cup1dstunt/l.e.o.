@@ -11,6 +11,13 @@ import { tabelleLesen } from '../src/lib/untisimport/bausteine.ts';
 import { kursAnlegen as kursAusImport } from '../src/lib/import.ts';
 import { FELDER as felderAusStammdaten, spaltenErkennen as spaltenAusStammdaten, zeileLesen as zeileAusStammdaten } from '../src/lib/stammdaten.ts';
 
+import { blattZeilen, mappeAusDatei } from '../src/lib/xlsx.ts';
+import { zipSchreiben } from '../src/lib/zip.ts';
+
+import * as tabellenwerte from '../src/lib/tabellenwerte.ts';
+import * as untis from '../src/lib/untisimport.ts';
+import { datumLesen } from '../src/lib/untisimport/geburtsdatum.ts';
+
 const kopf = ['Schüler_Nachname', 'Schüler_Vorname', 'Klassen_Klassenbezeichnung', 'Schueler_LokalerCode', 'Schueler_Freigabe_Zum', 'Schueler_Geburtsdatum', 'Schueler_Email', 'Schueler_Geschlecht'];
 const zeile = (klasse: string, vor: string, nach: string, code = '', ab = '', geschlecht = '') => ({
   'Klassen_Klassenbezeichnung': klasse, 'Schüler_Vorname': vor, 'Schüler_Nachname': nach,
@@ -111,4 +118,39 @@ test('Re-Exporte aus stammdaten bleiben dieselben Funktionen und Werte', () => {
   assert.equal(felderAusStammdaten, FELDER);
   assert.equal(spaltenAusStammdaten, spaltenErkennen);
   assert.equal(zeileAusStammdaten, zeileLesen);
+});
+
+test('Klassenliste aus CSV und XLSX bleibt bei Wiederholung und ungültigen Zeilen gleich', async () => {
+  const rows = [kopf, ...['A', 'B', 'B'].map(code => kopf.map(k => zeile('2A', 'Jörg', 'Müller;Test', code)[k as keyof ReturnType<typeof zeile>])),
+    kopf.map(() => '')];
+  const csv = rows.map(r => r.map(v => '"' + v + '"').join(';')).join('\n');
+  const xml = rows.map((r, i) => '<row r="' + (i+1) + '">' + r.map((v, j) =>
+    '<c r="' + String.fromCharCode(65+j) + (i+1) + '" t="inlineStr"><is><t>' + v + '</t></is></c>').join('') + '</row>').join('');
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  const xlsx = zipSchreiben([
+    ['xl/workbook.xml', bytes('<workbook><sheets><sheet name="Test" r:id="r1"/></sheets></workbook>')],
+    ['xl/_rels/workbook.xml.rels', bytes('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>')],
+    ['xl/worksheets/sheet1.xml', bytes('<worksheet><sheetData>' + xml + '</sheetData></worksheet>')]
+  ]);
+  const mappe = await mappeAusDatei(xlsx, 'Test.xlsx');
+  if ('fehler' in mappe) assert.fail(mappe.fehler);
+  for (const daten of [tabelleLesen(csv), blattZeilen(mappe.blaetter[0])]) {
+    const vorher = structuredClone(daten);
+    for (let i = 0; i < 2; i++) {
+      const r = klassenAus(daten, '2026-12-22');
+      if ('fehler' in r) assert.fail(r.fehler);
+      assert.deepEqual(r.datei.klassen, [{ name: '2A', namen: [['Jörg', 'Müller Test'], ['Jörg', 'Müller Test']] }]);
+    }
+    assert.deepEqual(daten, vorher);
+  }
+  assert.ok('fehler' in await mappeAusDatei(bytes('keine Tabelle'), 'kaputt.xlsx'));
+});
+
+test('WebUntis und CSV nutzen dieselben Datums-, Geschlechts- und Tabellenfunktionen', () => {
+  assert.equal(untis.datumLesen, tabellenwerte.datumLesen);
+  assert.equal(datumLesen, tabellenwerte.datumLesen);
+  assert.equal(untis.geschlechtAus, tabellenwerte.geschlechtAus);
+  assert.equal(untis.tabelleLesen, tabellenwerte.tabelleLesen);
+  assert.equal(datumLesen('29.02.2025'), '');
+  assert.equal(datumLesen(20240229), '2024-02-29');
 });
