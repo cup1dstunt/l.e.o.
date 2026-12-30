@@ -11,11 +11,20 @@ internal static class Program
     static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        var probe = args.SequenceEqual(new[] { "--self-test" });
+        var reopen = args is ["--self-test-reopen", _];
+        var probe = reopen || args is ["--self-test"] or ["--self-test", _];
+        // Der Test kann nur ein eigenes, temporäres Profil auswählen. Nie Pfade aus Argumenten öffnen.
+        var id = Guid.NewGuid();
+        if (probe && args.Length == 2 && !Guid.TryParseExact(args[1], "N", out id)) return 1;
         var profile = probe
-            ? Directory.CreateTempSubdirectory("LeoLive-Probe-").FullName
+            ? Path.Combine(Path.GetTempPath(), $"LeoLive-Probe-{id:N}")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "LeoLivePilot", "WebView2");
+        if (probe)
+        {
+            if (Directory.Exists(profile) != reopen) return 1;
+            Directory.CreateDirectory(profile);
+        }
         using var form = new Form { Text = "Leo Live", WindowState = FormWindowState.Maximized };
         using var view = new WebView2 { Dock = DockStyle.Fill };
         form.Controls.Add(view);
@@ -93,14 +102,16 @@ internal static class Program
                 web.Navigate(Home);
                 if (probe)
                 {
-                    await Ready(web, "document.body?.innerText.includes('Festlegen und starten')", Trace);
-                    // Nur das vom Selbsttest erzeugte, leere Profil verwenden.
-                    var submitted = await web.ExecuteScriptAsync("""
+                    await Ready(web, reopen
+                        ? "document.querySelector('form button[type=submit]')?.innerText.trim() === 'Entsperren'"
+                        : "document.body?.innerText.includes('Festlegen und starten')", Trace);
+                    // Nur synthetische Daten. Die zufällige Testkennung dient beim zweiten Start erneut als Testpasswort.
+                    var submitted = await web.ExecuteScriptAsync($$"""
                         (() => {
                             const inputs = document.querySelectorAll('input[type=password]');
                             const submit = document.querySelector('form button[type=submit]');
-                            if (inputs.length !== 2 || !submit) return false;
-                            const pw = crypto.randomUUID();
+                            if (inputs.length !== {{(reopen ? 1 : 2)}} || !submit) return false;
+                            const pw = '{{id.ToString("N")}}';
                             for (const input of inputs) {
                                 input.value = pw;
                                 input.dispatchEvent(new Event('input', { bubbles: true }));

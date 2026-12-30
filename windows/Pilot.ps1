@@ -22,12 +22,18 @@ $setup = "$PSScriptRoot\Output\LeoLive-Pilot-x64.exe"
 $dir = "$env:ProgramFiles\LeoLivePilot"
 if (Test-Path $dir) { throw 'Vorhandene Installation' }
 $silent = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'
+$profileA = [guid]::NewGuid().ToString('N')
+$profileB = [guid]::NewGuid().ToString('N')
 Run-Checked $setup $silent
 try {
     if (!(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Leo Live Pilot.lnk")) { throw 'Startmenue' }
-    Run-Checked "$dir\LeoLive.exe" '--self-test'
+    Write-Host 'A: leeres Profil einrichten'
+    Run-Checked "$dir\LeoLive.exe" "--self-test $profileA"
     Run-Checked $setup $silent
-    Run-Checked "$dir\LeoLive.exe" '--self-test'
+    Write-Host 'B: nach erneuter Installation mit leerem Profil starten'
+    Run-Checked "$dir\LeoLive.exe" "--self-test $profileB"
+    Write-Host 'A: vorhandenen Tresor nach Profilwechsel entsperren'
+    Run-Checked "$dir\LeoLive.exe" "--self-test-reopen $profileA"
 } finally {
     Run-Checked "$dir\unins000.exe" $silent
 }
