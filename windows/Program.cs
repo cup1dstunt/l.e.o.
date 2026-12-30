@@ -93,9 +93,38 @@ internal static class Program
                 web.Navigate(Home);
                 if (probe)
                 {
-                    await Ready(web, "/", Trace);
+                    await Ready(web, "document.body?.innerText.includes('Festlegen und starten')", Trace);
+                    // Nur das vom Selbsttest erzeugte, leere Profil verwenden.
+                    var submitted = await web.ExecuteScriptAsync("""
+                        (() => {
+                            const inputs = document.querySelectorAll('input[type=password]');
+                            const submit = document.querySelector('form button[type=submit]');
+                            if (inputs.length !== 2 || !submit) return false;
+                            const pw = crypto.randomUUID();
+                            for (const input of inputs) {
+                                input.value = pw;
+                                input.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                            submit.click();
+                            return true;
+                        })()
+                        """);
+                    if (submitted != "true") throw new InvalidOperationException();
+                    await Ready(web, "document.body?.innerText.includes('Jetzt starten')", Trace);
                     web.Navigate(Home + "methoden");
-                    await Ready(web, "/methoden", Trace);
+                    await Ready(web, "location.pathname === '/methoden' && !!document.querySelector('[data-test=schnell-namen]')", Trace);
+                    await web.ExecuteScriptAsync("""
+                        indexedDB.databases().then(dbs => {
+                            if (!dbs.some(db => db.name === 'leo-live') || dbs.some(db => db.name === 'leo')) return;
+                            const req = indexedDB.open('leo-live');
+                            req.onsuccess = () => {
+                                const db = req.result;
+                                const key = db.transaction('tresor').objectStore('tresor').get('haupt');
+                                key.onsuccess = () => { window.liveTestOk = !!key.result; db.close(); };
+                            };
+                        });
+                        """);
+                    await Ready(web, "window.liveTestOk === true", Trace);
                     result = 0;
                     form.Close();
                 }
@@ -113,15 +142,13 @@ internal static class Program
         return result;
     }
 
-    private static async Task Ready(CoreWebView2 web, string path, Action<string> trace)
+    private static async Task Ready(CoreWebView2 web, string condition, Action<string> trace)
     {
         for (int i = 0; i < 120; i++)
         {
             await Task.Delay(250);
             var ready = await web.ExecuteScriptAsync(
-                $"location.pathname === '{path}' && document.title.includes('Leo Live') && " +
-                "isSecureContext && !!crypto.subtle && !!indexedDB && " +
-                "document.body.innerText.includes('Festlegen und starten')");
+                "isSecureContext && !!crypto.subtle && !!indexedDB && (" + condition + ")");
             if (ready == "true") return;
         }
         trace(await web.ExecuteScriptAsync("JSON.stringify([location.pathname,document.readyState,isSecureContext,!!crypto.subtle,document.querySelectorAll('input').length,document.title.includes('Leo Live')])"));

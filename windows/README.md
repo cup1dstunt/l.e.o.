@@ -21,7 +21,7 @@ Start-Process .\LeoLive-Pilot-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOX
 (Get-Item "$env:ProgramFiles\LeoLivePilot\LeoLive.exe").VersionInfo.ProductVersion
 ```
 
-Der lokale Selbsttest mit `LeoLive.exe --self-test` verwendet ein eigenes temporäres WebView2-Profil. Der Rückgabewert 0 bestätigt bei gesperrten externen Webanfragen den Start und den Aufruf von /methoden bis zur Ersteinrichtung. 2 steht für eine fehlende WebView2-Laufzeit, 1 für sonstige Startfehler. Keine Anmeldedaten übergeben.
+Der lokale Selbsttest mit `LeoLive.exe --self-test` verwendet ein eigenes temporäres WebView2-Profil. Der Rückgabewert 0 bestätigt bei gesperrten externen Webanfragen Ersteinrichtung mit einem zufälligen Testpasswort, den Wechsel auf `/methoden` im entsperrten Zustand und den Tresoreintrag im separaten Live-Speicher. Es wird kein Schlüsselwert protokolliert. 2 steht für eine fehlende WebView2-Laufzeit, 1 für sonstige Startfehler. Keine Anmeldedaten übergeben.
 
 ```powershell
 Start-Process "$env:ProgramFiles\LeoLivePilot\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
