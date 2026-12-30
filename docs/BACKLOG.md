@@ -17,7 +17,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | Thema | Im Prototyp | Nächster Schritt |
 |---|---|---|
 | Klausurauswertung P12 | Umgesetzt. Bei genau einem Drittel oder weniger Ausfällen gilt Einreichen. Erst darüber greift die [Genehmigungspflicht](../app/src/lib/klausur.ts). Unter „Zum Einreichen beilegen“ gibt es unten „Genehmigungsformular drucken“. | In QA 4 beide Wege und den Wechsel zurück testen. Keinen zweiten Link ergänzen. |
-| Galerie und Hilfen | Hilfekarten für alle Mitmach-Arten mit Fragezeichen (E249, `lib/mithilfe.ts`), Galerie-Freigabe an der Tafel (E247). | Texte zu Escape Room, Duell, TPS, Interview, Peer, Werkstatt, Bildpunkt gegen das laufende Format lesen. iPad, Touch und Screenreader prüfen. |
+| Galerie und Hilfen | [E321](qa/unterricht/README.md) ergänzt Filter, Methoden ohne Handys und 77 anlegbare Beispiele in der Sammlung. Hilfekarten für alle Mitmach-Arten mit Fragezeichen (E249, `lib/mithilfe.ts`), Galerie-Freigabe an der Tafel (E247). | Texte zu Escape Room, Duell, TPS, Interview, Peer, Werkstatt, Bildpunkt gegen das laufende Format lesen. iPad, Touch und Screenreader prüfen. |
 | Umfrage und weitere Formate | „Weitere Umfragefrage hinzufügen“ im Einzelformat (E247). „+ Weiteres Format hinzufügen“ ab dem ersten Schritt eingeklappt (E249). | Test durch Konstantin. Gruppenreiter und Suche in der Formatliste bleiben Vorschlag. |
 | Lückentext | [Vorbereitung](../app/src/lib/mitvorbereiten.ts) und [Teilen](../app/src/lib/teilen.ts) begrenzen auf 20 Lücken (Konstantin 18.12.2026, vorher 8; Konstante MAX_LUECKEN). | Test mit 8, 9, 20, 21 Lücken in mitvorbereiten.test.ts und teilen.test.ts. Tafelanzeige bei 20 Lücken noch nicht auf echten Tafeln gesehen. |
 | MEDIAN | [Methodenhelfer](../app/src/lib/interaktiv.ts) und [druckbare Karten](METHODENKARTEN.md) vorhanden. | Vollständigkeit mit der Referenzliste prüfen. B6, B11 und I2 bleiben eigenständige Wünsche. |
@@ -139,7 +139,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | # | Punkt | Herkunft | Prio | Aufwand |
 |---|---|---|---|---|
 | T1 | **Zeitleiste** mit Phasen, Countdown, Beamer-Ansicht (schlanke, optionale Fassung im Entwurf 30.11., E164) | B | 1 | M |
-| T2 | **Stundenabschluss**: Fortschrittsmarke je Kurs, Hausaufgabe ja/nein | B | 1 | S |
+| T2 | [E321 · Abschluss und Fortsetzung](qa/unterricht/README.md) mit Bestätigung und Phasenstand im Entwurf. **Stundenabschluss**: Fortschrittsmarke je Kurs, Hausaufgabe ja/nein | B | 1 | S |
 | T3 | (umgesetzt als Entwurf, E299) Abläufe als Vorlage speichern | C | 2 | S |
 | T7 | **Kursübersicht mit Kacheln** (Noten, Mitarbeit, Anwesenheit, Hausaufgaben, Notizen, Sitzplan, Entwicklung) | K | 1 | M |
 | T4 | „Heute“-Startseite mit Stunden, Hinweisen, offenen Aufgaben | C | 1 | M |
