@@ -2,7 +2,7 @@
 
 30.12.2026 · E321 · [Verfahren nach E317](../../ROADMAP_UNTERRICHT.md#abnahme)
 
-Konstantin hat sich für die Empfehlungen entschieden. Die folgende Auswahl legt die Gestaltung fest. Für die Umsetzung gilt die ausdrückliche Bildfreigabe je Variante. Die vier geänderten Ansichten unten liegen erstmals als Entwurf 2 vor. Alle Nachher-Bilder sind Entwürfe. Die App ist unverändert.
+Konstantin hat die folgende Auswahl mit den besprochenen Korrekturen zur Entwicklung durch Codex freigegeben. Die Freigabe umfasst 2b, 3a, 3c und 3d aus #279 sowie 1a, 1b, 2a und 3b in Entwurf 2. Die Bilder zeigen Entwürfe. Abweichungen vor Übernahme wieder vorlegen.
 
 ## Unverändert aus PR #279
 
@@ -15,7 +15,7 @@ Konstantin hat sich für die Empfehlungen entschieden. Die folgende Auswahl legt
 | 3c · Kurz und ohne Handys | Alle geeigneten Methoden einbeziehen und den Rückweg zur vollständigen Sammlung erhalten. |
 | 3d · Galerie | Das Politikbeispiel dient als Vorlage für alle Formate. Hilfe am Fragezeichen mit Dauer, Gruppengröße, Geräten, illustriertem Ablauf, Beispielergebnis, „Mit diesem Beispiel anlegen“ und „Probelauf“. |
 
-## Entwurf 2 zur Freigabe
+## Entwurf 2
 
 Die Vorher-Bilder stammen aus demselben Testprofil in #279. Die statischen Nachher-Entwürfe basieren auf den dortigen HTML-Vorlagen. Pro Tabelle zuerst Desktop (1440 × 900), dann Tablet (1024 × 768), jeweils zweifache Pixeldichte. Ein Klick öffnet das Bild in voller Größe.
 
@@ -55,8 +55,6 @@ Unpassende Formate und leere Gruppen ausblenden. Die Reihenfolge bleibt erhalten
 | [![3b · Bis fünf Minuten, desktop, vorher](bilder/sammlung-zeit-desktop-vorher.png)](bilder/sammlung-zeit-desktop-vorher.png) | [![3b · Bis fünf Minuten, desktop, nachher](bilder/sammlung-zeit-desktop-nachher.png)](bilder/sammlung-zeit-desktop-nachher.png) |
 | [![3b · Bis fünf Minuten, tablet, vorher](bilder/sammlung-zeit-tablet-vorher.png)](bilder/sammlung-zeit-tablet-vorher.png) | [![3b · Bis fünf Minuten, tablet, nachher](bilder/sammlung-zeit-tablet-nachher.png)](bilder/sammlung-zeit-tablet-nachher.png) |
 
-## Parallele Aufträge
+## Zuständigkeit
 
-- [Claude Sonnet](AUFTRAG-CLAUDE.md) beginnt mit 2b. Vor Änderungen an der Oberfläche die zugehörige Bildfreigabe im PR belegen.
-- [DeepSeek über Hermes](AUFTRAG-DEEPSEEK.md) kann sofort alle Methodeninhalte vorbereiten.
-- [Codex](AUFTRAG-CODEX.md) prüft unabhängig davon die Datentrennung in Leo Live.
+Codex übernimmt Oberfläche und Methodeninhalte selbst. Die früheren [Arbeitspakete](https://github.com/cup1dstunt/l.e.o./tree/f0f6845aa4f79e354e8aa80bcee46fc71006e6e7/docs/konzept/ui-abnahme) für Claude und DeepSeek sind damit gegenstandslos. Keine parallele Umsetzung anstoßen. Die [Datentrennung in Leo Live](AUFTRAG-CODEX.md) bleibt ein eigener Folgeauftrag.
