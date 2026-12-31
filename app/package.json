@@ -41,6 +41,7 @@
     "galerieformate": "npm run build && node tests/galerieformate.mjs",
     "handyrunden": "npm run build && node tests/handyrunden.mjs",
     "leolive": "LEO_EDITION=live LEO_AUSGABE=build-live vite build && node tests/leolive.mjs",
+    "stundentransfer": "node tests/stundentransfer.mjs",
     "testseite": "npm run build && node tests/testseite.mjs",
     "feedback": "npm run build && node tests/feedback.mjs",
     "englisch": "LEO_EDITION=live LEO_AUSGABE=build-live vite build && node tests/englisch.mjs"

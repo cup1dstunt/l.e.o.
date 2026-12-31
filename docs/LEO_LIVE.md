@@ -8,6 +8,15 @@ Entscheidungsgeschichte (E282) und Schreibtrainer (E283). Kein Notenbuch, keine 
 
 Ab 0.78 wählt der Build die [Live-Routen](../app/src/routes-live) aus (E320). Bei neuen Seiten das Verzeichnis und `LIVE_PFADE` in [edition.ts](../app/src/lib/edition.ts) gemeinsam pflegen. Die [Architekturplanung](konzept/architektur/README.md) trennt den Lieferumfang von den noch offenen Fragen zur Datenhaltung.
 
+## Eine Stunde mitnehmen (E323)
+
+1. In L.E.O. unter **Planung** eine Unterrichtsstunde öffnen. Thema, Ziel, Tafelauftrag und Ablauf ausfüllen, nach Bedarf Aktivitäten anhängen und einer Phase zuweisen.
+2. **Für Leo Live** wählen. Die Datei enthält auch die angehängten Fragen, Bilder und Lösungen. Die Vorschau zeigt eine Übersicht. Die vollständigen Inhalte vorab im Stundenblatt und in den Aktivitäten auf personenbezogene Angaben prüfen. **Datei speichern** erzeugt eine unverschlüsselte Datei. Auf dem persönlichen IServ-Laufwerk ablegen und beim Umbenennen die Endung `.leo-stunde` behalten.
+3. Am Schulrechner in Leo Live **Stunde öffnen** wählen oder im [Windows-Pilot](../windows/README.md) die Datei doppelt anklicken. Nach dem Entsperren die Vorschau bestätigen. Die Stunde ist nur im aktuellen Fenster geöffnet. Zum Start einer Aktivität auf ihren Titel klicken und im Schnellstart bestätigen. Handyteilnahme braucht den Schulbriefkasten.
+4. **Stunde schließen** entfernt den Plan. Eine bereits gestartete Runde läuft weiter und folgt den normalen Speicherregeln des Schnellstarts. Vor dem Verlassen des Rechners **Unterricht beenden** wählen. Bei Bedarf vorher die Ergebnisse sichern. Sperren oder Neuladen entfernt ebenfalls den geöffneten Plan. Die ursprüngliche Datei bleibt auf dem Laufwerk.
+
+Die [Formatbeschreibung und Prüfliste](konzept/stundentransfer/README.md) nennen Grenzen und ausgeschlossene Inhalte. Für die dauerhafte Übernahme einzelner Aktivitäten in die Sammlung weiter den [Aktivitätenaustausch](TEILEN.md) verwenden.
+
 ## Bauen und starten
 
 Nach dem Merge baut GitHub das Image `ghcr.io/cup1dstunt/leo-live:latest` (Workflow `image.yml`).

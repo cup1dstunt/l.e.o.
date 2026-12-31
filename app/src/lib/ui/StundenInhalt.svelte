@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Stunde } from '../stundendatei';
-  import { ARTEN_NAME } from '../teilen';
+  import { elementArt } from '../mitvorbereiten';
   import { summe } from '../ablauf';
   let { stunde, aktiv = false, gesperrt = false }: { stunde: Stunde; aktiv?: boolean; gesperrt?: boolean } = $props();
   const anzahl = $derived(stunde.aktivitaeten.length);
@@ -8,7 +8,7 @@
 
 {#snippet element(i: number)}
   {@const a = stunde.aktivitaeten[i]}
-  {@const titel = ARTEN_NAME[a.art] + ' · ' + a.titel}
+  {@const titel = elementArt(a) + ' · ' + a.titel}
   {#if aktiv && !gesperrt}
     <a class="knopf" href={'/schnellstart?stunde=' + i}>{titel}</a>
   {:else}

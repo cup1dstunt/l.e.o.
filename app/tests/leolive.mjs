@@ -282,6 +282,27 @@ try {
   await bild('9-handy-start');
   assert.deepEqual(fehler, []);
 
+  // E323: Eine importierte Frage darf erst nach der ausdrücklichen Startaktion an die Tafel.
+  await p.setViewportSize({ width: 1440, height: 960 });
+  const inhalt = { format:'leo-stunde', version:1, thema:'Dateitest', ziel:'', tafel:'', phasen:[], zuordnung:[null],
+    aktivitaeten:[{ id:'a1', art:'folge', titel:'Wetter', folien:[{ art:'umfrage', text:'Wie wird das Wetter?', optionen:['Sonne','Regen'] }] }] };
+  await p.locator('input[accept=".leo-stunde"]').setInputFiles({name:'Test.leo-stunde', mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(inhalt))});
+  await p.locator('dialog[open]').getByRole('button',{name:'Stunde öffnen'}).click();
+  await p.getByRole('link',{name:/Wetter/}).click();
+  await p.locator('.gewaehlt').getByText('Wetter').waitFor();
+  assert.equal(await tafel.count(),0);
+  await p.getByRole('button', { name:'anonym', exact:true }).click();
+  await p.getByRole('button', { name:'Starten und an die Tafel' }).click();
+  await tafel.getByText('Wie wird das Wetter?').first().waitFor();
+  await tafelZu();
+  await ausstart();
+  await p.getByRole('heading', { name:'Runde läuft' }).waitFor();
+  assert.ok(await p.getByRole('button',{name:'Stunde öffnen'}).isDisabled());
+  await p.getByRole('button',{name:'Unterricht beenden'}).click();
+  await ende.getByRole('button',{name:'Jetzt beenden'}).click();
+  await p.locator('[data-test=beendet]').waitFor();
+  assert.equal(await p.getByText(/Wetter|Dateitest/).count(),0);
+
   // Briefkasten weg (E318): Am Gerät wird trotzdem alles entfernt, die Meldung sagt es ehrlich
   await p.setViewportSize({ width: 1440, height: 960 });
   await geh('/schnellstart?art=umfrage');

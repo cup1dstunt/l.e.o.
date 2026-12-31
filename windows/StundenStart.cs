@@ -5,9 +5,9 @@ using Microsoft.VisualBasic.ApplicationServices;
 // Keine zweite Instanz mit einem konkurrierenden Stand des Tresors starten.
 internal sealed class LiveFenster : WindowsFormsApplicationBase
 {
-    internal LiveFenster(Form form, Action<string[]> empfangen)
+    internal LiveFenster(Form form, bool probe, Action<string[]> empfangen)
     {
-        IsSingleInstance = true;
+        IsSingleInstance = !probe;
         MainForm = form;
         StartupNextInstance += (_, e) =>
         {

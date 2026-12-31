@@ -20,18 +20,22 @@
   import StundenInhalt from './StundenInhalt.svelte';
 
   let datei: HTMLInputElement;
+  let abruf = 0; // Auch der Windows-Zugriff kann auf dem Netzlaufwerk noch ausstehen.
   let plan = $state.raw(stundenSitzung.aktiv);
   let vorschau = $state.raw<Stunde | null>(null);
 
   function abbrechen() {
+    abruf++;
     stundenSitzung.abbrechen();
     vorschau = null;
   }
   function schliessen() {
+    abruf++;
     stundenSitzung.schliessen();
     plan = vorschau = null;
   }
   async function pruefen(datei: Blob) {
+    abruf++;
     if (laeuft || arbeitet || offen) return;
     const fehler = await stundenSitzung.pruefen(datei);
     if (fehler === null) return;
@@ -51,15 +55,21 @@
     const controller = new AbortController();
     // Nur der Windows-Client kann eine beim Start angegebene Datei bereitstellen.
     if (location.origin === 'https://leo-live.invalid') {
-      const abrufen = () => fetch('/stundenstart', { method: 'POST', signal: controller.signal, cache: 'no-store', headers: { 'X-Leo-Start': '1' } })
-        .then(async r => {
-          if (r.status === 204) return;
+      const abrufen = async () => {
+        const stand = ++abruf;
+        const aktuell = () => stand === abruf && !controller.signal.aborted;
+        try {
+          const r = await fetch('/stundenstart', { method: 'POST', signal: controller.signal, cache: 'no-store', headers: { 'X-Leo-Start': '1' } });
+          if (r.status === 204 || !aktuell()) return;
           if (!r.ok) throw new Error();
           const blob = await r.blob();
-          if (controller.signal.aborted) return;
+          if (!aktuell()) return;
           if (laeuft || arbeitet || offen || vorschau) return zeige('Bitte zuerst die aktuelle Runde oder Vorschau schließen und die Datei erneut öffnen.');
           await pruefen(blob);
-        }).catch(() => { if (!controller.signal.aborted) zeige('Stundendatei konnte nicht geöffnet werden. Bitte Datei und Laufwerk prüfen.'); });
+        } catch {
+          if (aktuell()) zeige('Stundendatei konnte nicht geöffnet werden. Bitte Datei und Laufwerk prüfen.');
+        }
+      };
       window.addEventListener('leo-stundenstart', abrufen, { signal: controller.signal });
       void abrufen();
     }
@@ -158,7 +168,7 @@
   if (gewaehlt) void pruefen(gewaehlt);
 }} />
 <div class="livestart">
-  <Seitenkopf titel="Start" info="Mitmachen und Methoden">
+  <Seitenkopf titel="Start" info="Mitmachen und Methoden" aktionsZeile>
     {#snippet rechts()}
       <button class="knopf bleibt oeffnen" disabled={laeuft || arbeitet || offen} onclick={() => datei.click()}>Stunde öffnen</button>
       <span class="verb bleibt" class:fehlt={!laeuft && !bereit} data-test="handystand">{@render sym(I.handy)}{laeuft ? 'Runde läuft' : bereit ? 'Handys eingerichtet' : 'Schulcode fehlt'}</span>
@@ -330,7 +340,7 @@
     .kacheln { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .kachel { min-height: 0; }
     .uhr, .kurzweg { display: none; } /* Uhr hat das Handy selbst, „Sperren“ steht dort nicht in der Leiste */
-    .verb { margin-right: 0; }
+    .livestart .verb { margin-right: 0; white-space: normal; max-width: calc(100vw - 200px); font-size: 14px; }
     .abschluss dl { grid-template-columns: minmax(0, 1fr); }
     .abschluss dd { margin-bottom: 8px; }
     .hilfe { margin-left: 0; }

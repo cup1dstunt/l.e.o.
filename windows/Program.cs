@@ -168,8 +168,7 @@ internal static class Program
                 form.Close();
             }
         };
-        if (probe) Application.Run(form);
-        else new LiveFenster(form, next =>
+        new LiveFenster(form, probe, next =>
         {
             if (next.Length != 1) return;
             start.Vormerken(next);
