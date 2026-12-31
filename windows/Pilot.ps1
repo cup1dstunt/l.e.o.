@@ -27,6 +27,10 @@ $profileB = [guid]::NewGuid().ToString('N')
 Run-Checked $setup $silent
 try {
     if (!(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Leo Live Pilot.lnk")) { throw 'Startmenue' }
+    $classes = 'HKLM:\Software\Classes'
+    $open = (Get-Item "$classes\LeoLivePilot.Stunde\shell\open\command").GetValue('')
+    if ($open -ne ('"' + $dir + '\LeoLive.exe" "%1"')) { throw 'Dateiaufruf' }
+    if ((Get-Item "$classes\.leo-stunde").GetValue('') -ne 'LeoLivePilot.Stunde') { throw 'Dateityp' }
     Write-Host 'A: leeres Profil einrichten'
     Run-Checked "$dir\LeoLive.exe" "--self-test $profileA"
     Run-Checked $setup $silent
@@ -38,4 +42,5 @@ try {
     Run-Checked "$dir\unins000.exe" $silent
 }
 if (Test-Path "$dir\LeoLive.exe") { throw 'Deinstallation' }
+if (Test-Path "$classes\LeoLivePilot.Stunde") { throw 'Dateizuordnung verblieben' }
 (Get-FileHash $setup -Algorithm SHA256).Hash + '  LeoLive-Pilot-x64.exe' | Set-Content Output/SHA256.txt -Encoding ascii

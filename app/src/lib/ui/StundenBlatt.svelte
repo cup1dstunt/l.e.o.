@@ -224,7 +224,30 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     f.onload = () => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 60_000); };
     document.body.append(f);
   }
+  import StundenVorschau from './StundenVorschau.svelte';
+  import { stundePacken, type Stunde } from '../stundendatei';
+
+  let ausgabe = $state.raw<Stunde | null>(null);
+  function vorschau() {
+    if (!e) return;
+    const paket = stundePacken($state.snapshot(e), $state.snapshot(d.einstellungen.mitRunden));
+    if (!paket.ok) return zeige(paket.fehler);
+    ausgabe = paket.stunde;
+  }
+  function herunterladen() {
+    if (!ausgabe) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(ausgabe)], { type: 'application/octet-stream' }));
+    a.download = 'Unterricht.leo-stunde';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    ausgabe = null;
+  }
 </script>
+
+{#if ausgabe}
+  <StundenVorschau stunde={ausgabe} speichern bestaetigen={herunterladen} abbrechen={() => (ausgabe = null)} />
+{/if}
 
 {#if neuEditor}
   <div class="neuhuelle" role="dialog" aria-modal="true" aria-label="Neu für diese Stunde">
@@ -241,6 +264,9 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     </div>
     {#if e && hatPlan(e) && !pruefung && block.zustand === 'unterricht' && !(e.text?.trim() && phasen.length)}
       <button type="button" class="pille bereit" aria-pressed={!!e.vorbereitet} aria-label="Vorbereitet" title="Auch ohne Ablauf als fertig vorbereitet zählen" onclick={bereit}>{e.vorbereitet ? '✓ Vorbereitet' : 'Als vorbereitet markieren'}</button>
+    {/if}
+    {#if e && !pruefung && block.zustand === 'unterricht'}
+      <button type="button" class="knopf liveexport" onclick={vorschau}>Für Leo Live</button>
     {/if}
     <button class="zu" onclick={onzu} aria-label="Stundenblatt schließen">×</button>
   </div>
@@ -392,6 +418,12 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 
 <style>
   .blatt { display: flex; flex-direction: column; gap: 14px; }
+  .liveexport { flex-shrink: 0; }
+  @media (max-width: 650px) {
+    .kopf { flex-wrap: wrap; }
+    .kopf .raum { min-width: 60%; }
+    .kopf .liveexport, .kopf .bereit { order: 1; }
+  }
   .kopf { display: flex; align-items: flex-start; gap: 12px; }
   .bereit { min-height:44px; font-size:13px; max-width:42%; white-space:normal; justify-content:center; }
   .zu { width: 40px; height: 40px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-size: 20px; cursor: pointer; flex: none; }

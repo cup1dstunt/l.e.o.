@@ -4,6 +4,7 @@ import { LIVE, geraeteKey } from './edition.ts';
 // F1 je Objektart, F2 verschlüsselt (über HTTPS oder localhost), F3 Sicherung und Tagesstände,
 // F4 Abgleich mit dem Dienst auf dem Unraid, der nur verschlüsselte Datensätze sieht (docs/FUNDAMENT.md).
 import { pfadMuster } from './fehlerprotokoll.ts';
+import { stundenSitzung } from './liveStunde.ts';
 import { schnellVergessen } from './schnellnotiz.svelte.ts';
 import { loeschen as loeschenFn } from './loeschen.ts';
 import { beispielDaten } from './beispiel.ts';
@@ -476,6 +477,7 @@ export async function mitPasskeyEntsperren(): Promise<string> {
 export async function sperren() {
   undoVergessen();
   schnellVergessen();
+  if (LIVE) stundenSitzung.schliessen();
   try { sessionStorage.removeItem(geraeteKey(MERK)); } catch { /* egal */ }
   if (!tresor || !app.d) return;
   await fertigSpeichern();

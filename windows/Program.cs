@@ -28,7 +28,17 @@ internal static class Program
         using var form = new Form { Text = "Leo Live", WindowState = FormWindowState.Maximized };
         using var view = new WebView2 { Dock = DockStyle.Fill };
         form.Controls.Add(view);
-        var result = 1;
+        var start = new StundenStart();
+        if (probe)
+        {
+            var datei = Path.Combine(profile, "Übung mit Leerzeichen.leo-stunde");
+            File.WriteAllText(datei, """
+                {"format":"leo-stunde","version":1,"thema":"Wasserprobe","ziel":"","tafel":"","phasen":[],"aktivitaeten":[],"zuordnung":[]}
+                """);
+            start.Vormerken([datei]);
+        }
+        else start.Vormerken(args);
+        var result = probe ? 1 : 0;
         void Trace(string message)
         {
             if (probe) File.AppendAllText(Path.Combine(profile, "Probe.txt"), message + Environment.NewLine);
@@ -56,13 +66,18 @@ internal static class Program
                 var files = Directory.EnumerateFiles(Assets, "*", SearchOption.AllDirectories)
                     .ToDictionary(file => "/" + Path.GetRelativePath(Assets, file).Replace('\\', '/'));
                 web.AddWebResourceRequestedFilter(probe ? "*" : Home + "*", CoreWebView2WebResourceContext.All);
-                web.WebResourceRequested += (_, e) =>
+                web.WebResourceRequested += async (_, e) =>
                 {
                     var uri = new Uri(e.Request.Uri);
                     if (uri.GetLeftPart(UriPartial.Authority) != "https://" + Host)
                     {
                         if (probe && uri.Scheme is "http" or "https")
                             e.Response = env.CreateWebResourceResponse(null, 503, "Offline", "");
+                        return;
+                    }
+                    if (uri.AbsolutePath == "/stundenstart")
+                    {
+                        await start.Antworten(env, e);
                         return;
                     }
                     var path = Uri.UnescapeDataString(uri.AbsolutePath);
@@ -122,6 +137,10 @@ internal static class Program
                         """);
                     if (submitted != "true") throw new InvalidOperationException();
                     await Ready(web, "document.body?.innerText.includes('Jetzt starten')", Trace);
+                    await Ready(web, "document.querySelector('dialog[open]')?.innerText.includes('Wasserprobe')", Trace);
+                    await web.ExecuteScriptAsync("document.querySelector('dialog[open] button.haupt').click()");
+                    await Ready(web, "document.querySelector('.stundenplan')?.innerText.includes('Wasserprobe')", Trace);
+                    Trace("Stundendatei nach Vorschau geöffnet");
                     web.Navigate(Home + "methoden");
                     await Ready(web, "location.pathname === '/methoden' && !!document.querySelector('[data-test=schnell-namen]')", Trace);
                     await web.ExecuteScriptAsync("""
@@ -149,7 +168,14 @@ internal static class Program
                 form.Close();
             }
         };
-        Application.Run(form);
+        if (probe) Application.Run(form);
+        else new LiveFenster(form, next =>
+        {
+            if (next.Length != 1) return;
+            start.Vormerken(next);
+            if (view.CoreWebView2 is { } web)
+                _ = web.ExecuteScriptAsync("window.dispatchEvent(new Event('leo-stundenstart'))");
+        }).Run(args);
         return result;
     }
 
