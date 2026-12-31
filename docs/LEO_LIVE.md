@@ -17,6 +17,16 @@ Ab 0.78 wählt der Build die [Live-Routen](../app/src/routes-live) aus (E320). B
 
 Die [Formatbeschreibung und Prüfliste](konzept/stundentransfer/README.md) nennen Grenzen und ausgeschlossene Inhalte. Für die dauerhafte Übernahme einzelner Aktivitäten in die Sammlung weiter den [Aktivitätenaustausch](TEILEN.md) verwenden.
 
+## Freiwillige Begleitung (E324)
+
+Du kannst direkt mit einer Umfrage, einem Quiz oder einem Werkzeug beginnen. Dafür brauchst du keine Stundendatei. Auch eine geöffnete Stunde lässt sich ohne Timer und Häkchen verwenden.
+
+- **Auftrag an die Tafel** zeigt nur den Tafelauftrag und die verfügbaren Aktionen. Mit **Zur Stunde** oder Escape kommst du zurück. Über eine Aktivität gelangst du zuerst zum Schnellstart.
+- **Ablauf begleiten** blendet bei vorhandenen Phasen die Häkchen und Timer ein. Wähle **Timer starten** an der gewünschten Phase. Ein neuer Timer ersetzt den alten. Pause, Fortsetzen und **+2 min** funktionieren in der Übersicht und auf der Tafel. Bei null bleibt die Uhr stehen. Du entscheidest, welche Phasen erledigt sind.
+- **Begleitung aus** stoppt die Uhr. Deine Häkchen bleiben an diese geöffnete Stunde gebunden. Beim Schließen, Sperren, Neuladen und Unterrichtsende gehen sie verloren.
+- **Rückmeldung speichern** vor dem Schließen erstellt nach Vorschau eine unverschlüsselte `.leo-rueckmeldung` mit Thema, Phasentiteln, geplanten Minuten und Häkchen. Keine Antworten oder tatsächlichen Bearbeitungszeiten. Prüfe die Texte auf persönliche Angaben.
+- In L.E.O. das passende Stundenblatt öffnen und unten **Live-Rückmeldung** wählen. Thema und Ablauf müssen übereinstimmen. Bei parallelen Kursen mit demselben Plan die Klasse und den Termin selbst prüfen. **Stand ergänzen** fügt eine Zeile zu den bisherigen Notizen hinzu. Die nächste Stunde bleibt unverändert. Eine unveränderte Rückmeldung wird kein zweites Mal eingetragen.
+
 ## Bauen und starten
 
 Nach dem Merge baut GitHub das Image `ghcr.io/cup1dstunt/leo-live:latest` (Workflow `image.yml`).

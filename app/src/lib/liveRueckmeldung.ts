@@ -34,14 +34,14 @@ export function rueckmeldungPruefen(inhalt: string, blatt: Blatt): Ergebnis {
   const phasen = ablaufLesen(blatt.ablauf);
   if (roh.thema !== blatt.text.trim() || roh.phasen.length !== phasen.length
     || phasen.length !== (blatt.ablauf ?? '').split('\n').filter(z => z.trim()).length) return anders;
-  const erledigt: string[] = [], offen: string[] = [];
+  const marken: boolean[] = [];
   for (const [i, p] of phasen.entries()) {
     const x: unknown = roh.phasen[i];
     if (!satz(x, ['titel','min','erledigt']) || typeof x.erledigt !== 'boolean') return falsch;
     if (p.titel !== x.titel || p.min !== x.min) return anders;
-    const mehrfach = phasen.some((q,j) => i !== j && p.titel === q.titel);
-    (x.erledigt ? erledigt : offen).push(mehrfach ? (i + 1) + '. ' + p.titel : p.titel);
+    marken.push(x.erledigt);
   }
+  const { erledigt, offen } = rueckblick(phasen, marken);
   const zeile = ['Leo Live', erledigt.length && 'Erledigt – ' + erledigt.join(', '),
     offen.length && 'Offen – ' + offen.join(', ')].filter(Boolean).join(' · ');
   const alt = blatt.stand ?? '';
@@ -52,4 +52,13 @@ export function rueckmeldungPruefen(inhalt: string, blatt: Blatt): Ergebnis {
 export async function rueckdateiLesen(datei: Blob): Promise<string> {
   if (datei.size > MAX_BYTES) throw new Error('Rückmeldung zu groß.');
   return new TextDecoder('utf-8', { fatal: true }).decode(await datei.arrayBuffer());
+}
+
+export function rueckblick(phasen: Stunde['phasen'], marken: readonly boolean[]) {
+  const erledigt: string[] = [], offen: string[] = [];
+  for (const [i, p] of phasen.entries()) {
+    const mehrfach = phasen.some((q,j) => i !== j && p.titel === q.titel);
+    (marken[i] ? erledigt : offen).push(mehrfach ? (i + 1) + '. ' + p.titel : p.titel);
+  }
+  return { erledigt, offen };
 }

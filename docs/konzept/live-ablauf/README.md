@@ -1,6 +1,6 @@
 # Unterricht durchführen · freiwillige Begleitung
 
-E317 · Entwürfe zur Abnahme, getrennt von der App erstellt. Ausgangsstand aus PR #290, Commit `30a38d2`. Alle Beispiele verwenden Fantasiedaten.
+E324 · Alle hier gezeigten Entwürfe wurden am 31.12.2026 nach E317 zur Umsetzung freigegeben. [Bedienung](../../LEO_LIVE.md#freiwillige-begleitung-e324). Ausgangsstand aus PR #290, Commit `30a38d2`. Alle Beispiele verwenden Fantasiedaten.
 
 ## Ohne Planung bleibt der Einstieg gleich
 

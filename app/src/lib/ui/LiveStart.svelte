@@ -183,7 +183,7 @@
     {#if plan}
       <section class="stundenplan" aria-label="Geöffnete Stunde">
         <button class="knopf" onclick={schliessen}>Stunde schließen</button>
-        <StundenInhalt stunde={plan} aktiv gesperrt={laeuft || arbeitet || offen} />
+        {#key plan}<StundenInhalt stunde={plan} aktiv gesperrt={laeuft || arbeitet || offen} />{/key}
       </section>
     {/if}
     {#if meldung}<p class="meldung" role="status" data-test="beendet">{@render sym(I.haken, 24)}<span><b>Unterricht beendet.</b> {meldung}</span></p>{/if}

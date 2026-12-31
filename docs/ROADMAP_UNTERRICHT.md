@@ -19,7 +19,7 @@ Für jede sichtbare Änderung beider Ausgaben, auch kleine Korrekturen, neue Ans
 
 **Vorhanden** sind die [eigene Web-Ausgabe](LEO_LIVE.md), der Schul-Briefkasten, Klassenwahl bei eingerichteten Listen, Schnellstart, Sammlung, Methoden, Gruppen, Tafel, Sprechkarten, Schreibtrainer und Entscheidungsgeschichten. Der Windows-Rollout und die Abnahme auf echten Schulgeräten stehen aus.
 
-**Spontaner Unterricht bleibt ein eigener Einstieg.** Leo Live lässt sich ohne L.E.O., Stundendatei, Phasen oder Abschlussmeldung nutzen. Für eine geöffnete Stunde sind die [freiwillige Begleitung und die Rückmeldung](konzept/live-ablauf/README.md) als Entwurf nach E317 vorgelegt. Zeitablauf und fachliche Erledigung sind getrennt. Auch mit geöffnetem Plan bleiben die bisherigen Werkzeuge direkt erreichbar.
+**Spontaner Unterricht bleibt ein eigener Einstieg.** Leo Live lässt sich ohne L.E.O., Stundendatei, Phasen oder Abschlussmeldung nutzen. Für eine geöffnete Stunde sind die [freiwillige Begleitung und die Rückmeldung](konzept/live-ablauf/README.md) nach Freigabe umgesetzt (E324). Zeitablauf und fachliche Erledigung sind getrennt. Auch mit geöffnetem Plan bleiben die bisherigen Werkzeuge direkt erreichbar.
 
 ### IServ
 
