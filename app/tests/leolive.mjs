@@ -87,6 +87,13 @@ try {
   await p.keyboard.press('Control+k');
   assert.equal(await p.getByRole('dialog').count(), 0);
   await bild('2-start');
+  // Kein Stundenplan als Voraussetzung für spontanen Unterricht.
+  const ohneBegleitung = async () => {
+    assert.equal(await p.getByRole('region', { name: 'Geöffnete Stunde' }).count(), 0);
+    assert.equal(await p.getByRole('button', { name: /Ablauf begleiten|Rückmeldung speichern|Begleitung aus/ }).count(), 0);
+    assert.equal(await p.getByRole('dialog').count(), 0);
+  };
+  await ohneBegleitung();
   // Methoden als allererste Seite im frischen Profil: darf nicht abstürzen, bevor „Jetzt starten“ den Schnellstart angelegt hat
   await nav.getByRole('link', { name: 'Methoden' }).click();
   await p.getByRole('heading', { name: 'Vorbereiten und drucken' }).waitFor({ timeout: 10000 });
@@ -205,6 +212,11 @@ try {
   const ausstart = async () => { await geh('/'); await werkzeuge.waitFor(); };
   await ausstart();
   await p.getByText('Handys eingerichtet').waitFor();
+  await ohneBegleitung();
+  await p.getByRole('link', { name: 'Quizfrage', exact: true }).click();
+  await p.locator('.chip[aria-pressed=true]', { hasText: 'Quizfrage' }).waitFor();
+  await ohneBegleitung();
+  await ausstart();
   await p.getByRole('link', { name: 'Wortwolke', exact: true }).click();
   await p.locator('.chip[aria-pressed=true]', { hasText: 'Wortwolke' }).waitFor();
   await geh('/planung?reiter=interaktiv');
