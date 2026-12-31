@@ -116,6 +116,10 @@ try {
     await live.setViewportSize({width,height});
     await brett.getByText('Sicherung',{exact:true}).waitFor();
     assert.match(await brett.innerText(),/Wassertropfens/);
+    assert.ok(await brett.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return Math.abs(r.width - innerWidth) <= 1 && Math.abs(r.height - innerHeight) <= 1;
+    }), "Die Tafel muss genau in den Bildschirm passen");
     assert.ok(await brett.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
     await bild(live,'tafel-'+height);
   }

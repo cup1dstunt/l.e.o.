@@ -139,7 +139,8 @@
     .phase.begleitet { grid-template-columns: auto 6ch minmax(0, 1fr); gap: 8px; }
     .steuerung { grid-column: 1 / -1; }
   }
-  .brett[open] { display: flex; flex-direction: column; justify-content: space-between; gap: 4vh; box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 5vw; border: 0; background: var(--leo-akzent-hell); color: var(--leo-tinte); overflow-wrap: anywhere; }
+  /* Die Tafel verwendet bereits Viewport-Einheiten. Die Live-Vergrößerung hier ausgleichen. */
+  .brett[open] { zoom: calc(1 / var(--lz, 1)); display: flex; flex-direction: column; justify-content: space-between; gap: 4vh; box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 5vw; border: 0; background: var(--leo-akzent-hell); color: var(--leo-tinte); overflow-wrap: anywhere; }
   header { justify-content: space-between; font-size: max(20px, 2vw); color: var(--leo-akzent); }
   header strong { font-size: max(32px, 4vw); }
   .brett p { font-size: max(30px, 5.1vw); font-weight: 700; line-height: 1.24; margin: 0; white-space: pre-line; }

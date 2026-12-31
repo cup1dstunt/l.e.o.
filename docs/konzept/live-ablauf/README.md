@@ -40,3 +40,9 @@ Vorher | Entwurf
 Vor dem Unterrichtsende kann die Lehrkraft eine separate, unverschlüsselte Datei mit Thema, Phasentiteln, geplanten Minuten und Häkchen speichern. Freitexte vorher auf persönliche Angaben prüfen. Ohne Export bleibt der bisherige Unterrichtsabschluss unverändert.
 
 In L.E.O. wählt die Lehrkraft selbst das Stundenblatt. Thema und Ablauf müssen übereinstimmen. Identische Parallelstunden lassen sich damit nicht unterscheiden, daher die Klasse in der Vorschau prüfen. Erst nach Bestätigung wird der Stand ergänzt. Keine automatische Übernahme von Ergebnissen, kein Verschieben in die nächste Stunde.
+
+## Umsetzung in der App
+
+[Begleitung](begleitung-app.png) · [Tafel Full HD](tafel-1080-app.png) · [Tafel 4K](tafel-2160-app.png) · [Rückmeldung speichern](rueckgabe-app.png) · [Stand ergänzen](uebernahme-app.png)
+
+Die Bilder stammen aus zwei getrennten Chromium-Profilen mit Fantasiedaten. Die Tafel nutzt die Bildschirmfläche direkt, ohne zusätzliche Vergrößerung der Live-Navigation. Der Test prüft die Bildschirmgrenzen, die Bedienung der Pause bei 4K und die Rückkehr aus dem Schnellstart. Für die Wiederholung im Verzeichnis `app/` zuerst `npm run build` und `npm run leolive` ausführen, anschließend `npm run stundentransfer`. Die Darstellung am physischen Schulgerät bleibt zu prüfen.
