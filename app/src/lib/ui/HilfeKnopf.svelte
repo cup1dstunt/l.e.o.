@@ -7,7 +7,7 @@
   import { MIT_HILFE } from '$lib/mithilfe';
   import { artName } from '$lib/mitmachen';
   import { tick } from 'svelte';
-  let { art, klein = false, verwenden }: { art: Format; klein?: boolean; verwenden?: (index: number, probe: boolean) => void } = $props();
+  let { art, klein = false, verwenden, beschriftet = false }: { art: Format; beschriftet?: boolean; klein?: boolean; verwenden?: (index: number, probe: boolean) => void } = $props();
   const h = $derived(art === 'wettkampf' || art === 'ablauf' ? {
     zweck: art === 'ablauf' ? 'Mehrere Fragen und Formate in einer gemeinsamen Runde verbinden.' : 'Die Klasse beantwortet Quizfragen und sammelt Punkte.',
     dauer: '', vorbereitung: ['Fragen auswählen und Reihenfolge prüfen.'],
@@ -50,7 +50,7 @@
 </script>
 
 {#if h}
-  <button bind:this={knopf} type="button" class="hk" class:klein aria-label="Hilfe zu {name}" aria-haspopup="dialog" aria-expanded={offen} aria-controls={offen ? id : undefined} onclick={auf}>?</button>
+  <button bind:this={knopf} type="button" class={beschriftet ? 'knopf' : 'hk'} class:klein aria-label={beschriftet ? 'Beispiele & Probelauf · ' + name : 'Hilfe zu ' + name} aria-haspopup="dialog" aria-expanded={offen} aria-controls={offen ? id : undefined} onclick={auf}>{beschriftet ? 'Beispiele & Probelauf' : '?'}</button>
   {#if offen}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="hg" onclick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) zu(); }}>

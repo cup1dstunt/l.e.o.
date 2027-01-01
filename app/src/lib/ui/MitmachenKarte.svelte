@@ -4,7 +4,9 @@
   import HilfeKnopf from './HilfeKnopf.svelte';
   // Mitmachen in der Live-Stunde (Interaktiv Stufe 1, E174): Blitzfrage in Sekunden starten, alle antworten am Handy.
   // Ein Raum je Stunde (QR-Code + Code), darin Fragen nacheinander. Standard mit Namen: Die Lehrkraft sieht, wer was schrieb.
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { formatTreffer, suchtext } from '../formatsuche';
+  import FormatTreffer from './FormatTreffer.svelte';
   import { app, speichern, zeige, mitBereit } from '$lib/speicher.svelte';
   import { kurznameIn } from '$lib/hilfen';
   import GraphFelder from './GraphFelder.svelte';
@@ -49,6 +51,29 @@
   const gruppen = $derived(MIT_GRUPPEN.map((g) => ({ ...g, arten: arten.filter((a) => a.gruppe === g.gruppe) })).filter((g) => g.arten.length));
   let art = $state<MitArt>(untrack(() => vorwahl?.art ?? artenAn(d.einstellungen.mitArten)[0].art));
   const weitere = $derived(artenAus(d.einstellungen.mitArten));
+  let suchfeld = $state<HTMLInputElement>();
+  let editor = $state<HTMLDivElement>();
+  let suche = $state('');
+  const sucht = $derived(ohneKlasse && !!suchtext(suche));
+  const funde = $derived(formatTreffer(suche, 'schnell'));
+  async function auswahl(ziel?: MitArt) {
+    if (ziel) art = ziel;
+    suche = '';
+    await tick();
+    if (ziel) editor?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Frage"]')?.focus();
+    else suchfeld?.focus();
+  }
+  function suchtaste(e: KeyboardEvent) {
+    if (e.isComposing || !suche) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      e.preventDefault();
+      void auswahl();
+    } else if (e.key === 'Enter' && sucht) {
+      e.preventDefault();
+      suchfeld?.parentElement?.querySelector<HTMLButtonElement>('button.haupt')?.focus();
+    }
+  }
   const gewaehlteArt = $derived(MIT_ARTEN.find((a) => a.art === art)!);
   const textNoetig = $derived(art !== 'ampel' && art !== 'fragen' && art !== 'graph' && art !== 'zufall');
   let plaetze = $state(1);
@@ -310,6 +335,25 @@
       </div>
     {/if}
     <div class="eingabe-block">
+      {#if ohneKlasse}
+        <input type="search" class="eingabe" aria-label="Art suchen" placeholder="Art suchen · auch unter Weitere Arten"
+          bind:this={suchfeld} bind:value={suche} onkeydown={suchtaste} />
+      {/if}
+      {#if sucht}
+        {#each funde as eintrag (eintrag.art)}
+          {@const a = MIT_ARTEN.find(x => x.art === eintrag.art)}
+          {#if a}
+            <FormatTreffer {eintrag}>
+              <button type="button" class="knopf haupt" onclick={() => auswahl(a.art)}>{a.name} wählen</button>
+            </FormatTreffer>
+          {/if}
+        {:else}
+          <FormatTreffer><button type="button" class="knopf" onclick={() => auswahl()}>Alle zeigen</button></FormatTreffer>
+        {/each}
+        {#if funde.length}<button type="button" class="knopf" onclick={() => auswahl()}>Zurück zur Auswahl</button>{/if}
+      {/if}
+      <!-- Während der Suche bleiben Eingaben und geöffnete Zusatzfelder erhalten. -->
+      <div bind:this={editor} class="frageneditor" hidden={sucht}>
       <div class="arten" role="group" aria-label="Art der Frage">
         {#each gruppen as g (g.gruppe)}
           <div class="gruppe">
@@ -399,6 +443,7 @@
           <div class="chips">{#each gemerkt.slice(0, 20) as v}<button class="chip" onclick={() => laden(v)} title={artName(v.art)}>{v.text.slice(0, 50)}</button>{/each}</div>
         </details>
       {/if}
+      </div>
     </div>
   {/if}
 
@@ -458,6 +503,7 @@
   .hilfe a { color: var(--leo-akzent); font-weight: 600; }
   @media (max-width: 520px) { .gruppe { grid-template-columns: 1fr; gap: 0; } .gname { margin-top: 6px; } }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
+  .frageneditor:not([hidden]) { display: contents; }
   .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
   .gewaehlt p { margin: 0; }
   .sammlung { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin: 4px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--leo-linie-fein); }

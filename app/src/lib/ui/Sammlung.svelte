@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { formatTreffer, suchtext } from '../formatsuche';
+  import FormatTreffer from './FormatTreffer.svelte';
   import QuizWiederholung from './QuizWiederholung.svelte';
   import { auswahl, leer, passend, ohneHandys, type Kriterien } from '$lib/formatwahl';
   import Tafel from './Tafel.svelte';
@@ -258,12 +260,6 @@
   // Neue Formate bleiben bis zur redaktionellen Einordnung erreichbar.
   const weitere = kacheln.filter(k => k.art !== 'ablauf' && !bereiche.some(b => b.arten.includes(k.art)));
   if (weitere.length) bereiche.push({ titel: 'Weitere Formate', farbe: '#20776e', arten: weitere.map(k => k.art) });
-  const begriffe: Record<string,string> = {
-    wettkampf:'Wettkampf Rangliste', galerie:'Präsentation Abgabe PowerPoint Upload', umfrage:'Abstimmung',
-    tps:'Partnerarbeit TPS', lesen:'Leseverständnis Reading', luecken:'Cloze', budget:'Voting',
-    mehrfach:'Multiple Choice', quiz:'Single Choice', graph:'Funktion Parabel Gerade Mathe Graph Regler', zufall:'Würfel Münze Wahrscheinlichkeit Häufigkeit Stochastik Mathe', daten:'Statistik Median Mittelwert Boxplot Quartile Mathe Erhebung', infogap:'Information Gap Partnerarbeit Sprechen Speaking', rollen:'Role Play Sprechen Speaking Reklamation Bewerbung Telefonat Phone Call Business Englisch Small Talk Kultur', duell:'Wortschatz', fragen:'Fragen sammeln', ablauf:'kombinieren Fragenfolge'
-  };
-  const norm = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ß]+/g,' ').trim();
   let formatsuche = $state('');
   let wahl = $state<Kriterien>({ ...leer });
   const merkmale = Object.keys(auswahl) as (keyof Kriterien)[];
@@ -272,17 +268,14 @@
   const sichtbar = $derived(new Set(kacheln.filter(k => k.art !== 'ablauf' && passend(k.art, wahl)).map(k => k.art)));
   let tafelText = $state('');
   function reset() { wahl = { ...leer }; formatsuche = ''; }
-  const suchwort = $derived(norm(formatsuche));
-  const treffer = $derived(new Set(kacheln.filter(k => {
-    const gruppe = bereiche.find(b => b.arten.includes(k.art));
-    const text = norm([k.name, bilder[k.art]?.[0], gruppe?.titel, begriffe[k.art]].join(' '));
-    return (sichtbar.has(k.art) || k.art === 'ablauf') && suchwort && suchwort.split(' ').every(w => text.includes(w));
-  }).map(k => k.art)));
+  const suchwort = $derived(suchtext(formatsuche));
+  const ergebnisse = $derived(formatTreffer(formatsuche, 'sammlung', wahl, art => bilder[art]?.[0]));
+  const treffer = $derived(new Set<string>(ergebnisse.map(t => t.art)));
   function formatWaehlen(e: KeyboardEvent) {
     if (e.key !== 'Enter' || e.isComposing || !treffer.size) return;
     e.preventDefault();
     e.stopPropagation();
-    springe(document.querySelector<HTMLButtonElement>('#neu button[data-format].treffer'));
+    springe(document.querySelector<HTMLButtonElement>(`#neu button[data-format=${ergebnisse[0].art}]`));
   }
   function springe(ziel: HTMLElement | null) {
     ziel?.focus({ preventScroll:true });
@@ -352,7 +345,7 @@
         {/each}
         {#if gefiltert}
           <span class="klein leise" aria-live="polite">{sichtbar.size + analog.length} passende Formate</span>
-          {#if wahl.Geräte !== 'ohne Handys'}<button class="knopf" onclick={reset}>Alle zeigen</button>{/if}
+          {#if wahl.Geräte !== 'ohne Handys' && (!suchwort || treffer.size)}<button class="knopf" onclick={reset}>Alle zeigen</button>{/if}
         {:else}
           <button class="knopf" onclick={() => wahl = { ...leer, Geräte: 'ohne Handys', Zeit: 'bis 5 Min.' }}>Kurz und ohne Handys</button>
         {/if}
@@ -379,6 +372,19 @@
           <span class="klein leise" aria-live="polite">{suchwort ? treffer.size + ' Treffer' : ''}</span>
         </div>
       </div>
+      {#if suchwort}
+        {#each ergebnisse.slice(0, 3) as eintrag (eintrag.art)}
+          {@const k = katalog.get(eintrag.art)}
+          {#if k}
+            <FormatTreffer {eintrag}>
+              <HilfeKnopf art={eintrag.art} beschriftet verwenden={(i, probe) => verwenden(eintrag.art, i, probe)} />
+              <button type="button" class="knopf haupt" onclick={k.starten}>{['wettkampf','lesen','ablauf'].includes(k.art) ? k.name : k.name + ' erstellen'}</button>
+            </FormatTreffer>
+          {/if}
+        {:else}
+          <FormatTreffer><button type="button" class="knopf" onclick={reset}>Alle zeigen</button></FormatTreffer>
+        {/each}
+      {/if}
       <div class="bereiche">
         {#each bereiche.filter(b => b.arten.some(a => sichtbar.has(a))) as b}
           <section class="bereich" aria-label={b.titel} style:--ton={b.farbe}>
