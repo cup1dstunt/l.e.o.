@@ -2,7 +2,7 @@
 // Misst: Neuladen (Entschlüsseln + Heute), Seitenwechsel innerhalb der App. Grenze gilt für jeden Seitenwechsel.
 // Aufruf: npm run build && npm run tempo   (LEO_DROSSEL=4 Standard; LEO_GRENZE=ms für den harten Grenzwert je Seitenwechsel)
 import http from 'node:http';
-import { readFileSync, existsSync, statSync, mkdtempSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -72,18 +72,40 @@ await p.goto(BASIS + '/');
 await p.getByText('Ich habe eine L.E.O.-Datei').click();
 await p.locator('input[type=file]').setInputFiles(DATEI);
 await p.locator('input[type=password]').first().fill(PW);
-let t = Date.now();
 await p.getByRole('button', { name: /Einspielen und starten/ }).click();
 await p.locator('input[type=password]').nth(1).fill(PW, { timeout: 15000 });
 await p.getByRole('button', { name: /Einspielen und starten/ }).click();
 await p.waitForSelector('main', { timeout: 60000 });
+unlinkSync(DATEI);
+rmdirSync(tmp);
 await p.getByRole('button', { name: 'Später' }).click({ timeout: 8000 }).catch(() => {});
 await p.waitForTimeout(1000);
 
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: DROSSEL });
 
+// Y2: gezielt den verschlüsselten Wiederstart prüfen, unabhängig vom Seitenwechseltest.
+// LEO_START=1 LEO_JAHRE=5 npm run tempo. Das längere Zeitlimit gilt nur für diese Diagnose.
+if (process.env.LEO_START === '1') {
+  try {
+    for (let lauf = 1; lauf <= 3; lauf++) {
+      const anfang = performance.now();
+      await p.reload({ timeout: 180000 });
+      await p.locator('.schnellknopf').waitFor({ timeout: 180000 });
+      await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      const sichtbar = Math.round(performance.now() - anfang);
+      await bisRuhig(0);
+      const ruhig = Math.round(performance.now() - anfang);
+      console.log(`Start ${lauf} ×${DROSSEL}: Heute sichtbar ${sichtbar} ms, mit Ruheprüfung ${ruhig} ms`);
+    }
+    if (fehler.length) throw new Error(fehler.join('\n'));
+  } finally {
+    await browser.close();
+    server.close();
+  }
+} else await seitenwechsel();
+
+async function seitenwechsel() {
 // 2 Neuladen: Schlüssel ist im Tab gemerkt, also entschlüsseln + Heute aufbauen
-t = Date.now();
 await p.reload();
 await p.waitForSelector('main h1, main h2', { timeout: 60000 });
 const nachLaden = await bisRuhig(0);
@@ -113,3 +135,4 @@ await browser.close();
 server.close();
 if (fehler.length) { console.error('\nNicht bestanden:\n' + fehler.join('\n')); process.exit(1); }
 console.log(`\nAlle Seitenwechsel unter ${GRENZE} ms.`);
+}

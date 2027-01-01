@@ -1,6 +1,6 @@
 // Prüft das Fundament F1 (Daten je Objektart) ohne Browser.
 // Aufruf: npm test
-import { kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, ARTEN, type Art, type Datensatz } from '../src/lib/ablage.ts';
+import { kennungenEindeutig, standUnveraendert, zerlegen, unterschied, datensatz, zusammensetzen, ARTEN, type Art, type Datensatz } from '../src/lib/ablage.ts';
 import { beispielDaten } from '../src/lib/beispiel.ts';
 
 let ok = 0;
@@ -15,6 +15,19 @@ const leer = new Map<Art, Map<string, string>>();
 
 // Erstes Schreiben: alles
 const z1 = zerlegen(d);
+gleich('unveränderter Wiederstart', standUnveraendert(structuredClone(d), z1), true);
+for (const [name, aendere] of [
+  ['Einstellung ergänzt', (x) => { x.einstellungen.sperreMinuten = 123; }],
+  ['Kurs geändert', (x) => { x.kurse[0].name += ' neu'; }],
+  ['Person gelöscht', (x) => { x.schueler.pop(); }],
+  ['doppelte ID bei gleicher Länge', (x) => { x.schueler[1] = x.schueler[0]; }],
+  ['Personen umsortiert', (x) => { x.schueler.reverse(); }],
+  ['neuer Eintrag', (x) => { x.klassenbuch = [...(x.klassenbuch ?? []), 'neu']; }]
+] as [string, (x: typeof d) => void][]) {
+  const x = structuredClone(d);
+  aendere(x);
+  gleich(name, standUnveraendert(x, z1), false);
+}
 const u1 = unterschied(leer, z1);
 const alle = [...z1.values()].reduce((n, m) => n + m.size, 0);
 gleich('erstes Schreiben schreibt alles', u1.schreiben.length, alle);

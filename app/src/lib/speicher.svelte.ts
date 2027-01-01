@@ -16,7 +16,7 @@ import * as passkeyFn from './passkey.ts';
 import type { PasskeyEintrag } from './passkey.ts';
 import type { Tresor, Datenschluessel, GeheimSatz, GeheimText } from './tresor.ts';
 import type { Daten, Kurs, Material } from './typen.ts';
-import { ARTEN, kennungenEindeutig, zerlegen, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
+import { ARTEN, kennungenEindeutig, zerlegen, standUnveraendert, unterschied, datensatz, zusammensetzen, schluessel as satzSchluessel, type Art, type Datensatz } from './ablage.ts';
 import * as sich from './sicherung.ts';
 import type { Stand, Ueberblick, SicherungsDatei } from './sicherung.ts';
 import { entscheiden, kursMischen, schuelerMischen, einstellungenMischen, rufen, geraetName, DienstFehler, uhr, UHR_GRENZE, type FernSatz, type Anmeldung, type Aenderungen, type Senden } from './abgleich.ts';
@@ -317,13 +317,16 @@ function gemerkt(): Uint8Array<ArrayBuffer> | undefined {
   return undefined;
 }
 
-async function datenLesen() {
+async function datenLesen(wiederstart = false) {
   const d = await lesen();
   zuletzt = d ? zerlegen(d) : new Map();
   const daten = d ? migrieren(d) : startdaten();
   const journal = journalLesen();
   if (journal.length) journalAnwenden(daten, journal);
+  // Ein offenes Journal muss auch bei identischem Inhalt regulär quittiert werden.
+  const speichernNoetig = !wiederstart || !d || journal.length > 0 || !standUnveraendert(daten, zuletzt);
   app.d = daten;
+  return speichernNoetig;
 }
 
 /** Nach dem Entsperren: Tagesstand anlegen, gemerkte Zugangsdaten verschlüsseln, abgleichen. */
@@ -344,15 +347,17 @@ export async function laden() {
     abgleich.benutzer = verbindung?.benutzer ?? '';
     if (tresor) {
       app.verschluesselt = true;
+      let speichernNoetig = false;
       const roh = gemerkt();
       if (roh) {
-        try { schluessel = await tresorFn.schluesselAus(roh); rohAktiv = roh; await datenLesen(); nachEntsperren(); }
+        try { schluessel = await tresorFn.schluesselAus(roh); rohAktiv = roh; speichernNoetig = await datenLesen(true); nachEntsperren(); }
         catch { schluessel = undefined; rohAktiv = undefined; app.d = null; }
       }
       app.bereit = true;
-      // Y2: Erst anzeigen, dann nachsichern. Mit mehreren Jahrgängen kostet das Vergleichen aller Datensätze Sekunden.
-      // Ein Journal vom letzten Mal bleibt bis zum erfolgreichen Schreiben liegen, es geht also nichts verloren.
-      if (app.d) setTimeout(speichern, 100);
+      // Y2: Bei unverändertem Wiederstart die beiden teuren Durchläufe über
+      // reaktive Daten (Journal und Speichern) vermeiden. Abgleich bleibt aktiv.
+      if (app.d && speichernNoetig) setTimeout(speichern, 100);
+      else if (app.d && verbindung) void wartenZaehlen();
       return;
     }
     let alt = await lesen();

@@ -64,6 +64,23 @@ export function zerlegen(d: Daten): Map<Art, Map<string, string>> {
   return out;
 }
 
+/** Y2: Ist der geladene Bestand nach der Migration noch unverändert?
+ * Vor der Übergabe an Svelte prüfen. Der Vergleich in gespeicherter Reihenfolge
+ * erkennt auch doppelte IDs, die eine zweite Map verdecken könnte. */
+export function standUnveraendert(d: Daten, stand: Map<Art, Map<string, string>>): boolean {
+  for (const art of ARTEN) {
+    const vorher = stand.get(art);
+    const liste = art === 'einstellungen' ? [d.einstellungen] : d[art] ?? [];
+    if (!vorher || vorher.size !== liste.length) return false;
+    let pos = 0;
+    for (const [id, json] of vorher) {
+      const x = liste[pos++];
+      if (schluessel(art, x) !== id || JSON.stringify(x) !== json) return false;
+    }
+  }
+  return true;
+}
+
 /** Was hat sich seit dem letzten Schreiben geändert? */
 export function unterschied(alt: Map<Art, Map<string, string>>, neu: Map<Art, Map<string, string>>) {
   const schreiben: { art: Art; id: string; json: string; pos: number }[] = [];
