@@ -452,6 +452,7 @@ export async function browserFaelle(seed: number, ausgabe: string): Promise<Fall
               const L = (window as any).__leo;
               L.app.d.notizen.find((n: any) => n.id === 'qa-n-a1').text = m;
               L.speichern();
+              dispatchEvent(new Event('beforeunload')); // MS1: das Journal entsteht erst nach dem Zeichnen oder beim Verlassen
               const roh = sessionStorage.getItem('leo-ausstehend');
               return { vorhanden: roh !== null, klartext: roh?.includes(m) ?? false };
             }, marker);

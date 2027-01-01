@@ -668,7 +668,7 @@ Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgäng
 | # | Vorschlag | Größe | Empfehlung |
 |---|---|---|---|
 | MS1 | (umgesetzt als Entwurf, E307) **Flüssiger tippen bei großem Datenbestand:** Datenvergleich erst nach dem Neuzeichnen. Kleiner Gewinn, siehe E307 | M | erledigt |
-| MS2 | **Live-Stunde beschleunigen:** Mit einem Jahr Daten brauchte eine Stunde 2,1 s (Grenze im Test 1,5 s) | S | ja |
+| MS2 | (umgesetzt als Entwurf, E326) **Live-Stunde beschleunigen:** Mit einem Jahr Daten brauchte eine Stunde 2,1 s (Grenze im Test 1,5 s) | S | ja |
 | MS3 | **Heute nur neu rechnen, was sich geändert hat:** Mit fünf Jahren Daten dauert es nach einer Eingabe auf „Heute“ im gebremsten Test noch 3,8 s bis zum neuen Bild. Erst messen, welche Berechnung die Zeit kostet | M | später, zusammen mit Y2 |
 
 ## Offen
