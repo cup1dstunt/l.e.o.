@@ -10,6 +10,17 @@ Hier stehen Ideen, beauftragte Arbeiten und bereits umgesetzte Entwürfe. Maßge
 
 ---
 
+## Klickdemos für L.E.O. und Leo Live
+
+**Geplant für Sonntag, 03.01.2027 · Auftrag von Konstantin · offen.** Vor Beginn auf main prüfen, ob der vorgesehene Funktionsumfang beider Ausgaben vollständig ist. Andernfalls fehlende Funktionen benennen und die Demos offen lassen.
+
+Zwei eigenständig durchklickbare Beispiele mit erfundenen Daten. Vorschlag für die Wege:
+
+- [ ] **L.E.O.** Von „Heute“ in eine Klasse wechseln, eine Unterrichtsstunde erfassen, eine Einzelnote aus Punkten berechnen und zur Übersicht zurückkehren.
+- [ ] **Leo Live** Ohne Klasse oder vorbereitete Stunde eine Umfrage starten, Beispielantworten an der Tafel zeigen und die Runde beenden. Den Einstieg mit Stundendatei und freiwilligen Phasen separat anbieten.
+
+Die Demos sollen ohne echte Konten oder Schulverbindung funktionieren, sich zurücksetzen lassen und persönliche Bestände unberührt lassen. Die vorhandene Einführung (P16) als Grundlage prüfen. Für neue Oberflächen gilt E317 mit Vorher-/Nachher-Bildern und ausdrücklicher Freigabe vor Umsetzung.
+
 ## Unterricht und Tafel
 
 Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelstruktur und Reihenfolge im interaktiven Unterricht beibehalten.
