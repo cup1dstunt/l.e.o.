@@ -224,7 +224,69 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     f.onload = () => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 60_000); };
     document.body.append(f);
   }
+  import StundenVorschau from './StundenVorschau.svelte';
+  import { stundePacken, type Stunde } from '../stundendatei';
+
+  let ausgabe = $state.raw<Stunde | null>(null);
+  function vorschau() {
+    if (!e) return;
+    const paket = stundePacken($state.snapshot(e), $state.snapshot(d.einstellungen.mitRunden));
+    if (!paket.ok) return zeige(paket.fehler);
+    ausgabe = paket.stunde;
+  }
+  function herunterladen() {
+    if (!ausgabe) return;
+    stundenDownload('Unterricht.leo-stunde', JSON.stringify(ausgabe));
+    ausgabe = null;
+  }
+  import { stundenDownload } from '../stundenDownload';
+  import { rueckdateiLesen, rueckmeldungPruefen } from '../liveRueckmeldung';
+  import { standSetzen } from '../stand';
+  import LiveRueckblick from './LiveRueckblick.svelte';
+  import { onDestroy } from 'svelte';
+
+  let eingang = $state<HTMLInputElement>();
+  let lauf = 0;
+  let rueck = $state.raw<{ quelle: string; ziel: Lernstoff; kurs: Kurs; block: string; erledigt: string[]; offen: string[] } | null>(null);
+  onDestroy(() => { lauf++; });
+  async function laden() {
+    if (!eingang) return;
+    const datei = eingang.files?.[0];
+    eingang.value = '';
+    if (!datei || !e) return;
+    const anfrage = ++lauf;
+    const ziel = e;
+    const key = s;
+    try {
+      const quelle = await rueckdateiLesen(datei);
+      if (anfrage !== lauf || e !== ziel || key !== s) return;
+      const test = rueckmeldungPruefen(quelle, ziel);
+      if (!test.ok) return zeige(test.fehler);
+      rueck = { quelle, ziel, kurs, block: key, erledigt: test.erledigt, offen: test.offen };
+    } catch {
+      if (anfrage === lauf) zeige('Die Live-Rückmeldung konnte nicht gelesen werden.');
+    }
+  }
+  function ergaenzen() {
+    const r = rueck;
+    rueck = null;
+    if (!r || !e || e !== r.ziel || kurs !== r.kurs || s !== r.block) return;
+    const stand = e.stand?.trim() ? e.stand : kurs.uebergang?.datum === s ? kurs.uebergang.text : '';
+    const test = rueckmeldungPruefen(r.quelle, { text: e.text, ablauf: e.ablauf, stand });
+    if (!test.ok) return zeige(test.fehler);
+    if (stand === test.stand) return zeige('Diese Rückmeldung steht bereits im Stundenstand.');
+    standSetzen(kurs, s, test.stand);
+    speichern();
+    zeige('Stundenstand ergänzt');
+  }
 </script>
+
+{#if rueck}
+  <LiveRueckblick thema={rueck.ziel.text} kurs={kurs.name} erledigt={rueck.erledigt} offen={rueck.offen} bestaetigen={ergaenzen} abbrechen={() => (rueck = null)} />
+{/if}
+{#if ausgabe}
+  <StundenVorschau stunde={ausgabe} speichern bestaetigen={herunterladen} abbrechen={() => (ausgabe = null)} />
+{/if}
 
 {#if neuEditor}
   <div class="neuhuelle" role="dialog" aria-modal="true" aria-label="Neu für diese Stunde">
@@ -241,6 +303,9 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
     </div>
     {#if e && hatPlan(e) && !pruefung && block.zustand === 'unterricht' && !(e.text?.trim() && phasen.length)}
       <button type="button" class="pille bereit" aria-pressed={!!e.vorbereitet} aria-label="Vorbereitet" title="Auch ohne Ablauf als fertig vorbereitet zählen" onclick={bereit}>{e.vorbereitet ? '✓ Vorbereitet' : 'Als vorbereitet markieren'}</button>
+    {/if}
+    {#if e && !pruefung && block.zustand === 'unterricht'}
+      <button type="button" class="knopf liveexport" onclick={vorschau}>Für Leo Live</button>
     {/if}
     <button class="zu" onclick={onzu} aria-label="Stundenblatt schließen">×</button>
   </div>
@@ -377,6 +442,10 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
       {#if block.zustand === 'unterricht' && !block.terminId}<button class="knopf leise klein" onclick={ausfallUmschalten} title="z. B. Prüfung, Fortbildung">fällt aus</button>{/if}
       {#if block.reihe}<button class="knopf leise klein" onclick={reiheMerken} title="Die ganze Reihe mit allen Stundenblättern für später oder eine andere Klasse">Reihe in Meine Reihen</button>{/if}
       <button class="knopf leise klein" onclick={drucken}>Drucken</button>
+      {#if !pruefung && block.zustand === 'unterricht' && phasen.length}
+        <input hidden type="file" accept=".leo-rueckmeldung" bind:this={eingang} onchange={laden} />
+        <button class="knopf leise klein" onclick={() => eingang?.click()}>Live-Rückmeldung</button>
+      {/if}
       {#if hatPlan(e)}<button class="knopf leise klein" onclick={leeren}>Leeren</button>{/if}
     </div>
     {#if parallele.length && block.reihe}
@@ -392,6 +461,12 @@ ${e.hausaufgabe ? `<div class="l">Hausaufgabe</div><p>${esc(e.hausaufgabe)}</p>`
 
 <style>
   .blatt { display: flex; flex-direction: column; gap: 14px; }
+  .liveexport { flex-shrink: 0; }
+  @media (max-width: 650px) {
+    .kopf { flex-wrap: wrap; }
+    .kopf .raum { min-width: 60%; }
+    .kopf .liveexport, .kopf .bereit { order: 1; }
+  }
   .kopf { display: flex; align-items: flex-start; gap: 12px; }
   .bereit { min-height:44px; font-size:13px; max-width:42%; white-space:normal; justify-content:center; }
   .zu { width: 40px; height: 40px; border-radius: var(--leo-r-m); border: 1px solid var(--leo-linie); background: var(--leo-karte); color: var(--leo-leise); font-size: 20px; cursor: pointer; flex: none; }

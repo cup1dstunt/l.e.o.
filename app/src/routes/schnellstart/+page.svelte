@@ -9,7 +9,8 @@
   import { ergebnisHtml, blattDrucken } from '$lib/ergebnisblatt';
   import { datumKurz, heuteISO } from '$lib/hilfen';
   import NamenFeld from '$lib/ui/NamenFeld.svelte';
-  import { app, speichern, mitBereit } from '$lib/speicher.svelte';
+  import { stundenSitzung } from '$lib/liveStunde';
+  import { app, speichern, mitBereit, neueId } from '$lib/speicher.svelte';
   import { istAn } from '$lib/module';
   import { schnellstartHolen, schnellKurs, raumNamen, namenAlsText } from '$lib/schnellstart';
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
@@ -31,7 +32,11 @@
   const pdf = () => blattDrucken(ergebnisHtml($state.snapshot(raum!) as NonNullable<typeof raum>, s.titel.trim() || APP_NAME, datumKurz(heuteISO()), namenDa && mitNamen));
   let tafel = $state(false);
   // Direktwege vom Leo-Live-Start (E318): ?art=umfrage oder ?runde=Id wählen nur vor
-  const vorwahl = untrack(() => ({ art: MIT_ARTEN.find((a) => a.art === page.url.searchParams.get('art'))?.art, runde: page.url.searchParams.get('runde') ?? undefined }));
+  const ausStunde = untrack(() => {
+    const index = page.url.searchParams.get('stunde');
+    if (LIVE && !laeuft && index && /^\d{1,2}$/.test(index)) return stundenSitzung.vorbereiten(Number(index), neueId);
+  });
+  const vorwahl = untrack(() => ({ ausStunde, art: MIT_ARTEN.find((a) => a.art === page.url.searchParams.get('art'))?.art, runde: page.url.searchParams.get('runde') ?? undefined }));
 </script>
 
 <svelte:head><title>Jetzt starten · {LIVE ? APP_NAME : 'Interaktiv'}</title></svelte:head>

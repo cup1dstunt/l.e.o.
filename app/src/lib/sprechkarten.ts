@@ -144,10 +144,13 @@ export const naechsteSaetze = (g: string[][], runde: number): string[] => g.map(
 export function namenMischen(namen: string[], vorher: string[] = [], rnd: () => number = Math.random): string[] {
   const alle = [...new Set(namen.map((n) => n.trim().slice(0, MAX_SATZ)).filter(Boolean))].slice(0, MAX_GESCHICHTEN);
   for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
-  // Kein Handy soll denselben Namen wie eben bekommen
-  for (let dreh = 0; dreh < alle.length; dreh++) {
-    const neu = alle.map((_, i) => alle[(i + dreh) % alle.length]);
-    if (neu.every((n, i) => n !== vorher[i])) return neu;
+  // Nur die Treffer untereinander rotieren. Da die Namen eindeutig sind,
+  // beseitigt das jede Wiederholung. Einen einzelnen Treffer mit einem Nachbarn tauschen.
+  const gleich = alle.flatMap((name, i) => name === vorher[i] ? [i] : []);
+  if (gleich.length === 1 && alle.length > 1) gleich.push((gleich[0] + 1) % alle.length);
+  for (let i = 1; i < gleich.length; i++) {
+    const a = gleich[i-1], b = gleich[i];
+    [alle[a], alle[b]] = [alle[b], alle[a]];
   }
   return alle;
 }

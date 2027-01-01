@@ -1,7 +1,7 @@
 <script lang="ts">
   // Für die Person, die den Briefkasten betreut (E265): LUSD-Export wählen, klassen.json herunterladen, auf den Server legen.
   import { mappeAusDatei, blattZeilen, istZip, istOle, textDekodieren } from '$lib/xlsx';
-  import { tabelleLesen } from '$lib/untisimport';
+  import { tabelleLesen } from '$lib/tabellenwerte';
   import { klassenAus, DATEINAME, type Ergebnis } from '$lib/klassenlisten';
   import { heuteISO } from '$lib/hilfen';
 

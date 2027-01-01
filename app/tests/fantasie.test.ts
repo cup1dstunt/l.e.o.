@@ -18,7 +18,7 @@ import { zerlegen, zusammensetzen, datensatz } from '../src/lib/ablage.ts';
 import { stammdatenPruefen } from '../src/lib/stammdaten.ts';
 import { klassenTeile } from '../src/lib/untisimport.ts';
 import { kurznameIn } from '../src/lib/hilfen.ts';
-import { spaltenVorlage } from '../src/lib/sitzplan.ts';
+import { rasterLage } from '../src/lib/sitzplan.ts';
 
 let ok = 0;
 const befunde: string[] = [];
@@ -195,7 +195,7 @@ for (const m of MODULE) {
 // 12 Stammdaten-Export der zusammengelegten Klasse: beide Klassen erkannt
 {
   const gh = d.kurse.find((x) => x.id === 'f-gh')!;
-  const zeilen = gh.schueler.map((id) => d.schueler.find((s) => s.id === id)!).map((s) => `${s.nachname};${s.vorname};${s.klasse};01.02.2007`);
+  const zeilen = gh.schueler.map((id) => d.schueler.find((s) => s.id === id)!).map((s) => `${s.nachname};${s.vorname};${s.klasse};${s.geburt?.split("-").reverse().join(".") ?? ""}`);
   zeilen.push('Neumann;Jasper;GH 25-2;03.03.2006');
   const v = stammdatenPruefen(d, 'Nachname;Vorname;Klasse;Geburtsdatum\n' + zeilen.join('\n'));
   pruefe('Stammdaten GH alle Treffer', v.treffer.length === gh.schueler.length, `${v.treffer.length}/${gh.schueler.length}`);
@@ -222,7 +222,12 @@ pruefe('B7 FOS-Kurzform', JSON.stringify(klassenTeile('1FOS 26-2/26-3')) === '["
   pruefe('B4 Kurznamen eindeutig', new Set(namen).size === namen.length, namen.filter((n, i) => namen.indexOf(n) !== i).join(', '));
   pruefe('B4 sonst unverändert', kurz(sus[0]) === `${sus[0].vorname} ${sus[0].nachname[0]}.` || namen.filter((n) => n.startsWith(sus[0].vorname)).length > 1);
 }
-pruefe('B3 Gänge schmal', spaltenVorlage(d.kurse[2].sitzplan).split(' minmax').length === 8 && spaltenVorlage(d.kurse[2].sitzplan).includes('0.35fr'), spaltenVorlage(d.kurse[2].sitzplan));
+// Seit E162 sind Gänge Fugen zwischen den Tischspalten.
+const sitzLage = rasterLage(d.kurse.find(k => k.id === 'f-fos11e')!.sitzplan);
+pruefe('B3 zwei Gänge zwischen sechs Tischspalten', sitzLage.spaltenGaenge.length === 5 &&
+  sitzLage.spaltenGaenge.filter(g => g.an).map(g => g.g).sort().join(',') === '1,3' &&
+  sitzLage.spalten.split('var(--gang, 28px)').length === 3, sitzLage.spalten);
 
 console.log(`Fantasieklassen: ${ok} ok, ${befunde.length} Befunde`);
 for (const b of befunde) console.log(' ✗ ' + b);
+if (befunde.length) process.exitCode = 1;

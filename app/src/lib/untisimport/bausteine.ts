@@ -1,5 +1,5 @@
 // WebUntis-Übernahme: kleine, getestete Bausteine (Zeiten, Status, Stammdaten-Export)
-import type { Daten, Kurs, Schueler } from '../typen.ts';
+import type { Daten, Kurs } from '../typen.ts';
 import { profilVorschlag } from '../bildungsgang.ts';
 import { exportVermerken } from './zusammenfuehren.ts';
 import { nameSchluessel } from '../namensnorm.ts';
@@ -35,38 +35,11 @@ export function artAusUntis(excuseStatus?: string | null, grund?: string | null,
   return 'offen';
 }
 
-export const geschlechtAus = (g?: string): Schueler['geschlecht'] => (/^(f|w)/i.test(g ?? '') ? 'w' : /^m/i.test(g ?? '') ? 'm' : 'd');
-
 /** Schlüssel für eine neue Klasse aus WebUntis: FOS-Klassen FOS, KA-Klassen je Fach (E213), sonst OSZ. */
 export const profilAus = (klasse: string, fach = ''): Kurs['profil'] => profilVorschlag(klasse, fach);
 
-/** Tabelle aus einem WebUntis-Export (CSV oder Tab) lesen. Trennzeichen wird erkannt, Anführungszeichen beachtet. */
-export function tabelleLesen(text: string): Record<string, string>[] {
-  const zeilen = text.replace(/^﻿/, '').split(/\r?\n/).filter((z) => z.trim());
-  if (!zeilen.length) return [];
-  const kopf = zeilen[0];
-  const trenner = ['\t', ';', ','].map((t) => [t, kopf.split(t).length] as const).sort((a, b) => b[1] - a[1])[0][0];
-  const teilen = (z: string) => {
-    const out: string[] = [];
-    let cur = '';
-    let q = false;
-    for (let i = 0; i < z.length; i++) {
-      const c = z[i];
-      if (c === '"') { if (q && z[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
-      else if (c === trenner && !q) { out.push(cur); cur = ''; }
-      else cur += c;
-    }
-    out.push(cur);
-    return out.map((x) => x.trim());
-  };
-  const namen = teilen(kopf);
-  return zeilen.slice(1).map((z) => {
-    const w = teilen(z);
-    return Object.fromEntries(namen.map((n, i) => [n, w[i] ?? '']));
-  });
-}
-
-export { datumLesen } from './geburtsdatum.ts';
+import { tabelleLesen } from '../tabellenwerte.ts';
+export { geschlechtAus, tabelleLesen, datumLesen } from '../tabellenwerte.ts';
 import { geburtsdatum } from './geburtsdatum.ts';
 
 /**

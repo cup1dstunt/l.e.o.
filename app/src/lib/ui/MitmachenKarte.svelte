@@ -22,7 +22,7 @@
   // start (P29, E229): Id eines vorbereiteten Elements aus der Werkzeugleiste, wird ohne Zwischenschritt gestartet
   // ohneKlasse (B3, E254): Schnellstart. `namenListe` ersetzt die Anwesenden, die Wiederholung mit Planung entfällt.
   // vorwahl (E318): Art oder vorbereitete Runde, mit der die Karte öffnet (Direktwege vom Leo-Live-Start). Startet nichts von selbst.
-  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false, vorwahl }: { vorwahl?: { art?: MitArt; runde?: string }; kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
+  let { kurs, lernstoff, anwesend, anTafel, start = $bindable(null), namenListe, ohneKlasse = false, vorwahl }: { vorwahl?: { ausStunde?: MitRunde; art?: MitArt; runde?: string }; kurs: Kurs; lernstoff: Lernstoff; anwesend: Schueler[]; anTafel: () => void; start?: string | null; namenListe?: { sid: string; name: string }[]; ohneKlasse?: boolean } = $props();
   const BK_LINK = LIVE ? 'Schulcode eintragen' : 'Mehr › Daten und Geräte';
   const d = app.d!;
   const basis = $derived((d.einstellungen.selbstAdresse || (typeof location === 'undefined' ? '' : location.origin)).replace(/\/+$/, ''));
@@ -35,7 +35,7 @@
   // Quiz-Wettkampf und Leserennen aus der Sammlung (E181)
   const wk = $derived(laeuft && wkAktiv(raum));
   const runden = $derived([...(d.einstellungen.mitRunden ?? [])].sort((a, b) => b.geaendert.localeCompare(a.geaendert)));
-  let gewaehlt = $state<MitRunde | null>(untrack(() => (vorwahl?.runde && d.einstellungen.mitRunden?.find((r) => r.id === vorwahl.runde)) || null));
+  let gewaehlt = $state<MitRunde | null>(untrack(() => vorwahl?.ausStunde || (vorwahl?.runde && d.einstellungen.mitRunden?.find((r) => r.id === vorwahl.runde)) || null));
   const vorbereiteteRunden = $derived(angehaengt(d.einstellungen, lernstoff, 'stunde').map((x) => x.r));
   const gemerkt = $derived(runden.filter((r) => r.art === 'folge' && r.folien.length === 1).map((r) => r.folien[0]));
   const fl = $derived(laeuft ? raum!.folge : undefined);
@@ -272,7 +272,7 @@
 
   {#if (eingabe || !laeuft) && gewaehlt}
     <div class="eingabe-block gewaehlt">
-      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus {LIVE ? 'der Sammlung' : '„Interaktiver Unterricht“'}</p>
+      <p class="klein leise">{gewaehlt.art === 'quiz' ? 'Quiz-Wettkampf' : gewaehlt.art === 'folge' ? elementArt(gewaehlt) : 'Leserennen'} aus {vorwahl?.ausStunde?.id === gewaehlt.id ? 'der Stunde' : LIVE ? 'der Sammlung' : '„Interaktiver Unterricht“'}</p>
       <p class="ftext">{gewaehlt.titel}</p>
       <p class="klein">{rundeKurz(gewaehlt)}</p>
       {#if ohneNamen(gewaehlt)}

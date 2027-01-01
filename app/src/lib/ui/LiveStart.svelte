@@ -14,6 +14,68 @@
   import Seitenkopf from './Seitenkopf.svelte';
   import Tafel from './Tafel.svelte';
 
+  import { stundenSitzung } from '../liveStunde';
+  import type { Stunde } from '../stundendatei';
+  import StundenVorschau from './StundenVorschau.svelte';
+  import StundenInhalt from './StundenInhalt.svelte';
+
+  let datei: HTMLInputElement;
+  let abruf = 0; // Auch der Windows-Zugriff kann auf dem Netzlaufwerk noch ausstehen.
+  let plan = $state.raw(stundenSitzung.aktiv);
+  let vorschau = $state.raw<Stunde | null>(null);
+
+  function abbrechen() {
+    abruf++;
+    stundenSitzung.abbrechen();
+    vorschau = null;
+  }
+  function schliessen() {
+    abruf++;
+    stundenSitzung.schliessen();
+    plan = vorschau = null;
+  }
+  async function pruefen(datei: Blob) {
+    abruf++;
+    if (laeuft || arbeitet || offen) return;
+    const fehler = await stundenSitzung.pruefen(datei);
+    if (fehler === null) return;
+    if (laeuft || arbeitet || offen) return abbrechen();
+    if (fehler) return zeige(fehler);
+    vorschau = stundenSitzung.vorschau;
+  }
+  function bestaetigen() {
+    if (!vorschau || laeuft || arbeitet || offen) return abbrechen();
+    if (stundenSitzung.oeffnen(vorschau)) {
+      plan = stundenSitzung.aktiv;
+      meldung = '';
+    }
+    vorschau = null;
+  }
+  onMount(() => {
+    const controller = new AbortController();
+    // Nur der Windows-Client kann eine beim Start angegebene Datei bereitstellen.
+    if (location.origin === 'https://leo-live.invalid') {
+      const abrufen = async () => {
+        const stand = ++abruf;
+        const aktuell = () => stand === abruf && !controller.signal.aborted;
+        try {
+          const r = await fetch('/stundenstart', { method: 'POST', signal: controller.signal, cache: 'no-store', headers: { 'X-Leo-Start': '1' } });
+          if (r.status === 204 || !aktuell()) return;
+          if (!r.ok) throw new Error();
+          const blob = await r.blob();
+          if (!aktuell()) return;
+          if (laeuft || arbeitet || offen || vorschau) return zeige('Bitte zuerst die aktuelle Runde oder Vorschau schließen und die Datei erneut öffnen.');
+          await pruefen(blob);
+        } catch {
+          if (aktuell()) zeige('Stundendatei konnte nicht geöffnet werden. Bitte Datei und Laufwerk prüfen.');
+        }
+      };
+      window.addEventListener('leo-stundenstart', abrufen, { signal: controller.signal });
+      void abrufen();
+    }
+    return () => { controller.abort(); stundenSitzung.abbrechen(); };
+  });
+
   const d = app.d!;
   const lernstoff = $derived(d.einstellungen.schnellstart?.lernstoff);
   const raum = $derived(lernstoff?.mitmachen);
@@ -55,6 +117,7 @@
   async function beenden() {
     if (arbeitet) return;
     arbeitet = true;
+    schliessen();
     const hatteRunde = !!raum;
     try {
       const server = await unterrichtBeenden();
@@ -96,9 +159,18 @@
 {/snippet}
 {#snippet sofort()}<span class="marker sofort">{@render sym(I.haken, 18)}Ohne Handys</span>{/snippet}
 
+{#if vorschau}
+  <StundenVorschau stunde={vorschau} {bestaetigen} {abbrechen} />
+{/if}
+<input hidden type="file" accept=".leo-stunde" bind:this={datei} onchange={() => {
+  const gewaehlt = datei.files?.[0];
+  datei.value = '';
+  if (gewaehlt) void pruefen(gewaehlt);
+}} />
 <div class="livestart">
-  <Seitenkopf titel="Start" info="Mitmachen und Methoden">
+  <Seitenkopf titel="Start" info="Mitmachen und Methoden" aktionsZeile>
     {#snippet rechts()}
+      <button class="knopf bleibt oeffnen" disabled={laeuft || arbeitet || offen} onclick={() => datei.click()}>Stunde öffnen</button>
       <span class="verb bleibt" class:fehlt={!laeuft && !bereit} data-test="handystand">{@render sym(I.handy)}{laeuft ? 'Runde läuft' : bereit ? 'Handys eingerichtet' : 'Schulcode fehlt'}</span>
       <span class="uhr bleibt">{uhr}</span>
     {/snippet}
@@ -108,6 +180,12 @@
     <img src="/live/wortmarke.svg" alt="L.E.O. Live" class="marke hell" />
     <img src="/live/wortmarke-dunkel.svg" alt="L.E.O. Live" class="marke dunkel" />
 
+    {#if plan}
+      <section class="stundenplan" aria-label="Geöffnete Stunde">
+        <button class="knopf" onclick={schliessen}>Stunde schließen</button>
+        {#key plan}<StundenInhalt stunde={plan} aktiv gesperrt={laeuft || arbeitet || offen} />{/key}
+      </section>
+    {/if}
     {#if meldung}<p class="meldung" role="status" data-test="beendet">{@render sym(I.haken, 24)}<span><b>Unterricht beendet.</b> {meldung}</span></p>{/if}
 
     <section class="start" aria-label="Mitmachen">
@@ -189,6 +267,10 @@
   .livestart { --leo-text-xs: 13px; --leo-text-s: 14px; --leo-text-m: 16px; --leo-text-l: 18px; --leo-text-xl: 25px; font-size: var(--leo-text-m); line-height: 1.4; }
   svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   p, h2, h3 { margin: 0; }
+  .livestart .oeffnen { min-height: 36px; padding: 5px 12px; }
+  .stundenplan { padding: 20px; border: 1px solid var(--leo-linie); border-radius: var(--leo-r-l); background: var(--leo-karte); }
+  .stundenplan > button { float: right; margin: 0 0 12px 12px; }
+  @media (max-width: 620px) { .stundenplan > button { float: none; margin-left: 0; } }
   .verb { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; margin-right: 16px; }
   .verb svg { color: var(--leo-akzent); }
   .verb.fehlt, .verb.fehlt svg { color: var(--leo-stern-text); }
@@ -258,7 +340,7 @@
     .kacheln { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .kachel { min-height: 0; }
     .uhr, .kurzweg { display: none; } /* Uhr hat das Handy selbst, „Sperren“ steht dort nicht in der Leiste */
-    .verb { margin-right: 0; }
+    .livestart .verb { margin-right: 0; white-space: normal; max-width: calc(100vw - 200px); font-size: 14px; }
     .abschluss dl { grid-template-columns: minmax(0, 1fr); }
     .abschluss dd { margin-bottom: 8px; }
     .hilfe { margin-left: 0; }

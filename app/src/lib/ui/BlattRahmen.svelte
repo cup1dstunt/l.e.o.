@@ -5,7 +5,7 @@
   let { onzu, children }: { onzu: () => void; children: Snippet } = $props();
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && onzu()} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && !document.querySelector('dialog[open]') && onzu()} />
 <div class="hg" role="presentation" onclick={(e) => e.target === e.currentTarget && onzu()}></div>
 <aside class="rahmen">{@render children()}</aside>
 
