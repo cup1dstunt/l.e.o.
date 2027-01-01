@@ -96,9 +96,25 @@ try {
     await feld.fill('xyzxyz');
     await knopf(p,'Alle zeigen').click();
     await feld.fill('Galerie');
-    for (const [width,height] of [[390,844],[768,1024],[1366,900]]) {
+    for (const [width,height] of [[360,800],[390,844],[768,1024],[1366,900]]) {
       await p.setViewportSize({width,height});
-      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'Breite '+width);
+      // Nach dem Wechsel zur mobilen Navigation muss der gesamte Treffer sichtbar bleiben.
+      await p.evaluate(async () => { await document.fonts.ready; });
+      await p.waitForFunction(w => innerWidth === w && document.documentElement.scrollWidth <= w,
+        width, {timeout:3000, polling:50}).catch(async err => {
+          const details = await p.evaluate(() => ({
+            viewport:innerWidth, seite:document.documentElement.scrollWidth,
+            ueberstand:[...document.querySelectorAll('body *')]
+              .filter(el => el.getBoundingClientRect().right > innerWidth + 0.5)
+              .slice(0,8).map(el => [el.tagName,el.className,el.getBoundingClientRect().right])
+          }));
+          throw new Error('Breite '+width+' '+JSON.stringify(details), {cause:err});
+        });
+      for (const element of [feld, p.locator('.fund'), knopf(p,'Galerie wählen')]) {
+        const box = await element.boundingBox();
+        assert.ok(box && box.width > 0 && box.x >= 0 && box.x + box.width <= width,
+          element+' bei '+width+' px '+JSON.stringify(box));
+      }
     }
     await feld.press('Enter');
     assert.equal(await p.evaluate(()=>document.activeElement.innerText),'Galerie wählen');

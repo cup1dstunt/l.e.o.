@@ -504,6 +504,7 @@
   @media (max-width: 520px) { .gruppe { grid-template-columns: 1fr; gap: 0; } .gname { margin-top: 6px; } }
   .chip[aria-pressed='true'] { background: var(--leo-akzent); border-color: var(--leo-akzent); color: var(--leo-auf-akzent); }
   .frageneditor:not([hidden]) { display: contents; }
+  .eingabe-block input[type="search"] { min-width: 0; width: 100%; }
   .eingabe-block { display: flex; flex-direction: column; gap: 8px; }
   .gewaehlt p { margin: 0; }
   .sammlung { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin: 4px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--leo-linie-fein); }
