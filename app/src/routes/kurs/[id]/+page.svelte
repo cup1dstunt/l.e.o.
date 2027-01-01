@@ -95,10 +95,10 @@
     const t = eingabe.trim().toUpperCase().replace(',', '.');
     const key = zellSchluessel(l.id, s.id);
     const alt = kurs.zellen[key] ? { ...kurs.zellen[key] } : undefined;
-    const behalte = { gewicht: alt?.gewicht, stern: alt?.stern };
+    const behalte = { gewicht: alt?.gewicht, stern: alt?.stern, aufgaben: alt?.aufgaben, punkte: alt?.punkte };
     const vorher = rechne(kurs, s.id).gesamt;
     let neu: Zelle | undefined;
-    if (t === '') neu = behalte.gewicht || behalte.stern ? { ...behalte } : undefined;
+    if (t === '') neu = behalte.gewicht || behalte.stern || behalte.aufgaben || behalte.punkte !== undefined ? { ...behalte } : undefined;
     else if (t === 'E' || t === 'UE') neu = { ...behalte, status: t };
     else if (t === '?' || t === 'OFFEN') neu = { ...behalte, status: 'offen' }; // gefehlt, Status ungeklärt (E104)
     else if (/%$|\//.test(t)) {
@@ -750,6 +750,9 @@
             {/if}
             {#if l.gruppe !== 'mitarbeit'}<label class="feld"><span>Höchstpunktzahl (für „Erreicht“, leer = keine)</span><input inputmode="decimal" value={l.maxPunkte !== undefined ? String(l.maxPunkte).replace('.', ',') : ''} onchange={(e) => maxSetzen(l, (e.currentTarget as HTMLInputElement).value)} /></label>{/if}
           </div>
+          {#if l.gruppe !== 'mitarbeit' && !l.sammel}
+            <a class="kauswertung" href="/einzelnote/{kurs.id}?l={l.id}"><b>Aus Punkten berechnen ›</b><span class="klein leise">Punkte je Aufgabe oder nur die Summe</span></a>
+          {/if}
           {#if l.gruppe === 'klausuren' && l.datum && istAn(d.einstellungen, 'planung')}
             <a class="kauswertung" href="/planung/{kurs.id}?klausur={l.id}&reiter=checkliste"><b>Planung und Checkliste ›</b><span class="klein leise">{l.klausur?.inhalte?.length ? `${l.klausur.inhalte.length} Inhalte im Klausurstoff` : 'Stoff festlegen, verteilen, abhaken'}</span></a>
           {/if}

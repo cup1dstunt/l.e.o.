@@ -370,3 +370,10 @@ export function verspaetungenNachWochentag<T extends { datum: string; minuten: n
     return { name, anzahl: e.length, minuten: e.reduce((a, v) => a + v.minuten, 0), eintraege: e };
   });
 }
+
+/** Einträge eines Tages in einer Klasse je Schüler (der erste zählt, wie bei `find`). */
+export function jeSchuelerHeute<T extends { kursId: string; schuelerId: string; datum: string }>(liste: T[], kursId: string, datum: string) {
+  const m = new Map<string, T>();
+  for (const x of liste) if (x.datum === datum && x.kursId === kursId && !m.has(x.schuelerId)) m.set(x.schuelerId, x);
+  return m;
+}

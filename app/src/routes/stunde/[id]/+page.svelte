@@ -7,7 +7,7 @@
   import { istAn } from '$lib/module';
   import { page } from '$app/state';
   import { app, speichern, zeige, neueId, materialOeffnen, undoVerlauf, rueckgaengig } from '$lib/speicher.svelte';
-  import { schuelerVon, kurznameIn, namenIn, name, verspaetungenImMonat, verspaetungText, minuten, datumKurz, datumWt, mitarbeitTrend, PFEIL } from '$lib/hilfen';
+  import { schuelerVon, kurznameIn, namenIn, name, verspaetungenImMonat, verspaetungText, minuten, datumKurz, datumWt, mitarbeitTrend, PFEIL, jeSchuelerHeute } from '$lib/hilfen';
   import { STUFEN, bausteinStufe, bausteineVon } from '$lib/bausteine';
   import { druck } from '$lib/druck';
   import Smiley from '$lib/ui/Smiley.svelte';
@@ -73,8 +73,11 @@
 
   // Einträge dieser Stunde = heute in diesem Kurs
   const heuteEintraege = $derived(d.mitarbeit.filter((e) => e.kursId === kurs.id && e.zeit.slice(0, 10) === heute));
-  const letzter = (sid: string) => heuteEintraege.filter((e) => e.schuelerId === sid).at(-1);
-  const fehlt = (sid: string) => d.fehlzeiten.find((f) => f.kursId === kurs.id && f.schuelerId === sid && f.datum === heute);
+  // MS2: Je Schüler nachschlagen statt bei jedem Aufruf die ganzen Jahreslisten zu durchsuchen
+  const letzteHeute = $derived(new Map(heuteEintraege.map((e) => [e.schuelerId, e])));
+  const letzter = (sid: string) => letzteHeute.get(sid);
+  const fehltHeute = $derived(jeSchuelerHeute(d.fehlzeiten, kurs.id, heute));
+  const fehlt = (sid: string) => fehltHeute.get(sid);
   const anwesend = $derived(liste.filter((s) => !fehlt(s.id)));
   const ohneEintrag = $derived(anwesend.filter((s) => !letzter(s.id)).length);
 
@@ -92,7 +95,8 @@
   // Anwesenheit (E84): nur da / fehlt. Zweiter Klick auf „fehlt“ erfasst eine Verspätung.
   /** Verspätungen dieses Monats (mit heute), damit sie beim Bewerten sichtbar sind (E127). */
   const spaetMonat = (sid: string) => verspaetungenImMonat(d, kurs.id, sid, heute.slice(0, 7));
-  const zuSpaet = (sid: string) => d.verspaetungen.find((v) => v.kursId === kurs.id && v.schuelerId === sid && v.datum === heute);
+  const spaetHeute = $derived(jeSchuelerHeute(d.verspaetungen, kurs.id, heute));
+  const zuSpaet = (sid: string) => spaetHeute.get(sid);
   const hhmm = (dt = new Date()) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function fehltSetzen(s: Schueler) {
     erfFehlt(d, kurs.id, s.id, heute, stundenZahl(slot));

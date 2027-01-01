@@ -81,7 +81,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | N2 | Vorlagen als Daten, später für Kollegen teilbar | C | 2 | M |
 | N3 | Projektbewertungen als Spalten (Werkstatt-Export JSON/CSV) | K, B | 2 | S |
 | N4 | EWH-Klausurendnoten als Export in eine Spalte (nur Noten, keine EWH-Inhalte). **Entwurf 26.11.:** CSV aus EWH einlesen, optionales Modul (V16, [MODUL_AUSWERTUNG.md](MODUL_AUSWERTUNG.md)). **29.11.:** auch JSON „Noten für L.E.O.“ je Klasse und Halbjahr mit Abgaben (E142) | K, C | 3 | S |
-| N-EN | **Modul „Einzelnote berechnen“** (V21, E128): Klassenarbeit/Test mit Aufgaben und Punkten je Aufgabe (wie UPZ, mit Aufgabenauswertung) oder nur Gesamtpunktzahl; ergibt die ganze Note fürs Notenbuch. Verwandt mit UPZ-4 | K | 2 | M |
+| N-EN | **Modul „Einzelnote berechnen“** (V21, E128): Klassenarbeit/Test mit Aufgaben und Punkten je Aufgabe (wie UPZ, mit Aufgabenauswertung) oder nur Gesamtpunktzahl; ergibt die ganze Note fürs Notenbuch (umgesetzt als Entwurf, E327). Verwandt mit UPZ-4 | K | 2 | M |
 | N5 | Rechenweg der Endnote anzeigen | C | 2 | S |
 | N6 | Was-wäre-wenn / Zielnote („was braucht er in der nächsten Klausur?“) | C | 3 | S |
 | N8 | Seiten je Kurs (Noten, Mitarbeit, Anwesenheit, frei ergänzbar wie Orga/Hausaufgaben) | K (Screenshots) | 1 | M |
@@ -415,7 +415,7 @@ Quelle: [prototyp-feedback/2026-11-18.md](prototyp-feedback/2026-11-18.md), Ents
 | FB7 | **Mündliche Leistungen kriterienorientiert:** Rasterbogen (Kriterien, Mitarbeit ist eines), Selbsteinschätzungsbogen für Schüler zum Verteilen, Vergleich Selbst-/Fremdeinschätzung (E85, verzahnt mit BEWERTUNGSBOEGEN.md) | K | 1 | L | Raster springt ein (E110) im Prototyp, 25.11.2026; Selbsteinschätzung per Link gebaut (FB7b, E116) |
 | FB7b | **Selbsteinschätzung per Link** (E111): Einmal-Link per Mail an die IServ-Adresse, Formular auf dem eigenen Server, Antworten verschlüsselt ohne Namen, Erinnerung an die Fehlenden, Selbst- und Fremdbild nebeneinander mit markierten Abweichungen | K | 1 | L | gebaut 25.11.2026 (E116), ungetestet auf Unraid und echten Schülerhandys |
 | FB7c | **Raster vorbefüllen** aus Smileys und Bausteinen je Kriterium (Weg 3), Lehrkraft bestätigt oder tippt um | K, C | 2 | M | gemergt (E165, PR #87) |
-| FB7d | **Raster aus Word/PDF hochladen** und als Entwurf übernehmen (BEWERTUNGSBOEGEN 4) | K | 2 | M | offen |
+| FB7d | **Raster aus Word/PDF hochladen** und als Entwurf übernehmen (BEWERTUNGSBOEGEN 4) | K | 2 | M | umgesetzt als Entwurf, E328 |
 | FB8 | Klausuren : AT fest 50 : 50, nur mündlich : Tests frei (E83) | K | 1 | S | in 0.5 |
 | FB9 | Einzelgewicht frei eingeben | K | 1 | S | in 0.5 |
 | FB10 | Ø-Kachel mit Noten und Was-wäre-wenn (E89) | K | 1 | M | in 0.5 |
@@ -668,7 +668,7 @@ Aus den schon vorhandenen offenen Punkten zuerst lohnend: **Y2** (alte Jahrgäng
 | # | Vorschlag | Größe | Empfehlung |
 |---|---|---|---|
 | MS1 | (umgesetzt als Entwurf, E307) **Flüssiger tippen bei großem Datenbestand:** Datenvergleich erst nach dem Neuzeichnen. Kleiner Gewinn, siehe E307 | M | erledigt |
-| MS2 | **Live-Stunde beschleunigen:** Mit einem Jahr Daten brauchte eine Stunde 2,1 s (Grenze im Test 1,5 s) | S | ja |
+| MS2 | (umgesetzt als Entwurf, E326) **Live-Stunde beschleunigen:** Mit einem Jahr Daten brauchte eine Stunde 2,1 s (Grenze im Test 1,5 s) | S | ja |
 | MS3 | **Heute nur neu rechnen, was sich geändert hat:** Mit fünf Jahren Daten dauert es nach einer Eingabe auf „Heute“ im gebremsten Test noch 3,8 s bis zum neuen Bild. Erst messen, welche Berechnung die Zeit kostet | M | später, zusammen mit Y2 |
 
 ## Offen
