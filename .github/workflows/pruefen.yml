@@ -90,6 +90,7 @@ jobs:
           LEO_EDITION=live npm run check
           npm run leolive
           npm run stundentransfer
+          npm run formatsuche
       - name: Lieferumfang beider Ausgaben vergleichen
         run: |
           node ../docs/qa/architektur-live/pruefen.mjs --leo build --live build-live --streng
