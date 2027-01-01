@@ -32,6 +32,8 @@ export interface Leistung {
   ewh?: { titel: string; geholt: string }; // Noten aus EWH Korrektur übernommen (optionales Modul, N4)
   klausur?: KlausurAngaben; // nur Klausuren: Angaben für Einreichen/Genehmigung (Klausurauswertung, E156)
   maxPunkte?: number; // Höchstpunktzahl: „34“ im Modus Erreicht wird zu 34/max → Prozent → Note (Tippfeld, E204)
+  aufgaben?: number[]; // Einzelnote berechnen (E327): Höchstpunkte je Aufgabe
+  nurSumme?: boolean; // Einzelnote berechnen: nur Gesamtpunkte statt Punkte je Aufgabe
   sammel?: boolean; // Sammelspalte „Einzelleistungen“ (E175): mehrere Einträge je Schüler, die Zelle hält den Schnitt
 }
 
@@ -67,6 +69,8 @@ export interface Zelle {
   gewicht?: number; // Einzelgewicht, ersetzt das Spaltengewicht für diesen Schüler
   stern?: string; // Vorbehalt (E42)
   eintraege?: EinzelEintrag[]; // nur Sammelspalte (E175): einzelne Leistungen, wert/prozent sind ihr Schnitt
+  aufgaben?: (number | null)[]; // Einzelnote berechnen (E327): erreichte Punkte je Aufgabe
+  punkte?: number; // Einzelnote berechnen: erreichte Gesamtpunkte
   anwesend?: boolean; // nur Klausuren: trotz Fehlzeit am Tag mitgeschrieben, kein Nachschreiben (E223)
 }
 

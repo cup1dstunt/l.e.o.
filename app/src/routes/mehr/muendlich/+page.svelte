@@ -1,5 +1,6 @@
 <script lang="ts">
   import Seitenkopf from '$lib/ui/Seitenkopf.svelte';
+  import RasterImport from '$lib/ui/RasterImport.svelte';
   // Mündliche Leistungen einrichten (E110): eigene Textbausteine mit Kriterium, eigene Kriterienraster je Fach.
   import { app, speichern, zeige, neueId } from '$lib/speicher.svelte';
   import { BAUSTEINE, STUFEN, bausteineVon } from '$lib/bausteine';
@@ -50,6 +51,8 @@
 
   // ---------- Raster ----------
   let offen = $state<string | null>(null);
+  let importOffen = $state(false);
+  let importe = $state<ReturnType<typeof RasterImport>>();
   function kopieren(r: Raster) {
     d.einstellungen.raster ??= [];
     const k = rasterKopie(r, neueId());
@@ -149,9 +152,11 @@
 
 <svelte:head><title>Mündliche Leistungen einrichten</title></svelte:head>
 
-<Seitenkopf titel="Mündliche Leistungen einrichten" info="Textbausteine und Raster" zurueck={{ href: '/mehr#module', text: 'Mehr' }} />
+<Seitenkopf titel={importOffen ? 'Raster übernehmen' : 'Mündliche Leistungen einrichten'} info="Textbausteine und Raster" zurueck={{ href: '/mehr#module', text: 'Mehr' }} />
 
-<div class="seite">
+<div class="seite" class:import={importOffen}>
+
+  <RasterImport bind:this={importe} bind:offen={importOffen} />
 
   <!-- Aus Mehr › Darstellung hierher verlegt (Mehr-Menü 08.12.2026) -->
   <section class="karte">
@@ -186,9 +191,13 @@
 
   <section class="karte">
     <h2>Kriterienraster</h2>
+    <div class="zeile wrap imp">
+      <button class="knopf haupt" onclick={() => importe?.waehlen()}>Aus Word oder PDF übernehmen</button>
+      <span class="klein leise">Die Datei bleibt auf diesem Gerät. Du prüfst alles vor dem Speichern.</span>
+    </div>
     <p class="klein leise">Jedes Fach hat eigene Kriterien. Das Gewicht hier ist der Standard; je Klasse änderst du es im Reiter „Mündlich“ mit Klick auf „Vorschlag“. Vorlagen kopierst du und passt sie an; welches Raster eine Klasse nutzt, wählst du im Reiter „Mündlich“ der Klasse. Die Stufentexte beschreiben den Schüler aus Sicht der Lehrkraft. Für die Selbsteinschätzung hat jedes Kriterium eigene Sätze in Ich-Form (aufklappen unter den Stufen).</p>
     {#each alleRaster(d) as r (r.id)}{@render rasterBlock(r)}{/each}
-    <p class="klein leise">Eingebaut: {VORLAGEN.map((r) => r.name).join(', ')}. Word- oder PDF-Raster hochladen kommt später.</p>
+    <p class="klein leise">Eingebaut: {VORLAGEN.map((r) => r.name).join(', ')}.</p>
   </section>
 
   <section class="karte" id="projektraster">
@@ -204,6 +213,9 @@
 </div>
 
 <style>
+  .imp { margin: 10px 0; }
+  /* Beim Prüfen eines übernommenen Rasters steht nur der Entwurf auf der Seite */
+  .seite.import > section { display: none; }
   .median { border-top: 1px solid var(--leo-linie-fein); padding-top: 10px; }
   .median summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .seite { padding: 24px 32px; max-width: 980px; display: flex; flex-direction: column; gap: 16px; }
