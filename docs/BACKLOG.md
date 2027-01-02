@@ -21,6 +21,8 @@ Zwei eigenständig durchklickbare Beispiele mit erfundenen Daten. Vorschlag für
 
 Die Demos sollen ohne echte Konten oder Schulverbindung funktionieren, sich zurücksetzen lassen und persönliche Bestände unberührt lassen. Die vorhandene Einführung (P16) als Grundlage prüfen. Für neue Oberflächen gilt E317 mit Vorher-/Nachher-Bildern und ausdrücklicher Freigabe vor Umsetzung.
 
+[Heute, Navigation und Notenbuch 01–13](qa/0.80/SONNET-UMSETZUNG.md) nach E329 freigegeben, Umsetzung offen. Parallel [Noten, Raster und Wiederherstellung prüfen](qa/0.80/HERMES-NOTEN.md).
+
 ## Unterricht und Tafel
 
 Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelstruktur und Reihenfolge im interaktiven Unterricht beibehalten.
@@ -32,7 +34,7 @@ Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelst
 | Umfrage und weitere Formate | „Weitere Umfragefrage hinzufügen“ im Einzelformat (E247). „+ Weiteres Format hinzufügen“ ab dem ersten Schritt eingeklappt (E249). | Test durch Konstantin. Gruppenreiter bleiben Vorschlag. [Direkte Treffer in Sammlung und Schnellstart](konzept/aktivitaeten-finden/README.md) nach Bildfreigabe umgesetzt (E325). |
 | Lückentext | [Vorbereitung](../app/src/lib/mitvorbereiten.ts) und [Teilen](../app/src/lib/teilen.ts) begrenzen auf 20 Lücken (Konstantin 18.12.2026, vorher 8; Konstante MAX_LUECKEN). | Test mit 8, 9, 20, 21 Lücken in mitvorbereiten.test.ts und teilen.test.ts. Tafelanzeige bei 20 Lücken noch nicht auf echten Tafeln gesehen. |
 | MEDIAN | [Methodenhelfer](../app/src/lib/interaktiv.ts) und [druckbare Karten](METHODENKARTEN.md) vorhanden. | Vollständigkeit mit der Referenzliste prüfen. B6, B11 und I2 bleiben eigenständige Wünsche. |
-| Tafel | Tafelstandard gebaut (E261, Entwurf): Schrift wächst mit, große Tippflächen, Blättern statt Scrollen; geprüft in Chromium bei 1920×1080, 2560×1440, 3840×2160 (`npm run tafelstandard`). | An einer echten Tafel ansehen: Lesbarkeit aus der letzten Reihe, Antippen, mobile OPS-Tafel. Der schwebende Timer neben dem PDF wächst bei 4K noch nicht mit. |
+| Tafel | Tafelstandard gebaut (E261, Entwurf): Schrift wächst mit, große Tippflächen, Blättern statt Scrollen; geprüft in Chromium bei 1920×1080, 2560×1440, 3840×2160 (`npm run tafelstandard`). | An einer echten Tafel ansehen: Lesbarkeit aus der letzten Reihe, Antippen, mobile OPS-Tafel. Der PDF-Timer wächst mit, sein Text und einige Tippflächen bleiben zu klein. [Tafelentwürfe T01–T08](konzept/tafel-080/README.md) zur Abnahme, noch nicht umgesetzt. |
 
 **Bewusst ausgeschlossen** sind ein eigener iDoceo-Import (E123, allgemeine Tabellen bleiben möglich), die Übernahme der iDoceo-Optik (E34) und private Schüler-Mailadressen im Stammdatenimport (S2).
 
