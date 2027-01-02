@@ -1,0 +1,498 @@
+{
+  "ergebnisse": [
+    {
+      "ausgabe": "leo",
+      "art": "wettkampf",
+      "name": "Neues Quiz",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Quiz-Probespiel: Frage beantwortet, Endstand, Probe beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "lesen",
+      "name": "Neues Leserennen",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "ablauf",
+      "name": "Ablauf erstellen",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "umfrage",
+      "name": "Umfrage",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "janein",
+      "name": "Ja / Nein",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "skala",
+      "name": "Skala 1–5",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "quiz",
+      "name": "Quizfrage",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "schaetzen",
+      "name": "Schätzen",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "reihenfolge",
+      "name": "Reihenfolge",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "zuordnen",
+      "name": "Zuordnen",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "graph",
+      "name": "Triff den Graphen",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "zufall",
+      "name": "Zufallsexperiment",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "daten",
+      "name": "Klassendaten",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "wortwolke",
+      "name": "Wortwolke",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "frei",
+      "name": "Freie Antwort",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "fragen",
+      "name": "Fragenbox",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "galerie",
+      "name": "Galerie",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "ampel",
+      "name": "Verständnis-Ampel",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "linie",
+      "name": "Meinungslinie",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "feedback",
+      "name": "Feedback",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "themen",
+      "name": "Themenvergabe",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "bildpunkt",
+      "name": "Bildmarkierung",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "mindmap",
+      "name": "Gemeinsame Mindmap",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "escape",
+      "name": "Escape Room",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "duell",
+      "name": "Vokabelduell",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "tps",
+      "name": "Think–Pair–Share",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "interview",
+      "name": "Partnerinterview",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "peer",
+      "name": "Peer-Feedback",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "werkstatt",
+      "name": "Anonyme Schreibwerkstatt",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "belege",
+      "name": "Textmarkierung",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "fehler",
+      "name": "Fehlerdetektiv",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "argumente",
+      "name": "Argumentationswand",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "karten",
+      "name": "Karten sortieren",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "mehrfach",
+      "name": "Mehrfachauswahl",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "budget",
+      "name": "Punktebudget",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "luecken",
+      "name": "Lückentext",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "infogap",
+      "name": "Info-Gap",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    },
+    {
+      "ausgabe": "leo",
+      "art": "rollen",
+      "name": "Rollenspiel",
+      "status": "bestanden",
+      "schritte": [
+        "Hilfe-Dialog und Probelauf geöffnet",
+        "Klasse gefüllt",
+        "Probelauf bis zum Ende und beendet"
+      ],
+      "fehler": null,
+      "probelauf": true
+    }
+  ],
+  "seitenfehler": []
+}

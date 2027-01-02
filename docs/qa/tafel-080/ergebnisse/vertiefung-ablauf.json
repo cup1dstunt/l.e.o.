@@ -1,0 +1,35 @@
+{
+  "pruefung": "Mehrteilige Umfrage (Ablauf)",
+  "breite": 1920,
+  "hoehe": 1080,
+  "dpr": 1,
+  "status": "bestanden",
+  "fehler": [],
+  "schritte": [
+    "Ablauf mit 3 Umfragefragen angelegt",
+    "Runde gestartet, Handy beigetreten",
+    "Frage 1 beantwortet",
+    "Handy mitten im Ablauf neu geladen und mit Code wieder eingestiegen",
+    "Frage 2 beantwortet",
+    "Frage 3 beantwortet",
+    "Letzte Frage an der Tafel geprüft",
+    "Ablauf beendet",
+    "Abbruch mitten in der Frage: Handy zeigt „Runde beendet“"
+  ],
+  "tafel": {
+    "hoeheUeber": 0,
+    "breiteUeber": 0,
+    "klein": 16.7832,
+    "kleinText": "Frage 3 von 3 · letzte Frage",
+    "kleinRoh": 16.7832,
+    "tipp": 58,
+    "cssBreite": 1920,
+    "cssHoehe": 1080,
+    "dpr": 1,
+    "rootSchrift": 16,
+    "tafelSchrift": null,
+    "seiten": ""
+  },
+  "hinweisSchrift": "kleinste Schrift 16.8 px („Frage 3 von 3 · letzte Frage“), unter 1/60 der Höhe (18.0 px)",
+  "seitenfehler": []
+}

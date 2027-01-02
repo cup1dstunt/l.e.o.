@@ -1,0 +1,88 @@
+{
+  "ergebnisse": [
+    {
+      "pruefung": "Gruppenbildung 1920×1080@1",
+      "css": "1920×1080",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [],
+      "schritte": [
+        "Gruppen an der Tafel: 23 Namen vollständig",
+        "Rückweg Zurück: Namen erhalten",
+        "Namen ziehen an der Tafel ohne Scrollen"
+      ],
+      "messung": {
+        "hoeheUeber": 0,
+        "breiteUeber": 0,
+        "klein": 19.1808,
+        "kleinText": "Aufgabe",
+        "kleinRoh": 19.1808,
+        "tipp": 58,
+        "cssBreite": 1920,
+        "cssHoehe": 1080,
+        "dpr": 1,
+        "rootSchrift": 16,
+        "tafelSchrift": null,
+        "seiten": ""
+      },
+      "gruppen": 8
+    },
+    {
+      "pruefung": "Gruppenbildung 3840×2160@1",
+      "css": "3840×2160",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [],
+      "schritte": [
+        "Gruppen an der Tafel: 23 Namen vollständig",
+        "Rückweg Zurück: Namen erhalten",
+        "Namen ziehen an der Tafel ohne Scrollen"
+      ],
+      "messung": {
+        "hoeheUeber": 0,
+        "breiteUeber": 0,
+        "klein": 38.3616,
+        "kleinText": "Aufgabe",
+        "kleinRoh": 19.2,
+        "tipp": 115,
+        "cssBreite": 3840,
+        "cssHoehe": 2160,
+        "dpr": 1,
+        "rootSchrift": 16,
+        "tafelSchrift": null,
+        "seiten": ""
+      },
+      "gruppen": 8
+    },
+    {
+      "pruefung": "Gruppenbildung 2560×1440@1.5",
+      "css": "2560×1440",
+      "dpr": 1.5,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [],
+      "schritte": [
+        "Gruppen an der Tafel: 23 Namen vollständig",
+        "Rückweg Zurück: Namen erhalten",
+        "Namen ziehen an der Tafel ohne Scrollen"
+      ],
+      "messung": {
+        "hoeheUeber": 0,
+        "breiteUeber": 0,
+        "klein": 25.5744,
+        "kleinText": "Aufgabe",
+        "kleinRoh": 19.2,
+        "tipp": 77,
+        "cssBreite": 2560,
+        "cssHoehe": 1440,
+        "dpr": 1.5,
+        "rootSchrift": 16,
+        "tafelSchrift": null,
+        "seiten": ""
+      },
+      "gruppen": 8
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "pruefung": "Galerie Datei",
+  "ausgabe": "leo",
+  "breite": 1920,
+  "hoehe": 1080,
+  "schritte": [
+    "Sammlung angelegt (Abgabe Datei erforderlich)",
+    "Runde gestartet (Code 981960)",
+    "Handy beigetreten",
+    "Handy neu geladen, mit Code wieder eingestiegen, Frage wieder da",
+    "Verbindungsabbruch beim Upload sichtbar („Übertragung unterbrochen“)",
+    "Neuversuch erfolgreich, angekommen",
+    "Galerie freigegeben, Tafel ohne Namen und ohne Scrollen",
+    "Download bytegleich, Dateiname ohne Originalnamen",
+    "Runde beendet",
+    "Kein Download-Knopf mehr",
+    "Nach Beenden nicht mehr abrufbar (404)"
+  ],
+  "status": "bestanden",
+  "fehler": [],
+  "messung": {
+    "hoeheUeber": 0,
+    "breiteUeber": 0,
+    "klein": 16.7832,
+    "kleinText": "Frage 1 von 1 · letzte Frage",
+    "kleinRoh": 16.7832,
+    "tipp": 58,
+    "cssBreite": 1920,
+    "cssHoehe": 1080,
+    "dpr": 1,
+    "rootSchrift": 16,
+    "tafelSchrift": null,
+    "seiten": ""
+  },
+  "download": {
+    "name": "Galerie-1-Gruppe-1.pdf",
+    "bytes": 41792,
+    "sha256": "336e7d8bee0f9e79",
+    "gleich": true
+  },
+  "nachBeenden": {
+    "status": 404
+  },
+  "seitenfehler": []
+}

@@ -1,0 +1,178 @@
+{
+  "ergebnisse": [
+    {
+      "pruefung": "Leo Live 1920×1080@1",
+      "css": "1920×1080",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "schritte": [
+        "Ohne Schulcode: Hinweis sichtbar, Start gesperrt",
+        "Schulcode gesetzt, kein Plan und keine Phasen",
+        "Spontan gestartet, Handy antwortet, beendet (ohne Klasse, Phasen, Stundendatei)",
+        "Stundendatei geöffnet: Phasen sichtbar, Begleitung aus, keine Häkchen/Timer",
+        "Begleitung eingeschaltet: Häkchen gesetzt",
+        "Timer gestartet, pausiert, fortgesetzt, +2 min",
+        "Rückmeldung als Datei ohne Namen/Antworten",
+        "Tafelauftrag geöffnet und geschlossen",
+        "Begleitung aus, Stunde geschlossen"
+      ],
+      "hinweise": [
+        "kleinster Knopf in der Phasenansicht 40 px"
+      ],
+      "vorher": {
+        "breite": 1920,
+        "innenBreite": 1920,
+        "cssBreite": 1920,
+        "cssHoehe": 1080,
+        "dpr": 1,
+        "buttons": [
+          48,
+          40,
+          40
+        ],
+        "checkboxen": 0,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg 20 min Erarbeitung 10 min Sicherung Auftrag an die Tafel Ablauf begleiten"
+      },
+      "timer": {
+        "t0": "20:00",
+        "t1": "19:59",
+        "p1": "19:59",
+        "p2": "19:59",
+        "t2": "19:58",
+        "t3": "21:58"
+      },
+      "rueckmeldung": {
+        "name": "Unterricht.leo-rueckmeldung",
+        "phasen": [
+          {
+            "titel": "Einstieg",
+            "min": 5,
+            "erledigt": true
+          },
+          {
+            "titel": "Erarbeitung",
+            "min": 20,
+            "erledigt": false
+          },
+          {
+            "titel": "Sicherung",
+            "min": 10,
+            "erledigt": false
+          }
+        ]
+      },
+      "nachher": {
+        "breite": 1920,
+        "innenBreite": 1920,
+        "cssBreite": 1920,
+        "cssHoehe": 1080,
+        "dpr": 1,
+        "buttons": [
+          48,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "checkboxen": 3,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg Timer starten 20 min Erarbeitung 21:58 Pause +2 min 10 min Sicherung Timer starten Auftrag an die"
+      }
+    },
+    {
+      "pruefung": "Leo Live 3840×2160@1",
+      "css": "3840×2160",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "schritte": [
+        "Schulcode gesetzt, kein Plan und keine Phasen",
+        "Stundendatei geöffnet: Phasen sichtbar, Begleitung aus, keine Häkchen/Timer",
+        "Begleitung eingeschaltet: Häkchen gesetzt",
+        "Begleitung aus, Stunde geschlossen"
+      ],
+      "hinweise": [],
+      "vorher": {
+        "breite": 3840,
+        "innenBreite": 3840,
+        "cssBreite": 3840,
+        "cssHoehe": 2160,
+        "dpr": 1,
+        "buttons": [
+          96,
+          80,
+          80
+        ],
+        "checkboxen": 0,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg 20 min Erarbeitung 10 min Sicherung Auftrag an die Tafel Ablauf begleiten"
+      },
+      "nachher": {
+        "breite": 3840,
+        "innenBreite": 3840,
+        "cssBreite": 3840,
+        "cssHoehe": 2160,
+        "dpr": 1,
+        "buttons": [
+          96,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80
+        ],
+        "checkboxen": 3,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg Timer starten 20 min Erarbeitung Timer starten 10 min Sicherung Timer starten Auftrag an die Tafe"
+      }
+    },
+    {
+      "pruefung": "Leo Live 2560×1440@1.5",
+      "css": "2560×1440",
+      "dpr": 1.5,
+      "status": "bestanden",
+      "fehler": [],
+      "schritte": [
+        "Schulcode gesetzt, kein Plan und keine Phasen",
+        "Stundendatei geöffnet: Phasen sichtbar, Begleitung aus, keine Häkchen/Timer",
+        "Begleitung eingeschaltet: Häkchen gesetzt",
+        "Begleitung aus, Stunde geschlossen"
+      ],
+      "hinweise": [],
+      "vorher": {
+        "breite": 2560,
+        "innenBreite": 2560,
+        "cssBreite": 2560,
+        "cssHoehe": 1440,
+        "dpr": 1.5,
+        "buttons": [
+          64,
+          53,
+          53
+        ],
+        "checkboxen": 0,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg 20 min Erarbeitung 10 min Sicherung Auftrag an die Tafel Ablauf begleiten"
+      },
+      "nachher": {
+        "breite": 2560,
+        "innenBreite": 2560,
+        "cssBreite": 2560,
+        "cssHoehe": 1440,
+        "dpr": 1.5,
+        "buttons": [
+          64,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "checkboxen": 3,
+        "text": "Stunde schließen QA Phasenstunde Massentourismus 35 Minuten · 0 Aktivitäten Ziel Die Klasse nennt Folgen und Maßnahmen. Tafelauftrag Welche drei Maßnahmen helfen Einheimischen am meisten? 5 min Einstieg Timer starten 20 min Erarbeitung Timer starten 10 min Sicherung Timer starten Auftrag an die Tafe"
+      }
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "ergebnisse": [
+    {
+      "pruefung": "PDF Timer 1080",
+      "css": "1920×1080",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [
+        "Aufgabentext im schwebenden Timer 15 px, Grenze 18.0 px",
+        "Schwebender Timer: kleinste Tippfläche 36.0 px, Grenze 56 px"
+      ],
+      "schritte": [
+        "Ganze Seite mit Timer neben dem PDF gemessen",
+        "Schwebender Timer läuft und pausiert"
+      ],
+      "ganzeSeite": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": {
+          "w": 420,
+          "h": 988.5,
+          "x": 1476,
+          "y": 75.5,
+          "font": 14,
+          "minH": [
+            34,
+            34,
+            34,
+            34,
+            34,
+            34,
+            34,
+            34,
+            40,
+            40,
+            32
+          ]
+        },
+        "danZeit": {
+          "w": 338,
+          "h": 153.6,
+          "x": 1517,
+          "y": 380,
+          "font": 153.6,
+          "minH": []
+        },
+        "danAufgabe": null,
+        "schwebe": null,
+        "schwebeZeit": null,
+        "schwebeAufgabe": null,
+        "schwebeKnopfMin": null,
+        "schwebeImBild": null,
+        "schwebeText": null
+      },
+      "schwebe": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": null,
+        "danZeit": null,
+        "danAufgabe": null,
+        "schwebe": {
+          "w": 300,
+          "h": 198,
+          "x": 1564.5,
+          "y": 91.4,
+          "font": 14,
+          "minH": [
+            40,
+            36,
+            36,
+            36,
+            40,
+            40,
+            40,
+            40,
+            40
+          ]
+        },
+        "schwebeZeit": {
+          "w": 140,
+          "h": 64,
+          "x": 1644.5,
+          "y": 146.4,
+          "font": 64,
+          "minH": []
+        },
+        "schwebeAufgabe": {
+          "w": 114,
+          "h": 0,
+          "x": 1617.5,
+          "y": 118.4,
+          "font": 15,
+          "minH": []
+        },
+        "schwebeKnopfMin": 36,
+        "schwebeImBild": true,
+        "schwebeText": "× 5:00 Start +1′ +2′ +3′ ↺"
+      },
+      "timer": {
+        "vorher": "5:00",
+        "laeuft": "4:59",
+        "pause1": "4:59",
+        "pause2": "4:59"
+      }
+    },
+    {
+      "pruefung": "PDF Timer 4k",
+      "css": "3840×2160",
+      "dpr": 1,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [
+        "Aufgabentext im schwebenden Timer 30 px, Grenze 36.0 px"
+      ],
+      "schritte": [
+        "Ganze Seite mit Timer neben dem PDF gemessen",
+        "Schwebender Timer läuft und pausiert"
+      ],
+      "ganzeSeite": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": {
+          "w": 840,
+          "h": 2010.9,
+          "x": 2976,
+          "y": 133.1,
+          "font": 14,
+          "minH": [
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        "danZeit": {
+          "w": 677,
+          "h": 307.2,
+          "x": 3057.5,
+          "y": 738.9,
+          "font": 307.2,
+          "minH": []
+        },
+        "danAufgabe": null,
+        "schwebe": null,
+        "schwebeZeit": null,
+        "schwebeAufgabe": null,
+        "schwebeKnopfMin": null,
+        "schwebeImBild": null,
+        "schwebeText": null
+      },
+      "schwebe": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": null,
+        "danZeit": null,
+        "danAufgabe": null,
+        "schwebe": {
+          "w": 600,
+          "h": 394,
+          "x": 3152.2,
+          "y": 165.5,
+          "font": 14,
+          "minH": [
+            80,
+            72,
+            72,
+            72,
+            80,
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        "schwebeZeit": {
+          "w": 283,
+          "h": 128,
+          "x": 3310.7,
+          "y": 274.5,
+          "font": 128,
+          "minH": []
+        },
+        "schwebeAufgabe": {
+          "w": 214,
+          "h": 0,
+          "x": 3261.2,
+          "y": 218.5,
+          "font": 30,
+          "minH": []
+        },
+        "schwebeKnopfMin": 72,
+        "schwebeImBild": true,
+        "schwebeText": "× 5:00 Start +1′ +2′ +3′ ↺"
+      },
+      "timer": {
+        "vorher": "5:00",
+        "laeuft": "4:59",
+        "pause1": "4:59",
+        "pause2": "4:59"
+      }
+    },
+    {
+      "pruefung": "PDF Timer 4k150",
+      "css": "2560×1440",
+      "dpr": 1.5,
+      "status": "bestanden",
+      "fehler": [],
+      "hinweise": [
+        "Aufgabentext im schwebenden Timer 20 px, Grenze 24.0 px",
+        "Schwebender Timer: kleinste Tippfläche 48.0 px, Grenze 56 px"
+      ],
+      "schritte": [
+        "Ganze Seite mit Timer neben dem PDF gemessen",
+        "Schwebender Timer läuft und pausiert"
+      ],
+      "ganzeSeite": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": {
+          "w": 559.9,
+          "h": 1329.3,
+          "x": 1976.1,
+          "y": 94.7,
+          "font": 14,
+          "minH": [
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3
+          ]
+        },
+        "danZeit": {
+          "w": 451,
+          "h": 204.8,
+          "x": 2030.6,
+          "y": 493,
+          "font": 204.8,
+          "minH": []
+        },
+        "danAufgabe": null,
+        "schwebe": null,
+        "schwebeZeit": null,
+        "schwebeAufgabe": null,
+        "schwebeKnopfMin": null,
+        "schwebeImBild": null,
+        "schwebeText": null
+      },
+      "schwebe": {
+        "scroll": [
+          0,
+          0
+        ],
+        "daneben": null,
+        "danZeit": null,
+        "danAufgabe": null,
+        "schwebe": {
+          "w": 399.9,
+          "h": 263.2,
+          "x": 2093.8,
+          "y": 116.1,
+          "font": 14,
+          "minH": [
+            53.3,
+            48,
+            48,
+            48,
+            53.3,
+            53.3,
+            53.3,
+            53.3,
+            53.3
+          ]
+        },
+        "schwebeZeit": {
+          "w": 188,
+          "h": 85.3,
+          "x": 2199.8,
+          "y": 189,
+          "font": 85.31,
+          "minH": []
+        },
+        "schwebeAufgabe": {
+          "w": 142,
+          "h": 0,
+          "x": 2166.8,
+          "y": 151.7,
+          "font": 20,
+          "minH": []
+        },
+        "schwebeKnopfMin": 47.984375,
+        "schwebeImBild": true,
+        "schwebeText": "× 5:00 Start +1′ +2′ +3′ ↺"
+      },
+      "timer": {
+        "vorher": "5:00",
+        "laeuft": "4:59",
+        "pause1": "4:59",
+        "pause2": "4:59"
+      }
+    }
+  ]
+}

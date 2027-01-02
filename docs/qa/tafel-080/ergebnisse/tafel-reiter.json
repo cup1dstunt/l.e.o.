@@ -1,0 +1,452 @@
+{
+  "ergebnisse": [
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Aufgabe",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Was soll an der Tafel stehen?",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Timer",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Mehr Zeit",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "Eigene Minuten",
+          "h": 26,
+          "cls": "svelte-1upj9e0"
+        }
+      ],
+      "anzahlKlein": 1
+    },
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Namen ziehen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 17.009999999999998,
+      "kleinText": "Esra B.",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Gruppen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 19.1808,
+      "kleinText": "Aufgabe",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Klausur-Uhr",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 14,
+      "kleinText": "Zurücksetzen",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "60 min",
+          "h": 48,
+          "cls": "wahl svelte-1t4gha7"
+        },
+        {
+          "text": "75 min",
+          "h": 48,
+          "cls": "wahl svelte-1t4gha7"
+        },
+        {
+          "text": "90 min",
+          "h": 48,
+          "cls": "wahl svelte-1t4gha7"
+        },
+        {
+          "text": "Eingabe Bearbeitungszeit in Minuten",
+          "h": 38,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Eingabe Abgabezeit (Uhrzeit)",
+          "h": 38,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Eingabe Arbeitsbeginn (Uhrzeit)",
+          "h": 38,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Alle technischen Geräte (Handy, Smartwat",
+          "h": 54,
+          "cls": "check svelte-1t4gha7 an"
+        },
+        {
+          "text": "Mindestens 4 Blätter eigenes Papier",
+          "h": 40,
+          "cls": "checkflaeche svelte-1t4gha7"
+        }
+      ],
+      "anzahlKlein": 26
+    },
+    {
+      "breite": 1920,
+      "hoehe": 1080,
+      "dpr": 1,
+      "reiter": "Erinnerung",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Wann",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "in 5 min",
+          "h": 34,
+          "cls": "pille"
+        },
+        {
+          "text": "in 10 min",
+          "h": 34,
+          "cls": "pille"
+        },
+        {
+          "text": "in 15 min",
+          "h": 34,
+          "cls": "pille"
+        },
+        {
+          "text": "in 30 min",
+          "h": 34,
+          "cls": "pille"
+        },
+        {
+          "text": "in 45 min",
+          "h": 34,
+          "cls": "pille"
+        },
+        {
+          "text": "Eingabe Zeitpunkt (Uhrzeit)",
+          "h": 26,
+          "cls": "svelte-bttjcr"
+        },
+        {
+          "text": "Text der Erinnerung",
+          "h": 42,
+          "cls": "eingabe svelte-bttjcr"
+        },
+        {
+          "text": "Erinnerung stellen",
+          "h": 40,
+          "cls": "knopf haupt"
+        }
+      ],
+      "anzahlKlein": 8
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Aufgabe",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Was soll an der Tafel stehen?",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Timer",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Mehr Zeit",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "Eigene Minuten",
+          "h": 52,
+          "cls": "svelte-1upj9e0"
+        }
+      ],
+      "anzahlKlein": 1
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Namen ziehen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 19.2,
+      "kleinText": "Leertaste dreht · nur Anwesende",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Gruppen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 19.2,
+      "kleinText": "Neu bilden",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Klausur-Uhr",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 14,
+      "kleinText": "Zurücksetzen",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 3840,
+      "hoehe": 2160,
+      "dpr": 1,
+      "reiter": "Erinnerung",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Wann",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "Eingabe Zeitpunkt (Uhrzeit)",
+          "h": 52,
+          "cls": "svelte-bttjcr"
+        }
+      ],
+      "anzahlKlein": 1
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Aufgabe",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Was soll an der Tafel stehen?",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Timer",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Mehr Zeit",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "Eigene Minuten",
+          "h": 35,
+          "cls": "svelte-1upj9e0"
+        }
+      ],
+      "anzahlKlein": 1
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Namen ziehen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 19.2,
+      "kleinText": "Leertaste dreht · nur Anwesende",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Gruppen",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 19.2,
+      "kleinText": "Neu bilden",
+      "grenze": 56,
+      "kleinKnoepfe": [],
+      "anzahlKlein": 0
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Klausur-Uhr",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 14,
+      "kleinText": "Zurücksetzen",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "Eingabe Bearbeitungszeit in Minuten",
+          "h": 51,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Eingabe Abgabezeit (Uhrzeit)",
+          "h": 51,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Eingabe Arbeitsbeginn (Uhrzeit)",
+          "h": 51,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Mindestens 4 Blätter eigenes Papier",
+          "h": 53,
+          "cls": "checkflaeche svelte-1t4gha7"
+        },
+        {
+          "text": "Ein Blatt weniger",
+          "h": 53,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Ein Blatt mehr",
+          "h": 53,
+          "cls": "svelte-1t4gha7"
+        },
+        {
+          "text": "Zurücksetzen",
+          "h": 53,
+          "cls": "knopf leise svelte-1t4gha7"
+        }
+      ],
+      "anzahlKlein": 7
+    },
+    {
+      "breite": 2560,
+      "hoehe": 1440,
+      "dpr": 1.5,
+      "reiter": "Erinnerung",
+      "scroll": [
+        0,
+        0
+      ],
+      "klein": 12,
+      "kleinText": "Wann",
+      "grenze": 56,
+      "kleinKnoepfe": [
+        {
+          "text": "in 5 min",
+          "h": 45,
+          "cls": "pille"
+        },
+        {
+          "text": "in 10 min",
+          "h": 45,
+          "cls": "pille"
+        },
+        {
+          "text": "in 15 min",
+          "h": 45,
+          "cls": "pille"
+        },
+        {
+          "text": "in 30 min",
+          "h": 45,
+          "cls": "pille"
+        },
+        {
+          "text": "in 45 min",
+          "h": 45,
+          "cls": "pille"
+        },
+        {
+          "text": "Eingabe Zeitpunkt (Uhrzeit)",
+          "h": 35,
+          "cls": "svelte-bttjcr"
+        },
+        {
+          "text": "Erinnerung stellen",
+          "h": 53,
+          "cls": "knopf haupt"
+        }
+      ],
+      "anzahlKlein": 7
+    }
+  ]
+}
