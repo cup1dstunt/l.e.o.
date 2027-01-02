@@ -1,0 +1,28 @@
+{
+  "pruefung": "Lückentext 20 Lücken",
+  "status": "bestanden",
+  "fehler": [],
+  "schritte": [
+    "Lückentext mit 20 Lücken in der Sammlung angelegt",
+    "Handy: 20 Lücken ausgefüllt, 19 richtig, 1 falsch, abgeschickt",
+    "Antwort geändert und erneut gesendet (20 von 20)",
+    "Lehrkraft löst auf",
+    "Tafel zeigt Lösung und Punktestand",
+    "Runde beendet"
+  ],
+  "tafel": {
+    "hoeheUeber": 0,
+    "breiteUeber": 0,
+    "klein": 16.7832,
+    "kleinText": "Frage 1 von 1 · letzte Frage",
+    "kleinRoh": 16.7832,
+    "tipp": 58,
+    "cssBreite": 1920,
+    "cssHoehe": 1080,
+    "dpr": 1,
+    "rootSchrift": 16,
+    "tafelSchrift": null,
+    "seiten": ""
+  },
+  "seitenfehler": []
+}

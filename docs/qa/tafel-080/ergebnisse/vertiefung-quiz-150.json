@@ -1,0 +1,38 @@
+{
+  "pruefung": "Quiz-Wettkampf",
+  "breite": 2560,
+  "hoehe": 1440,
+  "dpr": 1.5,
+  "status": "bestanden",
+  "fehler": [],
+  "schritte": [
+    "Quiz mit zwei Fragen in der Sammlung angelegt",
+    "Zwei Fragen beantwortet, aufgelöst, Endstand und CSV geprüft",
+    "Runde beendet",
+    "Neuversuch: Startseite mit „Los geht's“, kein alter Endstand"
+  ],
+  "tafel": {
+    "hoeheUeber": 0,
+    "breiteUeber": 0,
+    "klein": 20.7792,
+    "kleinText": "127.0.0.1:41497/m",
+    "kleinRoh": 20.7792,
+    "tipp": 41,
+    "cssBreite": 2560,
+    "cssHoehe": 1440,
+    "dpr": 1.5,
+    "rootSchrift": 16,
+    "tafelSchrift": null,
+    "seiten": ""
+  },
+  "hinweise": [
+    "Endstand: kleinste Schrift 20.8 px („127.0.0.1:41497/m“), Grenze 24.0 px",
+    "Endstand: kleinste Tippfläche 41 px, Grenze 56 px"
+  ],
+  "csv": {
+    "name": "QA Quiz Wettkampf  2027-01-02.csv",
+    "bytes": 66,
+    "zeilen": 2
+  },
+  "seitenfehler": []
+}

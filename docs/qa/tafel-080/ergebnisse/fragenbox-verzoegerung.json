@@ -1,0 +1,25 @@
+{
+  "pruefung": "Fragenbox Verzögerung",
+  "status": "bestanden",
+  "schritte": [],
+  "fehler": [],
+  "sofort": "Fragenbox · läuft · 1 Antwort Was wollt ihr zur nächsten Klausur noch wissen? Noch keine Fragen. Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus. An die Tafel Schließen Neue Frage",
+  "tafelSofort": "Tafel Aufgabe PDF Timer Mitmachen Klausur-Uhr Erinnerung Beenden FRAGENBOX Was wollt ihr zur nächsten Klausur noch wissen? Noch keine Fragen. 1 Antwort von 3 127.0.0.1:38165/m 705 135 Keine Note · ohne Konto Deine Lehrkraft sieht deinen Nam",
+  "bild": "/workspace/leo-qa080-main/docs/qa/tafel-080/bilder/fragenbox-sofort-tafel.png",
+  "messung": {
+    "hoeheUeber": 0,
+    "breiteUeber": 0,
+    "klein": 17.982,
+    "kleinText": "Keine Note · ohne KontoDeine Lehrkraft s",
+    "kleinRoh": 17.982,
+    "tipp": 58,
+    "cssBreite": 1920,
+    "cssHoehe": 1080,
+    "dpr": 1,
+    "rootSchrift": 16,
+    "tafelSchrift": null,
+    "seiten": ""
+  },
+  "nachWartezeit": "Fragenbox · läuft · 1 Antwort Was wollt ihr zur nächsten Klausur noch wissen? ▲ 0 Wird das Thema in der Klausur ausführlich vorkommen?· Anna A. Ausblenden Antippen zeigt, wer es geschrieben hat, und blendet es an der Tafel aus. An die Tafel Schließen Neue Frage",
+  "millisekunden": 2607
+}
