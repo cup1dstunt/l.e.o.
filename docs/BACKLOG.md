@@ -21,6 +21,8 @@ Zwei eigenständig durchklickbare Beispiele mit erfundenen Daten. Vorschlag für
 
 Die Demos sollen ohne echte Konten oder Schulverbindung funktionieren, sich zurücksetzen lassen und persönliche Bestände unberührt lassen. Die vorhandene Einführung (P16) als Grundlage prüfen. Für neue Oberflächen gilt E317 mit Vorher-/Nachher-Bildern und ausdrücklicher Freigabe vor Umsetzung.
 
+[Heute, Navigation und Notenbuch 01–13](qa/0.80/SONNET-UMSETZUNG.md) nach E329 freigegeben, Umsetzung offen. Parallel [Noten, Raster und Wiederherstellung prüfen](qa/0.80/HERMES-NOTEN.md).
+
 ## Unterricht und Tafel
 
 Abgleich der Wünsche von Konstantin mit main `216ea51`. Die vorhandene Kachelstruktur und Reihenfolge im interaktiven Unterricht beibehalten.
